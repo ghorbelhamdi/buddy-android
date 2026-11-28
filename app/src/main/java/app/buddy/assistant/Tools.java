@@ -335,9 +335,11 @@ final class Tools {
                         .put("handoff", strProp("Only if the user said how work is handed on"))
                         .put("rules", strProp("Only if the user gave rules for the team"))));
         t.put(tool("team_change",
-                "Only in a chat with a team that you lead, and only when the user asks for it: changes the team. Adding, "
-                        + "removing or renaming a member, another agent or model for one, and how the team works come to "
-                        + "the user on a card first; goals, the hand-off and the rules are saved as they are.",
+                "Only in a chat with a team that you lead: changes the team. A member's name and goal you change "
+                        + "yourself when its part changes (update), without asking: they are saved as they are, like "
+                        + "the hand-off and the rules, and the chat shows the new name. Anything else only when the user "
+                        + "asks for it: adding or removing a member, another agent or model for one, and how the team "
+                        + "works come to the user on a card first.",
                 props().put("add", new JSONObject().put("type", "array").put("description", "New members")
                                 .put("items", new JSONObject().put("type", "object").put("properties", new JSONObject()
                                         .put("name", strProp("Its name in the team, e.g. Tester"))
@@ -578,6 +580,12 @@ final class Tools {
         }
         String capped = countStep(name, a);
         if (capped != null) return text(capped);
+        if ("ask".equals(name)) { // a team's leader that put its hand-off on the user's question card (small models do)
+            String member = Team.addressed(svc, McpServer.CALLER_CHAT.get(), a.optString("question"));
+            if (member != null) return text("Nothing was asked: ask shows a question to the USER, and " + member
+                    + " is a member of your team. Hand this to them with the team tool: to \"" + member
+                    + "\", message: what you want from them.");
+        }
         if (Helpers.works(svc, McpServer.CALLER_CHAT.get())) { // a working helper works like its chat, but for the chat's own things
             if (WORKER_NO.contains(name)) return text(Helpers.refuse("\"" + name + "\" is for the chat the user talks to"));
             if ("ask".equals(name)) return text("NO ANSWER: " + Helpers.refuse("asking the user"));
@@ -611,6 +619,9 @@ final class Tools {
         USER_SCREEN.set(userScreen && Background.onFor(svc, screenKey()));
         if (SCREEN.contains(name) && !userScreen && Background.onFor(svc, screenKey())) {
             if ("point_out".equals(name)) return text(toScreen("point_out marks things on the user's screen"));
+            // the user has this chat's app on their own screen: the step waits until they give it back (TakeOver)
+            String held = TakeOver.hold(screenKey(), McpServer.CALLER_GONE.get());
+            if (held != null) return text(held);
             stopped = stoppedNow(); // Stop came while this call was on its way: its screen stays closed
             if (stopped != null) return text(stopped);
             try {
@@ -825,6 +836,21 @@ final class Tools {
             "(?:^|[\\s;&|(`])(?:/system/bin/)?(?:input|sendevent|monkey|uiautomator)(?:\\s|$)|cmd\\s+input"
                     + "|app\\.buddy\\.assistant|enabled_accessibility_services|accessibility_enabled");
 
+    /**
+     * Does a phone command of this chat ask first: the chat's own choice (its options, issue #101; a team member goes
+     * by its team's chat), else Settings → Background mode's switch.
+     */
+    private boolean shellAsk(String chat) {
+        Sessions.Session s = chat == null ? null : ChatHub.get(svc).sessions.find(chat);
+        if (s != null && !s.parent.isEmpty()) {
+            Sessions.Session p = ChatHub.get(svc).sessions.find(s.parent);
+            if (p != null) s = p;
+        }
+        if (s != null && "ask".equals(s.shellAsk)) return true;
+        if (s != null && "never".equals(s.shellAsk)) return false;
+        return Prefs.phoneShellAsk(svc);
+    }
+
     /** phone_shell (issue #22): a command line on the phone itself, through background mode's helper. */
     private String phoneShell(JSONObject a) throws Exception {
         String chat = McpServer.CALLER_CHAT.get();
@@ -848,7 +874,7 @@ final class Tools {
         int secs = Math.max(1, Math.min(300, a.optInt("timeout_s", 60)));
         // from another computer (Phone tools on Tailscale) every command asks, whatever the switch says
         boolean remote = McpServer.CALLER_REMOTE.get() != null;
-        if ((Prefs.phoneShellAsk(svc) || remote) && !Guard.takeApproval(false, cmd)) {
+        if ((shellAsk(chat) || remote) && !Guard.takeApproval(false, cmd)) {
             String answer = svc.askConfirm(svc.getString(R.string.tools_card_shell, cmd), false);
             if (!answer.startsWith("APPROVED")) return "Not run. " + answer;
         }
@@ -3123,12 +3149,54 @@ final class Tools {
 
     /** Is an installer / Play Protect dialog what the user is looking at? */
     private boolean installerOnScreen() {
+        return installerOnScreen(false);
+    }
+
+    /** When an installer was last opened: Play's windows count as part of it only for a while after. */
+    static volatile long installerOpenedAt;
+    /** The app that installer is for. */
+    private static volatile String pendingPkg;
+
+    /** An installer opens now for this APK file (install_apk, Buddy's own update). */
+    static void installerOpened(android.content.Context c, java.io.File apk) {
+        installerOpenedAt = System.currentTimeMillis();
+        android.content.pm.PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+        pendingPkg = pi == null ? null : pi.packageName;
+    }
+
+    /**
+     * The installer Buddy opened still waits for the user: recent, and its app not installed since (by the time of the
+     * install, not the version: a rebuild often keeps its versionCode).
+     */
+    private boolean installPending() {
+        String p = pendingPkg;
+        if (p == null || System.currentTimeMillis() - installerOpenedAt > 10 * 60_000) return false;
+        try {
+            return svc.getPackageManager().getPackageInfo(p, 0).lastUpdateTime < installerOpenedAt;
+        } catch (PackageManager.NameNotFoundException e) {
+            return true;
+        }
+    }
+
+    /** unreadable: an app window in front that can't be read counts too (for waiting; not for refusing a second one). */
+    private boolean installerOnScreen(boolean unreadable) {
+        // Play services, the Play Store and unreadable windows are the installer's only just after one was opened
+        // (Play Protect's scan, the update screen); otherwise a sign-in sheet or the Store itself blocked installs
+        boolean recent = System.currentTimeMillis() - installerOpenedAt < 10 * 60_000;
+        unreadable &= recent;
         // on the user's real screen, where installers always open (Background.startOnUserScreen)
         for (AccessibilityWindowInfo w : svc.getWindows()) {
             AccessibilityNodeInfo r = w.getRoot();
+            // an app window in front that can't be read: the installer was one (its update screen for Buddy itself
+            // hid its content), and wait_for_install gave up on it after 12 s while the user was about to tap Update
+            if (unreadable && (r == null || r.getPackageName() == null) && w.isActive()
+                    && w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) return true;
             if (r == null || r.getPackageName() == null) continue;
             String p = r.getPackageName().toString();
-            if (p.contains("packageinstaller") || p.equals("com.android.vending")) return true;
+            if (p.contains("packageinstaller") || (recent && p.equals("com.android.vending"))) return true;
+            // Play Protect's scan ("This app looks safe", Install / Don't install) comes from Play services, not the
+            // installer: unseen, the agent was told the installer was gone, opened it again, and two stacked up
+            if (recent && p.equals("com.google.android.gms")) return true;
             if (w.getType() == AccessibilityWindowInfo.TYPE_SYSTEM && w.getTitle() != null
                     && w.getTitle().toString().toLowerCase(Locale.ROOT).contains("install")) return true;
             if ("android".equals(p) && w.isActive()) return true; // "Open with" chooser
@@ -3148,7 +3216,7 @@ final class Tools {
                 svc.showStatus(svc.getString(R.string.tools_status_installed));
                 return "Installed " + pkg + " (versionCode " + v + "). The user confirmed the install.";
             }
-            if (installerOnScreen()) lastSeen = System.currentTimeMillis();
+            if (installerOnScreen(true)) lastSeen = System.currentTimeMillis();
             else if (System.currentTimeMillis() - lastSeen > 12000) {
                 return "Not installed yet, and the installer is no longer on screen (the user may have closed it or "
                         + "switched apps). Call install_apk again, then wait_for_install again.";
@@ -3170,6 +3238,12 @@ final class Tools {
                     + "Settings (it also covers sessions outside Buddy's chats, like this one), wait until they say it's "
                     + "done, then call install_apk again.";
         }
+        // (one installer at a time: a second on top of a waiting one, or of Play Protect's scan, left two dialogs;
+        // checked before the copy: the waiting installer reads that very file)
+        // (only Buddy's own installer still waiting for its app: a finished one's "App installed" screen, a chooser or
+        // the Play Store left open don't stop a new install)
+        if (installPending() && installerOnScreen()) return "The installer is still open on the user's screen (or Play Protect is checking "
+                + "the app): nothing new was opened. Call wait_for_install and let the user finish it there.";
         java.io.File out = FilesProvider.apkFile(svc);
         if (path != null && path.matches("http://(127\\.0\\.0\\.1|localhost):\\d+/.*")) {
             // only from this phone: another app (e.g. Termux) serving an APK it built
@@ -3199,6 +3273,7 @@ final class Tools {
             return "Buddy isn't allowed to install apps yet. Android's settings page for that is open now: ask the user to "
                     + "turn on 'Allow from this source' for Buddy, wait until they say it's done, then call install_apk again.";
         }
+        installerOpened(svc, out);
         Background.startOnUserScreen(svc, new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(FilesProvider.apkUri(), "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION));

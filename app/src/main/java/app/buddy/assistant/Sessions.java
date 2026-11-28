@@ -234,6 +234,8 @@ final class Sessions {
          * does for chosen apps, see Guard.runRule); "strict": apps on Trust ask like the others (see Tools.mode).
          */
         volatile String approvals = "";
+        /** Phone commands in this chat (issue #101): "" as Settings → Background mode says, "ask" or "never". */
+        volatile String shellAsk = "";
         /**
          * The apps this chat's agent has tapped or sent in, in the order it first came to them: shown on the chat's
          * Approvals sheet with each one's setting in App permissions, so the user sees where it acted and can change
@@ -528,7 +530,7 @@ final class Sessions {
         }
         JSONObject o = new JSONObject().put("id", s.id).put("backend", s.backend).put("title", s.title).put("model", s.model)
                 .put("effort", s.effort).put("actual_model", s.actualModel).put("ctx_used", s.ctxUsed).put("ctx_window", s.ctxWindow)
-                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("background", s.background).put("approvals", s.approvals).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
+                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
         if (s.team != null) o.put("team", s.team.json());
@@ -583,6 +585,7 @@ final class Sessions {
         JSONArray lg = o.optJSONArray("lite_groups");
         for (int i = 0; lg != null && i < lg.length(); i++) s.liteGroups.add(lg.optString(i));
         s.approvals = o.optString("approvals", "");
+        s.shellAsk = o.optString("shell_ask", "");
         s.handover = o.optString("handover", "").isEmpty() ? null : o.optString("handover");
         s.reseed = o.optBoolean("reseed");
         s.handoverModel = o.optString("handover_model", "");

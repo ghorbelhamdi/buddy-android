@@ -1045,7 +1045,8 @@ final class Ui {
     }
 
     /**
-     * A reply split at its tables, in order: {"text", Markdown} and {"table", its lines}. A table is a heading line, a
+     * A reply split at its tables and quotes, in order: {"text", Markdown}, {"table", its lines} and {"quote", its
+     * text without the "> "}. A table is a heading line, a
      * |---|---| line under it, and rows; lines inside a fenced code block are never one.
      */
     static java.util.List<String[]> tableParts(String text) {
@@ -1067,11 +1068,53 @@ final class Ui {
                 i = j;
                 continue;
             }
+            // a quote ("> " lines): a box of its own with a copy button, as it is often a reply to paste somewhere
+            // (indented too, as the web view's; a quote with nothing in it stays as it was written)
+            if (!code && l.trim().startsWith(">") && !l.trim().replaceFirst("^>+", "").trim().isEmpty()) {
+                textPart(parts, cur);
+                StringBuilder q = new StringBuilder();
+                for (; i < lines.length && lines[i].trim().startsWith(">"); i++)
+                    q.append(q.length() > 0 ? "\n" : "").append(lines[i].trim().replaceFirst("^>\\s?", ""));
+                i--;
+                parts.add(new String[]{"quote", q.toString().replaceAll("\\s+$", "")});
+                continue;
+            }
             cur.append(l).append('\n');
         }
         textPart(parts, cur);
         if (parts.isEmpty()) parts.add(new String[]{"text", text});
         return parts;
+    }
+
+    /**
+     * A quote of a reply (a "quote" part of tableParts) in a box, its text as shown and a copy button at its corner
+     * that copies the quote alone, as plain text.
+     */
+    static View quoteBox(Context c, View body, String quote, Runnable copied) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        GradientDrawable bg = rounded(c, CARD, 12);
+        bg.setStroke(dp(c, 1), OUTLINE);
+        box.setBackground(bg);
+        box.setPaddingRelative(dp(c, 14), dp(c, 10), dp(c, 4), dp(c, 10));
+        box.addView(body, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        android.widget.ImageButton copy = new android.widget.ImageButton(c);
+        copy.setImageResource(R.drawable.ms_content_copy);
+        copy.setImageTintList(android.content.res.ColorStateList.valueOf(MUTED));
+        copy.setContentDescription(c.getString(R.string.chat_copy_quote));
+        copy.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        copy.setPadding(dp(c, 10), dp(c, 10), dp(c, 10), dp(c, 10));
+        copy.setBackgroundResource(ripple(c, true));
+        copy.setOnClickListener(v -> {
+            c.getSystemService(android.content.ClipboardManager.class)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Buddy", linkText(quote)));
+            if (copied != null) copied.run();
+        });
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(c, 36), dp(c, 36));
+        cp.setMarginStart(dp(c, 4));
+        cp.topMargin = -dp(c, 6);
+        box.addView(copy, cp);
+        return box;
     }
 
     private static void textPart(java.util.List<String[]> parts, StringBuilder cur) {
@@ -1493,7 +1536,7 @@ final class Ui {
         btns.addView(no, new LinearLayout.LayoutParams(0, dp(a, 48), 1));
         LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
         yp.setMarginStart(dp(a, 10));
-        btns.addView(yes, yp);
+        if (onYes != null) btns.addView(yes, yp); // (nothing to do but read it: Close alone)
         c.addView(btns, full());
         Dialog d = bottomSheet(a, c);
         no.setOnClickListener(v -> d.dismiss());

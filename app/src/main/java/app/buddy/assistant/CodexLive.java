@@ -513,7 +513,7 @@ final class CodexLive {
             case "thread/realtime/error": {
                 final String msg = p.optString("message");
                 main.post(() -> {
-                    if (ses != null) end(app.getString(R.string.dictation_chatgpt_error, msg));
+                    if (ses != null) end(CodexDictation.voiceError(app, msg));
                 });
                 break;
             }
@@ -721,7 +721,7 @@ final class CodexLive {
             String t = CodexDictation.newThread();
             if (web != page) return; // ended meanwhile
             thread = t;
-            log("call: thread " + t);
+            log("call: thread " + t + ", codex " + CodexDictation.serverAgent + ", buddy " + BuildInfo.VERSION);
             JSONObject r = CodexDictation.request("thread/realtime/start", new JSONObject()
                     .put("threadId", t)
                     .put("transport", new JSONObject().put("type", "webrtc").put("sdp", sdp))
@@ -739,7 +739,7 @@ final class CodexLive {
             final String msg = e.getMessage();
             log("call failed: " + msg);
             main.post(() -> {
-                if (web == page) end(app.getString(R.string.dictation_chatgpt_start_failed, msg));
+                if (web == page) end(app.getString(R.string.dictation_chatgpt_start_failed, msg) + CodexDictation.about404(app, msg));
             });
         }
     }

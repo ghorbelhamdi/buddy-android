@@ -189,8 +189,15 @@
   }
 
   // The whole page as lines of text, items as [ref] role "label"
-  B.read = function () {
+  // images: each picture's address too (its src), for an agent that has to use the photos themselves
+  B.read = function (images) {
     var lines = [], cur = '';
+    function imgSrc(img) { // (not "src": walk's own var src, for frames, would hide it)
+      var s = img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || '';
+      if (!s || /^data:/i.test(s)) return '';
+      try { s = new URL(s, location.href).href; } catch (e) { return ''; }
+      return s.length > 2000 ? '' : s; // (whole: a cut address doesn't load; too long to be of use, none)
+    }
     function flush() {
       var s = clean(cur);
       if (s) lines.push(s);
@@ -223,8 +230,14 @@
       var r = role(n);
       if (r) {
         cur += ' ' + describe(n, r) + ' ';
-        // a link or button that wraps a whole card: its label says enough
-        if (r !== 'button' && r !== 'link' || !n.querySelector('a[href],button,input,select,textarea')) return;
+        // a link or button that wraps a whole card: its label says enough (one with links or buttons inside is walked on)
+        if (r !== 'button' && r !== 'link' || !n.querySelector('a[href],button,input,select,textarea')) {
+          if (images) { // a card's photos are inside its link, which isn't walked below (walked, its images list themselves)
+            var imgs = n.tagName === 'IMG' ? [n] : n.querySelectorAll('img'); // (a picture that is itself the button)
+            for (var k = 0; k < imgs.length && k < 3; k++) { var u = imgSrc(imgs[k]); if (u) cur += ' (image src: ' + u + ') '; }
+          }
+          return;
+        }
       }
       var disp = getComputedStyle(n).display;
       var block = BLOCK.test(disp) || t === 'BR' || /^H[1-6]$/.test(t);
@@ -232,8 +245,8 @@
       if (/^H[1-6]$/.test(t) && !r) cur += '#'.repeat(+t[1]) + ' ';
       else if (t === 'LI' && !r) cur += '- ';
       if (t === 'IMG' && !r) {
-        var alt = clean(n.getAttribute('alt'), 80);
-        if (alt) cur += ' (image: ' + alt + ') ';
+        var alt = clean(n.getAttribute('alt'), 80), u2 = images ? imgSrc(n) : '';
+        if (alt || u2) cur += ' (image' + (alt ? ': ' + alt : '') + (u2 ? ' src: ' + u2 : '') + ') ';
       }
       if (n.shadowRoot) for (var s = n.shadowRoot.firstChild; s; s = s.nextSibling) walk(s, depth + 1);
       for (var c = n.firstChild; c; c = c.nextSibling) walk(c, depth + 1);

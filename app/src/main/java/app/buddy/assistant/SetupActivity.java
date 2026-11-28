@@ -73,6 +73,33 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         setContentView(root);
     }
 
+    /** ElevenLabs' sign-in ended while the user was away (on its approval page): shown once they're back, if still so. */
+    private static String elevenPending;
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) elevenBack();
+    }
+
+    /**
+     * Back from ElevenLabs' approval page, which put the new key on the clipboard (readable now, with Buddy in front):
+     * taken; else what the sign-in said, if it ended meanwhile.
+     */
+    private void elevenBack() {
+        if (ElevenLabs.takeFromClipboard(this)) {
+            elevenPending = null;
+            android.widget.Toast.makeText(this, R.string.voice_elevenlabs_signed_in, android.widget.Toast.LENGTH_SHORT).show();
+            render();
+            return;
+        }
+        String err = elevenPending;
+        elevenPending = null;
+        if (err != null) ElevenLabs.stopExpecting(); // (seen: a key copied from here on is the user's own business)
+        if (err != null && !isFinishing() && !ElevenLabs.signedIn(this)) messageSheet(this, getString(R.string.voice_elevenlabs_not_signed_in),
+                err, getString(R.string.voice_elevenlabs_paste_key), false, this::elevenKeySheet);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -1024,13 +1051,16 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 }), topGap(8));
         vc.addView(fieldLabel(getString(R.string.setup_voice_output), null), topGap(16));
         String speech = Prefs.speechEngine(this);
-        vc.addView(segmented(this, new String[][]{{"phone", getString(R.string.setup_voice_phone)}, {"chatgpt", "ChatGPT"}},
+        vc.addView(segmented(this, new String[][]{{"phone", getString(R.string.setup_voice_phone)}, {"chatgpt", "ChatGPT"},
+                        {"elevenlabs", "ElevenLabs"}},
                 speech, false, v -> {
             Prefs.setSpeechEngine(this, v);
             render();
         }, noVoice, this::needSignIn), topGap(8));
         vc.addView(text(this, getString("chatgpt".equals(speech) ? R.string.setup_voice_output_chatgpt
+                : "elevenlabs".equals(speech) ? R.string.setup_voice_output_elevenlabs
                 : R.string.setup_voice_output_phone), 13, MUTED), topGap(8));
+        if ("elevenlabs".equals(speech)) elevenLabsRows(vc);
         if ("chatgpt".equals(speech)) {
             LinearLayout voices = segmented(this, CodexSpeech.VOICES, Prefs.speechVoice(this), false, v -> {
                 Prefs.setSpeechVoice(this, v);
@@ -1869,6 +1899,133 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             d.dismiss();
             Prefs.setMirrorCustom(this, a, n.isEmpty() ? "" : n + "/");
             chooseMirror(Mirrors.CUSTOM);
+        });
+        d.show();
+    }
+
+    /** The account's ElevenLabs voices, once loaded (for the voice picker). */
+    private static java.util.List<String[]> elevenVoices;
+
+    /**
+     * ElevenLabs as the voice (issue #98): Sign in (ElevenLabs' own sign-in makes a key), or paste a key; once signed
+     * in, the voice and Sign out.
+     */
+    private void elevenLabsRows(LinearLayout vc) {
+        if (!ElevenLabs.signedIn(this)) {
+            boolean busy = ElevenLabs.signingIn();
+            Button in = button(this, getString(busy ? R.string.voice_elevenlabs_cancel : R.string.voice_elevenlabs_sign_in), true);
+            in.setOnClickListener(v -> {
+                if (ElevenLabs.signingIn()) {
+                    ElevenLabs.stopExpecting();
+                    ElevenLabs.cancelSignIn();
+                    return;
+                }
+                // a key an earlier try's approval page left on the clipboard: taken, no second key made
+                ElevenLabs.expectKey();
+                if (ElevenLabs.takeFromClipboard(this)) {
+                    android.widget.Toast.makeText(this, R.string.voice_elevenlabs_signed_in, android.widget.Toast.LENGTH_SHORT).show();
+                    render();
+                    return;
+                }
+                if (!ElevenLabs.begin()) return; // (a second tap while the first starts)
+                render(); // (Cancel at once)
+                final android.content.Context app = getApplicationContext();
+                new Thread(() -> {
+                    String err = ElevenLabs.signIn(app);
+                    runOnUiThread(() -> {
+                        // (the key may be on the clipboard, put there by the approval page: taken first, and only
+                        // readable with Buddy in front; away, it all waits until the user is back)
+                        if (err != null) {
+                            elevenPending = err;
+                            if (hasWindowFocus()) elevenBack();
+                        }
+                        render();
+                    });
+                }, "elevenlabs-sign-in").start();
+                in.postDelayed(this::render, 300);
+            });
+            vc.addView(in, topGap(12));
+            if (busy) vc.addView(text(this, getString(R.string.voice_elevenlabs_signing_in), 13, MUTED), topGap(8));
+            Button paste = button(this, getString(R.string.voice_elevenlabs_paste_key), false);
+            paste.setOnClickListener(v -> elevenKeySheet());
+            vc.addView(paste, topGap(8));
+            return;
+        }
+        String name = Prefs.elevenVoiceName(this);
+        vc.addView(fieldLabel(getString(R.string.voice_elevenlabs_voice), name.isEmpty() ? null : name), topGap(16));
+        Button pick = button(this, getString(R.string.voice_elevenlabs_pick), false);
+        pick.setOnClickListener(v -> {
+            final android.content.Context app = getApplicationContext();
+            new Thread(() -> {
+                String err = null;
+                try {
+                    elevenVoices = ElevenLabs.voices(app);
+                } catch (Exception e) {
+                    err = e.getMessage();
+                }
+                final String why = err;
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    if (why != null) messageSheet(this, getString(R.string.voice_elevenlabs_voice), why, getString(R.string.bubble_close), false, null);
+                    else elevenVoiceSheet();
+                });
+            }, "elevenlabs-voices").start();
+        });
+        vc.addView(pick, topGap(8));
+        Button out = button(this, getString(R.string.voice_elevenlabs_sign_out), false);
+        out.setOnClickListener(v -> confirmSheet(this, getString(R.string.voice_elevenlabs_sign_out), getString(R.string.voice_elevenlabs_sign_out_info),
+                getString(R.string.voice_elevenlabs_sign_out), true, () -> {
+                    ElevenLabs.signOut(this);
+                    render();
+                }));
+        vc.addView(out, topGap(8));
+    }
+
+    private void elevenVoiceSheet() {
+        LinearLayout c = column(this);
+        c.addView(title(this, getString(R.string.voice_elevenlabs_voice), 18));
+        final Dialog[] d = new Dialog[1];
+        String cur = Prefs.elevenVoiceId(this);
+        for (String[] v : elevenVoices == null ? java.util.Collections.<String[]>emptyList() : elevenVoices) {
+            TextView t = text(this, (v[0].equals(cur) ? "✓  " : "") + v[1], 15, v[0].equals(cur) ? ACCENT_TEXT : TEXT);
+            t.setPaddingRelative(dp(this, 4), dp(this, 14), dp(this, 4), dp(this, 14));
+            t.setBackgroundResource(ripple(this, false));
+            t.setOnClickListener(x -> {
+                Prefs.setElevenVoice(this, v[0], v[1]);
+                if (d[0] != null) d[0].dismiss();
+                render();
+                Voice.stopSpeaking();
+                Voice.speak(this, getString(R.string.setup_voice_sample));
+            });
+            c.addView(t, full());
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(c);
+        d[0] = bottomSheet(this, sv);
+        d[0].show();
+    }
+
+    private void elevenKeySheet() {
+        LinearLayout c = column(this);
+        c.addView(title(this, getString(R.string.voice_elevenlabs_paste_key), 18));
+        c.addView(text(this, getString(R.string.voice_elevenlabs_paste_info), 13, MUTED), topGap(8));
+        final EditText et = mirrorField("", "sk_…");
+        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        c.addView(et, topGap(12));
+        Button save = button(this, getString(R.string.voice_elevenlabs_save_key), true);
+        c.addView(save, topGap(12));
+        Dialog d = bottomSheet(this, c);
+        save.setOnClickListener(v -> {
+            String k = et.getText().toString().trim();
+            if (k.isEmpty()) return;
+            try {
+                ElevenLabs.saveKey(this, k);
+            } catch (Exception e) {
+                android.widget.Toast.makeText(this, String.valueOf(e.getMessage()), android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            d.dismiss();
+            render();
         });
         d.show();
     }

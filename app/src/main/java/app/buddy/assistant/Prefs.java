@@ -1006,7 +1006,23 @@ final class Prefs {
         sp(c).edit().putInt("menu_tips", tipCount(c) + 1).apply();
     }
 
-    /** Who reads replies aloud: "phone" (Android's voices) or "chatgpt" (ChatGPT's voice through Codex). */
+    /** The ElevenLabs voice that reads replies: its id ("" = the account's first) and name. */
+    static String elevenVoiceId(Context c) {
+        return sp(c).getString("eleven_voice", "");
+    }
+
+    static String elevenVoiceName(Context c) {
+        return sp(c).getString("eleven_voice_name", "");
+    }
+
+    static void setElevenVoice(Context c, String id, String name) {
+        sp(c).edit().putString("eleven_voice", id).putString("eleven_voice_name", name).apply();
+    }
+
+    /**
+     * Who reads replies aloud: "phone" (Android's voices), "chatgpt" (ChatGPT's voice through Codex) or "elevenlabs"
+     * (an ElevenLabs voice, from the user's ElevenLabs account: issue #98).
+     */
     static String speechEngine(Context c) {
         return sp(c).getString("speech_engine", "phone");
     }

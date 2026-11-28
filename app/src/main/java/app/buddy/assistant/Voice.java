@@ -312,6 +312,14 @@ final class Voice {
                 .trim();
         if (clean.isEmpty()) return;
         SpeechPause.begin(c);
+        if ("elevenlabs".equals(Prefs.speechEngine(c)) && ElevenLabs.signedIn(c)) {
+            final Context app = c.getApplicationContext();
+            ElevenLabs.speak(app, clean, t -> { // the phone's voice if ElevenLabs' fails (its error shows)
+                SpeechPause.begin(app);
+                phoneSpeak(app, t);
+            });
+            return;
+        }
         if ("chatgpt".equals(Prefs.speechEngine(c)) && SetupState.planSignedIn(c, "codex")) {
             final Context app = c.getApplicationContext();
             CodexSpeech.speak(app, clean, t -> { // the phone's voice if ChatGPT's fails
@@ -407,11 +415,12 @@ final class Voice {
 
     /** Buddy is reading something aloud (phone voice or ChatGPT's). */
     static boolean isSpeaking() {
-        return CodexSpeech.active() || (tts != null && ttsReady && tts.isSpeaking());
+        return CodexSpeech.active() || ElevenLabs.active() || (tts != null && ttsReady && tts.isSpeaking());
     }
 
     static void stopSpeaking() {
         CodexSpeech.stop();
+        ElevenLabs.stop();
         if (tts != null && ttsReady) tts.stop();
     }
 }

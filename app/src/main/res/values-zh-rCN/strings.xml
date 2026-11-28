@@ -666,6 +666,7 @@
     <string name="setup_voice_max">最长录音</string>
     <string name="setup_voice_no_limit">不限</string>
     <string name="chat_copy_whole_reply">复制整条回复</string>
+    <string name="chat_copy_quote">复制引用</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
     <plurals name="chat_tool_calls">
         <item quantity="other">%1$d 次工具调用</item>
@@ -1298,6 +1299,20 @@
     <string name="setup_voice_output">语音输出</string>
     <string name="setup_voice_output_chatgpt">使用 ChatGPT 的自然语音朗读回复（通过 Codex，使用你的 ChatGPT 套餐）。这会计入你的 ChatGPT 语音用量；如果不可用，则改用手机的语音朗读。</string>
     <string name="setup_voice_output_phone">使用手机的文字转语音声音，以回复所用的语言朗读。</string>
+    <string name="setup_voice_output_elevenlabs">回复用你自己的 ElevenLabs 账号里的 ElevenLabs 声音朗读（免费套餐每月有一定额度）。Claude 自己的声音不向其他应用开放。如果 ElevenLabs 读不了某条回复，会显示它的错误，并改用手机的声音朗读。</string>
+    <string name="voice_elevenlabs_sign_in">登录 ElevenLabs</string>
+    <string name="voice_elevenlabs_signed_in">已登录 ElevenLabs</string>
+    <string name="voice_elevenlabs_cancel">取消登录</string>
+    <string name="voice_elevenlabs_signing_in">将打开 ElevenLabs 页面：在那里批准，然后回来。它创建的密钥保存在 Buddy 的加密存储中。</string>
+    <string name="voice_elevenlabs_not_signed_in">未登录 ElevenLabs</string>
+    <string name="voice_elevenlabs_paste_key">改为粘贴密钥</string>
+    <string name="voice_elevenlabs_paste_info">来自 elevenlabs.io → Developers → API keys 的 API 密钥。Buddy 加密保存它，智能体无法读取。</string>
+    <string name="voice_elevenlabs_save_key">保存密钥</string>
+    <string name="voice_elevenlabs_voice">ElevenLabs 声音</string>
+    <string name="voice_elevenlabs_pick">选择声音</string>
+    <string name="voice_elevenlabs_sign_out">退出 ElevenLabs</string>
+    <string name="voice_elevenlabs_sign_out_info">Buddy 会忘记密钥。密钥本身会留在你的 ElevenLabs 账号中，直到你在那里删除它。</string>
+    <string name="voice_elevenlabs_failed">ElevenLabs 无法朗读这段内容：%1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! 你好，我是 Buddy。这就是我的声音。</string>
     <string name="setup_languages">语言</string>
@@ -1667,6 +1682,7 @@
     <string name="dictation_chatgpt_no_connect">ChatGPT 语音未能连接（%1$s）。</string>
     <!-- %1$s = what went wrong: dictation_connection_failed, or an error from ChatGPT (often in English). -->
     <string name="dictation_chatgpt_error">ChatGPT 语音：%1$s</string>
+    <string name="dictation_chatgpt_404">Codex 发起语音通话时，ChatGPT 的服务器返回了“Not Found”，所以通话没有开始。Codex 对每个账号都用同样的方式发起通话，其他账号上可以开始，所以看来 ChatGPT 没有向此账号提供语音通话。与 Codex 的文字聊天仍可使用。</string>
     <!-- After “ChatGPT voice:”, so it starts lowercase. -->
     <string name="dictation_connection_failed">连接失败</string>
     <!-- How far ChatGPT voice got, in the parentheses of dictation_chatgpt_no_connect, so lowercase. -->
@@ -1965,6 +1981,7 @@
     <string name="background_shell_info">在开启了 Linux 工具的对话中，智能体可以像“adb shell”那样直接在手机上运行命令：安装和启动应用、更改设置、读取日志和文件。它读到的消息或网页可能会诱骗它运行命令。</string>
     <string name="background_shell_ask">每条命令前先询问</string>
     <string name="background_shell_ask_info">确认卡片会先显示这条命令。没有它，被诱骗的智能体和你的手机之间就毫无阻挡：一条命令甚至可以点按确认卡片。</string>
+    <string name="chat_shell_ask_info">仅限此聊天：每条手机命令先在批准卡片上显示。关闭后，此聊天中被欺骗的智能体与你的手机之间就没有任何阻隔。其他聊天遵循 设置 → 后台模式。</string>
     <string name="tools_card_shell">在手机上运行：\n%1$s</string>
     <string name="activity_shell">正在运行手机命令</string>
     <string name="hub_tool_phone_shell">手机命令：%1$s</string>
@@ -2858,6 +2875,7 @@
     <string name="team_remove">移除 %1$s</string>
     <string name="team_save">保存</string>
     <string name="team_setup_sent">团队已开启。设置它需要了解什么，请问我。</string>
+    <string name="team_started_go">团队已开启：继续吧。</string>
     <string name="team_off_title">关闭团队？</string>
     <string name="team_off_info">成员的对话会消失，它们记住的内容也一并消失。它们创建的文件会保留。</string>
     <string name="team_off_yes">关闭</string>
@@ -2874,13 +2892,15 @@
     <string name="team_card_add">添加 %1$s（使用 %2$s）</string>
     <string name="team_card_remove">移除 %1$s</string>
     <string name="team_card_rename">将 %1$s 重命名为 %2$s</string>
+    <string name="team_note_renamed">%1$s 现已改名为 %2$s</string>
     <string name="team_card_on">%1$s 使用 %2$s</string>
     <string name="team_card_structure">工作方式：%1$s</string>
     <string name="team_card_workspace">成员工作位置：%1$s</string>
     <string name="team_card_apps">应用：%1$s</string>
     <string name="team_fact_handoff">交接：%1$s</string>
     <string name="team_fact_rules">规则：%1$s</string>
-    <string name="team_change_hint">要更改团队，请告诉负责人。</string>
+    <string name="team_change_hint">在这里更改，或告诉负责人。</string>
+    <string name="team_change_hint_leader">要更改团队，请告诉负责人。</string>
     <string name="team_show_shape">%1$s：以结构图显示团队</string>
     <string name="team_member_of">“%1$s”中的团队成员</string>
     <string name="team_note_on">团队已开启：%1$s，成员：%2$s</string>
@@ -2917,7 +2937,43 @@
     <string name="team_show_all">全部显示</string>
     <string name="team_started_busy">团队已开启。负责人仍在工作，会在下一步收到后续问题。</string>
     <string name="team_started_busy_agent">团队已开启。负责人仍在工作，所以你为它选的智能体和模型未更改（完成后在顶部更改）。</string>
+    <string name="team_changed_busy_agent">负责人仍在工作，所以你为它选的智能体和模型未更改（完成后在顶部更改）。</string>
     <string name="team_carry_on">%1$s 已回答：负责人继续。</string>
     <string name="background_type_code">Buddy 还没有拿到配对码。如果“使用配对码配对设备”已打开，请保持打开，并在这里输入 6 位配对码。</string>
     <string name="background_no_code">还没有打开</string>
+    <string name="takeover_nothing">它的隐藏屏幕上没有打开任何内容。</string>
+    <string name="takeover_bar_title">你正在使用 %1$s 的屏幕</string>
+    <string name="takeover_bar_paused">%1$s 已暂停,正在等你</string>
+    <string name="takeover_keep">留在这里</string>
+    <string name="takeover_give_back">还给它</string>
+    <string name="takeover_more_time">再给点时间</string>
+    <string name="takeover_stop">在这里停止</string>
+    <string name="takeover_reminder">你拿着它的屏幕时,%1$s 已经等了一分钟。给它写点什么(会随屏幕一起交还),或者:</string>
+    <string name="takeover_note_back">你用了它的屏幕 %1$s 并已交还</string>
+    <string name="takeover_note_stopped">你让它在这个应用里停止了</string>
+    <string name="takeover_failed">无法把应用移回:%1$s</string>
+    <string name="team_tab_screens">屏幕</string>
+    <string name="team_tab_members">成员</string>
+    <string name="team_screens_none">目前没有成员有屏幕。</string>
+    <string name="team_filter_all">全部 %1$d</string>
+    <string name="team_filter_working">工作中 %1$d</string>
+    <string name="team_filter_needs">需要你 %1$d</string>
+    <string name="team_needs_you">需要你</string>
+    <string name="team_screen_live">实时</string>
+    <string name="team_screen_done">完成</string>
+    <string name="team_screen_yours">在你的屏幕上</string>
+    <string name="team_screen_on_yours">它的应用在你的屏幕上:它会等你交还。</string>
+    <string name="team_without_screen">没有屏幕</string>
+    <string name="team_watch_hint">点按一个屏幕即可观看。观看不会打扰智能体。</string>
+    <string name="team_watch_only">你只是在观看。你的触摸不会到达这个屏幕。</string>
+    <string name="team_take_over">接管</string>
+    <string name="team_open_its_chat">打开它的聊天</string>
+    <string name="team_watch_of">观看 %1$s 的屏幕</string>
+    <string name="team_next_screen">下一个屏幕</string>
+    <string name="team_previous_screen">上一个屏幕</string>
+    <string name="team_save_changes">保存更改</string>
+    <string name="team_change">更改</string>
+    <string name="team_change_options">更改团队</string>
+    <string name="team_note_changed">团队已更改:%1$s,成员 %2$s</string>
+    <string name="team_open_panel">显示团队</string>
 </resources>

@@ -717,6 +717,7 @@
     <string name="setup_voice_max">Ghi âm dài nhất</string>
     <string name="setup_voice_no_limit">Không giới hạn</string>
     <string name="chat_copy_whole_reply">Sao chép toàn bộ câu trả lời</string>
+    <string name="chat_copy_quote">Sao chép trích dẫn</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
     <plurals name="chat_tool_calls">
         <item quantity="other">%1$d lần gọi công cụ</item>
@@ -1362,6 +1363,20 @@
     <string name="setup_voice_output">Đọc câu trả lời</string>
     <string name="setup_voice_output_chatgpt">Câu trả lời được đọc bằng giọng tự nhiên của ChatGPT (gói ChatGPT của bạn, qua Codex). Việc này tính vào hạn mức giọng nói ChatGPT của bạn; nếu không dùng được, giọng của điện thoại sẽ đọc thay.</string>
     <string name="setup_voice_output_phone">Giọng đọc văn bản của điện thoại, theo ngôn ngữ của câu trả lời.</string>
+    <string name="setup_voice_output_elevenlabs">Câu trả lời được đọc bằng một giọng ElevenLabs, từ tài khoản ElevenLabs của bạn (gói miễn phí có một lượng mỗi tháng). Giọng của chính Claude không được cung cấp cho ứng dụng khác. Nếu ElevenLabs không đọc được, lỗi của nó sẽ hiện và giọng của điện thoại đọc thay.</string>
+    <string name="voice_elevenlabs_sign_in">Đăng nhập ElevenLabs</string>
+    <string name="voice_elevenlabs_signed_in">Đã đăng nhập ElevenLabs</string>
+    <string name="voice_elevenlabs_cancel">Hủy đăng nhập</string>
+    <string name="voice_elevenlabs_signing_in">Trang ElevenLabs mở ra: phê duyệt ở đó rồi quay lại. Khóa được tạo nằm trong bộ nhớ mã hóa của Buddy.</string>
+    <string name="voice_elevenlabs_not_signed_in">Chưa đăng nhập ElevenLabs</string>
+    <string name="voice_elevenlabs_paste_key">Dán khóa thay vào đó</string>
+    <string name="voice_elevenlabs_paste_info">Một khóa API từ elevenlabs.io → Developers → API keys. Buddy giữ nó được mã hóa, ngoài tầm với của các tác tử.</string>
+    <string name="voice_elevenlabs_save_key">Lưu khóa</string>
+    <string name="voice_elevenlabs_voice">Giọng ElevenLabs</string>
+    <string name="voice_elevenlabs_pick">Chọn giọng</string>
+    <string name="voice_elevenlabs_sign_out">Đăng xuất ElevenLabs</string>
+    <string name="voice_elevenlabs_sign_out_info">Buddy quên khóa. Bản thân khóa vẫn ở trong tài khoản ElevenLabs của bạn cho đến khi bạn xóa nó ở đó.</string>
+    <string name="voice_elevenlabs_failed">ElevenLabs không đọc được nội dung này: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! Xin chào, mình là Buddy. Giọng mình nghe thế này đây.</string>
     <string name="setup_languages">Ngôn ngữ</string>
@@ -1746,6 +1761,7 @@
     <string name="dictation_chatgpt_no_connect">Giọng nói ChatGPT không kết nối được (%1$s).</string>
     <!-- %1$s = what went wrong: dictation_connection_failed, or an error from ChatGPT (often in English). -->
     <string name="dictation_chatgpt_error">Giọng nói ChatGPT: %1$s</string>
+    <string name="dictation_chatgpt_404">Máy chủ của ChatGPT trả lời “Not Found” khi Codex gọi thoại, nên cuộc gọi không bắt đầu. Codex gọi theo cùng một cách cho mọi tài khoản, và ở tài khoản khác thì cuộc gọi bắt đầu, nên có vẻ ChatGPT không cung cấp cuộc gọi thoại cho tài khoản này. Trò chuyện gõ chữ với Codex vẫn hoạt động.</string>
     <!-- After “ChatGPT voice:”, so it starts lowercase. -->
     <string name="dictation_connection_failed">kết nối thất bại</string>
     <!-- How far ChatGPT voice got, in the parentheses of dictation_chatgpt_no_connect, so lowercase. -->
@@ -2106,6 +2122,7 @@
     <string name="background_shell_info">Trong các cuộc trò chuyện có công cụ Linux, agent có thể chạy lệnh ngay trên điện thoại, giống như “adb shell”: cài và mở ứng dụng, đổi cài đặt, đọc nhật ký và tệp. Một tin nhắn hoặc trang web mà nó đọc có thể tìm cách lừa nó chạy lệnh.</string>
     <string name="background_shell_ask">Hỏi trước mỗi lệnh</string>
     <string name="background_shell_ask_info">Thẻ duyệt sẽ hiện lệnh trước. Nếu không có thẻ này, không gì ngăn giữa một agent bị lừa và điện thoại của bạn: một lệnh thậm chí có thể nhấn vào thẻ duyệt.</string>
+    <string name="chat_shell_ask_info">Chỉ cho cuộc trò chuyện này: một thẻ phê duyệt hiện từng lệnh điện thoại trước. Khi tắt, không còn gì ngăn một tác tử bị lừa trong cuộc trò chuyện này với điện thoại của bạn. Các cuộc khác theo Cài đặt → Chế độ nền.</string>
     <string name="tools_card_shell">Chạy trên điện thoại:\n%1$s</string>
     <string name="activity_shell">Đang chạy lệnh trên điện thoại</string>
     <string name="hub_tool_phone_shell">Lệnh trên điện thoại: %1$s</string>
@@ -2999,6 +3016,7 @@
     <string name="team_remove">Gỡ %1$s</string>
     <string name="team_save">Lưu</string>
     <string name="team_setup_sent">Nhóm đã bật. Hãy hỏi tôi những gì bạn cần để thiết lập nhóm.</string>
+    <string name="team_started_go">Nhóm đã bật: tiếp tục đi.</string>
     <string name="team_off_title">Tắt nhóm?</string>
     <string name="team_off_info">Các cuộc trò chuyện của thành viên sẽ mất, cùng những gì họ ghi nhớ. Các tệp họ đã tạo vẫn còn.</string>
     <string name="team_off_yes">Tắt</string>
@@ -3015,13 +3033,15 @@
     <string name="team_card_add">Thêm %1$s trên %2$s</string>
     <string name="team_card_remove">Gỡ %1$s</string>
     <string name="team_card_rename">Đổi tên %1$s thành %2$s</string>
+    <string name="team_note_renamed">%1$s giờ là %2$s</string>
     <string name="team_card_on">%1$s trên %2$s</string>
     <string name="team_card_structure">Cách làm việc: %1$s</string>
     <string name="team_card_workspace">Nơi thành viên làm việc: %1$s</string>
     <string name="team_card_apps">Ứng dụng: %1$s</string>
     <string name="team_fact_handoff">Bàn giao: %1$s</string>
     <string name="team_fact_rules">Quy tắc: %1$s</string>
-    <string name="team_change_hint">Để thay đổi nhóm, hãy nói với trưởng nhóm.</string>
+    <string name="team_change_hint">Đổi ở đây, hoặc bảo trưởng nhóm.</string>
+    <string name="team_change_hint_leader">Để thay đổi nhóm, hãy nói với trưởng nhóm.</string>
     <string name="team_show_shape">%1$s: hiện nhóm theo sơ đồ</string>
     <string name="team_member_of">Thành viên nhóm trong “%1$s”</string>
     <string name="team_note_on">Đã bật nhóm: %1$s với %2$s</string>
@@ -3058,7 +3078,43 @@
     <string name="team_show_all">Hiện tất cả</string>
     <string name="team_started_busy">Nhóm đã bật. Trưởng nhóm vẫn đang làm, nên sẽ nhận câu hỏi ở bước tiếp theo.</string>
     <string name="team_started_busy_agent">Nhóm đã bật. Trưởng nhóm vẫn đang làm, nên tác tử và mô hình bạn chọn chưa được đổi (đổi ở phía trên khi xong).</string>
+    <string name="team_changed_busy_agent">Trưởng nhóm vẫn đang làm, nên tác tử và mô hình bạn chọn chưa được đổi (đổi ở phía trên khi xong).</string>
     <string name="team_carry_on">%1$s đã trả lời: trưởng nhóm tiếp tục.</string>
     <string name="background_type_code">Buddy chưa lấy được mã ghép nối. Nếu “Ghép nối thiết bị bằng mã ghép nối” đang mở, hãy giữ nó mở và nhập mã 6 chữ số vào đây.</string>
     <string name="background_no_code">Chưa mở</string>
+    <string name="takeover_nothing">Màn hình ẩn của nó không mở gì.</string>
+    <string name="takeover_bar_title">Bạn đang giữ màn hình của %1$s</string>
+    <string name="takeover_bar_paused">%1$s đang tạm dừng và chờ bạn</string>
+    <string name="takeover_keep">Giữ ở đây</string>
+    <string name="takeover_give_back">Trả lại</string>
+    <string name="takeover_more_time">Thêm thời gian</string>
+    <string name="takeover_stop">Dừng ở đây</string>
+    <string name="takeover_reminder">%1$s đã chờ một phút trong lúc bạn giữ màn hình của nó. Hãy viết gì đó cho nó (nó nhận lại màn hình cùng lời nhắn), hoặc:</string>
+    <string name="takeover_note_back">Bạn đã giữ màn hình của nó %1$s rồi trả lại</string>
+    <string name="takeover_note_stopped">Bạn đã dừng nó trong ứng dụng của nó</string>
+    <string name="takeover_failed">Không thể chuyển ứng dụng về: %1$s</string>
+    <string name="team_tab_screens">Màn hình</string>
+    <string name="team_tab_members">Thành viên</string>
+    <string name="team_screens_none">Hiện không thành viên nào có màn hình.</string>
+    <string name="team_filter_all">Tất cả %1$d</string>
+    <string name="team_filter_working">Đang làm %1$d</string>
+    <string name="team_filter_needs">Cần bạn %1$d</string>
+    <string name="team_needs_you">Cần bạn</string>
+    <string name="team_screen_live">Trực tiếp</string>
+    <string name="team_screen_done">Xong</string>
+    <string name="team_screen_yours">Trên màn hình của bạn</string>
+    <string name="team_screen_on_yours">Ứng dụng của nó đang trên màn hình của bạn: nó chờ đến khi bạn trả lại.</string>
+    <string name="team_without_screen">Không có màn hình</string>
+    <string name="team_watch_hint">Chạm vào một màn hình để xem. Xem không bao giờ làm phiền tác tử.</string>
+    <string name="team_watch_only">Bạn chỉ đang xem. Thao tác của bạn không tới màn hình này.</string>
+    <string name="team_take_over">Tiếp quản</string>
+    <string name="team_open_its_chat">Mở cuộc trò chuyện của nó</string>
+    <string name="team_watch_of">Xem màn hình của %1$s</string>
+    <string name="team_next_screen">Màn hình tiếp</string>
+    <string name="team_previous_screen">Màn hình trước</string>
+    <string name="team_save_changes">Lưu thay đổi</string>
+    <string name="team_change">Thay đổi</string>
+    <string name="team_change_options">Thay đổi nhóm</string>
+    <string name="team_note_changed">Đã đổi nhóm: %1$s với %2$s</string>
+    <string name="team_open_panel">Xem nhóm</string>
 </resources>

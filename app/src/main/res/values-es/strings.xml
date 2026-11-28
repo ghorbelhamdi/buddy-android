@@ -670,6 +670,7 @@
     <string name="setup_voice_max">Grabación más larga</string>
     <string name="setup_voice_no_limit">Sin límite</string>
     <string name="chat_copy_whole_reply">Copiar toda la respuesta</string>
+    <string name="chat_copy_quote">Copiar la cita</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
     <plurals name="chat_tool_calls">
         <item quantity="one">%1$d llamada a herramienta</item>
@@ -1306,6 +1307,20 @@
     <string name="setup_voice_output">Salida de voz</string>
     <string name="setup_voice_output_chatgpt">Las respuestas se leen con la voz natural de ChatGPT (tu plan de ChatGPT, a través de Codex). Cuenta para tu uso de voz de ChatGPT; si no está disponible, las lee la voz del teléfono.</string>
     <string name="setup_voice_output_phone">Las voces de texto a voz de tu teléfono, en el idioma de la respuesta.</string>
+    <string name="setup_voice_output_elevenlabs">Las respuestas se leen con una voz de ElevenLabs, desde tu propia cuenta de ElevenLabs (su plan gratuito incluye una cantidad mensual). La voz de Claude no se ofrece a otras apps. Si ElevenLabs no puede leer una respuesta, se muestra su error y lee la voz del teléfono.</string>
+    <string name="voice_elevenlabs_sign_in">Iniciar sesión en ElevenLabs</string>
+    <string name="voice_elevenlabs_signed_in">Sesión iniciada en ElevenLabs</string>
+    <string name="voice_elevenlabs_cancel">Cancelar inicio de sesión</string>
+    <string name="voice_elevenlabs_signing_in">Se abre la página de ElevenLabs: aprueba allí y vuelve. La clave que crea queda en el almacenamiento cifrado de Buddy.</string>
+    <string name="voice_elevenlabs_not_signed_in">Sin sesión en ElevenLabs</string>
+    <string name="voice_elevenlabs_paste_key">Pegar una clave</string>
+    <string name="voice_elevenlabs_paste_info">Una clave API de elevenlabs.io → Developers → API keys. Buddy la guarda cifrada, fuera del alcance de los agentes.</string>
+    <string name="voice_elevenlabs_save_key">Guardar clave</string>
+    <string name="voice_elevenlabs_voice">Voz de ElevenLabs</string>
+    <string name="voice_elevenlabs_pick">Elegir una voz</string>
+    <string name="voice_elevenlabs_sign_out">Cerrar sesión en ElevenLabs</string>
+    <string name="voice_elevenlabs_sign_out_info">Buddy olvida la clave. La clave sigue en tu cuenta de ElevenLabs hasta que la borres allí.</string>
+    <string name="voice_elevenlabs_failed">ElevenLabs no pudo leer esto: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! Hola, soy Buddy. Así suena mi voz.</string>
     <string name="setup_languages">Idiomas</string>
@@ -1664,6 +1679,7 @@
     <string name="dictation_chatgpt_no_connect">La voz de ChatGPT no se conectó (%1$s).</string>
     <!-- %1$s = what went wrong: dictation_connection_failed, or an error from ChatGPT (often in English). -->
     <string name="dictation_chatgpt_error">Voz de ChatGPT: %1$s</string>
+    <string name="dictation_chatgpt_404">El servidor de ChatGPT respondió «Not Found» cuando Codex hizo la llamada de voz, así que no empezó. Codex la hace igual para todas las cuentas y en otras empieza, así que parece que ChatGPT no ofrece llamadas de voz a esta cuenta. Los chats escritos con Codex siguen funcionando.</string>
     <!-- After “ChatGPT voice:”, so it starts lowercase. -->
     <string name="dictation_connection_failed">falló la conexión</string>
     <!-- How far ChatGPT voice got, in the parentheses of dictation_chatgpt_no_connect, so lowercase. -->
@@ -1964,6 +1980,7 @@
     <string name="background_shell_info">En los chats con herramientas de Linux, el agente puede ejecutar comandos en el propio teléfono, como hace “adb shell”: instalar y abrir apps, cambiar ajustes, leer registros y archivos. Un mensaje o una página web que lea podría intentar engañarlo para que ejecute alguno.</string>
     <string name="background_shell_ask">Preguntar antes de cada comando</string>
     <string name="background_shell_ask_info">Una tarjeta de aprobación muestra primero el comando. Sin ella, nada se interpone entre un agente engañado y tu teléfono: un comando puede incluso tocar una tarjeta de aprobación.</string>
+    <string name="chat_shell_ask_info">Solo para este chat: una tarjeta de aprobación muestra antes cada comando del teléfono. Desactivado, nada se interpone entre un agente engañado en este chat y tu teléfono. Los demás chats siguen Ajustes → Modo en segundo plano.</string>
     <string name="tools_card_shell">Ejecutar en el teléfono:\n%1$s</string>
     <string name="activity_shell">Ejecutando un comando en el teléfono</string>
     <string name="hub_tool_phone_shell">Comando en el teléfono: %1$s</string>
@@ -2868,6 +2885,7 @@
     <string name="team_remove">Quitar a %1$s</string>
     <string name="team_save">Guardar</string>
     <string name="team_setup_sent">El equipo está activado. Pregúntame lo que necesites para configurarlo.</string>
+    <string name="team_started_go">El equipo está listo: adelante.</string>
     <string name="team_off_title">¿Desactivar el equipo?</string>
     <string name="team_off_info">Los chats de los miembros desaparecen, con lo que recuerdan. Los archivos que crearon se quedan.</string>
     <string name="team_off_yes">Desactivar</string>
@@ -2884,13 +2902,15 @@
     <string name="team_card_add">Añadir a %1$s en %2$s</string>
     <string name="team_card_remove">Quitar a %1$s</string>
     <string name="team_card_rename">Cambiar el nombre de %1$s a %2$s</string>
+    <string name="team_note_renamed">%1$s ahora se llama %2$s</string>
     <string name="team_card_on">%1$s en %2$s</string>
     <string name="team_card_structure">Cómo funciona: %1$s</string>
     <string name="team_card_workspace">Dónde trabajan los miembros: %1$s</string>
     <string name="team_card_apps">Apps: %1$s</string>
     <string name="team_fact_handoff">Traspaso: %1$s</string>
     <string name="team_fact_rules">Reglas: %1$s</string>
-    <string name="team_change_hint">Para cambiar el equipo, díselo al líder.</string>
+    <string name="team_change_hint">Cámbialo aquí o díselo al líder.</string>
+    <string name="team_change_hint_leader">Para cambiar el equipo, díselo al líder.</string>
     <string name="team_show_shape">%1$s: mostrar el equipo en su forma</string>
     <string name="team_member_of">Miembro del equipo en «%1$s»</string>
     <string name="team_note_on">Equipo activado: %1$s con %2$s</string>
@@ -2928,7 +2948,43 @@
     <string name="team_show_all">Mostrar todo</string>
     <string name="team_started_busy">El equipo está activo. El líder seguía trabajando, así que recibe sus preguntas con su próximo paso.</string>
     <string name="team_started_busy_agent">El equipo está activo. El líder seguía trabajando, así que el agente y el modelo que elegiste para él no cambiaron (cámbialos arriba cuando termine).</string>
+    <string name="team_changed_busy_agent">El líder seguía trabajando, así que el agente y el modelo que elegiste para él no cambiaron (cámbialos arriba cuando termine).</string>
     <string name="team_carry_on">%1$s respondió: el líder sigue.</string>
     <string name="background_type_code">Buddy no ha captado el código de vinculación. Si «Vincular dispositivo con código de vinculación» está abierto, déjalo abierto y escribe aquí su código de 6 dígitos.</string>
     <string name="background_no_code">Aún no está abierto</string>
+    <string name="takeover_nothing">No hay nada abierto en su pantalla oculta.</string>
+    <string name="takeover_bar_title">Tienes la pantalla de %1$s</string>
+    <string name="takeover_bar_paused">%1$s está en pausa y te espera</string>
+    <string name="takeover_keep">Quedártela</string>
+    <string name="takeover_give_back">Devolverla</string>
+    <string name="takeover_more_time">Más tiempo</string>
+    <string name="takeover_stop">Pararlo aquí</string>
+    <string name="takeover_reminder">%1$s lleva un minuto esperando mientras tienes su pantalla. Escríbele algo (recupera su pantalla con ello) o:</string>
+    <string name="takeover_note_back">Tuviste su pantalla %1$s y se la devolviste</string>
+    <string name="takeover_note_stopped">Lo paraste en su app</string>
+    <string name="takeover_failed">No se pudo devolver la app: %1$s</string>
+    <string name="team_tab_screens">Pantallas</string>
+    <string name="team_tab_members">Miembros</string>
+    <string name="team_screens_none">Ningún miembro tiene pantalla ahora.</string>
+    <string name="team_filter_all">Todos %1$d</string>
+    <string name="team_filter_working">Trabajando %1$d</string>
+    <string name="team_filter_needs">Te necesitan %1$d</string>
+    <string name="team_needs_you">Te necesita</string>
+    <string name="team_screen_live">En vivo</string>
+    <string name="team_screen_done">Hecho</string>
+    <string name="team_screen_yours">En tu pantalla</string>
+    <string name="team_screen_on_yours">Su app está en tu pantalla: espera hasta que se la devuelvas.</string>
+    <string name="team_without_screen">Sin pantalla</string>
+    <string name="team_watch_hint">Toca una pantalla para verla. Mirar nunca molesta al agente.</string>
+    <string name="team_watch_only">Solo estás mirando. Tus toques no llegan a esta pantalla.</string>
+    <string name="team_take_over">Tomar el control</string>
+    <string name="team_open_its_chat">Abrir su chat</string>
+    <string name="team_watch_of">Ver la pantalla de %1$s</string>
+    <string name="team_next_screen">Pantalla siguiente</string>
+    <string name="team_previous_screen">Pantalla anterior</string>
+    <string name="team_save_changes">Guardar cambios</string>
+    <string name="team_change">Cambiar</string>
+    <string name="team_change_options">Cambiar el equipo</string>
+    <string name="team_note_changed">Equipo cambiado: %1$s con %2$s</string>
+    <string name="team_open_panel">Ver el equipo</string>
 </resources>

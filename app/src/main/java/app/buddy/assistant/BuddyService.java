@@ -147,6 +147,8 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         // background mode's helper, when the phone was restarted and the user asked for that (not right away: the
         // phone is still busy starting up, and Wi-Fi may not be there yet)
         main.postDelayed(() -> Background.afterRestart(this), 20_000);
+        // after an update: the earlier version's helper, still running, starts this one's (issue #79)
+        main.postDelayed(() -> Background.afterUpdate(this), 5000);
         // the helper's answer refreshes Codex's model list
         main.postDelayed(() -> {
             if (Linux.installed(this)) {
@@ -1172,6 +1174,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
      * on a locked phone goes only once none waits.
      */
     private static final java.util.Map<String, Integer> openCards = new java.util.HashMap<>();
+
+    /** Does a card of this chat wait for the user now? (the team's Screens tab puts that member first) */
+    static synchronized boolean cardWaiting(String chat) {
+        return openCards.containsKey(String.valueOf(chat));
+    }
 
     private static synchronized int cardsOpen(String chat, int by) {
         String k = String.valueOf(chat);

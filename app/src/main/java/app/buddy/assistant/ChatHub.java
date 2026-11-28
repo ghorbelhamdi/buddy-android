@@ -424,7 +424,8 @@ final class ChatHub {
         setTeam(ses, team, null);
         if (interview == null) return null;
         boolean untitled = ses.title.isEmpty();
-        String err = send(ses, app.getString(R.string.team_setup_sent), null, interview, false, false);
+        String err = send(ses, app.getString(Team.KICKOFF.equals(interview) ? R.string.team_started_go : R.string.team_setup_sent),
+                null, interview, false, false);
         if (err != null) { // the leader couldn't ask the rest: the team isn't on (the setup starts from it next time)
             ses.team = null;
             ses.lastTeam = team;
@@ -465,7 +466,11 @@ final class ChatHub {
                 if (Team.working(ChatHub.this, ses)) {
                     setTeam(ses, team, null); // still working: on all the same, its next turn's brief says so
                     // (another agent or model for it can't be set while it works: said so)
-                    if (ask != null && ses.running) addNote(ses, ask);
+                    // (a note comes in a tool's answer, with no brief: the kickoff names the team itself there)
+                    if (ask != null && ses.running) addNote(ses, Team.KICKOFF.equals(ask)
+                            ? "[The user set up the team you proposed and started it. " + Team.brief(team, ses).trim()
+                            + " Carry on now with what they asked for before the setup, with the team: they won't say it again.]"
+                            : ask);
                     boolean other = !agent.equals(ses.backend) || !model.equals(ses.model == null ? "" : ses.model);
                     if (other) note(ses, Bubble.Kind.NOTE, app.getString(R.string.team_started_busy_agent));
                     return;
@@ -1063,6 +1068,13 @@ final class ChatHub {
         ses.background = on;
         sessions.save(ses);
         if (!on) Background.close(BuddyApp.context(), ses.id);
+        changed();
+    }
+
+    /** Whether this chat's phone commands ask first (issue #101), whatever Settings says for the others. */
+    void setShellAsk(Sessions.Session ses, boolean on) {
+        ses.shellAsk = on ? "ask" : "never";
+        sessions.save(ses);
         changed();
     }
 
@@ -1718,7 +1730,7 @@ final class ChatHub {
         ses.quietSaid = false;
     }
 
-    private void add(Sessions.Session ses, Bubble.Kind kind, String text) {
+    void add(Sessions.Session ses, Bubble.Kind kind, String text) {
         add(ses, kind, text, null);
     }
 

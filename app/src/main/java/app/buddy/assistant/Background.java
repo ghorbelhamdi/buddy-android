@@ -290,6 +290,7 @@ final class Background {
             }
         }
         int d = Integer.parseInt(id.trim());
+        TakeOver.watchFrom(c); // (the user opening this chat's app themselves pauses it, see TakeOver)
         displays.put(chat, d);
         keepAlive(c.getApplicationContext());
         HiddenMute.check(c); // an app that starts playing there stays quiet
@@ -352,7 +353,9 @@ final class Background {
 
     /** The chat's display goes, with what's on it. */
     static void close(Context c, String chat) {
-        if (displays.remove(chat) == null) return;
+        boolean had = displays.remove(chat) != null;
+        TakeOver.closed(chat); // (after: a look() under way finds no display for it, and stores nothing new)
+        if (!had) return;
         HiddenMute.check(c); // its apps are heard again
         new Thread(() -> {
             try {
@@ -422,17 +425,32 @@ final class Background {
     static String bringToScreen(BuddyService svc, Sessions.Session ses) {
         String pkg = appOn(svc, ses.id);
         android.content.Intent launch = pkg == null ? null : svc.getPackageManager().getLaunchIntentForPackage(pkg);
-        if (launch != null && launch.getComponent() != null) {
+        // the chat's own task, by its id: a relaunch brought up the user's own copy of the app instead of the page the
+        // agent opened by a link (see TakeOver); only when that fails, the relaunch as before
+        boolean moved = false;
+        // (not a take-over: TakeOver's watch would see the chat's task arrive on the user's screen and pause the chat)
+        boolean mine = TakeOver.BUSY.add(ses.id);
+        try {
             try {
-                call(svc, "show\t" + launch.getComponent().flattenToString());
-            } catch (IOException ignored) {
+                moved = TakeOver.moveToUser(svc, displayOf(ses.id));
+            } catch (Unavailable ignored) {
             }
-        }
-        if (displays.remove(ses.id) != null) {
-            try {
-                call(svc, "close\t" + ses.id);
-            } catch (IOException ignored) {
+            if (!moved && !TakeOver.active(ses.id) && launch != null && launch.getComponent() != null) {
+                try {
+                    call(svc, "show\t" + launch.getComponent().flattenToString());
+                } catch (IOException ignored) {
+                }
             }
+            if (displays.remove(ses.id) != null) {
+                try {
+                    call(svc, "close\t" + ses.id);
+                } catch (IOException ignored) {
+                }
+            }
+            TakeOver.release(svc, ses.id); // (one taken over is on the user's screen already: its bar goes)
+            TakeOver.closed(ses.id);
+        } finally {
+            if (mine) TakeOver.BUSY.remove(ses.id);
         }
         HiddenMute.check(svc); // on the user's screen, the app is heard again
         svc.runOnMain(() -> ChatHub.get(svc).setBackground(ses, false));
@@ -631,6 +649,7 @@ final class Background {
         synchronized (starting) {
             if (alive(c)) return null;
             if (!setUp(c)) return "background mode isn't set up (Settings → Background mode)";
+            if (handOver(c)) return null; // an earlier Buddy's helper starts this one's: no Wireless debugging needed
             if (!Linux.installed(c)) return "background mode needs Buddy's Linux, which isn't installed";
             int known = Prefs.backgroundAdbPort(c);
             if (known > 0 && listening(known)) { // the port it had last time, or the one Settings just showed
@@ -744,14 +763,51 @@ final class Background {
     }
 
     /** adb in Buddy's Linux: connect to the first port that is this phone's adb, and start the helper there. */
+    /**
+     * The command line, run as the shell user, that ends a running helper and starts this version's. The pattern is
+     * anchored: unanchored it also matches the shell that runs this very line (which names the helper further on), and
+     * killed it before the new helper started.
+     */
+    private static String helperLine(Context c) {
+        return "pkill -f '^app_process.*assistant.Shell'; CLASSPATH=" + c.getPackageCodePath()
+                + " setsid app_process / " + Shell.class.getName() + " " + PORT + " " + Prefs.backgroundToken(c)
+                + " >" + LOG + " 2>&1 </dev/null &";
+    }
+
+    /**
+     * After an update (issue #79): the earlier Buddy's helper still runs, as the shell user, and runs commands; it
+     * starts this version's itself, as adb would (its exec has been there since the first helper), so an update no
+     * longer needs Wireless debugging, nor Wi-Fi. True once this version's answers.
+     */
+    static boolean handOver(Context c) {
+        if (!olderRunning(c)) return false;
+        // (the old helper ends on the way, before its answer: no answer is expected)
+        execIfRunning(c, "pm grant " + c.getPackageName() + " " + SECURE + " >/dev/null 2>&1; " + helperLine(c), 15);
+        for (int i = 0; i < 20; i++) {
+            if (alive(c)) {
+                stay(c);
+                return true;
+            }
+            sleep(300);
+        }
+        return false;
+    }
+
+    /** Buddy started after an update: an earlier version's helper hands over to this one's, by itself. */
+    static void afterUpdate(final Context c) {
+        if (!setUp(c)) return;
+        new Thread(() -> {
+            synchronized (starting) {
+                if (!alive(c)) handOver(c);
+            }
+        }, "helper-handover").start();
+    }
+
     private static String launch(Context c, List<Integer> ports) {
         StringBuilder list = new StringBuilder();
         for (int p : ports) list.append(' ').append(p);
-        // an old helper goes first. The pattern is anchored: unanchored it also matches the shell that runs this very
-        // line (which names the helper further on), and killed it before the new helper started
-        String helper = "pkill -f '^app_process.*assistant.Shell'; CLASSPATH=" + c.getPackageCodePath()
-                + " setsid app_process / " + Shell.class.getName() + " " + PORT + " " + Prefs.backgroundToken(c)
-                + " >" + LOG + " 2>&1 </dev/null &";
+        // an old helper goes first (see helperLine)
+        String helper = helperLine(c);
         // the port Wireless debugging announces on the Wi-Fi first (adb's own discovery): it moves now and then, and a
         // scan can miss it while finding other apps' ports, which adb only calls "offline"
         // each port on the phone's own address first, then on its Wi-Fi address: a Pixel on Android 17 answered

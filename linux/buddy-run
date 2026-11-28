@@ -603,9 +603,11 @@ run_claude() {
     "Read(/$HOME/.agents/skills/**)" "Read(/$HOME/.claude/skills/**)")
   [ "$DEV" = rule ] && tools=("mcp__phone")
   for n in $(jq -r '.[].name' <<<"$EXTRA"); do tools+=("mcp__$n"); done
-  # Claude Code's own sub-agents (Agent, once Task) are off: Buddy can't show them, give each a screen or keep them to
-  # looking things up. The phone server's team tool adds helpers the user sees and can open.
-  local deny=(--disallowedTools "Agent" "Task")
+  # Claude Code's own sub-agents (Agent, once Task) are on, as the other agents' are: Buddy doesn't show them, so the
+  # instructions keep screen work to the agent itself and to the team tool's members, which the user sees and can open.
+  # A notification rule's run has only the phone.
+  local deny=()
+  [ "$DEV" = rule ] || tools+=("Agent" "Task")
   [ "$DEV" = rule ] && deny=(--disallowedTools "Agent" "Task" "Bash" "WebFetch" "WebSearch" "Write" "Edit" "NotebookEdit" "Skill")
   [ "$DEV" = 1 ] && tools+=("Bash" "Read" "Write" "Edit" "Glob" "Grep" "Skill")
   local args=(-p "$MSG" --output-format stream-json --verbose
@@ -665,7 +667,8 @@ run_codex() {
   # real context size
   if [ -n "$SVC" ]; then
     # another service than OpenAI's own: none of the ChatGPT plan's extras (apps, sub-agents, goals), which its
-    # models weren't made for, and whose ~200 KB of tool descriptions swamp a local model
+    # models weren't made for, and whose ~200 KB of tool descriptions swamp a local model (the one place Codex's own
+    # sub-agents stay off)
     [ "$(jq -r '.openai_own // false' "$D/providers/$SVC.json" 2>/dev/null)" = true ] \
       || cfg+=(-c features.apps=false -c features.multi_agent=false -c features.goals=false -c features.tool_suggest=false)
     # a model on the user's own computer can read for many minutes before its first word: 15, as Buddy waits
@@ -1107,7 +1110,8 @@ optional one: $sigs}). You don't need search_tool for them.$(mcp_extra_note | se
     *) if [ -d "$S/files" ]; then args+=(--tools read_file,web_search,web_fetch); else args+=(--tools web_search,web_fetch); fi
        args+=(--allow WebFetch) ;;
   esac
-  [ "$DEV" = 1 ] || args+=(--no-subagents --no-plan)
+  [ "$DEV" = 1 ] || args+=(--no-plan) # (its own sub-agents stay on, as the other agents'; not in a rule's run,
+  [ "$DEV" = rule ] && args+=(--no-subagents) # which handles someone else's message with the phone only)
   [ -s "$S/grok-session" ] && args+=(-r "$(cat "$S/grok-session")")
   [ -n "${MODEL:-}" ] && args+=(-m "$MODEL")
   [ -n "${EFFORT:-}" ] && args+=(--effort "$EFFORT")
@@ -1192,12 +1196,13 @@ run_copilot() {
     --no-ask-user --no-auto-update)
   for n in $(jq -r '.[].name' <<<"$EXTRA"); do args+=(--allow-tool "$n"); done
   case "$DEV" in
-    1) args+=(--allow-all --excluded-tools task read_agent list_agents write_agent) ;;
+    1) args+=(--allow-all) ;; # (its own sub-agents too: task and the *_agent tools, as the other agents')
     rule) args+=(--available-tools phone --disable-builtin-mcps) ;;
     *) # a file is only read inside the folders it is given: the attachments, and a copy of Buddy's guide, whose
        # path the instructions name instead (the rest of ~/.buddy has other chats' files)
        cp -f "$D/GUIDE.md" "$c/read/GUIDE.md" 2>/dev/null && sys=${sys//$D\/GUIDE.md/$c/read/GUIDE.md}
-       args+=(--available-tools phone $(jq -r '.[].name' <<<"$EXTRA") view web_fetch skill --allow-all-urls
+       args+=(--available-tools phone $(jq -r '.[].name' <<<"$EXTRA") view web_fetch skill task read_agent list_agents
+         write_agent --allow-all-urls
          --add-dir "$c/read" --disallow-temp-dir --disable-builtin-mcps)
        [ -d "$S/files" ] && args+=(--add-dir "$S/files") ;;
   esac

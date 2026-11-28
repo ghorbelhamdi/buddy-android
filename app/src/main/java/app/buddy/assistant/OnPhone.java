@@ -33,12 +33,12 @@ final class OnPhone {
     static final int CONTEXT = 49152;
 
     /** llama.cpp's release: the Snapdragon build (CPU, Adreno GPU, Hexagon NPU), or the plain one for other phones. */
-    static final String ENGINE = "b12549";
+    static final String ENGINE = "b12800";
     private static final String ENGINE_URL = "https://github.com/ggml-org/llama.cpp/releases/download/" + ENGINE + "/llama-"
             + ENGINE + "-bin-android-arm64";
-    private static final String SNAPDRAGON_SHA = "fd848ac5fdb1d43d5268b9bf4624fd7f02808d6ef2fccd9bd098bb0ae574ea2e",
-            PLAIN_SHA = "c9857371a99c8175a5dc362251622fb7480c68a771e0dcac770d17588cad125b";
-    private static final long SNAPDRAGON_SIZE = 67074518L, PLAIN_SIZE = 80212138L;
+    private static final String SNAPDRAGON_SHA = "e836a0eca9116079a9293b222bcbc668bc8f5f8806bb878fcde5508d0da78fb8",
+            PLAIN_SHA = "62ca4badf855f7ce0645f14afb4dd0902844ef40517bdef906b1d2ca96b6d138";
+    private static final long SNAPDRAGON_SIZE = 71048727L, PLAIN_SIZE = 82955117L;
 
     /** A model Buddy offers: tested with the engine and Buddy's tools. */
     static final class Model {

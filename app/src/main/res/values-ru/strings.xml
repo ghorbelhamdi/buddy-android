@@ -681,6 +681,7 @@
     <string name="setup_voice_max">Самая длинная запись</string>
     <string name="setup_voice_no_limit">Без ограничения</string>
     <string name="chat_copy_whole_reply">Копировать весь ответ</string>
+    <string name="chat_copy_quote">Копировать цитату</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
     <plurals name="chat_tool_calls">
         <item quantity="one">%1$d вызов инструмента</item>
@@ -1325,6 +1326,20 @@
     <string name="setup_voice_output">Озвучивание ответов</string>
     <string name="setup_voice_output_chatgpt">Ответы читаются естественным голосом ChatGPT (по вашей подписке ChatGPT, через Codex). Это расходует лимит голосового режима ChatGPT; если он недоступен, ответы читает голос телефона.</string>
     <string name="setup_voice_output_phone">Голоса синтеза речи вашего телефона — на языке ответа.</string>
+    <string name="setup_voice_output_elevenlabs">Ответы читает голос ElevenLabs из вашего аккаунта ElevenLabs (в бесплатном плане есть ежемесячный объём). Собственный голос Claude другим приложениям не предоставляется. Если ElevenLabs не может прочитать ответ, показывается его ошибка, и читает голос телефона.</string>
+    <string name="voice_elevenlabs_sign_in">Войти в ElevenLabs</string>
+    <string name="voice_elevenlabs_signed_in">Вход в ElevenLabs выполнен</string>
+    <string name="voice_elevenlabs_cancel">Отменить вход</string>
+    <string name="voice_elevenlabs_signing_in">Откроется страница ElevenLabs: подтвердите там и вернитесь. Созданный ключ хранится в зашифрованном хранилище Buddy.</string>
+    <string name="voice_elevenlabs_not_signed_in">Вход в ElevenLabs не выполнен</string>
+    <string name="voice_elevenlabs_paste_key">Вставить ключ</string>
+    <string name="voice_elevenlabs_paste_info">API-ключ с elevenlabs.io → Developers → API keys. Buddy хранит его зашифрованным, вне досягаемости агентов.</string>
+    <string name="voice_elevenlabs_save_key">Сохранить ключ</string>
+    <string name="voice_elevenlabs_voice">Голос ElevenLabs</string>
+    <string name="voice_elevenlabs_pick">Выбрать голос</string>
+    <string name="voice_elevenlabs_sign_out">Выйти из ElevenLabs</string>
+    <string name="voice_elevenlabs_sign_out_info">Buddy забудет ключ. Сам ключ остаётся в вашем аккаунте ElevenLabs, пока вы не удалите его там.</string>
+    <string name="voice_elevenlabs_failed">ElevenLabs не смог это прочитать: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Hello! Привет, я Buddy. Вот так звучит мой голос.</string>
     <string name="setup_languages">Языки</string>
@@ -1703,6 +1718,7 @@
     <string name="dictation_chatgpt_no_connect">Голос ChatGPT не подключился (%1$s).</string>
     <!-- %1$s = what went wrong: dictation_connection_failed, or an error from ChatGPT (often in English). -->
     <string name="dictation_chatgpt_error">Голос ChatGPT: %1$s</string>
+    <string name="dictation_chatgpt_404">Сервер ChatGPT ответил «Not Found», когда Codex начинал голосовой вызов, поэтому он не начался. Codex начинает его одинаково для всех аккаунтов, и на других он работает, — похоже, ChatGPT не предлагает голосовые вызовы этому аккаунту. Текстовые чаты с Codex по-прежнему работают.</string>
     <!-- After “ChatGPT voice:”, so it starts lowercase. -->
     <string name="dictation_connection_failed">не удалось подключиться</string>
     <!-- How far ChatGPT voice got, in the parentheses of dictation_chatgpt_no_connect, so lowercase. -->
@@ -2004,6 +2020,7 @@
     <string name="background_shell_info">В чатах с инструментами Linux агент может выполнять команды прямо на телефоне, как это делает «adb shell»: устанавливать и запускать приложения, менять настройки, читать журналы и файлы. Сообщение или веб-страница, которые он читает, могут попытаться обманом заставить его выполнить команду.</string>
     <string name="background_shell_ask">Спрашивать перед каждой командой</string>
     <string name="background_shell_ask_info">Сначала команду показывает карточка подтверждения. Без неё между обманутым агентом и вашим телефоном ничего не стоит: команда может нажать даже на карточку подтверждения.</string>
+    <string name="chat_shell_ask_info">Только для этого чата: карточка подтверждения сначала показывает каждую команду телефона. Если выключить, между обманутым агентом в этом чате и вашим телефоном ничего не останется. Остальные чаты следуют Настройки → Фоновый режим.</string>
     <string name="tools_card_shell">Выполнить на телефоне:\n%1$s</string>
     <string name="activity_shell">Выполняет команду на телефоне</string>
     <string name="hub_tool_phone_shell">Команда на телефоне: %1$s</string>
@@ -2930,6 +2947,7 @@
     <string name="team_remove">Удалить: %1$s</string>
     <string name="team_save">Сохранить</string>
     <string name="team_setup_sent">Команда включена. Спроси меня обо всём, что нужно для её настройки.</string>
+    <string name="team_started_go">Команда запущена: продолжай.</string>
     <string name="team_off_title">Выключить команду?</string>
     <string name="team_off_info">Чаты участников исчезнут вместе с тем, что они запомнили. Созданные ими файлы останутся.</string>
     <string name="team_off_yes">Выключить</string>
@@ -2946,13 +2964,15 @@
     <string name="team_card_add">Добавить: %1$s на %2$s</string>
     <string name="team_card_remove">Удалить: %1$s</string>
     <string name="team_card_rename">Переименовать «%1$s» в «%2$s»</string>
+    <string name="team_note_renamed">%1$s теперь %2$s</string>
     <string name="team_card_on">%1$s на %2$s</string>
     <string name="team_card_structure">Как работает: %1$s</string>
     <string name="team_card_workspace">Где работают участники: %1$s</string>
     <string name="team_card_apps">Приложения: %1$s</string>
     <string name="team_fact_handoff">Передача работы: %1$s</string>
     <string name="team_fact_rules">Правила: %1$s</string>
-    <string name="team_change_hint">Чтобы изменить команду, скажите лидеру.</string>
+    <string name="team_change_hint">Измените здесь или скажите лидеру.</string>
+    <string name="team_change_hint_leader">Чтобы изменить команду, скажите лидеру.</string>
     <string name="team_show_shape">%1$s: показать команду в виде схемы</string>
     <string name="team_member_of">Участник команды в «%1$s»</string>
     <string name="team_note_on">Команда включена: %1$s, участники: %2$s</string>
@@ -2992,7 +3012,43 @@
     <string name="team_show_all">Показать всё</string>
     <string name="team_started_busy">Команда включена. Лидер ещё работал, поэтому получит вопросы со следующим шагом.</string>
     <string name="team_started_busy_agent">Команда включена. Лидер ещё работал, поэтому выбранные для него агент и модель не изменены (смените их вверху, когда он закончит).</string>
+    <string name="team_changed_busy_agent">Лидер ещё работал, поэтому выбранные для него агент и модель не изменены (смените их вверху, когда он закончит).</string>
     <string name="team_carry_on">%1$s ответил: лидер продолжает.</string>
     <string name="background_type_code">Buddy не получил код подключения. Если окно «Подключить устройство с помощью кода» открыто, не закрывайте его и введите здесь 6-значный код.</string>
     <string name="background_no_code">Оно ещё не открыто</string>
+    <string name="takeover_nothing">На его скрытом экране ничего не открыто.</string>
+    <string name="takeover_bar_title">У вас экран %1$s</string>
+    <string name="takeover_bar_paused">%1$s на паузе и ждёт вас</string>
+    <string name="takeover_keep">Оставить здесь</string>
+    <string name="takeover_give_back">Вернуть</string>
+    <string name="takeover_more_time">Ещё время</string>
+    <string name="takeover_stop">Остановить здесь</string>
+    <string name="takeover_reminder">%1$s ждёт уже минуту, пока у вас его экран. Напишите ему что-нибудь (он получит экран обратно вместе с этим) или:</string>
+    <string name="takeover_note_back">Его экран был у вас %1$s, и вы его вернули</string>
+    <string name="takeover_note_stopped">Вы остановили его в его приложении</string>
+    <string name="takeover_failed">Не удалось вернуть приложение: %1$s</string>
+    <string name="team_tab_screens">Экраны</string>
+    <string name="team_tab_members">Участники</string>
+    <string name="team_screens_none">Сейчас ни у кого из участников нет экрана.</string>
+    <string name="team_filter_all">Все %1$d</string>
+    <string name="team_filter_working">Работают %1$d</string>
+    <string name="team_filter_needs">Ждут вас %1$d</string>
+    <string name="team_needs_you">Ждёт вас</string>
+    <string name="team_screen_live">Вживую</string>
+    <string name="team_screen_done">Готово</string>
+    <string name="team_screen_yours">На вашем экране</string>
+    <string name="team_screen_on_yours">Его приложение на вашем экране: он ждёт, пока вы его вернёте.</string>
+    <string name="team_without_screen">Без экрана</string>
+    <string name="team_watch_hint">Нажмите на экран, чтобы смотреть. Просмотр никогда не мешает агенту.</string>
+    <string name="team_watch_only">Вы только смотрите. Ваши касания не доходят до этого экрана.</string>
+    <string name="team_take_over">Взять управление</string>
+    <string name="team_open_its_chat">Открыть его чат</string>
+    <string name="team_watch_of">Смотреть экран %1$s</string>
+    <string name="team_next_screen">Следующий экран</string>
+    <string name="team_previous_screen">Предыдущий экран</string>
+    <string name="team_save_changes">Сохранить изменения</string>
+    <string name="team_change">Изменить</string>
+    <string name="team_change_options">Изменить команду</string>
+    <string name="team_note_changed">Команда изменена: %1$s, участники: %2$s</string>
+    <string name="team_open_panel">Показать команду</string>
 </resources>

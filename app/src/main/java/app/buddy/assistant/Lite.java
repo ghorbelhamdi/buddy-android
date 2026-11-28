@@ -102,14 +102,30 @@ final class Lite {
             }
             if (any) groups.append(groups.length() > 0 ? "; " : "").append(g[0]).append(": ").append(g[1]);
         }
+        // a chat with a team has the team's tool at hand: a small model didn't load "advanced" for it, and gave its
+        // hand-off to "ask" instead (the user's question card), so no member ever started
+        boolean team = ses.team != null;
         for (int i = 0; i < all.length(); i++) {
             JSONObject t = all.getJSONObject(i);
             String n = t.optString("name");
-            if (!CORE.contains(n) && !loaded.contains(group(n))) continue;
+            if (!CORE.contains(n) && !loaded.contains(group(n)) && !(team && "team".equals(n))) continue;
             if ("read_screen".equals(n) || "screenshot".equals(n)) { // it reads its own screen, never the user's
                 t = new JSONObject(t.toString());
                 JSONObject props = t.getJSONObject("inputSchema").optJSONObject("properties");
                 if (props != null) props.remove("screen");
+            }
+            if (team && "team".equals(n)) { // the full description is about splitting work: a small leader named nobody
+                t = new JSONObject(t.toString());
+                t.put("description", "Hand a task or a question to members of this chat's team, which you lead, and get "
+                        + "their answers: to (their names) and message. Members named in one call work at the same "
+                        + "time. This is how you ask or tell a member anything.");
+                JSONObject props = t.getJSONObject("inputSchema").optJSONObject("properties");
+                if (props != null) {
+                    props.remove("workspace");
+                    props.remove("wait");
+                    props.put("to", new JSONObject().put("type", "array").put("items", new JSONObject().put("type", "string"))
+                            .put("description", "The members' names"));
+                }
             }
             out.put(t);
         }

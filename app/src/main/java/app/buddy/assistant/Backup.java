@@ -191,6 +191,7 @@ final class Backup {
             try { // every restored chat asks as App permissions say: "Routine allowed" is chosen on this phone, by hand
                 org.json.JSONObject o = new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"));
                 o.remove("approvals");
+                o.remove("shell_ask"); // (nor does it run phone commands without cards: chosen on this phone, by hand)
                 // nor does a chat switch on a tool for itself that this phone has off (say, reading SMS): only its
                 // "off" choices come along (Chat options → Tools)
                 org.json.JSONObject tl = o.optJSONObject("tools");
