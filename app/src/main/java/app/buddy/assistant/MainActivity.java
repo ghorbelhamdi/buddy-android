@@ -74,7 +74,15 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         ft.setTextColor(ON_ACCENT);
         ft.setPaddingRelative(dp(this, 8), 0, 0, 0);
         fab.addView(ft);
-        fab.setOnClickListener(v -> newChatSheet());
+        fab.setOnClickListener(v -> { // one agent set up: nothing to pick (issue #106); a long press shows the list anyway
+            String only = SetupState.onlyReady(this);
+            if (only != null) open(hub.create(only, true, Prefs.devMode(this)));
+            else newChatSheet();
+        });
+        fab.setOnLongClickListener(v -> {
+            newChatSheet();
+            return true;
+        });
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(this, 56),
                 Gravity.BOTTOM | Gravity.END);
         fp.setMarginEnd(dp(this, 16));

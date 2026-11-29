@@ -1469,6 +1469,7 @@
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Загруженный архив Alpine повреждён (sha256 %1$s)</string>
     <string name="linux_move_failed">Не удалось переместить Alpine на место</string>
+    <string name="linux_install_busy">Во встроенном Linux Buddy ещё идёт другая установка (например, Chromium для фонового браузера или инструменты агента). Попробуйте ещё раз, когда она закончится.</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">Сбой загрузки: HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->

@@ -1127,6 +1127,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">Pobrany plik Alpine jest uszkodzony (sha256 %1$s)</string>
     <string name="linux_move_failed">Nie udało się przenieść Alpine na miejsce</string>
+    <string name="linux_install_busy">W Linuksie w Buddy trwa jeszcze inna instalacja (na przykład Chromium dla przeglądarki w tle albo narzędzia agenta). Spróbuj ponownie, gdy się zakończy.</string>
     <string name="linux_download_failed_http">Pobieranie nie powiodło się: HTTP %1$d</string>
     <string name="linux_unsafe_path">Niebezpieczna ścieżka w archiwum: %1$s</string>
     <string name="linux_symlink_failed">symlink %1$s: %2$s</string>

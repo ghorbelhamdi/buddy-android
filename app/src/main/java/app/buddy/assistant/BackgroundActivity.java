@@ -151,8 +151,10 @@ public class BackgroundActivity extends Screen {
                 body.addView(cancel, big(8));
             }
         } else {
-            if (s == Background.Step.FAILED) {
-                TextView why = text(this, getString(R.string.background_failed, Background.detail()), 14, ERR);
+            // (also from before Buddy's process started anew: the step is then forgotten, the reason is kept)
+            String kept = s == Background.Step.FAILED ? Background.detail() : Background.keptWhy(this);
+            if (kept != null && !kept.isEmpty()) {
+                TextView why = text(this, getString(R.string.background_failed, kept), 14, ERR);
                 why.setTextIsSelectable(true); // (to copy into a report)
                 body.addView(why, gap(16));
             }
@@ -212,7 +214,10 @@ public class BackgroundActivity extends Screen {
             String problem = alive ? Background.problem(this) : null;
             // (not started again after a restart although that's switched on: why, where it would say it isn't running)
             String restart = alive || older || !Prefs.backgroundRestart(this) ? null : Background.restartNote();
-            String last = alive || older ? null : Background.lastStartWhy(); // (the last Start now, also from before this screen was drawn)
+            // why the last Start now or Pair again didn't work: also from before this screen was drawn, with an older
+            // helper still running, and after a Pair again (which showed nothing here: issues #93, #105)
+            String last = alive ? null : Background.keptWhy(this);
+            boolean again = last != null && Prefs.backgroundWhyPair(this);
             runOnUiThread(() -> {
                 status.setText(alive ? R.string.background_ready : R.string.background_paired);
                 if (!alive && Background.startBusy()) { // (a Start now from before this screen was drawn: still at it)
@@ -223,8 +228,9 @@ public class BackgroundActivity extends Screen {
                 }
                 if (problem != null) info.setText(getString(R.string.background_failed, problem));
                 else if (last != null) {
-                    info.setText(getString(R.string.background_failed, last));
-                    if (last.contains("paired")) pair.setVisibility(View.VISIBLE); // Wireless debugging forgot Buddy
+                    info.setText((older ? getString(R.string.background_older) + "\n\n" : "")
+                            + getString(R.string.background_failed, last));
+                    if (again) pair.setVisibility(View.VISIBLE); // Wireless debugging forgot Buddy, or pairing failed
                 } else if (restart != null) info.setText(getString(R.string.background_failed, restart));
                 else info.setText(alive ? R.string.background_ready_info
                         : older ? R.string.background_older : R.string.background_asleep);

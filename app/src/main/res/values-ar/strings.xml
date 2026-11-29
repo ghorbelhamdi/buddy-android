@@ -1140,6 +1140,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">ملف Alpine الذي تم تنزيله تالف (sha256 %1$s)</string>
     <string name="linux_move_failed">تعذّر نقل Alpine إلى موضعه</string>
+    <string name="linux_install_busy">ما زالت عملية تثبيت أخرى جارية في Linux الخاص بـ Buddy (مثل Chromium للمتصفح في الخلفية، أو أدوات أحد الوكلاء). حاول مرة أخرى بعد انتهائها.</string>
     <string name="linux_download_failed_http">فشل التنزيل: HTTP %1$d</string>
     <string name="linux_unsafe_path">مسار غير آمن في الأرشيف: &#x200E;%1$s</string>
     <string name="linux_symlink_failed">تعذّر إنشاء الرابط الرمزي &#x200E;%1$s: %2$s</string>

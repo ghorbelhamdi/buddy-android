@@ -1587,6 +1587,8 @@
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Alpine download is corrupt (sha256 %1$s)</string>
     <string name="linux_move_failed">Couldn\'t move Alpine into place</string>
+    <!-- Shown before the package manager's own error when it couldn't start because another install was still running in Buddy's Linux. -->
+    <string name="linux_install_busy">Another install is still running in Buddy\'s Linux (for example Chromium for the background browser, or an agent\'s tools). Try again when it has finished.</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">Download failed: HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->

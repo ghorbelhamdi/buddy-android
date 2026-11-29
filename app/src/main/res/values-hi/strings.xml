@@ -1096,6 +1096,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">Alpine का डाउनलोड खराब है (sha256 %1$s)</string>
     <string name="linux_move_failed">Alpine को सही जगह पर नहीं ले जाया जा सका</string>
+    <string name="linux_install_busy">Buddy के Linux में अभी एक और इंस्टॉल चल रहा है (जैसे बैकग्राउंड ब्राउज़र के लिए Chromium, या किसी एजेंट के टूल)। उसके पूरा होने पर फिर से कोशिश करें।</string>
     <string name="linux_download_failed_http">डाउनलोड नहीं हो सका: HTTP %1$d</string>
     <string name="linux_unsafe_path">आर्काइव में असुरक्षित पाथ: %1$s</string>
     <string name="linux_symlink_failed">%1$s का सिमलिंक नहीं बन सका: %2$s</string>

@@ -36,6 +36,26 @@ final class Prefs {
         sp(c).edit().putBoolean("bg_paired", paired).apply();
     }
 
+    /** Why background mode's last set-up, Pair again or Start now didn't work (null: the last one worked). */
+    static String backgroundWhy(Context c) {
+        return sp(c).getString("bg_why", null);
+    }
+
+    static long backgroundWhyAt(Context c) {
+        return sp(c).getLong("bg_why_at", 0);
+    }
+
+    /** Whether that reason calls for Pair again (a pairing that failed, or one the phone forgot). */
+    static boolean backgroundWhyPair(Context c) {
+        return sp(c).getBoolean("bg_why_pair", false);
+    }
+
+    static void setBackgroundWhy(Context c, String why, boolean pair) {
+        if (why == null) sp(c).edit().remove("bg_why").remove("bg_why_at").remove("bg_why_pair").apply();
+        else sp(c).edit().putString("bg_why", why).putLong("bg_why_at", System.currentTimeMillis())
+                .putBoolean("bg_why_pair", pair).apply();
+    }
+
     /** The secret the background helper is started with and asks for; generated once per install. */
     static synchronized String backgroundToken(Context c) {
         String t = sp(c).getString("bg_token", null);

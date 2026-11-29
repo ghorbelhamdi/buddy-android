@@ -1436,6 +1436,7 @@
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Download Alpine rusak (sha256 %1$s)</string>
     <string name="linux_move_failed">Tidak dapat memindahkan Alpine ke tempatnya</string>
+    <string name="linux_install_busy">Masih ada penginstalan lain yang berjalan di Linux milik Buddy (misalnya Chromium untuk browser latar belakang, atau alat sebuah agen). Coba lagi setelah selesai.</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">Download gagal: HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->

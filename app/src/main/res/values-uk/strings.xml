@@ -1469,6 +1469,7 @@
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Завантажений файл Alpine пошкоджено (sha256 %1$s)</string>
     <string name="linux_move_failed">Не вдалося перемістити Alpine на місце</string>
+    <string name="linux_install_busy">У вбудованому Linux Buddy ще триває інше встановлення (наприклад, Chromium для фонового браузера або інструменти агента). Спробуйте ще раз, коли воно завершиться.</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">Помилка завантаження: HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->

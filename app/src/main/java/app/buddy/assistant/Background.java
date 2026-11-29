@@ -608,11 +608,11 @@ final class Background {
         }
         if (why == null) { // (it runs: why it didn't before is history)
             restartNote = null;
-            lastStartWhy = null;
+            keepWhy(null, false);
+        } else { // whoever asked (Start now, a chat's task, Buddy itself after a restart): Check Buddy says it too
+            keepWhy(why, why.contains("paired")); // (Wireless debugging forgot Buddy: Pair again)
         }
         if (asked) { // the user's Start now: why it didn't work, kept for the screen that asked (issue #89)
-            lastStartWhy = why;
-            lastStartAt = android.os.SystemClock.elapsedRealtime();
             Runnable l = startShown; // (the Background mode screen, if open, shows it; nothing else is opened)
             if (l != null) l.run();
         }
@@ -632,17 +632,25 @@ final class Background {
         return startBusy.get() > 0;
     }
 
-    private static volatile String lastStartWhy;
-    private static volatile long lastStartAt;
-
     /**
-     * Why the user's last Start now didn't work, in the last half hour, or null. Start now may walk Settings for
-     * Wireless debugging, and the Background mode screen is drawn anew when the user comes back: the answer came to the
-     * screen as it was before, and was never seen (issue #89).
+     * Why the last set-up, Pair again or Start now didn't work, kept until one works, also when Buddy's process starts
+     * anew. The paired screen never drew a failed Pair again's reason, a Start now's was gone after half an hour, and
+     * Check Buddy said nothing of either: reports came with "no error" (issues #93, #105).
      */
-    static String lastStartWhy() {
-        String w = lastStartWhy;
-        return w == null || android.os.SystemClock.elapsedRealtime() - lastStartAt > 30 * 60_000 ? null : w;
+    private static void keepWhy(String why, boolean pair) {
+        Context c = BuddyApp.context();
+        if (c == null || why == null && Prefs.backgroundWhy(c) == null) return; // (nothing kept, nothing to forget)
+        Prefs.setBackgroundWhy(c, why, pair);
+    }
+
+    /** That reason and, when it's more than a few minutes old, how long ago (in the phone's words); null when none. */
+    static String keptWhy(Context c) {
+        String why = Prefs.backgroundWhy(c);
+        if (why == null || why.trim().isEmpty()) return null;
+        long at = Prefs.backgroundWhyAt(c), now = System.currentTimeMillis();
+        if (at <= 0 || now - at < 3 * 60_000) return why;
+        return why + "\n(" + android.text.format.DateUtils.getRelativeTimeSpanString(at, now,
+                android.text.format.DateUtils.MINUTE_IN_MILLIS) + ")";
     }
 
     private static String startNow(Context c, boolean asked) {
@@ -1105,8 +1113,7 @@ final class Background {
             return 0;
         }
         if (!was) wirelessDebugging(svc, false); // not started: as it was
-        restartNote = why;
-        lastStartWhy = null; // (newer than the last Start now's: this one shows)
+        restartNote = why; // (kept by start() too)
         // the pairing is gone, or Wireless debugging didn't come up although it was switched on: no use trying again
         if (tries >= RESTART_TRIES || why.contains("paired") || why.startsWith("Wireless debugging is off")) {
             Prefs.setBackgroundRestartTries(svc, boot, RESTART_TRIES);
@@ -1117,7 +1124,7 @@ final class Background {
 
     private static long gaveUp(Context c, int boot, String why) {
         restartNote = why;
-        lastStartWhy = null; // (newer than the last Start now's: this one shows)
+        keepWhy(why, why.contains("paired")); // (newer than the last Start now's: this one shows)
         Prefs.setBackgroundRestartTries(c, boot, RESTART_TRIES);
         return 0;
     }
@@ -1204,9 +1211,25 @@ final class Background {
         listener = r;
     }
 
+    /**
+     * The set-up stopped: why, kept for the screen and Check Buddy. pair: pairing is what failed, so Pair again is
+     * the way on (not when adb didn't install, or it paired and only the helper didn't start).
+     */
+    private static void fail(String why, boolean pair) {
+        keepWhy(why, pair);
+        set(Step.FAILED, why);
+    }
+
+    /** As it was before this try: a set-up that never got to pairing leaves Pair again where it was. */
+    private static boolean pairWanted() {
+        Context c = BuddyApp.context();
+        return c != null && Prefs.backgroundWhy(c) != null && Prefs.backgroundWhyPair(c);
+    }
+
     private static void set(Step s, String d) {
         step = s;
         detail = d == null ? "" : d;
+        if (s == Step.READY) keepWhy(null, false);
         Runnable r = listener;
         if (r != null) r.run();
     }
@@ -1222,7 +1245,7 @@ final class Background {
         new Thread(() -> {
             try {
                 if (!Linux.installed(svc)) {
-                    set(Step.FAILED, svc.getString(R.string.background_needs_linux));
+                    fail(svc.getString(R.string.background_needs_linux), pairWanted());
                     return;
                 }
                 String out = Linux.exec(svc, "command -v adb >/dev/null && echo ADB_OK && exit 0; "
@@ -1230,10 +1253,10 @@ final class Background {
                         + "echo '@edge " + Mirrors.alpine(svc) + "/edge/community' >>/etc/apk/repositories; "
                         + "grep -q '^@edge .*/edge/main' /etc/apk/repositories || "
                         + "echo '@edge " + Mirrors.alpine(svc) + "/edge/main' >>/etc/apk/repositories; "
-                        + "apk update -q 2>&1 | tail -2; apk add -q android-tools-adb@edge 2>&1 | tail -3; "
-                        + "command -v adb >/dev/null && echo ADB_OK", 600);
+                        + Linux.apk(240) + "update -q 2>&1 | tail -2; " + Linux.apk(240) + "add -q android-tools-adb@edge 2>&1 | tail -3; "
+                        + "command -v adb >/dev/null && echo ADB_OK", 900);
                 if (!out.contains("ADB_OK")) {
-                    set(Step.FAILED, out.trim());
+                    fail(Linux.lockNote(svc, out.trim()), pairWanted());
                     return;
                 }
                 // (Settings.Global.DEVELOPMENT_SETTINGS_ENABLED isn't asked: a Pixel on Android 17 answers 0 with
@@ -1285,16 +1308,16 @@ final class Background {
                 }
                 if (step != Step.WAITING) return; // cancelled
                 if (found == null) { // the likeliest reason comes along when the phone says Developer options are off
-                    set(Step.FAILED, svc.getString(R.string.background_no_dialog)
+                    fail(svc.getString(R.string.background_no_dialog)
                             + (walkStopped.isEmpty() ? "" : "\n(" + walkStopped + ")")
-                            + (lastSeen == null ? "" : "\n(Buddy saw " + lastSeen + ")"));
+                            + (lastSeen == null ? "" : "\n(Buddy saw " + lastSeen + ")"), true);
                     return;
                 }
                 set(Step.PAIRING, "");
                 StringBuilder tryPorts = new StringBuilder();
                 for (int port : pairingPorts(svc, found[1])) tryPorts.append(' ').append(port);
                 if (tryPorts.length() == 0) {
-                    set(Step.FAILED, svc.getString(R.string.background_no_dialog) + "\n(no pairing port found)");
+                    fail(svc.getString(R.string.background_no_dialog) + "\n(no pairing port found)", true);
                     return;
                 }
                 // (on the phone's own address, then its Wi-Fi one, as for connecting: issue #79)
@@ -1304,7 +1327,7 @@ final class Background {
                         + "case \"$r\" in *'Successfully paired'*) ok=1; break;; esac; done; [ -n \"$ok\" ] && break; done; "
                         + "adb kill-server >/dev/null 2>&1", 150);
                 if (!paired.contains("Successfully paired")) {
-                    set(Step.FAILED, paired.trim());
+                    fail(paired.trim(), true);
                     return;
                 }
                 Prefs.setBackgroundPaired(svc, true);
@@ -1312,13 +1335,12 @@ final class Background {
                 sleep(1500); // the dialog closes and Wireless debugging lists the new device
                 String why = start(svc);
                 if (why != null) {
-                    set(Step.FAILED, why);
+                    fail(why, why.contains("paired")); // (paired just now: Start now is the way on)
                     return;
                 }
-                lastStartWhy = null; // (paired anew: the old reason is history)
                 set(Step.READY, "");
             } catch (Exception e) {
-                set(Step.FAILED, String.valueOf(e.getMessage()));
+                fail(e.getMessage() == null ? e.toString() : e.getMessage(), true);
             }
         }).start();
     }
@@ -1331,6 +1353,7 @@ final class Background {
     static void remove(final Context c) {
         Prefs.setBackgroundPaired(c, false);
         displays.clear();
+        keepWhy(null, false);
         set(Step.IDLE, "");
         new Thread(() -> {
             HiddenMute.restoreAllNow(c); // while the helper still runs: what Buddy silenced is heard again

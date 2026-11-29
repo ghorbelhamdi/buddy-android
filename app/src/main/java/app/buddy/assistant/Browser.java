@@ -183,7 +183,7 @@ final class Browser {
                 Helper.sync(a);
                 String out = Linux.exec(a, "/bin/sh /root/bin/buddy-browser install 2>&1", 1800);
                 set(out.contains("BUDDY_INSTALLED") ? State.OFF : State.ERROR,
-                        out.contains("BUDDY_INSTALLED") ? "" : lastLines(out));
+                        out.contains("BUDDY_INSTALLED") ? "" : Linux.lockNote(a, lastLines(out)));
             } catch (Exception e) {
                 set(State.ERROR, e.getMessage());
             }

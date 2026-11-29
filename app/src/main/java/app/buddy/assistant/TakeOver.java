@@ -304,7 +304,7 @@ final class TakeOver {
         }
         return "Nothing was done: the user had your app on their own screen for " + duration(secs) + " and gave it back. "
                 + "The app may show something else now: read the screen again, then carry on with your task."
-                + (s.note.isEmpty() ? "" : "\n[BUDDY_USER_UPDATE] The user said, as they gave it back: " + s.note);
+                + (s.note.isEmpty() ? "" : "\n" + Untrusted.MARK + " The user said, as they gave it back: " + s.note);
     }
 
     // ------------------------------------------------------------------ the user opened the app themselves

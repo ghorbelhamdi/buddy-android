@@ -1102,6 +1102,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">Alpine-download is beschadigd (sha256 %1$s)</string>
     <string name="linux_move_failed">Kan Alpine niet op zijn plaats zetten</string>
+    <string name="linux_install_busy">In Buddy\'s Linux loopt nog een andere installatie (bijvoorbeeld Chromium voor de achtergrondbrowser, of de tools van een agent). Probeer het opnieuw als die klaar is.</string>
     <string name="linux_download_failed_http">Downloaden mislukt: HTTP %1$d</string>
     <string name="linux_unsafe_path">Onveilig pad in archief: %1$s</string>
     <string name="linux_symlink_failed">symlink %1$s: %2$s</string>

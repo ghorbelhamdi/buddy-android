@@ -41,7 +41,7 @@ final class PiSignIn {
     /** provider: Pi's name for it ("anthropic", "openai-codex", "github-copilot"). */
     static PiSignIn start(Context c, String provider, Listener l) throws Exception {
         if (!provider.matches("[a-z0-9-]+")) throw new IllegalArgumentException(provider);
-        Process p = Linux.builder(c, "/bin/sh", "-c", "command -v script >/dev/null || apk add -q util-linux-misc >/dev/null 2>&1; "
+        Process p = Linux.builder(c, "/bin/sh", "-c", "command -v script >/dev/null || " + Linux.apk(120) + "add -q util-linux-misc >/dev/null 2>&1; "
                 + "export TERM=dumb COLUMNS=4000; exec script -qefc 'pi auth login " + provider + " --no-browser' /dev/null").start();
         PiSignIn s = new PiSignIn(p);
         new Thread(() -> s.read(provider, l), "pi-signin").start();

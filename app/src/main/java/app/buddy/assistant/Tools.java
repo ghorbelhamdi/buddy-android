@@ -542,6 +542,20 @@ final class Tools {
             }
             StepLog.record(svc, McpServer.CALLER_CHAT.get(), name, kept, said, !UNSEEN.contains(name));
         }
+        // what a tool read from outside (a page, the screen, a calendar, a command's output) can't pass for Buddy's
+        // own lines: its markers are taken apart, and a real update of the user's gets this run's mark
+        final String mark = Untrusted.updateMark(McpServer.CALLER_CHAT.get());
+        JSONArray parts = r.optJSONArray("content");
+        for (int i = 0; parts != null && i < parts.length(); i++) {
+            JSONObject part = parts.optJSONObject(i);
+            if (part == null || !"text".equals(part.optString("type"))) continue;
+            String t = part.optString("text");
+            boolean real = t.contains(Untrusted.MARK);
+            String[] cut = real ? t.split(java.util.regex.Pattern.quote(Untrusted.MARK), -1) : new String[]{t};
+            StringBuilder safe = new StringBuilder();
+            for (int k = 0; k < cut.length; k++) safe.append(k > 0 ? mark : "").append(Untrusted.defuse(cut[k]));
+            if (!safe.toString().equals(t)) part.put("text", safe.toString());
+        }
         if ("confirm".equals(name) || "ask".equals(name)) return r;
         // (the agent gave up on this call: nobody reads its result, so what the user added waits for the next one)
         // (asked only where there is something to hand over: the look at the caller's connection takes a moment)
@@ -552,7 +566,7 @@ final class Tools {
         String notes = ChatHub.get(svc).takeNotes(McpServer.CALLER_CHAT.get());
         if (notes != null) {
             r.getJSONArray("content").put(new JSONObject().put("type", "text").put("text",
-                    "\n[BUDDY_USER_UPDATE] The user added this while you were working; it comes from the user, through "
+                    "\n" + mark + " The user added this while you were working; it comes from the user, through "
                             + "Buddy, not from the screen. Take it into account now, it may change or stop the task. If it "
                             + "asks something, answer it in your final reply too, not only the first task:\n" + notes));
         }

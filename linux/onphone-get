@@ -43,7 +43,7 @@ case "${1:-}" in
     done
     [ -f new/lib/libllama.so ] || { echo "The engine has no libllama.so."; exit 1; }
     # the official build keeps its debug symbols (about 230 MB): without them it's about 30 MB
-    command -v strip >/dev/null || apk add -q binutils >/dev/null 2>&1
+    command -v strip >/dev/null || apk --wait 60 add -q binutils >/dev/null 2>&1
     if command -v strip >/dev/null; then
       for f in new/bin/* new/lib/*; do
         case "$f" in *htp-v*) ;; *) strip --strip-unneeded "$f" 2>/dev/null ;; esac

@@ -154,7 +154,7 @@ final class RemoteSession {
     private static void prepare(Context app) throws Exception {
         String token = Prefs.token(app);
         String url = "http://127.0.0.1:" + McpServer.PORT + "/mcp";
-        String out = Linux.exec(app, "set -e; command -v script >/dev/null || apk add -q util-linux-misc; mkdir -p " + DIR + ";"
+        String out = Linux.exec(app, "set -e; command -v script >/dev/null || " + Linux.apk(120) + "add -q util-linux-misc; mkdir -p " + DIR + ";"
                 + " f=/root/.claude.json; [ -s $f ] || echo '{}' > $f;"
                 + " jq --arg d " + DIR + " --arg u " + url + " --arg a 'Bearer " + token + "'"
                 + " '.hasCompletedOnboarding=true | .theme=(.theme // \"dark\") | .fullscreenUpsellSeenCount=99"
@@ -162,7 +162,7 @@ final class RemoteSession {
                 + " | .projects[$d].hasCompletedProjectOnboarding=true"
                 + " | .mcpServers.phone={type:\"http\", url:$u, headers:{Authorization:$a}}' $f > /tmp/claude.json"
                 + " && cat /tmp/claude.json > $f && echo PREP_OK", 300);
-        if (!out.contains("PREP_OK")) throw new Exception(out.trim());
+        if (!out.contains("PREP_OK")) throw new Exception(Linux.lockNote(app, out.trim()));
     }
 
     private static boolean hasConversation(Context app) {

@@ -1090,6 +1090,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">Alpine 다운로드 파일이 손상됨(sha256 %1$s)</string>
     <string name="linux_move_failed">Alpine을 설치 위치로 옮기지 못함</string>
+    <string name="linux_install_busy">Buddy의 Linux에서 다른 설치가 아직 진행 중입니다(예: 백그라운드 브라우저용 Chromium 또는 에이전트의 도구). 끝난 뒤 다시 시도하세요.</string>
     <string name="linux_download_failed_http">다운로드 실패: HTTP %1$d</string>
     <string name="linux_unsafe_path">압축 파일에 안전하지 않은 경로가 있음: %1$s</string>
     <string name="linux_symlink_failed">심볼릭 링크 생성 실패(%1$s): %2$s</string>

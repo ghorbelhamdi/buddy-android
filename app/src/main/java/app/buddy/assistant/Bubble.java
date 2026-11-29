@@ -376,7 +376,11 @@ final class Bubble implements ChatHub.Listener {
         chp.topMargin = dp(3);
         titles.addView(chips, chp);
         top.addView(titles, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        top.addView(toolIcon(R.drawable.ms_add, svc.getString(R.string.bubble_new_chat), Ui.MUTED, v -> showNewChat()));
+        top.addView(toolIcon(R.drawable.ms_add, svc.getString(R.string.bubble_new_chat), Ui.MUTED, v -> showNewChat(false)));
+        top.getChildAt(top.getChildCount() - 1).setOnLongClickListener(v -> {
+            showNewChat(true);
+            return true;
+        });
         expandIcon = toolIcon(R.drawable.ms_open_in_full, svc.getString(R.string.bubble_open_in_app), Ui.MUTED, v -> openInApp(false));
         top.addView(expandIcon);
         closeIcon = toolIcon(R.drawable.ms_close, svc.getString(R.string.bubble_close), Ui.MUTED, v -> collapse());
@@ -2020,8 +2024,18 @@ final class Bubble implements ChatHub.Listener {
         }
     }
 
-    private void showNewChat() {
+    /** The list of agents for a new chat; with one agent set up, the chat itself (issue #106) unless the list is asked for. */
+    private void showNewChat(boolean list) {
         hideKeyboard();
+        String only = list ? null : SetupState.onlyReady(svc);
+        if (only != null) {
+            pickDev = Prefs.devMode(svc);
+            picking = pickingModel = false;
+            newChat(only);
+            updateViewing();
+            updateHeader();
+            return;
+        }
         showingList = true;
         pickingModel = false;
         picking = true;

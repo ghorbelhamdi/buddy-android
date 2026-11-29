@@ -1105,6 +1105,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">Alpine indirmesi bozuk (sha256 %1$s)</string>
     <string name="linux_move_failed">Alpine yerine taşınamadı</string>
+    <string name="linux_install_busy">Buddy\'nin Linux\'unda başka bir kurulum hâlâ sürüyor (örneğin arka plan tarayıcısı için Chromium veya bir ajanın araçları). Bittiğinde yeniden deneyin.</string>
     <string name="linux_download_failed_http">İndirme başarısız: HTTP %1$d</string>
     <string name="linux_unsafe_path">Arşivde güvenli olmayan yol: %1$s</string>
     <string name="linux_symlink_failed">symlink %1$s: %2$s</string>

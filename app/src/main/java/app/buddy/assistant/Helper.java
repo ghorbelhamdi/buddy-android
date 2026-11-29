@@ -76,6 +76,7 @@ final class Helper {
         cmd[0] = "/bin/bash";
         cmd[1] = "/root/bin/buddy-run";
         final String runToken = chat == null ? null : McpServer.grant(chat);
+        Untrusted.arm(app, chat); // (the code of the chat's "the user added this" mark: see Untrusted)
         cmd[2] = runToken != null ? runToken : Prefs.token(app);
         System.arraycopy(args, 0, cmd, 3, args.length);
         pool.execute(() -> {

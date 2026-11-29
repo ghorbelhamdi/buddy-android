@@ -149,10 +149,10 @@ final class SshServer {
 
     /** OpenSSH, host keys, the key file and Buddy's own server settings (rewritten each start). */
     private static void prepare(Context app) throws Exception {
-        String out = Linux.exec(app, "set -e; [ -x /usr/sbin/sshd ] || apk add -q openssh-server; ssh-keygen -A >/dev/null;"
+        String out = Linux.exec(app, "set -e; [ -x /usr/sbin/sshd ] || " + Linux.apk(120) + "add -q openssh-server; ssh-keygen -A >/dev/null;"
                 + " mkdir -p /etc/buddy /root/.ssh; chmod 700 /root/.ssh; touch /root/.ssh/authorized_keys;"
                 + " chmod 600 /root/.ssh/authorized_keys; echo PREP_OK", 300);
-        if (!out.contains("PREP_OK")) throw new Exception(out.trim());
+        if (!out.contains("PREP_OK")) throw new Exception(Linux.lockNote(app, out.trim()));
         Linux.write(new File(Linux.root(app), CONFIG.substring(1)), "# Buddy's SSH server (Settings > Remote Control)."
                 + " Buddy rewrites this file each time it starts the server.\n"
                 + "ListenAddress 127.0.0.1\nPort " + PORT + "\n"

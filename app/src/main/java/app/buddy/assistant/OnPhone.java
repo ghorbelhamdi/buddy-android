@@ -529,7 +529,11 @@ final class OnPhone {
         // "no backends are loaded" on a Pixel)
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(new File(engine, "lib"));
         String lib = new File(engine, "lib").getAbsolutePath();
-        pb.environment().put("LD_LIBRARY_PATH", lib + ":/vendor/lib64");
+        // /vendor/lib64 has the GPU's and the NPU's libraries (libOpenCL, libcdsprpc). The system's own folder comes
+        // before it: some phones keep an older libc++.so in /vendor/lib64, and with that folder first the system's
+        // liblog.so got it and the engine didn't start on any chip ("cannot locate symbol … referenced by
+        // /system/lib64/liblog.so", a realme on Android 17: issue #108)
+        pb.environment().put("LD_LIBRARY_PATH", lib + ":/system/lib64:/vendor/lib64");
         pb.environment().put("ADSP_LIBRARY_PATH", lib); // the NPU's half, which it loads from here
         pb.environment().put("GGML_HEXAGON_HOSTBUF", "0"); // else an app can't map the model for the NPU
         // the NPU's default is "burst" (top clocks, its own slowing down off): for benchmarks. A chat runs for minutes,

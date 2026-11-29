@@ -1508,6 +1508,7 @@
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Tệp Alpine tải về bị hỏng (sha256 %1$s)</string>
     <string name="linux_move_failed">Không di chuyển được Alpine vào đúng chỗ</string>
+    <string name="linux_install_busy">Một lượt cài đặt khác vẫn đang chạy trong Linux của Buddy (ví dụ Chromium cho trình duyệt nền, hoặc công cụ của một agent). Hãy thử lại khi nó xong.</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">Tải về thất bại: HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->

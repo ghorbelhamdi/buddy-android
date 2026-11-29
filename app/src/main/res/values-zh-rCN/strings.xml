@@ -1436,6 +1436,7 @@
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Alpine 下载文件已损坏（sha256 %1$s）</string>
     <string name="linux_move_failed">无法将 Alpine 移动到目标位置</string>
+    <string name="linux_install_busy">Buddy 的 Linux 中还有另一个安装正在进行(例如后台浏览器用的 Chromium,或某个智能体的工具)。等它完成后再试一次。</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">下载失败：HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->

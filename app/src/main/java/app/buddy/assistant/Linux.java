@@ -132,6 +132,21 @@ final class Linux {
         return text + (done ? "\n[exit " + p.exitValue() + "]" : "\n[timed out after " + timeoutSec + "s]");
     }
 
+    /**
+     * "apk " that waits up to that many seconds for another install in Buddy's Linux to end. apk takes one install at
+     * a time and otherwise fails at once with "Unable to lock database" (the background browser's Chromium, an agent's
+     * tools or an agent's own apk add may be at it: issue #107). Keep the wait under the caller's own time limit.
+     */
+    static String apk(int waitSec) {
+        return "apk --wait " + waitSec + " ";
+    }
+
+    /** apk's words when that wait ran out too, after a line that says what they mean. */
+    static String lockNote(Context c, String out) {
+        return out != null && out.contains("Unable to lock database")
+                ? c.getString(R.string.linux_install_busy) + "\n" + out : out;
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static void download(String url, File to) throws IOException {

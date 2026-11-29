@@ -1436,6 +1436,7 @@
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Il download di Alpine è danneggiato (sha256 %1$s)</string>
     <string name="linux_move_failed">Impossibile spostare Alpine nella posizione finale</string>
+    <string name="linux_install_busy">Nel Linux di Buddy è ancora in corso un\'altra installazione (per esempio Chromium per il browser in background, o gli strumenti di un agente). Riprova quando è finita.</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">Download non riuscito: HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->

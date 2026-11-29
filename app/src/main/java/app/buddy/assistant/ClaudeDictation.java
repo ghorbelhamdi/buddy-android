@@ -182,13 +182,13 @@ final class ClaudeDictation {
         session = null;
         // first-run answers, folder trust, and the dictation language for this folder only
         // Claude Code's /voice checks that SoX is installed; recording itself goes through Buddy's stand-in rec/arecord
-        String out = Linux.exec(c, "set -e; command -v sox >/dev/null || apk add -q sox; mkdir -p " + DIR + "/.claude; f=/root/.claude.json; [ -s $f ] || echo '{}' > $f;"
+        String out = Linux.exec(c, "set -e; command -v sox >/dev/null || " + Linux.apk(60) + "add -q sox; mkdir -p " + DIR + "/.claude; f=/root/.claude.json; [ -s $f ] || echo '{}' > $f;"
                 + " jq --arg d " + DIR + " '.hasCompletedOnboarding=true | .theme=(.theme // \"dark\")"
                 + " | .fullscreenUpsellSeenCount=99 | .hasSeenAutoDefaultNotice=true"
                 + " | .projects[$d].hasTrustDialogAccepted=true | .projects[$d].hasCompletedProjectOnboarding=true' $f"
                 + " > /tmp/claude-d.json && cat /tmp/claude-d.json > $f;"
                 + " echo '{\"language\": \"" + lang + "\", \"voiceEnabled\": true}' > " + DIR + "/.claude/settings.json; echo PREP_OK", 120);
-        if (!out.contains("PREP_OK")) throw new Exception(out.trim());
+        if (!out.contains("PREP_OK")) throw new Exception(Linux.lockNote(c, out.trim()));
         // stderr off the screen: the sound library's complaints would otherwise be read back as the words
         session = TermSession.startHidden(c, 30, 100, "cd " + DIR + " && exec claude 2>>/tmp/dictation.err");
         sessionLang = lang;

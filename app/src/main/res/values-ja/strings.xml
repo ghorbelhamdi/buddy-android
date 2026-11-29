@@ -1090,6 +1090,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">Alpine のダウンロードデータが破損しています（sha256 %1$s）</string>
     <string name="linux_move_failed">Alpine を所定の場所に移動できませんでした</string>
+    <string name="linux_install_busy">Buddy の Linux で別のインストールがまだ実行中です(バックグラウンドブラウザ用の Chromium や、エージェントのツールなど)。終わってからもう一度お試しください。</string>
     <string name="linux_download_failed_http">ダウンロードに失敗しました：HTTP %1$d</string>
     <string name="linux_unsafe_path">アーカイブ内に安全でないパスがあります：%1$s</string>
     <string name="linux_symlink_failed">シンボリックリンクの作成に失敗しました（%1$s）：%2$s</string>

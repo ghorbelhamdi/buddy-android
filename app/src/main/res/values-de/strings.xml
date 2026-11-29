@@ -1102,6 +1102,7 @@
     <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
     <string name="linux_download_corrupt">Alpine-Download ist beschädigt (sha256 %1$s)</string>
     <string name="linux_move_failed">Alpine konnte nicht an seinen Platz verschoben werden</string>
+    <string name="linux_install_busy">In Buddys Linux läuft noch eine andere Installation (zum Beispiel Chromium für den Hintergrund-Browser oder die Werkzeuge eines Agenten). Versuch es noch einmal, wenn sie fertig ist.</string>
     <string name="linux_download_failed_http">Download fehlgeschlagen: HTTP %1$d</string>
     <string name="linux_unsafe_path">Unsicherer Pfad im Archiv: %1$s</string>
     <string name="linux_symlink_failed">symlink %1$s: %2$s</string>
