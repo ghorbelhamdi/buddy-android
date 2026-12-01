@@ -483,6 +483,7 @@
     <string name="chat_options">Opsi chat</string>
     <string name="chat_keep_awake">Biarkan layar menyala selama bekerja</string>
     <string name="chat_keep_awake_info">Untuk tugas panjang: ponsel tetap terjaga selama chat ini bekerja, dan notifikasi memberi tahu hasilnya. Mengunci ponsel tetap mematikan layar.</string>
+    <string name="chat_keep_awake_bg_info">Untuk tugas panjang: layar tetap menyala selama chat ini bekerja, dan sebuah notifikasi memberi tahu hasilnya. Di ponsel ini layar tersembunyi tidur bersama layar ponsel, jadi layar juga tetap menyala saat ponsel terkunci, hingga 30 menit.</string>
     <string name="chat_allowed">Diizinkan tanpa bertanya</string>
     <string name="chat_approvals">Persetujuan</string>
     <string name="chat_approvals_info">Cara chat ini bertanya kepada Anda sebelum agennya bertindak. Tetap begitu sampai Anda mengubahnya; chat baru dimulai dengan Tanya.</string>
@@ -1983,6 +1984,9 @@
     <string name="background_shell_info">Di chat dengan alat Linux, agen bisa menjalankan perintah langsung di ponsel, seperti “adb shell”: menginstal dan membuka aplikasi, mengubah setelan, membaca log dan file. Pesan atau halaman web yang dibacanya bisa mencoba menipunya agar menjalankan perintah.</string>
     <string name="background_shell_ask">Tanya sebelum setiap perintah</string>
     <string name="background_shell_ask_info">Kartu persetujuan menampilkan perintahnya lebih dulu. Tanpa itu, tidak ada yang menghalangi agen yang tertipu dari ponsel Anda: sebuah perintah bahkan bisa mengetuk kartu persetujuan.</string>
+    <string name="background_install">Instal aplikasi tanpa dialog Android</string>
+    <string name="background_install_info">Aplikasi dari Linux milik Buddy diinstal oleh helper setelah Anda menyetujui di kartu Buddy sendiri. Penginstal Android tidak terbuka, jadi kartu itu satu-satunya pertanyaan. Pembaruan Buddy sendiri diinstal dengan cara yang sama setelah Anda mengetuk Perbarui. Helper harus sedang berjalan.</string>
+    <string name="tools_card_install">Instal di ponsel ini, tanpa dialog Android sendiri?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Hanya untuk chat ini: kartu persetujuan menampilkan setiap perintah ponsel lebih dulu. Jika mati, tidak ada lagi yang menghalangi agen yang tertipu di chat ini dari ponsel Anda. Chat lain mengikuti Setelan → Mode latar belakang.</string>
     <string name="tools_card_shell">Jalankan di ponsel:\n%1$s</string>
     <string name="activity_shell">Menjalankan perintah ponsel</string>
@@ -2755,6 +2759,12 @@
     <string name="chat_project_none">Seluruh ruang kerja</string>
     <string name="chat_project_none_info">Dipakai bersama oleh semua chat tanpa folder proyek</string>
     <string name="chat_project_info">Tempat agen chat ini mulai dan menyimpan pekerjaannya. Beberapa chat bisa mengerjakan proyek yang sama.</string>
+    <string name="chat_own_folder">Foldernya sendiri</string>
+    <string name="chat_own_folder_info">Folder khusus untuk chat ini. File chat lain tidak tercampur dengannya.</string>
+    <string name="new_chat_works_in">Bekerja di</string>
+    <string name="new_chat_where_title">Di mana ia bekerja?</string>
+    <string name="new_chat_continue_project">Lanjutkan proyek</string>
+    <string name="delete_own_folder">Hapus juga foldernya</string>
     <string name="chat_folder_busy">Chat sedang bekerja. Ubah folder proyeknya setelah selesai.</string>
     <string name="jump_to_end">Ke bagian akhir</string>
     <string name="models_pi_group">Melalui login %1$s Anda</string>

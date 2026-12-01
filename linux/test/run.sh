@@ -94,6 +94,18 @@ folder_run folder-absolute '/etc' ''
 mkdir -p "$H/elsewhere" "$H/.buddy/work" && ln -sfn "$H/elsewhere" "$H/.buddy/work/link"
 folder_run folder-link 'link' ''
 folder_run folder-under-link 'link/deep' ''
+# A chat's own folder (chats/<name>): its agent starts there. Still empty when the run ends, it is taken away again
+# (most chats never write a file); with something in it, it stays
+p=$(command -v rmdir) && ln -sf "$p" "$H/bin/rmdir"
+folder_run folder-own 'chats/trip-3fa2c1' 'chats/trip-3fa2c1'
+n=$((n + 1))
+if [ ! -e "$H/.buddy/work/chats/trip-3fa2c1" ]; then echo "ok   run folder-own-empty-removed"
+else echo "FAIL run folder-own-empty-removed: the empty folder is still there"; failed=$((failed + 1)); fi
+mkdir -p "$H/.buddy/work/chats/kept-9b21e0" && : > "$H/.buddy/work/chats/kept-9b21e0/a.txt"
+folder_run folder-own-kept 'chats/kept-9b21e0' 'chats/kept-9b21e0'
+n=$((n + 1))
+if [ -f "$H/.buddy/work/chats/kept-9b21e0/a.txt" ]; then echo "ok   run folder-own-kept-with-file"
+else echo "FAIL run folder-own-kept-with-file: the folder with a file in it is gone"; failed=$((failed + 1)); fi
 
 # Deleting an incognito chat forgets its agents' records: the id now and the ones before (.old), each file written
 # without a line end

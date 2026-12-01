@@ -356,6 +356,7 @@
     <string name="chat_options">Sohbet seçenekleri</string>
     <string name="chat_keep_awake">Çalışırken ekranı açık tut</string>
     <string name="chat_keep_awake_info">Uzun görevler için: bu sohbet çalıştığı sürece telefon uyumaz ve bir bildirim nasıl gittiğini söyler. Telefonu kilitlemek yine de ekranı kapatır.</string>
+    <string name="chat_keep_awake_bg_info">Uzun görevler için: bu sohbet çalışırken ekran açık kalır ve nasıl gittiğini bir bildirim söyler. Bu telefonda gizli ekran telefonun ekranıyla birlikte uyur, bu yüzden telefon kilitliyken de ekran 30 dakikaya kadar açık kalır.</string>
     <string name="chat_allowed">Sormadan izin verilenler</string>
     <string name="chat_approvals">Onaylar</string>
     <string name="chat_approvals_info">Bu sohbetin, ajanı bir şey yapmadan önce size nasıl sorduğu. Siz değiştirene kadar böyle kalır; yeni sohbetler Sor ile başlar.</string>
@@ -1550,6 +1551,9 @@
     <string name="background_shell_info">Linux araçları açık olan sohbetlerde ajan, “adb shell” gibi doğrudan telefonda komut çalıştırabilir: uygulama yükleyip başlatabilir, ayarları değiştirebilir, günlükleri ve dosyaları okuyabilir. Okuduğu bir mesaj veya web sayfası, onu komut çalıştırmaya kandırmaya çalışabilir.</string>
     <string name="background_shell_ask">Her komuttan önce sor</string>
     <string name="background_shell_ask_info">Önce bir onay kartı komutu gösterir. Bu olmadan, kandırılmış bir ajanla telefonunuz arasında hiçbir engel kalmaz: bir komut, onay kartına bile dokunabilir.</string>
+    <string name="background_install">Uygulamaları Android\'in penceresi olmadan yükle</string>
+    <string name="background_install_info">Buddy\'nin Linux\'undaki bir uygulamayı, Buddy\'nin kendi kartında evet dediğinizde yardımcı yükler. Android\'in yükleyicisi açılmaz, yani tek soru o karttır. Buddy\'nin kendi güncellemeleri de Güncelle\'ye dokunduktan sonra aynı şekilde yüklenir. Yardımcının çalışıyor olması gerekir.</string>
+    <string name="tools_card_install">Bu telefona, Android\'in kendi penceresi olmadan yüklensin mi?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Yalnızca bu sohbet için: bir onay kartı her telefon komutunu önce gösterir. Kapalıyken, bu sohbette kandırılmış bir ajanla telefonunuz arasında hiçbir şey kalmaz. Diğer sohbetler Ayarlar → Arka plan modu’nu izler.</string>
     <string name="tools_card_shell">Telefonda çalıştır:\n%1$s</string>
     <string name="activity_shell">Telefonda komut çalıştırıyor</string>
@@ -2327,6 +2331,12 @@
     <string name="chat_project_none">Tüm çalışma alanı</string>
     <string name="chat_project_none_info">Proje klasörü olmayan tüm sohbetler ortak kullanır</string>
     <string name="chat_project_info">Bu sohbetin ajanının başladığı ve çalışmalarını sakladığı yer. Birden çok sohbet aynı proje üzerinde çalışabilir.</string>
+    <string name="chat_own_folder">Kendi klasörü</string>
+    <string name="chat_own_folder_info">Yalnızca bu sohbet için bir klasör. Diğer sohbetlerin dosyaları ona karışmaz.</string>
+    <string name="new_chat_works_in">Çalıştığı yer</string>
+    <string name="new_chat_where_title">Nerede çalışsın?</string>
+    <string name="new_chat_continue_project">Bir projeye devam et</string>
+    <string name="delete_own_folder">Klasörünü de sil</string>
     <string name="chat_folder_busy">Sohbet şu anda çalışıyor. Bitince proje klasörünü değiştirin.</string>
     <string name="jump_to_end">Sona git</string>
     <string name="models_pi_group">%1$s oturumunuzla</string>

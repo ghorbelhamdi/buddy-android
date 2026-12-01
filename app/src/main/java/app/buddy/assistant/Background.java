@@ -8,6 +8,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
@@ -512,7 +513,17 @@ final class Background {
             ByteArrayOutputStream head = new ByteArrayOutputStream();
             for (int ch; (ch = in.read()) >= 0 && ch != '\n'; ) head.write(ch);
             String line = new String(head.toByteArray(), StandardCharsets.UTF_8);
-            if (!line.startsWith("OK")) throw new IOException(line.startsWith("ERR ") ? line.substring(4) : "no answer");
+            if (!line.startsWith("OK")) {
+                String why = line.startsWith("ERR ") ? line.substring(4) : "no answer";
+                // the hidden screen went dark with the phone's own: such a phone (a Pixel 6a, issue #91). Kept, so
+                // "Keep the screen on while it works" holds the screen for a background chat there, also locked
+                if (why.contains("sleeps and wakes")) {
+                    Prefs.setBackgroundSharedPower(c);
+                    why += ". With \"Keep the screen on while it works\" on for the chat (Chat options), Buddy keeps the "
+                            + "screen on while the chat works, also while the phone is locked, so it doesn't go dark mid-task";
+                }
+                throw new IOException(why);
+            }
             String rest = line.length() > 3 ? line.substring(3) : "";
             if (!command.startsWith("frame\t") && !command.startsWith("exec\t")) return rest.getBytes(StandardCharsets.UTF_8);
             int n = Integer.parseInt(rest.trim());
@@ -562,6 +573,58 @@ final class Background {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /**
+     * Installs an APK through the helper, as the shell user: Android then shows no dialog of its own (measured on a
+     * OnePlus 12 with Android 16). The caller has the user's yes, on Buddy's own card. Only through a helper that
+     * already runs. {"1" or "0", pm's own words ("Success", "Failure [REASON]")}, or null when no helper answers or
+     * the file can't be handed to it.
+     */
+    static String[] install(Context c, File apk) {
+        File f = handOver(c, apk);
+        if (f == null) return new String[]{"0", "Buddy couldn't hand the file to its helper (no shared storage, or no room for a copy)"};
+        String q = sq(f.getAbsolutePath());
+        // (pm can't open a file under /sdcard itself; it reads the bytes from the pipe)
+        String[] r = execIfRunning(c, "cat " + q + " | pm install -r -S " + f.length() + " 2>&1; rm -f " + q, 180);
+        f.delete();
+        if (r == null) return null;
+        String said = r[1].trim();
+        return new String[]{said.contains("Success") ? "1" : "0", said.isEmpty() ? "Android's pm said nothing" : said};
+    }
+
+    /**
+     * Buddy's own update, the same way, after the user's tap on Update. Replacing Buddy ends this process, so the
+     * command opens Buddy again itself once pm says Success. Returns only when it did not install: pm's words, or
+     * null when no helper answers (the caller then opens Android's installer).
+     */
+    static String installSelf(Context c, File apk) {
+        File f = handOver(c, apk);
+        if (f == null) return null;
+        String q = sq(f.getAbsolutePath());
+        String[] r = execIfRunning(c, "out=$(cat " + q + " | pm install -r -S " + f.length() + " 2>&1); echo \"$out\"; rm -f " + q
+                + "; case \"$out\" in *Success*) am start -n " + c.getPackageName() + "/.MainActivity >/dev/null 2>&1;; esac", 180);
+        f.delete();
+        return r == null ? null : r[1].trim().isEmpty() ? "Android's pm said nothing" : r[1].trim();
+    }
+
+    /** A copy of the file where the shell user can read it (Buddy's own storage is closed to it). */
+    private static File handOver(Context c, File apk) {
+        File dir = c.getExternalFilesDir("install");
+        if (dir == null) return null;
+        File f = new File(dir, "app-" + System.nanoTime() + ".apk");
+        try (java.io.InputStream in = new java.io.FileInputStream(apk); java.io.OutputStream o = new java.io.FileOutputStream(f)) {
+            byte[] buf = new byte[64 * 1024];
+            for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
+            return f;
+        } catch (IOException e) {
+            f.delete();
+            return null;
+        }
+    }
+
+    private static String sq(String s) {
+        return "'" + s.replace("'", "'\\''") + "'";
     }
 
     /**

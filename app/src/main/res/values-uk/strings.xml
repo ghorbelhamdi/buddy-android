@@ -495,6 +495,7 @@
     <string name="chat_options">Налаштування чату</string>
     <string name="chat_keep_awake">Не вимикати екран, поки працює</string>
     <string name="chat_keep_awake_info">Для довгих завдань: телефон не засинає, поки цей чат працює, а сповіщення скаже, чим усе закінчилося. Якщо заблокувати телефон, екран однаково вимкнеться.</string>
+    <string name="chat_keep_awake_bg_info">Для довгих завдань: екран лишається ввімкненим, поки цей чат працює, а сповіщення скаже, як усе пройшло. На цьому телефоні прихований екран засинає разом з екраном телефона, тому екран лишається ввімкненим і на заблокованому телефоні, до 30 хвилин.</string>
     <string name="chat_allowed">Дозволено без запитань</string>
     <string name="chat_approvals">Підтвердження</string>
     <string name="chat_approvals_info">Як цей чат питає вас, перш ніж його агент щось зробить. Вибір зберігається, доки ви його не зміните; нові чати починають із «Питати».</string>
@@ -2021,6 +2022,9 @@
     <string name="background_shell_info">У чатах з інструментами Linux агент може виконувати команди просто на телефоні, як це робить «adb shell»: встановлювати й запускати застосунки, змінювати налаштування, читати журнали й файли. Повідомлення чи вебсторінка, які він читає, можуть спробувати обманом змусити його виконати команду.</string>
     <string name="background_shell_ask">Питати перед кожною командою</string>
     <string name="background_shell_ask_info">Спершу команду показує картка схвалення. Без неї між обдуреним агентом і вашим телефоном нічого не стоїть: команда може натиснути навіть картку схвалення.</string>
+    <string name="background_install">Встановлювати застосунки без вікна Android</string>
+    <string name="background_install_info">Застосунок із Linux Buddy встановлює помічник, коли ви відповідаєте «так» на картці самого Buddy. Інсталятор Android не відкривається, тож ця картка — єдине запитання. Оновлення самого Buddy встановлюються так само після натискання «Оновити». Помічник має бути запущений.</string>
+    <string name="tools_card_install">Встановити на цей телефон, без вікна самого Android?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Лише для цього чату: картка підтвердження спершу показує кожну команду телефона. Якщо вимкнути, між ошуканим агентом у цьому чаті та вашим телефоном нічого не залишиться. Інші чати дотримуються Налаштування → Фоновий режим.</string>
     <string name="tools_card_shell">Виконати на телефоні:\n%1$s</string>
     <string name="activity_shell">Виконує команду на телефоні</string>
@@ -2808,6 +2812,12 @@
     <string name="chat_project_none">Уся робоча папка</string>
     <string name="chat_project_none_info">Спільна для всіх чатів без папки проєкту</string>
     <string name="chat_project_info">Тут агент цього чату починає і зберігає свою роботу. Над одним проєктом можуть працювати кілька чатів.</string>
+    <string name="chat_own_folder">Власна папка</string>
+    <string name="chat_own_folder_info">Папка лише для цього чату. Файли інших чатів йому не заважають.</string>
+    <string name="new_chat_works_in">Працює в</string>
+    <string name="new_chat_where_title">Де йому працювати?</string>
+    <string name="new_chat_continue_project">Продовжити проєкт</string>
+    <string name="delete_own_folder">Видалити і його папку</string>
     <string name="chat_folder_busy">Чат зараз працює. Змініть його папку проєкту, коли він закінчить.</string>
     <string name="jump_to_end">У кінець</string>
     <string name="models_pi_group">Через ваш вхід у %1$s</string>

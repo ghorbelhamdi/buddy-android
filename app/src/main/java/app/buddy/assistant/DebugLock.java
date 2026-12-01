@@ -101,8 +101,21 @@ final class DebugLock {
         main.postDelayed(() -> new Thread(() -> check(svc), "debug-lock").start(), SETTLE_MS);
     }
 
+    /** As this app reads it: quick, but Android 17 hides adb's settings from apps on some phones (see reallyOn). */
     static boolean on(Context c) {
         return Settings.Global.getInt(c.getContentResolver(), "adb_wifi_enabled", 0) == 1;
+    }
+
+    /**
+     * Is Wireless debugging on? When the app's own read says no, the helper is asked too, if it runs: the shell user
+     * reads the real value. A Pixel on Android 17 answers 0 to apps with it on (as it does for Developer options,
+     * issue #29), and Buddy then said "Wireless debugging is off" on a phone that was connected (issue #105).
+     * Blocks: not for the main thread.
+     */
+    static boolean reallyOn(Context c) {
+        if (on(c)) return true;
+        String[] r = Background.execIfRunning(c, "settings get global adb_wifi_enabled", 5);
+        return r != null && "1".equals(r[1].trim());
     }
 
     private static boolean wifi(Context c) {
@@ -118,7 +131,7 @@ final class DebugLock {
     }
 
     private static synchronized void check(BuddyService svc) {
-        if (on(svc)) {
+        if (reallyOn(svc)) {
             told = false;
             tried = false;
             clearNote(svc);
@@ -155,7 +168,7 @@ final class DebugLock {
                 Thread.sleep(2000);
             } catch (InterruptedException ignored) {
             }
-            if (on(svc)) return;
+            if (reallyOn(svc)) return;
             // set, and off again at once: Android does that on a Wi-Fi access point the user hasn't allowed yet, and
             // asks them ("Allow wireless debugging on this network?"). A mesh network has several access points
             asks = true;

@@ -483,6 +483,7 @@
     <string name="chat_options">对话选项</string>
     <string name="chat_keep_awake">工作时保持屏幕常亮</string>
     <string name="chat_keep_awake_info">适合长任务：这个对话工作期间手机不会休眠，结束后会用通知告诉你结果。锁定手机仍会关闭屏幕。</string>
+    <string name="chat_keep_awake_bg_info">适合长任务:这个对话工作时屏幕保持亮起,结束后会有通知告诉你结果。在这部手机上,隐藏屏幕会随手机屏幕一起休眠,所以手机锁定时屏幕也会保持亮起,最长 30 分钟。</string>
     <string name="chat_allowed">无需询问即可允许</string>
     <string name="chat_approvals">批准</string>
     <string name="chat_approvals_info">此对话在智能体操作前如何向你确认。在你更改之前一直有效；新对话从“询问”开始。</string>
@@ -1982,6 +1983,9 @@
     <string name="background_shell_info">在开启了 Linux 工具的对话中，智能体可以像“adb shell”那样直接在手机上运行命令：安装和启动应用、更改设置、读取日志和文件。它读到的消息或网页可能会诱骗它运行命令。</string>
     <string name="background_shell_ask">每条命令前先询问</string>
     <string name="background_shell_ask_info">确认卡片会先显示这条命令。没有它，被诱骗的智能体和你的手机之间就毫无阻挡：一条命令甚至可以点按确认卡片。</string>
+    <string name="background_install">不经 Android 对话框安装应用</string>
+    <string name="background_install_info">来自 Buddy 的 Linux 的应用,在你于 Buddy 自己的卡片上同意后,由助手安装。Android 的安装程序不会打开,所以那张卡片是唯一的确认。Buddy 自身的更新在你点按“更新”后也以同样方式安装。需要助手正在运行。</string>
+    <string name="tools_card_install">不经 Android 自己的对话框,在这部手机上安装?\n\n%1$s</string>
     <string name="chat_shell_ask_info">仅限此聊天：每条手机命令先在批准卡片上显示。关闭后，此聊天中被欺骗的智能体与你的手机之间就没有任何阻隔。其他聊天遵循 设置 → 后台模式。</string>
     <string name="tools_card_shell">在手机上运行：\n%1$s</string>
     <string name="activity_shell">正在运行手机命令</string>
@@ -2754,6 +2758,12 @@
     <string name="chat_project_none">整个工作区</string>
     <string name="chat_project_none_info">所有没有项目文件夹的对话共用</string>
     <string name="chat_project_info">此对话的智能体从这里开始，并把工作保存在这里。多个对话可以做同一个项目。</string>
+    <string name="chat_own_folder">专属文件夹</string>
+    <string name="chat_own_folder_info">只属于这个对话的文件夹。其他对话的文件不会混进来。</string>
+    <string name="new_chat_works_in">工作位置</string>
+    <string name="new_chat_where_title">它在哪里工作?</string>
+    <string name="new_chat_continue_project">继续一个项目</string>
+    <string name="delete_own_folder">同时删除它的文件夹</string>
     <string name="chat_folder_busy">对话正在工作。等它完成后再更改项目文件夹。</string>
     <string name="jump_to_end">跳到末尾</string>
     <string name="models_pi_group">通过你的 %1$s 登录</string>

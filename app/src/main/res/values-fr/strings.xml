@@ -487,6 +487,7 @@
     <string name="chat_options">Options de la discussion</string>
     <string name="chat_keep_awake">Garder l\'écran allumé pendant le travail</string>
     <string name="chat_keep_awake_info">Pour les longues tâches : le téléphone reste éveillé tant que cette discussion travaille, et une notification vous dit comment ça s\'est passé. Verrouiller le téléphone éteint toujours l\'écran.</string>
+    <string name="chat_keep_awake_bg_info">Pour les longues tâches : l\'écran reste allumé tant que cette discussion travaille, et une notification dit comment cela s\'est passé. Sur ce téléphone, l\'écran caché s\'endort avec celui du téléphone : l\'écran reste donc aussi allumé quand le téléphone est verrouillé, jusqu\'à 30 minutes.</string>
     <string name="chat_allowed">Autorisé sans demander</string>
     <string name="chat_approvals">Approbations</string>
     <string name="chat_approvals_info">Comment cette discussion vous demande avant que son agent agisse. Le choix reste jusqu\'à ce que vous le changiez ; les nouvelles discussions commencent sur Demander.</string>
@@ -1982,6 +1983,9 @@
     <string name="background_shell_info">Dans les discussions avec les outils Linux, l\'agent peut exécuter des commandes sur le téléphone lui-même, comme le fait « adb shell » : installer et lancer des applis, modifier des réglages, lire des journaux et des fichiers. Un message ou une page Web qu\'il lit pourrait tenter de le pousser à en exécuter une.</string>
     <string name="background_shell_ask">Demander avant chaque commande</string>
     <string name="background_shell_ask_info">Une carte d\'approbation affiche d\'abord la commande. Sans elle, rien ne sépare un agent manipulé de votre téléphone : une commande peut même appuyer sur une carte d\'approbation.</string>
+    <string name="background_install">Installer des applis sans la fenêtre d\'Android</string>
+    <string name="background_install_info">Une appli venue du Linux de Buddy est installée par l\'assistant dès que vous dites oui sur la carte de Buddy. L\'installateur d\'Android ne s\'ouvre pas : cette carte est donc la seule question. Les mises à jour de Buddy s\'installent de la même façon après un appui sur Mettre à jour. L\'assistant doit être en marche.</string>
+    <string name="tools_card_install">Installer sur ce téléphone, sans la fenêtre d\'Android ?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Pour ce chat seulement : une carte d’approbation montre d’abord chaque commande du téléphone. Désactivé, plus rien ne sépare un agent trompé dans ce chat de votre téléphone. Les autres chats suivent Réglages → Mode arrière-plan.</string>
     <string name="tools_card_shell">Exécuter sur le téléphone :\n%1$s</string>
     <string name="activity_shell">Exécute une commande sur le téléphone</string>
@@ -2759,6 +2763,12 @@
     <string name="chat_project_none">Tout l’espace de travail</string>
     <string name="chat_project_none_info">Partagé par toutes les discussions sans dossier de projet</string>
     <string name="chat_project_info">Là où l’agent de cette discussion démarre et garde son travail. Plusieurs discussions peuvent travailler sur le même projet.</string>
+    <string name="chat_own_folder">Son propre dossier</string>
+    <string name="chat_own_folder_info">Un dossier rien que pour cette discussion. Les fichiers des autres discussions ne s\'y mêlent pas.</string>
+    <string name="new_chat_works_in">Travaille dans</string>
+    <string name="new_chat_where_title">Où doit-elle travailler ?</string>
+    <string name="new_chat_continue_project">Continuer un projet</string>
+    <string name="delete_own_folder">Supprimer aussi son dossier</string>
     <string name="chat_folder_busy">La discussion travaille. Changez son dossier de projet quand elle aura fini.</string>
     <string name="jump_to_end">Aller à la fin</string>
     <string name="models_pi_group">Via votre connexion %1$s</string>

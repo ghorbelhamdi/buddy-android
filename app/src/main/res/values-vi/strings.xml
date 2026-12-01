@@ -502,6 +502,7 @@
     <string name="chat_keep_awake">Giữ màn hình sáng khi agent làm việc</string>
     <!-- Under that switch. -->
     <string name="chat_keep_awake_info">Cho việc dài: điện thoại luôn thức khi cuộc trò chuyện này đang chạy, và một thông báo cho biết kết quả. Khóa điện thoại vẫn tắt màn hình.</string>
+    <string name="chat_keep_awake_bg_info">Cho việc dài: màn hình luôn bật khi cuộc trò chuyện này làm việc, và một thông báo cho biết kết quả. Trên điện thoại này màn hình ẩn ngủ cùng màn hình điện thoại, nên màn hình cũng luôn bật khi điện thoại bị khóa, tối đa 30 phút.</string>
     <!-- Section title in Chat options: apps where this chat's routine approvals need no card until its task ends. -->
     <string name="chat_allowed">Cho phép không cần hỏi</string>
     <string name="chat_approvals">Phê duyệt</string>
@@ -2123,6 +2124,9 @@
     <string name="background_shell_info">Trong các cuộc trò chuyện có công cụ Linux, agent có thể chạy lệnh ngay trên điện thoại, giống như “adb shell”: cài và mở ứng dụng, đổi cài đặt, đọc nhật ký và tệp. Một tin nhắn hoặc trang web mà nó đọc có thể tìm cách lừa nó chạy lệnh.</string>
     <string name="background_shell_ask">Hỏi trước mỗi lệnh</string>
     <string name="background_shell_ask_info">Thẻ duyệt sẽ hiện lệnh trước. Nếu không có thẻ này, không gì ngăn giữa một agent bị lừa và điện thoại của bạn: một lệnh thậm chí có thể nhấn vào thẻ duyệt.</string>
+    <string name="background_install">Cài ứng dụng không cần hộp thoại của Android</string>
+    <string name="background_install_info">Ứng dụng từ Linux của Buddy được trình trợ giúp cài khi bạn đồng ý trên thẻ của chính Buddy. Trình cài đặt của Android không mở, nên thẻ đó là câu hỏi duy nhất. Bản cập nhật của chính Buddy cũng được cài theo cách này sau khi bạn nhấn Cập nhật. Trình trợ giúp phải đang chạy.</string>
+    <string name="tools_card_install">Cài trên điện thoại này, không cần hộp thoại của chính Android?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Chỉ cho cuộc trò chuyện này: một thẻ phê duyệt hiện từng lệnh điện thoại trước. Khi tắt, không còn gì ngăn một tác tử bị lừa trong cuộc trò chuyện này với điện thoại của bạn. Các cuộc khác theo Cài đặt → Chế độ nền.</string>
     <string name="tools_card_shell">Chạy trên điện thoại:\n%1$s</string>
     <string name="activity_shell">Đang chạy lệnh trên điện thoại</string>
@@ -2895,6 +2899,12 @@
     <string name="chat_project_none">Toàn bộ không gian làm việc</string>
     <string name="chat_project_none_info">Dùng chung cho mọi cuộc trò chuyện không có thư mục dự án</string>
     <string name="chat_project_info">Nơi agent của cuộc trò chuyện này bắt đầu và lưu công việc. Nhiều cuộc trò chuyện có thể cùng làm một dự án.</string>
+    <string name="chat_own_folder">Thư mục riêng</string>
+    <string name="chat_own_folder_info">Một thư mục chỉ dành cho cuộc trò chuyện này. Tệp của các cuộc trò chuyện khác không lẫn vào.</string>
+    <string name="new_chat_works_in">Làm việc trong</string>
+    <string name="new_chat_where_title">Nó nên làm việc ở đâu?</string>
+    <string name="new_chat_continue_project">Tiếp tục một dự án</string>
+    <string name="delete_own_folder">Xóa cả thư mục của nó</string>
     <string name="chat_folder_busy">Cuộc trò chuyện đang làm việc. Hãy đổi thư mục dự án của nó khi xong.</string>
     <string name="jump_to_end">Đến cuối</string>
     <string name="models_pi_group">Qua đăng nhập %1$s của bạn</string>

@@ -353,6 +353,7 @@
     <string name="chat_options">Chat-Optionen</string>
     <string name="chat_keep_awake">Bildschirm anlassen, während es arbeitet</string>
     <string name="chat_keep_awake_info">Für lange Aufgaben: Das Handy bleibt wach, solange dieser Chat arbeitet, und eine Benachrichtigung sagt dir, wie es gelaufen ist. Wenn du das Handy sperrst, geht der Bildschirm trotzdem aus.</string>
+    <string name="chat_keep_awake_bg_info">Für lange Aufgaben: Der Bildschirm bleibt an, solange dieser Chat arbeitet, und eine Benachrichtigung sagt, wie es lief. Auf diesem Telefon schläft der versteckte Bildschirm mit dem des Telefons, deshalb bleibt der Bildschirm auch bei gesperrtem Telefon an, bis zu 30 Minuten.</string>
     <string name="chat_allowed">Ohne Nachfrage erlaubt</string>
     <string name="chat_approvals">Freigaben</string>
     <string name="chat_approvals_info">Wie dieser Chat dich fragt, bevor sein Agent etwas tut. Das bleibt so, bis du es änderst; neue Chats beginnen mit Fragen.</string>
@@ -1549,6 +1550,9 @@
     <string name="background_shell_info">In Chats mit Linux-Tools kann der Agent Befehle direkt auf dem Handy ausführen, so wie „adb shell“: Apps installieren und starten, Einstellungen ändern, Logs und Dateien lesen. Eine Nachricht oder Webseite, die er liest, könnte versuchen, ihn zum Ausführen eines Befehls zu verleiten.</string>
     <string name="background_shell_ask">Vor jedem Befehl fragen</string>
     <string name="background_shell_ask_info">Eine Freigabekarte zeigt zuerst den Befehl. Ohne sie steht nichts zwischen einem getäuschten Agenten und deinem Handy: Ein Befehl kann sogar auf eine Freigabekarte tippen.</string>
+    <string name="background_install">Apps ohne Android-Dialog installieren</string>
+    <string name="background_install_info">Eine App aus Buddys Linux installiert der Helfer, sobald du auf Buddys eigener Karte zustimmst. Androids Installer öffnet sich nicht, die Karte ist also die einzige Frage. Buddys eigene Updates werden genauso installiert, nachdem du auf Aktualisieren getippt hast. Der Helfer muss laufen.</string>
+    <string name="tools_card_install">Auf diesem Telefon installieren, ohne Androids eigenen Dialog?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Nur für diesen Chat: Eine Freigabekarte zeigt jeden Telefonbefehl zuerst. Aus steht nichts mehr zwischen einem getäuschten Agenten in diesem Chat und deinem Telefon. Andere Chats folgen Einstellungen → Hintergrundmodus.</string>
     <string name="tools_card_shell">Auf dem Handy ausführen:\n%1$s</string>
     <string name="activity_shell">Führt einen Handy-Befehl aus</string>
@@ -2326,6 +2330,12 @@
     <string name="chat_project_none">Ganzer Arbeitsbereich</string>
     <string name="chat_project_none_info">Gemeinsam genutzt von allen Chats ohne Projektordner</string>
     <string name="chat_project_info">Wo der Agent dieses Chats startet und seine Arbeit ablegt. Mehrere Chats können am selben Projekt arbeiten.</string>
+    <string name="chat_own_folder">Eigener Ordner</string>
+    <string name="chat_own_folder_info">Ein Ordner nur für diesen Chat. Die Dateien anderer Chats kommen ihm nicht in die Quere.</string>
+    <string name="new_chat_works_in">Arbeitet in</string>
+    <string name="new_chat_where_title">Wo soll er arbeiten?</string>
+    <string name="new_chat_continue_project">Ein Projekt fortsetzen</string>
+    <string name="delete_own_folder">Auch seinen Ordner löschen</string>
     <string name="chat_folder_busy">Der Chat arbeitet gerade. Ändere seinen Projektordner, wenn er fertig ist.</string>
     <string name="jump_to_end">Zum Ende</string>
     <string name="models_pi_group">Über deine %1$s-Anmeldung</string>

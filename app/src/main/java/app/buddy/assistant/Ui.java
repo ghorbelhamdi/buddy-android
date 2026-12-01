@@ -1383,11 +1383,104 @@ final class Ui {
 
     // --------------------------------------------------------------- bottom sheet
 
+    /**
+     * A bottom sheet's card. Dragged down it follows the finger, and past a third of its height, or on a quick flick,
+     * the sheet closes as Back or a tap beside it closes it; let go earlier and it springs back. A list inside that
+     * can still scroll up keeps the drag for itself, and sideways moves (a switch, a slider) aren't taken.
+     */
+    private static final class SheetBox extends LinearLayout {
+        Dialog dialog;
+        private final int slop;
+        private float downX, downY;
+        private boolean dragging;
+        private android.view.VelocityTracker speed;
+
+        SheetBox(Context c) {
+            super(c);
+            setOrientation(VERTICAL);
+            slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        /** Does something under this point still have content above to scroll to? */
+        private static boolean scrollsUp(View v, float x, float y) {
+            if (v.canScrollVertically(-1)) return true;
+            if (!(v instanceof ViewGroup)) return false;
+            ViewGroup g = (ViewGroup) v;
+            for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                View k = g.getChildAt(i);
+                float kx = x + g.getScrollX() - k.getLeft(), ky = y + g.getScrollY() - k.getTop();
+                if (k.getVisibility() == VISIBLE && kx >= 0 && ky >= 0 && kx < k.getWidth() && ky < k.getHeight()
+                        && scrollsUp(k, kx, ky)) return true;
+            }
+            return false;
+        }
+
+        private boolean starts(android.view.MotionEvent e) {
+            float dy = e.getRawY() - downY, dx = e.getRawX() - downX;
+            return dy > slop && dy > Math.abs(dx) * 1.5f && !scrollsUp(this, e.getX(), e.getY());
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                downX = e.getRawX();
+                downY = e.getRawY();
+                dragging = false;
+            } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE && !dragging && starts(e)) {
+                dragging = true;
+                downY = e.getRawY(); // (the card moves from here: no jump by the distance it took to tell)
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            if (speed == null) speed = android.view.VelocityTracker.obtain();
+            android.view.MotionEvent raw = android.view.MotionEvent.obtain(e);
+            raw.setLocation(e.getRawX(), e.getRawY()); // (the card moves under the finger: its own coordinates would too)
+            speed.addMovement(raw);
+            raw.recycle();
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    return true; // a drag that starts on the card itself (its handle, a title) comes here
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (!dragging && starts(e)) {
+                        dragging = true;
+                        downY = e.getRawY();
+                    }
+                    if (dragging) setTranslationY(Math.max(0, e.getRawY() - downY));
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    speed.computeCurrentVelocity(1000);
+                    float v = speed.getYVelocity();
+                    speed.recycle();
+                    speed = null;
+                    if (!dragging) return true;
+                    dragging = false;
+                    boolean close = e.getActionMasked() == android.view.MotionEvent.ACTION_UP
+                            && (getTranslationY() > getHeight() / 3f || v > dp(getContext(), 900));
+                    if (close && dialog != null) {
+                        animate().translationY(getHeight()).setDuration(140).withEndAction(() -> {
+                            if (dialog.isShowing()) dialog.cancel();
+                        }).start();
+                    } else {
+                        animate().translationY(0).setDuration(160).start();
+                    }
+                    return true;
+                default:
+                    return true;
+            }
+        }
+    }
+
     /** A bottom sheet dialog: CARD, top radius 28, a handle, and the given content (scrolls when tall). */
     static Dialog bottomSheet(Activity a, View content) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout box = column(a);
+        SheetBox box = new SheetBox(a);
+        box.dialog = d;
         box.setPaddingRelative(dp(a, 20), dp(a, 10), dp(a, 20), dp(a, 32));
         box.setBackground(corners(a, CARD, 28, 28, 0, 0));
         View handle = new View(a);

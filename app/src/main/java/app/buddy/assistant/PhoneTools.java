@@ -232,7 +232,12 @@ final class PhoneTools {
 
     // ------------------------------------------------------------- files
 
-    /** A file the agent may hand out: in the Linux tools' work folder or this chat's files, nowhere else. */
+    /**
+     * A file the agent may hand out: in the Linux tools' work folder or this chat's files, nowhere else. A chat with a
+     * folder of its own and no Linux tools hands out from that folder (and its own files) only: the rest of the
+     * workspace is other chats' work, which such a chat has no business with. With Linux tools the agent works on
+     * the user's other projects too when asked, and could copy from them anyway: no limit there that only pretends.
+     */
     private File agentFile(String path) throws Exception {
         if (path == null || !path.startsWith("/")) throw new IllegalArgumentException("Give the file's full path.");
         File root = Linux.root(svc).getCanonicalFile();
@@ -240,9 +245,24 @@ final class PhoneTools {
         String chat = McpServer.CALLER_CHAT.get();
         File work = new File(root, "root/.buddy/work").getCanonicalFile();
         File files = chat == null ? null : new File(root, "root/.buddy/sessions/" + chat + "/files").getCanonicalFile();
-        boolean ok = f.getPath().startsWith(work.getPath() + "/")
-                || (files != null && f.getPath().startsWith(files.getPath() + "/"));
-        if (!ok) throw new IllegalArgumentException("Only files in /root/.buddy/work or this chat's files can leave Buddy's Linux.");
+        Sessions.Session ses = chat == null ? null : ChatHub.get(svc).sessions.find(chat);
+        // (a team member's folder lies in its chat's, and the member goes by that chat's)
+        if (ses != null && !ses.parent.isEmpty()) ses = ChatHub.get(svc).sessions.find(ses.parent);
+        String own = ses != null && ses.ownFolder && FilePlaces.isOwnPath(ses.folder) && !ChatHub.get(svc).devFor(chat)
+                ? ses.folder : null;
+        File from = own == null ? work : new File(work, own).getCanonicalFile();
+        // each place has to be where it should be itself: a folder there that was replaced by a link (an agent with
+        // Linux tools can do that) would otherwise open whatever it points to, also outside Buddy's Linux
+        boolean inWork = work.getPath().startsWith(root.getPath() + "/") && (from.equals(work) || from.getPath().startsWith(work.getPath() + "/"));
+        boolean inFiles = files != null && files.getPath().startsWith(root.getPath() + "/root/.buddy/sessions/");
+        boolean ok = (inWork && f.getPath().startsWith(from.getPath() + "/"))
+                || (inFiles && f.getPath().startsWith(files.getPath() + "/"));
+        if (!ok) {
+            throw new IllegalArgumentException(own == null
+                    ? "Only files in /root/.buddy/work or this chat's files can leave Buddy's Linux."
+                    : "Only files in this chat's own folder (/root/.buddy/work/" + own + ") or its own files can leave "
+                    + "Buddy's Linux from this chat. For a file of another project, the user opens a chat in that project.");
+        }
         if (!f.isFile()) throw new IllegalArgumentException("There's no file at " + path + ".");
         return f;
     }

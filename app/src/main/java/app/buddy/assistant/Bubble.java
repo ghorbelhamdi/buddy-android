@@ -91,7 +91,7 @@ final class Bubble implements ChatHub.Listener {
     private long countdownEnd, countdownLength;
     private Button confirmDeny, confirmChange, confirmApprove, confirmOwn;
     /** The header's Open in the app and Close, and the chat heads' buttons below the panel (see placePanel). */
-    private android.widget.ImageButton expandIcon, closeIcon;
+    private android.widget.ImageButton expandIcon, closeIcon, speakerIcon;
     private View headButtons;
     /** The card asks a question (the ask tool) rather than for approval; askOptions are its buttons. */
     private boolean asking;
@@ -376,6 +376,16 @@ final class Bubble implements ChatHub.Listener {
         chp.topMargin = dp(3);
         titles.addView(chips, chp);
         top.addView(titles, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        // reading replies aloud, on or off, as the chat screen's speaker button; off also stops what is being read
+        // (issue #97)
+        speakerIcon = toolIcon(R.drawable.ms_volume_off, svc.getString(R.string.chat_read_aloud), Ui.MUTED, v -> {
+            boolean on = !Prefs.speakReplies(svc);
+            Prefs.setSpeakReplies(svc, on);
+            if (!on) Voice.stopSpeaking();
+            Toast.makeText(svc, on ? R.string.chat_read_aloud_on : R.string.chat_read_aloud_off, Toast.LENGTH_SHORT).show();
+            updateHeader();
+        });
+        top.addView(speakerIcon);
         top.addView(toolIcon(R.drawable.ms_add, svc.getString(R.string.bubble_new_chat), Ui.MUTED, v -> showNewChat(false)));
         top.getChildAt(top.getChildCount() - 1).setOnLongClickListener(v -> {
             showNewChat(true);
@@ -2261,6 +2271,11 @@ final class Bubble implements ChatHub.Listener {
 
     private void updateHeader() {
         Sessions.Session ses = sessions.current;
+        if (speakerIcon != null) { // (it can change on the chat screen too)
+            boolean speak = Prefs.speakReplies(svc);
+            speakerIcon.setImageResource(speak ? R.drawable.ms_volume_up : R.drawable.ms_volume_off);
+            speakerIcon.setImageTintList(android.content.res.ColorStateList.valueOf(speak ? Ui.ACCENT : Ui.MUTED));
+        }
         header.setText(pickingModel ? svc.getString(R.string.bubble_model_effort_title)
                 : picking ? svc.getString(R.string.bubble_new_chat)
                 : showingList ? svc.getString(R.string.bubble_chats_title) : ses.label());

@@ -130,6 +130,17 @@ final class Sessions {
          * ("flappy"; see FilePlaces.validProject). "" is the workspace itself, which chats without one share.
          */
         String folder = "";
+        /**
+         * The folder is this chat's own: Buddy made it for the chat (work/chats/<name>, see FilePlaces.ownName), no
+         * other chat was given it, and it may go with the chat. A project folder the user picked never has this.
+         */
+        boolean ownFolder;
+        /** A new chat that gets a folder of its own with its first message (before that it has no name to give it). */
+        boolean wantsOwn;
+        /** The copy Buddy keeps of a chat as it was before a message was edited: it doesn't hold the chat's folder. */
+        boolean editCopy;
+        /** The own folder Buddy once made for this chat ("" when none): going back to "its own folder" returns there. */
+        String madeFolder = "";
         /** Files sent to Linux tools (LinuxFiles) stay, in ~/.buddy/work/incoming, when the chat is deleted. */
         boolean keepFiles = true;
         /** Background mode: the agent works on a display of its own, the user keeps the screen (see Background). */
@@ -303,6 +314,7 @@ final class Sessions {
     Session create(String backend, boolean select, boolean dev) {
         Session s = new Session(UUID.randomUUID().toString().replace("-", "").substring(0, 12), backend);
         s.dev = dev;
+        s.wantsOwn = true; // (a chat of the user's; a rule's, a team member's and an adopted one have it taken back)
         s.background = Prefs.backgroundPaired(app) && Prefs.backgroundDefault(app);
         all.add(0, s);
         if (select || current == null || !all.contains(current)) current = s;
@@ -330,7 +342,9 @@ final class Sessions {
             o.put("messages", kept).put("id", UUID.randomUUID().toString().replace("-", "").substring(0, 12))
                     .put("title", title).put("approvals", "").put("handover", "").put("pinned", false)
                     .put("archived", false).put("interrupted", false).put("parent", "").put("slot", 0)
-                    .put("ctx_used", 0).put("updated", System.currentTimeMillis());
+                    .put("ctx_used", 0).put("updated", System.currentTimeMillis())
+                    // (it works in the first chat's folder, as before, but the folder stays that chat's own)
+                    .put("own_folder", false).put("wants_own", false).put("made_folder", "").put("edit_copy", false);
             o.remove("schedule");
             o.remove("allowed");
             o.remove("later");
@@ -530,7 +544,7 @@ final class Sessions {
         }
         JSONObject o = new JSONObject().put("id", s.id).put("backend", s.backend).put("title", s.title).put("model", s.model)
                 .put("effort", s.effort).put("actual_model", s.actualModel).put("ctx_used", s.ctxUsed).put("ctx_window", s.ctxWindow)
-                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
+                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
         if (s.team != null) o.put("team", s.team.json());
@@ -575,6 +589,10 @@ final class Sessions {
         s.awake = o.optBoolean("awake");
         s.keepFiles = o.optBoolean("keep_files", true);
         s.folder = FilePlaces.validProject(o.optString("folder")) ? o.optString("folder") : "";
+        s.ownFolder = o.optBoolean("own_folder") && FilePlaces.isOwnPath(s.folder);
+        s.wantsOwn = o.optBoolean("wants_own") && s.folder.isEmpty();
+        s.editCopy = o.optBoolean("edit_copy");
+        s.madeFolder = FilePlaces.isOwnPath(o.optString("made_folder")) ? o.optString("made_folder") : s.ownFolder ? s.folder : "";
         s.background = o.optBoolean("background");
         if (o.has("lite")) s.lite = o.optBoolean("lite");
         JSONObject tl = o.optJSONObject("tools");

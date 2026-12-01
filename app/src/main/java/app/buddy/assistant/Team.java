@@ -418,6 +418,7 @@ final class Team {
         boolean first = h == null;
         if (first) {
             h = hub.create(m.agent, false, parent.dev);
+            h.wantsOwn = false; // (a member's folder is in its team's: see folder)
             h.parent = parent.id;
             h.member = m.id;
             h.model = m.model;

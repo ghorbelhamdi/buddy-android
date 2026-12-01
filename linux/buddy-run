@@ -19,7 +19,7 @@
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # Every event sent to the bubble carries "buddy_session" so the app can route it.
-HELPER_VERSION=40
+HELPER_VERSION=41
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -454,6 +454,27 @@ if [ -n "${FOLDER:-}" ]; then
     FOLDER=""
   fi
 fi
+# A chat's own folder (Buddy made it for this chat: work/chats/<name>). One that is still empty when the run ends is
+# taken away again (most chats never write a file), unless another run started in it meanwhile (a fork shares it).
+OWN=0
+case "${FOLDER:-}" in chats/*/*) ;; chats/*) [ "$CWD" != "$W" ] && OWN=1 ;; esac # (a folder inside one is a project)
+printf '%s\n%s\n' "${FOLDER:-}" "$$" > "$S/cwd" # (with this run's own pid: it counts from now, not from its agent's start)
+drop_empty_own() {
+  rm -f "$S/cwd"
+  [ "$OWN" = 1 ] || return 0
+  local o f p
+  for o in "$D"/sessions/*/cwd; do
+    [ -f "$o" ] || continue
+    f=; p=
+    { IFS= read -r f; IFS= read -r p; } < "$o" 2>/dev/null
+    # another run in this folder, or in one inside it (a team's member): theirs too. A mark whose run is gone,
+    # killed before it could take it down, doesn't count
+    case "$f" in "${FOLDER:-}"|"${FOLDER:-}"/*) [ -n "$p" ] && kill -0 "$p" 2>/dev/null && return 0 ;; esac
+  done
+  # empty folders inside it (a team's that wrote nothing) go first; rmdir never takes a file
+  cd / && { find "$CWD" -depth -mindepth 1 -type d -exec rmdir {} \; 2>/dev/null; rmdir "$CWD" 2>/dev/null; }
+  return 0
+}
 # How a run ended when the agent itself said nothing: shown only if the run reported no error and wasn't stopped.
 quiet_end() { jq -cn --arg text "$1" --arg s "$SID" '{type:"buddy_error",text:$text,quiet:true,buddy_session:$s}' | post; }
 event() { jq -cn --arg type "$1" --arg text "${2:-}" --arg s "$SID" '{type:$type,text:$text,buddy_session:$s}' | post; }
@@ -482,7 +503,7 @@ fi
 # From here this run says buddy_done however it ends: at its end, on an early exit, or stopped from outside (then the
 # agent and what it started are stopped first). Only a kill -9 of this script says nothing: the app notices that.
 RUN=""
-trap 'event buddy_done' EXIT
+trap 'drop_empty_own; event buddy_done' EXIT
 trap '[ -n "$RUN" ] && kill_tree "$RUN"; rm -f "$S/pid"; exit 1' TERM INT HUP
 
 if [ -n "$SVC" ] && [ ! -s "$D/providers/$SVC.json" ]; then
@@ -560,11 +581,15 @@ if [ "$DEV" = 1 ]; then
 
 Linux tools are ON in this chat: you may run shell commands and create or edit files. $(if [ "$CWD" = "$W" ]; then
   echo "Work inside $W (one folder per project)."
+elif [ "$OWN" = 1 ]; then
+  echo "This chat has a folder of its own, $CWD: you start there, and what it makes stays inside it (one folder per app or project in it). The user's other projects are in $W: when they name one, work on it there and say so."
 else
   echo "This chat belongs to the project in $CWD: you start there, and its work stays inside it. $W is the workspace it is in (one folder per project)."
 fi)
 $(if [ "$CWD" = "$W" ]; then
   echo "Before building an Android app, read the android-app skill (Claude Code) or AGENTS.md (Codex, OpenCode, Antigravity, Grok, Copilot, Pi) in $W and follow it."
+elif [ "$OWN" = 1 ]; then
+  echo "Before building an Android app, read $W/.claude/skills/android-app/SKILL.md and follow it; where it says ~/.buddy/work/<appname>, the app's folder here is $CWD/<appname>."
 else # (from a project folder not every agent lists the workspace's skill: measured, Claude Code and Copilot in a git one)
   echo "Before building an Android app, read $W/.claude/skills/android-app/SKILL.md and follow it; where it says ~/.buddy/work/<appname>, this chat's app folder is $CWD."
 fi)

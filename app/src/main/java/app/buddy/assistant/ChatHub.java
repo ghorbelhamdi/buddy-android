@@ -49,6 +49,7 @@ final class ChatHub {
     /** Turn an existing Claude Code / Codex session into a Buddy chat that continues it. */
     Sessions.Session adopt(String backend, String agentSessionId, String title) {
         Sessions.Session s = sessions.create(backend);
+        s.wantsOwn = false; // (its agent's conversation is where it was started: the folder doesn't change under it)
         s.title = title == null ? "" : title;
         try {
             Helper.run(app, "adopt", s.id, backend, agentSessionId);
@@ -233,6 +234,18 @@ final class ChatHub {
     }
 
     void delete(Sessions.Session s) {
+        delete(s, false);
+    }
+
+    /**
+     * withFolder: the chat's own folder goes too (the user's tick on the delete sheet). Without it the folder stays
+     * unless it's empty, or the chat is incognito, which leaves nothing behind. Never a project folder, and never
+     * one another chat works in.
+     */
+    void delete(Sessions.Session s, boolean withFolder) {
+        final java.io.File own = ownFolderOf(s);
+        final boolean all = withFolder || s.incognito;
+        final String rel = s.folder;
         savedFiles.remove(s.id);
         if (s.running) { // (stopped below; its end won't be heard of for a chat that's gone: over now, its screen with it)
             s.running = false;
@@ -268,6 +281,20 @@ final class ChatHub {
         if (s.parent.isEmpty()) { // its helpers and its team's members go with it
             for (Sessions.Session h : Helpers.of(this, s.id)) delete(h);
             for (Sessions.Session h : Team.all(this, s.id)) delete(h);
+        }
+        if (own != null) { // (after its run and its members' were stopped above: nothing writes into it any more)
+            new Thread(() -> {
+                if (!all) {
+                    dropEmpty(own); // (only when no file is in it)
+                    return;
+                }
+                try { // (inside Linux, as its other deletes: links in it aren't followed out of it)
+                    String out = Linux.exec(app, "cd /root/.buddy/work && rm -rf -- '" + rel.replace("'", "'\\''") + "'", 300);
+                    if (!out.trim().endsWith("[exit 0]")) android.util.Log.w("Buddy", "own folder not removed: " + out.trim());
+                } catch (Exception e) {
+                    android.util.Log.w("Buddy", "own folder not removed: " + e.getMessage());
+                }
+            }, "own-folder").start();
         }
         sessions.remove(s);
         Schedules.cancelAll(app, s);
@@ -388,6 +415,8 @@ final class ChatHub {
                     }
                 }
             } else { // only members: the chat shows the message, its own agent doesn't run
+                // (the chat's folder first: the members' folders are in it, and they'd start in the shared workspace)
+                settleOwn(ses, text, files);
                 if (ses.archived) ses.archived = false;
                 ses.carriedOn = 0; // (the user's word: the leader may carry on by itself again)
                 sessions.add(ses, Bubble.Kind.USER, text, hasFiles ? new ArrayList<>(files) : null);
@@ -616,6 +645,9 @@ final class ChatHub {
                     + (sendingAlso == null ? "" : "[This message also went to " + sendingAlso + " directly: what they "
                     + "answer shows in the chat, so don't pass it on to them.]\n\n") + forAgent;
         }
+        // a new chat gets a folder of its own with its first message, named after it: until now every chat without a
+        // project worked in the one shared workspace, where one chat's files got in another's way
+        if (!rule) settleOwn(ses, text, files);
         BuddyService svc = BuddyService.get();
         // only the user's own message lifts a Stop: a queued rule run must not undo it
         if (svc != null && prompt == null) svc.allowControl();
@@ -879,6 +911,7 @@ final class ChatHub {
                 app.getString(R.string.chat_before_edit_title, ses.label()));
         if (before == null) return app.getString(R.string.chat_edit_failed);
         before.archived = true;
+        before.editCopy = true;
         sessions.save(before);
         java.util.List<String> files = new ArrayList<>(ses.messages.get(index).files);
         java.util.List<Sessions.Msg> cut = new ArrayList<>(ses.messages.subList(index, ses.messages.size()));
@@ -1093,13 +1126,90 @@ final class ChatHub {
     String setFolder(Sessions.Session ses, String folder) {
         String f = folder == null ? "" : folder;
         if (!f.isEmpty() && !FilePlaces.validProject(f)) return app.getString(R.string.files_outside);
-        if (f.equals(ses.folder)) return null;
+        if (f.equals(ses.folder) && !(f.isEmpty() && ses.wantsOwn)) return null;
         if (ses.running) return app.getString(R.string.chat_folder_busy);
+        leaveOwn(ses);
         ses.folder = f;
+        ses.ownFolder = ses.wantsOwn = false; // the user's choice: a project, or the whole workspace
         if (!ses.messages.isEmpty()) ses.reseed = true;
         sessions.save(ses);
         changed();
         return null;
+    }
+
+    /**
+     * A new chat's own folder is settled with the first message that starts a run in it, or goes to its team's
+     * members: named after that message, and from then on the chat's.
+     */
+    private void settleOwn(Sessions.Session ses, String text, List<String> files) {
+        if (!ses.wantsOwn || !ses.parent.isEmpty()) return;
+        ses.wantsOwn = false;
+        // (no run yet: a note in the chat before it, of a team set up, another agent chosen or a file sent to its
+        // Linux tools, doesn't make it an old chat)
+        if (ses.folder.isEmpty() && ses.said == 0) {
+            ses.folder = ses.madeFolder = FilePlaces.ownName(ses.title.isEmpty() ? Sessions.autoTitle(text, files) : ses.title, ses.id);
+            ses.ownFolder = true;
+        }
+        sessions.save(ses);
+    }
+
+    /** The chat goes back to a folder of its own (chat options): made now when it has messages, else with its first. */
+    String setOwnFolder(Sessions.Session ses) {
+        if (ses.ownFolder || (ses.wantsOwn && ses.folder.isEmpty())) return null;
+        if (ses.running) return app.getString(R.string.chat_folder_busy);
+        if (ses.messages.isEmpty()) {
+            ses.folder = "";
+            ses.wantsOwn = true;
+        } else {
+            if (!FilePlaces.isOwnPath(ses.madeFolder)) ses.madeFolder = FilePlaces.ownName(ses.label(), ses.id);
+            ses.folder = ses.madeFolder; // (the one it had before, with what it left there)
+            ses.ownFolder = true;
+            ses.wantsOwn = false;
+            ses.reseed = true;
+        }
+        sessions.save(ses);
+        changed();
+        return null;
+    }
+
+    /** How many other chats work in this folder or inside it (a chat's own team members don't count). */
+    int folderUsers(Sessions.Session ses) {
+        int n = 0;
+        for (Sessions.Session o : sessions.all) {
+            // (the copy Buddy keeps of a chat before a message was edited doesn't hold it: it would keep the folder
+            // for good, also an incognito chat's. A chat the user archived does: it comes back with its next message)
+            if (o == ses || o.parent.equals(ses.id) || o.folder.isEmpty() || o.editCopy) continue;
+            if (o.folder.equals(ses.folder) || o.folder.startsWith(ses.folder + "/")) n++;
+        }
+        return n;
+    }
+
+    /** The chat's own folder, when it has one that is only its own (what deleting the chat may take along), else null. */
+    java.io.File ownFolderOf(Sessions.Session ses) {
+        if (!ses.ownFolder || !FilePlaces.isOwnPath(ses.folder) || folderUsers(ses) > 0) return null;
+        try {
+            java.io.File f = FilePlaces.project(app, ses.folder);
+            return f.isDirectory() ? f : null;
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    /** The chat moves out of its own folder: an empty one isn't left behind. */
+    private void leaveOwn(Sessions.Session ses) {
+        java.io.File own = ownFolderOf(ses);
+        if (own != null) dropEmpty(own);
+    }
+
+    /** Removes a folder that holds no file (empty folders in it go along: a team's, say); true when it is gone. */
+    static boolean dropEmpty(java.io.File dir) {
+        java.io.File[] kids = dir.listFiles();
+        if (kids == null) return false;
+        for (java.io.File k : kids) {
+            // (a link is a file here, wherever it points: it isn't followed)
+            if (java.nio.file.Files.isSymbolicLink(k.toPath()) || !k.isDirectory() || !dropEmpty(k)) return false;
+        }
+        return dir.delete();
     }
 
     /**
@@ -1108,8 +1218,14 @@ final class ChatHub {
      */
     void folderRenamed(String from, String to) {
         for (Sessions.Session s : new ArrayList<>(sessions.all)) {
+            if (s.madeFolder.equals(from) || s.madeFolder.startsWith(from + "/")) { // (where "its own folder" leads back to)
+                String made = to + s.madeFolder.substring(from.length());
+                s.madeFolder = FilePlaces.isOwnPath(made) ? made : "";
+                sessions.save(s);
+            }
             if (s.running || (!s.folder.equals(from) && !s.folder.startsWith(from + "/"))) continue;
             s.folder = to + s.folder.substring(from.length());
+            s.ownFolder = s.ownFolder && FilePlaces.isOwnPath(s.folder); // (moved out of chats/: a plain project now)
             if (!s.messages.isEmpty()) s.reseed = true;
             sessions.save(s);
         }

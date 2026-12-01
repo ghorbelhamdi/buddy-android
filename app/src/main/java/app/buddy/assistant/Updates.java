@@ -88,6 +88,9 @@ public final class Updates extends BroadcastReceiver {
         return install(c, r, false);
     }
 
+    /** What Android's pm said when installing through the helper didn't work (the installer opens then): for the sheet. */
+    private static volatile String quietSaid;
+
     /** {@link #install(Context, Release)}; with user, what went wrong is in the user's language (for the sheet). */
     private static String install(Context c, Release r, boolean user) {
         if (r.apkUrl == null) return user ? c.getString(R.string.update_error_no_apk) : "The release has no buddy.apk yet.";
@@ -109,6 +112,14 @@ public final class Updates extends BroadcastReceiver {
         if (pi == null || !c.getPackageName().equals(pi.packageName) || pi.getLongVersionCode() <= BuildInfo.VERSION_CODE) {
             return user ? c.getString(R.string.update_error_not_newer)
                     : "The downloaded file isn't a newer Buddy, so it wasn't opened.";
+        }
+        // the user's own tap on Update, and they chose installs without Android's dialog: the helper installs it and
+        // opens Buddy again. That only comes back when it didn't install; Android's installer is then the way, as ever.
+        // (an agent's update_buddy still opens the installer: its word that the user said yes isn't the user's tap)
+        quietSaid = null;
+        if (user && Prefs.quietInstall(c) && Background.alive(c)) {
+            cancel(c); // (the "update available" notice: Buddy is replaced before it could take it down)
+            quietSaid = Background.installSelf(c, out);
         }
         if (!c.getPackageManager().canRequestPackageInstalls()) {
             Background.startOnUserScreen(c, new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -247,6 +258,8 @@ public final class Updates extends BroadcastReceiver {
                 String res = install(a, r, true);
                 main.post(() -> {
                     if (OPENED.equals(res)) {
+                        // (the helper couldn't install it: Android's own reason, and its installer is open now)
+                        if (quietSaid != null) Toast.makeText(a, quietSaid, Toast.LENGTH_LONG).show();
                         d.dismiss();
                     } else if (NEEDS_PERMISSION.equals(res)) {
                         Toast.makeText(a, R.string.update_needs_permission, Toast.LENGTH_LONG).show();

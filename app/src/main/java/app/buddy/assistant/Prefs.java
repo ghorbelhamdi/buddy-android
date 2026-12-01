@@ -36,6 +36,18 @@ final class Prefs {
         sp(c).edit().putBoolean("bg_paired", paired).apply();
     }
 
+    /**
+     * On this phone a chat's hidden screen sleeps and wakes with the phone's own (the helper said so when a step met
+     * a dark screen): what "Keep the screen on while it works" goes by when the phone is locked (issue #91).
+     */
+    static boolean backgroundSharedPower(Context c) {
+        return sp(c).getBoolean("bg_shared_power", false);
+    }
+
+    static void setBackgroundSharedPower(Context c) {
+        if (!backgroundSharedPower(c)) sp(c).edit().putBoolean("bg_shared_power", true).apply();
+    }
+
     /** Why background mode's last set-up, Pair again or Start now didn't work (null: the last one worked). */
     static String backgroundWhy(Context c) {
         return sp(c).getString("bg_why", null);
@@ -113,6 +125,18 @@ final class Prefs {
 
     static void setPhoneShell(Context c, boolean on) {
         sp(c).edit().putBoolean("bg_shell", on).apply();
+    }
+
+    /**
+     * Apps from Buddy's Linux, and Buddy's own updates, are installed by background mode's helper after the user's yes
+     * in Buddy (a card, the Update button): Android's installer doesn't open. Off unless the user turns it on.
+     */
+    static boolean quietInstall(Context c) {
+        return sp(c).getBoolean("bg_install", false);
+    }
+
+    static void setQuietInstall(Context c, boolean on) {
+        sp(c).edit().putBoolean("bg_install", on).apply();
     }
 
     /** An approval card shows each phone command first. On unless the user turns it off. */

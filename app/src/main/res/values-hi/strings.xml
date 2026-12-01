@@ -350,6 +350,7 @@
     <string name="chat_options">चैट के विकल्प</string>
     <string name="chat_keep_awake">काम करते समय स्क्रीन चालू रखें</string>
     <string name="chat_keep_awake_info">लंबे कामों के लिए: जब तक यह चैट काम करती है, फ़ोन जागा रहता है, और एक सूचना बताती है कि काम कैसा रहा. फ़ोन लॉक करने पर स्क्रीन फिर भी बंद हो जाती है.</string>
+    <string name="chat_keep_awake_bg_info">लंबे कामों के लिए: जब तक यह चैट काम करती है, स्क्रीन चालू रहती है, और एक सूचना बताती है कि काम कैसा रहा। इस फ़ोन पर छिपी स्क्रीन फ़ोन की स्क्रीन के साथ सो जाती है, इसलिए फ़ोन लॉक होने पर भी स्क्रीन चालू रहती है, अधिकतम 30 मिनट तक।</string>
     <string name="chat_allowed">बिना पूछे इजाज़त</string>
     <string name="chat_approvals">स्वीकृतियाँ</string>
     <string name="chat_approvals_info">यह चैट अपने एजेंट के कुछ करने से पहले आपसे कैसे पूछती है. जब तक आप न बदलें, यही रहता है; नई चैट «पूछें» से शुरू होती हैं.</string>
@@ -1542,6 +1543,9 @@
     <string name="background_shell_info">Linux टूल वाली चैट में एजेंट सीधे फ़ोन पर कमांड चला सकता है, जैसे “adb shell” करता है: ऐप इंस्टॉल और शुरू करना, सेटिंग बदलना, लॉग और फ़ाइलें पढ़ना. एजेंट जो मैसेज या वेब पेज पढ़ता है, वह उसे धोखे से कोई कमांड चलाने के लिए उकसा सकता है.</string>
     <string name="background_shell_ask">हर कमांड से पहले पूछें</string>
     <string name="background_shell_ask_info">पहले एक मंज़ूरी कार्ड कमांड दिखाता है. इसके बिना, धोखा खाए एजेंट और आपके फ़ोन के बीच कोई रोक नहीं रहती: कोई कमांड मंज़ूरी कार्ड पर टैप तक कर सकता है.</string>
+    <string name="background_install">Android के डायलॉग के बिना ऐप इंस्टॉल करें</string>
+    <string name="background_install_info">Buddy के Linux का ऐप हेल्पर तब इंस्टॉल करता है जब आप Buddy के अपने कार्ड पर हाँ कहते हैं। Android का इंस्टॉलर नहीं खुलता, इसलिए वही कार्ड अकेला सवाल है। Buddy के अपने अपडेट भी, अपडेट पर टैप करने के बाद, इसी तरह इंस्टॉल होते हैं। हेल्पर चालू होना चाहिए।</string>
+    <string name="tools_card_install">इस फ़ोन पर इंस्टॉल करें, Android के अपने डायलॉग के बिना?\n\n%1$s</string>
     <string name="chat_shell_ask_info">सिर्फ़ इस चैट के लिए: हर फ़ोन कमांड पहले एक अनुमति कार्ड पर दिखती है। बंद होने पर इस चैट के किसी बहकाए गए एजेंट और आपके फ़ोन के बीच कुछ नहीं रहता। बाकी चैट सेटिंग्स → बैकग्राउंड मोड के हिसाब से चलती हैं।</string>
     <string name="tools_card_shell">फ़ोन पर चलाना:\n%1$s</string>
     <string name="activity_shell">फ़ोन पर कमांड चला रहा है</string>
@@ -2319,6 +2323,12 @@
     <string name="chat_project_none">पूरा वर्कस्पेस</string>
     <string name="chat_project_none_info">बिना प्रोजेक्ट फ़ोल्डर वाली सभी चैट के लिए साझा</string>
     <string name="chat_project_info">जहाँ इस चैट का एजेंट शुरू करता है और अपना काम रखता है। कई चैट एक ही प्रोजेक्ट पर काम कर सकती हैं।</string>
+    <string name="chat_own_folder">इसका अपना फ़ोल्डर</string>
+    <string name="chat_own_folder_info">सिर्फ़ इस चैट के लिए एक फ़ोल्डर। दूसरी चैट की फ़ाइलें इसके रास्ते में नहीं आतीं।</string>
+    <string name="new_chat_works_in">यहाँ काम करता है</string>
+    <string name="new_chat_where_title">यह कहाँ काम करे?</string>
+    <string name="new_chat_continue_project">कोई प्रोजेक्ट जारी रखें</string>
+    <string name="delete_own_folder">इसका फ़ोल्डर भी हटाएँ</string>
     <string name="chat_folder_busy">चैट अभी काम कर रही है। काम पूरा होने पर इसका प्रोजेक्ट फ़ोल्डर बदलें।</string>
     <string name="jump_to_end">अंत पर जाएं</string>
     <string name="models_pi_group">आपके %1$s साइन-इन से</string>

@@ -27,7 +27,12 @@ final class Backup {
     private static final String[] PREFS = {"buddy", "buddy_sessions", "browser", "routines"};
     /** In Buddy's Linux, what to keep (no sign-ins): projects without their builds, skills, the agents' conversations. */
     private static final String LINUX_PARTS = "root/.buddy/sessions root/.buddy/work root/.agents/skills root/.claude/projects "
-            + "root/.codex/sessions root/.local/share/opencode/opencode.db";
+            + "root/.codex/sessions root/.local/share/opencode/opencode.db "
+            // Grok's, Copilot's, Antigravity's and Pi's records of each conversation: only those folders, their
+            // sign-ins lie beside them (auth.json, config.json, antigravity-oauth-token) and stay out. Without them a
+            // restored chat of these agents had its messages, but its agent remembered nothing of them
+            + "root/.grok/sessions root/.copilot/session-state root/.gemini/antigravity-cli/conversations "
+            + "root/.pi/agent/sessions";
     /**
      * Settings that never leave this phone in a backup and are never taken from one: the tokens that open Buddy's
      * phone tools and its background helper (anyone holding the file would hold them), and what belongs to this
@@ -37,7 +42,8 @@ final class Backup {
             "token", "bg_token", "bg_paired", "bg_adb_port", "providers", "tailnet_devices",
             // (what this phone did after its last restart, and whether its accessibility service is on)
             "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "a11y_restored_at",
-            "bg_why", "bg_why_at", "bg_why_pair")); // (why this phone's background mode didn't start)
+            "bg_why", "bg_why_at", "bg_why_pair", // (why this phone's background mode didn't start)
+            "bg_shared_power")); // (how this phone's hidden screens are powered)
     /**
      * Settings a backup can't loosen: on restore this phone's own values stay. A backup is a file from outside, and
      * one made to harm (or just made on a phone set up differently) shouldn't switch on phone commands, Linux tools
@@ -47,7 +53,8 @@ final class Backup {
             "bg_shell", "bg_shell_ask", "agents_tap_buddy", "dev", "autonomous_default", "guard_builtin", "guard_allow",
             "ssh_server", "remote_session", "codex_remote", "mcp_servers", "ask_new_apps", "tailnet_tools", "outside_background",
             "sms_codes", // (whether sms_list shows codes in messages)
-            "bg_restart")); // (Buddy switching Wireless debugging on by itself after a restart)
+            "bg_restart", // (Buddy switching Wireless debugging on by itself after a restart)
+            "bg_install")); // (installing apps without Android's dialog)
 
     private Backup() {
     }
@@ -85,7 +92,7 @@ final class Backup {
                 // services and their choices only make sense with their keys, which stay on this phone
                 // nor the tokens and this phone's pairing (see OWN)
                 if (p.equals("buddy")) xml = xml.replaceAll("\\s*<string name=\"(token|bg_token|bg_why|providers|agent_default_[a-z]+)\">[^<]*</string>", "")
-                        .replaceAll("\\s*<(boolean|int|long) name=\"(bg_paired|bg_adb_port|bg_restart_boot|bg_restart_tries|a11y_wanted|a11y_restored_at|bg_why_at|bg_why_pair)\"[^>]*/>", "");
+                        .replaceAll("\\s*<(boolean|int|long) name=\"(bg_paired|bg_adb_port|bg_restart_boot|bg_restart_tries|a11y_wanted|a11y_restored_at|bg_why_at|bg_why_pair|bg_shared_power)\"[^>]*/>", "");
                 z.putNextEntry(new ZipEntry("prefs/" + p + ".xml"));
                 z.write(xml.getBytes("UTF-8"));
             }

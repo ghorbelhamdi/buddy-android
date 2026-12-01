@@ -486,6 +486,7 @@
     <string name="chat_options">Opções do chat</string>
     <string name="chat_keep_awake">Manter a tela ligada enquanto trabalha</string>
     <string name="chat_keep_awake_info">Para tarefas longas: o celular fica acordado enquanto este chat trabalha, e uma notificação diz como foi. Bloquear o celular ainda desliga a tela.</string>
+    <string name="chat_keep_awake_bg_info">Para tarefas longas: a tela fica ligada enquanto esta conversa trabalha, e uma notificação diz como foi. Neste telefone a tela oculta dorme junto com a do telefone, então a tela também fica ligada com o telefone bloqueado, por até 30 minutos.</string>
     <string name="chat_allowed">Permitido sem perguntar</string>
     <string name="chat_approvals">Aprovações</string>
     <string name="chat_approvals_info">Como este chat pergunta antes de o agente agir. Fica assim até você mudar; chats novos começam em Perguntar.</string>
@@ -1994,6 +1995,9 @@
     <string name="background_shell_info">Nos chats com as ferramentas do Linux, o agente pode executar comandos no próprio telefone, como o “adb shell” faz: instalar e abrir apps, mudar configurações, ler logs e arquivos. Uma mensagem ou página da web que ele lê pode tentar enganá-lo para executar algum.</string>
     <string name="background_shell_ask">Perguntar antes de cada comando</string>
     <string name="background_shell_ask_info">Um cartão de aprovação mostra o comando antes. Sem ele, nada fica entre um agente enganado e o seu telefone: um comando pode até tocar em um cartão de aprovação.</string>
+    <string name="background_install">Instalar apps sem a janela do Android</string>
+    <string name="background_install_info">Um app do Linux do Buddy é instalado pelo ajudante quando você diz sim no cartão do próprio Buddy. O instalador do Android não abre, então esse cartão é a única pergunta. As atualizações do próprio Buddy são instaladas do mesmo jeito depois que você toca em Atualizar. O ajudante precisa estar em execução.</string>
+    <string name="tools_card_install">Instalar neste telefone, sem a janela do próprio Android?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Só para este chat: um cartão de aprovação mostra antes cada comando do telefone. Desligado, nada fica entre um agente enganado neste chat e seu telefone. Os outros chats seguem Configurações → Modo em segundo plano.</string>
     <string name="tools_card_shell">Executar no telefone:\n%1$s</string>
     <string name="activity_shell">Executando um comando no telefone</string>
@@ -2771,6 +2775,12 @@
     <string name="chat_project_none">Toda a área de trabalho</string>
     <string name="chat_project_none_info">Compartilhada por todos os chats sem pasta de projeto</string>
     <string name="chat_project_info">Onde o agente deste chat começa e guarda o trabalho. Vários chats podem trabalhar no mesmo projeto.</string>
+    <string name="chat_own_folder">Pasta própria</string>
+    <string name="chat_own_folder_info">Uma pasta só para esta conversa. Os arquivos de outras conversas não se misturam com os dela.</string>
+    <string name="new_chat_works_in">Trabalha em</string>
+    <string name="new_chat_where_title">Onde ela deve trabalhar?</string>
+    <string name="new_chat_continue_project">Continuar um projeto</string>
+    <string name="delete_own_folder">Excluir também a pasta dela</string>
     <string name="chat_folder_busy">O chat está trabalhando. Mude a pasta de projeto dele quando terminar.</string>
     <string name="jump_to_end">Ir para o fim</string>
     <string name="models_pi_group">Pelo seu login do %1$s</string>

@@ -407,8 +407,12 @@ final class Tools {
                 "(Needs Linux tools) Open Android's installer for an APK built in Buddy's Linux, e.g. "
                         + "/root/.buddy/work/myapp/build/app.apk, or served by another app on this phone at a local URL "
                         + "(http://127.0.0.1:<port>/app.apk, e.g. from Termux). The user taps Install/Update themselves; "
-                        + "call wait_for_install next.",
-                props().put("path", strProp("Full path of the .apk inside Buddy's Linux, or its http://127.0.0.1 URL")), "path"));
+                        + "call wait_for_install next. If the user turned on installs without Android's dialog, Buddy "
+                        + "asks them on its own card instead and installs the app itself: the answer then says so, and "
+                        + "paths installs several apps from Buddy's Linux with one card.",
+                props().put("path", strProp("Full path of the .apk inside Buddy's Linux, or its http://127.0.0.1 URL"))
+                        .put("paths", new JSONObject().put("type", "array").put("items", new JSONObject().put("type", "string"))
+                                .put("description", "In place of path: several .apk files in Buddy's Linux, installed with one card (only without Android's dialog)"))));
         if (Flavor.FDROID) { // F-Droid updates this build; the tool says where updates come from
             t.put(tool("update_buddy",
                     "Say how this Buddy gets its updates (it's the F-Droid build, which doesn't update itself). Use it when "
@@ -910,8 +914,13 @@ final class Tools {
             case "update_buddy":
                 if (Flavor.FDROID) return fdroidUpdates();
                 return updateBuddy(a.optBoolean("install", false));
-            case "install_apk":
-                return installApk(a.getString("path"));
+            case "install_apk": {
+                JSONArray many = a.optJSONArray("paths");
+                if (many == null || many.length() == 0) return installApk(a.optString("path", null));
+                List<String> l = new ArrayList<>();
+                for (int i = 0; i < many.length(); i++) l.add(many.optString(i));
+                return installQuietly(l, true);
+            }
             default:
                 svc.installWaits++;
                 try {
@@ -3256,6 +3265,11 @@ final class Tools {
         // checked before the copy: the waiting installer reads that very file)
         // (only Buddy's own installer still waiting for its app: a finished one's "App installed" screen, a chooser or
         // the Play Store left open don't stop a new install)
+        // the user chose installs without Android's dialog, and the helper runs: Buddy's own card, then the helper
+        if (path != null && path.startsWith("/") && quietInstalls()) {
+            String done = installQuietly(java.util.Collections.singletonList(path), false);
+            if (done != null) return done;
+        }
         if (installPending() && installerOnScreen()) return "The installer is still open on the user's screen (or Play Protect is checking "
                 + "the app): nothing new was opened. Call wait_for_install and let the user finish it there.";
         java.io.File out = FilesProvider.apkFile(svc);
@@ -3292,6 +3306,92 @@ final class Tools {
                 .setDataAndType(FilesProvider.apkUri(), "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION));
         return "The installer is open. The user must tap Install/Update and confirm (you can't). Call wait_for_install now.";
+    }
+
+    /** Installs go through background mode's helper, with Buddy's card in place of Android's dialog (the user's switch). */
+    private boolean quietInstalls() {
+        return !ruleRun() && Prefs.quietInstall(svc) && Background.setUp(svc) && Background.alive(svc);
+    }
+
+    /**
+     * install_apk without Android's installer: one card names every app (what the APK itself says it is: its name,
+     * its package, its version), and after the user's yes the helper installs them as the shell user. Only files in
+     * Buddy's Linux, never Buddy itself, never in a notification rule's run.
+     */
+    private String installQuietly(List<String> paths, boolean several) throws Exception {
+        String chat = McpServer.CALLER_CHAT.get();
+        if (!ChatHub.get(svc).devFor(chat)) return "Installing apps needs Linux tools in this chat. Ask the user to turn them on, "
+                + "wait until they say it's done, then call install_apk again.";
+        if (!quietInstalls()) {
+            if (!several) return null; // (the helper went meanwhile: Android's installer, as without the switch)
+            return "Several apps at once install only without Android's dialog, and that isn't available now: the user "
+                    + "turns it on in Settings → Background mode → Install apps without Android's dialog, and background "
+                    + "mode's helper has to be running. Call install_apk with one path at a time instead: Android's "
+                    + "installer opens for each, and the user taps Install.";
+        }
+        if (paths.size() > 20) return "At most 20 apps at a time.";
+        PackageManager pm = svc.getPackageManager();
+        java.io.File root = Linux.root(svc).getCanonicalFile();
+        List<java.io.File> files = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        StringBuilder lines = new StringBuilder();
+        // Each file is copied out of Buddy's Linux first, and the card and the install both go by that copy: read
+        // where the agent can still write, the file could be another one by the time the user has said yes
+        java.io.File hold = new java.io.File(svc.getCacheDir(), "install-" + System.nanoTime());
+        try {
+            if (!hold.mkdirs()) return "Buddy couldn't make room for a copy of the app. Nothing was installed.";
+            for (String path : paths) {
+                if (path == null || !path.startsWith("/") || !path.endsWith(".apk")) return "Give the full path of each .apk file in Buddy's Linux.";
+                java.io.File src = new java.io.File(root, path.substring(1)).getCanonicalFile();
+                if (!src.getPath().startsWith(root.getPath() + "/") || !src.isFile()) return "No APK at " + path + ".";
+                java.io.File f = new java.io.File(hold, files.size() + ".apk");
+                try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream o = new java.io.FileOutputStream(f)) {
+                    copy(in, o);
+                }
+                android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(f.getPath(), 0);
+                if (pi == null || pi.applicationInfo == null) return path + " isn't an app Android can read. Nothing was installed.";
+                if (svc.getPackageName().equals(pi.packageName)) {
+                    return "That is Buddy itself, which isn't installed this way: its updates come with update_buddy. Nothing was installed.";
+                }
+                pi.applicationInfo.sourceDir = pi.applicationInfo.publicSourceDir = f.getPath();
+                // (the app's own words, written by whoever built it: one line each, and short)
+                String label = Untrusted.line(String.valueOf(pi.applicationInfo.loadLabel(pm)));
+                if (label.length() > 40) label = label.substring(0, 40) + "…";
+                String version = Untrusted.line(pi.versionName == null ? "" : pi.versionName);
+                if (version.length() > 20) version = version.substring(0, 20) + "…";
+                boolean has;
+                try {
+                    pm.getPackageInfo(pi.packageName, 0);
+                    has = true;
+                } catch (PackageManager.NameNotFoundException e) {
+                    has = false;
+                }
+                files.add(f);
+                names.add(label + " (" + pi.packageName + ")");
+                lines.append("• ").append(label).append(" · ").append(pi.packageName).append(" · ").append(version)
+                        .append(has ? " · " + svc.getString(R.string.update_action) : "").append('\n');
+            }
+            String answer = svc.askConfirm(svc.getString(R.string.tools_card_install, lines.toString().trim()), false);
+            if (!answer.startsWith("APPROVED")) return "Not installed. " + answer;
+            StringBuilder out = new StringBuilder();
+            boolean any = false;
+            for (int i = 0; i < files.size(); i++) {
+                String[] r = Background.install(svc, files.get(i));
+                if (r == null) {
+                    out.append("Not installed: ").append(names.get(i)).append(": background mode's helper didn't answer.\n");
+                } else if ("1".equals(r[0])) {
+                    any = true;
+                    out.append("Installed: ").append(names.get(i)).append(".\n");
+                } else {
+                    out.append("Not installed: ").append(names.get(i)).append(": ").append(r[1]).append('\n');
+                }
+            }
+            return out.toString().trim() + (any ? "\nNo wait_for_install is needed. open_app starts one." : "");
+        } finally {
+            java.io.File[] left = hold.listFiles();
+            if (left != null) for (java.io.File f : left) f.delete();
+            hold.delete();
+        }
     }
 
     /** Buddy's own updates (see {@link Updates}). */

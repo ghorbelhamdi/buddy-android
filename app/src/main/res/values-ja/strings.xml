@@ -348,6 +348,7 @@
     <string name="chat_options">チャットのオプション</string>
     <string name="chat_keep_awake">作業中は画面をオンのままにする</string>
     <string name="chat_keep_awake_info">長い作業向け：このチャットが作業している間はスリープせず、終わると結果を通知でお知らせします。スマホをロックすれば画面は通常どおり消えます。</string>
+    <string name="chat_keep_awake_bg_info">長いタスク向け: このチャットが作業している間は画面が点いたままになり、結果は通知でお知らせします。このスマートフォンでは隠し画面が本体の画面と一緒にスリープするため、ロック中も最長30分間、画面が点いたままになります。</string>
     <string name="chat_allowed">確認なしで許可</string>
     <string name="chat_approvals">承認</string>
     <string name="chat_approvals_info">このチャットのエージェントが操作する前に、どのように確認するかを決めます。変更するまでそのままで、新しいチャットは「確認する」から始まります。</string>
@@ -1534,6 +1535,9 @@
     <string name="background_shell_info">Linux ツールを使うチャットでは、エージェントが「adb shell」と同じように、スマートフォン本体でコマンドを実行できます。アプリのインストールや起動、設定の変更、ログやファイルの読み取りなどです。エージェントが読んだメッセージやウェブページが、だましてコマンドを実行させようとするおそれがあります。</string>
     <string name="background_shell_ask">コマンドごとに確認する</string>
     <string name="background_shell_ask_info">実行前に承認カードでコマンドを表示します。オフにすると、だまされたエージェントとあなたのスマートフォンの間に歯止めがなくなります。コマンドは承認カードをタップすることさえできます。</string>
+    <string name="background_install">Android のダイアログなしでアプリをインストール</string>
+    <string name="background_install_info">Buddy の Linux にあるアプリは、Buddy 自身のカードで「はい」と答えるとヘルパーがインストールします。Android のインストーラーは開かないので、そのカードが唯一の確認です。Buddy 自身のアップデートも、「更新」をタップした後に同じ方法でインストールされます。ヘルパーが動いている必要があります。</string>
+    <string name="tools_card_install">Android 自身のダイアログなしで、このスマートフォンにインストールしますか?\n\n%1$s</string>
     <string name="chat_shell_ask_info">このチャットだけ：承認カードで電話コマンドを1つずつ先に表示します。オフにすると、このチャットでだまされたエージェントと電話の間を遮るものがなくなります。他のチャットは 設定 → バックグラウンドモード に従います。</string>
     <string name="tools_card_shell">スマートフォンで実行：\n%1$s</string>
     <string name="activity_shell">スマートフォンでコマンドを実行中</string>
@@ -2306,6 +2310,12 @@
     <string name="chat_project_none">ワークスペース全体</string>
     <string name="chat_project_none_info">プロジェクトフォルダのないすべてのチャットで共有</string>
     <string name="chat_project_info">このチャットのエージェントが作業を始め、成果を保存する場所です。複数のチャットで同じプロジェクトに取り組めます。</string>
+    <string name="chat_own_folder">専用フォルダ</string>
+    <string name="chat_own_folder_info">このチャット専用のフォルダです。ほかのチャットのファイルと混ざりません。</string>
+    <string name="new_chat_works_in">作業場所</string>
+    <string name="new_chat_where_title">どこで作業しますか?</string>
+    <string name="new_chat_continue_project">プロジェクトを続ける</string>
+    <string name="delete_own_folder">フォルダも削除する</string>
     <string name="chat_folder_busy">チャットは作業中です。終わってからプロジェクトフォルダを変更してください。</string>
     <string name="jump_to_end">最後へ移動</string>
     <string name="models_pi_group">%1$s のサインインで</string>

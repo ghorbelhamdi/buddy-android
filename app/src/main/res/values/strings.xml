@@ -517,6 +517,7 @@
     <string name="chat_keep_awake">Keep the screen on while it works</string>
     <!-- Under that switch. -->
     <string name="chat_keep_awake_info">For long tasks: the phone stays awake while this chat works, and a notification says how it went. Locking the phone still turns the screen off.</string>
+    <string name="chat_keep_awake_bg_info">For long tasks: the screen stays on while this chat works, and a notification says how it went. On this phone the hidden screen sleeps with the phone\'s own, so the screen also stays on while the phone is locked, for up to 30 minutes.</string>
     <!-- Section title in Chat options: apps where this chat's routine approvals need no card until its task ends. -->
     <string name="chat_allowed">Allowed without asking</string>
     <string name="chat_approvals">Approvals</string>
@@ -2229,6 +2230,11 @@
     <!-- Second switch, shown while the first is on. -->
     <string name="background_shell_ask">Ask before each command</string>
     <string name="background_shell_ask_info">An approval card shows the command first. Without it, nothing stands between a tricked agent and your phone: a command can even tap an approval card.</string>
+    <!-- Background mode screen: a switch. With it on, apps an agent built in Buddy's Linux (and Buddy's own updates) are installed by the helper after the user's yes in Buddy; Android's installer dialog doesn't open. -->
+    <string name="background_install">Install apps without Android\'s dialog</string>
+    <string name="background_install_info">An app from Buddy\'s Linux is installed by the helper once you say yes on Buddy\'s own card. Android\'s installer doesn\'t open, so that card is the only question. Buddy\'s own updates install the same way after you tap Update. Needs the helper running.</string>
+    <!-- Approval card before such an install. %1$s = one line per app: its name, package and version. -->
+    <string name="tools_card_install">Install on this phone, without Android\'s own dialog?\n\n%1$s</string>
     <string name="chat_shell_ask_info">For this chat only: an approval card shows each phone command first. Off, nothing stands between a tricked agent in this chat and your phone. Other chats follow Settings → Background mode.</string>
     <!-- Approval card for a phone command; %1$s = the command line. -->
     <string name="tools_card_shell">Run on the phone:\n%1$s</string>
@@ -3025,6 +3031,13 @@
     <string name="chat_project_none">Whole workspace</string>
     <string name="chat_project_none_info">Shared by every chat without a project folder</string>
     <string name="chat_project_info">Where this chat’s agent starts and keeps its work. Several chats can work on the same project.</string>
+    <!-- A new chat works in a folder of its own inside Buddy's Linux, instead of one workspace every chat shared. Shown in the New chat sheet (a row "Works in" and its picker), in the chat's Project folder sheet, and on the sheet that asks before a chat is deleted. -->
+    <string name="chat_own_folder">Its own folder</string>
+    <string name="chat_own_folder_info">A folder just for this chat. Other chats\' files stay out of its way.</string>
+    <string name="new_chat_works_in">Works in</string>
+    <string name="new_chat_where_title">Where should it work?</string>
+    <string name="new_chat_continue_project">Continue a project</string>
+    <string name="delete_own_folder">Also delete its folder</string>
     <string name="chat_folder_busy">The chat is working. Change its project folder when it’s done.</string>
     <string name="jump_to_end">Go to the end</string>
     <string name="models_pi_group">Through your %1$s sign-in</string>

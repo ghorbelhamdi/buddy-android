@@ -364,6 +364,7 @@
     <string name="chat_options">Opcje czatu</string>
     <string name="chat_keep_awake">Nie wyłączaj ekranu, gdy pracuje</string>
     <string name="chat_keep_awake_info">Do długich zadań: telefon nie zasypia, dopóki ten czat pracuje, a powiadomienie powie ci, jak poszło. Zablokowanie telefonu nadal wyłącza ekran.</string>
+    <string name="chat_keep_awake_bg_info">Do długich zadań: ekran pozostaje włączony, gdy ten czat pracuje, a powiadomienie mówi, jak poszło. Na tym telefonie ukryty ekran zasypia razem z ekranem telefonu, więc ekran pozostaje włączony także przy zablokowanym telefonie, do 30 minut.</string>
     <string name="chat_allowed">Dozwolone bez pytania</string>
     <string name="chat_approvals">Zgody</string>
     <string name="chat_approvals_info">Jak ten czat pyta Cię, zanim jego agent coś zrobi. Zostaje tak, dopóki tego nie zmienisz; nowe czaty zaczynają od Pytaj.</string>
@@ -1576,6 +1577,9 @@
     <string name="background_shell_info">W czatach z narzędziami Linux agent może uruchamiać polecenia na samym telefonie, tak jak robi to „adb shell”: instalować i uruchamiać aplikacje, zmieniać ustawienia, czytać logi i pliki. Wiadomość lub strona, którą czyta, może próbować nakłonić go do uruchomienia polecenia.</string>
     <string name="background_shell_ask">Pytaj przed każdym poleceniem</string>
     <string name="background_shell_ask_info">Karta zatwierdzenia najpierw pokazuje polecenie. Bez niej nic nie stoi między oszukanym agentem a twoim telefonem: polecenie może nawet kliknąć kartę zatwierdzenia.</string>
+    <string name="background_install">Instaluj aplikacje bez okna Androida</string>
+    <string name="background_install_info">Aplikację z Linuksa w Buddy instaluje pomocnik, gdy zgodzisz się na karcie Buddy. Instalator Androida się nie otwiera, więc ta karta jest jedynym pytaniem. Aktualizacje samego Buddy instalują się tak samo po dotknięciu Aktualizuj. Pomocnik musi działać.</string>
+    <string name="tools_card_install">Zainstalować na tym telefonie, bez okna samego Androida?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Tylko dla tego czatu: karta zatwierdzenia najpierw pokazuje każde polecenie telefonu. Wyłączone — nic nie stoi między oszukanym agentem w tym czacie a twoim telefonem. Pozostałe czaty działają według Ustawienia → Tryb w tle.</string>
     <string name="tools_card_shell">Uruchom na telefonie:\n%1$s</string>
     <string name="activity_shell">Uruchamia polecenie na telefonie</string>
@@ -2363,6 +2367,12 @@
     <string name="chat_project_none">Cały obszar roboczy</string>
     <string name="chat_project_none_info">Wspólny dla wszystkich czatów bez folderu projektu</string>
     <string name="chat_project_info">Tu agent tego czatu zaczyna i trzyma swoją pracę. Nad tym samym projektem może pracować kilka czatów.</string>
+    <string name="chat_own_folder">Własny folder</string>
+    <string name="chat_own_folder_info">Folder tylko dla tego czatu. Pliki innych czatów mu nie przeszkadzają.</string>
+    <string name="new_chat_works_in">Pracuje w</string>
+    <string name="new_chat_where_title">Gdzie ma pracować?</string>
+    <string name="new_chat_continue_project">Kontynuuj projekt</string>
+    <string name="delete_own_folder">Usuń też jego folder</string>
     <string name="chat_folder_busy">Czat teraz pracuje. Zmień jego folder projektu, gdy skończy.</string>
     <string name="jump_to_end">Przejdź na koniec</string>
     <string name="models_pi_group">Przez Twoje logowanie do %1$s</string>

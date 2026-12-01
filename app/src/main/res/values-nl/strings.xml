@@ -353,6 +353,7 @@
     <string name="chat_options">Chatopties</string>
     <string name="chat_keep_awake">Scherm aan laten terwijl het werkt</string>
     <string name="chat_keep_awake_info">Voor lange taken: de telefoon blijft wakker zolang deze chat werkt, en een melding vertelt je hoe het ging. Als je de telefoon vergrendelt, gaat het scherm gewoon uit.</string>
+    <string name="chat_keep_awake_bg_info">Voor lange taken: het scherm blijft aan zolang deze chat werkt, en een melding zegt hoe het ging. Op deze telefoon slaapt het verborgen scherm mee met dat van de telefoon, dus het scherm blijft ook aan als de telefoon vergrendeld is, tot 30 minuten.</string>
     <string name="chat_allowed">Toegestaan zonder te vragen</string>
     <string name="chat_approvals">Goedkeuringen</string>
     <string name="chat_approvals_info">Hoe deze chat het je vraagt voordat de agent iets doet. Het blijft zo tot je het wijzigt; nieuwe chats beginnen op Vragen.</string>
@@ -1548,6 +1549,9 @@
     <string name="background_shell_info">In chats met Linux-tools kan de agent opdrachten op de telefoon zelf uitvoeren, zoals “adb shell” dat doet: apps installeren en starten, instellingen wijzigen, logs en bestanden lezen. Een bericht of webpagina die hij leest, kan proberen hem te misleiden zodat hij er een uitvoert.</string>
     <string name="background_shell_ask">Vragen voor elke opdracht</string>
     <string name="background_shell_ask_info">Een goedkeuringskaart toont eerst de opdracht. Zonder staat er niets tussen een misleide agent en je telefoon: een opdracht kan zelfs op een goedkeuringskaart tikken.</string>
+    <string name="background_install">Apps installeren zonder het dialoogvenster van Android</string>
+    <string name="background_install_info">Een app uit Buddy\'s Linux wordt door de helper geïnstalleerd zodra je ja zegt op Buddy\'s eigen kaart. Het installatieprogramma van Android gaat niet open, dus die kaart is de enige vraag. Buddy\'s eigen updates worden op dezelfde manier geïnstalleerd nadat je op Bijwerken tikt. De helper moet draaien.</string>
+    <string name="tools_card_install">Installeren op deze telefoon, zonder het dialoogvenster van Android zelf?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Alleen voor deze chat: een goedkeuringskaart toont elke telefoonopdracht eerst. Uit staat er niets meer tussen een misleide agent in deze chat en je telefoon. Andere chats volgen Instellingen → Achtergrondmodus.</string>
     <string name="tools_card_shell">Op de telefoon uitvoeren:\n%1$s</string>
     <string name="activity_shell">Voert een telefoonopdracht uit</string>
@@ -2325,6 +2329,12 @@
     <string name="chat_project_none">Hele werkruimte</string>
     <string name="chat_project_none_info">Gedeeld door elke chat zonder projectmap</string>
     <string name="chat_project_info">Waar de agent van deze chat start en zijn werk bewaart. Meerdere chats kunnen aan hetzelfde project werken.</string>
+    <string name="chat_own_folder">Eigen map</string>
+    <string name="chat_own_folder_info">Een map alleen voor deze chat. Bestanden van andere chats zitten niet in de weg.</string>
+    <string name="new_chat_works_in">Werkt in</string>
+    <string name="new_chat_where_title">Waar moet hij werken?</string>
+    <string name="new_chat_continue_project">Een project voortzetten</string>
+    <string name="delete_own_folder">Ook de map verwijderen</string>
     <string name="chat_folder_busy">De chat is bezig. Wijzig de projectmap als hij klaar is.</string>
     <string name="jump_to_end">Naar het einde</string>
     <string name="models_pi_group">Via je %1$s-aanmelding</string>

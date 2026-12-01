@@ -170,7 +170,7 @@ final class Computers {
         });
         reader.start();
         boolean done = p.waitFor(timeoutSec, TimeUnit.SECONDS);
-        if (!done) p.destroyForcibly();
+        if (!done) Linux.killTree(p); // (with the ssh it started)
         reader.join(2000);
         String text;
         synchronized (out) {

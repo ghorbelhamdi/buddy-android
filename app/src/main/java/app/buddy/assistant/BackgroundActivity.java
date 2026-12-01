@@ -274,7 +274,16 @@ public class BackgroundActivity extends Screen {
         body.addView(again, full());
         // off right now: said here too, not only in a notification, with the way to turn it on
         if (Background.setUp(this) && !DebugLock.on(this)) {
-            LinearLayout warn = column(this);
+            final LinearLayout warn = column(this);
+            // shown once the helper, if it runs, agrees that it's off: some phones answer "off" to an app whatever
+            // the switch says (issue #105: this card on a phone that was connected)
+            warn.setVisibility(View.GONE);
+            new Thread(() -> {
+                boolean off = !DebugLock.reallyOn(this);
+                runOnUiThread(() -> {
+                    if (off && !isFinishing()) warn.setVisibility(View.VISIBLE);
+                });
+            }, "debug-lock-shown").start();
             warn.setBackground(outlined(this, CARD, 16, ERR, 1));
             warn.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 12));
             warn.addView(title(this, getString(R.string.debug_lock_off_title), 15));
@@ -338,6 +347,10 @@ public class BackgroundActivity extends Screen {
         ask[0].setPaddingRelative(dp(this, 4), dp(this, 8), dp(this, 4), dp(this, 12));
         ask[0].setVisibility(Prefs.phoneShell(this) ? View.VISIBLE : View.GONE);
         body.addView(ask[0], full());
+        LinearLayout quiet = switchRow(this, getString(R.string.background_install), getString(R.string.background_install_info),
+                Prefs.quietInstall(this), on -> Prefs.setQuietInstall(this, on));
+        quiet.setPaddingRelative(dp(this, 4), dp(this, 8), dp(this, 4), dp(this, 12));
+        body.addView(quiet, full());
         Button remove = button(this, getString(R.string.background_remove), false);
         remove.setOnClickListener(v -> confirmSheet(this, getString(R.string.background_remove),
                 getString(R.string.background_remove_text), getString(R.string.background_remove), true, () -> {

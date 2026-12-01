@@ -366,6 +366,7 @@
     <string name="chat_options">خيارات المحادثة</string>
     <string name="chat_keep_awake">إبقاء الشاشة مضاءة أثناء العمل</string>
     <string name="chat_keep_awake_info">للمهام الطويلة: يبقى الهاتف مستيقظًا ما دامت هذه المحادثة تعمل، ويخبرك إشعار بالنتيجة. قفل الهاتف يطفئ الشاشة كالمعتاد.</string>
+    <string name="chat_keep_awake_bg_info">للمهام الطويلة: تبقى الشاشة مضاءة ما دامت هذه المحادثة تعمل، ويخبرك إشعار بالنتيجة. على هذا الهاتف تنام الشاشة المخفية مع شاشة الهاتف، لذا تبقى الشاشة مضاءة أيضًا والهاتف مقفل، لمدة تصل إلى 30 دقيقة.</string>
     <string name="chat_allowed">مسموح دون سؤال</string>
     <string name="chat_approvals">الموافقات</string>
     <string name="chat_approvals_info">كيف تسألك هذه المحادثة قبل أن يتصرف وكيلها. يبقى الاختيار إلى أن تغيّره؛ المحادثات الجديدة تبدأ على «اسأل».</string>
@@ -1594,6 +1595,9 @@
     <string name="background_shell_info">في المحادثات التي تستخدم أدوات Linux، يستطيع الوكيل تنفيذ أوامر على الهاتف نفسه، كما يفعل «adb shell»: تثبيت التطبيقات وتشغيلها، وتغيير الإعدادات، وقراءة السجلات والملفات. قد تحاول رسالة أو صفحة ويب يقرؤها خداعه لتنفيذ أمر.</string>
     <string name="background_shell_ask">السؤال قبل كل أمر</string>
     <string name="background_shell_ask_info">تعرض بطاقة موافقة الأمر أولًا. من دونها لا شيء يقف بين وكيل مخدوع وهاتفك: يستطيع الأمر حتى النقر على بطاقة موافقة.</string>
+    <string name="background_install">تثبيت التطبيقات بدون نافذة Android</string>
+    <string name="background_install_info">التطبيق القادم من Linux الخاص بـ Buddy يثبّته المساعد بعد موافقتك على بطاقة Buddy نفسها. لا يُفتح مثبّت Android، فتكون تلك البطاقة هي السؤال الوحيد. تحديثات Buddy نفسه تُثبَّت بالطريقة نفسها بعد أن تنقر على «تحديث». يتطلب أن يكون المساعد قيد التشغيل.</string>
+    <string name="tools_card_install">التثبيت على هذا الهاتف، بدون نافذة Android نفسها؟\n\n%1$s</string>
     <string name="chat_shell_ask_info">لهذه المحادثة فقط: تعرض بطاقة موافقة كل أمر للهاتف أولًا. عند إيقافه لا يبقى شيء بين وكيل مخدوع في هذه المحادثة وهاتفك. وتتبع المحادثات الأخرى الإعدادات ← وضع الخلفية.</string>
     <string name="tools_card_shell">التنفيذ على الهاتف:\n%1$s</string>
     <string name="activity_shell">ينفّذ أمرًا على الهاتف</string>
@@ -2391,6 +2395,12 @@
     <string name="chat_project_none">مساحة العمل كلها</string>
     <string name="chat_project_none_info">مشتركة بين كل المحادثات التي ليس لها مجلد مشروع</string>
     <string name="chat_project_info">حيث يبدأ وكيل هذه المحادثة ويحفظ عمله. يمكن لعدة محادثات أن تعمل على المشروع نفسه.</string>
+    <string name="chat_own_folder">مجلده الخاص</string>
+    <string name="chat_own_folder_info">مجلد لهذه المحادثة فقط. ملفات المحادثات الأخرى تبقى بعيدة عنه.</string>
+    <string name="new_chat_works_in">يعمل في</string>
+    <string name="new_chat_where_title">أين يعمل؟</string>
+    <string name="new_chat_continue_project">متابعة مشروع</string>
+    <string name="delete_own_folder">احذف مجلدها أيضًا</string>
     <string name="chat_folder_busy">المحادثة تعمل الآن. غيّر مجلد مشروعها عند انتهائها.</string>
     <string name="jump_to_end">الانتقال إلى النهاية</string>
     <string name="models_pi_group">عبر تسجيل دخولك إلى %1$s</string>

@@ -546,6 +546,7 @@ final class Triggers implements ChatHub.Listener {
         if (s == null || !s.backend.equals(j.rule.backend) || s.running) {
             // every conversation keeps its chat (and with it what was answered before): none is deleted to make room
             s = hub.create(j.rule.backend, false);
+            s.wantsOwn = false; // (a rule's run has no file tools: no folder to give it)
             s.title = "⚡ " + j.note.who() + " · " + j.note.app;
         }
         JSONObject kept = new JSONObject();

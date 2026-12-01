@@ -1918,7 +1918,9 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private void chatOptions() {
         LinearLayout c = protect(column(this)); // only the user changes these, as with the Linux tools chip
         c.addView(title(this, getString(R.string.chat_options), 18));
-        LinearLayout sw = switchRow(this, getString(R.string.chat_keep_awake), getString(R.string.chat_keep_awake_info),
+        // (a background chat on a phone whose hidden screen sleeps with its own: there the screen is held locked too)
+        LinearLayout sw = switchRow(this, getString(R.string.chat_keep_awake), getString(ses.background
+                        && Prefs.backgroundSharedPower(this) ? R.string.chat_keep_awake_bg_info : R.string.chat_keep_awake_info),
                 ses.awake, on -> hub.setAwake(ses, on));
         sw.setPaddingRelative(dp(this, 4), dp(this, 12), dp(this, 4), dp(this, 12));
         c.addView(sw, full());
@@ -2126,7 +2128,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         pr.setBackgroundResource(ripple(this, false));
         LinearLayout pt = column(this);
         pt.addView(title(this, getString(R.string.chat_project), 15));
-        TextView where = text(this, ses.folder.isEmpty() ? getString(R.string.chat_project_none) : ses.folder, 13, MUTED);
+        TextView where = text(this, ownFolder() ? getString(R.string.chat_own_folder)
+                : ses.folder.isEmpty() ? getString(R.string.chat_project_none) : ses.folder, 13, MUTED);
         where.setPaddingRelative(0, dp(this, 2), 0, 0);
         pt.addView(where);
         pr.addView(pt, weight1());
@@ -2184,7 +2187,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show();
                 d.dismiss();
             };
-            if (rel.equals(ses.folder)) d.dismiss();
+            if (rel.equals(ses.folder) && !ownFolder()) d.dismiss();
             else if (ses.messages.isEmpty()) set.run();
             else confirmSheet(this, rel.isEmpty() ? getString(R.string.files_project_none_title) : getString(R.string.files_project_title, rel),
                     getString(R.string.files_project_text), getString(R.string.files_project_yes), false, set);
@@ -2195,16 +2198,28 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 String[] kids = FilePlaces.folder(this, null, FilePlaces.work(this)).list();
                 if (kids != null) for (String k : kids) {
                     FilePlaces.Entry e = FilePlaces.stat(new java.io.File(FilePlaces.work(this), k));
-                    if (e != null && e.dir && !e.hidden() && FilePlaces.validProject(k)) names.add(k);
+                    if (e != null && e.dir && !e.hidden() && FilePlaces.offeredProject(k)) names.add(k);
                 }
             } catch (Exception ignored) {
             }
             java.util.Collections.sort(names, String.CASE_INSENSITIVE_ORDER);
             // (a project deeper down, chosen on the Files screen: listed too, as what the chat has)
-            if (!ses.folder.isEmpty() && !names.contains(ses.folder)) names.add(0, ses.folder);
+            if (!ses.folder.isEmpty() && !ses.ownFolder && !names.contains(ses.folder)) names.add(0, ses.folder);
             runOnUiThread(() -> {
+                // a folder of the chat's own (what new chats get), the whole workspace, or a project
+                rows.addView(projectRow(getString(R.string.chat_own_folder), getString(R.string.chat_own_folder_info), ownFolder(), () -> {
+                    final Runnable set = () -> {
+                        String err = hub.setOwnFolder(ses);
+                        if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show();
+                        d.dismiss();
+                    };
+                    if (ownFolder()) d.dismiss();
+                    else if (ses.messages.isEmpty()) set.run();
+                    else confirmSheet(this, getString(R.string.files_project_title, getString(R.string.chat_own_folder)),
+                            getString(R.string.files_project_text), getString(R.string.files_project_yes), false, set);
+                }), full());
                 rows.addView(projectRow(getString(R.string.chat_project_none), getString(R.string.chat_project_none_info),
-                        ses.folder.isEmpty(), () -> pick.accept("")), full());
+                        ses.folder.isEmpty() && !ownFolder(), () -> pick.accept("")), full());
                 for (String n : names) rows.addView(projectRow(n, null, n.equals(ses.folder), () -> pick.accept(n)), full());
                 LinearLayout add = row(this);
                 add.setGravity(Gravity.CENTER_VERTICAL);
@@ -2219,6 +2234,11 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             });
         }, "chat-projects").start();
         d.show();
+    }
+
+    /** The chat works in a folder of its own, or will from its first message. */
+    private boolean ownFolder() {
+        return ses.ownFolder || (ses.wantsOwn && ses.folder.isEmpty());
     }
 
     private View projectRow(String name, String sub, boolean on, Runnable tap) {

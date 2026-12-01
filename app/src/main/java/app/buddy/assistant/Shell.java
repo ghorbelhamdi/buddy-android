@@ -48,7 +48,8 @@ import java.util.Map;
  * there, for "Show on my screen"). `exec` is the exception: it runs a command line as the shell user, for Buddy's
  * phone_shell tool. Buddy sends it only when the user turned Phone commands on, and after their approval card
  * unless they turned that off too (see Tools.phoneShell): the token is what stands between an app on this phone
- * and that.
+ * and that. Buddy also sends it to install an app without Android's dialog, after the user's yes on
+ * Buddy's own card or their tap on Update (see Background.install), when they turned that on.
  *
  * One request per connection, lines of UTF-8: the token, the command, its arguments separated by tabs. The answer is
  * "OK …" or "ERR …" in one line; `frame` and `exec` answer "OK <bytes>" followed by that many bytes (a JPEG; the
