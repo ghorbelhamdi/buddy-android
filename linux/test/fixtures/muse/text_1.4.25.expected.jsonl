@@ -1,0 +1,4 @@
+{"buddy_session":"fixture","session_id":"01a23895-2419-7d93-b1be-ca65a39a24dd","subtype":"init","type":"system"}
+{"buddy_session":"fixture","model":"muse-spark-1.3-contributor","subtype":"model","type":"system"}
+{"buddy_session":"fixture","message":{"content":[{"text":"hello","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

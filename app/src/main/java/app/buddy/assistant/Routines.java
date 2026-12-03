@@ -71,6 +71,7 @@ final class Routines {
         List<JSONObject> list = all(c);
         for (int i = list.size() - 1; i >= 0; i--) if (list.get(i).optString("name").equalsIgnoreCase(name)) list.remove(i);
         store(c, list);
+        HomeShortcuts.routinesChanged(c); // its home screen button is greyed out
     }
 
     /** After a run: when, and how it went (0: done, else the step it stopped at). */
@@ -101,6 +102,7 @@ final class Routines {
         if (at >= 0) list.set(at, r);
         else list.add(r);
         store(c, list);
+        HomeShortcuts.routinesChanged(c); // a button of that name works again (it shows the new steps before they run)
         return null;
     }
 

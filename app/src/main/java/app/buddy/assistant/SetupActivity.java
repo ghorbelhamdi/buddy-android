@@ -118,6 +118,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         Account.GROK.refreshIfStale(this);
         Account.COPILOT.refreshIfStale(this);
         Account.PI.refreshIfStale(this);
+        Account.VIBE.refreshIfStale(this);
+        Account.MUSE.refreshIfStale(this);
         render();
     }
 
@@ -129,6 +131,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         CodexRemote.removeListener(this);
         Browser.removeListener(this);
         Connections.removeListener(this);
+        pkMain.removeCallbacks(pkTick);
         super.onPause();
     }
 
@@ -232,6 +235,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     private void render() {
         if (isFinishing() || isDestroyed()) return;
         list.removeAllViews();
+        pkMain.removeCallbacks(pkTick); // (Parakeet's row posts it again when it's shown)
         if (page == null) {
             menu();
             return;
@@ -356,6 +360,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 : getString(R.string.setup_step_signin_done_email, acc.email))
                 : getString(acc.claude() ? R.string.setup_step_signin_claude : acc.grok() ? R.string.setup_step_signin_grok
                 : acc.copilot() ? R.string.setup_step_signin_copilot : acc.pi() ? R.string.setup_step_signin_pi
+                : acc.vibe() ? R.string.setup_step_signin_vibe : acc.muse() ? R.string.setup_step_signin_muse
                 : R.string.setup_step_signin_codex);
         // Claude Code, Codex and Pi also run on a service saved in Buddy
         // a saved one this agent can't use: say so, and offer the agent that can
@@ -407,6 +412,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 : Ui.downloadNote(this, getString(acc.claude() ? R.string.setup_step_install_claude : acc.opencode()
                 ? R.string.setup_step_install_opencode : acc.grok() ? R.string.setup_step_install_grok
                 : acc.copilot() ? R.string.setup_step_install_copilot : acc.pi() ? R.string.setup_step_install_pi
+                : acc.vibe() ? R.string.setup_step_install_vibe : acc.muse() ? R.string.setup_step_install_muse
                 : R.string.setup_step_install_codex, acc.name()));
         boolean offerOther = !installed && misfit != null && !keyAgents.isEmpty() && acc.step != Account.Step.INSTALLING;
         if (offerOther) {
@@ -625,6 +631,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             case "agy": return getString(R.string.agents_on_google);
             case "grok": return getString(R.string.agents_on_grok);
             case "copilot": return getString(R.string.agents_on_copilot);
+            case "vibe": return getString(SetupState.planSignedIn(this, agent) ? R.string.agents_on_mistral : R.string.agents_on_vibe);
+            case "muse": return getString(SetupState.planSignedIn(this, agent) ? R.string.agents_on_muse : R.string.agents_on_muse_key);
             default: return a.plan.isEmpty() ? "" : getString(R.string.agents_on, a.planLabel()); // OpenCode, Pi
         }
     }
@@ -730,6 +738,11 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         if (SetupState.signedIn(this, "opencode")) {
             out.add(plan("opencode", getString(R.string.conn_opencode_free), getString(R.string.conn_status_ready),
                     getString(R.string.agents_cost_free)));
+            // an OpenCode account (Zen's models are billed to it) and a Go key, as OpenCode's last list said
+            if (Prefs.opencodeAccount(this)) out.add(plan("opencode", getString(R.string.agents_opencode_account), signedIn,
+                    getString(R.string.agents_cost_pay)));
+            if (Prefs.opencodeGo(this)) out.add(plan("opencode", getString(R.string.conn_opencode_go),
+                    getString(R.string.conn_status_key), getString(R.string.agents_cost_subscription)));
             String p = Account.OPENCODE.plan; // providers connected in OpenCode itself: a plan or a key, Buddy can't tell
             if (!p.isEmpty() && !"free models".equals(p)) out.add(plan("opencode", p, signedIn, ""));
         }
@@ -737,6 +750,15 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         if (SetupState.signedIn(this, "agy")) out.add(plan("agy", getString(R.string.agents_google), signedIn, freeOrPlan));
         if (SetupState.signedIn(this, "grok")) out.add(plan("grok", getString(R.string.agents_grok), signedIn, freeOrPlan));
         if (SetupState.signedIn(this, "copilot")) out.add(plan("copilot", getString(R.string.agents_copilot), signedIn, freeOrPlan));
+        // (Mistral's API has a free plan and paid ones; which one the key is on, Vibe doesn't say)
+        // (its account's sign-in gets a key too: Buddy marks which way it came, see Account.VIBE_MARK)
+        boolean mistralAccount = SetupState.planSignedIn(this, "vibe");
+        if (SetupState.signedIn(this, "vibe")) out.add(plan("vibe", getString(mistralAccount ? R.string.conn_mistral_account
+                : R.string.agents_mistral_key), mistralAccount ? signedIn : getString(R.string.conn_status_key), freeOrPlan));
+        // (a Meta account's sign-in, or a key; what either costs, Muse doesn't say)
+        boolean metaAccount = SetupState.planSignedIn(this, "muse");
+        if (SetupState.signedIn(this, "muse")) out.add(plan("muse", getString(metaAccount ? R.string.agents_meta
+                : R.string.agents_meta_key), metaAccount ? signedIn : getString(R.string.conn_status_key), ""));
         if (SetupState.ownModels(this, "pi")) { // (not when Pi is there for Buddy's services alone: their rows say so)
             // one row per provider Pi is signed in to: a plan when it's an account's sign-in, else a key
             String types = Account.PI.piTypes;
@@ -1022,15 +1044,18 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         java.util.Set<String> noVoice = new java.util.HashSet<>();
         if (!SetupState.planSignedIn(this, "claude")) noVoice.add("claude");
         if (!SetupState.planSignedIn(this, "codex")) noVoice.add("chatgpt");
-        vc.addView(segmented(this, new String[][]{{"phone", getString(R.string.setup_voice_phone)}, {"claude", "Claude"},
-                        {"chatgpt", "ChatGPT"}},
+        vc.addView(segmented(this, new String[][]{{"phone", getString(R.string.setup_voice_phone)}, {"parakeet", "Parakeet"},
+                        {"claude", "Claude"}, {"chatgpt", "ChatGPT"}},
                 engine, false, v -> {
+                    if ("parakeet".equals(engine) && !"parakeet".equals(v)) Parakeet.stopLater(); // its memory, at once
                     Prefs.setVoiceEngine(this, v);
                     render();
                 }, noVoice, this::needSignIn), topGap(8));
         String engineNote = getString("claude".equals(engine) ? R.string.setup_voice_input_claude
-                : "chatgpt".equals(engine) ? R.string.setup_voice_input_chatgpt : R.string.setup_voice_input_phone);
+                : "chatgpt".equals(engine) ? R.string.setup_voice_input_chatgpt
+                : "parakeet".equals(engine) ? R.string.setup_voice_input_parakeet : R.string.setup_voice_input_phone);
         vc.addView(text(this, engineNote, 13, MUTED), topGap(8));
+        if ("parakeet".equals(engine)) parakeetRow(vc);
         // when listening ends: the engine waits for quiet, which noise around never gives (#60)
         vc.addView(fieldLabel(getString(R.string.setup_voice_pause), null), topGap(16));
         vc.addView(segmented(this, new String[][]{{"0", getString(R.string.setup_voice_auto)},
@@ -1494,13 +1519,18 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         addCard(ex);
     }
 
-    /** Backup and about: backup, updates, help, the setup check. */
+    /** Backup and about: backup, storage, updates, help, the setup check. */
     private void aboutSection() {
         LinearLayout ex = card();
         View bk = navRow(R.drawable.ms_backup, getString(R.string.backup_title), getString(R.string.backup_row), false,
                 BackupActivity.class);
         bk.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
         ex.addView(bk, full());
+        ex.addView(divider(), lineParams());
+        View st = navRow(R.drawable.ms_dns, getString(R.string.storage_title), getString(R.string.storage_row), false,
+                StorageActivity.class);
+        st.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
+        ex.addView(st, full());
         ex.addView(divider(), lineParams());
         if (!Flavor.FDROID) { // F-Droid updates its build itself
             ex.addView(switchRow(this, getString(R.string.setup_update_notices), getString(R.string.setup_update_notices_info),
@@ -1767,6 +1797,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         preview.setBackground(oval(Prefs.accent(this)));
         r.addView(preview, new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
         final EditText et = new EditText(this);
+        Ui.caret(et);
         et.setText(Theme.hex(Prefs.accent(this)));
         et.setTextColor(TEXT);
         et.setTypeface(mono(this, 400));
@@ -2032,6 +2063,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     private EditText mirrorField(String value, String hint) {
         EditText et = new EditText(this);
+        Ui.caret(et);
         et.setText(value);
         et.setHint(hint);
         et.setHintTextColor(MUTED);
@@ -2043,6 +2075,148 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         et.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
         et.setBackground(outlined(this, BG, 12, OUTLINE, 1));
         return et;
+    }
+
+    // ---------------------------------------------------------------- Parakeet (voice input on this phone)
+
+    private final android.os.Handler pkMain = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** The download's line and bar, updated in place (the page doesn't jump while it goes on). */
+    private TextView pkStatus;
+    private android.widget.ProgressBar pkBar;
+    /** The row was drawn while Parakeet downloaded (else while a model on this phone did, which greys out Download). */
+    private boolean pkGoing;
+    private final Runnable pkTick = new Runnable() {
+        @Override
+        public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            if (!pkGoing) { // a model on this phone downloads: Download turns back on when it ends
+                if (OnPhonePanel.busy == null) render();
+                else pkMain.postDelayed(this, 1000);
+                return;
+            }
+            if (!Parakeet.busy) { // it ended: the row shows how
+                render();
+                return;
+            }
+            int pct = parakeetPct();
+            if (pkStatus != null) pkStatus.setText(getString(R.string.onphone_downloading, pct));
+            if (pkBar != null) pkBar.setProgress(pct);
+            pkMain.postDelayed(this, 1000);
+        }
+    };
+
+    private int parakeetPct() {
+        return (int) Math.min(100, Parakeet.progress(this) * 100 / Parakeet.size());
+    }
+
+    /** Parakeet's model under Settings → Voice: download (with its progress), cancel, remove. */
+    private void parakeetRow(LinearLayout vc) {
+        LinearLayout box = column(this);
+        box.setBackground(outlined(this, 0x00000000, 14, OUTLINE, 1));
+        box.setPaddingRelative(dp(this, 16), dp(this, 12), dp(this, 12), dp(this, 12));
+        LinearLayout head = row(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout names = column(this);
+        names.addView(text(this, Parakeet.NAME, 15, TEXT));
+        names.addView(monoText(this, getString(R.string.onphone_size_license,
+                android.text.format.Formatter.formatShortFileSize(this, Parakeet.size()), Parakeet.LICENSE), 12, MUTED));
+        head.addView(names, weight1());
+        final boolean have = Parakeet.downloaded(this), going = Parakeet.busy;
+        boolean free = OnPhonePanel.busy == null; // one download at a time, the models on this phone's included
+        Button b = going ? outlinedButton(this, getString(R.string.onphone_cancel), TEXT)
+                : have ? outlinedButton(this, getString(R.string.onphone_delete), ERR)
+                : button(this, getString(R.string.onphone_download), free);
+        b.setEnabled(going || have || free);
+        b.setOnClickListener(v -> {
+            if (going) {
+                Parakeet.cancelDownload(this);
+            } else if (have) {
+                confirmSheet(this, getString(R.string.onphone_delete_title, "Parakeet"), getString(R.string.parakeet_delete_text),
+                        getString(R.string.onphone_delete), true, () -> Parakeet.delete(this, this::render));
+            } else {
+                parakeetStart();
+            }
+        });
+        head.addView(b, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40)));
+        box.addView(head, full());
+        pkStatus = null;
+        pkBar = null;
+        String status = null;
+        int color = MUTED;
+        if (going) {
+            status = getString(R.string.onphone_downloading, parakeetPct());
+            pkBar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            pkBar.setMax(100);
+            pkBar.setProgress(parakeetPct());
+            pkBar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 6));
+            bp.topMargin = dp(this, 8);
+            box.addView(pkBar, bp);
+        } else if (have) {
+            status = getString(R.string.onphone_downloaded);
+            color = OK;
+        } else if (Parakeet.failed != null) {
+            status = getString(R.string.onphone_failed, Parakeet.failed);
+            color = ERR;
+        }
+        if (status != null) {
+            TextView st = text(this, status, 12, color);
+            st.setPaddingRelative(0, dp(this, 6), 0, 0);
+            box.addView(st, full());
+            if (going) pkStatus = st;
+        }
+        long ram = OnPhone.ram(this);
+        if (ram > 0 && ram < 6L * 1024 * 1024 * 1024) { // it may be closed for memory (nothing is refused)
+            TextView lm = text(this, getString(R.string.parakeet_low_memory,
+                    android.text.format.Formatter.formatShortFileSize(this, ram)), 12, MUTED);
+            lm.setPaddingRelative(0, dp(this, 6), 0, 0);
+            box.addView(lm, full());
+        }
+        vc.addView(box, topGap(12));
+        TextView src = text(this, downloadNote(this, getString(R.string.parakeet_source, Parakeet.SHERPA)), 12, MUTED);
+        src.setPaddingRelative(dp(this, 4), dp(this, 8), dp(this, 4), 0);
+        vc.addView(src, full());
+        pkMain.removeCallbacks(pkTick);
+        pkGoing = going;
+        if (going || (!have && !free)) pkMain.postDelayed(pkTick, 1000);
+    }
+
+    /** Before the download: enough room, and a word first when it would go over mobile data. */
+    private void parakeetStart() {
+        long need = Math.max(0, Parakeet.size() - Parakeet.progress(this));
+        long room = need + Parakeet.copyRoom(this); // (each file is copied out of Linux once it's checked)
+        long free = Linux.root(this).getUsableSpace();
+        if (free < room + 500L * 1024 * 1024) {
+            Toast.makeText(this, getString(R.string.onphone_no_space, android.text.format.Formatter.formatShortFileSize(this, room),
+                    android.text.format.Formatter.formatShortFileSize(this, free)), Toast.LENGTH_LONG).show();
+            return;
+        }
+        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+        if (cm != null && cm.isActiveNetworkMetered()) {
+            confirmSheet(this, getString(R.string.onphone_metered_title), getString(R.string.onphone_metered_text, "Parakeet",
+                    android.text.format.Formatter.formatShortFileSize(this, need)), getString(R.string.onphone_download), false,
+                    this::parakeetGo);
+            return;
+        }
+        parakeetGo();
+    }
+
+    private void parakeetGo() {
+        if (!Linux.installed(this)) {
+            Toast.makeText(this, R.string.helper_linux_missing, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (Parakeet.busy || OnPhonePanel.busy != null) return;
+        Parakeet.busy = true;
+        Parakeet.failed = null;
+        Parakeet.cancelled = false;
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            String err = Parakeet.download(app);
+            if (err != null && !Parakeet.downloaded(app) && !Parakeet.cancelled) Parakeet.failed = err;
+            Parakeet.busy = false;
+        }, "parakeet-download").start();
+        render();
     }
 
     // ---------------------------------------------------------------- helpers
@@ -2205,7 +2379,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     /** The bundled components (third_party/ in the repo, packed into the APK) and their licence texts. */
     private void licences() {
         StringBuilder sb = new StringBuilder();
-        for (String f : new String[]{"README.md", "proot-LICENSE.txt", "talloc-LICENSE.txt", "libandroid-shmem-LICENSE.txt"}) {
+        for (String f : new String[]{"README.md", "proot-LICENSE.txt", "talloc-LICENSE.txt", "libandroid-shmem-LICENSE.txt",
+                "jlatexmath-LICENSE.txt", "sherpa-onnx-LICENSE.txt"}) {
             try (java.io.InputStream in = getAssets().open("third_party/" + f)) {
                 java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
                 byte[] buf = new byte[8192];

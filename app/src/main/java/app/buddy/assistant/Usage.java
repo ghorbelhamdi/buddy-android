@@ -97,6 +97,27 @@ final class Usage {
         return b.length() == 0 ? null : b.toString();
     }
 
+    /** The windows as bars for the usage sheet (none when not known for the signed-in account). */
+    static java.util.List<FreeUsage.Gauge> gauges(Context c, String agent) {
+        java.util.List<FreeUsage.Gauge> out = new java.util.ArrayList<>();
+        if (!reports(agent)) return out;
+        SharedPreferences p = sp(c, agent);
+        if (!p.contains("at") || !Account.of(agent).email.equals(p.getString("email", ""))) return out;
+        for (String w : new String[]{FIVE, WEEK}) {
+            long reset = p.getLong(w + "_reset", 0);
+            if (!p.contains(w) || reset < System.currentTimeMillis()) continue;
+            int used = Math.max(0, Math.min(100, p.getInt(w, 0)));
+            out.add(new FreeUsage.Gauge(used, c.getString(FIVE.equals(w) ? R.string.usage_window_five
+                    : R.string.usage_window_week, 100 - used), reset));
+        }
+        return out;
+    }
+
+    /** When the agent last told its windows (0: never). */
+    static long at(Context c, String agent) {
+        return sp(c, agent).getLong("at", 0);
+    }
+
     /** The reset time in the phone's format: the time today, otherwise with the weekday. */
     private static String when(Context c, long t) {
         int flags = DateUtils.FORMAT_SHOW_TIME;

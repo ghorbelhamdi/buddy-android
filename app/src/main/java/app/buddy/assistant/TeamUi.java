@@ -776,6 +776,7 @@ final class TeamUi {
         LinearLayout c = column(a);
         c.addView(title(a, a.getString(R.string.team_name), 18));
         final EditText field = new EditText(a);
+        Ui.caret(field);
         field.setText(m.name);
         field.setSelection(field.length());
         field.setTextColor(TEXT);

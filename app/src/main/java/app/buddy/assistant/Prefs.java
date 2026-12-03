@@ -719,6 +719,33 @@ final class Prefs {
         sp(c).edit().putString("opencode_models", json).apply();
     }
 
+    /** OpenCode is signed in to an OpenCode account (OpenCode Console), as its last list said (Account.consoleIn). */
+    static boolean opencodeAccount(Context c) {
+        return sp(c).getBoolean("opencode_account", false);
+    }
+
+    /** OpenCode has an OpenCode Go key, the user's own or Buddy's (Account.goIn). */
+    static boolean opencodeGo(Context c) {
+        return sp(c).getBoolean("opencode_go", false);
+    }
+
+    /** What OpenCode's last list said, for the screens that show it before the next check (this phone's own: Backup). */
+    static void setOpencodeAccounts(Context c, boolean account, boolean go) {
+        sp(c).edit().putBoolean("opencode_account", account).putBoolean("opencode_go", go).apply();
+    }
+
+    /**
+     * OpenCode's last check showed it has no OpenCode account or Zen key (OpenCode 2's list answered without one;
+     * 1.x's auth.json has no "opencode" key): every one of its own models it lists is free (Auto). False until shown, and after a check that shows nothing.
+     */
+    static boolean opencodeFreeOnly(Context c) {
+        return sp(c).getBoolean("opencode_free_only", false);
+    }
+
+    static void setOpencodeFreeOnly(Context c, boolean on) {
+        sp(c).edit().putBoolean("opencode_free_only", on).apply();
+    }
+
     /** Antigravity's model list (`agy models`), as JSON [[id, name], …]. */
     static String agyModels(Context c) {
         return sp(c).getString("agy_models", "[]");
@@ -753,6 +780,25 @@ final class Prefs {
 
     static void setPiModels(Context c, String json) {
         sp(c).edit().putString("pi_models", json).apply();
+    }
+
+    /** Mistral Vibe's model list (the ones it accepts with the key, named from its catalog), as JSON [[id, name,
+     *  thinking levels], …]. */
+    static String vibeModels(Context c) {
+        return sp(c).getString("vibe_models", "[]");
+    }
+
+    static void setVibeModels(Context c, String json) {
+        sp(c).edit().putString("vibe_models", json).apply();
+    }
+
+    /** Muse Code's model list (`muse exec --list-models`), as JSON [[id, id, effort levels], …]. */
+    static String museModels(Context c) {
+        return sp(c).getString("muse_models", "[]");
+    }
+
+    static void setMuseModels(Context c, String json) {
+        sp(c).edit().putString("muse_models", json).apply();
     }
 
     /** First-run guide finished (or skipped). */
@@ -970,7 +1016,10 @@ final class Prefs {
         sp(c).edit().putBoolean("term_awake", on).apply();
     }
 
-    /** Voice input engine: "phone" (Android's recognizer), "claude" (Claude Code's dictation) or "chatgpt". */
+    /**
+     * Voice input engine: "phone" (Android's recognizer), "parakeet" (Parakeet on this phone), "claude" (Claude Code's
+     * dictation) or "chatgpt".
+     */
     static String voiceEngine(Context c) {
         return sp(c).getString("voice_engine", "phone");
     }

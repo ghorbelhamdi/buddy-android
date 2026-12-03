@@ -855,6 +855,7 @@ public class FilesActivity extends Screen {
         LinearLayout c = column(this);
         c.addView(title(this, heading, 18));
         final EditText field = new EditText(this);
+        Ui.caret(field);
         field.setText(name);
         field.setHint(R.string.files_name_hint);
         field.setHintTextColor(MUTED);

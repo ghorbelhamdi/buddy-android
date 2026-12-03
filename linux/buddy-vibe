@@ -1,0 +1,184 @@
+#!/bin/sh
+# Mistral Vibe in Buddy's Linux: Settings > Mistral Vibe installs it with this script and links it as ~/.local/bin/vibe.
+#   buddy-vibe [vibe's own arguments]      run Vibe
+#   buddy-vibe --buddy-install [version]   install it, or bring it to the newest (or that) version
+#   buddy-vibe --buddy-sign-in             sign in with a Mistral account in the browser (prints the link, saves the key)
+#   buddy-vibe --buddy-app-server [...]    Vibe's Python side, which vibe starts by itself (VIBE_APP_SERVER_CMD)
+# Vibe is built for glibc only: its program (vibe-rs, Rust) and the Python modules beside it. Buddy's Linux is Alpine
+# (musl), where pip finds no wheels of them and would build them from source (a Rust toolchain of about 2 GB, measured).
+# So: the glibc wheels go in under a musllinux name; vibe-rs runs on Ubuntu's glibc, kept in a folder of its own and
+# named on the command line (nothing in the system changes, no other program sees it); the Python side loads its
+# glibc modules with Alpine's gcompat, also kept in that folder. See buddy_vibe_glibc.py below for how the Python
+# side gets gcompat without passing it on to the commands Vibe runs. Updates go through Buddy (Vibe's own updater
+# would run uv, which isn't here).
+V=${BUDDY_VIBE_DIR:-/root/.local/share/buddy-vibe}
+PY=$V/venv
+G=$V/glibc
+C=$V/gcompat
+# Ubuntu 24.04's glibc for arm64, from the release itself (that file never changes), checked against its hash
+GLIBC_URL=https://ports.ubuntu.com/ubuntu-ports/pool/main/g/glibc/libc6_2.39-0ubuntu8_arm64.deb
+GLIBC_SHA256=04d7cb73e608b41713b63ef915577f7f5d75e95b1b33174e82e05687fdb6cfaf
+
+say() { printf '%s\n' "$*" >&2; }
+
+site() { ls -d "$PY"/lib/python3*/site-packages 2>/dev/null | head -1; }
+
+# A wheel built for glibc, renamed for musl: name-version-python-abi-<platform>.whl
+musl_name() {
+  printf '%s\n' "$1" | sed -E 's/-[^-]*(manylinux|linux_)[^-]*aarch64[^-]*\.whl$/-musllinux_1_2_aarch64.whl/'
+}
+
+install_glibc() {
+  [ -x "$G/ld-linux-aarch64.so.1" ] && [ -s "$G/libc.so.6" ] && return 0
+  command -v zstd >/dev/null || { say "zstd is missing: apk add zstd"; return 1; }
+  t=$(mktemp -d) || return 1
+  curl -fsSL "$GLIBC_URL" -o "$t/libc6.deb" || { rm -rf "$t"; say "Couldn't download glibc from $GLIBC_URL"; return 1; }
+  if [ "$(sha256sum "$t/libc6.deb" | cut -d' ' -f1)" != "$GLIBC_SHA256" ]; then
+    rm -rf "$t"; say "The glibc download isn't the expected file."; return 1
+  fi
+  # a .deb is an ar archive; its files are in data.tar.zst
+  python3 -I - "$t/libc6.deb" "$t" <<'EOF' || { rm -rf "$t"; return 1; }
+import sys
+d = open(sys.argv[1], "rb").read()
+i = 8
+while i < len(d):
+    h = d[i:i + 60]
+    name, size = h[:16].decode().strip().rstrip("/"), int(h[48:58])
+    if name.startswith("data.tar"):
+        open(sys.argv[2] + "/data.tar.zst", "wb").write(d[i + 60:i + 60 + size])
+    i += 60 + size + size % 2
+EOF
+  mkdir -p "$t/x" "$G" && zstd -qdc "$t/data.tar.zst" | tar xf - -C "$t/x" || { rm -rf "$t"; say "Couldn't unpack glibc."; return 1; }
+  for f in ld-linux-aarch64.so.1 libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2; do
+    cp -L "$t/x/usr/lib/aarch64-linux-gnu/$f" "$G/$f" || { rm -rf "$t"; return 1; }
+  done
+  chmod 755 "$G"/*
+  rm -rf "$t"
+}
+
+install_gcompat() {
+  [ -s "$C/lib/libgcompat.so.0" ] && [ -s "$C/usr/lib/libucontext.so.1" ] && return 0
+  t=$(mktemp -d) || return 1
+  (cd "$t" && apk fetch -q gcompat libucontext musl-obstack) || { rm -rf "$t"; say "Couldn't download gcompat."; return 1; }
+  mkdir -p "$C"
+  for a in "$t"/*.apk; do tar xzf "$a" -C "$C" 2>/dev/null; done
+  rm -rf "$t"
+  [ -s "$C/lib/libgcompat.so.0" ] || { say "gcompat didn't unpack."; return 1; }
+}
+
+install_vibe() {
+  # always a version named: pip, finding no Alpine wheel of the newest, would take an old pure-Python release instead
+  want=${1:-$(curl -fsSL https://pypi.org/pypi/mistral-vibe/json | jq -r '.info.version // empty')}
+  [ -n "$want" ] || { say "Couldn't find Mistral Vibe's newest version on PyPI."; return 1; }
+  [ -x "$PY/bin/python3" ] || python3 -m venv "$PY" || return 1
+  mkdir -p "$V/wheels"
+  pip=$PY/bin/pip
+  export PIP_NO_CACHE_DIR=1
+  # whatever pip finds no Alpine wheel of (Vibe's own packages, so far), it gets as the glibc wheel under a musl name
+  n=0
+  while :; do
+    out=$("$pip" install --disable-pip-version-check -q --upgrade --only-binary=:all: --find-links "$V/wheels" \
+      "mistral-vibe==$want" 2>&1) && break
+    need=$(printf '%s\n' "$out" | sed -n 's/.*No matching distribution found for \([A-Za-z0-9._-]*==[A-Za-z0-9._+!-]*\).*/\1/p' | head -1)
+    n=$((n + 1))
+    if [ -z "$need" ] || [ "$n" -gt 12 ]; then printf '%s\n' "$out" | tail -5 >&2; return 1; fi
+    "$pip" download --disable-pip-version-check -q --no-deps --only-binary=:all: --platform manylinux_2_28_aarch64 \
+      --platform manylinux_2_17_aarch64 --platform manylinux2014_aarch64 -d "$V/wheels" "$need" >&2 || return 1
+    for f in "$V"/wheels/*.whl; do
+      m=$(musl_name "$f")
+      [ "$m" = "$f" ] || mv -f "$f" "$m"
+    done
+  done
+  s=$(site)
+  # a glibc module named for a glibc Python (x.cpython-314-aarch64-linux-gnu.so) under the name Alpine's looks for
+  find "$s" -name '*-linux-gnu.so' | while IFS= read -r f; do mv -f "$f" "${f%-linux-gnu.so}-linux-musl.so"; done
+  # loaded by this Python at every start (a .pth line runs at start-up)
+  cat > "$s/buddy_vibe_glibc.py" <<'EOF'
+# Buddy (linux/buddy-vibe): Vibe's glibc modules need gcompat, which the dynamic loader only takes when it starts
+# (LD_PRELOAD, LD_LIBRARY_PATH). A Python of this venv started for Vibe (BUDDY_VIBE_*) starts again with them once,
+# then drops them from its environment: the commands Vibe runs (pip, node, builds) must not see a glibc that isn't
+# there. Its own Python helpers start through here again and get them back.
+import os
+import sys
+
+_pre, _libs = os.environ.get("BUDDY_VIBE_PRELOAD"), os.environ.get("BUDDY_VIBE_LIBS")
+if _pre and _libs:
+    if os.environ.get("LD_PRELOAD") != _pre:
+        os.execve(sys.executable, [sys.executable] + sys.orig_argv[1:],
+                  dict(os.environ, LD_PRELOAD=_pre, LD_LIBRARY_PATH=_libs, SPT_NOENV="1"))
+    os.environ.pop("LD_PRELOAD", None)
+    os.environ.pop("LD_LIBRARY_PATH", None)
+EOF
+  echo 'import buddy_vibe_glibc' > "$s/buddy_vibe_glibc.pth"
+  # (the renamed wheels were only needed for this install; an update fetches the ones it needs again)
+  rm -rf "$V/wheels"
+}
+
+# Vibe's own browser sign-in (what its setup screen offers), without that screen: Mistral's page gets a sign-in link,
+# this prints it, polls until the user has signed in there, and gets an API key for the account in exchange. The key
+# goes where a pasted one goes (Vibe's .env, as Account.useKey keeps it), under a comment line that tells Buddy it came
+# from the account's sign-in (a pasted key's save drops that line); it's never printed.
+sign_in() {
+  [ -x "$PY/bin/python3" ] || { say "Mistral Vibe isn't installed in $V. Install it in Buddy's Settings."; return 1; }
+  "$PY/bin/python3" -I - <<'EOF'
+import asyncio, os, sys
+from vibe.setup.auth import BrowserSignInError, BrowserSignInService, HttpBrowserSignInGateway
+from vibe.core.config._defaults import (DEFAULT_MISTRAL_BROWSER_AUTH_API_BASE_URL as API,
+                                        DEFAULT_MISTRAL_BROWSER_AUTH_BASE_URL as WEB)
+
+MARK = "# buddy: signed in with a Mistral account"
+
+async def main():
+    s = BrowserSignInService(HttpBrowserSignInGateway(browser_base_url=WEB, api_base_url=API))
+    try:
+        a = await s.start_attempt()
+        print("VIBE_SIGN_IN_URL " + a.sign_in_url, flush=True)
+        key = (await s.complete_attempt(a)).strip()
+    finally:
+        await s.aclose()
+    if not key or any(c.isspace() for c in key):
+        sys.exit("Mistral didn't send a usable key.")
+    d = "/root/.vibe"
+    f = d + "/.env"
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    keep = []
+    if os.path.exists(f):
+        keep = [l for l in open(f) if not l.startswith("MISTRAL_API_KEY=") and l.strip() != MARK]
+    fd = os.open(f + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as o:
+        o.writelines(keep)
+        if keep and not keep[-1].endswith("\n"):  # (a last line without its newline: the mark goes on a line of its own)
+            o.write("\n")
+        o.write(MARK + "\n" + "MISTRAL_API_KEY=" + key + "\n")
+    os.replace(f + ".new", f)
+    print("KEY_SAVED", flush=True)
+
+try:
+    asyncio.run(main())
+except BrowserSignInError as e:
+    sys.exit(str(e))
+EOF
+}
+
+case "${1:-}" in
+  --buddy-sign-in)
+    sign_in; exit ;;
+  --buddy-install)
+    shift
+    install_glibc && install_gcompat && install_vibe "${1:-}" || exit 1
+    exec "$0" --version ;;
+  --buddy-app-server)
+    shift
+    # (setproctitle, which it uses, overwrites the start-up environment the loader still reads: SPT_NOENV stops that)
+    export BUDDY_VIBE_PRELOAD="$C/lib/libgcompat.so.0" BUDDY_VIBE_LIBS="$C/lib:$C/usr/lib" SPT_NOENV=1
+    export LD_PRELOAD="$BUDDY_VIBE_PRELOAD" LD_LIBRARY_PATH="$BUDDY_VIBE_LIBS"
+    exec "$PY/bin/python3" "$PY/bin/vibe-app-server" "$@" ;;
+esac
+bin=$(site)/vibe/_bin/vibe-rs
+if [ ! -x "$bin" ] || [ ! -x "$G/ld-linux-aarch64.so.1" ]; then
+  say "Mistral Vibe isn't installed in $V. Install it in Buddy's Settings."
+  exit 1
+fi
+export VIBE_APP_SERVER_CMD="$(readlink -f "$0") --buddy-app-server"
+unset VIBE_APP_SERVER_BIN VIBE_APP_SERVER_CWD
+exec "$G/ld-linux-aarch64.so.1" --argv0 vibe --library-path "$G" "$bin" "$@"

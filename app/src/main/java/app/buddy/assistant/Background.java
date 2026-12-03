@@ -733,41 +733,70 @@ final class Background {
                     sleep(300);
                 }
             }
-            List<Integer> ports = adbPorts(c);
-            if (ports.isEmpty() && wirelessDebugging(c, true)) {
-                for (int i = 0; i < 12 && ports.isEmpty(); i++) {
-                    sleep(700);
-                    ports = adbPorts(c);
-                }
-            }
             BuddyService svc = BuddyService.get();
-            if (ports.isEmpty() && asked && svc != null) {
-                walking = true;
-                int port;
-                try {
-                    port = openWireless(svc, false);
-                } finally {
-                    walking = false;
+            boolean walked = false;
+            List<Integer> ports = null;
+            // The phone says Wireless debugging is off. Where Buddy may switch it on itself, it does so first; where
+            // it may not and the user tapped Start now, it goes straight to Settings, where the switch and its port
+            // are. Before, it scanned for open ports first, found other apps' ones and spent a minute or more trying
+            // those with adb before it looked in Settings (and with the right to switch, never switched)
+            if (!wirelessDebuggingOn(c)) {
+                if (wirelessDebugging(c, true)) {
+                    sleep(1500);
+                } else if (asked && svc != null) {
+                    walked = true;
+                    walk(svc, false);
+                    List<Integer> on = portsOnceOn(c);
+                    if (!on.isEmpty()) ports = on;
                 }
-                for (int i = 0; i < 10 && port > 0 && !listening(port); i++) sleep(300);
-                if (port > 0 && listening(port)) ports = Collections.singletonList(port);
-                else ports = adbPorts(c);
             }
-            if (ports.isEmpty()) {
+            if (ports == null) {
+                ports = adbPorts(c);
+                if (ports.isEmpty() && wirelessDebugging(c, true)) {
+                    for (int i = 0; i < 12 && ports.isEmpty(); i++) {
+                        sleep(700);
+                        ports = adbPorts(c);
+                    }
+                }
+                if (ports.isEmpty() && asked && svc != null && !walked) {
+                    walked = true;
+                    walk(svc, false);
+                    ports = portsOnceOn(c);
+                }
+            }
+            // (on, with no port found by the scan: adb's own discovery in launch may still find it)
+            if (ports.isEmpty() && !wirelessDebuggingOn(c)) {
                 return "Wireless debugging is off, and background mode needs it once after a restart of the phone: the "
                         + "user opens Buddy → Settings → Background mode and taps Start now (Wi-Fi must be connected)";
             }
             String out = "";
-            for (int attempt = 0; attempt < 2; attempt++) { // once more with a fresh adb server: a stale one can fail
-                out = launch(c, ports);
-                for (int i = 0; i < 20; i++) {
-                    if (alive(c)) {
-                        stay(c);
-                        return null;
+            for (int round = 0; ; round++) {
+                // once more with a fresh adb server (a stale one can fail), unless Settings can still be asked: then
+                // that comes next, with the right port, sooner than the same ports again
+                int tries = round == 0 && !walked && asked && svc != null ? 1 : 2;
+                for (int attempt = 0; attempt < tries; attempt++) {
+                    out = launch(c, ports);
+                    // (the helper takes a moment to answer once adb has started it; without a connection nothing was)
+                    for (int i = 0; i < (out.contains("PORT=") ? 20 : 2); i++) {
+                        if (alive(c)) {
+                            stay(c);
+                            return null;
+                        }
+                        sleep(300);
                     }
-                    sleep(300);
+                    if (out.contains("PORT=")) break; // adb worked: the helper itself didn't start
                 }
-                if (out.contains("PORT=")) break; // adb worked: the helper itself didn't start
+                // Nothing behind the open ports was Wireless debugging (other apps listen in that range too), and
+                // nothing turned Buddy's key away: Wireless debugging may simply be off, as after a restart of the
+                // phone. Buddy then looks in Settings, as it does when no port is open at all. It didn't before: with
+                // a stray port open, Start now only ever said that adb couldn't connect, at length
+                if (round > 0 || walked || !asked || svc == null || out.contains("PORT=") || out.contains("unauthorized")
+                        || out.contains("failed to authenticate") || refusedKey(out)) break;
+                walked = true;
+                walk(svc, false);
+                List<Integer> on = portsOnceOn(c);
+                if (on.isEmpty()) break;
+                ports = on;
             }
             if (out.contains("PORT=")) return "its helper didn't start" + said(out);
             String tried = tried(out);
@@ -785,12 +814,48 @@ final class Background {
         }
     }
 
-    /** adb's answers per port from launch's output (its TRIED lines), or the whole output when it had none. */
+    /**
+     * adb's answers per port from launch's output (its TRIED lines), or the whole output when it had none. adb names
+     * the address again inside every answer and Buddy tries each port on every address the phone has, so the same
+     * words came eight times over and filled the screen: here each answer stands once per port, in adb's own words,
+     * with the addresses that got it counted.
+     */
     private static String tried(String out) {
+        Map<String, Map<String, List<String>>> ports = new java.util.LinkedHashMap<>();
+        StringBuilder other = new StringBuilder();
+        for (String l : out.split("\n")) {
+            if (!l.startsWith("TRIED ")) continue;
+            String t = l.substring(6).trim();
+            Matcher m = Pattern.compile("^(\\S+?):(\\d+):\\s*(.*)$").matcher(t);
+            if (!m.find()) {
+                other.append(other.length() == 0 ? "" : "; ").append(t);
+                continue;
+            }
+            String host = m.group(1), port = m.group(2), at = host + ":" + port;
+            String said = m.group(3).replace("'" + at + "'", "").replace(at, "")
+                    .replaceAll("\\s*/\\s*error: device\\s+not found", "") // (only says again that it didn't connect)
+                    .replaceAll("failed to connect to\\s*:", "failed to connect:").replaceAll("failed to connect to\\s*$", "failed to connect")
+                    .replaceAll("^\\s*/\\s*", "").replaceAll("\\s+", " ").trim();
+            if (said.isEmpty()) said = "no answer";
+            Map<String, List<String>> answers = ports.get(port);
+            if (answers == null) ports.put(port, answers = new java.util.LinkedHashMap<>());
+            List<String> hosts = answers.get(said);
+            if (hosts == null) answers.put(said, hosts = new ArrayList<>());
+            hosts.add(host);
+        }
         StringBuilder b = new StringBuilder();
-        for (String l : out.split("\n")) if (l.startsWith("TRIED ")) b.append(b.length() == 0 ? "" : "; ").append(l.substring(6).trim());
+        for (Map.Entry<String, Map<String, List<String>>> p : ports.entrySet()) {
+            b.append(b.length() == 0 ? "" : "; ").append("port ").append(p.getKey()).append(": ");
+            int n = 0;
+            for (Map.Entry<String, List<String>> a : p.getValue().entrySet()) {
+                List<String> h = a.getValue();
+                b.append(n++ == 0 ? "" : ", ").append(a.getKey()).append(" (")
+                        .append(h.size() == 1 ? h.get(0) : h.size() + " addresses").append(')');
+            }
+        }
+        if (other.length() > 0) b.append(b.length() == 0 ? "" : "; ").append(other);
         String s = b.length() > 0 ? b.toString() : out.trim().isEmpty() ? "nothing" : out.trim();
-        return s.length() > 800 ? s.substring(0, 800) + "…" : s;
+        return s.length() > 500 ? s.substring(0, 500) + "…" : s;
     }
 
     /**
@@ -936,6 +1001,20 @@ final class Background {
     }
 
     /** Ports on this phone that something listens on, in the range Wireless debugging picks its port from. */
+    /**
+     * Wireless debugging's ports once Buddy's walk has switched it on (they open a moment later). The walk no longer
+     * opens the Wireless debugging page to read the port there: on a phone that is already paired only the switch is
+     * needed, and the port is found as adb finds it. Empty when it isn't on, or nothing opened in time.
+     */
+    private static List<Integer> portsOnceOn(Context c) {
+        List<Integer> p = new ArrayList<>();
+        for (int i = 0; i < 6 && p.isEmpty() && wirelessDebuggingOn(c); i++) {
+            if (i > 0) sleep(1000);
+            p = adbPorts(c);
+        }
+        return p;
+    }
+
     private static List<Integer> adbPorts(Context c) {
         final List<Integer> open = Collections.synchronizedList(new ArrayList<>());
         ExecutorService ex = Executors.newFixedThreadPool(32);
@@ -1341,7 +1420,12 @@ final class Background {
                 final java.util.concurrent.atomic.AtomicBoolean walked = new java.util.concurrent.atomic.AtomicBoolean();
                 new Thread(() -> {
                     try {
-                        openWireless(svc, true);
+                        walkNote(svc, true); // (it uses the screen now: said on it)
+                        try {
+                            openWireless(svc, true);
+                        } finally {
+                            walkNote(svc, false);
+                        }
                     } catch (Exception ignored) {
                     } finally {
                         walked.set(true);
@@ -1500,10 +1584,11 @@ final class Background {
     }
 
     /**
-     * Developer options → Wireless debugging (switched on if it's off, "Allow" on Android's question), and with pair
-     * on to "Pair device with pairing code". The rows are found by Settings' own labels, so in any language; where one
+     * Developer options → Wireless debugging (switched on if it's off, "Allow" on Android's question), and only with
+     * pair on into the Wireless debugging page and its "Pair device with pairing code" (a phone that is paired already
+     * needs just the switch: the port is found as adb finds it, see portsOnceOn). The rows are found by Settings' own labels, so in any language; where one
      * isn't found this stops and the user goes on by hand (the set-up's loop sees the pairing dialog either way).
-     * Returns the port Wireless debugging shows for connecting, 0 when it didn't get that far.
+     * With pair, returns the port the page shows for connecting (0 when it didn't get that far); without, 0.
      */
     /** Where Buddy's own walk through Settings stopped short, for the error the user reports ("" when it didn't). */
     private static volatile String walkStopped = "";
@@ -1511,6 +1596,82 @@ final class Background {
     private static int stopped(String where) {
         walkStopped = where;
         return 0;
+    }
+
+    /** One walk through Settings at a time (Start now's and the lock notification's shared walking and alwaysAllow). */
+    private static final Object WALK = new Object();
+
+    /** Buddy's own walk through Settings for Start now, with the note on the screen while it lasts. */
+    private static int walk(BuddyService svc, boolean pairToo) {
+        return walk(svc, pairToo, false);
+    }
+
+    /** always: tick "Always allow on this network" on Android's question too. */
+    private static int walk(BuddyService svc, boolean pairToo, boolean always) {
+        synchronized (WALK) {
+            walking = true;
+            alwaysAllow = always;
+            walkNote(svc, true);
+            try {
+                return openWireless(svc, pairToo);
+            } finally {
+                walking = false;
+                alwaysAllow = false;
+                walkNote(svc, false);
+            }
+        }
+    }
+
+    /** Tick "Always allow on this network" on Android's question too (the lock's notification: see below). */
+    private static volatile boolean alwaysAllow;
+
+    /**
+     * For the lock's "allow it on this Wi-Fi" notification: the walk Start now does (Developer options, the switch
+     * flipped there the way a finger does, so Android asks about this Wi-Fi; "Always allow" ticked and Allow tapped).
+     * Before, the notification only opened Settings on the switch and left the tap to the user, which read as "it
+     * opened Developer options and did nothing". True when Wireless debugging is on afterwards.
+     */
+    static boolean switchWirelessInSettings(BuddyService svc) {
+        walk(svc, false, true);
+        sleep(1500); // (the phone takes a moment to say it is on)
+        return DebugLock.reallyOn(svc);
+    }
+
+    private static android.view.View walkNote;
+
+    /**
+     * A line at the bottom of the screen while Buddy itself works in Settings (it opens Developer options and flips
+     * Wireless debugging): without it the screen changed by itself with no word of who did it. A small window that
+     * takes no touches, like the bubble; the walk reads Settings' own window only, so the line can't mislead it.
+     */
+    private static void walkNote(final BuddyService svc, final boolean show) {
+        svc.runOnMain(() -> {
+            android.view.WindowManager wm = svc.getSystemService(android.view.WindowManager.class);
+            if (walkNote != null) {
+                try {
+                    wm.removeView(walkNote);
+                } catch (Exception ignored) {
+                }
+                walkNote = null;
+            }
+            if (!show) return;
+            android.widget.TextView t = Ui.text(svc, svc.getString(R.string.background_using_screen), 14, Ui.TEXT);
+            int pad = Ui.dp(svc, 16);
+            t.setPaddingRelative(pad, Ui.dp(svc, 12), pad, Ui.dp(svc, 12));
+            t.setBackground(Ui.rounded(svc, Ui.CARD2, 22));
+            android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                    android.view.WindowManager.LayoutParams.WRAP_CONTENT, android.view.WindowManager.LayoutParams.WRAP_CONTENT,
+                    android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                    android.graphics.PixelFormat.TRANSLUCENT);
+            lp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
+            lp.y = Ui.dp(svc, 96);
+            try {
+                wm.addView(t, lp);
+                walkNote = t;
+            } catch (Exception ignored) { // then it walks without the line, as before
+            }
+        });
     }
 
     private static int openWireless(final BuddyService svc, boolean pairToo) {
@@ -1552,11 +1713,28 @@ final class Background {
         if (sw != null && !sw.isChecked()) {
             if (!sw.isEnabled() || !click(sw)) return stopped("the switch of \"" + wireless + "\" can't be turned on (no Wi-Fi?)"); // the user sees why
             AccessibilityNodeInfo allow = await(svc, n -> "android:id/button1".equals(n.getViewIdResourceName()), 4000);
+            if (allow != null && alwaysAllow) {
+                // Android's question about this Wi-Fi: "Always allow on this network" ticked too, as the lock's
+                // notification asks for, or the phone asks again at every access point change (its own check box, by
+                // its id; where a maker named it otherwise nothing is ticked)
+                try {
+                    android.view.accessibility.AccessibilityWindowInfo w = allow.getWindow();
+                    AccessibilityNodeInfo root = w == null ? null : w.getRoot();
+                    AccessibilityNodeInfo always = root == null ? null : first(root, n -> n.isCheckable() && !n.isChecked()
+                            && n.getViewIdResourceName() != null && n.getViewIdResourceName().endsWith(":id/alwaysUse"), 0);
+                    if (always != null) {
+                        always.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                        sleep(200);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
             if (allow != null) click(allow);
             sleep(1500);
             title = inSettings(svc, text(wireless));
             if (title == null) return stopped("the row \"" + wireless + "\" was gone after switching it on");
         }
+        if (!pairToo) return 0; // switched on (or on already): the page itself is only for pairing
         if (!click(title)) return stopped("the row \"" + wireless + "\" took no tap");
         AccessibilityNodeInfo code = await(svc, text(pair), 6000);
         if (code == null) return stopped("no \"" + pair + "\" on the " + wireless + " screen");

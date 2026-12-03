@@ -32,7 +32,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** The phone-control tools exposed to the agents (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi) over
+/** The phone-control tools exposed to the agents (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code) over
  *  MCP. */
 final class Tools {
     private static final int MAX_NODES = 350;
@@ -301,7 +301,7 @@ final class Tools {
                         .put("add", new JSONObject().put("type", "array").put("description", "Members to add for this task, told the message at once")
                                 .put("items", new JSONObject().put("type", "object").put("properties", new JSONObject()
                                         .put("name", strProp("A few words the user sees, e.g. Amazon"))
-                                        .put("agent", strProp("Optional: a signed-in agent: claude, codex, opencode, agy, grok, copilot or pi. Default: yours"))
+                                        .put("agent", strProp("Optional: a signed-in agent: claude, codex, opencode, agy, grok, copilot, pi, vibe or muse. Default: yours"))
                                         .put("model", strProp("Optional: one of that agent's model ids. Default: its own"))
                                         .put("goal", strProp("What it is for, in a line")))
                                         .put("required", new JSONArray().put("name"))))
@@ -326,7 +326,7 @@ final class Tools {
                                         + "in order (a pipeline's steps; a doer then its checker); none if they named none")
                                 .put("items", new JSONObject().put("type", "object").put("properties", new JSONObject()
                                         .put("name", strProp("Its name, as the user said it"))
-                                        .put("agent", strProp("Only if the user named one: claude, codex, opencode, agy, grok, copilot or pi"))
+                                        .put("agent", strProp("Only if the user named one: claude, codex, opencode, agy, grok, copilot, pi, vibe or muse"))
                                         .put("model", strProp("Only if the user named one"))
                                         .put("goal", strProp("Only if the user said what it is for")))
                                         .put("required", new JSONArray().put("name"))))
@@ -343,7 +343,7 @@ final class Tools {
                 props().put("add", new JSONObject().put("type", "array").put("description", "New members")
                                 .put("items", new JSONObject().put("type", "object").put("properties", new JSONObject()
                                         .put("name", strProp("Its name in the team, e.g. Tester"))
-                                        .put("agent", strProp("A signed-in agent: claude, codex, opencode, agy, grok, copilot or pi. Default: yours"))
+                                        .put("agent", strProp("A signed-in agent: claude, codex, opencode, agy, grok, copilot, pi, vibe or muse. Default: yours"))
                                         .put("model", strProp("Optional: one of that agent's model ids. Default: its own"))
                                         .put("goal", strProp("What it is for, in a line")))
                                         .put("required", new JSONArray().put("name"))))
@@ -3227,6 +3227,31 @@ final class Tools {
         return false;
     }
 
+    /**
+     * Android's install dialog closes on a touch outside it: a finger already on the screen when it appeared closed
+     * it 0.09 s later, unseen (logcat, 2026-12-03: PackageInstallerActivity resumed, input_interaction, finished),
+     * and only a buzz was left. Gone within 0.7 s of showing, with its app not installed: opened again, once. (Not
+     * longer: a person reading it and tapping Cancel takes more than that, and Cancel must stay a no.)
+     */
+    private void reopenIfTouchedAway(final Intent open) {
+        new Thread(() -> {
+            long start = System.currentTimeMillis(), seen = 0;
+            try {
+                while (System.currentTimeMillis() - start < 6000) {
+                    boolean on = installerOnScreen(true);
+                    long now = System.currentTimeMillis();
+                    if (on && seen == 0) seen = now;
+                    if (!on && seen > 0) {
+                        if (now - seen < 700 && installPending()) Background.startOnUserScreen(svc, open);
+                        return;
+                    }
+                    Thread.sleep(100);
+                }
+            } catch (Exception ignored) {
+            }
+        }, "installer-guard").start();
+    }
+
     private String waitForInstall(String pkg, long minVersion, int timeoutS) throws InterruptedException {
         long before = installedVersion(pkg);
         long need = minVersion > 0 ? minVersion : (before < 0 ? 0 : before + 1);
@@ -3302,9 +3327,15 @@ final class Tools {
                     + "turn on 'Allow from this source' for Buddy, wait until they say it's done, then call install_apk again.";
         }
         installerOpened(svc, out);
-        Background.startOnUserScreen(svc, new Intent(Intent.ACTION_VIEW)
+        // CLEAR_TASK: the last install's installer stays in Recents with this same intent (same file, same URI), and
+        // NEW_TASK alone brought that finished one back instead of opening the new one: nothing showed until a
+        // second or third try (seen in dumpsys activity recents)
+        Intent open = new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(FilesProvider.apkUri(), "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Background.startOnUserScreen(svc, open);
+        reopenIfTouchedAway(open);
         return "The installer is open. The user must tap Install/Update and confirm (you can't). Call wait_for_install now.";
     }
 

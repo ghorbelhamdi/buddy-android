@@ -262,7 +262,8 @@ public final class Schedules extends BroadcastReceiver {
         return out;
     }
 
-    private static final String ACTION_FIRE = "app.buddy.assistant.SCHEDULE", CHANNEL = "schedules", TAG = "schedule";
+    static final String ACTION_FIRE = "app.buddy.assistant.SCHEDULE";
+    private static final String CHANNEL = "schedules", TAG = "schedule";
     /** How long a task waits for Buddy to be free, or a run for the user to unlock, before giving up. */
     private static final long WAIT_MS = 3600_000L, LOOK_MS = 30_000L, UNLOCK_WAIT_MS = 45_000L;
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -281,7 +282,8 @@ public final class Schedules extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         if (!ACTION_FIRE.equals(i.getAction())) return;
-        if (i.hasExtra("later")) fireLater(c.getApplicationContext(), i.getStringExtra("id"), i.getStringExtra("later"));
+        if (i.getBooleanExtra("auto", false)) ChatHub.get(c.getApplicationContext()).autoWake(i.getStringExtra("id"));
+        else if (i.hasExtra("later")) fireLater(c.getApplicationContext(), i.getStringExtra("id"), i.getStringExtra("later"));
         else fire(c.getApplicationContext(), i.getStringExtra("id"), i.getLongExtra("at", 0));
     }
 
@@ -300,6 +302,7 @@ public final class Schedules extends BroadcastReceiver {
         for (Sessions.Session s : new ArrayList<>(ChatHub.get(c).sessions.all)) {
             if (s.schedule != null) set(c, s);
             for (Later l : s.later) setLater(c, s, l); // one whose time passed while the phone was off comes at once
+            if (s.autoWaitAt > 0) Auto.arm(c, s); // a chat set to Auto that waits for a free agent
         }
     }
 
@@ -322,7 +325,7 @@ public final class Schedules extends BroadcastReceiver {
         setAlarm(c, at, alarm(c, s.id, at));
     }
 
-    private static void setAlarm(Context c, long at, PendingIntent pi) {
+    static void setAlarm(Context c, long at, PendingIntent pi) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         if (exact(c)) {
             try {
@@ -346,6 +349,7 @@ public final class Schedules extends BroadcastReceiver {
     static void cancelAll(Context c, Sessions.Session s) {
         cancel(c, s.id);
         for (Later l : s.later) cancelLater(c, s, l);
+        Auto.cancel(c, s.id);
     }
 
     private static void setLater(Context c, Sessions.Session s, Later l) {
@@ -513,7 +517,7 @@ public final class Schedules extends BroadcastReceiver {
      * Another chat at work (they'd share the screen), a pause, Stop's minute, a card waiting for the user or no
      * internet: the task waits, as notification rules' runs do.
      */
-    private static boolean busy(ChatHub hub, BuddyService svc) {
+    static boolean busy(ChatHub hub, BuddyService svc) {
         return hub.runningCount() > 0 || Team.aboutToCarryOn(hub) || svc.paused() || (svc.bubble() != null && svc.bubble().confirming())
                 || svc.controlRevoked() != null || !online();
     }
@@ -563,7 +567,7 @@ public final class Schedules extends BroadcastReceiver {
     }
 
     /** Is there a network to reach the agent's model? */
-    private static boolean online() {
+    static boolean online() {
         try {
             ConnectivityManager cm = app.getSystemService(ConnectivityManager.class);
             NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());

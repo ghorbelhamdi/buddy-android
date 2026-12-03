@@ -192,7 +192,11 @@ final class Connections {
         Providers.remove(c, id);
         ChatHub hub = ChatHub.get(c);
         for (Sessions.Session s : new ArrayList<>(hub.sessions.all)) {
-            if (id.equals(Providers.idOf(s.model))) hub.setModel(s, "");
+            if (!id.equals(Providers.idOf(s.model))) continue;
+            if (s.auto) { // (a chat on Auto stays on it: its next message goes to a route still there)
+                s.model = "";
+                hub.sessions.save(s);
+            } else hub.setModel(s, "");
         }
         sp(c).edit().remove("check_" + id).remove("oauth_" + id).apply();
         balances.remove(id);
@@ -417,11 +421,25 @@ final class Connections {
         return balances.get(id);
     }
 
+    /** When the key was last asked about (0: not yet). */
+    static long balanceAt(String id) {
+        Long t = balanceAt.get(id);
+        return t == null ? 0 : t;
+    }
+
     /** Free-model requests left today, as OpenRouter counts them for this key, or -1. */
     private static final java.util.Map<String, Integer> freeLeft = new java.util.concurrent.ConcurrentHashMap<>();
 
     static int freeLeft(String id) {
         Integer n = freeLeft.get(id);
+        return n == null ? -1 : n;
+    }
+
+    /** Free-model requests a day for this key (50, or 1000 once credits were bought), or -1. */
+    private static final java.util.Map<String, Integer> freeLimit = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static int freeLimit(String id) {
+        Integer n = freeLimit.get(id);
         return n == null ? -1 : n;
     }
 
@@ -453,6 +471,7 @@ final class Connections {
                         String.format(Locale.ROOT, "$%.2f", d.optDouble("limit_remaining"))));
                 JSONObject free = d.optJSONObject("free_model_daily_requests");
                 if (free != null && free.has("remaining")) freeLeft.put(p.id, free.optInt("remaining"));
+                if (free != null && free.optInt("limit") > 0) freeLimit.put(p.id, free.optInt("limit"));
                 changed();
             } catch (Exception ignored) {
             } finally {

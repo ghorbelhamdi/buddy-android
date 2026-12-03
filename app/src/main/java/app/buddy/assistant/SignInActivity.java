@@ -19,8 +19,10 @@ import android.widget.Toast;
 import static app.buddy.assistant.Ui.*;
 
 /**
- * Install an agent (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi) in Buddy's built-in Linux and sign in: one
- * button, approve in the browser, done. OpenCode needs no sign-in; its providers are connected in Buddy's terminal.
+ * Install an agent (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe or Muse Code) in Buddy's
+ * built-in Linux and sign in: one button, approve in the browser, done. OpenCode needs no sign-in for its free models;
+ * from 2.3 on it signs in to an OpenCode account here and takes an OpenCode Go key (OpenCodeGo). Its other providers
+ * are connected in Buddy's terminal. Mistral Vibe takes an API key pasted here; Muse Code a Meta account or a key.
  */
 public class SignInActivity extends Screen implements Account.Listener {
     private LinearLayout body, bottom;
@@ -123,6 +125,8 @@ public class SignInActivity extends Screen implements Account.Listener {
                         : acc.grok() ? R.string.signin_install_sub_grok
                         : acc.copilot() ? R.string.signin_install_sub_copilot
                         : acc.pi() ? R.string.signin_install_sub_pi
+                        : acc.vibe() ? R.string.signin_install_sub_vibe
+                        : acc.muse() ? R.string.signin_install_sub_muse
                         : R.string.signin_install_sub_codex), false);
                 note(Ui.downloadNote(this, getString(acc.claude() ? R.string.signin_install_size_claude
                         : acc.opencode() ? R.string.signin_install_size_opencode
@@ -130,6 +134,8 @@ public class SignInActivity extends Screen implements Account.Listener {
                         : acc.grok() ? R.string.signin_install_size_grok
                         : acc.copilot() ? R.string.signin_install_size_copilot
                         : acc.pi() ? R.string.signin_install_size_pi
+                        : acc.vibe() ? R.string.signin_install_size_vibe
+                        : acc.muse() ? R.string.signin_install_size_muse
                         : R.string.signin_install_size_codex)));
                 primary(getString(R.string.signin_install, acc.name()), v -> acc.install(this));
                 break;
@@ -146,6 +152,20 @@ public class SignInActivity extends Screen implements Account.Listener {
                 }
                 if (acc.pi()) {
                     piProviders(false);
+                    break;
+                }
+                if (acc.vibe()) { // a Mistral account (Vibe's own browser sign-in, which gets a key), or a key pasted here
+                    header(R.drawable.ms_shield_person, getString(R.string.signin_title_vibe), getString(R.string.signin_sub_vibe), false);
+                    primary(getString(R.string.signin_with_mistral), v -> acc.startLogin(this));
+                    secondary(getString(R.string.signin_other_device), v -> acc.startLogin(this, true));
+                    secondary(getString(R.string.signin_api_key), v -> keySheet());
+                    break;
+                }
+                if (acc.muse()) { // a Meta account (a device code, as Grok's), or a Meta API key pasted here
+                    header(R.drawable.ms_shield_person, getString(R.string.signin_title_muse), getString(R.string.signin_sub_muse), false);
+                    primary(getString(R.string.signin_with_meta), v -> acc.startLogin(this));
+                    secondary(getString(R.string.signin_other_device), v -> acc.startLogin(this, true));
+                    secondary(getString(R.string.signin_api_key), v -> keySheet());
                     break;
                 }
                 header(R.drawable.ms_shield_person, getString(acc.claude() ? R.string.signin_title_claude
@@ -180,14 +200,21 @@ public class SignInActivity extends Screen implements Account.Listener {
                     break;
                 }
                 openBrowserOnce();
-                header(R.drawable.ms_shield_person, getString(R.string.signin_approve_title), acc.grok()
-                        ? getString(R.string.signin_approve_grok, acc.userCode == null ? "…" : acc.userCode) : getString(acc.claude()
+                header(R.drawable.ms_shield_person, getString(R.string.signin_approve_title), acc.vibe()
+                        ? getString(R.string.signin_approve_vibe) : acc.grok() || acc.opencode()
+                        || acc.muse() ? getString(acc.grok() || acc.muse() ? R.string.signin_approve_grok
+                                : R.string.signin_approve_opencode, acc.userCode == null ? "…" : acc.userCode) : getString(acc.claude()
                         ? R.string.signin_approve_claude : acc.agy() ? R.string.signin_approve_agy : R.string.signin_approve_codex), false);
                 primary(getString(R.string.signin_open_again), v -> {
                     openedUrl = null;
                     openBrowserOnce();
                 });
                 if (acc.pastesCode()) pasteBox();
+                // OpenCode's code works on any device: the same sign-in, shown as its code and link
+                if (acc.opencode()) secondary(getString(R.string.signin_other_device), v -> {
+                    acc.remote = true;
+                    render();
+                });
                 secondary(getString(android.R.string.cancel), v -> acc.cancelLogin());
                 break;
             case FINISHING:
@@ -210,13 +237,23 @@ public class SignInActivity extends Screen implements Account.Listener {
                 versionNote();
                 String usage = Usage.line(this, acc.agent);
                 if (usage != null) note(usage);
+                // Auto's free agents that say what's left (Copilot, Antigravity): the last numbers read, read again
+                // in the background for next time
+                for (FreeUsage.Gauge u : FreeUsage.gauges(this, acc.agent)) {
+                    note(u.reset > 0 ? u.text + " · " + FreeUsage.resets(this, u.reset) : u.text);
+                }
+                if ("copilot".equals(acc.agent) || "agy".equals(acc.agent)) FreeUsage.refresh(this, false, null);
                 boolean keys = acc.claude() || "codex".equals(acc.agent);
                 if (keys && acc.apiKey) { // chats can use the services' models; the plan, if signed in, stays for the rest
                     note(getString(acc.planIn ? R.string.signin_api_key_on_plan : R.string.signin_api_key_on, acc.name()));
                 }
                 if (acc.token) note(getString(R.string.signin_token_on));
+                if (acc.vibe()) note(getString(acc.planIn ? R.string.signin_vibe_account : R.string.signin_key_saved_vibe));
+                else if (acc.muse()) note(getString(acc.planIn ? R.string.signin_muse_account : R.string.signin_key_saved_muse));
                 primary(getString(R.string.signin_done), v -> finish());
                 updateButton();
+                // another key in place of this one (Muse signed in with its Meta account has no key to change)
+                if (acc.vibe() || acc.muse() && !acc.planIn) secondary(getString(R.string.signin_key_change), v -> keySheet());
                 // only when it runs on services: the button goes to the one it uses (not back to the list it came from)
                 if (keys && acc.apiKey) secondary(getString(R.string.signin_api_keys), v -> services());
                 // signed in through the GitHub CLI only: that sign-in is GitHub's (Settings > GitHub), not Copilot's
@@ -252,18 +289,52 @@ public class SignInActivity extends Screen implements Account.Listener {
         }
     }
 
-    /** OpenCode is installed: nothing to sign in to. Providers are connected with `opencode auth login` in the terminal. */
+    /**
+     * OpenCode is installed: its free models need no sign-in. From 2.3 on, an OpenCode account (Go's and Zen's models)
+     * signs in here, and an OpenCode Go key goes to OpenCode from its sheet (OpenCodeGo). Other providers are connected
+     * with `opencode auth login` in the terminal. At most four buttons at the bottom (they sit outside the scrolling
+     * part): connecting a provider is a link in the text.
+     */
     private void openCodeReady() {
         boolean free = acc.plan.isEmpty() || "free models".equals(acc.plan); // Account's marker, not display text
-        header(R.drawable.ms_check, getString(R.string.signin_opencode_ready), free
-                ? getString(R.string.signin_opencode_free)
-                : getString(R.string.signin_opencode_connected, acc.plan), true);
+        boolean signs = acc.signsInOpencode();
+        String sub = acc.consoleIn && signs ? getString(R.string.signin_opencode_signed_in, acc.consoleLabel.isEmpty()
+                ? acc.name() : acc.consoleLabel) : free ? getString(R.string.signin_opencode_free)
+                : getString(R.string.signin_opencode_connected, acc.plan);
+        if (acc.consoleIn && signs && !free) sub += "\n" + getString(R.string.signin_opencode_connected, acc.plan);
+        header(R.drawable.ms_check, getString(R.string.signin_opencode_ready), sub, true);
+        if (signs && acc.goIn) note(getString(R.string.go_key_on));
+        if (signs) note(getString(R.string.signin_opencode_account_note));
+        else if (acc.oldOpencode() || !acc.version.isEmpty()) note(getString(R.string.signin_opencode_needs_update));
         note(getString(R.string.signin_opencode_connect_note, "opencode auth login", "opencode auth logout"));
+        Runnable connect = () -> { // (a Zen key may come: Auto keeps to marked-free models until the next check)
+            Prefs.setOpencodeFreeOnly(this, false);
+            startActivity(new Intent(this, TerminalActivity.class)
+                    .putExtra("run", acc.opencode2 ? "opencode auth login --standalone" : "opencode auth login"));
+        };
+        if (signs) link(getString(R.string.signin_connect_provider), connect);
         versionNote();
         primary(getString(R.string.signin_done), v -> finish());
+        if (signs && !acc.consoleIn) secondary(getString(R.string.signin_opencode_sign_in), v -> acc.startLogin(this));
+        if (signs) secondary(getString(acc.goBuddy ? R.string.go_key_change : R.string.go_key_add),
+                v -> OpenCodeGo.sheet(this, () -> acc.refresh(this)));
         updateButton();
-        secondary(getString(R.string.signin_connect_provider), v -> startActivity(new Intent(this, TerminalActivity.class)
-                .putExtra("run", acc.opencode2 ? "opencode auth login --standalone" : "opencode auth login")));
+        if (!signs) secondary(getString(R.string.signin_connect_provider), v -> connect.run());
+        else if (acc.consoleIn) secondary(getString(R.string.signin_opencode_sign_out), v -> confirmSheet(this,
+                getString(R.string.signin_opencode_sign_out_title), getString(R.string.signin_opencode_sign_out_text),
+                getString(R.string.signin_sign_out), true, () -> acc.logoutOpencode(this)));
+    }
+
+    /** A line of text that does something, in the scrolling part (where buttons at the bottom would be too many). */
+    private void link(String label, Runnable onTap) {
+        TextView t = title(this, label, 14);
+        t.setTextColor(ACCENT_TEXT);
+        t.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
+        t.setBackgroundResource(ripple(this, false));
+        t.setOnClickListener(v -> onTap.run());
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(this, 4);
+        body.addView(t, p);
     }
 
     /** Pi has no models of its own: it signs in to a provider the user picks (their Claude, ChatGPT or Copilot plan, an
@@ -308,6 +379,7 @@ public class SignInActivity extends Screen implements Account.Listener {
         openPage.setVisibility(View.GONE);
         c.addView(openPage, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52)));
         android.widget.EditText paste = new android.widget.EditText(this);
+        Ui.caret(paste);
         paste.setHint(R.string.signin_pi_paste_hint);
         paste.setHintTextColor(MUTED);
         paste.setTextColor(TEXT);
@@ -431,10 +503,14 @@ public class SignInActivity extends Screen implements Account.Listener {
         if (acc.pastesCode()) {
             header(R.drawable.ms_shield_person, getString(R.string.signin_other_device),
                     getString(acc.agy() ? R.string.signin_remote_agy : R.string.signin_remote_claude), false);
+        } else if (acc.vibe()) { // its link carries all it needs: no code to show
+            header(R.drawable.ms_shield_person, getString(R.string.signin_other_device), getString(R.string.signin_remote_vibe), false);
         } else {
-            header(R.drawable.ms_shield_person, getString(acc.grok() ? R.string.signin_other_device : R.string.signin_enter_code),
-                    getString(acc.grok() ? R.string.signin_remote_grok : acc.copilot() ? R.string.signin_remote_copilot
-                            : R.string.signin_remote_codex), false);
+            header(R.drawable.ms_shield_person, getString(acc.grok() || acc.muse() ? R.string.signin_other_device
+                            : R.string.signin_enter_code),
+                    getString(acc.grok() ? R.string.signin_remote_grok : acc.muse() ? R.string.signin_remote_muse
+                            : acc.copilot() ? R.string.signin_remote_copilot
+                            : acc.opencode() ? R.string.signin_remote_opencode : R.string.signin_remote_codex), false);
             TextView code = monoText(this, acc.userCode == null ? "…" : acc.userCode, 34, TEXT);
             code.setTypeface(mono(this, 600));
             code.setLetterSpacing(0.08f);
@@ -450,7 +526,8 @@ public class SignInActivity extends Screen implements Account.Listener {
             LinearLayout.LayoutParams ccp = wrap();
             ccp.topMargin = dp(this, 8);
             body.addView(copyCode, ccp);
-            if (!acc.grok()) { // Codex's and GitHub's codes work for 15 minutes; Grok doesn't say how long its code does
+            // Codex's and GitHub's codes work for 15 minutes; Grok, OpenCode and Muse Code don't say how long theirs do
+            if (!acc.grok() && !acc.opencode() && !acc.muse()) {
                 TextView exp = text(this, getString(R.string.signin_code_expiry), 13, MUTED);
                 exp.setPaddingRelative(0, dp(this, 6), 0, 0);
                 body.addView(exp);
@@ -533,6 +610,7 @@ public class SignInActivity extends Screen implements Account.Listener {
             LinearLayout r = row(this);
             r.setPaddingRelative(0, dp(this, 10), 0, 0);
             EditText et = new EditText(this);
+            Ui.caret(et);
             et.setHint(R.string.signin_code_hint);
             et.setHintTextColor(MUTED);
             et.setTextColor(TEXT);
@@ -570,6 +648,7 @@ public class SignInActivity extends Screen implements Account.Listener {
         info.setPaddingRelative(0, dp(this, 6), 0, dp(this, 12));
         c.addView(info);
         final android.widget.EditText et = new android.widget.EditText(this);
+        Ui.caret(et);
         et.setHint("sk-ant-oat01-…");
         et.setHintTextColor(MUTED);
         et.setTextColor(TEXT);
@@ -598,6 +677,68 @@ public class SignInActivity extends Screen implements Account.Listener {
             }
             d.dismiss();
             acc.useToken(this, t);
+        });
+        d.show();
+    }
+
+    /**
+     * An API key for Mistral Vibe or Muse Code, pasted: where to make one (the provider's page), the field, Save. The
+     * key goes to the agent's own file in Buddy's Linux (Account.useKey); what the agent says if it refuses it is shown
+     * as it said it.
+     */
+    private void keySheet() {
+        final boolean vibe = acc.vibe();
+        final String page = vibe ? "https://chat.mistral.ai/code/extensions" : "https://dev.meta.ai/";
+        LinearLayout c = protect(column(this));
+        c.addView(title(this, getString(vibe ? R.string.signin_key_title_vibe : R.string.signin_key_title_muse), 18));
+        TextView info = text(this, getString(vibe ? R.string.signin_key_info_vibe : R.string.signin_key_info_muse), 13, MUTED);
+        info.setPaddingRelative(0, dp(this, 6), 0, dp(this, 8));
+        c.addView(info);
+        Button get = button(this, getString(R.string.signin_key_get), false);
+        get.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)));
+            } catch (Exception e) {
+                Toast.makeText(this, R.string.signin_no_browser, Toast.LENGTH_SHORT).show();
+            }
+        });
+        LinearLayout.LayoutParams gp = wrap();
+        gp.bottomMargin = dp(this, 12);
+        c.addView(get, gp);
+        final EditText et = new EditText(this);
+        Ui.caret(et);
+        et.setHint(R.string.signin_key_hint);
+        et.setHintTextColor(MUTED);
+        et.setTextColor(TEXT);
+        et.setTextSize(14);
+        et.setTypeface(android.graphics.Typeface.MONOSPACE);
+        et.setSingleLine(true);
+        // a password field: the key isn't shown, and keyboards don't learn it
+        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        et.setBackground(outlined(this, CARD, 12, OUTLINE, 1));
+        et.setPaddingRelative(dp(this, 12), dp(this, 12), dp(this, 12), dp(this, 12));
+        c.addView(et, full());
+        final TextView wrong = text(this, getString(R.string.signin_key_wrong), 13, ERR);
+        wrong.setPaddingRelative(0, dp(this, 8), 0, 0);
+        wrong.setVisibility(View.GONE);
+        c.addView(wrong);
+        Button save = button(this, getString(R.string.api_keys_save), true);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 48));
+        sp.topMargin = dp(this, 14);
+        c.addView(save, sp);
+        final android.app.Dialog d = bottomSheet(this, c);
+        save.setOnClickListener(v -> {
+            String k = et.getText().toString().trim();
+            if (!Account.looksLikeKey(k)) {
+                wrong.setVisibility(View.VISIBLE);
+                return;
+            }
+            d.dismiss();
+            acc.useKey(this, k, error -> {
+                if (error != null) runOnUiThread(() -> Toast.makeText(this, getString(R.string.signin_key_failed, error),
+                        Toast.LENGTH_LONG).show());
+            });
         });
         d.show();
     }

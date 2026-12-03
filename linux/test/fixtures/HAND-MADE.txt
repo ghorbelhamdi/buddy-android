@@ -1,0 +1,14 @@
+Fixtures written by hand, not recorded from a real run (no agent was run to its limit for them):
+
+agy/limit_1.4.7.jsonl        Antigravity's result at its free plan's limit, with the sentence it gave on 2026-10-21
+                             ("Individual quota reached. … Resets in 166h45m35s.", from the benchmark log)
+grok/limit_1.0.70.jsonl      Grok's result at its free usage limit, with the sentence it showed on 2026-10-25
+opencode/limit_2.0.29.jsonl  OpenCode's error from its free models' "free tier" refusal (the wording is a stand-in:
+                             only "free tier" in it is known)
+
+tools/LimitsTest.java checks that Buddy's limit recogniser (Limits.java) takes each limit_* fixture's error as a limit,
+and every error_* fixture's as not one. Replace a hand-made one with a recording when a real one comes along.
+
+(2026-12-03) Auto's other limit texts (OpenCode 2.3 "Free usage limit reached…", Copilot Free's monthly message, Grok's
+weekly, plan, credit and spending-cap texts, Antigravity's "No capacity available") are checked in tools/LimitsTest.java
+with the sentences found in each agent's own code; no recording yet.

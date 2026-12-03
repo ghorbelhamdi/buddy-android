@@ -348,7 +348,8 @@ public class CheckActivity extends Screen {
         long free = new StatFs(getFilesDir().getPath()).getAvailableBytes();
         String size = Formatter.formatShortFileSize(this, free);
         r.add(new Result(getString(R.string.check_space), free >= SPACE_NEEDED, getString(free >= SPACE_NEEDED
-                ? R.string.check_space_ok : R.string.check_space_bad, size), null, null));
+                ? R.string.check_space_ok : R.string.check_space_bad, size), getString(R.string.storage_title),
+                () -> startActivity(new Intent(this, StorageActivity.class))));
         return r;
     }
 
@@ -389,6 +390,8 @@ public class CheckActivity extends Screen {
             case "grok": return "api.x.ai";
             case "copilot": return "api.githubcopilot.com";
             case "pi": return "pi.dev"; // (its models come from the provider the user connected)
+            case "vibe": return "api.mistral.ai";
+            case "muse": return "api.meta.ai";
             default: return "api.anthropic.com";
         }
     }

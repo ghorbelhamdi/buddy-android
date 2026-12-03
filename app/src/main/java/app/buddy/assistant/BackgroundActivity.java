@@ -18,6 +18,15 @@ import static app.buddy.assistant.Ui.*;
  * and whether its helper runs. Only the user sets this up or removes it.
  */
 public class BackgroundActivity extends Screen {
+    /** Has this screen the window focus? Kept here for the worker threads (hasWindowFocus() is the UI thread's). */
+    private volatile boolean focused;
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        focused = hasFocus;
+    }
+
     private LinearLayout body;
     private Background.Step shown;
     private boolean opened; // Developer options, once per set-up
@@ -31,7 +40,21 @@ public class BackgroundActivity extends Screen {
         // (once: not again when the screen is made anew, by its own recreate, a theme change or a rotation)
         if (state == null && getIntent().getBooleanExtra("debug_lock_again", false)) {
             getIntent().removeExtra("debug_lock_again");
-            openWirelessDebugging();
+            // Buddy flips the switch there itself (and answers Android's question), as Start now does; by hand only
+            // where it can't (its accessibility service is off, or the switch wasn't found: Settings stays open on it)
+            final BuddyService walker = BuddyService.get();
+            if (walker == null) openWirelessDebugging();
+            else new Thread(() -> {
+                boolean on = Background.switchWirelessInSettings(walker);
+                final BuddyService svc = BuddyService.get();
+                if (on && svc != null) svc.runOnMain(() -> svc.startActivity(new Intent(svc, BackgroundActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (on) recreate();
+                    else android.widget.Toast.makeText(this, R.string.debug_lock_by_hand, android.widget.Toast.LENGTH_LONG).show();
+                });
+            }, "debug-lock-walk").start();
         }
         LinearLayout root = column(this);
         root.setBackgroundColor(BG);
@@ -244,9 +267,10 @@ public class BackgroundActivity extends Screen {
             new Thread(() -> {
                 String why = Background.start(this, true);
                 BuddyService svc = BuddyService.get(); // Buddy may have walked Settings for it: back here
-                if (svc != null && !hasWindowFocus()) svc.runOnMain(() -> svc.startActivity(new Intent(svc, BackgroundActivity.class)
+                if (svc != null && !focused) svc.runOnMain(() -> svc.startActivity(new Intent(svc, BackgroundActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return; // (rotated or closed meanwhile: the new screen checks anew)
                     if (why != null) {
                         info.setText(getString(R.string.background_failed, why));
                         start.setEnabled(true);
@@ -295,14 +319,29 @@ public class BackgroundActivity extends Screen {
                 v.setEnabled(false);
                 new Thread(() -> {
                     // Buddy switches it on itself where the phone gave it the right, or through the helper while that
-                    // runs; else (the helper went with it) only the user can: Settings opens on the switch
+                    // runs. Else (the helper went with it) it does what Start now does: it opens Developer options,
+                    // flips the switch there and starts the helper. Before, the button only opened Settings on the
+                    // switch and left the tap to the user, which read as "nothing happened"
                     boolean can = Background.canSwitchWireless(this) || Background.alive(this);
+                    BuddyService walker = can ? null : BuddyService.get();
+                    if (walker != null) {
+                        Background.start(this, true); // (why it didn't work, if it didn't, is kept and shown below)
+                        BuddyService svc = BuddyService.get(); // Buddy walked Settings for it: back here
+                        if (svc != null && !focused) svc.runOnMain(() -> svc.startActivity(new Intent(svc, BackgroundActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) recreate();
+                        });
+                        return;
+                    }
                     runOnUiThread(() -> {
-                        if (isFinishing()) return;
+                        if (isFinishing() || isDestroyed()) return;
                         v.setEnabled(true);
                         if (can) {
                             DebugLock.changed(BuddyService.get()); // one more try: Android's question comes up if it has one
-                            v.postDelayed(this::recreate, 6000); // (it tries after a moment, and the phone answers after another)
+                            v.postDelayed(() -> { // (it tries after a moment, and the phone answers after another)
+                                if (!isFinishing() && !isDestroyed()) recreate();
+                            }, 6000);
                             return;
                         }
                         openWirelessDebugging();

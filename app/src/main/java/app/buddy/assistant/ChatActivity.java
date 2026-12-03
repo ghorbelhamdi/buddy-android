@@ -33,6 +33,9 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private ScrollView scroll;
     private TextView title, chipText, stripText;
     private UsageGauge usage;
+    /** Whose numbers were last asked for here, and whether the chat was working at the last look (see refresh). */
+    private String usageAsked;
+    private boolean usageRan;
     /** The Linux tools chip beside the model chip. */
     private LinearLayout linux;
     private LinearLayout agentChip;
@@ -54,7 +57,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /** The skills offered while the message starts with "/". */
     private LinearLayout slashList;
     /** "Android closed Buddy while this chat was working": Continue or Dismiss. */
-    private LinearLayout interruptedBox;
+    private LinearLayout interruptedBox, autoBox;
     private EditText input;
     private int maxBubble;
     private ToolLog log; // the tool-call group being appended to, if the last message was a step
@@ -140,14 +143,11 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         cp.topMargin = dp(this, 3);
         titles.addView(chips, cp);
         top.addView(titles, weight1());
-        // how much of the plan is used (Claude Code, Codex): a small speedometer; a tap says both windows and resets
+        // how much is used, for whichever agent the chat is on (where it says: ChatUsage): a ring; a tap, the sheet
         usage = new UsageGauge(this);
         usage.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 40), dp(this, 44)));
         usage.setBackgroundResource(ripple(this, true));
-        usage.setOnClickListener(v -> {
-            String full = Usage.line(this, ses.backend);
-            if (full != null) Toast.makeText(this, full, Toast.LENGTH_LONG).show();
-        });
+        usage.setOnClickListener(v -> ChatUsage.sheet(this, ses));
         top.addView(usage);
         // agents never change these, even when they may tap Buddy's screens
         options = protect(iconButton(this, R.drawable.ms_tune, getString(R.string.chat_options), MUTED));
@@ -297,6 +297,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         ibp.bottomMargin = dp(this, 8);
         root.addView(interruptedBox, ibp);
 
+        autoBox = column(this); // Auto waiting for a free agent (issue #32)
+        LinearLayout.LayoutParams abp = full();
+        abp.leftMargin = abp.rightMargin = dp(this, 12);
+        abp.bottomMargin = dp(this, 8);
+        root.addView(autoBox, abp);
+
         laterList = column(this);
         LinearLayout.LayoutParams llp = full();
         llp.leftMargin = llp.rightMargin = dp(this, 12);
@@ -383,7 +389,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         // agent · model · effort: tap to change (it shortens its text when the bar has little room)
         LinearLayout chip = chip(this, "");
         chipText = (TextView) chip.getChildAt(0);
-        chip.setOnClickListener(v -> chooseModel());
+        chip.setOnClickListener(v -> { // (a chat on Auto: its agents and where each stands)
+            if (Auto.applies(this, ses)) autoSheet();
+            else chooseModel();
+        });
         FrameLayout chipBox = new FrameLayout(this);
         chipBox.addView(chip, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.START));
@@ -393,9 +402,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         bar.addView(chipBox, cbp);
         pill.setBackground(outlined(this, CARD, 28, LINE, 1));
         RichEditText field = new RichEditText(this);
+        Ui.caret(field);
         field.onImages(this::addFiles); // pasted, or from the keyboard's clipboard (issue #6)
         input = field;
-        input.setHint(getString(R.string.chat_input_hint, ses.brainName()));
+        input.setHint(getString(R.string.chat_input_hint, hintName()));
         input.setHintTextColor(MUTED);
         input.setTextColor(TEXT);
         input.setTextSize(15);
@@ -649,6 +659,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (ses == null || isFinishing()) return;
         hub.addListener(this);
         resumed = true;
+        usageAsked = null; // (the usage numbers are read again when a chat opens)
         Providers.refresh(this); // fresh model lists before the picker opens (a local server's every time)
         Browser.addListener(this);
         Waiting.listener = waitingChanged;
@@ -917,6 +928,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         TextView sub = text(this, getString(R.string.chat_model_subtitle), 13, MUTED);
         sub.setPaddingRelative(0, dp(this, 2), 0, dp(this, 10));
         c.addView(sub);
+        final boolean auto = Auto.applies(this, ses);
+        if (Auto.eligible(this, ses)) { // Auto (issue #32): free agents, one after the other
+            c.addView(autoRow(d), full());
+            if (auto) c.addView(autoRoutes(), full());
+            c.addView(new View(this), new LinearLayout.LayoutParams(1, dp(this, 12)));
+        }
         int ctx = Models.contextPercent(ses);
         if (ctx >= 0) { // how full the conversation is; Claude Code can also compact it on request
             c.addView(sectionLabel(this, getString(R.string.chat_context)));
@@ -965,7 +982,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 heading = sl;
                 continue;
             }
-            boolean on = o[0].equals(ses.model);
+            boolean on = !auto && o[0].equals(ses.model);
             known |= on;
             LinearLayout r = row(this);
             r.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
@@ -978,7 +995,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             r.addView(t, weight1());
             r.setOnClickListener(v -> {
                 d[0].dismiss();
-                if (!o[0].equals(ses.model)) hub.setModel(ses, o[0]);
+                if (auto || !o[0].equals(ses.model)) hub.setModel(ses, o[0]); // (picked by hand: Auto is off)
             });
             c.addView(r, full());
             found.add(new Object[]{r, modelKey(o), heading});
@@ -986,13 +1003,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         LinearLayout other = row(this);
         other.setPaddingRelative(0, dp(this, 10), 0, 0);
         final EditText et = new EditText(this);
+        Ui.caret(et);
         et.setHint(getString(R.string.chat_model_other_hint, Models.example(ses.backend)));
         et.setHintTextColor(MUTED);
         et.setTextColor(TEXT);
         et.setTextSize(14);
         et.setTypeface(mono(this, 400));
         et.setSingleLine(true);
-        if (!known) et.setText(ses.model);
+        if (!known && !auto) et.setText(ses.model);
         et.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
         et.setBackground(outlined(this, BG, 12, OUTLINE, 1));
         other.addView(et, weight1());
@@ -1007,6 +1025,190 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         c.addView(other, full());
         d[0] = bottomSheet(this, c);
         d[0].show();
+    }
+
+    /** The Auto row at the top of the model sheet: picked, it shows its agents to tick. */
+    private View autoRow(final Dialog[] d) {
+        boolean on = Auto.applies(this, ses);
+        LinearLayout r = row(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
+        r.setBackgroundResource(ripple(this, false));
+        r.addView(radio(on));
+        LinearLayout t = column(this);
+        t.setPaddingRelative(dp(this, 14), 0, 0, 0);
+        LinearLayout tr = row(this);
+        tr.setGravity(Gravity.CENTER_VERTICAL);
+        tr.addView(title(this, getString(R.string.auto_name), 15));
+        LinearLayout.LayoutParams tp = wrap();
+        tp.setMarginStart(dp(this, 8));
+        tr.addView(freeTag(this), tp);
+        t.addView(tr);
+        t.addView(text(this, getString(R.string.auto_row_help), 13, MUTED));
+        r.addView(t, weight1());
+        r.setOnClickListener(v -> {
+            if (Auto.applies(this, ses)) return;
+            if (!Auto.anyReady(this)) {
+                Toast.makeText(this, R.string.auto_none_set_up, Toast.LENGTH_LONG).show();
+                return;
+            }
+            hub.setAuto(ses, true);
+            d[0].dismiss();
+            chooseModel(); // (again, with its agents to tick)
+        });
+        return r;
+    }
+
+    /** Auto's agents in their order, each with a tick for this chat and where it stands (ready, at its limit…). */
+    private View autoRoutes() {
+        LinearLayout c = column(this);
+        TextView h = text(this, getString(R.string.auto_routes_heading), 13, MUTED);
+        h.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 4), dp(this, 4));
+        c.addView(h);
+        java.util.List<AutoPlan.Route> routes = Auto.routes(this, ses);
+        java.util.Map<String, AutoPlan.Mark> marks = Auto.marks(this);
+        final TextView note = text(this, "", 13, ACCENT_TEXT);
+        note.setPaddingRelative(dp(this, 4), dp(this, 8), dp(this, 4), dp(this, 4));
+        note.setVisibility(View.GONE);
+        final LinearLayout list = column(this);
+        c.addView(list, full());
+        final java.util.Map<String, LinearLayout> gauges = new java.util.HashMap<>();
+        FreeUsage.refresh(this, false, () -> { // (read again at most every 3 minutes: the bars fill in when it's back)
+            if (isFinishing() || isDestroyed()) return;
+            for (java.util.Map.Entry<String, LinearLayout> e : gauges.entrySet()) fillGauges(e.getValue(), e.getKey());
+        });
+        Runnable moved = () -> {
+            java.util.List<String> order = new java.util.ArrayList<>();
+            for (int i = 0; i < list.getChildCount(); i++) order.add((String) list.getChildAt(i).getTag());
+            hub.setAutoOrder(order);
+            untickNote(note, null);
+        };
+        for (final String g : Auto.order(this)) {
+            boolean ready = false;
+            for (AutoPlan.Route r : routes) ready |= r.group.equals(g) && r.ready;
+            LinearLayout r = row(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setMinimumHeight(dp(this, 44));
+            r.setPaddingRelative(0, dp(this, 2), dp(this, 4), dp(this, 2));
+            final android.widget.CheckBox cb = new android.widget.CheckBox(this);
+            cb.setButtonTintList(ColorStateList.valueOf(ACCENT));
+            cb.setChecked(ready && !ses.autoOff.contains(g));
+            cb.setEnabled(ready);
+            cb.setClickable(false);
+            r.addView(cb);
+            LinearLayout mid = column(this);
+            mid.addView(text(this, Auto.groupName(this, g, routes), 15, TEXT));
+            LinearLayout bars = column(this);
+            mid.addView(bars, full());
+            gauges.put(g, bars);
+            fillGauges(bars, g);
+            r.addView(mid, weight1());
+            String st = Auto.state(this, g, routes, marks);
+            r.addView(text(this, st, 13, st.equals(getString(R.string.auto_state_ready)) ? OK : MUTED));
+            if (ready) {
+                r.setBackgroundResource(ripple(this, false));
+                r.setOnClickListener(v -> {
+                    cb.setChecked(!cb.isChecked());
+                    hub.setAutoRoute(ses, g, cb.isChecked());
+                    untickNote(note, g);
+                });
+            } else {
+                r.setAlpha(0.55f);
+            }
+            // the handle: drag the row up or down (one order for every chat), a row not set up too
+            String gname = Auto.groupName(this, g, routes);
+            ImageView handle = icon(this, R.drawable.drag_handle, MUTED, 24);
+            handle.setScaleType(ImageView.ScaleType.CENTER);
+            handle.setContentDescription(getString(R.string.auto_move_handle, gname));
+            handle.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
+            r.addView(handle);
+            r.setTag(g);
+            list.addView(r, full());
+            Ui.reorderable(list, r, handle, getString(R.string.auto_move_up), getString(R.string.auto_move_down), moved);
+        }
+        c.addView(note, full());
+        untickNote(note, null);
+        return c;
+    }
+
+    /** A row's usage bars under its name: what is left and when it resets, where the agent says (else nothing). */
+    private void fillGauges(LinearLayout bars, String group) {
+        bars.removeAllViews();
+        for (FreeUsage.Gauge u : FreeUsage.gauges(this, group)) {
+            int used = Math.max(0, Math.min(100, u.used));
+            LinearLayout track = row(this);
+            track.setBackground(rounded(this, CARD2, 3));
+            View fill = new View(this);
+            fill.setBackground(rounded(this, UsageGauge.color(used), 3));
+            track.addView(fill, new LinearLayout.LayoutParams(0, dp(this, 5), used));
+            track.addView(new View(this), new LinearLayout.LayoutParams(0, dp(this, 5), 100 - used));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 5));
+            tp.topMargin = dp(this, 6);
+            tp.setMarginEnd(dp(this, 8));
+            bars.addView(track, tp);
+            String said = u.reset > 0 ? u.text + " · " + FreeUsage.resets(this, u.reset) : u.text;
+            TextView t = text(this, said, 12, MUTED);
+            t.setPaddingRelative(0, dp(this, 3), 0, 0);
+            bars.addView(t);
+            track.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+    }
+
+    /**
+     * Under Auto's ticks while the chat works: the agent at work was unticked, so it finishes what it's doing and the
+     * next message goes to the next ticked one (said, as the untick otherwise looked ignored). Gone otherwise.
+     */
+    private void untickNote(TextView note, String changed) {
+        java.util.List<AutoPlan.Route> routes = Auto.routes(this, ses);
+        AutoPlan.Route cur = ses.running ? Auto.find(routes, ses.autoRoute) : null;
+        if (cur == null || cur.on) {
+            note.setVisibility(View.GONE);
+            return;
+        }
+        AutoPlan.Route next = AutoPlan.next(routes, Auto.marks(this), new java.util.HashSet<>(), System.currentTimeMillis());
+        String who = Auto.groupName(this, cur.group, routes);
+        note.setText(next == null ? getString(R.string.auto_untick_running_none, who)
+                : getString(R.string.auto_untick_running, who, Auto.groupName(this, next.group, routes)));
+        note.setVisibility(View.VISIBLE);
+    }
+
+    /** The chip of a chat on Auto: its agents, where each stands, and the way to pick a model instead. */
+    private void autoSheet() {
+        final Dialog[] d = new Dialog[1];
+        LinearLayout c = column(this);
+        c.addView(title(this, getString(R.string.auto_sheet_title), 18));
+        c.addView(new View(this), new LinearLayout.LayoutParams(1, dp(this, 8)));
+        c.addView(autoRoutes(), full());
+        TextView f = text(this, getString(R.string.auto_sheet_footer), 13, MUTED);
+        f.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 12));
+        c.addView(f);
+        Button other = button(this, getString(R.string.auto_pick_model), false);
+        other.setOnClickListener(v -> {
+            d[0].dismiss();
+            chooseModel();
+        });
+        c.addView(other, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 44)));
+        d[0] = bottomSheet(this, c);
+        d[0].show();
+    }
+
+    /** A chat on Auto waiting for a free agent: when Auto last tried, and Stop waiting. */
+    private void renderAutoWait() {
+        autoBox.removeAllViews();
+        if (ses.autoWaitAt == 0 || ses.running || !Auto.applies(this, ses)) return;
+        LinearLayout card = column(this);
+        card.setBackground(rounded(this, CARD, 14));
+        card.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 10));
+        String said = getString(R.string.auto_waiting_card);
+        if (ses.autoTriedAt > 0) said += " " + getString(R.string.auto_last_tried,
+                android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(ses.autoTriedAt)));
+        card.addView(text(this, said, 14, TEXT));
+        Button stop = button(this, getString(R.string.auto_stop_waiting), false);
+        stop.setOnClickListener(v -> hub.stopWaiting(ses));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 44));
+        sp.topMargin = dp(this, 10);
+        card.addView(stop, sp);
+        autoBox.addView(card, full());
     }
 
     // ------------------------------------------------------ the chat's team
@@ -2264,6 +2466,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         LinearLayout c = column(this);
         c.addView(title(this, getString(R.string.files_new_folder), 18));
         final EditText field = new EditText(this);
+        Ui.caret(field);
         field.setHint(R.string.files_name_hint);
         field.setHintTextColor(MUTED);
         field.setTextColor(TEXT);
@@ -2507,6 +2710,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         ml.setPaddingRelative(0, dp(this, 14), 0, dp(this, 4));
         c.addView(ml);
         EditText msg = new EditText(this);
+        Ui.caret(msg);
         msg.setText(p.text);
         msg.setHint(getString(R.string.schedule_message_hint));
         msg.setHintTextColor(MUTED);
@@ -2718,6 +2922,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         LinearLayout c = protect(column(this));
         c.addView(title(this, getString(R.string.rules_pick_app), 18));
         EditText search = new EditText(this);
+        Ui.caret(search);
         search.setHint(R.string.rules_search_apps);
         search.setHintTextColor(MUTED);
         search.setTextColor(TEXT);
@@ -2956,7 +3161,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             TextView t = title(this, Voice.languageName(tag), 15);
             t.setPaddingRelative(dp(this, 14), 0, 0, 0);
             r.addView(t, weight1());
-            if ("claude".equals(Prefs.voiceEngine(this)) && !ClaudeDictation.supports(tag)) {
+            if (Voice.phoneFor(this, tag)) {
                 r.addView(monoText(this, getString(R.string.chat_phone_voice), 11, MUTED));
             }
             r.setOnClickListener(v -> {
@@ -2983,7 +3188,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             mic.setCompoundDrawablePadding(dp(this, 2));
             mic.setPaddingRelative(dp(this, 6), 0, dp(this, 8), 0);
             mic.setBackgroundResource(ripple(this, true));
-            input.setHint(getString(R.string.chat_input_hint, ses.brainName()));
+            input.setHint(getString(R.string.chat_input_hint, hintName()));
             return;
         }
         mic.setText("");
@@ -2992,7 +3197,19 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         mic.setCompoundDrawablePadding(0);
         mic.setPaddingRelative(dp(this, 8), 0, dp(this, 8), 0);
         mic.setBackgroundResource(ripple(this, true));
-        input.setHint(getString(R.string.chat_input_hint, ses.brainName()));
+        input.setHint(getString(R.string.chat_input_hint, hintName()));
+    }
+
+    /**
+     * Who the message box says gets the next message: the chat's agent, or in a chat on Auto the agent Auto would send
+     * it to now (as its chip says). It said "Ask Antigravity…" under "Auto · GitHub Copilot" once Antigravity was unticked.
+     */
+    private String hintName() {
+        if (!ses.running && Auto.applies(this, ses)) {
+            AutoPlan.Route r = AutoPlan.next(Auto.routes(this, ses), Auto.marks(this), new java.util.HashSet<>(), System.currentTimeMillis());
+            if (r != null) return r.name;
+        }
+        return ses.brainName();
     }
 
     private static String join(String a, String b) {
@@ -3079,10 +3296,19 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 linux.setContentDescription(getString(R.string.chat_linux_tools));
             }
         }
-        int used = Usage.peak(this, ses.backend);
+        String usageKey = ChatUsage.key(ses);
+        int used = ChatUsage.peak(this, usageKey);
         usage.set(used);
-        usage.setContentDescription(Usage.shortLine(this, ses.backend));
+        usage.setContentDescription(used < 0 ? null : ChatUsage.summary(this, usageKey));
         usage.setVisibility(used < 0 ? View.GONE : View.VISIBLE);
+        // asked-for numbers (Copilot, Antigravity, OpenRouter): read again when the chat opens and after each run
+        if (ChatUsage.asked(usageKey) && (usageAsked == null || !usageKey.equals(usageAsked) || (usageRan && !ses.running))) {
+            usageAsked = usageKey;
+            FreeUsage.refresh(this, 60_000L, () -> {
+                if (!isFinishing() && !isDestroyed()) refresh();
+            });
+        }
+        usageRan = ses.running;
         if (linux != null) paintLinuxChip(this, linux, ses.dev);
         if (approvals != null) {
             approvals.setVisibility(hub.approvalsEditable(ses) ? View.VISIBLE : View.GONE);
@@ -3102,7 +3328,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         // (a team's members can work while the chat's own agent doesn't: the line and its Stop are theirs then)
         Sessions.Session busy = ses.running || ses.team == null || !ses.parent.isEmpty() ? null : workingMember();
         strip.setVisibility(ses.running || busy != null ? View.VISIBLE : View.GONE);
-        input.setHint(ses.running ? getString(R.string.chat_input_hint_running) : getString(R.string.chat_input_hint, ses.brainName()));
+        input.setHint(ses.running ? getString(R.string.chat_input_hint_running) : getString(R.string.chat_input_hint, hintName()));
         stripText.setText(busy != null ? getString(R.string.team_member_working, busy.title, busy.status.isEmpty() ? getString(R.string.chat_working) : busy.status)
                 : ses.status.isEmpty() ? getString(R.string.chat_working) : ses.status);
         if (log != null) {
@@ -3112,6 +3338,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         renderApproval();
         renderLater();
         renderInterrupted();
+        renderAutoWait();
         onBrowserChanged();
         paintLive();
         if (resumed) restoreUnsent(ses);
@@ -3260,6 +3487,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (bs != null && bs.bubble() != null) bs.bubble().stopCountdown(); // no approving itself while the user writes
         btns.setVisibility(View.GONE);
         EditText what = new EditText(this);
+        Ui.caret(what);
         what.setHint(answering ? R.string.chat_answer_hint : R.string.chat_change_hint);
         what.setHintTextColor(MUTED);
         what.setTextColor(TEXT);
@@ -3855,10 +4083,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                             copyOnLongPress(cell, part[1]);
                         }) : "quote".equals(part[0]) ? Ui.quoteBox(this, replyText(part[1]), part[1],
                                 () -> Toast.makeText(this, R.string.chat_copied, Toast.LENGTH_SHORT).show())
+                                // a formula on lines of its own: a long press copies it as written, like a table
+                                : "math".equals(part[0]) ? Ui.mathBlock(this, part[1], part[2], f -> copyOnLongPress(f, part[1]))
                                 : replyText(part[1]);
                         LinearLayout.LayoutParams pp = "table".equals(part[0]) ? wrap() : full();
                         if (col.getChildCount() > 0) pp.topMargin = dp(this, 10);
-                        if ("table".equals(part[0])) pp.setMarginStart(dp(this, 4));
+                        if ("table".equals(part[0]) || "math".equals(part[0])) pp.setMarginStart(dp(this, 4));
                         col.addView(pv, pp);
                     }
                     v = col;
@@ -3927,6 +4157,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         TextView tv = text(this, q != null ? q[1] : text, 15, TEXT);
         tv.setText(Ui.markdown(q != null ? q[1] : text, null)); // Markdown shows as such too (issue #21)
         links(tv);
+        MathRender.track(tv); // and formulas (issue #110)
         if (q == null) {
             tv.setMaxWidth(maxBubble);
             tv.setBackground(corners(this, USER, 20, 20, 6, 20));
@@ -3950,6 +4181,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         tv.setTextIsSelectable(true);
         tv.setText(Ui.markdown(text, null)); // **bold**, lists, `code`, [text](url) as a link…
         links(tv);
+        MathRender.track(tv); // formulas, drawn as the engine has them (issue #110)
         Ui.copyWithLinks(tv);
         tv.setLineSpacing(0, 1.25f);
         tv.setPaddingRelative(dp(this, 4), dp(this, 2), dp(this, 4), dp(this, 2));
@@ -4156,6 +4388,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         LinearLayout box = protect(column(this));
         box.setGravity(Gravity.END);
         final EditText et = new EditText(this);
+        Ui.caret(et);
         et.setText(m.text);
         et.setTextColor(TEXT);
         et.setTextSize(15);

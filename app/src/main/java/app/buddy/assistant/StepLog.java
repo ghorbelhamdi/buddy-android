@@ -61,6 +61,25 @@ final class StepLog {
         }
     }
 
+    /**
+     * The phone actions of the chat's run in progress, in order: {label, first line of its result}. For Auto (issue
+     * #32), whose next agent is told what was done and how it went; read before the run is over.
+     */
+    static java.util.List<String[]> steps(String chat) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        File d = chat == null ? null : current.get(chat);
+        if (d == null) return out;
+        try {
+            for (String l : new String(java.nio.file.Files.readAllBytes(new File(d, "steps.jsonl").toPath()), StandardCharsets.UTF_8).split("\n")) {
+                if (l.trim().isEmpty()) continue;
+                JSONObject o = new JSONObject(l);
+                out.add(new String[]{o.optString("label"), o.optString("result")});
+            }
+        } catch (Exception ignored) { // (none yet, or a line cut off)
+        }
+        return out;
+    }
+
     static void deleteChat(Context c, String chat) {
         current.remove(chat);
         Linux.deleteTree(dir(c, chat));

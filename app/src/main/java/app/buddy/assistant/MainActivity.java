@@ -31,6 +31,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent.getBooleanExtra("update", false)) Updates.showSheet(this);
+        if (intent.getBooleanExtra("newChat", false) && list != null) list.post(this::newChatSheet);
     }
 
     @Override
@@ -89,6 +90,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         fp.bottomMargin = dp(this, 104); // above the floating nav
         root.addView(fab, fp);
         setContentView(root);
+        // New chat from the home screen, with no agent to open straight away: the list to pick from
+        if (state == null && getIntent().getBooleanExtra("newChat", false)) list.post(this::newChatSheet);
     }
 
     /** The chat list is in front: it lists the cards waiting, so the bubble needn't bring them up (issue #73). */
@@ -112,6 +115,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         Account.GROK.refreshIfStale(this);
         Account.COPILOT.refreshIfStale(this);
         Account.PI.refreshIfStale(this);
+        Account.VIBE.refreshIfStale(this);
+        Account.MUSE.refreshIfStale(this);
     }
 
     private final Runnable waitingChanged = this::render;
@@ -459,7 +464,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         return r;
     }
 
-    /** A long press on a chat: rename, pin, archive or delete it. */
+    /** A long press on a chat: rename, pin, archive, what it keeps (Storage) or delete it. */
     private void chatMenu(Sessions.Session ses) {
         LinearLayout c = column(this);
         TextView h = single(title(this, ses.label(), 18));
@@ -480,9 +485,13 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             if (ses.archived) android.widget.Toast.makeText(this, ses.schedule != null || !ses.later.isEmpty()
                     ? R.string.chat_archived_scheduled : R.string.chat_archived, android.widget.Toast.LENGTH_SHORT).show();
         }), full());
+        c.addView(menuRow(getString(R.string.storage_title), TEXT, () -> {
+            d[0].dismiss();
+            StorageActivity.chatSheet(this, ses, null);
+        }), full());
         c.addView(menuRow(getString(R.string.main_delete_action), ERR, () -> {
             d[0].dismiss();
-            deleteSheet(ses);
+            StorageActivity.deleteChatSheet(this, ses, null);
         }), full());
         d[0] = bottomSheet(this, c);
         d[0].show();
@@ -501,6 +510,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         LinearLayout c = column(this);
         c.addView(title(this, getString(R.string.chat_rename_title), 18));
         android.widget.EditText name = new android.widget.EditText(this);
+        Ui.caret(name);
         name.setText(ses.title);
         name.setSelectAllOnFocus(true);
         name.setHint(R.string.chat_rename_hint);
@@ -610,74 +620,6 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         return r;
     }
 
-    /**
-     * Deleting a chat. One with a folder of its own that has something in it asks whether the folder goes too (ticked:
-     * it is that chat's alone); a project folder, or one another chat works in, is never offered.
-     */
-    private void deleteSheet(final Sessions.Session ses) {
-        final java.io.File own = ses.incognito ? null : hub.ownFolderOf(ses);
-        new Thread(() -> {
-            final long size = own == null ? 0 : folderSize(own);
-            runOnUiThread(() -> {
-                if (isFinishing()) return;
-                if (size <= 0) {
-                    confirmSheet(this, getString(R.string.main_delete_title), ses.label(), getString(R.string.main_delete_action), true,
-                            () -> hub.delete(ses));
-                    return;
-                }
-                LinearLayout c = column(this);
-                c.addView(title(this, getString(R.string.main_delete_title), 18));
-                TextView name = text(this, ses.label(), 14, MUTED);
-                name.setPaddingRelative(0, dp(this, 4), 0, dp(this, 8));
-                c.addView(name);
-                final boolean[] with = {true};
-                LinearLayout sw = switchRow(this, getString(R.string.delete_own_folder),
-                        ses.folder + " · " + android.text.format.Formatter.formatShortFileSize(this, size), true, on -> with[0] = on);
-                sw.setPaddingRelative(dp(this, 4), dp(this, 8), dp(this, 4), dp(this, 12));
-                c.addView(sw, full());
-                final Dialog[] d = new Dialog[1];
-                LinearLayout btns = row(this);
-                android.widget.Button no = button(this, getString(android.R.string.cancel), false);
-                android.widget.Button yes = button(this, getString(R.string.main_delete_action), false);
-                yes.setTextColor(ERR); // (as every sheet that deletes)
-                yes.setBackground(rounded(this, ERR_SOFT, 12));
-                btns.addView(no, new LinearLayout.LayoutParams(0, dp(this, 48), 1));
-                LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0, dp(this, 48), 1);
-                yp.setMarginStart(dp(this, 10));
-                btns.addView(yes, yp);
-                c.addView(btns, full());
-                d[0] = bottomSheet(this, c);
-                no.setOnClickListener(v -> d[0].dismiss());
-                yes.setOnClickListener(v -> {
-                    d[0].dismiss();
-                    hub.delete(ses, with[0]);
-                });
-                d[0].show();
-            });
-        }, "own-folder-size").start();
-    }
-
-    /** What a folder holds, in bytes (links aren't followed; it stops counting at 50,000 files). */
-    private static long folderSize(java.io.File dir) {
-        final long[] sum = {0, 0};
-        try {
-            java.nio.file.Files.walkFileTree(dir.toPath(), new java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
-                @Override
-                public java.nio.file.FileVisitResult visitFile(java.nio.file.Path f, java.nio.file.attribute.BasicFileAttributes a) {
-                    sum[0] += a.size();
-                    return ++sum[1] > 50_000 ? java.nio.file.FileVisitResult.TERMINATE : java.nio.file.FileVisitResult.CONTINUE;
-                }
-
-                @Override
-                public java.nio.file.FileVisitResult visitFileFailed(java.nio.file.Path f, java.io.IOException e) {
-                    return java.nio.file.FileVisitResult.CONTINUE;
-                }
-            });
-        } catch (Exception ignored) {
-        }
-        return sum[1] == 0 ? 0 : Math.max(1, sum[0]);
-    }
-
     private void newChatSheet() {
         LinearLayout c = column(this);
         TextView h = title(this, getString(R.string.main_new_chat), 18);
@@ -693,6 +635,32 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         // where the chat works: a folder of its own unless the user continues a project (null: its own)
         final String[] where = {null};
         c.addView(worksInRow(where), full());
+        final String autoAgent = Auto.firstAgent(this);
+        if (autoAgent != null) { // Auto (issue #32): free agents, one after the other
+            LinearLayout r = row(this);
+            r.setPaddingRelative(dp(this, 4), dp(this, 12), dp(this, 4), dp(this, 12));
+            r.setBackgroundResource(ripple(this, false));
+            r.addView(iconTile(this, R.drawable.ms_auto_awesome));
+            LinearLayout t = column(this);
+            t.setPaddingRelative(dp(this, 14), 0, 0, 0);
+            LinearLayout tr = row(this);
+            tr.addView(title(this, getString(R.string.auto_name), 15));
+            LinearLayout.LayoutParams tp = wrap();
+            tp.setMarginStart(dp(this, 8));
+            tr.addView(freeTag(this), tp);
+            t.addView(tr);
+            t.addView(text(this, getString(R.string.auto_new_chat_sub), 13, MUTED));
+            r.addView(t, weight1());
+            r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+            r.setOnClickListener(v -> {
+                d[0].dismiss();
+                Sessions.Session made = hub.create(autoAgent, true, dev[0]);
+                hub.setAuto(made, true);
+                if (where[0] != null) hub.setFolder(made, where[0]);
+                open(made);
+            });
+            c.addView(r, full());
+        }
         String def = Prefs.backend(this);
         for (Account acc : Account.ALL) {
             String[] a = {acc.agent, acc.name(), acc.tagline()};

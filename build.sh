@@ -17,8 +17,10 @@ OUT=build
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
-# proot and the other native libraries are built from source, not kept in git
-[[ -f $SRC/jniLibs/arm64-v8a/libproot.so ]] || native/build.sh
+# proot and the other native libraries are built from source, not kept in git (a checkout that has them but not the
+# newer speech helper builds just that)
+if [[ ! -f $SRC/jniLibs/arm64-v8a/libproot.so ]]; then bash native/build.sh
+elif [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddystt.so ]]; then bash native/build.sh stt; fi
 
 echo "1/6 Compiling resources"
 aapt2 compile --dir "$SRC/res" -o "$OUT/res.zip"
@@ -33,7 +35,7 @@ aapt2 link -I "$SDK_JAR" --manifest "$OUT/AndroidManifest.xml" \
 
 echo "3/6 Compiling Java"
 javac --release 8 -classpath "$SDK_JAR" -Xlint:-options -encoding UTF-8 \
-  -d "$OUT/classes" $(find "$SRC/java" "app/src/$FLAVOR/java" "$OUT/gen" -name '*.java')
+  -d "$OUT/classes" $(find "$SRC/java" "app/src/$FLAVOR/java" third_party/jlatexmath/java "$OUT/gen" -name '*.java')
 
 echo "4/6 Dexing"
 d8 --release --min-api 30 --lib "$SDK_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')

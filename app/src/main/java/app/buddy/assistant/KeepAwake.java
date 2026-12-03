@@ -102,6 +102,26 @@ final class KeepAwake {
      * A long-task chat's run ended: one notification with how it went, opening the chat. The control chip has its own
      * notification while the agent acts; this one comes once, at the end, and goes when tapped.
      */
+    /** A chat on Auto waits for a free agent (every one at its limit or overloaded): what its note says. */
+    static void notifyWaiting(Context c, Sessions.Session ses, String note) {
+        ControlIndicator.channel(c);
+        PendingIntent open = PendingIntent.getActivity(c, ses.id.hashCode(), new Intent(c, ChatActivity.class)
+                        .putExtra("id", ses.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification n = new Notification.Builder(c, ControlIndicator.CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(c.getString(R.string.auto_waiting_card))
+                .setContentText(note)
+                .setStyle(new Notification.BigTextStyle().bigText(note))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build();
+        try {
+            c.getSystemService(NotificationManager.class).notify(TAG, ses.id.hashCode(), n);
+        } catch (SecurityException ignored) { // notifications off: the chat says it
+        }
+    }
+
     static void notifyEnded(Context c, Sessions.Session ses) {
         ControlIndicator.channel(c);
         int title = "stopped".equals(ses.outcome) ? R.string.run_end_stopped

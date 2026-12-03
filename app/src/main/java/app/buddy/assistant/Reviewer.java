@@ -66,7 +66,7 @@ final class Reviewer {
     static String harness(Context c, String chatBackend) {
         String r = Prefs.reviewer(c);
         if ("same".equals(r)) r = chatBackend != null ? chatBackend : "claude";
-        // the reviewer runs on Claude Code or Codex (an OpenCode, Antigravity, Grok, Copilot or Pi chat uses Claude's)
+        // the reviewer runs on Claude Code or Codex (an OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe or Muse Code chat uses Claude's)
         if (!"codex".equals(r)) r = "claude";
         // Codex reviews through the ChatGPT session (its plan); Claude Code with its plan or a service saved in Buddy
         if (!("codex".equals(r) ? SetupState.planSignedIn(c, r) : SetupState.signedIn(c, r))) r = "claude".equals(r) ? "codex" : "claude";

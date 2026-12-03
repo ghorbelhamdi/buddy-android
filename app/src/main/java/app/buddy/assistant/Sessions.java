@@ -258,6 +258,31 @@ final class Sessions {
         /** How the current run ended so far: null (fine), "stopped" or "failed". */
         String outcome;
 
+        /**
+         * Auto (issue #32, see Auto): the chat runs on free agents and moves on by itself when one hits its limit. Then
+         * backend and model are the route in use (autoRoute). autoOff: the rows of Auto's agents the user unticked here.
+         */
+        boolean auto;
+        final java.util.Set<String> autoOff = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+        String autoRoute = "";
+        /**
+         * The user's message Auto carries (saved, for a wait across a restart): what its agent got (before any
+         * hand-over), its attachments, where its bubble is, the routes it went to and hit their limit with, and the
+         * steps done for it so far, with their outcomes (handed to the next agent so it doesn't redo them).
+         */
+        String autoPrompt = "", autoSteps = "";
+        final List<String> autoFiles = new ArrayList<>();
+        int autoMsgAt = -1;
+        final java.util.Set<String> autoTried = new java.util.LinkedHashSet<>();
+        /** Waiting for a route to come back: when Auto tries again (wall clock; 0: not waiting), and when it last tried. */
+        long autoWaitAt, autoTriedAt;
+        /** Not saved, this run: Auto watches it; a wait's try (its errors held back until it is known to be a limit). */
+        boolean autoRun, autoHold;
+        /** Not saved, this run: its steps (shown), its words and steps in order, its errors, when it began (wall clock). */
+        int runSteps;
+        final List<String> runLog = new ArrayList<>(), runErrors = new ArrayList<>(), heldErrors = new ArrayList<>();
+        long runStartedAt;
+
         Session(String id, String backend) {
             this.id = id;
             this.backend = backend;
@@ -349,6 +374,9 @@ final class Sessions {
             o.remove("allowed");
             o.remove("later");
             o.remove("lite_groups"); // its agent starts fresh: it loads what it needs again
+            // (Auto stays on, as the chat had it; the message it carried and a wait are the first chat's)
+            for (String k : new String[]{"auto_prompt", "auto_steps", "auto_msg_at", "auto_files", "auto_tried",
+                    "auto_wait_at", "auto_tried_at"}) o.remove(k);
             // nor a team: its members' memory stays with this chat (the copy's messages keep who said what)
             o.remove("team");
             o.remove("last_team");
@@ -426,6 +454,7 @@ final class Sessions {
         while (s.messages.size() > MAX_MESSAGES) {
             s.messages.remove(0);
             if (s.teamAt > 0) s.teamAt--; // (it counts messages from the start, which just lost one)
+            if (s.autoMsgAt >= 0) s.autoMsgAt--; // (Auto's message too)
             s.cut = true; // the chat says so, and offers the agent's own record of the start where there is one
         }
         s.updated = System.currentTimeMillis();
@@ -569,6 +598,16 @@ final class Sessions {
             for (Schedules.Later m : s.later) l.put(m.toJson());
             o.put("later", l);
         }
+        if (s.auto) o.put("auto", true);
+        synchronized (s.autoOff) {
+            if (!s.autoOff.isEmpty()) o.put("auto_off", new JSONArray(s.autoOff));
+        }
+        if (!s.autoRoute.isEmpty()) o.put("auto_route", s.autoRoute);
+        if (!s.autoPrompt.isEmpty()) {
+            o.put("auto_prompt", s.autoPrompt).put("auto_steps", s.autoSteps).put("auto_msg_at", s.autoMsgAt)
+                    .put("auto_files", new JSONArray(s.autoFiles)).put("auto_tried", new JSONArray(s.autoTried));
+        }
+        if (s.autoWaitAt > 0) o.put("auto_wait_at", s.autoWaitAt).put("auto_tried_at", s.autoTriedAt);
         return o;
     }
 
@@ -635,6 +674,19 @@ final class Sessions {
             Schedules.Later m = Schedules.Later.of(later.optJSONObject(j));
             if (m != null) s.later.add(m);
         }
+        s.auto = o.optBoolean("auto");
+        JSONArray ao = o.optJSONArray("auto_off");
+        for (int j = 0; ao != null && j < ao.length(); j++) s.autoOff.add(ao.optString(j));
+        s.autoRoute = o.optString("auto_route", "");
+        s.autoPrompt = o.optString("auto_prompt", "");
+        s.autoSteps = o.optString("auto_steps", "");
+        s.autoMsgAt = o.optInt("auto_msg_at", -1);
+        JSONArray af = o.optJSONArray("auto_files");
+        for (int j = 0; af != null && j < af.length(); j++) s.autoFiles.add(af.optString(j));
+        JSONArray at = o.optJSONArray("auto_tried");
+        for (int j = 0; at != null && j < at.length(); j++) s.autoTried.add(at.optString(j));
+        s.autoWaitAt = o.optLong("auto_wait_at");
+        s.autoTriedAt = o.optLong("auto_tried_at");
         s.updated = o.optLong("updated");
         JSONArray msgs = o.optJSONArray("messages");
         // saved before 2.3 and as long as chats got then: older messages were dropped
