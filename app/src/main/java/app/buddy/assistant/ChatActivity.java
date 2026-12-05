@@ -29,6 +29,10 @@ import static app.buddy.assistant.Ui.*;
 public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Listener {
     private ChatHub hub;
     private Sessions.Session ses;
+    /** Each chat's box when it was left, until the app's process ends. */
+    private static final java.util.HashMap<String, String> KEPT = new java.util.HashMap<>();
+    /** Each chat's mic, so a paused recording outlives its screen. */
+    private static final java.util.HashMap<String, ManualMic> MICS = new java.util.HashMap<>();
     private LinearLayout messages, strip, approval;
     private ScrollView scroll;
     private TextView title, chipText, stripText;
@@ -367,7 +371,6 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         ImageButton attach = iconButton(this, R.drawable.ms_attach_file, getString(R.string.chat_attach_description), MUTED);
         attach.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
         attach.setOnClickListener(v -> attachSheet());
-        bar.addView(attach);
         // a chat with a team: who the message goes to (the leader alone unless more are ticked), a tap to pick
         toChip = row(this);
         toChip.setGravity(Gravity.CENTER_VERTICAL);
@@ -399,7 +402,13 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         LinearLayout.LayoutParams cbp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         cbp.setMarginStart(dp(this, 2));
         cbp.setMarginEnd(dp(this, 6));
+        // While the mic is held, "‹ Slide to cancel" shows here, by the thumb
+        heldBox = chipBox;
+        modelChipView = chip;
         bar.addView(chipBox, cbp);
+        bar.addView(attach); // Right of the model chip
+        attachButton = attach;
+        ManualMic.animateRow(bar); // (Send comes and goes smoothly)
         pill.setBackground(outlined(this, CARD, 28, LINE, 1));
         RichEditText field = new RichEditText(this);
         Ui.caret(field);
@@ -432,24 +441,41 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         live.setOnClickListener(v -> startLive());
         live.setVisibility(CodexLive.available(this, ses) ? View.VISIBLE : View.GONE);
         bar.addView(live);
+        // The language the mic listens for, beside it (a tap: the language sheet), with two or more;
+        // holding the mic records now (ManualMic)
+        langChip = monoText(this, "", 10, MUTED);
+        langChip.setGravity(Gravity.CENTER);
+        langChip.setPaddingRelative(dp(this, 4), 0, dp(this, 2), 0);
+        langChip.setBackgroundResource(ripple(this, true));
+        langChip.setOnClickListener(v -> languageSheet());
+        LinearLayout.LayoutParams lcp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40));
+        lcp.setMarginEnd(dp(this, 8)); // (a little apart from the mic)
+        bar.addView(langChip, lcp);
         mic = button(this, "", false);
         mic.setContentDescription(getString(R.string.chat_talk));
-        mic.setOnClickListener(v -> toggleMic());
-        mic.setOnLongClickListener(v -> {
-            languageSheet();
-            return true;
-        });
-        bar.addView(mic, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40)));
+        mic.setOnClickListener(v -> manualMic.tap());
+        // This chat's recording, paused when its screen was left (back), goes on here
+        ManualMic was = MICS.get(ses.id);
+        if (was != null && was != manualMic && was.active()) {
+            was.rehost(manualMic.host());
+            manualMic = was;
+        }
+        MICS.put(ses.id, manualMic);
+        manualMic.attach(mic);
+        LinearLayout.LayoutParams mcp = new LinearLayout.LayoutParams(dp(this, 46), dp(this, 46)); // a bit bigger than Send
+        mcp.setMarginEnd(dp(this, 4));
+        bar.addView(mic, mcp);
         micIdle();
         send = new ImageButton(this);
         send.setImageResource(R.drawable.ms_arrow_upward);
         send.setContentDescription(getString(R.string.chat_send));
         send.setScaleType(ImageView.ScaleType.CENTER);
         send.setOnClickListener(v -> send());
-        LinearLayout.LayoutParams snp = new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40));
-        snp.setMarginStart(dp(this, 4));
+        LinearLayout.LayoutParams snp = new LinearLayout.LayoutParams(dp(this, 46), dp(this, 46)); // (in the mic's place)
+        snp.setMarginEnd(dp(this, 4));
         bar.addView(send, snp);
         pill.addView(bar, full());
+        composerRow = bar;
         input.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
@@ -483,16 +509,26 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         voiceBar = new VoiceBar(this, new VoiceBar.Actions() {
             @Override
             public void cancel() {
-                Voice.stopListening();
+                if (manualMic.active()) manualMic.trash();
+                else Voice.stopListening();
             }
 
             @Override
             public void send() {
-                Voice.finishListening();
+                if (manualMic.active()) manualMic.send();
+                else Voice.finishListening();
+            }
+
+            @Override
+            public void stop() {
+                if (manualMic.active()) manualMic.stop();
+                else Voice.interruptListening(); // (its listener keeps the words as a draft)
             }
         });
         voiceBar.setVisibility(View.GONE);
-        root.addView(voiceBar, pp);
+        voiceBar.useHintIn(heldBox);
+        voiceBar.useComposer(pill);
+        root.addView(voiceBar, root.indexOfChild(pill), pp); // Above, the held mic's lock over it
         liveBar = new VoiceBar(this, new VoiceBar.Actions() {
             @Override
             public void cancel() {
@@ -501,6 +537,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
             @Override
             public void send() {
+            }
+
+            @Override
+            public void stop() {
             }
         }, true);
         liveBar.setVisibility(View.GONE);
@@ -528,7 +568,31 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (draft != null && state == null) {
             input.setText(draft);
             input.setSelection(draft.length());
+        } else if (state == null) { // The box as it was when this chat was left (back)
+            String kept = KEPT.get(ses.id);
+            if (kept != null) {
+                kept = kept.replace(" " + ManualMic.DOTS, "").replace(ManualMic.DOTS, "");
+                input.setText(kept);
+                input.setSelection(kept.length());
+            }
         }
+        if (manualMic.active()) input.post(() -> manualMic.reshow());
+        final String keptId = ses.id;
+        input.addTextChangedListener(new android.text.TextWatcher() { // (and the words still coming after it was left)
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                if (s.length() == 0) KEPT.remove(keptId);
+                else KEPT.put(keptId, s.toString());
+            }
+        });
         // from the bubble's attach button, or images pasted there (already copied into Buddy's storage)
         if (state == null && getIntent().getBooleanExtra("attach", false)) input.post(this::attachSheet);
         if (state == null && getIntent().getBooleanExtra("approvals", false)) input.post(this::approvalsSheet);
@@ -669,7 +733,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         Voice.prepare(this); // so the mic is quick
         CodexLive.addUi(liveUi);
         boolean canLive = CodexLive.available(this, ses);
-        live.setVisibility(canLive ? View.VISIBLE : View.GONE);
+        live.setVisibility(canLive && !manualMic.active() ? View.VISIBLE : View.GONE); // (not while the mic records)
         if (canLive && !Prefs.liveHintShown(this)) { // once: the first chat opened with live voice
             Prefs.setLiveHintShown(this);
             liveHint.setVisibility(View.VISIBLE);
@@ -691,7 +755,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             Browser.unwatch(c.watching, c);
             c.watching = null;
         }
-        if (Voice.listening()) Voice.stopListening();
+        // The mic's bar pauses (Resume when back); other listening keeps the words as a draft
+        if (!manualMic.interrupt() && Voice.listening()) Voice.interruptListening();
         if (commandSheet != null) { // it asks Linux every 2 s: not while nobody looks
             commandSheet.dismiss();
             commandSheet = null;
@@ -741,9 +806,15 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     }
 
     private void paintSend() {
-        boolean has = input.getText().toString().trim().length() > 0 || !pending.isEmpty() || !pendingLinux.isEmpty();
+        boolean has = (input.getText().toString().trim().length() > 0 || !pending.isEmpty() || !pendingLinux.isEmpty())
+                && !manualMic.active(); // Recording, no Send by the mic (it would move under the thumb)
         send.setBackground(oval(has ? ACCENT : CARD2));
-        send.setImageTintList(ColorStateList.valueOf(has ? ON_ACCENT : MUTED));
+        send.setImageTintList(ColorStateList.valueOf(has ? ManualMic.symbol() : MUTED));
+        send.setVisibility(has ? View.VISIBLE : View.GONE); // With nothing to send, only the mic
+        if (!manualMic.active()) { // Something to send: Send in the mic's place (and its language)
+            mic.setVisibility(has ? View.GONE : View.VISIBLE);
+            langChip.setVisibility(!has && Prefs.voiceLangs(this).split(",").length > 1 ? View.VISIBLE : View.GONE);
+        }
     }
 
     /** While the message is "/" and a name's start: the skills that match, and /compact for Claude Code. */
@@ -3012,52 +3083,79 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         return f;
     }
 
-    /** Talk: tap to start, speak, it sends when you stop. Tap again to send right away. */
-    private void toggleMic() {
-        if (Voice.listening()) {
-            Voice.finishListening();
-            return;
-        }
-        if (!Voice.micAllowed(this)) {
-            Voice.askMic(this, 3);
-            return;
-        }
-        final String before = input.getText().toString().trim();
-        showVoiceBar(true);
-        String err = Voice.listen(this, new Voice.Listener() {
-            @Override
-            public void onPartial(String text) {
-                voiceBar.setHeard(text);
-            }
+    // ------------------------------------------------- Uthe mic by hand (was Talk: tap to
+    // start, speak, it sent when you stopped)
 
-            @Override
-            public void onFinal(String text) {
-                input.setText(join(before, text));
+    private TextView langChip;
+    /** The model chip's box: while the mic is held, the red mic, the time and the slide hint show in it. */
+    private FrameLayout heldBox;
+    /** The composer's row of buttons, under its text. */
+    private View composerRow;
+    private View attachButton, modelChipView;
+
+    private ManualMic manualMic = new ManualMic(new ManualMic.Host() {
+        @Override
+        public android.content.Context context() {
+            return ChatActivity.this;
+        }
+
+        @Override
+        public String draft() {
+            return input.getText().toString();
+        }
+
+        @Override
+        public void setDraft(String text) {
+            input.setText(text);
+            input.setSelection(input.length());
+        }
+
+        @Override
+        public android.widget.EditText box() {
+            return input;
+        }
+
+        @Override
+        public void send() {
+            ChatActivity.this.send();
+        }
+
+        @Override
+        public void showRecording(boolean on, boolean held) {
+            if (on && voiceBar.getVisibility() != View.VISIBLE) voiceBar.begin(null);
+            if (on && !held) { // held, the keyboard stays: it goes only once locked (or on a tap)
+                ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                        .hideSoftInputFromWindow(input.getWindowToken(), 0);
+            }
+            ManualMic.composerHeld(on && held, modelChipView, toChip, attachButton, langChip);
+            // Codex's live button: gone at once while the mic records (no fading, no row moving), back once sent or deleted
+            if (live != null) ManualMic.hideAtOnce(live, on, CodexLive.available(ChatActivity.this, ses));
+            ManualMic.squash(input, on && held);
+            voiceBar.hold(on && held);
+            ManualMic.place(voiceBar, pill, composerRow, on, held);
+            if (!on) {
                 micIdle();
-                send();
+                paintSend();
             }
-
-            @Override
-            public void onEnd(String message) {
-                micIdle();
-                if (message != null) Toast.makeText(ChatActivity.this, message, Toast.LENGTH_SHORT).show();
-            }
-
-            @Override
-            public void onLevel(float level) {
-                voiceBar.level(level);
-            }
-
-            @Override
-            public void onStatus(String status) {
-                voiceBar.setState(status);
-            }
-        });
-        if (err != null) {
-            showVoiceBar(false);
-            Toast.makeText(this, err, Toast.LENGTH_LONG).show();
         }
-    }
+
+        @Override
+        public VoiceBar bar() {
+            return voiceBar;
+        }
+
+        @Override
+        public void toast(String s) {
+            Toast.makeText(ChatActivity.this, s, Toast.LENGTH_SHORT).show();
+        }
+
+        @Override
+        public boolean micReady() {
+            if (Voice.micAllowed(ChatActivity.this)) return true;
+            Voice.askMic(ChatActivity.this, 3);
+            return false;
+        }
+    });
 
     /** While talking the composer becomes the recording bar (cancel, waveform, send). */
     private void showVoiceBar(boolean on) {
@@ -3177,26 +3275,20 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     private void micIdle() {
         if (voiceBar != null) showVoiceBar(false);
+        // The language shows on its own chip beside the mic, which is only the icon now
         String[] langs = Prefs.voiceLangs(this).split(",");
-        if (langs.length > 1) { // show which language the mic listens for
-            mic.setText(Prefs.voiceLang(this).split("-")[0].toUpperCase(java.util.Locale.ROOT));
-            mic.setTextSize(10);
-            mic.setTypeface(mono(this, 600));
-            mic.setTextColor(MUTED);
-            mic.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ms_mic, 0, 0, 0);
-            mic.setCompoundDrawableTintList(ColorStateList.valueOf(MUTED));
-            mic.setCompoundDrawablePadding(dp(this, 2));
-            mic.setPaddingRelative(dp(this, 6), 0, dp(this, 8), 0);
-            mic.setBackgroundResource(ripple(this, true));
-            input.setHint(getString(R.string.chat_input_hint, hintName()));
-            return;
-        }
+        String cur = Prefs.voiceLang(this);
+        langChip.setText(cur.split("-")[0].toUpperCase(java.util.Locale.ROOT));
+        langChip.setContentDescription(getString(R.string.voice_bar_language, Voice.languageName(cur)));
+        langChip.setVisibility(langs.length > 1 ? View.VISIBLE : View.GONE);
+        if (send != null) paintSend(); // (with something to send, Send stands there instead)
         mic.setText("");
-        mic.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ms_mic, 0, 0, 0);
-        mic.setCompoundDrawableTintList(ColorStateList.valueOf(MUTED));
+        mic.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ms_mic_fill, 0, 0, 0); // (filled, as on WhatsApp)
+        mic.setCompoundDrawableTintList(ColorStateList.valueOf(ManualMic.symbol()));
         mic.setCompoundDrawablePadding(0);
-        mic.setPaddingRelative(dp(this, 8), 0, dp(this, 8), 0);
-        mic.setBackgroundResource(ripple(this, true));
+        mic.setPaddingRelative(dp(this, 11), 0, dp(this, 11), 0); // (the icon centred in 46 dp)
+        mic.setBackground(ManualMic.idleCircle()); // A circle as big as Send's, the theme's colour
+        mic.setForeground(getDrawable(ripple(this, true)));
         input.setHint(getString(R.string.chat_input_hint, hintName()));
     }
 
@@ -3212,14 +3304,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         return ses.brainName();
     }
 
-    private static String join(String a, String b) {
-        return a.isEmpty() ? b : a + " " + b;
-    }
-
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
-        if (code == 3 && Voice.micAllowed(this)) toggleMic();
+        if (code == 3 && Voice.micAllowed(this)) manualMic.tap(); // (the mic's tap asked for it)
         if (code == 4 && Voice.micAllowed(this)) startLive();
         if (code == ASK_EVENTS && eventsPaint != null) eventsPaint.run(); // the network's name, the paired devices
     }

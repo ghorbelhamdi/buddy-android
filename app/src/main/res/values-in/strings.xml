@@ -3220,4 +3220,18 @@
     <string name="signin_vibe_account">Masuk dengan akun Mistral Anda: Buddy mendapatkan kunci API untuk Vibe dari akun itu. Biayanya tergantung paket Anda di Mistral.</string>
     <string name="signin_key_saved_muse">Berjalan dengan kunci API Meta yang Anda tambahkan.</string>
     <string name="signin_muse_account">Berjalan dengan akun Meta Anda.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Hapus rekaman</string>
+    <string name="voice_bar_slide_cancel">Geser untuk membatalkan</string>
+    <string name="voice_bar_lock">Geser ke atas untuk mengunci</string>
+    <string name="voice_bar_pause">Jeda</string>
+    <string name="voice_bar_resume">Lanjutkan</string>
+    <string name="voice_bar_pause_info">Jeda: kata-kata masuk ke kotak; Lanjutkan meneruskan dikte</string>
+    <string name="voice_bar_undo">Urungkan dikte terakhir</string>
+    <string name="voice_bar_redo">Ulangi</string>
+    <string name="voice_bar_to_end">Kembali ke kata terbaru</string>
+    <string name="voice_bar_no_words">Tidak ada kata terdengar</string>
+    <string name="voice_bar_hold_hint">Tahan untuk merekam, lepas untuk mengirim</string>
+    <string name="voice_bar_language">Bahasa yang didengar mikrofon: %1$s</string>
 </resources>

@@ -3306,4 +3306,18 @@
     <string name="signin_vibe_account">Вхід через акаунт Mistral: Buddy отримав за ним API-ключ для Vibe. Вартість залежить від вашого тарифу в Mistral.</string>
     <string name="signin_key_saved_muse">Працює з доданим вами API-ключем Meta.</string>
     <string name="signin_muse_account">Працює з вашим обліковим записом Meta.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Видалити запис</string>
+    <string name="voice_bar_slide_cancel">Проведіть, щоб скасувати</string>
+    <string name="voice_bar_lock">Проведіть угору, щоб закріпити</string>
+    <string name="voice_bar_pause">Пауза</string>
+    <string name="voice_bar_resume">Продовжити</string>
+    <string name="voice_bar_pause_info">Пауза: слова потрапляють у поле; Продовжити — диктувати далі</string>
+    <string name="voice_bar_undo">Скасувати останнє диктування</string>
+    <string name="voice_bar_redo">Повторити</string>
+    <string name="voice_bar_to_end">До останніх слів</string>
+    <string name="voice_bar_no_words">Слів не розпізнано</string>
+    <string name="voice_bar_hold_hint">Утримуйте, щоб записати, відпустіть, щоб надіслати</string>
+    <string name="voice_bar_language">Мова, яку слухає мікрофон: %1$s</string>
 </resources>

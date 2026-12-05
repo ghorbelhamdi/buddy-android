@@ -2771,4 +2771,18 @@
     <string name="signin_vibe_account">Mistral アカウントでサインインしました：Buddy がそこから Vibe 用の API キーを取得しました。料金は Mistral でのプランによります。</string>
     <string name="signin_key_saved_muse">追加した Meta の API キーで動作します。</string>
     <string name="signin_muse_account">Meta アカウントで動作します。</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">録音を削除</string>
+    <string name="voice_bar_slide_cancel">スライドしてキャンセル</string>
+    <string name="voice_bar_lock">上にスライドしてロック</string>
+    <string name="voice_bar_pause">一時停止</string>
+    <string name="voice_bar_resume">再開</string>
+    <string name="voice_bar_pause_info">一時停止：言葉は入力欄へ。再開で続けて入力</string>
+    <string name="voice_bar_undo">最後の音声入力を元に戻す</string>
+    <string name="voice_bar_redo">やり直す</string>
+    <string name="voice_bar_to_end">最新の言葉に戻る</string>
+    <string name="voice_bar_no_words">言葉が聞き取れませんでした</string>
+    <string name="voice_bar_hold_hint">長押しで録音、離して送信</string>
+    <string name="voice_bar_language">マイクが聞き取る言語：%1$s</string>
 </resources>

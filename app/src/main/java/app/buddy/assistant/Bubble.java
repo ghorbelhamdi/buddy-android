@@ -592,14 +592,18 @@ final class Bubble implements ChatHub.Listener {
         // attachments are picked in the app (camera, gallery, files), with this chat and draft open
         android.widget.ImageButton attach = Ui.iconButton(svc, R.drawable.ms_attach_file, svc.getString(R.string.bubble_attach), Ui.MUTED);
         attach.setOnClickListener(v -> openInApp(true));
-        inputRow.addView(attach, new LinearLayout.LayoutParams(dp(40), dp(40)));
         FrameLayout chipBox = new FrameLayout(svc);
         chipBox.addView(modelChip, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.START));
         LinearLayout.LayoutParams cbp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         cbp.setMarginStart(dp(2));
         cbp.setMarginEnd(dp(6));
+        // While the mic is held, "‹ Slide to cancel" shows here, by the thumb
+        heldBox = chipBox;
         inputRow.addView(chipBox, cbp);
+        inputRow.addView(attach, new LinearLayout.LayoutParams(dp(40), dp(40))); // Right of the chip
+        attachButton = attach;
+        ManualMic.animateRow(inputRow); // (Send comes and goes smoothly)
         RichEditText field = new RichEditText(svc);
         Ui.caret(field);
         field.onImages(this::pasteImages); // from the keyboard's clipboard, say (issue #6)
@@ -638,28 +642,48 @@ final class Bubble implements ChatHub.Listener {
         live.setOnClickListener(v -> startLive());
         live.setVisibility(View.GONE);
         inputRow.addView(live, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        // The language the mic listens for, beside it (a tap: the next one), with two or more
+        langChip = Ui.monoText(svc, "", 10, Ui.MUTED);
+        langChip.setGravity(Gravity.CENTER);
+        langChip.setPaddingRelative(dp(4), 0, dp(2), 0);
+        langChip.setBackgroundResource(Ui.ripple(svc, true));
+        langChip.setOnClickListener(v -> nextLanguage());
+        LinearLayout.LayoutParams lcp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40));
+        lcp.setMarginEnd(dp(8)); // (a little apart from the mic)
+        inputRow.addView(langChip, lcp);
+        paintLang();
         mic = new ImageButton(svc);
-        mic.setImageResource(R.drawable.ms_mic);
+        mic.setImageResource(R.drawable.ms_mic_fill); // Filled, as on WhatsApp
         mic.setContentDescription(svc.getString(R.string.bubble_talk));
         mic.setScaleType(ImageView.ScaleType.CENTER);
-        mic.setOnClickListener(v -> toggleMic());
-        inputRow.addView(mic, new LinearLayout.LayoutParams(dp(40), dp(40)));
-        mic.setBackground(null); // idle look; micIdle() needs the current chat, which isn't loaded yet
-        mic.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.MUTED));
+        mic.setOnClickListener(v -> manualMic.tap()); // By hand, like WhatsApp's (ManualMic)
+        manualMic.attach(mic);
+        LinearLayout.LayoutParams mcp = new LinearLayout.LayoutParams(dp(46), dp(46)); // a little bigger than Send
+        mcp.setMarginEnd(dp(4));
+        inputRow.addView(mic, mcp);
+        mic.setBackground(ManualMic.idleCircle()); // idle look; micIdle() needs the current chat, which isn't loaded yet
+        mic.setImageTintList(android.content.res.ColorStateList.valueOf(ManualMic.symbol()));
         final ImageButton send = new ImageButton(svc);
         send.setImageResource(R.drawable.ms_arrow_upward);
         send.setContentDescription(svc.getString(R.string.bubble_send));
         send.setScaleType(ImageView.ScaleType.CENTER);
         send.setOnClickListener(v -> send());
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(40), dp(40));
-        slp.setMarginStart(dp(4));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(46), dp(46)); // (in the mic's place, as big)
+        slp.setMarginEnd(dp(4));
         inputRow.addView(send, slp);
         Runnable paintSend = () -> {
-            boolean has = input.getText().toString().trim().length() > 0;
+            boolean has = input.getText().toString().trim().length() > 0 && !manualMic.active(); // (recording: no Send)
             send.setBackground(circle(has ? Ui.ACCENT : Ui.CARD2, 0, 0));
-            send.setImageTintList(android.content.res.ColorStateList.valueOf(has ? Ui.ON_ACCENT : Ui.MUTED));
+            send.setImageTintList(android.content.res.ColorStateList.valueOf(has ? ManualMic.symbol() : Ui.MUTED));
+            send.setVisibility(has ? View.VISIBLE : View.GONE); // With nothing written, only the mic
+            if (!manualMic.active()) { // Something written: Send in the mic's place (and its language)
+                mic.setVisibility(has ? View.GONE : View.VISIBLE);
+                langChip.setVisibility(!has && Prefs.voiceLangs(svc).split(",").length > 1 ? View.VISIBLE : View.GONE);
+            }
         };
         paintSend.run();
+        paintSendNow = paintSend;
+        composerRow = inputRow;
         input.addTextChangedListener(new android.text.TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence x, int a, int b, int c) {
@@ -682,16 +706,27 @@ final class Bubble implements ChatHub.Listener {
         voiceBar = new VoiceBar(svc, new VoiceBar.Actions() {
             @Override
             public void cancel() {
-                Voice.stopListening();
+                if (manualMic.active()) manualMic.trash();
+                else Voice.stopListening();
             }
 
             @Override
             public void send() {
-                Voice.finishListening();
+                if (manualMic.active()) manualMic.send();
+                else Voice.finishListening();
+            }
+
+            @Override
+            public void stop() {
+                if (manualMic.active()) manualMic.stop();
+                else Voice.interruptListening(); // (its listener keeps the words as a draft)
             }
         });
         voiceBar.setVisibility(View.GONE);
-        panel.addView(voiceBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+        voiceBar.useHintIn(heldBox);
+        voiceBar.useComposer(box);
+        // Above the composer, so while the mic is held its lock shows over it
+        panel.addView(voiceBar, panel.indexOfChild(box), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         liveBar = new VoiceBar(svc, new VoiceBar.Actions() {
             @Override
@@ -701,6 +736,10 @@ final class Bubble implements ChatHub.Listener {
 
             @Override
             public void send() {
+            }
+
+            @Override
+            public void stop() {
             }
         }, true);
         liveBar.setVisibility(View.GONE);
@@ -738,7 +777,7 @@ final class Bubble implements ChatHub.Listener {
         if (root != null && CodexLive.on() != liveUp) applyEnabled(); // a call began or ended: the bubble stays up for it (see there)
         if (liveBar == null) return;
         Sessions.Session ses = sessions.current;
-        live.setVisibility(CodexLive.available(svc, ses) ? View.VISIBLE : View.GONE);
+        live.setVisibility(CodexLive.available(svc, ses) && !manualMic.active() ? View.VISIBLE : View.GONE); // (not while the mic records)
         boolean on = CodexLive.on(ses) && !showingList;
         boolean shown = liveBar.getVisibility() == View.VISIBLE;
         if (on) {
@@ -1098,7 +1137,8 @@ final class Bubble implements ChatHub.Listener {
 
     void collapse() {
         if (!expanded) return;
-        if (Voice.listening()) Voice.stopListening();
+        // The mic's bar pauses (Resume when back); other listening keeps the words as a draft
+        if (!manualMic.interrupt() && Voice.listening()) Voice.interruptListening();
         expanded = false;
         svc.marks().setPanelOpen(false);
         updateViewing();
@@ -1849,6 +1889,101 @@ final class Bubble implements ChatHub.Listener {
     }
 
     /** Talk in the bubble: tap, speak, it sends when you stop. Tap again to send right away. */
+    // ------------------------------------------------- Uthe mic by hand
+
+    private TextView langChip;
+    /** The model chip's box: while the mic is held, the red mic, the time and the slide hint show in it. */
+    private FrameLayout heldBox;
+    /** The composer's row of buttons (under the text), and what paints its Send. */
+    private View composerRow;
+    private Runnable paintSendNow;
+    private View attachButton;
+
+    private final ManualMic manualMic = new ManualMic(new ManualMic.Host() {
+        @Override
+        public android.content.Context context() {
+            return svc;
+        }
+
+        @Override
+        public String draft() {
+            return input.getText().toString();
+        }
+
+        @Override
+        public void setDraft(String text) {
+            input.setText(text);
+            input.setSelection(input.length());
+        }
+
+        @Override
+        public android.widget.EditText box() {
+            return input;
+        }
+
+        @Override
+        public void send() {
+            Bubble.this.send();
+        }
+
+        @Override
+        public void showRecording(boolean on, boolean held) {
+            if (on && voiceBar.getVisibility() != View.VISIBLE) voiceBar.begin(null);
+            if (on && !held) hideKeyboard(); // held, the keyboard stays: it goes only once locked (or on a tap)
+            ManualMic.composerHeld(on && held, modelChip, attachButton, langChip);
+            // Codex's live button: gone at once while the mic records (no fading, no row moving), back once sent or deleted
+            if (live != null) ManualMic.hideAtOnce(live, on, CodexLive.available(svc, sessions.current));
+            ManualMic.squash(input, on && held);
+            voiceBar.hold(on && held);
+            ManualMic.place(voiceBar, composer, composerRow, on, held);
+            if (!on) {
+                micIdle();
+                paintSendNow.run();
+            }
+        }
+
+        @Override
+        public VoiceBar bar() {
+            return voiceBar;
+        }
+
+        @Override
+        public void toast(String s) {
+            Bubble.this.toast(s);
+        }
+
+        @Override
+        public boolean micReady() {
+            if (Voice.micAllowed(svc)) return true;
+            // only an activity can ask for the microphone permission
+            Bubble.this.toast(svc.getString(R.string.bubble_allow_mic_tap_mic));
+            svc.startActivity(new android.content.Intent(svc, MainActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("askMic", true));
+            collapse();
+            return false;
+        }
+    });
+
+    private void paintLang() {
+        if (langChip == null) return;
+        String[] langs = Prefs.voiceLangs(svc).split(",");
+        String cur = Prefs.voiceLang(svc);
+        langChip.setText(cur.split("-")[0].toUpperCase(java.util.Locale.ROOT));
+        langChip.setContentDescription(svc.getString(R.string.voice_bar_language, Voice.languageName(cur)));
+        langChip.setVisibility(langs.length > 1 ? View.VISIBLE : View.GONE);
+        if (paintSendNow != null) paintSendNow.run(); // (with something written, Send stands there instead)
+    }
+
+    private void nextLanguage() {
+        String[] langs = Prefs.voiceLangs(svc).split(",");
+        String cur = Prefs.voiceLang(svc);
+        int i = java.util.Arrays.asList(langs).indexOf(cur);
+        String next = langs[(i + 1) % langs.length];
+        Prefs.setVoiceLang(svc, next);
+        paintLang();
+        toast(Voice.languageName(next));
+    }
+
     private void toggleMic() {
         if (Voice.listening()) {
             Voice.finishListening();
@@ -1875,7 +2010,7 @@ final class Bubble implements ChatHub.Listener {
             public void onFinal(String text) {
                 input.setText(before.isEmpty() ? text : before + " " + text);
                 micIdle();
-                send();
+                if (!Voice.takeInterrupted()) send(); // Interrupted, it stays a draft
             }
 
             @Override
@@ -1902,8 +2037,9 @@ final class Bubble implements ChatHub.Listener {
 
     private void micIdle() {
         if (voiceBar != null) showVoiceBar(false);
-        mic.setBackground(null);
-        mic.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.MUTED));
+        paintLang();
+        mic.setBackground(ManualMic.idleCircle()); // A circle as big as Send's, the theme's colour
+        mic.setImageTintList(android.content.res.ColorStateList.valueOf(ManualMic.symbol()));
         input.setHint(changing ? svc.getString(R.string.card_change_hint)
                 : svc.getString(R.string.bubble_input_hint, sessions.current.brainName()));
     }
@@ -2716,6 +2852,18 @@ final class Bubble implements ChatHub.Listener {
      */
     private void speakCard(final Card card) {
         if (!Prefs.speakReplies(svc) || CodexLive.on()) return;
+        if (Voice.listening()) { // Not over the user's dictation; read once it's done
+            final ConfirmCallback waiting = card.cb;
+            root.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (pendingConfirm != waiting) return; // answered by hand meanwhile
+                    if (Voice.listening()) root.postDelayed(this, 500);
+                    else speakCard(card);
+                }
+            }, 500);
+            return;
+        }
         String said = card.options == null ? svc.getString(R.string.voice_card_approval, card.text)
                 : svc.getString(R.string.voice_card_question, card.text, android.text.TextUtils.join(", ", card.options));
         final boolean answer = Prefs.voiceCards(svc);
@@ -2741,6 +2889,10 @@ final class Bubble implements ChatHub.Listener {
     private void listenForCard(final Card card, final int tries) {
         final ConfirmCallback cb = card.cb;
         if (pendingConfirm != cb || Triggers.locked(svc) || changing) return;
+        if (Voice.listening()) { // Starting to listen would cancel the user's dictation
+            root.postDelayed(() -> listenForCard(card, tries), 500);
+            return;
+        }
         Voice.listen(svc, new Voice.Listener() {
             @Override
             public void onPartial(String text) {

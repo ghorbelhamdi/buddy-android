@@ -2911,4 +2911,18 @@
     <string name="signin_vibe_account">تم تسجيل الدخول بحسابك في Mistral: حصل Buddy منه على مفتاح API لـ Vibe. تعتمد التكلفة على خطتك لدى Mistral.</string>
     <string name="signin_key_saved_muse">يعمل بمفتاح API من Meta الذي أضفته.</string>
     <string name="signin_muse_account">يعمل بحسابك في Meta.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">حذف التسجيل</string>
+    <string name="voice_bar_slide_cancel">اسحب للإلغاء</string>
+    <string name="voice_bar_lock">اسحب لأعلى للقفل</string>
+    <string name="voice_bar_pause">إيقاف مؤقت</string>
+    <string name="voice_bar_resume">استئناف</string>
+    <string name="voice_bar_pause_info">إيقاف مؤقت: تذهب الكلمات إلى المربع؛ استئناف يتابع الإملاء</string>
+    <string name="voice_bar_undo">تراجع عن آخر إملاء</string>
+    <string name="voice_bar_redo">إعادة</string>
+    <string name="voice_bar_to_end">العودة إلى آخر الكلمات</string>
+    <string name="voice_bar_no_words">لم تُسمع أي كلمات</string>
+    <string name="voice_bar_hold_hint">اضغط مطولًا للتسجيل، وارفع إصبعك للإرسال</string>
+    <string name="voice_bar_language">اللغة التي يستمع إليها الميكروفون: %1$s</string>
 </resources>

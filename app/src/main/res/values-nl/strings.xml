@@ -2801,4 +2801,18 @@
     <string name="signin_vibe_account">Ingelogd met je Mistral-account: Buddy kreeg daarmee een API-sleutel voor Vibe. Wat het kost hangt af van je abonnement bij Mistral.</string>
     <string name="signin_key_saved_muse">Draait op de Meta-API-sleutel die je hebt toegevoegd.</string>
     <string name="signin_muse_account">Draait op je Meta-account.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Opname verwijderen</string>
+    <string name="voice_bar_slide_cancel">Veeg om te annuleren</string>
+    <string name="voice_bar_lock">Veeg omhoog om te vergrendelen</string>
+    <string name="voice_bar_pause">Pauze</string>
+    <string name="voice_bar_resume">Hervatten</string>
+    <string name="voice_bar_pause_info">Pauze: de woorden gaan naar het vak; Hervatten dicteert verder</string>
+    <string name="voice_bar_undo">Laatste dictaat ongedaan maken</string>
+    <string name="voice_bar_redo">Opnieuw</string>
+    <string name="voice_bar_to_end">Terug naar de laatste woorden</string>
+    <string name="voice_bar_no_words">Geen woorden gehoord</string>
+    <string name="voice_bar_hold_hint">Houd vast om op te nemen, laat los om te verzenden</string>
+    <string name="voice_bar_language">Taal waar de microfoon naar luistert: %1$s</string>
 </resources>

@@ -2770,4 +2770,18 @@
     <string name="signin_vibe_account">Mistral 계정으로 로그인했습니다: Buddy가 이 계정으로 Vibe용 API 키를 받았습니다. 비용은 Mistral 요금제에 따라 다릅니다.</string>
     <string name="signin_key_saved_muse">추가한 Meta API 키로 실행돼요.</string>
     <string name="signin_muse_account">Meta 계정으로 실행돼요.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">녹음 삭제</string>
+    <string name="voice_bar_slide_cancel">밀어서 취소</string>
+    <string name="voice_bar_lock">위로 밀어서 잠금</string>
+    <string name="voice_bar_pause">일시정지</string>
+    <string name="voice_bar_resume">다시 시작</string>
+    <string name="voice_bar_pause_info">일시정지: 말한 내용은 입력란으로, 다시 시작하면 이어서 받아쓰기</string>
+    <string name="voice_bar_undo">마지막 받아쓰기 실행 취소</string>
+    <string name="voice_bar_redo">다시 실행</string>
+    <string name="voice_bar_to_end">최근 단어로 돌아가기</string>
+    <string name="voice_bar_no_words">들린 단어가 없습니다</string>
+    <string name="voice_bar_hold_hint">길게 눌러 녹음, 손을 떼면 전송</string>
+    <string name="voice_bar_language">마이크가 듣는 언어: %1$s</string>
 </resources>

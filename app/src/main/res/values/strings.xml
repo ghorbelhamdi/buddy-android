@@ -3542,4 +3542,18 @@
     <string name="signin_vibe_account">Signed in with your Mistral account: Buddy got an API key for Vibe from it. What it costs depends on your plan at Mistral.</string>
     <string name="signin_key_saved_muse">Runs on the Meta API key you added.</string>
     <string name="signin_muse_account">Runs on your Meta account.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Delete the recording</string>
+    <string name="voice_bar_slide_cancel">Slide to cancel</string>
+    <string name="voice_bar_lock">Slide up to lock</string>
+    <string name="voice_bar_pause">Pause</string>
+    <string name="voice_bar_resume">Resume</string>
+    <string name="voice_bar_pause_info">Pause: the words go to the box; Resume dictates on</string>
+    <string name="voice_bar_undo">Undo the last dictation</string>
+    <string name="voice_bar_redo">Redo</string>
+    <string name="voice_bar_to_end">Back to the latest words</string>
+    <string name="voice_bar_no_words">No words heard</string>
+    <string name="voice_bar_hold_hint">Hold to record, release to send</string>
+    <string name="voice_bar_language">Language the mic listens for: %1$s</string>
 </resources>

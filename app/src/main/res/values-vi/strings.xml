@@ -3360,4 +3360,18 @@
     <string name="signin_vibe_account">Đã đăng nhập bằng tài khoản Mistral: Buddy đã lấy từ đó một khóa API cho Vibe. Chi phí tùy gói của bạn tại Mistral.</string>
     <string name="signin_key_saved_muse">Chạy bằng khóa API Meta bạn đã thêm.</string>
     <string name="signin_muse_account">Chạy bằng tài khoản Meta của bạn.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Xóa bản ghi</string>
+    <string name="voice_bar_slide_cancel">Trượt để hủy</string>
+    <string name="voice_bar_lock">Trượt lên để khóa</string>
+    <string name="voice_bar_pause">Tạm dừng</string>
+    <string name="voice_bar_resume">Tiếp tục</string>
+    <string name="voice_bar_pause_info">Tạm dừng: lời nói vào ô; Tiếp tục để đọc tiếp</string>
+    <string name="voice_bar_undo">Hoàn tác lần đọc cuối</string>
+    <string name="voice_bar_redo">Làm lại</string>
+    <string name="voice_bar_to_end">Quay lại những từ mới nhất</string>
+    <string name="voice_bar_no_words">Không nghe thấy từ nào</string>
+    <string name="voice_bar_hold_hint">Giữ để ghi âm, thả ra để gửi</string>
+    <string name="voice_bar_language">Ngôn ngữ micrô nghe: %1$s</string>
 </resources>

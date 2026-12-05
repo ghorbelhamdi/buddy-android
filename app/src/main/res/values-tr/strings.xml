@@ -2803,4 +2803,18 @@
     <string name="signin_vibe_account">Mistral hesabınla giriş yapıldı: Buddy bu hesaptan Vibe için bir API anahtarı aldı. Maliyeti, Mistral\'daki planına bağlıdır.</string>
     <string name="signin_key_saved_muse">Eklediğiniz Meta API anahtarıyla çalışır.</string>
     <string name="signin_muse_account">Meta hesabınızla çalışır.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Kaydı sil</string>
+    <string name="voice_bar_slide_cancel">İptal için kaydır</string>
+    <string name="voice_bar_lock">Kilitlemek için yukarı kaydır</string>
+    <string name="voice_bar_pause">Duraklat</string>
+    <string name="voice_bar_resume">Devam et</string>
+    <string name="voice_bar_pause_info">Duraklat: kelimeler kutuya gider; Devam et dikteye devam eder</string>
+    <string name="voice_bar_undo">Son dikteyi geri al</string>
+    <string name="voice_bar_redo">Yinele</string>
+    <string name="voice_bar_to_end">En son kelimelere dön</string>
+    <string name="voice_bar_no_words">Kelime duyulmadı</string>
+    <string name="voice_bar_hold_hint">Kaydetmek için basılı tut, göndermek için bırak</string>
+    <string name="voice_bar_language">Mikrofonun dinlediği dil: %1$s</string>
 </resources>
