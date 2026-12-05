@@ -3235,4 +3235,18 @@
     <string name="signin_vibe_account">Accesso eseguito con il tuo account Mistral: Buddy ne ha ottenuto una chiave API per Vibe. Quanto costa dipende dal tuo piano su Mistral.</string>
     <string name="signin_key_saved_muse">Funziona con la chiave API di Meta che hai aggiunto.</string>
     <string name="signin_muse_account">Funziona con il tuo account Meta.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Elimina la registrazione</string>
+    <string name="voice_bar_slide_cancel">Scorri per annullare</string>
+    <string name="voice_bar_lock">Scorri in su per bloccare</string>
+    <string name="voice_bar_pause">Pausa</string>
+    <string name="voice_bar_resume">Riprendi</string>
+    <string name="voice_bar_pause_info">Pausa: le parole vanno nella casella; Riprendi continua a dettare</string>
+    <string name="voice_bar_undo">Annulla l\'ultima dettatura</string>
+    <string name="voice_bar_redo">Ripeti</string>
+    <string name="voice_bar_to_end">Torna alle ultime parole</string>
+    <string name="voice_bar_no_words">Nessuna parola rilevata</string>
+    <string name="voice_bar_hold_hint">Tieni premuto per registrare, rilascia per inviare</string>
+    <string name="voice_bar_language">Lingua che il mic ascolta: %1$s</string>
 </resources>

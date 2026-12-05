@@ -69,7 +69,7 @@ final class CodexDictation {
         MicServer.levels = v -> main.post(() -> {
             if (listener != l || finishing) return;
             l.onLevel(v);
-            if (eos.feed(v)) finish(); // the user paused: send, like the phone's recognizer does
+            if (eos.feed(v) && !Voice.held) finish(); // the user paused: send (not while the mic is held or locked)
         });
         if (!MicServer.startCapture(app)) {
             listener = null;

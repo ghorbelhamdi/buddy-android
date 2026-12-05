@@ -76,6 +76,12 @@ public final class VoiceTest {
         same("empty prompt", ClaudePrompt.text(screen("❯ ")), "");
         same("no prompt", ClaudePrompt.text("starting…\n"), "");
         same("status line", ClaudePrompt.text(screen("❯ keep holding…")), "");
+        // a long text scrolls the box, its ❯ line hidden: the command above isn't the words (#122)
+        same("long text, box scrolled", ClaudePrompt.text(" Claude Code\n\n❯ /voice hold\n  ⎿  Turned on voice mode (hold).\n\n"
+                + "─── ↑ 1 more ───────\n  of the weather in\n  Rome tomorrow\n────────────────────\n  listening…\n"),
+                "of the weather in Rome tomorrow");
+        same("the command above, box below", ClaudePrompt.text(" Claude Code\n\n❯ /voice hold\n  ⎿  Turned on voice mode (hold).\n\n"
+                + "────────────────────\n❯ check the weather\n────────────────────\n  listening…\n"), "check the weather");
 
         System.out.println(n + " cases, " + failed + " failed");
         if (failed > 0) System.exit(1);

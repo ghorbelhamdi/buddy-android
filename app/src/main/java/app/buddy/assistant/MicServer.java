@@ -42,10 +42,53 @@ final class MicServer {
 
     // Dictation capture: recording starts the moment the user taps the mic, before the program's recorder
     // connects, so the first words aren't lost. A recorder that connects meanwhile gets everything from the tap.
-    private static final java.util.ArrayList<byte[]> chunks = new java.util.ArrayList<>();
-    private static volatile boolean captureOn, recording;
-    /** A recorder has received everything captured, after the capture stopped. */
-    static volatile boolean drained;
+    // Each recording has its own Capture, so one waiting in Claude's queue never mixes with the
+    // one before it (still being sent while it's written).
+    static final class Capture {
+        final java.util.ArrayList<byte[]> chunks = new java.util.ArrayList<>();
+        volatile boolean on = true, recording = true;
+        /** A recorder has received everything captured, after the capture stopped. */
+        volatile boolean drained;
+        /** Since when a write to the phone's recognizer has been waiting (0: none): it isn't reading Buddy's audio. */
+        volatile long writing;
+        /** Its own loudness listener (null: {@link MicServer#levels}). */
+        volatile Levels levels;
+        int pullChunk, pullOff;
+
+        /** None (the microphone wasn't available): a recorder records live, as without a capture. */
+        static Capture none() {
+            Capture k = new Capture();
+            k.on = k.recording = false;
+            return k;
+        }
+
+        /** The user finished talking: stop the microphone; recorders still get what was captured. */
+        void stop() {
+            recording = false;
+        }
+
+        /** Over: forget its audio (its recorder stops getting it). */
+        void end() {
+            recording = false;
+            on = false;
+            levels = null;
+            synchronized (chunks) {
+                chunks.clear();
+                pullChunk = pullOff = 0;
+                chunks.notifyAll();
+            }
+            if (feed == this) feed = null;
+        }
+    }
+
+    /** The latest capture (what the static calls below act on). */
+    private static volatile Capture cur;
+
+    static Capture current() {
+        return cur;
+    }
+    /** The capture a recorder connecting now gets (Claude's queue); null: the latest. */
+    static volatile Capture feed;
     private static ServerSocket server;
     private static Host host;
     private static String token;
@@ -105,7 +148,15 @@ final class MicServer {
     /** Start recording now (the user tapped the mic). False if the microphone isn't available. */
     static boolean startCapture(Context c) {
         endCapture();
-        if (c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return false;
+        return capture(c, null) != null;
+    }
+
+    /**
+     * Start a new capture, leaving the ones before it as they are (Claude's queue ends each
+     * itself); its loudness goes to lv. Null if the microphone isn't available.
+     */
+    static Capture capture(Context c, Levels lv) {
+        if (c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return null;
         int rate = 16000, ch = AudioFormat.CHANNEL_IN_MONO;
         int min = AudioRecord.getMinBufferSize(rate, ch, AudioFormat.ENCODING_PCM_16BIT);
         final AudioRecord r;
@@ -113,61 +164,58 @@ final class MicServer {
             r = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, ch, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, rate));
             if (r.getState() != AudioRecord.STATE_INITIALIZED) {
                 r.release();
-                return false;
+                return null;
             }
             r.startRecording();
         } catch (Exception e) {
-            return false;
+            return null;
         }
-        synchronized (chunks) {
-            chunks.clear();
-            pullChunk = pullOff = 0;
-        }
-        drained = false;
-        captureOn = true;
-        recording = true;
+        final Capture k = new Capture();
+        k.levels = lv;
+        cur = k;
         Thread t = new Thread(() -> {
             byte[] buf = new byte[1280]; // 40 ms
-            while (recording) {
+            while (k.recording) {
                 int n = r.read(buf, 0, buf.length);
                 if (n < 0) break;
                 if (n == 0) continue;
                 byte[] chunk = java.util.Arrays.copyOf(buf, n);
-                synchronized (chunks) {
-                    chunks.add(chunk);
-                    chunks.notifyAll();
+                synchronized (k.chunks) {
+                    if (!k.on) break;
+                    k.chunks.add(chunk);
+                    k.chunks.notifyAll();
                 }
-                Levels lv = levels;
-                if (lv != null) lv.onLevel(loudness(chunk, n));
+                Levels own = k.levels, lvl = own != null ? own : levels;
+                if (lvl != null) lvl.onLevel(loudness(chunk, n));
             }
-            recording = false;
+            k.recording = false;
             try {
                 r.stop();
             } catch (Exception ignored) {
             }
             r.release();
-            synchronized (chunks) {
-                chunks.notifyAll();
+            synchronized (k.chunks) {
+                k.chunks.notifyAll();
             }
         }, "mic-capture");
         t.start();
-        return true;
+        return k;
     }
-
-    private static int pullChunk, pullOff;
 
     /** For a reader in Buddy itself (ChatGPT voice): the next captured audio, at most max bytes, from the start. */
     static byte[] pull(int max) {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(max);
-        synchronized (chunks) {
-            while (out.size() < max && pullChunk < chunks.size()) {
-                byte[] c = chunks.get(pullChunk);
-                int n = Math.min(c.length - pullOff, max - out.size());
-                out.write(c, pullOff, n);
-                pullOff += n;
-                if (pullOff == c.length) {
-                    pullChunk++;
-                    pullOff = 0;
+        Capture k = cur;
+        if (k == null) return out.toByteArray();
+        synchronized (k.chunks) {
+            while (out.size() < max && k.pullChunk < k.chunks.size()) {
+                byte[] c = k.chunks.get(k.pullChunk);
+                int n = Math.min(c.length - k.pullOff, max - out.size());
+                out.write(c, k.pullOff, n);
+                k.pullOff += n;
+                if (k.pullOff == c.length) {
+                    k.pullChunk++;
+                    k.pullOff = 0;
                 }
             }
         }
@@ -175,44 +223,76 @@ final class MicServer {
     }
 
     static boolean recording() {
-        return recording;
+        Capture k = cur;
+        return k != null && k.recording;
     }
 
     /** The user finished talking: stop the microphone; recorders still get what was captured. */
     static void stopCapture() {
-        recording = false;
+        Capture k = cur;
+        if (k != null) k.stop();
     }
 
     /** Dictation over: forget the captured audio. */
     static void endCapture() {
-        recording = false;
-        captureOn = false;
-        synchronized (chunks) {
-            chunks.clear();
-            pullChunk = pullOff = 0;
-            chunks.notifyAll();
+        Capture k = cur;
+        if (k != null) k.end();
+    }
+
+    /**
+     * The phone's recognizer fed from a capture (Android 13+): everything from the tap, then live,
+     * and the end of the stream once the capture has stopped and all of it is written (the recognizer then finishes).
+     */
+    static void pump(Capture k, OutputStream out) {
+        int i = 0;
+        try (OutputStream o = out) {
+            while (k.on) {
+                byte[] next = null;
+                boolean live;
+                synchronized (k.chunks) {
+                    if (i < k.chunks.size()) next = k.chunks.get(i++);
+                    live = k.recording;
+                    if (next == null && live) {
+                        k.chunks.wait(200);
+                        continue;
+                    }
+                }
+                if (next == null) break; // (stopped, all written)
+                k.writing = android.os.SystemClock.uptimeMillis();
+                o.write(next);
+                k.writing = 0;
+            }
+            // a little silence after the last word, at its pace, so the recognizer gets to show it before the end
+            byte[] quiet = new byte[1280];
+            for (int n = 0; n < 20 && k.on; n++) {
+                k.writing = android.os.SystemClock.uptimeMillis();
+                o.write(quiet);
+                k.writing = 0;
+                Thread.sleep(40);
+            }
+        } catch (Exception ignored) {
         }
     }
 
     /** Captured audio from the start, then live; silence once it's all sent (the recorder decides when to stop). */
-    private static void streamCapture(OutputStream out) throws IOException, InterruptedException {
+    private static void streamCapture(Capture k, OutputStream out) throws IOException, InterruptedException {
         int i = 0;
         byte[] silence = new byte[1280];
-        while (server != null && captureOn) {
+        while (server != null && k.on) {
             byte[] next = null;
             boolean live;
-            synchronized (chunks) {
-                if (i < chunks.size()) next = chunks.get(i++);
-                live = recording;
+            synchronized (k.chunks) {
+                if (i < k.chunks.size()) next = k.chunks.get(i++);
+                live = k.recording;
                 if (next == null && live) {
-                    chunks.wait(200);
+                    k.chunks.wait(200);
                     continue;
                 }
             }
             if (next != null) {
                 out.write(next);
             } else {
-                drained = true;
+                k.drained = true;
                 out.write(silence);
                 Thread.sleep(40);
             }
@@ -234,8 +314,9 @@ final class MicServer {
                 if (h != null) h.needMicPermission();
                 return;
             }
-            if (captureOn && rate == 16000 && channels == 1) {
-                streamCapture(s.getOutputStream());
+            Capture k = feed != null ? feed : cur;
+            if (k != null && k.on && rate == 16000 && channels == 1) {
+                streamCapture(k, s.getOutputStream());
                 return;
             }
             int chMask = channels == 2 ? AudioFormat.CHANNEL_IN_STEREO : AudioFormat.CHANNEL_IN_MONO;

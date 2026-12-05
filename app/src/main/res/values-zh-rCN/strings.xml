@@ -3219,4 +3219,18 @@
     <string name="signin_vibe_account">已使用你的 Mistral 账号登录：Buddy 从中为 Vibe 获取了 API 密钥。费用取决于你在 Mistral 的套餐。</string>
     <string name="signin_key_saved_muse">使用你添加的 Meta API 密钥运行。</string>
     <string name="signin_muse_account">使用你的 Meta 账号运行。</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">删除录音</string>
+    <string name="voice_bar_slide_cancel">滑动取消</string>
+    <string name="voice_bar_lock">上滑锁定</string>
+    <string name="voice_bar_pause">暂停</string>
+    <string name="voice_bar_resume">继续</string>
+    <string name="voice_bar_pause_info">暂停：文字进入输入框；继续可接着听写</string>
+    <string name="voice_bar_undo">撤销上一次听写</string>
+    <string name="voice_bar_redo">重做</string>
+    <string name="voice_bar_to_end">回到最新的文字</string>
+    <string name="voice_bar_no_words">没有听到任何话语</string>
+    <string name="voice_bar_hold_hint">按住录音，松开发送</string>
+    <string name="voice_bar_language">麦克风收听的语言：%1$s</string>
 </resources>

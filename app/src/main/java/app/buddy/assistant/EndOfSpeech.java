@@ -31,6 +31,11 @@ final class EndOfSpeech {
         start = now;
     }
 
+    /** Whether the user has spoken at all yet (loud against the room's noise a moment). */
+    boolean spoke() {
+        return spoke;
+    }
+
     /** A level (0..1); true once the user has spoken and then paused. */
     boolean feed(float v) {
         return feed(v, System.currentTimeMillis());

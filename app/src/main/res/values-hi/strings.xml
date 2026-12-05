@@ -2795,4 +2795,18 @@
     <string name="signin_vibe_account">आपके Mistral खाते से साइन इन किया: Buddy ने उससे Vibe के लिए एक API कुंजी ली। खर्च Mistral पर आपके प्लान पर निर्भर है।</string>
     <string name="signin_key_saved_muse">आपकी जोड़ी गई Meta API कुंजी पर चलता है.</string>
     <string name="signin_muse_account">आपके Meta खाते पर चलता है.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">रिकॉर्डिंग हटाएँ</string>
+    <string name="voice_bar_slide_cancel">रद्द करने के लिए स्लाइड करें</string>
+    <string name="voice_bar_lock">लॉक करने के लिए ऊपर स्लाइड करें</string>
+    <string name="voice_bar_pause">रोकें</string>
+    <string name="voice_bar_resume">फिर शुरू करें</string>
+    <string name="voice_bar_pause_info">रोकें: शब्द बॉक्स में जाते हैं; फिर शुरू करें से बोलना जारी रहता है</string>
+    <string name="voice_bar_undo">पिछला डिक्टेशन पूर्ववत करें</string>
+    <string name="voice_bar_redo">फिर से करें</string>
+    <string name="voice_bar_to_end">नवीनतम शब्दों पर वापस जाएँ</string>
+    <string name="voice_bar_no_words">कोई शब्द नहीं सुना गया</string>
+    <string name="voice_bar_hold_hint">रिकॉर्ड करने के लिए दबाए रखें, भेजने के लिए छोड़ें</string>
+    <string name="voice_bar_language">माइक इस भाषा को सुनता है: %1$s</string>
 </resources>

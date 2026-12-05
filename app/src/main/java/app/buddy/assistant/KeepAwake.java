@@ -54,7 +54,7 @@ final class KeepAwake {
         }
         if (!locked) {
             heldAt = 0;
-            return any;
+            return any || Voice.listening(); // And while Buddy listens (see Voice.screenHold)
         }
         // Locked, the screen is let go: the user locking it means they want it off, and an agent on the real screen
         // can't act there anyway. Not for a chat on its hidden screen, on a phone where that screen sleeps with this
