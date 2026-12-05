@@ -134,7 +134,7 @@ More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem?
 
 ## Contributing
 
-Bug reports, ideas and translation fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). If Buddy is useful to you, a ⭐ helps other people find it.
+Bug reports, ideas, translation fixes and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). For code, start with an issue. If Buddy is useful to you, a ⭐ helps other people find it.
 
 ## For developers
 

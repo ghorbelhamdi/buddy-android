@@ -1,12 +1,22 @@
 # Contributing to Buddy
 
-Thanks for helping. Bug reports, ideas and translation fixes are all welcome. Features and bug fixes are built in the project itself, so please open an issue for them rather than a pull request.
+Thanks for helping. Bug reports, ideas, translation fixes and code are all welcome. For features and bug fixes, please start with an issue: see [Pull requests](#pull-requests).
 
 ## Reporting a bug
 
 Open an [issue](https://github.com/ghorbelhamdi/buddy-android/issues/new/choose) with the bug form. The most useful details are your phone and Android version, the agent and model (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi), what you asked, and what happened instead. A screenshot of the chat (open its "N tool calls" line) usually shows where it went wrong.
 
 Found a way for an agent to act without your approval, or to approve for you? Please don't post it publicly: see [SECURITY.md](SECURITY.md).
+
+## Pull requests
+
+Start with an issue. If you'd like to build it yourself, say so there and wait for a "yes" on the issue before opening a pull request. Approvals, the guard, and anything that lets an agent act without the user stay in the project.
+
+- One change per pull request, tested on a phone. Add a short video for anything you can see.
+- Every line is reviewed. We may push fixes on top before merging.
+- Merged work ships squashed into the next release, with you credited as co-author.
+
+Translation fixes can still go straight to a pull request.
 
 ## Building
 
@@ -27,7 +37,7 @@ Buddy's English text is in `app/src/main/res/values/strings.xml`, and each langu
 
 ## License
 
-Buddy is [Apache-2.0](LICENSE). By opening a pull request with a translation you agree that it is released under the same license.
+Buddy is [Apache-2.0](LICENSE). By opening a pull request you agree that your contribution is released under the same license.
 
 ## Project layout
 
