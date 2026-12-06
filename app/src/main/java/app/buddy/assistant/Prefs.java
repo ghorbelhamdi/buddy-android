@@ -175,6 +175,18 @@ final class Prefs {
         sp(c).edit().putBoolean("bg_mute", on).apply();
     }
 
+    /**
+     * Apps an older Buddy left silent (an explicit PLAY_AUDIO "default", issue #121) have been given "allow" back on
+     * this phone (see HiddenMute.repair). Kept here: every key in HiddenMute's own list is an app.
+     */
+    static boolean muteRepaired(Context c) {
+        return sp(c).getBoolean("bg_mute_repaired", false);
+    }
+
+    static void setMuteRepaired(Context c) {
+        sp(c).edit().putBoolean("bg_mute_repaired", true).commit();
+    }
+
     /** Background mode's helper is started again by Buddy itself after a restart of the phone (see Background.afterRestart). */
     static boolean backgroundRestart(Context c) {
         return sp(c).getBoolean("bg_restart", false);

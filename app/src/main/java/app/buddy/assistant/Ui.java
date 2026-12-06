@@ -994,7 +994,6 @@ final class Ui {
         }
     }
 
-    /** The same in plain text, for one-line previews: [text](url) becomes text, **bold** bold, and so on. */
     /**
      * What Buddy downloads, with F-Droid's notice in its build: downloaded programs (Buddy's Linux, the agents, the
      * browser) come from their makers, not from F-Droid, and F-Droid asks that users know this before they agree.
@@ -1003,9 +1002,22 @@ final class Ui {
         return Flavor.FDROID ? s + "\n" + c.getString(R.string.fdroid_download_note) : s;
     }
 
+    /**
+     * The same in plain text, for one-line previews (the bubble's pill, chat lists, notifications, search): [text](url)
+     * becomes text, **bold** bold, and so on; a formula shows as readable text (MathText.readable: $e^{i\pi}$ as
+     * e^(iπ)), as nothing draws it there.
+     */
     static String linkText(String text) {
-        return markdown(text, null, true).toString();
+        return markdown(text, null, PLAIN).toString();
     }
+
+    /** Plain text as linkText, with formulas as written (their LaTeX, delimiters too): what a copy gives. */
+    static String copyText(String text) {
+        return markdown(text, null, PLAIN_TEX).toString();
+    }
+
+    /** markdown's ways: formatted (formulas drawn), plain with formulas as text, plain with formulas as written. */
+    private static final int FORMATTED = 0, PLAIN = 1, PLAIN_TEX = 2;
 
     private static final java.util.regex.Pattern MD_INLINE = java.util.regex.Pattern.compile(
             "`([^`\\n]+)`" // 1: code
@@ -1028,10 +1040,10 @@ final class Ui {
      * (bare addresses are left to Linkify). Then runs before a link opens (e.g. to fold the panel).
      */
     static CharSequence markdown(String text, Runnable then) {
-        return markdown(text, then, false);
+        return markdown(text, then, FORMATTED);
     }
 
-    private static CharSequence markdown(String text, Runnable then, boolean plain) {
+    private static CharSequence markdown(String text, Runnable then, int plain) {
         android.text.SpannableStringBuilder out = new android.text.SpannableStringBuilder();
         String[] lines = text.split("\n", -1);
         int code = -1; // where the open code block started
@@ -1051,10 +1063,16 @@ final class Ui {
                 code = -1;
             } else if (code >= 0) {
                 out.append(l);
-            } else if (!plain && (block = MathText.block(lines, i)) != null && (tex = MathText.forEngine(block[1])) != null) {
+            } else if (plain == FORMATTED && (block = MathText.block(lines, i)) != null
+                    && (tex = MathText.forEngine(block[1])) != null) {
                 // a formula on lines of its own, where it can't have a strip (Ui.mathBlock): in the text, made to fit
                 out.append(block[2]);
                 math(out, start, block[1], tex, true, false);
+                i = Integer.parseInt(block[0]);
+            } else if (plain == PLAIN && (block = MathText.block(lines, i)) != null
+                    && MathText.forEngine(block[1]) != null) {
+                // (one the chat draws, on one line; one it shows as written stays so here too)
+                out.append(MathText.readable(block[1]));
                 i = Integer.parseInt(block[0]);
             } else if ((m = MD_HEADING.matcher(l)).matches()) {
                 inline(out, m.group(1), then, plain);
@@ -1160,7 +1178,7 @@ final class Ui {
         copy.setBackgroundResource(ripple(c, true));
         copy.setOnClickListener(v -> {
             c.getSystemService(android.content.ClipboardManager.class)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("Buddy", linkText(quote)));
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Buddy", copyText(quote)));
             if (copied != null) copied.run();
         });
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(c, 36), dp(c, 36));
@@ -1270,7 +1288,7 @@ final class Ui {
     /** One line's Markdown (bold, italic, `code`, links) as formatted text. */
     static CharSequence inlineMarkdown(String s, Runnable then) {
         android.text.SpannableStringBuilder out = new android.text.SpannableStringBuilder();
-        inline(out, s, then, false);
+        inline(out, s, then, FORMATTED);
         return out;
     }
 
@@ -1286,7 +1304,7 @@ final class Ui {
      * each row's cells with " · " between.
      */
     private static void table(android.text.SpannableStringBuilder out, String[] lines, int from, int to, Runnable then,
-            boolean plain) {
+            int plain) {
         java.util.List<String[]> rows = new java.util.ArrayList<>();
         boolean header = false;
         for (int i = from; i <= to; i++) {
@@ -1296,14 +1314,14 @@ final class Ui {
             }
             rows.add(tableCells(lines[i]));
         }
-        if (plain || !header || rows.size() == 1) { // nothing to put headings on: the cells as they come
+        if (plain != FORMATTED || !header || rows.size() == 1) { // nothing to put headings on: the cells as they come
             for (int r = 0; r < rows.size(); r++) {
                 int rowStart = out.length();
                 for (int k = 0; k < rows.get(r).length; k++) {
                     if (k > 0) out.append(" · ");
                     inline(out, rows.get(r)[k].replace('\n', ' '), then, plain);
                 }
-                if (header && r == 0 && !plain) set(out, new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), rowStart);
+                if (header && r == 0 && plain == FORMATTED) set(out, new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), rowStart);
                 if (r < rows.size() - 1) out.append('\n');
             }
             return;
@@ -1331,21 +1349,23 @@ final class Ui {
 
     /**
      * One line's inline Markdown into out. Plain (one-line previews, notifications): the text only, formulas as
-     * written.
+     * readable text (PLAIN; the ones the chat draws) or as written (PLAIN_TEX).
      */
-    private static void inline(android.text.SpannableStringBuilder out, String s, Runnable then, boolean plain) {
+    private static void inline(android.text.SpannableStringBuilder out, String s, Runnable then, int plain) {
         java.util.regex.Matcher m = MD_INLINE.matcher(s);
         int last = 0, at = 0;
         while (at <= s.length() && m.find(at)) {
             int g = 11;
             while (g < 11 + MathText.GROUPS && m.group(g) == null) g++;
             if (g < 11 + MathText.GROUPS) { // a formula
-                String tex = plain ? null : MathText.forEngine(m.group(g));
-                if (plain || tex != null) {
+                // (PLAIN: as text where the chat draws it, as written where the chat shows it so)
+                String tex = plain == PLAIN_TEX ? null : MathText.forEngine(m.group(g));
+                if (plain == PLAIN_TEX || tex != null) {
                     out.append(s, last, m.start());
                     int a = out.length();
-                    out.append(m.group()); // the source as written, delimiters too: what a copy gives
-                    if (!plain) math(out, a, m.group(g), tex, g == 12, false);
+                    if (plain == PLAIN) out.append(MathText.readable(m.group(g))); // (nothing draws it there)
+                    else out.append(m.group()); // the source as written, delimiters too: what a copy gives
+                    if (plain == FORMATTED) math(out, a, m.group(g), tex, g == 12, false);
                     last = at = m.end();
                 } else {
                     at = m.start() + 1; // not given to the engine: as written, and look again from the next character

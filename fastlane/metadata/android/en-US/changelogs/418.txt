@@ -1,0 +1,3 @@
+• Mute apps on hidden screens no longer leaves apps silent, alarms too; apps an earlier version left silent get their sound back once background mode runs (#121)
+• Formulas sit on the line, and formulas on lines of their own aren't cut off at the edge (#126)
+• Formulas show as readable text in the bubble's note, chat lists and notifications (#126)

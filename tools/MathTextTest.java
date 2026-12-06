@@ -47,6 +47,47 @@ public final class MathTextTest {
         check(text.replace("\n", "⏎"), b == null ? "" : b[0] + ":" + b[1].replace("\n", "⏎"), want);
     }
 
+    private static void text(String tex, String want) {
+        check("text: " + tex, MathText.readable(tex), want);
+    }
+
+    /**
+     * Like Ui.linkText (a one-line preview): a formula on lines of its own (MathText.block) as readable text, then in
+     * each other line `code` first and the formulas in it as readable text, delimiters gone; the rest as written.
+     */
+    private static String preview(String text) {
+        String[] lines = text.split("\n", -1);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            if (i > 0) out.append(' ');
+            String[] b = MathText.block(lines, i);
+            if (b != null && MathText.forEngine(b[1]) != null) {
+                out.append(MathText.readable(b[1]));
+                i = Integer.parseInt(b[0]);
+                continue;
+            }
+            Matcher m = LINE.matcher(lines[i]);
+            int last = 0, at = 0;
+            while (at <= lines[i].length() && m.find(at)) {
+                int g = 2;
+                while (m.group(1) == null && m.group(g) == null) g++;
+                if (m.group(1) == null && MathText.forEngine(m.group(g)) == null) { // as the chat: as written
+                    at = m.start() + 1;
+                    continue;
+                }
+                out.append(lines[i], last, m.start());
+                out.append(m.group(1) != null ? m.group(1) : MathText.readable(m.group(g)));
+                last = at = m.end();
+            }
+            out.append(lines[i].substring(last));
+        }
+        return out.toString();
+    }
+
+    private static void preview(String text, String want) {
+        check("preview: " + text.replace("\n", "⏎"), preview(text), want);
+    }
+
     private static void engine(String what, String tex, String want) {
         String got = MathText.forEngine(tex);
         check(what, got == null ? "refused" : got, want);
@@ -129,6 +170,64 @@ public final class MathTextTest {
         engine("over 4,000 characters", longer.toString(), "refused");
         engine("escaped braces", "\\{\\{\\{ x \\}", "\\{\\{\\{ x \\}");
         engine("empty", "  ", "refused");
+
+        // as text, for previews (the bubble's pill, chat lists, notifications): tex is what is inside the delimiters
+        text("e^{i\\pi}+1=0", "e^(iπ)+1=0"); // the reporter's $$e^{i\pi}+1=0$$ (#126)
+        text("E = mc^2", "E = mc²");
+        text("x^{10} + x_1 + 10^{-3}", "x¹⁰ + x₁ + 10⁻³");
+        text("a_{n+1} = a_n + d", "a_(n+1) = a_n + d");
+        text("\\frac{a+b}{2} \\cdot \\frac12", "(a+b)/2 · 1/2");
+        text("\\frac{\\pi}{2}", "π/2");
+        text("\\frac{1}{\\sqrt{2}}", "1/√2");
+        text("\\frac{1}{2x}", "1/(2x)");
+        text("\\frac{1}{2}x", "1/2 x");
+        text("\\sqrt{2x}", "√(2x)");
+        text("\\sqrt{2}x", "√2 x");
+        text("2\\sqrt[3]{8}", "2 ³√8");
+        text("\\frac{a}{(b+c)}", "a/(b+c)");
+        text("\\sqrt{x^2+1}", "√(x²+1)");
+        text("\\sqrt[3]{8} = 2", "³√8 = 2");
+        text("\\alpha \\le \\beta \\ne \\gamma \\ge 0", "α ≤ β ≠ γ ≥ 0");
+        text("\\left( \\infty \\times 2 \\pm 1 \\right)", "( ∞ × 2 ± 1 )");
+        text("\\pi r^2", "πr²");
+        text("\\sin\\theta + \\cos^2 x", "sin θ + cos² x");
+        text("\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}", "∑_(i=1)ⁿ i = n(n+1)/2");
+        text("\\int_0^1 x\\,dx", "∫₀¹ x dx");
+        text("90^\\circ, f^\\prime(x)", "90°, f′(x)");
+        text("x \\in \\mathbb{R}, n \\in \\N", "x ∈ ℝ, n ∈ ℕ");
+        text("\\text{if } x > 0 \\text{ then } \\vec{v}", "if x > 0 then v⃗");
+        text("\\textcolor{red}{x} + \\color{blue} y", "x + y");
+        text("\\begin{align} a &= b \\\\ c &= d \\end{align}", "a = b; c = d");
+        text("\\begin{array}{cc} 1 & 2 \\end{array}", "1 2");
+        text("\\{1, 2\\} \\% \\$", "{1, 2} % $");
+        text("\\left. \\frac{df}{dx} \\right|_{x=0}", "df/dx |_(x=0)");
+        text("\\binom{n}{k}", "C(n, k)");
+        text("\\unknown{x}", "unknownx");
+        text("x^{}", "x");
+        text("{{{a}", "a");
+        text("a}", "a");
+        text("\\", "");
+        preview("$$e^{i\\pi}+1=0$$", "e^(iπ)+1=0"); // the reporter's reply, as the bubble's note showed it (#126)
+        preview("Euler: $e^{i\\pi}+1=0$, and \\(a^2+b^2=c^2\\).", "Euler: e^(iπ)+1=0, and a²+b²=c².");
+        preview("So\n\\[\n\\frac{a}{b}\n\\]\ndone", "So a/b done");
+        preview("$$\n\\int_0^1 x\\,dx = \\frac12\n$$", "∫₀¹ x dx = 1/2");
+        preview("It costs $5 and $10.", "It costs $5 and $10.");
+        preview("echo $HOME and `$x$`", "echo $HOME and $x$");
+        // one the chat doesn't give the engine stays as written there, so here too
+        preview("A macro: $\\def\\x{1}\\x$ and $y^2$", "A macro: $\\def\\x{1}\\x$ and y²");
+        preview("$$\n\\def\\x{1}\n$$", "$$ \\def\\x{1} $$");
+        StringBuilder roots = new StringBuilder();
+        for (int i = 0; i < 300_000; i++) roots.append("\\sqrt[");
+        long t0 = System.nanoTime();
+        MathText.readable(roots.toString());
+        check("300,000 \\sqrt[ with no ] (one look for it, not one each)",
+                String.valueOf((System.nanoTime() - t0) / 1_000_000 < 2000), "true");
+        StringBuilder hats = new StringBuilder();
+        for (int i = 0; i < 20000; i++) hats.append("\\hat");
+        check("20,000 nested commands (no stack overflow)", String.valueOf(MathText.readable(hats + "x").length() > 0), "true");
+        StringBuilder open = new StringBuilder();
+        for (int i = 0; i < 20000; i++) open.append("{\\frac");
+        check("20,000 open groups (no stack overflow)", String.valueOf(MathText.readable(open.toString()).length() >= 0), "true");
 
         check("mayContain", MathText.mayContain("a $x$") + "," + MathText.mayContain("plain words") + ","
                 + MathText.mayContain("\\begin{align}"), "true,false,true");

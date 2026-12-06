@@ -109,9 +109,11 @@ final class MathEngine {
 
     private Object build(String key) {
         try {
+            // (true values: no margin of 0.18 em around the box, which MathRender would otherwise draw the formula
+            // shifted by, low and to the right, its end cut off: issue #126; MathRender keeps its own small margin)
             TeXIcon icon = new TeXFormula(key.substring(1)).new TeXIconBuilder()
                     .setStyle(key.charAt(0) == 'D' ? TeXConstants.STYLE_DISPLAY : TeXConstants.STYLE_TEXT)
-                    .setSize(SIZE).build();
+                    .setSize(SIZE).setTrueValues(true).build();
             if (icon.getTrueIconWidth() > MAX_WIDTH_EM * SIZE || icon.getTrueIconHeight() > MAX_HEIGHT_EM * SIZE
                     || !(icon.getTrueIconWidth() >= 0) || !(icon.getTrueIconHeight() >= 0)) return new Failed(null);
             return icon;

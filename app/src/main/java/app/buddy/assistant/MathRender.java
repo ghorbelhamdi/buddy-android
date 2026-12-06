@@ -35,7 +35,8 @@ final class MathRender {
         android.content.Context c = BuddyApp.context();
         if (c == null) throw new IllegalStateException("no context");
         ru.noties.jlatexmath.JLatexMathAndroid.init(c);
-        new TeXFormula("x").new TeXIconBuilder().setStyle(TeXConstants.STYLE_DISPLAY).setSize(MathEngine.SIZE).build();
+        new TeXFormula("x").new TeXIconBuilder().setStyle(TeXConstants.STYLE_DISPLAY).setSize(MathEngine.SIZE)
+                .setTrueValues(true).build();
     }
 
     /** One formula's source in a text: what the engine gets, and how it shows until it is drawn. */
@@ -61,12 +62,20 @@ final class MathRender {
 
     /**
      * A formula drawn in place of its source (the characters stay the source). In the text's colour and size, on its
-     * baseline; one wider than the text has room for is made smaller to fit (but not on a strip, which scrolls).
+     * baseline; one wider than the text has room for is made smaller to fit (but not on a strip, which scrolls). The
+     * engine's box (MathEngine builds it without margins) gets PAD on each side, as a glyph's ink may reach a little
+     * past it (an italic f, an accent); a formula set apart ($$…$$, a strip) gets END on the right, room for the most a
+     * slanted last letter reaches past the box (0.26 em for \mathcal{T}, 0.19 for V: measured with the engine's
+     * fonts), as it often ends at the edge of what holds it.
      */
     static final class Span extends android.text.style.ReplacementSpan {
+        /** The room on each side of the formula's box, in the engine's pixels (MathEngine.SIZE to an em). */
+        private static final float PAD = 0.06f * MathEngine.SIZE, END = 0.28f * MathEngine.SIZE;
         private static ru.noties.jlatexmath.awt.AndroidGraphics2D g2;
         final TeXIcon icon;
         final boolean strip;
+        /** Width of the room on its right (PAD, or END for a formula set apart), in the engine's pixels. */
+        private final float right;
         WeakReference<TextView> owner;
         /** The room the text has (px), once known; 0 until then. */
         int fit;
@@ -74,15 +83,21 @@ final class MathRender {
         float natural;
         boolean refit, broken;
 
-        Span(TeXIcon icon, boolean strip) {
+        Span(TeXIcon icon, boolean strip, boolean apart) {
             this.icon = icon;
             this.strip = strip;
+            right = strip || apart ? END : PAD;
+        }
+
+        /** Its width with the room around it, in the engine's pixels. */
+        private float width() {
+            return PAD + icon.getTrueIconWidth() + right;
         }
 
         /** Pixels of the text per pixel of the laid-out formula (MathEngine.SIZE). */
         private float scale(android.graphics.Paint paint) {
             float k = paint.getTextSize() * (strip ? 1.1f : 1f) / MathEngine.SIZE;
-            natural = icon.getTrueIconWidth() * k;
+            natural = width() * k;
             return !strip && fit > 0 && natural > fit ? k * fit / natural : k;
         }
 
@@ -100,13 +115,13 @@ final class MathRender {
             float s = scale(paint);
             if (fm != null) {
                 android.graphics.Paint.FontMetricsInt p = paint.getFontMetricsInt();
-                fm.ascent = Math.min(p.ascent, -(int) Math.ceil((icon.getTrueIconHeight() - icon.getTrueIconDepth()) * s));
+                fm.ascent = Math.min(p.ascent, -(int) Math.ceil((icon.getTrueIconHeight() - icon.getTrueIconDepth() + PAD) * s));
                 fm.top = Math.min(p.top, fm.ascent);
-                fm.descent = Math.max(p.descent, (int) Math.ceil(icon.getTrueIconDepth() * s));
+                fm.descent = Math.max(p.descent, (int) Math.ceil((icon.getTrueIconDepth() + PAD) * s));
                 fm.bottom = Math.max(p.bottom, fm.descent);
                 fm.leading = p.leading;
             }
-            return (int) Math.ceil(icon.getTrueIconWidth() * s);
+            return (int) Math.ceil(width() * s);
         }
 
         @Override
@@ -116,7 +131,8 @@ final class MathRender {
             float s = scale(paint);
             int save = canvas.save();
             try {
-                canvas.translate(x, y - (icon.getTrueIconHeight() - icon.getTrueIconDepth()) * s);
+                // the box's left edge PAD in, its baseline on the text's (the icon has no margins: see MathEngine)
+                canvas.translate(x + PAD * s, y - (icon.getTrueIconHeight() - icon.getTrueIconDepth()) * s);
                 canvas.scale(s, s);
                 icon.setForeground(new ru.noties.jlatexmath.awt.Color(paint.getColor()));
                 if (g2 == null) g2 = new ru.noties.jlatexmath.awt.AndroidGraphics2D();
@@ -302,7 +318,7 @@ final class MathRender {
                 // one line under the span: a span over a line break would be drawn once per line
                 for (int i = a; i < z; i++) if (b.charAt(i) == '\n') b.replace(i, i + 1, " ");
                 for (Object s : m.styles) b.removeSpan(s);
-                m.span = new Span((TeXIcon) r, m.strip);
+                m.span = new Span((TeXIcon) r, m.strip, m.key.charAt(0) == 'D');
                 m.span.owner = new WeakReference<>(tv);
                 int room = tv.getWidth() - tv.getTotalPaddingLeft() - tv.getTotalPaddingRight();
                 if (room > 0 && tv.getLayoutParams() != null && tv.getLayoutParams().width != android.view.ViewGroup.LayoutParams.WRAP_CONTENT)

@@ -63,6 +63,7 @@ final class Backup {
             "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "a11y_restored_at",
             "bg_why", "bg_why_at", "bg_why_pair", // (why this phone's background mode didn't start)
             "bg_shared_power", // (how this phone's hidden screens are powered)
+            "bg_mute_repaired", // (this phone's apps an older Buddy left silent have been mended: HiddenMute.repair)
             // what this phone's OpenCode is signed in to, and the models that brings (its sign-ins stay this phone's)
             "opencode_account", "opencode_go", "opencode_models", "opencode_free_only"));
     /**
