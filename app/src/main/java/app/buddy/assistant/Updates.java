@@ -128,6 +128,7 @@ public final class Updates extends BroadcastReceiver {
         }
         Tools.installerOpened(c, out);
         Background.startOnUserScreen(c, new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(FilesProvider.apkUri(), "application/vnd.android.package-archive")
                 // (CLEAR_TASK: a fresh installer, not the last one left in Recents with this same intent; see Tools.installApk)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION));
         cancel(c);

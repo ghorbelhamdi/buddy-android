@@ -529,6 +529,13 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             input.setText(draft);
             input.setSelection(draft.length());
         }
+        // made again by Android (a foldable opened or closed, the phone turned, a new text size): what was being
+        // typed is put back, as the box is built in code and Android doesn't keep its text by itself (issue #130)
+        String typed = state == null ? null : state.getString("typed");
+        if (typed != null && !typed.isEmpty()) {
+            input.setText(typed);
+            input.setSelection(Math.max(0, Math.min(state.getInt("typed_at", typed.length()), typed.length())));
+        }
         // from the bubble's attach button, or images pasted there (already copied into Buddy's storage)
         if (state == null && getIntent().getBooleanExtra("attach", false)) input.post(this::attachSheet);
         if (state == null && getIntent().getBooleanExtra("approvals", false)) input.post(this::approvalsSheet);
@@ -681,6 +688,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (!pendingLinux.isEmpty()) renderTray(); // (chips kept from before the chat was left)
         if (found != null && foundView != null) showFound(); // opened from Search: at the message, not the end
         else scrollToEnd();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        if (input == null) return;
+        out.putString("typed", input.getText().toString());
+        out.putInt("typed_at", input.getSelectionEnd());
     }
 
     @Override
