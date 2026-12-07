@@ -108,8 +108,8 @@ final class Computers {
     static synchronized String publicKey(Context c) throws Exception {
         String pub = sp(c).getString("public", null);
         if (pub != null && keyFile(c).isFile()) return pub;
-        String out = Linux.exec(c, "command -v ssh-keygen >/dev/null || apk add -q openssh-keygen >/dev/null 2>&1; "
-                + "command -v ssh >/dev/null || apk add -q openssh-client-default >/dev/null 2>&1; d=$(mktemp -d) && ssh-keygen -q -t ed25519 -N '' -C buddy-phone -f $d/k >/dev/null "
+        String out = Linux.exec(c, "command -v ssh-keygen >/dev/null || " + Linux.apk(20) + "add -q openssh-keygen >/dev/null 2>&1; "
+                + "command -v ssh >/dev/null || " + Linux.apk(20) + "add -q openssh-client-default >/dev/null 2>&1; d=$(mktemp -d) && ssh-keygen -q -t ed25519 -N '' -C buddy-phone -f $d/k >/dev/null "
                 + "&& cat $d/k && echo ===PUB=== && cat $d/k.pub; rm -rf $d", 60);
         int at = out.indexOf("===PUB===");
         if (at < 0 || !out.contains("PRIVATE KEY")) throw new Exception(out.trim());
@@ -136,7 +136,7 @@ final class Computers {
     static String run(Context c, Computer m, String command, int timeoutSec) throws Exception {
         File key = keyFile(c);
         if (!key.isFile()) return "FAILED: Buddy has no key for computers yet: add a computer in Settings → Other devices first.";
-        String script = "command -v ssh >/dev/null || apk add -q openssh-client-default >/dev/null 2>&1 || "
+        String script = "command -v ssh >/dev/null || " + Linux.apk(20) + "add -q openssh-client-default >/dev/null 2>&1 || "
                 + "{ echo 'Could not install the SSH client (openssh-client-default) in Buddy'\\''s Linux.'; exit 255; }\n"
                 + "d=$(mktemp -d) && chmod 700 $d || exit 255\n"
                 // the confirm program says yes once; a watcher ends the agent 2 s after that use (or after 25 s)
@@ -170,7 +170,7 @@ final class Computers {
         });
         reader.start();
         boolean done = p.waitFor(timeoutSec, TimeUnit.SECONDS);
-        if (!done) p.destroyForcibly();
+        if (!done) Linux.killTree(p); // (with the ssh it started)
         reader.join(2000);
         String text;
         synchronized (out) {

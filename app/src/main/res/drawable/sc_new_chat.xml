@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A shortcut's icon (see HomeShortcuts): the glyph in white on Buddy's coral, as the app icon. The inset is a share of
+     the size, so the glyph scales with the icon (the launcher's popup row, the home screen). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground>
+        <inset android:drawable="@drawable/ms_add" android:inset="31%" />
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@drawable/ms_add" android:inset="31%" />
+    </monochrome>
+</adaptive-icon>

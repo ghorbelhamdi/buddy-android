@@ -18,6 +18,15 @@ import static app.buddy.assistant.Ui.*;
  * and whether its helper runs. Only the user sets this up or removes it.
  */
 public class BackgroundActivity extends Screen {
+    /** Has this screen the window focus? Kept here for the worker threads (hasWindowFocus() is the UI thread's). */
+    private volatile boolean focused;
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        focused = hasFocus;
+    }
+
     private LinearLayout body;
     private Background.Step shown;
     private boolean opened; // Developer options, once per set-up
@@ -31,7 +40,21 @@ public class BackgroundActivity extends Screen {
         // (once: not again when the screen is made anew, by its own recreate, a theme change or a rotation)
         if (state == null && getIntent().getBooleanExtra("debug_lock_again", false)) {
             getIntent().removeExtra("debug_lock_again");
-            openWirelessDebugging();
+            // Buddy flips the switch there itself (and answers Android's question), as Start now does; by hand only
+            // where it can't (its accessibility service is off, or the switch wasn't found: Settings stays open on it)
+            final BuddyService walker = BuddyService.get();
+            if (walker == null) openWirelessDebugging();
+            else new Thread(() -> {
+                boolean on = Background.switchWirelessInSettings(walker);
+                final BuddyService svc = BuddyService.get();
+                if (on && svc != null) svc.runOnMain(() -> svc.startActivity(new Intent(svc, BackgroundActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (on) recreate();
+                    else android.widget.Toast.makeText(this, R.string.debug_lock_by_hand, android.widget.Toast.LENGTH_LONG).show();
+                });
+            }, "debug-lock-walk").start();
         }
         LinearLayout root = column(this);
         root.setBackgroundColor(BG);
@@ -151,8 +174,10 @@ public class BackgroundActivity extends Screen {
                 body.addView(cancel, big(8));
             }
         } else {
-            if (s == Background.Step.FAILED) {
-                TextView why = text(this, getString(R.string.background_failed, Background.detail()), 14, ERR);
+            // (also from before Buddy's process started anew: the step is then forgotten, the reason is kept)
+            String kept = s == Background.Step.FAILED ? Background.detail() : Background.keptWhy(this);
+            if (kept != null && !kept.isEmpty()) {
+                TextView why = text(this, getString(R.string.background_failed, kept), 14, ERR);
                 why.setTextIsSelectable(true); // (to copy into a report)
                 body.addView(why, gap(16));
             }
@@ -212,7 +237,10 @@ public class BackgroundActivity extends Screen {
             String problem = alive ? Background.problem(this) : null;
             // (not started again after a restart although that's switched on: why, where it would say it isn't running)
             String restart = alive || older || !Prefs.backgroundRestart(this) ? null : Background.restartNote();
-            String last = alive || older ? null : Background.lastStartWhy(); // (the last Start now, also from before this screen was drawn)
+            // why the last Start now or Pair again didn't work: also from before this screen was drawn, with an older
+            // helper still running, and after a Pair again (which showed nothing here: issues #93, #105)
+            String last = alive ? null : Background.keptWhy(this);
+            boolean again = last != null && Prefs.backgroundWhyPair(this);
             runOnUiThread(() -> {
                 status.setText(alive ? R.string.background_ready : R.string.background_paired);
                 if (!alive && Background.startBusy()) { // (a Start now from before this screen was drawn: still at it)
@@ -223,8 +251,9 @@ public class BackgroundActivity extends Screen {
                 }
                 if (problem != null) info.setText(getString(R.string.background_failed, problem));
                 else if (last != null) {
-                    info.setText(getString(R.string.background_failed, last));
-                    if (last.contains("paired")) pair.setVisibility(View.VISIBLE); // Wireless debugging forgot Buddy
+                    info.setText((older ? getString(R.string.background_older) + "\n\n" : "")
+                            + getString(R.string.background_failed, last));
+                    if (again) pair.setVisibility(View.VISIBLE); // Wireless debugging forgot Buddy, or pairing failed
                 } else if (restart != null) info.setText(getString(R.string.background_failed, restart));
                 else info.setText(alive ? R.string.background_ready_info
                         : older ? R.string.background_older : R.string.background_asleep);
@@ -238,9 +267,10 @@ public class BackgroundActivity extends Screen {
             new Thread(() -> {
                 String why = Background.start(this, true);
                 BuddyService svc = BuddyService.get(); // Buddy may have walked Settings for it: back here
-                if (svc != null && !hasWindowFocus()) svc.runOnMain(() -> svc.startActivity(new Intent(svc, BackgroundActivity.class)
+                if (svc != null && !focused) svc.runOnMain(() -> svc.startActivity(new Intent(svc, BackgroundActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return; // (rotated or closed meanwhile: the new screen checks anew)
                     if (why != null) {
                         info.setText(getString(R.string.background_failed, why));
                         start.setEnabled(true);
@@ -268,7 +298,16 @@ public class BackgroundActivity extends Screen {
         body.addView(again, full());
         // off right now: said here too, not only in a notification, with the way to turn it on
         if (Background.setUp(this) && !DebugLock.on(this)) {
-            LinearLayout warn = column(this);
+            final LinearLayout warn = column(this);
+            // shown once the helper, if it runs, agrees that it's off: some phones answer "off" to an app whatever
+            // the switch says (issue #105: this card on a phone that was connected)
+            warn.setVisibility(View.GONE);
+            new Thread(() -> {
+                boolean off = !DebugLock.reallyOn(this);
+                runOnUiThread(() -> {
+                    if (off && !isFinishing()) warn.setVisibility(View.VISIBLE);
+                });
+            }, "debug-lock-shown").start();
             warn.setBackground(outlined(this, CARD, 16, ERR, 1));
             warn.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 12));
             warn.addView(title(this, getString(R.string.debug_lock_off_title), 15));
@@ -280,14 +319,29 @@ public class BackgroundActivity extends Screen {
                 v.setEnabled(false);
                 new Thread(() -> {
                     // Buddy switches it on itself where the phone gave it the right, or through the helper while that
-                    // runs; else (the helper went with it) only the user can: Settings opens on the switch
+                    // runs. Else (the helper went with it) it does what Start now does: it opens Developer options,
+                    // flips the switch there and starts the helper. Before, the button only opened Settings on the
+                    // switch and left the tap to the user, which read as "nothing happened"
                     boolean can = Background.canSwitchWireless(this) || Background.alive(this);
+                    BuddyService walker = can ? null : BuddyService.get();
+                    if (walker != null) {
+                        Background.start(this, true); // (why it didn't work, if it didn't, is kept and shown below)
+                        BuddyService svc = BuddyService.get(); // Buddy walked Settings for it: back here
+                        if (svc != null && !focused) svc.runOnMain(() -> svc.startActivity(new Intent(svc, BackgroundActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) recreate();
+                        });
+                        return;
+                    }
                     runOnUiThread(() -> {
-                        if (isFinishing()) return;
+                        if (isFinishing() || isDestroyed()) return;
                         v.setEnabled(true);
                         if (can) {
                             DebugLock.changed(BuddyService.get()); // one more try: Android's question comes up if it has one
-                            v.postDelayed(this::recreate, 6000); // (it tries after a moment, and the phone answers after another)
+                            v.postDelayed(() -> { // (it tries after a moment, and the phone answers after another)
+                                if (!isFinishing() && !isDestroyed()) recreate();
+                            }, 6000);
                             return;
                         }
                         openWirelessDebugging();
@@ -332,6 +386,10 @@ public class BackgroundActivity extends Screen {
         ask[0].setPaddingRelative(dp(this, 4), dp(this, 8), dp(this, 4), dp(this, 12));
         ask[0].setVisibility(Prefs.phoneShell(this) ? View.VISIBLE : View.GONE);
         body.addView(ask[0], full());
+        LinearLayout quiet = switchRow(this, getString(R.string.background_install), getString(R.string.background_install_info),
+                Prefs.quietInstall(this), on -> Prefs.setQuietInstall(this, on));
+        quiet.setPaddingRelative(dp(this, 4), dp(this, 8), dp(this, 4), dp(this, 12));
+        body.addView(quiet, full());
         Button remove = button(this, getString(R.string.background_remove), false);
         remove.setOnClickListener(v -> confirmSheet(this, getString(R.string.background_remove),
                 getString(R.string.background_remove_text), getString(R.string.background_remove), true, () -> {

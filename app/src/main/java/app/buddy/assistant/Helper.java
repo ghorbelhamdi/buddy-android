@@ -22,6 +22,7 @@ final class Helper {
             {"linux/codex-remote", "/root/bin/codex-remote", "700"}, // the Codex session (CodexRemote)
             {"linux/buddy-browser", "/root/bin/buddy-browser", "700"}, // the background browser (Browser)
             {"linux/buddy-copilot", "/root/bin/buddy-copilot", "755"}, // runs Copilot on Node (linked by Account.install)
+            {"linux/buddy-vibe", "/root/bin/buddy-vibe", "755"}, // installs and runs Mistral Vibe (linked by Account.install)
             {"linux/profile.sh", "/etc/profile.d/buddy.sh", "644"},
             {"linux/arecord", "/usr/local/bin/arecord", "755"},
             {"linux/asound-cards", "/etc/buddy/asound-cards", "644"},
@@ -76,6 +77,7 @@ final class Helper {
         cmd[0] = "/bin/bash";
         cmd[1] = "/root/bin/buddy-run";
         final String runToken = chat == null ? null : McpServer.grant(chat);
+        Untrusted.arm(app, chat); // (the code of the chat's "the user added this" mark: see Untrusted)
         cmd[2] = runToken != null ? runToken : Prefs.token(app);
         System.arraycopy(args, 0, cmd, 3, args.length);
         pool.execute(() -> {

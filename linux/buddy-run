@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run by the Buddy app inside its built-in Linux (Alpine, through proot).
-#   buddy-run <token> ask <session> <claude|codex|opencode|kilo|agy|grok|copilot|pi> <dev:0|1|rule|play> <message> [model] [attachment-ids]
+#   buddy-run <token> ask <session> <claude|codex|opencode|kilo|agy|grok|copilot|pi|vibe|muse> <dev:0|1|rule|play> <message> [model] [attachment-ids]
 #             [effort] [fresh] [lite] [folder]
 #     (folder: the chat's project folder, a path inside the workspace; none = the workspace itself)
 #     (rule: a notification rule's run, working for someone else's message: no shell, files or web tools;
@@ -8,10 +8,11 @@
 #                                    run the agent on the message in that session, streaming events to the bubble
 #   buddy-run <token> stop <session>       stop that session's running request
 #   buddy-run <token> reap <session>       end what is left of a run whose helper died, without a word to the chat
-#   buddy-run <token> delete <session>     forget that session
+#   buddy-run <token> delete <session> [forget]   remove that session's folder (forget: and its agents' own records)
 #   buddy-run <token> prune <id,id,...>    remove the folders of chats not in the list
 #   buddy-run <token> ping                 answer the app's setup check
-#   buddy-run <token> procs                list running Claude Code / Codex / OpenCode / Kilo / Antigravity / Grok / Copilot / Pi processes (buddy_procs)
+#   buddy-run <token> procs                list running Claude Code / Codex / OpenCode / Kilo / Antigravity / Grok / Copilot / Pi /
+#                                          Mistral Vibe / Muse Code processes (buddy_procs)
 #   buddy-run <token> kill <pid>           stop a running Claude Code / Codex process and its children
 #   buddy-run <token> cmdprocs <session>   the processes under that chat's agent, on stdout ("agent <pid>", then ps rows)
 #   buddy-run <token> cmdkill <session> <pid>   stop one of them and what it started (never the agent itself)
@@ -19,7 +20,7 @@
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # Every event sent to the bubble carries "buddy_session" so the app can route it.
-HELPER_VERSION=40
+HELPER_VERSION=47
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -71,6 +72,33 @@ pi_service() {
 # The model list from `pi --list-models` (on stdin), "provider/model" a line
 pi_models() {
   awk 'NR > 1 && NF >= 2 && $1 != "provider" { print $1 "/" $2 }'
+}
+# Mistral Vibe as Buddy installs it: Buddy's wrapper (linux/buddy-vibe), as its own build is for glibc
+VIBE=$HOME/.local/bin/vibe
+# Signed in = a Mistral API key in Vibe's own .env (where Buddy's sign-in puts it; Buddy's Linux has no keyring)
+vibe_signed() {
+  grep -qs '^MISTRAL_API_KEY=.' "$HOME/.vibe/.env"
+}
+# Vibe's models: the ones it accepts, which it names when asked for one it doesn't know ("Unknown model: x. Available:
+# a, b"; no message is sent), with their names and thinking levels from its catalog. Rows [id, name, levels], on stdout.
+vibe_models() {
+  local ids
+  # (first: this run of it is what refreshes the catalog read below)
+  ids=$( (cd "$D" && timeout 60 "$VIBE" -p x --model buddy-list-models --output streaming 2>&1 >/dev/null) \
+    | sed -n 's/.*Unknown model: .*Available: //p' | head -1)
+  [ -n "$ids" ] || return 1
+  printf '%s\n' "$ids" | tr ',' '\n' | tr -d ' ' \
+    | jq -Rsc --slurpfile c <(cat "$HOME/.vibe/model_catalog_cache.json" 2>/dev/null || echo '{}') '
+      ([$c[0] | .[]? | .payload.models[]? | {key:.id, value:.}] | from_entries) as $m
+      | split("\n") | map(select(test("^[A-Za-z0-9._:-]+$"))
+          | [., ($m[.].label // .), (($m[.].parameters.reasoning // []) | join(","))]) | select(length > 0)' 2>/dev/null
+}
+# Muse Code (Meta) as its installer puts it: a launcher that runs the newest binary it downloaded beside it
+MUSE=$HOME/.local/bin/muse
+# Signed in = a Meta API key or a Meta account's sign-in in its auth.json
+muse_signed() {
+  jq -e '(.providers.meta // {}) | ((.api_key // "") != "" or (.access_token // "") != "")' \
+    "$HOME/.config/muse/auth.json" >/dev/null 2>&1
 }
 
 # A sign-in an agent refreshed during a run (its link in the chat's folder became a file with the new token) goes back
@@ -134,17 +162,19 @@ descendants() { # print a pid and all its descendants
 }
 
 
-# Is this pid an agent process (the real claude / codex / opencode / kilo / agy / grok / copilot / pi program)?
+# Is this pid an agent process (the real claude / codex / opencode / kilo / agy / grok / copilot / pi / vibe / muse program)?
 agent_of() {
   local cmd arg
   cmd=$(tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null) || return 1
   # Copilot runs on Node (see buddy-copilot): node …/copilot/pkg/<platform>/<version>/index.js. So does Pi, which then
-  # names its process "pi" (below).
+  # names its process "pi" (below). Mistral Vibe runs through glibc's loader (see buddy-vibe).
   arg=${cmd#* }; arg=${arg%% *}
   case "${cmd%% *} $arg" in
     *node\ */copilot/pkg/*/index.js) echo copilot; return 0 ;;
     *node\ */bin/pi|*node\ */pi-coding-agent/dist/*) echo pi; return 0 ;;
+    */ld-linux-aarch64.so.1\ --argv0) case "$cmd" in */vibe/_bin/vibe-rs*) echo vibe; return 0 ;; esac ;;
   esac
+  case "${cmd%% *}" in */muse-bin-*) echo muse; return 0 ;; esac
   case "${cmd%% *}" in
     */claude/versions/*) echo claude ;;
     */codex-linux-*/*|*/bin/codex) echo codex ;;
@@ -182,7 +212,8 @@ chat_agent() {
 case "$CMD" in
   ping) # setup check: proves RUN_COMMAND, the helper and the callback all work
     agents=$({ have claude && echo claude; have codex && echo codex; have opencode && echo opencode; have kilo && echo kilo
-      have agy && echo agy; have grok && echo grok; [ -x "$COPILOT" ] && echo copilot; have pi && echo pi; } | paste -sd, -)
+      have agy && echo agy; have grok && echo grok; [ -x "$COPILOT" ] && echo copilot; have pi && echo pi
+      [ -x "$VIBE" ] && echo vibe; [ -x "$MUSE" ] && echo muse; } | paste -sd, -)
     # signed in = the agent's saved login exists (OpenCode/Kilo work without one: free / gateway models)
     # (or Claude Code's API key in its settings' env; Codex keeps an API key in auth.json too)
     # (or a service saved in Buddy that the agent can use: $D/providers, without the keys)
@@ -191,7 +222,8 @@ case "$CMD" in
       have opencode && echo opencode; have kilo && echo kilo
       [ -s "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ] && echo agy
       [ -s "$HOME/.grok/auth.json" ] && echo grok; [ -x "$COPILOT" ] && copilot_signed && echo copilot
-      have pi && { pi_signed || pi_service; } && echo pi; } | paste -sd, -)
+      have pi && { pi_signed || pi_service; } && echo pi; [ -x "$VIBE" ] && vibe_signed && echo vibe
+      [ -x "$MUSE" ] && muse_signed && echo muse; } | paste -sd, -)
     # Claude Code's own model list (what its /model shows), asked from Claude Code itself over its control protocol:
     # about 3 s, sends no message. Rows [id, name, effort levels]; the "default" row tells which model its default is.
     # On failure the last good list is kept.
@@ -242,9 +274,22 @@ case "$CMD" in
         && mv "$D/pi-models.new" "$D/pi-models"
     fi
     im=$(jq -Rsc 'split("\n") | map(select(test("^[^/ ]+/\\S+$")) | [., (split("/") | .[1:] | join("/"))])' "$D/pi-models" 2>/dev/null)
+    # Mistral Vibe's (see vibe_models): rows [id, name, thinking levels]
+    if [ -x "$VIBE" ] && vibe_signed; then
+      vibe_models >"$D/vibe-models.new" && jq -e 'length > 0' "$D/vibe-models.new" >/dev/null 2>&1 \
+        && mv "$D/vibe-models.new" "$D/vibe-models"
+    fi
+    vm=$(jq -c 'select(type == "array")' "$D/vibe-models" 2>/dev/null)
+    # Muse Code's (`muse exec --list-models`: an id a line); its effort levels are the same for every model
+    if [ -x "$MUSE" ] && muse_signed; then
+      (cd "$D" && MUSE_NO_AUTO_UPDATE=1 timeout 60 "$MUSE" exec --list-models 2>/dev/null) >"$D/muse-models.new" \
+        && grep -qE '^[A-Za-z0-9._-]+$' "$D/muse-models.new" && mv "$D/muse-models.new" "$D/muse-models"
+    fi
+    um=$(jq -Rsc 'split("\n") | map(select(test("^[A-Za-z0-9._-]+$")) | [., ., "low,medium,high,xhigh,max"])' "$D/muse-models" 2>/dev/null)
     jq -cn --arg s "${agents:-none}" --arg g "${signed:-none}" --argjson v "$HELPER_VERSION" --argjson cm "${cm:-[]}" \
       --argjson om "${om:-[]}" --argjson km "${km:-[]}" --argjson am "${am:-[]}" --argjson gm "${gm:-[]}" --argjson pm "${pm:-[]}" --argjson im "${im:-[]}" --argjson lm "${lm:-[]}" --arg ld "${ld:-}" \
-      '{type:"buddy_pong",text:$s,signed:$g,helper:$v,claude_models:$lm,claude_default:$ld,codex_models:$cm,opencode_models:$om,kilo_models:$km,agy_models:$am,grok_models:$gm,copilot_models:$pm,pi_models:$im}' | post
+      --argjson vm "${vm:-[]}" --argjson um "${um:-[]}" \
+      '{type:"buddy_pong",text:$s,signed:$g,helper:$v,claude_models:$lm,claude_default:$ld,codex_models:$cm,opencode_models:$om,kilo_models:$km,agy_models:$am,grok_models:$gm,copilot_models:$pm,pi_models:$im,vibe_models:$vm,muse_models:$um}' | post
     exit 0 ;;
   procs)
     # map every process started by a Buddy chat to that chat
@@ -255,7 +300,7 @@ case "$CMD" in
       for q in $(descendants "$(cat "$f")"); do owner[$q]=$sid; done
     done
     {
-      for p in $(pgrep -f '^claude( |$)|^codex( |$)|^opencode( |$)|^agy( |$)|claude/versions/|codex-linux-|/bin/codex|opencode-ai/|@opencode/cli|/bin/opencode|@kilocode/cli|/bin/kilo|antigravity-cli/bin/|/bin/agy|^grok( |$)|/bin/grok|grok-linux-|/copilot/pkg/|^pi( |$)|/bin/pi( |$)|pi-coding-agent/' 2>/dev/null); do
+      for p in $(pgrep -f '^claude( |$)|^codex( |$)|^opencode( |$)|^agy( |$)|claude/versions/|codex-linux-|/bin/codex|opencode-ai/|@opencode/cli|/bin/opencode|@kilocode/cli|/bin/kilo|antigravity-cli/bin/|/bin/agy|^grok( |$)|/bin/grok|grok-linux-|/copilot/pkg/|^pi( |$)|/bin/pi( |$)|pi-coding-agent/|/vibe/_bin/vibe-rs|/muse-bin-' 2>/dev/null); do
         a=$(agent_of "$p") || continue
         [ "$p" = "$$" ] && continue
         cwd=$(readlink "/proc/$p/cwd" 2>/dev/null)
@@ -286,7 +331,7 @@ case "$CMD" in
     exit 0 ;;
   kill)
     P=${3:-}
-    [[ "$P" =~ ^[0-9]+$ ]] && agent_of "$P" >/dev/null || exit 2   # only ever kill claude/codex/opencode/agy/grok/copilot/pi
+    [[ "$P" =~ ^[0-9]+$ ]] && agent_of "$P" >/dev/null || exit 2   # only ever kill one of Buddy's agents
     kill_tree "$P"
     exit 0 ;;
   cmdprocs)
@@ -388,29 +433,64 @@ case "$CMD" in
     SID=${3:-}; valid_sid "$SID" || exit 2
     S=$D/sessions/$SID
     [ -f "$S/pid" ] && kill_tree "$(cat "$S/pid")"
-    # forget (an incognito chat): the agents own records of the conversation go too
+    # forget (an incognito chat, or the user's tick on the delete sheet): the agents own records of the conversation go
+    # too. What couldn't be removed is said as it came, in $D/forget-failed-<session> (the app shows it), and the exit
+    # is 3; nothing is tried again.
+    F=$D/forget-failed-$SID
+    rm -f "$F"
     if [ "${4:-}" = forget ]; then
+      not_removed() { # not_removed <what it said> <exit>: a removal that failed is written down
+        [ "$2" = 0 ] || printf '%s\n' "${1:-exit $2}" >>"$F"
+      }
       # (with the conversations an agent had here before the chat was switched away and back: the .old lists)
       for c in $({ cat "$S/claude-session" 2>/dev/null; echo; cat "$S/claude-session.old" 2>/dev/null; }); do
-        [[ "$c" =~ ^[A-Za-z0-9-]+$ ]] && rm -f "$HOME"/.claude/projects/*/"$c".jsonl
+        [[ "$c" =~ ^[A-Za-z0-9-]+$ ]] || continue
+        out=$(rm -f "$HOME"/.claude/projects/*/"$c".jsonl 2>&1); not_removed "$out" $?
+        # (its folder of tool results and sub-agents: only for an id that is a whole UUID, never a project's memory/;
+        # no slash at the end, so a link there goes and not what it points to)
+        if [[ "$c" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+          out=$(rm -rf -- "$HOME"/.claude/projects/*/"$c" 2>&1); not_removed "$out" $?
+        fi
       done
       for t in $({ cat "$S/codex-thread" 2>/dev/null; echo; cat "$S/codex-thread.old" 2>/dev/null; }); do
-        [[ "$t" =~ ^[A-Za-z0-9-]+$ ]] && find "$HOME/.codex/sessions" -name "rollout-*$t.jsonl" -delete 2>/dev/null
+        [[ "$t" =~ ^[A-Za-z0-9-]+$ ]] || continue
+        if [ -d "$HOME/.codex/sessions" ]; then
+          out=$(find "$HOME/.codex/sessions" -name "rollout-*$t.jsonl" -delete 2>&1); not_removed "$out" $?
+        fi
+        out=$(rm -rf -- "$HOME/.codex/generated_images/$t" 2>&1); not_removed "$out" $?
       done
       for p in $({ cat "$S/copilot-session" 2>/dev/null; echo; cat "$S/copilot-session.old" 2>/dev/null; }); do
-        [[ "$p" =~ ^[A-Za-z0-9-]+$ ]] && rm -rf "$HOME/.copilot/session-state/$p"
+        [[ "$p" =~ ^[A-Za-z0-9-]+$ ]] || continue
+        out=$(rm -rf -- "$HOME/.copilot/session-state/$p" 2>&1); not_removed "$out" $?
       done
       for p in $({ cat "$S/pi-session" 2>/dev/null; echo; cat "$S/pi-session.old" 2>/dev/null; }); do
-        [[ "$p" =~ ^[A-Za-z0-9._-]+$ ]] && rm -f "$HOME"/.pi/agent/sessions/*/*_"$p".jsonl
+        [[ "$p" =~ ^[A-Za-z0-9._-]+$ ]] || continue
+        out=$(rm -f "$HOME"/.pi/agent/sessions/*/*_"$p".jsonl 2>&1); not_removed "$out" $?
+      done
+      # Vibe keeps folders named by the session under its logs (unified/<id>, plugins/data/<id>), Muse Code one under
+      # its dated folders
+      for p in $({ cat "$S/vibe-session" 2>/dev/null; echo; cat "$S/vibe-session.old" 2>/dev/null; }); do
+        [[ "$p" =~ ^[A-Za-z0-9-]{8,}$ ]] && [ -d "$HOME/.vibe/logs/session" ] || continue
+        out=$(find "$HOME/.vibe/logs/session" -mindepth 1 -maxdepth 3 -type d -name "$p" -prune -exec rm -rf {} + 2>&1)
+        not_removed "$out" $?
+      done
+      for p in $({ cat "$S/muse-session" 2>/dev/null; echo; cat "$S/muse-session.old" 2>/dev/null; }); do
+        [[ "$p" =~ ^[A-Za-z0-9-]{8,}$ ]] || continue
+        out=$(rm -rf -- "$HOME"/.local/share/muse/sessions/*/*/*/"$p" 2>&1); not_removed "$out" $?
       done
       for o in $({ cat "$S/opencode-session" 2>/dev/null; echo; cat "$S/opencode-session.old" 2>/dev/null; }); do
-        [[ "$o" =~ ^[A-Za-z0-9_-]+$ ]] && have opencode && timeout 30 opencode session delete $(oc2 && echo --standalone) "$o" >/dev/null 2>&1
+        [[ "$o" =~ ^[A-Za-z0-9_-]+$ ]] && have opencode || continue
+        out=$(timeout 30 opencode session delete $(oc2 && echo --standalone) "$o" 2>&1); r=$?
+        case $r in 124 | 143) out="${out:+$out
+}opencode session delete $o: timed out after 30 s" ;; esac
+        not_removed "${out:-opencode session delete $o: exit $r}" "$r"
       done
       for o in $(cat "$S/kilo-session" "$S/kilo-session.old" 2>/dev/null); do
         [[ "$o" =~ ^[A-Za-z0-9_-]+$ ]] && have kilo && timeout 30 kilo session delete "$o" >/dev/null 2>&1
       done
     fi
     rm -rf "${S:?}"
+    [ -s "$F" ] && exit 3
     exit 0 ;;
   prune)
     # The folders of chats Buddy no longer has (dropped before 2.2.26, when Buddy kept 20 chats, or lost): the chats
@@ -462,6 +542,27 @@ if [ -n "${FOLDER:-}" ]; then
     FOLDER=""
   fi
 fi
+# A chat's own folder (Buddy made it for this chat: work/chats/<name>). One that is still empty when the run ends is
+# taken away again (most chats never write a file), unless another run started in it meanwhile (a fork shares it).
+OWN=0
+case "${FOLDER:-}" in chats/*/*) ;; chats/*) [ "$CWD" != "$W" ] && OWN=1 ;; esac # (a folder inside one is a project)
+printf '%s\n%s\n' "${FOLDER:-}" "$$" > "$S/cwd" # (with this run's own pid: it counts from now, not from its agent's start)
+drop_empty_own() {
+  rm -f "$S/cwd"
+  [ "$OWN" = 1 ] || return 0
+  local o f p
+  for o in "$D"/sessions/*/cwd; do
+    [ -f "$o" ] || continue
+    f=; p=
+    { IFS= read -r f; IFS= read -r p; } < "$o" 2>/dev/null
+    # another run in this folder, or in one inside it (a team's member): theirs too. A mark whose run is gone,
+    # killed before it could take it down, doesn't count
+    case "$f" in "${FOLDER:-}"|"${FOLDER:-}"/*) [ -n "$p" ] && kill -0 "$p" 2>/dev/null && return 0 ;; esac
+  done
+  # empty folders inside it (a team's that wrote nothing) go first; rmdir never takes a file
+  cd / && { find "$CWD" -depth -mindepth 1 -type d -exec rmdir {} \; 2>/dev/null; rmdir "$CWD" 2>/dev/null; }
+  return 0
+}
 # How a run ended when the agent itself said nothing: shown only if the run reported no error and wasn't stopped.
 quiet_end() { jq -cn --arg text "$1" --arg s "$SID" '{type:"buddy_error",text:$text,quiet:true,buddy_session:$s}' | post; }
 event() { jq -cn --arg type "$1" --arg text "${2:-}" --arg s "$SID" '{type:$type,text:$text,buddy_session:$s}' | post; }
@@ -485,13 +586,15 @@ if [ "${FRESH:-}" = fresh ]; then
     grok) rm -f "$S/grok-session" ;;
     copilot) cat "$S/copilot-session" >> "$S/copilot-session.old" 2>/dev/null; echo >> "$S/copilot-session.old"; rm -f "$S/copilot-session" ;;
     pi) cat "$S/pi-session" >> "$S/pi-session.old" 2>/dev/null; echo >> "$S/pi-session.old"; rm -f "$S/pi-session" ;;
+    vibe|muse) cat "$S/$BACKEND-session" >> "$S/$BACKEND-session.old" 2>/dev/null; echo >> "$S/$BACKEND-session.old"
+      rm -f "$S/$BACKEND-session" ;;
   esac
 fi
 
 # From here this run says buddy_done however it ends: at its end, on an early exit, or stopped from outside (then the
 # agent and what it started are stopped first). Only a kill -9 of this script says nothing: the app notices that.
 RUN=""
-trap 'event buddy_done' EXIT
+trap 'drop_empty_own; event buddy_done' EXIT
 trap '[ -n "$RUN" ] && kill_tree "$RUN"; rm -f "$S/pid"; exit 1' TERM INT HUP
 
 if [ -n "$SVC" ] && [ ! -s "$D/providers/$SVC.json" ]; then
@@ -523,12 +626,35 @@ $(printf -- '- %s\n' "${ATT[@]}")]"
 fi
 
 SYSTEM=$(cat "$D/system-prompt.md" 2>/dev/null)
+# the mark of what the user adds mid-task carries this chat's code (Buddy wrote it; see Untrusted.java): a page or a
+# message that writes a line like the mark doesn't know it
+UPD=""
+[ -s "$S/update-code" ] && UPD=$(tr -cd 'a-f0-9' < "$S/update-code" | cut -c1-12)
+# Codex, Antigravity, Mistral Vibe and Muse Code get these instructions with a conversation's first message only. One
+# that goes on was told the code of then: none before Buddy 2.6.1 or in a thread taken over from outside, another
+# phone's after a backup was restored. That is the code Buddy has to mark with, so it goes back into update-code, which
+# Buddy reads for each mark.
+case "$BACKEND" in
+  codex|agy|vibe|muse)
+    conv=$S/codex-thread
+    [ "$BACKEND" = agy ] && conv=$S/agy-conversation
+    [ "$BACKEND" = vibe ] || [ "$BACKEND" = muse ] && conv=$S/$BACKEND-session
+    if [ -s "$conv" ]; then
+      UPD=""
+      [ -s "$S/update-code.told" ] && UPD=$(tr -cd 'a-f0-9' < "$S/update-code.told" | cut -c1-12)
+      printf '%s' "$UPD" > "$S/update-code"
+    else
+      printf '%s' "$UPD" > "$S/update-code.told"
+    fi ;;
+esac
+[ -n "$UPD" ] && SYSTEM=${SYSTEM//\[BUDDY_USER_UPDATE\]/[BUDDY_USER_UPDATE $UPD]}
 # In a project folder, Codex, Antigravity and Copilot no longer read the workspace's AGENTS.md by themselves (measured
 # in a plain folder and in a git one; Claude Code, OpenCode and Pi still do, Grok never did): it comes with Buddy's
-# instructions, so the user's own lines in it (#61) hold in every project.
+# instructions, so the user's own lines in it (#61) hold in every project. Mistral Vibe and Muse Code too: they read the
+# rules of the folder they start in.
 if [ "$CWD" != "$W" ] && [ -s "$W/AGENTS.md" ]; then
   case "$BACKEND" in
-    codex|agy|copilot) SYSTEM="$SYSTEM
+    codex|agy|copilot|vibe|muse) SYSTEM="$SYSTEM
 
 The workspace's instructions ($W/AGENTS.md; \"this folder\" in them is $W), which hold in this project too:
 $(head -c 32768 "$W/AGENTS.md")" ;;
@@ -549,11 +675,15 @@ if [ "$DEV" = 1 ]; then
 
 Linux tools are ON in this chat: you may run shell commands and create or edit files. $(if [ "$CWD" = "$W" ]; then
   echo "Work inside $W (one folder per project)."
+elif [ "$OWN" = 1 ]; then
+  echo "This chat has a folder of its own, $CWD: you start there, and what it makes stays inside it (one folder per app or project in it). The user's other projects are in $W: when they name one, work on it there and say so."
 else
   echo "This chat belongs to the project in $CWD: you start there, and its work stays inside it. $W is the workspace it is in (one folder per project)."
 fi)
 $(if [ "$CWD" = "$W" ]; then
-  echo "Before building an Android app, read the android-app skill (Claude Code) or AGENTS.md (Codex, OpenCode, Antigravity, Grok, Copilot, Pi) in $W and follow it."
+  echo "Before building an Android app, read the android-app skill (Claude Code) or AGENTS.md (Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code) in $W and follow it."
+elif [ "$OWN" = 1 ]; then
+  echo "Before building an Android app, read $W/.claude/skills/android-app/SKILL.md and follow it; where it says ~/.buddy/work/<appname>, the app's folder here is $CWD/<appname>."
 else # (from a project folder not every agent lists the workspace's skill: measured, Claude Code and Copilot in a git one)
   echo "Before building an Android app, read $W/.claude/skills/android-app/SKILL.md and follow it; where it says ~/.buddy/work/<appname>, this chat's app folder is $CWD."
 fi)
@@ -612,10 +742,15 @@ run_claude() {
     "Read(/$HOME/.agents/skills/**)" "Read(/$HOME/.claude/skills/**)")
   [ "$DEV" = rule ] && tools=("mcp__phone")
   for n in $(jq -r '.[].name' <<<"$EXTRA"); do tools+=("mcp__$n"); done
-  # Claude Code's own sub-agents (Agent, once Task) are off: Buddy can't show them, give each a screen or keep them to
-  # looking things up. The phone server's team tool adds helpers the user sees and can open.
-  local deny=(--disallowedTools "Agent" "Task")
-  [ "$DEV" = rule ] && deny=(--disallowedTools "Agent" "Task" "Bash" "WebFetch" "WebSearch" "Write" "Edit" "NotebookEdit" "Skill")
+  # Claude Code's own sub-agents (Agent, once Task) are on, as the other agents' are: Buddy doesn't show them, so the
+  # instructions keep screen work to the agent itself and to the team tool's members, which the user sees and can open.
+  # A notification rule's run has only the phone.
+  local deny=()
+  [ "$DEV" = rule ] || tools+=("Agent" "Task")
+  # (--tools "" takes Claude Code's own tools away, the phone's stay: without it Read, Glob and Grep still ran in the
+  # run's folder, as they need no approval there, and a message could ask for a workspace file in the reply)
+  [ "$DEV" = rule ] && deny=(--tools "" --disallowedTools "Agent" "Task" "Bash" "WebFetch" "WebSearch" "Write" "Edit"
+    "NotebookEdit" "Skill" "Read" "Glob" "Grep" "LS" "NotebookRead")
   [ "$DEV" = 1 ] && tools+=("Bash" "Read" "Write" "Edit" "Glob" "Grep" "Skill")
   local args=(-p "$MSG" --output-format stream-json --verbose
     --mcp-config "$mcp" --strict-mcp-config
@@ -674,7 +809,8 @@ run_codex() {
   # real context size
   if [ -n "$SVC" ]; then
     # another service than OpenAI's own: none of the ChatGPT plan's extras (apps, sub-agents, goals), which its
-    # models weren't made for, and whose ~200 KB of tool descriptions swamp a local model
+    # models weren't made for, and whose ~200 KB of tool descriptions swamp a local model (the one place Codex's own
+    # sub-agents stay off)
     [ "$(jq -r '.openai_own // false' "$D/providers/$SVC.json" 2>/dev/null)" = true ] \
       || cfg+=(-c features.apps=false -c features.multi_agent=false -c features.goals=false -c features.tool_suggest=false)
     # a model on the user's own computer can read for many minutes before its first word: 15, as Buddy waits
@@ -790,7 +926,11 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
       if [ -n "$ocv" ] && [ "$(printf '%s\n2.3.0\n' "$ocv" | sort -V | head -1)" = 2.3.0 ]; then
         rm -f "$g"
       else # (a version it can't tell is taken as an older one: the prompt twice beats none)
+        # one file for every chat, and chats run at the same time: it names no chat's code (another chat's would
+        # make this one's agent dismiss what the user adds), and Buddy then marks this chat's updates plainly
+        sed -i 's/\[BUDDY_USER_UPDATE [a-f0-9]*\]/[BUDDY_USER_UPDATE]/g' "$S/system.md"
         mkdir -p "${g%/*}" && { echo '<!-- buddy -->'; cat "$S/system.md"; } > "$g"
+        : > "$S/update-code"
       fi
     fi
   fi
@@ -809,8 +949,8 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
     # lite: only the phone tools. Not those OpenCode has itself, nor those of MCP servers in the OpenCode config of
     # the user (one there for reverse engineering came to ~245k tokens, five times the window of a small model: #67).
     # The last matching entry wins, so "*" goes first. (OpenCode keeps its skill tool whatever this says.)
-    + (if $lite == "1" then {tools:({"*":false, "phone_*":true}
-        + (if $att == "0" then {} else {read:true} end))} else {} end)') # (attachments are opened with read)
+    + (if $lite == "1" or $dev == "rule" then {tools:({"*":false, "phone_*":true}
+        + (if $att == "0" or $dev == "rule" then {} else {read:true} end))} else {} end)') # (attachments are opened with read; a rule's run reads no files)
   # a service saved in Buddy: a provider of its own, pointed at the relay (OpenAI-style when it has that address)
   if [ -n "$SVC" ]; then
     cfg=$(jq -c --argjson c "$cfg" --arg url "$URL/llm/$SVC" --arg t "$TOKEN" --arg id "buddy-$SVC" '
@@ -871,9 +1011,7 @@ stream_opencode() {
                   then {_answer:(.part.state.output // "")} else {} end))}]}}
           else
             {type:"result", subtype:"error", is_error:true,
-             result:((.error.data.message // .error.message // .error.name // .error.type // "error") as $m
-               | if ($m | test("free tier"; "i")) then "OpenCode free models turned this request down (they sometimes do when busy). Try again in a moment, or pick another model."
-                 else "OpenCode: " + $m end)}
+             result:("OpenCode: " + (.error.data.message // .error.message // .error.name // .error.type // "error"))}
           end) | . + {buddy_session:$s}' 2>/dev/null | while IFS= read -r ev; do printf '%s' "$ev" | post; done ;;
     esac
   done
@@ -1037,13 +1175,61 @@ $h/.gemini/antigravity-cli/mcp/phone/<tool>.json.$(mcp_extra_note)"
   [ -n "${MODEL:-}" ] && args+=(--model "$MODEL")
   [ -n "${EFFORT:-}" ] && args+=(--effort "$EFFORT")
   [ "$DEV" = 1 ] && args+=(--dangerously-skip-permissions)
-  rm -f "$S/agy-error"
-  cd "$CWD" && HOME=$h agy "${args[@]}" </dev/null 2>"$S/last-error.log"
+  rm -f "$S/agy-error" "$S/agy-capacity"
+  # its log for this run only: Google's "no capacity" answers are only there (see agy_capacity_watch)
+  : > "$S/agy-run.log"
+  args+=(--log-file "$S/agy-run.log")
+  cd "$CWD" || return 1
+  HOME=$h agy "${args[@]}" </dev/null 2>"$S/last-error.log" &
+  local apid=$! wpid
+  agy_capacity_watch "$S/agy-run.log" "$apid" >/dev/null 2>&1 &
+  wpid=$!
+  wait "$apid"
   local status=$?
+  kill $(descendants "$wpid") 2>/dev/null
   # a token refresh that replaced the link with a file: keep the new token in the real folder
   f=$h/.gemini/antigravity-cli/antigravity-oauth-token
   [ -f "$f" ] && [ ! -L "$f" ] && mv -f "$f" "$g/antigravity-oauth-token" && ln -sfn "$g/antigravity-oauth-token" "$f"
   return $status
+}
+
+# Google's "No capacity available for model …" (HTTP 503) shows only in agy's log: agy retries it about once a
+# minute and its stream says nothing meanwhile, so a step looked stuck for minutes (2026-12-03). Each one for the
+# conversation's model (one agy lists, or the one picked; agy's own checks use others) is said under the steps in
+# Google's words; on the first failed try agy is stopped (free models are often overloaded: no waiting a minute for
+# agy's own retry) and agy-capacity names the model, and the run carries on one level lower (see agy_lower).
+agy_capacity_watch() {
+  local log=$1 pid=$2 line m
+  tail -n +1 -F "$log" 2>/dev/null | while IFS= read -r line; do
+    case "$line" in *"attempt "*" failed"*"No capacity available for model "*) ;; *) continue ;; esac
+    m=$(sed -n 's/.*No capacity available for model \([A-Za-z0-9._-]*\).*/\1/p' <<<"$line")
+    [ -n "$m" ] || continue
+    { [ "$m" = "${MODEL:-}" ] || grep -q "^$m$(printf '\t')" "$D/agy-models" 2>/dev/null; } || continue
+    jq -cn --arg t "Antigravity: HTTP 503: No capacity available for model $m on the server" --arg s "$SID" \
+      '{type:"buddy_step", text:$t, buddy_session:$s}' | post
+    printf '%s' "$m" > "$S/agy-capacity"
+    kill "$pid" 2>/dev/null
+    break
+  done
+}
+
+# The level below an Antigravity model that agy lists (gemini-4-hydrogen-high → -medium → -low), empty when there is
+# none. Only the reasoning level changes: same model family, and Google's capacity is per model name.
+agy_lower() {
+  local m=$1 base lvl l next=""
+  case "$m" in *-xhigh) base=${m%-xhigh}; lvl=xhigh ;; *-high) base=${m%-high}; lvl=high ;;
+    *-medium) base=${m%-medium}; lvl=medium ;; *) return 0 ;; esac
+  for l in xhigh high medium low; do
+    if [ -n "$next" ] && grep -q "^$base-$l$(printf '\t')" "$D/agy-models" 2>/dev/null; then echo "$base-$l"; return 0; fi
+    [ "$l" = "$lvl" ] && next=1
+  done
+}
+
+# A model's name as agy lists it ("Gemini 4 Hydrogen (Medium)"), or its id.
+agy_name() {
+  local n
+  n=$(awk -F'\t' -v m="$1" '$1 == m {print $2; exit}' "$D/agy-models" 2>/dev/null)
+  echo "${n:-$1}"
 }
 
 # Translate agy's stream-json events (init, step_update, result) into the Claude Code stream format.
@@ -1208,7 +1394,8 @@ optional one: $sigs}). You don't need search_tool for them.$(mcp_extra_note | se
     *) if [ -d "$S/files" ]; then args+=(--tools read_file,web_search,web_fetch); else args+=(--tools web_search,web_fetch); fi
        args+=(--allow WebFetch) ;;
   esac
-  [ "$DEV" = 1 ] || args+=(--no-subagents --no-plan)
+  [ "$DEV" = 1 ] || args+=(--no-plan) # (its own sub-agents stay on, as the other agents'; not in a rule's run,
+  [ "$DEV" = rule ] && args+=(--no-subagents) # which handles someone else's message with the phone only)
   [ -s "$S/grok-session" ] && args+=(-r "$(cat "$S/grok-session")")
   [ -n "${MODEL:-}" ] && args+=(-m "$MODEL")
   [ -n "${EFFORT:-}" ] && args+=(--effort "$EFFORT")
@@ -1293,12 +1480,13 @@ run_copilot() {
     --no-ask-user --no-auto-update)
   for n in $(jq -r '.[].name' <<<"$EXTRA"); do args+=(--allow-tool "$n"); done
   case "$DEV" in
-    1) args+=(--allow-all --excluded-tools task read_agent list_agents write_agent) ;;
+    1) args+=(--allow-all) ;; # (its own sub-agents too: task and the *_agent tools, as the other agents')
     rule) args+=(--available-tools phone --disable-builtin-mcps) ;;
     *) # a file is only read inside the folders it is given: the attachments, and a copy of Buddy's guide, whose
        # path the instructions name instead (the rest of ~/.buddy has other chats' files)
        cp -f "$D/GUIDE.md" "$c/read/GUIDE.md" 2>/dev/null && sys=${sys//$D\/GUIDE.md/$c/read/GUIDE.md}
-       args+=(--available-tools phone $(jq -r '.[].name' <<<"$EXTRA") view web_fetch skill --allow-all-urls
+       args+=(--available-tools phone $(jq -r '.[].name' <<<"$EXTRA") view web_fetch skill task read_agent list_agents
+         write_agent --allow-all-urls
          --add-dir "$c/read" --disallow-temp-dir --disable-builtin-mcps)
        [ -d "$S/files" ] && args+=(--add-dir "$S/files") ;;
   esac
@@ -1527,6 +1715,247 @@ stream_pi() {
   fi
 }
 
+# -------------------------------------------------------------- Mistral Vibe
+# Mistral Vibe (run on glibc by Buddy's wrapper, linux/buddy-vibe) reads its MCP servers and settings from VIBE_HOME's
+# config.toml, but each chat needs its own phone address (?chat=). So every run gets its own VIBE_HOME: Buddy's
+# settings for a chat (no update checks: updates go through Buddy), the user's config.toml without its MCP servers,
+# and the phone with a 10-minute timeout (an approval card may wait for the user) and Buddy's token from the
+# environment; everything else (the API key in .env, the sessions under logs/) is linked to the real ~/.vibe. A
+# headless run refuses what isn't approved, and what --enabled-tools leaves out is refused even when everything is
+# approved (measured): a normal chat names the phone, Buddy's MCP servers and Mistral's web search (and file reads
+# once it has attachments), a rule's run only the phone; developer mode allows everything. Vibe has no flag that adds
+# to its own instructions (--system-prompt-file replaces them), so Buddy's lead a new session's first message, as for
+# Codex. The message goes in a file: one that starts with "-" would be read as an option.
+run_vibe() {
+  local h=$S/vibe-home g=$HOME/.vibe f n sigs note prompt=$MSG
+  mkdir -p "$h" "$g/logs"
+  keep_login "$h/.env" "$g/.env"
+  for f in "$g"/* "$g"/.[!.]*; do
+    [ -e "$f" ] || continue
+    [ "${f##*/}" = config.toml ] || ln -sfn "$f" "$h/${f##*/}"
+  done
+  ( umask 077
+    { printf 'enable_update_checks = false\nenable_auto_update = false\n\n'
+      # the user's own settings, less the two above and the MCP servers (tables, or a list on one line)
+      awk '/^[[:space:]]*\[/ { t = 1; skip = /^[[:space:]]*\[\[?mcp_servers[].]/ }
+        !t && /^[[:space:]]*(enable_update_checks|enable_auto_update|mcp_servers)[[:space:]]*=/ { next }
+        !skip' "$g/config.toml" 2>/dev/null
+      printf '\n[[mcp_servers]]\nname = "phone"\ntransport = "streamable-http"\nurl = "%s"\ntool_timeout_sec = 600\n' "$URL/mcp?chat=$SID"
+      printf '\n[mcp_servers.auth]\ntype = "static"\napi_key_env = "BUDDY_TOKEN"\n'
+      for n in $(jq -r '.[].name' <<<"$EXTRA"); do
+        printf '\n[[mcp_servers]]\nname = "%s"\ntransport = "streamable-http"\nurl = "%s"\ntool_timeout_sec = 600\n' "$n" "$URL/mcpx/$n"
+        printf '\n[mcp_servers.auth]\ntype = "static"\napi_key_env = "BUDDY_TOKEN"\n'
+      done
+    } > "$h/config.toml" )
+  local args=(--output streaming --prompt-file "$S/vibe-prompt.md")
+  case "$DEV" in
+    1) args+=(--auto-approve --trust) ;;
+    *) args+=(--enabled-tools "phone_*")
+       for n in $(jq -r '.[].name' <<<"$EXTRA"); do args+=(--enabled-tools "${n}_*"); done
+       if [ "$DEV" != rule ]; then
+         args+=(--enabled-tools "connector_web_search*")
+         [ -d "$S/files" ] && args+=(--enabled-tools read_file)
+       fi
+       args+=(--auto-approve) ;;
+  esac
+  if [ -s "$S/vibe-session" ]; then
+    args+=(--resume "$(cat "$S/vibe-session")")
+  else
+    # a new session: Buddy's instructions first, and the phone tools by name (Vibe otherwise searches for them first)
+    sigs=$(curl -s -m 10 -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+      -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+      "$URL/mcp?chat=$SID" | jq -r '[.result.tools[] | (.inputSchema.required // []) as $req | "\(.name)(" + ((.inputSchema.properties // {})
+      | keys_unsorted | map(. as $k | if ($req | index($k)) != null then $k else $k + "?" end) | join(", ")) + ")"]
+      | join(", ")' 2>/dev/null)
+    note="In this app the phone tools are on the MCP server named \"phone\" (mcp_phone.<tool>${sigs:+; ? marks an optional \
+argument: $sigs}).$(mcp_extra_note)"
+    [ "$DEV" = 1 ] || note="$note Shell commands and file edits are not available in this chat; don't try them."
+    prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+    # (its model and thinking level are a new session's: a session goes on with the ones it started with)
+    [ -n "${MODEL:-}" ] && args+=(--model "$MODEL")
+    [ -n "${EFFORT:-}" ] && args+=(--thinking "$EFFORT")
+  fi
+  ( umask 077; printf '%s' "$prompt" > "$S/vibe-prompt.md" )
+  cd "$CWD" && BUDDY_TOKEN=$TOKEN VIBE_HOME=$h "$VIBE" "${args[@]}" </dev/null 2>"$S/last-error.log"
+  local status=$?
+  rm -f "$S/vibe-prompt.md"
+  return $status
+}
+
+# Translate Vibe's streaming output into the Claude Code stream format. Each line is one finished entry of the session:
+# a message (the user's, or the assistant's text), its reasoning (not shown), an effect (a tool it ran, with its
+# input; Vibe's own tool lookups aren't shown), a callback (an approval it asked for: a headless run can't give one).
+# A step the chat refused ends with error code "tool_denied": said under the steps. Its end has no line of its own: the
+# run's exit status says how it went (see the run below), and its failures are on stderr, in its words.
+stream_vibe() {
+  local line sid
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    [ "$line" = "$AGENT_END" ] && break
+    printf '%s\n' "$line" >> "$S/vibe-last.jsonl"   # the run's raw entries stay, for checking how Vibe reports them
+    if [ ! -s "$S/vibe-session" ]; then
+      sid=$(printf '%s' "$line" | jq -r '.sessionId // empty' 2>/dev/null)
+      if [[ "$sid" =~ ^[A-Za-z0-9-]{8,}$ ]]; then
+        printf '%s' "$sid" > "$S/vibe-session"
+        jq -cn --arg s "$SID" --arg id "$sid" '{type:"system", subtype:"init", session_id:$id, buddy_session:$s}' | post
+      fi
+    fi
+    printf '%s' "$line" | jq -c --arg s "$SID" '
+      (if .type == "message" and .role == "assistant" then
+        [.content[]? | select(.type == "text" and ((.text // "") | test("\\S"))) | {type:"text", text}]
+        | select(length > 0) | {type:"assistant", message:{content:.}}
+      elif .type == "effect" and ((.detail.toolName // "") | test("^(search_tool_functions|wait|file_system[.]wait|todo)$") | not) then
+        (.detail.toolName // "") as $t | (.detail.input // {}) as $in | ($t | split(".") | last) as $f
+        | {type:"assistant", message:{content:[{type:"tool_use",
+            name:(if ($t | test("^mcp_[A-Za-z0-9_-]+[.]")) then "mcp__" + ($t | ltrimstr("mcp_") | sub("[.]"; "__"))
+                  elif $f == "bash" then "Bash" elif $f == "read_file" then "Read"
+                  elif ($f | IN("write_file", "edit", "search_replace")) then "Edit" elif $f == "grep" then "Grep"
+                  elif $t == "connector_web_search.web_search" then "WebSearch"
+                  elif ($t | startswith("connector_web_search.")) then "WebFetch"
+                  elif $f == "task" then "Task" elif $f == "skill" then "Skill" else $t end),
+            input:(if $f == "bash" then {command:($in.command // "")}
+                   elif ($f | IN("read_file", "write_file", "edit", "search_replace")) then {file_path:($in.path // $in.file_path // "")}
+                   elif $t == "connector_web_search.web_search" then {query:($in.query // "")}
+                   elif ($t | startswith("connector_web_search.")) then {url:($in.url // "")}
+                   elif ($in | type) == "object" then $in else {} end)}]}},
+          (select((.state.error.code // "") == "tool_denied") | {type:"buddy_step", text:("Not allowed in this chat: " + $t)})
+      else empty end) | . + {buddy_session:$s}' 2>/dev/null | while IFS= read -r ev; do printf '%s' "$ev" | post; done
+  done
+}
+
+# ----------------------------------------------------------------- Muse Code
+# Muse Code (Meta) reads its MCP servers from settings.json in $XDG_CONFIG_HOME/muse, its sign-in from auth.json beside
+# it, but each chat needs its own phone address (?chat=). So every run gets its own XDG_CONFIG_HOME: a muse folder with
+# the user's settings.json less its MCP servers, plus the phone (required: the run waits for it; a 10-minute timeout,
+# as an approval card may wait for the user; Buddy's token from the environment), and the rest linked to the real one;
+# the other programs' folders (gh, git…) are linked too, for the commands Muse runs. It only connects MCP servers in
+# a trusted workspace (measured: "MCP startup withheld 1 server: workspace is untrusted"), so the chat's folder is
+# trusted for the run. Its approval checks are off (an approval card is Buddy's way); what a chat can't use is taken
+# away instead: a normal chat has no shell or file writes, a rule's run only the phone (its "empty" preset, which keeps
+# MCP tools), developer mode everything (without its sandbox, which needs bwrap). Its instructions lead a new session's
+# first message, as for Codex; the message goes in a file, as one that starts with "-" would be read as an option.
+run_muse() {
+  local h=$S/muse-config g=$HOME/.config f prompt=$MSG
+  mkdir -p "$h/muse" "$g/muse"
+  keep_login "$h/muse/auth.json" "$g/muse/auth.json"
+  for f in "$g"/* "$g"/.[!.]*; do
+    [ -e "$f" ] || continue
+    [ "${f##*/}" = muse ] || ln -sfn "$f" "$h/${f##*/}"
+  done
+  for f in "$g"/muse/* "$g"/muse/.[!.]*; do
+    [ -e "$f" ] || continue
+    [ "${f##*/}" = settings.json ] || ln -sfn "$f" "$h/muse/${f##*/}"
+  done
+  [ -L "$h/muse/settings.json" ] && rm -f "$h/muse/settings.json"
+  local own
+  own=$(jq -c 'select(type == "object")' "$g/muse/settings.json" 2>/dev/null)
+  [ -n "$own" ] || own='{}'
+  ( umask 077
+    jq -n --argjson own "$own" --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --argjson x "$EXTRA" '
+      {type:"streamable-http", headers:{Authorization:"Bearer ${BUDDY_TOKEN}"}, tool_timeout_sec:600, required:true} as $s
+      | $own + {schema_version:1, mcpServers:({phone:($s + {url:$url})}
+          + ($x | map({key:.name, value:($s + {url:($base + .name)})}) | from_entries))}' > "$h/muse/settings.json" )
+  local args=(exec --json --prompt-file "$S/muse-prompt.md" --trust-workspace --approval-mode never
+    --disable-request-user-input)
+  case "$DEV" in
+    1) args+=(--disable-sandbox) ;;
+    rule) args+=(--preset empty --disable-web-tools --disable-shell --disable-write --no-foreign-personal-context) ;;
+    *) args+=(--disable-shell --disable-write --no-foreign-personal-context) ;;
+  esac
+  for f in "${IMGS[@]}"; do args+=(--image "$f"); done
+  if [ -s "$S/muse-session" ]; then
+    args+=(--session-id "$(cat "$S/muse-session")")
+  else
+    local note=""
+    [ "$DEV" = 1 ] || note=$'\n\nShell commands and file edits are not available in this chat; don\'t try them.'
+    prompt="$SYSTEM$note"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+  fi
+  # a chat on Default runs on muse-spark-1.3, not Muse's own default (its "-contributor" twin, whose terms are Meta's),
+  # as long as Muse lists it; a model the user picked always wins
+  local model=${MODEL:-}
+  [ -z "$model" ] && grep -qx 'muse-spark-1.3' "$D/muse-models" 2>/dev/null && model=muse-spark-1.3
+  [ -n "$model" ] && args+=(--model "$model")
+  [ -n "${EFFORT:-}" ] && args+=(--reasoning-effort "$EFFORT")
+  ( umask 077; printf '%s' "$prompt" > "$S/muse-prompt.md" )
+  cd "$CWD" && BUDDY_TOKEN=$TOKEN XDG_CONFIG_HOME=$h MUSE_NO_AUTO_UPDATE=1 "$MUSE" "${args[@]}" </dev/null 2>"$S/last-error.log"
+  local status=$?
+  rm -f "$S/muse-prompt.md"
+  # a sign-in refreshed during the run replaced the link with a file: keep it in the real folder
+  f=$h/muse/auth.json
+  [ -f "$f" ] && [ ! -L "$f" ] && mv -f "$f" "$g/muse/auth.json" && ln -sfn "$g/muse/auth.json" "$f"
+  return $status
+}
+
+# Translate Muse Code's JSONL records into the Claude Code stream format. Text comes in pieces (run.output.delta) and
+# is shown when the model's turn that wrote it ends; a tool step when Muse proposes it (task_kind "tool.<name>"; its
+# arguments aren't in the records), its own bookkeeping (goals, reminders, todos, memory) isn't shown. The run ends with
+# run.terminal.completed, or run.terminal.failed and why, in Muse's words.
+stream_muse() {
+  local line typ id kind text="" said=""
+  declare -A kinds=()
+  rm -f "$S/muse-error"
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    [ "$line" = "$AGENT_END" ] && break
+    printf '%s\n' "$line" >> "$S/muse-last.jsonl"   # the run's raw records stay, for checking how Muse reports them
+    typ=$(printf '%s' "$line" | jq -r '.payload_type // empty' 2>/dev/null)
+    if [ ! -s "$S/muse-session" ]; then
+      id=$(printf '%s' "$line" | jq -r 'select(.stream.kind == "session") | .stream.id // empty' 2>/dev/null)
+      if [[ "$id" =~ ^[A-Za-z0-9-]{8,}$ ]]; then
+        printf '%s' "$id" > "$S/muse-session"
+        jq -cn --arg s "$SID" --arg id "$id" '{type:"system", subtype:"init", session_id:$id, buddy_session:$s}' | post
+      fi
+    fi
+    case "$typ" in
+      run.model.configured)
+        printf '%s' "$line" | jq -c --arg s "$SID" 'select((.payload.model_id // "") != "")
+          | {type:"system", subtype:"model", model:.payload.model_id, buddy_session:$s}' 2>/dev/null | post ;;
+      run.output.delta)
+        text+=$(printf '%s' "$line" | jq -j '.payload.text // ""' 2>/dev/null; printf x)
+        text=${text%x} ;;
+      task.lifecycle.proposed)
+        id=$(printf '%s' "$line" | jq -r '.payload.event.task_id // empty' 2>/dev/null)
+        kind=$(printf '%s' "$line" | jq -r '.payload.event.task_kind // empty' 2>/dev/null)
+        [ -n "$id" ] && kinds[$id]=$kind
+        case "$kind" in
+          tool.*)
+            jq -cn --arg t "${kind#tool.}" --arg s "$SID" '($t | split(".") | last) as $f
+              | select(($f | IN("write_todos", "report_progress", "get_goal", "create_goal", "update_goal", "read_memory",
+                  "add_memory", "edit_memory", "work_status", "work_list", "work_stop", "snooze_reminder", "read_skill",
+                  "bash_input", "monitor")) | not)
+              | {type:"assistant", message:{content:[{type:"tool_use",
+                  name:(if ($t | startswith("mcp__")) then $t else {bash:"Bash", read_file:"Read", write_file:"Edit",
+                    edit_file:"Edit", search:"Grep", web_fetch:"WebFetch", web_search:"WebSearch"}[$f] // $f end),
+                  input:{}}]}, buddy_session:$s}' | post ;;
+        esac ;;
+      task.lifecycle.completed|task.lifecycle.failed)
+        # a model's turn ended: what it wrote in it
+        id=$(printf '%s' "$line" | jq -r '.payload.event.task_id // empty' 2>/dev/null)
+        if [ "${kinds[$id]:-}" = model.meta.response ] && [[ "$text" =~ [^[:space:]] ]]; then
+          jq -cn --arg t "$text" --arg s "$SID" '{type:"assistant", message:{content:[{type:"text", text:($t | sub("^\\s+"; "") | sub("\\s+$"; ""))}]}, buddy_session:$s}' | post
+          said=1
+          text=""
+        fi ;;
+      run.terminal.completed|run.terminal.failed)
+        if [[ "$text" =~ [^[:space:]] ]]; then
+          jq -cn --arg t "$text" --arg s "$SID" '{type:"assistant", message:{content:[{type:"text", text:($t | sub("^\\s+"; "") | sub("\\s+$"; ""))}]}, buddy_session:$s}' | post
+          said=1
+          text=""
+        fi
+        if [ "$typ" = run.terminal.completed ]; then
+          # (an answer Muse gave without a model's turn, as for a greeting: only in the record's text)
+          [ -z "$said" ] && printf '%s' "$line" | jq -c --arg s "$SID" 'select(((.payload.text // "") | test("\\S")))
+            | {type:"assistant", message:{content:[{type:"text", text:.payload.text}]}, buddy_session:$s}' 2>/dev/null | post
+          jq -cn --arg s "$SID" '{type:"result", subtype:"success", result:"", buddy_session:$s}' | post
+        else
+          printf '%s' "$line" | jq -r '.payload.reason // .payload.terminal // "the request failed"' 2>/dev/null > "$S/muse-error"
+          jq -cn --arg s "$SID" --arg e "$(cat "$S/muse-error")" \
+            '{type:"result", subtype:"error", is_error:true, result:("Muse Code: " + $e), buddy_session:$s}' | post
+        fi ;;
+    esac
+  done
+}
+
 # Tests (linux/test/run.sh): translate an agent's recorded output from stdin with its stream_ function and print the
 # events instead of posting them.
 if [ -n "${BUDDY_TEST_STREAM:-}" ]; then
@@ -1567,6 +1996,27 @@ fi
     : > "$S/agy-last.jsonl"
     ended run_agy | stream_agy
     status=${PIPESTATUS[0]}
+    # Google had no capacity for the conversation's model (the watcher stopped agy on a second failed try): the same
+    # conversation carries on one level lower, said in the chat; the next message is on the chat's own pick again.
+    # None lower: Google's words end the run (Auto, if the chat is on it, moves on: see Limits)
+    while [ -s "$S/agy-capacity" ]; do
+      busy=$(cat "$S/agy-capacity")
+      rm -f "$S/agy-capacity"
+      lower=$(agy_lower "$busy")
+      if [ -z "$lower" ] || [ ! -s "$S/agy-conversation" ]; then
+        event buddy_error "Antigravity: HTTP 503: No capacity available for model $busy on the server"
+        status=0
+        break
+      fi
+      jq -cn --arg t "Antigravity: $(agy_name "$busy") had no capacity, carrying on with $(agy_name "$lower")" --arg s "$SID" \
+        '{type:"buddy_step", text:$t, buddy_session:$s}' | post
+      MODEL=$lower
+      EFFORT=""
+      MSG="(From Buddy, not the user) Google had no capacity for $busy, so this conversation carries on with $lower. \
+Carry on where you left off and finish the user's request."
+      ended run_agy | stream_agy
+      status=${PIPESTATUS[0]}
+    done
     # a refusal ended its turn without a word: nudge it on once, in the same conversation
     if [ -s "$S/agy-denied" ] && [ -s "$S/agy-conversation" ]; then
       MSG="(From Buddy, not the user) This chat doesn't allow that: $(cat "$S/agy-denied"). Carry on with the phone \
@@ -1618,6 +2068,30 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     # a failed turn is already in the chat from its message; Pi may also exit non-zero
     [ -s "$S/pi-error" ] && status=0
     name=Pi
+  elif [ "$BACKEND" = vibe ]; then
+    if [ ! -x "$VIBE" ]; then event buddy_error "Mistral Vibe isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    : > "$S/vibe-last.jsonl"
+    ended run_vibe | stream_vibe
+    status=${PIPESTATUS[0]}
+    if [ "$status" -ne 0 ] && [ -s "$S/vibe-session" ] \
+        && grep -q -i -E 'session.*(not found|no such|unknown|does not exist)' "$S/last-error.log" 2>/dev/null; then
+      cat "$S/vibe-session" >> "$S/vibe-session.old"; echo >> "$S/vibe-session.old"
+      rm -f "$S/vibe-session"   # old session is gone; retry as a new conversation
+      : > "$S/vibe-last.jsonl"
+      ended run_vibe | stream_vibe
+      status=${PIPESTATUS[0]}
+    fi
+    # Vibe's output has no last line: its exit status is the end (a failure says why on stderr, shown below)
+    [ "$status" -eq 0 ] && jq -cn --arg s "$SID" '{type:"result", subtype:"success", result:"", buddy_session:$s}' | post
+    name="Mistral Vibe"
+  elif [ "$BACKEND" = muse ]; then
+    if [ ! -x "$MUSE" ]; then event buddy_error "Muse Code isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    : > "$S/muse-last.jsonl"
+    ended run_muse | stream_muse
+    status=${PIPESTATUS[0]}
+    # a failed turn is already in the chat from run.terminal.failed; Muse also exits non-zero and prints the same reason
+    [ -s "$S/muse-error" ] && status=0
+    name="Muse Code"
   elif [ "$BACKEND" = codex ]; then
     if ! have codex; then event buddy_error "Codex isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
     ended run_codex | stream_codex

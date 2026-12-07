@@ -273,6 +273,19 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         planRow(g, getString(R.string.conn_google_plan), agy ? in : getString(R.string.conn_google_sub), agy, "agy");
         planRow(g, getString(R.string.conn_supergrok), grok ? in : getString(R.string.conn_supergrok_sub), grok, "grok");
         planRow(g, getString(R.string.conn_copilot), copilot ? in : getString(R.string.conn_copilot_sub), copilot, "copilot");
+        // OpenCode Go ($10 a month): through an OpenCode account, or its key, both on OpenCode's screen. An account
+        // signed in says so, not "Signed in" to Go: whether it pays for Go, Buddy can't tell
+        boolean oc = SetupState.signedIn(this, "opencode"), goKey = oc && Prefs.opencodeGo(this), ocAccount = oc && Prefs.opencodeAccount(this);
+        planRow(g, getString(R.string.conn_opencode_go), goKey ? getString(R.string.conn_status_key) : ocAccount
+                ? getString(R.string.conn_opencode_account_in) : getString(R.string.conn_opencode_go_sub), goKey || ocAccount, "opencode");
+        // Mistral Vibe: its Mistral account (the browser sign-in, which gets a key), or a pasted key (then "Key saved")
+        boolean vibe = SetupState.signedIn(this, "vibe"), vibeAccount = vibe && Prefs.agentPlan(this, "vibe");
+        planRow(g, getString(R.string.conn_mistral_account), vibeAccount ? in : vibe ? getString(R.string.conn_status_key)
+                : getString(R.string.signin_with_mistral), vibe, "vibe");
+        // Muse Code: its Meta account, or a Meta API key (then "Key saved")
+        boolean muse = SetupState.signedIn(this, "muse"), museAccount = muse && Prefs.agentPlan(this, "muse");
+        planRow(g, getString(R.string.conn_meta_account), museAccount ? in : muse ? getString(R.string.conn_status_key)
+                : getString(R.string.signin_with_meta), muse, "muse");
         planRow(g, getString(R.string.conn_pi), pi ? getString(R.string.conn_pi_connected, Account.PI.planLabel())
                 : getString(R.string.conn_pi_sub), pi, "pi");
         foot(getString(R.string.conn_add_foot));

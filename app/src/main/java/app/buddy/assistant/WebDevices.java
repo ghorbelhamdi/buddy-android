@@ -808,7 +808,7 @@ final class WebDevices {
                 if (!m.to.isEmpty()) o.put("to", m.to);
                 if (m.kind == Bubble.Kind.USER && !m.editable()) o.put("ne", true); // (went to members: not asked again)
                 if (!m.fromName.isEmpty()) {
-                    o.put("fn", m.fromName).put("fo", m.fromOn).put("q", m.quote).put("qf", m.quoteFrom);
+                    o.put("fn", m.fromName).put("fo", m.fromOn).put("q", m.quote).put("qf", m.quoteFrom).put("from", m.from);
                     if (!m.from.isEmpty()) o.put("c", new JSONArray(java.util.Arrays.asList(Team.hex(m.color))));
                     if (m.direct) o.put("dr", true); // (an answer to the user directly: never folded into a round)
                 }
@@ -893,7 +893,7 @@ final class WebDevices {
             Team.Draft d = in.optBoolean("draft") ? s.teamDraft : null;
             // (kept until the team is on, as on the phone, so a start that fails gives it back; not opened on the phone)
             if (d != null) d.shown = true;
-            String ask = d != null ? Team.interview(t, !d.goals, !d.handoff, !d.rules) : Team.interview(t);
+            String ask = d != null ? Team.KICKOFF : Team.interview(t); // (the leader proposed it: it goes on with the task)
             // (once the leader is free, as on the phone: it may still be ending the turn that asked for this setup)
             hub.startTeamWhenFree(s, t, ask, s.backend, s.model == null ? "" : s.model);
             return "";

@@ -63,9 +63,9 @@ final class GitHub {
         changed();
         new Thread(() -> {
             try {
-                String inst = Linux.exec(app, "command -v gh >/dev/null && command -v git >/dev/null || apk add -q git github-cli 2>&1; "
+                String inst = Linux.exec(app, "command -v gh >/dev/null && command -v git >/dev/null || " + Linux.apk(240) + "add -q git github-cli 2>&1; "
                         + "command -v gh >/dev/null && echo HAVE_GH", 600);
-                if (!inst.contains("HAVE_GH")) throw new Exception(tail(inst));
+                if (!inst.contains("HAVE_GH")) throw new Exception(Linux.lockNote(app, tail(inst)));
                 Process p = Linux.builder(app, "/bin/sh", "-c",
                         "gh auth login --web -h github.com -p https --skip-ssh-key 2>&1").start();
                 synchronized (GitHub.class) {

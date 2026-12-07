@@ -26,6 +26,8 @@ final class BackgroundPanel extends LinearLayout {
     private final TextView app;
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean shown, large, loading;
+    /** The panel is wanted (refresh), and an app is open on that screen (its last look): an empty one isn't shown. */
+    private boolean wanted, hasApp;
     private final Runnable tick = this::load;
     /** How long after its last step on the screen the panel stays (then it folds away until the next one). */
     private static final long IDLE_MS = 60_000;
@@ -65,6 +67,8 @@ final class BackgroundPanel extends LinearLayout {
         Button show = button(a, a.getString(R.string.background_show), false);
         show.setMinHeight(dp(a, 36));
         show.setMinimumHeight(dp(a, 36));
+        show.setSingleLine(false); // (beside the bigger picture it was cut to "Show on my sc")
+        show.setMaxLines(2);
         show.setPaddingRelative(dp(a, 14), 0, dp(a, 14), 0);
         show.setOnClickListener(v -> {
             BuddyService svc = BuddyService.get();
@@ -78,7 +82,7 @@ final class BackgroundPanel extends LinearLayout {
                 });
             }).start();
         });
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 36));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         sp.topMargin = dp(a, 8);
         side.addView(show, sp);
         addView(side, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
@@ -123,7 +127,10 @@ final class BackgroundPanel extends LinearLayout {
         long at = ses.phoneToolAt;
         if (on && !always && (at == 0 || android.os.SystemClock.elapsedRealtime() - at > IDLE_MS)) on = false;
         if (on && !always && closedAt >= 0 && at <= closedAt) on = false;
-        setVisibility(on ? VISIBLE : GONE);
+        // shown once an app is open there: before, an agent that only read the screen or ran commands showed a blank
+        // picture (the hidden screen with nothing on it); a panel the user opened shows either way
+        wanted = on;
+        setVisibility(on && (hasApp || always) ? VISIBLE : GONE);
         main.removeCallbacks(tick);
         main.removeCallbacks(again);
         if (on && shown) load();
@@ -136,7 +143,7 @@ final class BackgroundPanel extends LinearLayout {
     private void load() {
         main.removeCallbacks(tick);
         if (!shown || loading) return;
-        if (getVisibility() != VISIBLE) return;
+        if (!wanted) return;
         loading = true;
         final int width = dp(a, large ? 150 : 56) * 2;
         new Thread(() -> {
@@ -153,6 +160,9 @@ final class BackgroundPanel extends LinearLayout {
             final String label = name == null ? "" : name;
             main.post(() -> {
                 loading = false;
+                hasApp = pkg != null;
+                if (!wanted) return;
+                setVisibility(hasApp || always ? VISIBLE : GONE);
                 if (b != null) picture.setImageBitmap(b);
                 app.setText(label);
                 if (Background.displayOf(ses.id) == android.view.Display.DEFAULT_DISPLAY

@@ -130,6 +130,17 @@ final class Sessions {
          * ("flappy"; see FilePlaces.validProject). "" is the workspace itself, which chats without one share.
          */
         String folder = "";
+        /**
+         * The folder is this chat's own: Buddy made it for the chat (work/chats/<name>, see FilePlaces.ownName), no
+         * other chat was given it, and it may go with the chat. A project folder the user picked never has this.
+         */
+        boolean ownFolder;
+        /** A new chat that gets a folder of its own with its first message (before that it has no name to give it). */
+        boolean wantsOwn;
+        /** The copy Buddy keeps of a chat as it was before a message was edited: it doesn't hold the chat's folder. */
+        boolean editCopy;
+        /** The own folder Buddy once made for this chat ("" when none): going back to "its own folder" returns there. */
+        String madeFolder = "";
         /** Files sent to Linux tools (LinuxFiles) stay, in ~/.buddy/work/incoming, when the chat is deleted. */
         boolean keepFiles = true;
         /** Background mode: the agent works on a display of its own, the user keeps the screen (see Background). */
@@ -234,6 +245,8 @@ final class Sessions {
          * does for chosen apps, see Guard.runRule); "strict": apps on Trust ask like the others (see Tools.mode).
          */
         volatile String approvals = "";
+        /** Phone commands in this chat (issue #101): "" as Settings → Background mode says, "ask" or "never". */
+        volatile String shellAsk = "";
         /**
          * The apps this chat's agent has tapped or sent in, in the order it first came to them: shown on the chat's
          * Approvals sheet with each one's setting in App permissions, so the user sees where it acted and can change
@@ -244,6 +257,31 @@ final class Sessions {
         boolean scheduledRun;
         /** How the current run ended so far: null (fine), "stopped" or "failed". */
         String outcome;
+
+        /**
+         * Auto (issue #32, see Auto): the chat runs on free agents and moves on by itself when one hits its limit. Then
+         * backend and model are the route in use (autoRoute). autoOff: the rows of Auto's agents the user unticked here.
+         */
+        boolean auto;
+        final java.util.Set<String> autoOff = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+        String autoRoute = "";
+        /**
+         * The user's message Auto carries (saved, for a wait across a restart): what its agent got (before any
+         * hand-over), its attachments, where its bubble is, the routes it went to and hit their limit with, and the
+         * steps done for it so far, with their outcomes (handed to the next agent so it doesn't redo them).
+         */
+        String autoPrompt = "", autoSteps = "";
+        final List<String> autoFiles = new ArrayList<>();
+        int autoMsgAt = -1;
+        final java.util.Set<String> autoTried = new java.util.LinkedHashSet<>();
+        /** Waiting for a route to come back: when Auto tries again (wall clock; 0: not waiting), and when it last tried. */
+        long autoWaitAt, autoTriedAt;
+        /** Not saved, this run: Auto watches it; a wait's try (its errors held back until it is known to be a limit). */
+        boolean autoRun, autoHold;
+        /** Not saved, this run: its steps (shown), its words and steps in order, its errors, when it began (wall clock). */
+        int runSteps;
+        final List<String> runLog = new ArrayList<>(), runErrors = new ArrayList<>(), heldErrors = new ArrayList<>();
+        long runStartedAt;
 
         Session(String id, String backend) {
             this.id = id;
@@ -301,6 +339,7 @@ final class Sessions {
     Session create(String backend, boolean select, boolean dev) {
         Session s = new Session(UUID.randomUUID().toString().replace("-", "").substring(0, 12), backend);
         s.dev = dev;
+        s.wantsOwn = true; // (a chat of the user's; a rule's, a team member's and an adopted one have it taken back)
         s.background = Prefs.backgroundPaired(app) && Prefs.backgroundDefault(app);
         all.add(0, s);
         if (select || current == null || !all.contains(current)) current = s;
@@ -328,11 +367,16 @@ final class Sessions {
             o.put("messages", kept).put("id", UUID.randomUUID().toString().replace("-", "").substring(0, 12))
                     .put("title", title).put("approvals", "").put("handover", "").put("pinned", false)
                     .put("archived", false).put("interrupted", false).put("parent", "").put("slot", 0)
-                    .put("ctx_used", 0).put("updated", System.currentTimeMillis());
+                    .put("ctx_used", 0).put("updated", System.currentTimeMillis())
+                    // (it works in the first chat's folder, as before, but the folder stays that chat's own)
+                    .put("own_folder", false).put("wants_own", false).put("made_folder", "").put("edit_copy", false);
             o.remove("schedule");
             o.remove("allowed");
             o.remove("later");
             o.remove("lite_groups"); // its agent starts fresh: it loads what it needs again
+            // (Auto stays on, as the chat had it; the message it carried and a wait are the first chat's)
+            for (String k : new String[]{"auto_prompt", "auto_steps", "auto_msg_at", "auto_files", "auto_tried",
+                    "auto_wait_at", "auto_tried_at"}) o.remove(k);
             // nor a team: its members' memory stays with this chat (the copy's messages keep who said what)
             o.remove("team");
             o.remove("last_team");
@@ -410,6 +454,7 @@ final class Sessions {
         while (s.messages.size() > MAX_MESSAGES) {
             s.messages.remove(0);
             if (s.teamAt > 0) s.teamAt--; // (it counts messages from the start, which just lost one)
+            if (s.autoMsgAt >= 0) s.autoMsgAt--; // (Auto's message too)
             s.cut = true; // the chat says so, and offers the agent's own record of the start where there is one
         }
         s.updated = System.currentTimeMillis();
@@ -528,7 +573,7 @@ final class Sessions {
         }
         JSONObject o = new JSONObject().put("id", s.id).put("backend", s.backend).put("title", s.title).put("model", s.model)
                 .put("effort", s.effort).put("actual_model", s.actualModel).put("ctx_used", s.ctxUsed).put("ctx_window", s.ctxWindow)
-                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("background", s.background).put("approvals", s.approvals).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
+                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
         if (s.team != null) o.put("team", s.team.json());
@@ -553,6 +598,16 @@ final class Sessions {
             for (Schedules.Later m : s.later) l.put(m.toJson());
             o.put("later", l);
         }
+        if (s.auto) o.put("auto", true);
+        synchronized (s.autoOff) {
+            if (!s.autoOff.isEmpty()) o.put("auto_off", new JSONArray(s.autoOff));
+        }
+        if (!s.autoRoute.isEmpty()) o.put("auto_route", s.autoRoute);
+        if (!s.autoPrompt.isEmpty()) {
+            o.put("auto_prompt", s.autoPrompt).put("auto_steps", s.autoSteps).put("auto_msg_at", s.autoMsgAt)
+                    .put("auto_files", new JSONArray(s.autoFiles)).put("auto_tried", new JSONArray(s.autoTried));
+        }
+        if (s.autoWaitAt > 0) o.put("auto_wait_at", s.autoWaitAt).put("auto_tried_at", s.autoTriedAt);
         return o;
     }
 
@@ -573,6 +628,10 @@ final class Sessions {
         s.awake = o.optBoolean("awake");
         s.keepFiles = o.optBoolean("keep_files", true);
         s.folder = FilePlaces.validProject(o.optString("folder")) ? o.optString("folder") : "";
+        s.ownFolder = o.optBoolean("own_folder") && FilePlaces.isOwnPath(s.folder);
+        s.wantsOwn = o.optBoolean("wants_own") && s.folder.isEmpty();
+        s.editCopy = o.optBoolean("edit_copy");
+        s.madeFolder = FilePlaces.isOwnPath(o.optString("made_folder")) ? o.optString("made_folder") : s.ownFolder ? s.folder : "";
         s.background = o.optBoolean("background");
         if (o.has("lite")) s.lite = o.optBoolean("lite");
         JSONObject tl = o.optJSONObject("tools");
@@ -583,6 +642,7 @@ final class Sessions {
         JSONArray lg = o.optJSONArray("lite_groups");
         for (int i = 0; lg != null && i < lg.length(); i++) s.liteGroups.add(lg.optString(i));
         s.approvals = o.optString("approvals", "");
+        s.shellAsk = o.optString("shell_ask", "");
         s.handover = o.optString("handover", "").isEmpty() ? null : o.optString("handover");
         s.reseed = o.optBoolean("reseed");
         s.handoverModel = o.optString("handover_model", "");
@@ -614,6 +674,19 @@ final class Sessions {
             Schedules.Later m = Schedules.Later.of(later.optJSONObject(j));
             if (m != null) s.later.add(m);
         }
+        s.auto = o.optBoolean("auto");
+        JSONArray ao = o.optJSONArray("auto_off");
+        for (int j = 0; ao != null && j < ao.length(); j++) s.autoOff.add(ao.optString(j));
+        s.autoRoute = o.optString("auto_route", "");
+        s.autoPrompt = o.optString("auto_prompt", "");
+        s.autoSteps = o.optString("auto_steps", "");
+        s.autoMsgAt = o.optInt("auto_msg_at", -1);
+        JSONArray af = o.optJSONArray("auto_files");
+        for (int j = 0; af != null && j < af.length(); j++) s.autoFiles.add(af.optString(j));
+        JSONArray at = o.optJSONArray("auto_tried");
+        for (int j = 0; at != null && j < at.length(); j++) s.autoTried.add(at.optString(j));
+        s.autoWaitAt = o.optLong("auto_wait_at");
+        s.autoTriedAt = o.optLong("auto_tried_at");
         s.updated = o.optLong("updated");
         JSONArray msgs = o.optJSONArray("messages");
         // saved before 2.3 and as long as chats got then: older messages were dropped

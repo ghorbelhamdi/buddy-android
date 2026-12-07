@@ -357,10 +357,19 @@ dialog:has(.sheet.wide){width:min(720px,calc(100vw - 32px))}
 .buddy pre{margin:0 0 10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto}
 .buddy pre code{background:none;padding:0;white-space:pre}
 .buddy blockquote{margin:0 0 10px;padding:2px 0 2px 12px;border-inline-start:3px solid var(--line);color:var(--soft);white-space:pre-wrap}
+.buddy .qbox{position:relative;margin:0 0 10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 44px 10px 14px}
+.buddy .qbox blockquote{margin:0;padding:0;border:0;color:inherit}
+.buddy .qcopy{position:absolute;top:4px;inset-inline-end:4px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer}
+.buddy .qcopy:hover{background:var(--line)}
 .buddy hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .tbl{overflow-x:auto;margin:0 0 10px}
 .buddy table{border-collapse:collapse;font-size:14px}
-.buddy th,.buddy td{border:1px solid var(--line);padding:6px 10px;text-align:start;vertical-align:top}
+.buddy th,.buddy td{border:1px solid var(--line);padding:6px 10px;text-align:start;vertical-align:top;min-width:5em;max-width:22em;overflow-wrap:normal;word-break:normal}
+/* a wide table keeps readable columns and scrolls sideways in its box, instead of squeezing a word a letter a line */
+.tbl table{width:max-content;max-width:none}
+/* (a table cell's own max-width is ignored by table layout: a long cell wraps in its inner box) */
+.buddy td .cell{max-width:22em}
+.buddy th{white-space:nowrap}
 .buddy th{background:var(--card);font-weight:600}
 details.steps{background:var(--card);border-radius:14px;max-width:100%}
 details.steps summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;cursor:pointer;border-radius:14px;color:var(--soft);font-size:14px}
@@ -801,7 +810,7 @@ function drawChat() {
 function roundCard(rs, key) {
   const names = [...new Set(rs.map(r => r.fn))].slice(0, 4);
   return el('div', {class: 'round'},
-    el('div', {class: 'rh'}, el('span', {class: 'avs'}, ...names.map(n => avatar(n, rs.find(r => r.fn === n).c))),
+    el('div', {class: 'rh'}, el('span', {class: 'avs'}, ...names.map(n => { const r = rs.find(x => x.fn === n); return avatar(n, r.c, r.from); })),
       el('b', {}, 'Team round · ' + rs.length + ' answers'),
       el('button', {class: 'btn small', onclick: () => { unfolded.add(key); drawChat(); }}, 'Show all')),
     ...rs.map(r => tint(el('p', {}, el('b', {}, r.fn), ' ', plain(r.t)), r.c)));
@@ -842,22 +851,23 @@ function drawTeam(d) {
   // back to the team's chat); the shape and the arrow, and the one whose chat this is, open the team panel
   const leadWord = L.running ? (L.waiting ? 'Waiting' : 'Working') : 'Ready';
   const panel = () => teamShape(!d.memberOf);
-  const one = (name, c, word, on, chat, lead) => {
+  const one = (name, c, word, on, chat, lead, id) => {
     const cur = chat === open, to = chat && !cur ? () => show(chat) : panel;
     return tint(el('button', {class: 'one' + (on ? ' on' : '') + (cur ? ' cur' : ''), onclick: to,
       title: chat && !cur ? (lead ? 'Back to the team’s chat' : 'Open ' + name + '’s chat') : 'The team',
-      'aria-label': name + ' ' + word + (chat && !cur ? (lead ? ': back to the team’s chat' : ': open its chat') : ': the team')}, avatar(name, c), word), c);
+      'aria-label': name + ' ' + word + (chat && !cur ? (lead ? ': back to the team’s chat' : ': open its chat') : ': the team')}, avatar(name, c, id), word), c);
   };
   strip.append(el('div', {class: 'tbar', role: 'group', 'aria-label': t.name + ' team'},
     el('button', {class: 'shp', 'aria-label': t.name + ': show the team', title: 'The team', onclick: panel}, shapePic(t.structure, 30)),
     one('Leader', null, leadWord, L.running, L.chat, true),
-    ...t.members.map(m => one(m.name, m.c, m.state, m.running, m.chat, false)), el('span', {class: 'sp', onclick: panel}),
+    ...t.members.map(m => one(m.name, m.c, m.state, m.running, m.chat, false, m.id)), el('span', {class: 'sp', onclick: panel}),
     el('button', {class: 'shp', 'aria-label': 'Show the team', title: 'The team', onclick: panel}, icon(I.chev, 16))));
   paintTo(t);
 }
 
-/** A member's mark: its initial on its colour. */
-function avatar(name, c) {
+/** A member's mark: its number for good (its id: m3 is 3), so a rename changes nothing; the leader's: its initial. */
+function avatar(name, c, id) {
+  if (/^m\d+$/.test(id || '')) return tint(el('span', {class: 'av', 'aria-hidden': 'true'}, id.length > 2 ? el('span', {style: 'font-size:.84em'}, id.slice(1)) : id.slice(1)), c);
   // its initial, with its number where its name ends in one ("Worker 2": W2), so Worker 1 to 4 aren't four times W
   const s = (name || '').trim(), first = ([...s][0] || '?').toUpperCase(), m = /(\d{1,2})$/.exec(s);
   const mark = !m || m.index === 0 ? first : m[1].length === 1 ? first + m[1] : m[1];
@@ -873,7 +883,7 @@ function recipients(t) {
 function paintTo(t) {
   const chip = $('tochip'), who = recipients(t).filter(m => sendTo.has(m.id));
   chip.textContent = '';
-  chip.append(el('span', {class: 'avs'}, ...who.slice(0, 3).map(m => avatar(m.name, m.c))),
+  chip.append(el('span', {class: 'avs'}, ...who.slice(0, 3).map(m => avatar(m.name, m.c, m.id))),
     who.length === 1 ? 'To ' + who[0].name : 'To ' + who.length, icon(I.chev, 14));
   chip.setAttribute('aria-label', 'Send to: ' + who.map(m => m.name).join(', ') + '. Change who gets it');
   chip.title = 'Who the message goes to';
@@ -897,7 +907,7 @@ function pickTo() {
           paintTo(t); draw();
         }});
         cb.checked = sendTo.has(m.id);
-        box.append(tint(el('label', {class: 'torow' + (sendTo.has(m.id) ? ' on' : '')}, cb, avatar(m.name, m.c),
+        box.append(tint(el('label', {class: 'torow' + (sendTo.has(m.id) ? ' on' : '')}, cb, avatar(m.name, m.c, m.id),
           el('span', {class: 't'}, el('b', {}, m.name), el('small', {}, on ? on + ' · ' + state : state))), m.c));
       }
       box.append(el('div', {class: 'line', style: 'margin-top:14px'},
@@ -935,7 +945,7 @@ function teamShape(withOff) {
     const go = chat => () => { close(); show(chat); };
     // one's card: its mark and name in its colour, its agent, goal, last answer and state; a member with an app on
     // its hidden screen shows that screen (through /web/shot and its rules); a tap opens its own chat
-    const card = (name, on, goal, last, state, running, c, lead, chat, screen) => {
+    const card = (name, on, goal, last, state, running, c, lead, chat, screen, id) => {
       const here = chat === open, shot = screen ? el('span', {class: 'shot'}, 'Loading…') : null;
       if (shot) (async () => {
         try {
@@ -947,7 +957,7 @@ function teamShape(withOff) {
       return tint(el(chat ? 'button' : 'div', {class: 'tcard' + (lead ? ' lead' : '') + (here ? ' cur' : ''),
           title: chat && !here ? (lead ? 'Back to the team’s chat' : 'Open ' + name + '’s chat') : null,
           onclick: chat ? (here ? close : go(chat)) : null}, // (the one whose chat this is: the panel closes, back to it)
-        el('span', {class: 'nm'}, avatar(name, c), el('b', {}, name), el('span', {class: 'sw' + (running ? ' on2' : '')}, state)),
+        el('span', {class: 'nm'}, avatar(name, c, id), el('b', {}, name), el('span', {class: 'sw' + (running ? ' on2' : '')}, state)),
         el('span', {class: 'on'}, on), goal ? el('span', {class: 'goal'}, goal) : null,
         last ? el('span', {class: 'last'}, 'Last: ' + last) : null, shot), c);
     };
@@ -956,7 +966,7 @@ function teamShape(withOff) {
     const L = t.leader || {agent: d.agent, model: d.model, running: d.running, chat: open};
     shape.append(card('Leader', (AGENTS[L.agent] || L.agent) + (L.model ? ' · ' + L.model : ''), 'this chat', '',
       L.running ? (L.waiting ? 'Waiting' : 'Working') : 'Ready', L.running, null, true, L.chat, false));
-    const cards = t.members.map(m => card(m.name, m.on, m.goal, m.last, m.state, m.running, m.c, false, m.chat, m.screen));
+    const cards = t.members.map(m => card(m.name, m.on, m.goal, m.last, m.state, m.running, m.c, false, m.chat, m.screen, m.id));
     // down to the one under it; or, to members side by side, a line that parts to them (drawn: sideways arrows come out as emoji)
     if (cards.length && (t.structure === 'pipe' || t.structure === 'check' || cards.length === 1)) shape.append(arrow('↓'));
     else if (cards.length) {
@@ -1102,7 +1112,7 @@ async function teamSetup(from, draft) {
         mo.value = m.model || '';
         const c = memberColor(m, t.members.indexOf(m));
         cards.push(tint(el('div', {class: 'tcard edit'},
-          el('span', {class: 'nm'}, avatar(m.name, c), name,
+          el('span', {class: 'nm'}, avatar(m.name, c, m.id), name,
             el('button', {class: 'x', 'aria-label': 'Remove ' + m.name, title: 'Remove', onclick: () => { t.members.splice(t.members.indexOf(m), 1); draw(); }}, icon(I.x, 14))),
           el('label', {}, el('small', {}, 'Agent'), ag), el('label', {}, el('small', {}, 'Model'), mo),
           m.goal ? el('span', {class: 'goal'}, m.goal) : null), c));
@@ -1246,7 +1256,7 @@ function markdown(into, text) {
       const body = el('tbody');
       for (i += 2; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) {
         const tr = el('tr');
-        for (const c of cells(lines[i])) { const td = el('td'); inline(td, c); tr.append(td); }
+        for (const c of cells(lines[i])) { const td = el('td'), w = el('div'); w.className = 'cell'; inline(w, c); td.append(w); tr.append(td); }
         body.append(tr);
       }
       t.append(body);
@@ -1267,7 +1277,10 @@ function markdown(into, text) {
       flush();
       const q = [];
       for (; i < lines.length && (m = /^\s*>\s?(.*)$/.exec(lines[i])); i++) q.push(m[1]);
-      const b = el('blockquote'); inline(b, q.join('\n')); into.append(b);
+      // a quote in a box, with its own copy button: often a reply the user is meant to paste somewhere
+      const b = el('blockquote'); inline(b, q.join('\n'));
+      const qc = el('button', {class: 'qcopy', 'aria-label': 'Copy the quote', title: 'Copy', onclick: e => copy(b.textContent, e.currentTarget)}, icon(I.copy, 16));
+      into.append(el('div', {class: 'qbox'}, b, qc));
     } else { para.push(l); i++; }
   }
   flush();

@@ -23,7 +23,7 @@ install() {
     echo "@edge $base/edge/main" >>/etc/apk/repositories
   grep -q '^@edge .*/edge/community' /etc/apk/repositories ||
     echo "@edge $base/edge/community" >>/etc/apk/repositories
-  apk update -q >&2 && apk add -q webrtc-audio-processing-2@edge chromium >&2 || return 1
+  apk --wait 240 update -q >&2 && apk --wait 240 add -q webrtc-audio-processing-2@edge chromium >&2 || return 1
   [ -x /usr/bin/chromium ]
 }
 

@@ -1,0 +1,8 @@
+• Auto (#32): free agents one after another; overloaded ones pass the message on at once; your own order; usage bars
+• Usage ring in more chats (Copilot, Antigravity, Mistral Vibe, OpenRouter) with a usage sheet
+• Mistral Vibe and Muse Code as agents
+• Parakeet voice input on the phone (#112)
+• Formulas in the chat (#110)
+• Storage page (#85), home screen shortcuts (#66)
+• OpenCode sign-in and OpenCode Go
+• Headset button starts Buddy (#119); fixes for #113 #117 #118

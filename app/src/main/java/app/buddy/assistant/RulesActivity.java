@@ -466,6 +466,7 @@ public class RulesActivity extends Screen {
         LinearLayout c = column(this);
         c.addView(title(this, getString(R.string.rules_pick_app), 18));
         EditText search = new EditText(this);
+        Ui.caret(search);
         search.setHint(R.string.rules_search_apps);
         search.setHintTextColor(MUTED);
         search.setTextColor(TEXT);
@@ -602,6 +603,7 @@ public class RulesActivity extends Screen {
 
     private EditText field(String value, String hint, boolean multiLine, Edited l) {
         EditText e = new EditText(this);
+        Ui.caret(e);
         e.setText(value);
         e.setHint(hint);
         e.setHintTextColor(MUTED);

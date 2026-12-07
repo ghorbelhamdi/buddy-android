@@ -373,6 +373,13 @@ final class Relay {
             }
         }
         int code = con.getResponseCode();
+        // a service at its limit: Auto (issue #32) moves the chat on if the run then fails, until the time it gave
+        // (any other answer after it means the agent's retry got through: only a run whose last answer was 429 counts)
+        // (402: out of credits, as OpenRouter says it; no time given)
+        if (code == 429 || code == 402) Auto.relayLimited(McpServer.CALLER_CHAT.get(), p.id, con.getHeaderFields());
+        // (502, 503, 529: the service or the model behind it overloaded right now: the message moves on, nothing marked)
+        else if (code == 502 || code == 503 || code == 529) Auto.relayBusy(McpServer.CALLER_CHAT.get(), p.id);
+        else Auto.relayAnswered(McpServer.CALLER_CHAT.get(), p.id);
         StringBuilder h = new StringBuilder("HTTP/1.1 ").append(code).append(" Relayed\r\n");
         for (Map.Entry<String, List<String>> e : con.getHeaderFields().entrySet()) {
             String n = e.getKey();

@@ -308,6 +308,19 @@ public class CheckActivity extends Screen {
             }).start()));
         }
 
+        if (Background.setUp(this)) { // (reports said "All checks OK" with background mode not starting: issue #105)
+            boolean alive = Background.alive(this);
+            String problem = alive ? Background.problem(this) : null, why = alive ? null : Background.keptWhy(this);
+            // (the row is in the report and in a bug report's text, which hold versions and results only: the phone's
+            // addresses on its networks and the apps Buddy saw in front stay on the Background mode screen)
+            if (why != null) why = why.replaceAll("(?m)^\\(Buddy saw [^\\n]*\\n?", "")
+                    .replaceAll("\\b(?!127\\.0\\.0\\.1\\b)\\d{1,3}(?:\\.\\d{1,3}){3}\\b", "(address)").trim();
+            boolean ok = problem == null && why == null;
+            r.add(new Result(getString(R.string.background_title), ok, problem != null ? clip(problem, 600)
+                    : why != null ? clip(why, 600) : getString(alive ? R.string.background_ready : R.string.background_paired),
+                    getString(R.string.check_fix), () -> startActivity(new Intent(this, BackgroundActivity.class))));
+        }
+
         boolean server = svc != null && health();
         r.add(new Result(getString(R.string.check_server), server, server ? null : getString(R.string.check_server_bad, McpServer.PORT),
                 getString(R.string.check_open_settings), () -> Ui.openAccessibilitySettings(this)));
@@ -335,7 +348,8 @@ public class CheckActivity extends Screen {
         long free = new StatFs(getFilesDir().getPath()).getAvailableBytes();
         String size = Formatter.formatShortFileSize(this, free);
         r.add(new Result(getString(R.string.check_space), free >= SPACE_NEEDED, getString(free >= SPACE_NEEDED
-                ? R.string.check_space_ok : R.string.check_space_bad, size), null, null));
+                ? R.string.check_space_ok : R.string.check_space_bad, size), getString(R.string.storage_title),
+                () -> startActivity(new Intent(this, StorageActivity.class))));
         return r;
     }
 
@@ -377,6 +391,8 @@ public class CheckActivity extends Screen {
             case "grok": return "api.x.ai";
             case "copilot": return "api.githubcopilot.com";
             case "pi": return "pi.dev"; // (its models come from the provider the user connected)
+            case "vibe": return "api.mistral.ai";
+            case "muse": return "api.meta.ai";
             default: return "api.anthropic.com";
         }
     }

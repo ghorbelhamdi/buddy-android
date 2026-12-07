@@ -153,6 +153,7 @@ public class OtherDevicesActivity extends Screen {
 
     private android.widget.EditText field(String hint, String value) {
         android.widget.EditText et = new android.widget.EditText(this);
+        Ui.caret(et);
         et.setHint(hint);
         et.setText(value);
         et.setHintTextColor(MUTED);

@@ -1,0 +1,5 @@
+{"buddy_session":"fixture","session_id":"2071066e-aa11-7175-7c91-6d41e401e0f1","subtype":"init","type":"system"}
+{"buddy_session":"fixture","message":{"content":[{"text":"I'll look up the phone read_screen tool and call it once.","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"input":{},"name":"mcp__phone__read_screen","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","text":"Not allowed in this chat: mcp_phone.read_screen","type":"buddy_step"}
+{"buddy_session":"fixture","message":{"content":[{"text":"The phone read_screen call was refused (tool execution denied), so per your instruction I did not retry — I couldn't read the battery level.","type":"text"}]},"type":"assistant"}

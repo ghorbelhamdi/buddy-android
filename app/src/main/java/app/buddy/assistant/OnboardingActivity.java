@@ -194,6 +194,7 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                             : getString(R.string.onboarding_access_privacy, agentNames(),
                             "codex".equals(agents) ? "OpenAI" : "agy".equals(agents) ? "Google" : "grok".equals(agents) ? "xAI"
                             : "copilot".equals(agents) ? "GitHub" : "pi".equals(agents) ? getString(R.string.onboarding_pi_provider)
+                            : "vibe".equals(agents) ? "Mistral AI" : "muse".equals(agents) ? "Meta"
                             : "Anthropic"));
                     if (accessTries > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) restrictedHelp();
                     note(getString(R.string.onboarding_access_list_hint));
@@ -286,6 +287,8 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                 {"grok", "Grok", getString(R.string.onboarding_brain_grok)},
                 {"copilot", "Copilot", getString(R.string.onboarding_brain_copilot)},
                 {"pi", "Pi", getString(R.string.onboarding_brain_pi)},
+                {"vibe", "Mistral Vibe", getString(R.string.onboarding_brain_vibe)},
+                {"muse", "Muse Code", getString(R.string.onboarding_brain_muse)},
                 {"both", "Claude Code + Codex", getString(R.string.onboarding_brain_both)},
                 // a model server of your own, driven by OpenCode (it needs no account)
                 {"local", getString(R.string.onboarding_brain_local_title), getString(R.string.onboarding_brain_local)},
@@ -382,7 +385,9 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                         ? R.string.onboarding_agent_checking_opencode : acc.kilo() ? R.string.onboarding_agent_checking_kilo
                         : acc.agy() ? R.string.onboarding_agent_sign_in_agy : acc.grok() ? R.string.onboarding_agent_sign_in_grok
                         : acc.copilot() ? R.string.onboarding_agent_sign_in_copilot
-                        : acc.pi() ? R.string.onboarding_agent_sign_in_pi : R.string.onboarding_agent_sign_in_codex)
+                        : acc.pi() ? R.string.onboarding_agent_sign_in_pi
+                        : acc.vibe() ? R.string.onboarding_agent_sign_in_vibe
+                        : acc.muse() ? R.string.onboarding_agent_sign_in_muse : R.string.onboarding_agent_sign_in_codex)
                         : Ui.downloadNote(this, getString(acc.claude() ? R.string.onboarding_agent_download_claude
                         : acc.opencode() ? R.string.onboarding_agent_download_opencode
                         : acc.kilo() ? R.string.onboarding_agent_download_kilo
@@ -390,6 +395,8 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                         : acc.grok() ? R.string.onboarding_agent_download_grok
                         : acc.copilot() ? R.string.onboarding_agent_download_copilot
                         : acc.pi() ? R.string.onboarding_agent_download_pi
+                        : acc.vibe() ? R.string.onboarding_agent_download_vibe
+                        : acc.muse() ? R.string.onboarding_agent_download_muse
                         : R.string.onboarding_agent_download_codex)), 14,
                         acc.step == Account.Step.ERROR ? ERR : MUTED);
                 how.setPaddingRelative(0, dp(this, 10), 0, installing ? 0 : dp(this, 10));
@@ -398,6 +405,7 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                     Button b = button(this, installed ? getString(acc.claude() ? R.string.onboarding_sign_in_claude
                             : acc.agy() ? R.string.onboarding_sign_in_google : acc.grok() ? R.string.onboarding_sign_in_grok
                             : acc.copilot() ? R.string.signin_with_github : acc.pi() ? R.string.signin_connect_provider
+                            : acc.vibe() ? R.string.signin_with_mistral : acc.muse() ? R.string.signin_with_meta
                             : R.string.onboarding_sign_in_chatgpt)
                             : getString(R.string.onboarding_install_agent, acc.name()), first);
                     b.setOnClickListener(v -> {

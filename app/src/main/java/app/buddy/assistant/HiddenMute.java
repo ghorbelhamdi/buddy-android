@@ -10,31 +10,33 @@ import android.view.Display;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * "Mute apps on hidden screens" (Background mode settings): an app in front on a chat's hidden screen plays its sound
  * through the phone's speaker (a video that starts by itself). While it's there, and not also on the user's own
  * screen, Buddy silences it through background mode's helper with Android's PLAY_AUDIO app op (audioserver then plays
- * its sound at volume 0), and puts the op back as it was once the app leaves the hidden screen, comes to the real one,
- * the hidden screen closes or the switch goes off.
+ * its sound at volume 0), and puts the op back to "allow", the op's own default, once the app leaves the hidden screen,
+ * comes to the real one, the hidden screen closes or the switch goes off (never to an explicit "default", which
+ * silences an app for good: issue #121, see HiddenMuteOps).
  *
  * What Buddy changed is written down before the change (a list kept in Buddy's storage), so it is undone after a crash
  * or a restart too, as soon as the helper answers again: the op outlives Buddy, the helper and a restart of the phone.
  * An app whose op someone else set (the user, with adb) is never touched, and one changed again since Buddy muted it is
- * left as it is then. Without the helper running Buddy does nothing and says nothing. One worker thread.
+ * left as it is then; an explicit "default" (what Buddy 2.4.0 to 2.7.0 left behind) is mended (repair). Without the
+ * helper running Buddy does nothing and says nothing. One worker thread.
  */
 final class HiddenMute {
-    private static final Pattern PKG = Pattern.compile("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+");
-    private static final Pattern LINE = Pattern.compile("^(Uid mode: )?PLAY_AUDIO: ([a-z]+)\\b.*");
-    /** Looks again this often while a hidden screen is up or something is still muted (the helper may be back). */
+    /**
+     * Looks again this often while a hidden screen is up, something is still muted or the repair isn't done (the
+     * helper may be back).
+     */
     private static final long TICK_MS = 10_000, IDLE_TICK_MS = 60_000, SETTLE_MS = 1500;
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -76,20 +78,26 @@ final class HiddenMute {
         return app.getSharedPreferences("hidden_mute", Context.MODE_PRIVATE);
     }
 
-    /** Package → the mode Buddy found and puts back ("allow" or "default"). */
+    /**
+     * Package → "allow", the mode it is put back to (Buddy 2.4.0 to 2.7.0 wrote the mode it found, "allow" or
+     * "default", here; putting it back is "allow" for those too: see HiddenMuteOps).
+     */
     @SuppressWarnings("unchecked")
     private static Map<String, String> muted() {
         return (Map<String, String>) prefs().getAll();
     }
 
     private static void reconcile() {
+        repair();
         Set<String> want = wanted();
         Map<String, String> done = muted();
         for (String pkg : want) if (!done.containsKey(pkg)) mute(pkg);
         for (String pkg : done.keySet()) if (!want.contains(pkg)) restore(pkg);
-        // while a hidden screen is up, or something waits to be put back, look again now and then
+        // while a hidden screen is up, or something waits to be put back (or the repair to be done), look again now
+        // and then
         boolean screens = !Background.hiddenChats().isEmpty();
-        if ((screens || !muted().isEmpty()) && !ticking) {
+        boolean repair = !Prefs.muteRepaired(app) && Background.setUp(app);
+        if ((screens || !muted().isEmpty() || repair) && !ticking) {
             ticking = true;
             main.postDelayed(tick, screens ? TICK_MS : IDLE_TICK_MS);
         }
@@ -129,43 +137,55 @@ final class HiddenMute {
         return out;
     }
 
-    // ------------------------------------------------------------------ the op
+    // ------------------------------------------------------------------ the op (decided in HiddenMuteOps)
+
+    /** Buddy's own Android user (appops acts on the user in front otherwise). */
+    private static final int USER = android.os.Process.myUid() / 100_000;
+
+    /** What Android said the last time the repair couldn't be done: logged again only when it changes. */
+    private static String lastSaid = "";
+
+    /** A command through the helper, only one that already runs (null when none answers). */
+    private static String[] run(String command) {
+        return Background.execIfRunning(app, command, 10);
+    }
+
+    private static final HiddenMuteOps.Store store = new HiddenMuteOps.Store() {
+        @Override
+        public void put(String pkg, String mode) {
+            prefs().edit().putString(pkg, mode).commit();
+        }
+
+        @Override
+        public void remove(String pkg) {
+            prefs().edit().remove(pkg).commit();
+        }
+    };
 
     private static void mute(String pkg) {
-        if (!PKG.matcher(pkg).matches()) return;
-        String[] got = Background.execIfRunning(app, "cmd appops get " + pkg + " PLAY_AUDIO", 10);
-        if (got == null || !"0".equals(got[0].trim())) return; // no helper: nothing done, nothing said
-        String[] m = modes(got[1]);
-        if (m == null) return; // an answer Buddy doesn't know: hands off
-        if (!plain(m[0]) || !plain(m[1])) return; // set by someone else (the user muted it, or let it play only so)
-        String before = m[1].isEmpty() ? "default" : m[1];
-        prefs().edit().putString(pkg, before).commit(); // written down first: a crash in between still gets undone
-        // (whatever this answers, the entry stays: putting it back reads the mode first, and lets go of an app
-        // whose mode isn't Buddy's "ignore")
-        Background.execIfRunning(app, "cmd appops set " + pkg + " PLAY_AUDIO ignore", 10);
+        HiddenMuteOps.mute(USER, pkg, HiddenMute::run, store);
     }
 
     private static void restore(String pkg) {
-        if (!PKG.matcher(pkg).matches()) {
-            prefs().edit().remove(pkg).commit();
+        HiddenMuteOps.restore(USER, pkg, HiddenMute::run, store, HiddenMute::installed);
+    }
+
+    /**
+     * Once after the update to 2.7.1 (issue #121): apps Buddy 2.4.0 to 2.7.0 put back at an explicit "default" (silent
+     * for good, see HiddenMuteOps) get "allow" back, through the helper, with the switch on or off. Tried again on the
+     * tick until it is done; what Android says against it goes to the log, in its own words, when that changes.
+     */
+    private static void repair() {
+        if (Prefs.muteRepaired(app)) return;
+        List<String> said = new ArrayList<>();
+        if (HiddenMuteOps.repair(USER, HiddenMute::run, HiddenMute::installed, said)) {
+            Prefs.setMuteRepaired(app);
             return;
         }
-        String[] got = Background.execIfRunning(app, "cmd appops get " + pkg + " PLAY_AUDIO", 10);
-        if (got == null) return; // no helper now: kept, for when it answers again
-        if (!"0".equals(got[0].trim())) {
-            if (!installed(pkg)) prefs().edit().remove(pkg).commit(); // uninstalled: nothing left to undo
-            return; // otherwise a failed read: kept, tried again
-        }
-        String[] m = modes(got[1]);
-        if (m == null) return; // an answer Buddy doesn't know: kept, tried again
-        if (!"ignore".equals(m[1])) { // changed since by someone else (or never took): nothing of Buddy's to undo
-            prefs().edit().remove(pkg).commit();
-            return;
-        }
-        String before = muted().get(pkg);
-        if (!"allow".equals(before)) before = "default";
-        String[] set = Background.execIfRunning(app, "cmd appops set " + pkg + " PLAY_AUDIO " + before, 10);
-        if (set != null && "0".equals(set[0].trim())) prefs().edit().remove(pkg).commit();
+        String now = String.join("\n", said);
+        if (now.isEmpty() || now.equals(lastSaid)) return; // (no helper, or the same words again)
+        for (String l : said) android.util.Log.w("Buddy", "PLAY_AUDIO repair: " + l);
+        lastSaid = now;
     }
 
     private static boolean installed(String pkg) {
@@ -175,34 +195,5 @@ final class HiddenMute {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    /** No mode of its own, or the usual one. */
-    private static boolean plain(String mode) {
-        return mode.isEmpty() || "allow".equals(mode) || "default".equals(mode);
-    }
-
-    /**
-     * `cmd appops get <pkg> PLAY_AUDIO`: {the uid's mode, the package's mode} ("" where there is none), or null for an
-     * answer that isn't one of AppOpsService's: "No operations." (then "Default mode: …"), "Uid mode: PLAY_AUDIO: x",
-     * "PLAY_AUDIO: x; time=…".
-     */
-    static String[] modes(String out) {
-        String uid = "", pkg = "";
-        boolean known = false;
-        for (String l : out.split("\n")) {
-            l = l.trim();
-            if (l.isEmpty() || l.startsWith("Default mode:")) continue;
-            if (l.equals("No operations.")) {
-                known = true;
-                continue;
-            }
-            Matcher m = LINE.matcher(l);
-            if (!m.matches()) return null;
-            known = true;
-            if (m.group(1) != null) uid = m.group(2);
-            else pkg = m.group(2);
-        }
-        return known ? new String[]{uid, pkg} : null;
     }
 }

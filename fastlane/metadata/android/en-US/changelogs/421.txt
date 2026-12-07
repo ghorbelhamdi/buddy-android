@@ -1,0 +1,2 @@
+• Updating Buddy from inside the app opens Android's installer again (#129)
+• Text you were typing stays when you open or close a foldable, or turn the phone (#130)

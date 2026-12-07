@@ -44,6 +44,7 @@ public class SearchActivity extends Screen {
         back.setOnClickListener(v -> finish());
         top.addView(back);
         field = new EditText(this);
+        Ui.caret(field);
         field.setHint(R.string.search_hint);
         field.setHintTextColor(MUTED);
         field.setTextColor(TEXT);
@@ -165,7 +166,10 @@ public class SearchActivity extends Screen {
                 + (h.count > 1 ? " · " + getString(R.string.search_messages, h.count) : "");
         col.addView(single(text(this, meta, 12, MUTED)));
         if (h.count > 0) {
-            String around = around(Ui.linkText(h.text).replace('\n', ' '), needle, loc);
+            String plain = Ui.linkText(h.text).replace('\n', ' ');
+            // words found only in a formula's LaTeX (\frac, \alpha): the text with the formulas as written
+            if (!plain.toLowerCase(loc).contains(needle)) plain = Ui.copyText(h.text).replace('\n', ' ');
+            String around = around(plain, needle, loc);
             TextView t = text(this, "", 14, TEXT2);
             t.setText(marked(h.mine ? getString(R.string.main_chat_last_you, around) : around, needle, loc));
             t.setLineSpacing(0, 1.1f);

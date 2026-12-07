@@ -4,6 +4,8 @@
 #   libtalloc.so                      talloc, PRoot's memory allocator
 #   libandroid-shmem.so               System V shared memory for PRoot's guests
 #   libbuddypty.so                    the terminal's pty helper (pty.c)
+#   libbuddystt.so                    on-phone speech to text (stt.c), a program that runs sherpa-onnx downloaded at runtime
+# `native/build.sh stt` builds only libbuddystt.so (a checkout that already has the others).
 # With ANDROID_NDK_HOME set it uses that NDK (CI); otherwise Termux's clang on the phone
 # (pkg install clang make readelf). Sources: third_party/proot and third_party/libandroid-shmem (git submodules:
 # git submodule update --init) and talloc's three files in third_party/talloc. They're copied into build/ first, so
@@ -65,6 +67,17 @@ finish() { # built file, name in the APK
   cp "$1" "$OUT/$2"
   echo "Built $2"
 }
+
+# on-phone speech to text: a program (not a library) that loads sherpa-onnx's C API, downloaded at runtime; only its
+# header is needed here (third_party/sherpa-onnx)
+stt() {
+  $CC -O2 -Wall -fPIE -pie $LDPAGE -I"$TP/sherpa-onnx" -o "$WORK/stt" "$HERE/stt.c" -ldl
+  finish "$WORK/stt" libbuddystt.so
+}
+if [[ ${1:-} == stt ]]; then
+  stt
+  exit 0
+fi
 
 [[ -f $TP/proot/src/GNUmakefile && -f $TP/libandroid-shmem/shmem.c ]] \
   || { echo "third_party submodules missing: run git submodule update --init" >&2; exit 1; }
@@ -150,3 +163,4 @@ if command -v javac >/dev/null; then
 fi
 $CC -shared -fPIC -O2 -Wall $LDPAGE "${JNI[@]}" -o pty.so "$(winpath "$HERE/pty.c")"
 finish pty.so libbuddypty.so
+stt

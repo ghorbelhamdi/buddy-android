@@ -117,6 +117,16 @@ final class Team {
         String s = said == null ? "" : said.trim();
         for (Member m : members) if (m.id.equals(s)) return m;
         for (Member m : members) if (m.name.equalsIgnoreCase(s)) return m;
+        // a small model copies the brief's whole entry: "Doer (OpenCode · Gemma 4 E2B via On this phone)"
+        int par = s.indexOf(" (");
+        if (par > 0) for (Member m : members) if (m.name.equalsIgnoreCase(s.substring(0, par).trim())) return m;
+        return null;
+    }
+
+    /** By its exact name only: for telling whether a name is taken ("Tester (UI)" isn't "Tester"). */
+    Member named(String name) {
+        String s = name == null ? "" : name.trim();
+        for (Member m : members) if (m.name.equalsIgnoreCase(s)) return m;
         return null;
     }
 
@@ -234,8 +244,14 @@ final class Team {
                     .append(m.goal.isEmpty() ? "" : ": " + ChatHub.clip(m.goal, 300));
         }
         if (t.members.isEmpty()) b.append("none yet");
-        b.append(". Hand work to them with the team tool (to, message): each is an agent of its own that remembers what it "
-                + "did here before, so say only what is new, and what it answers shows in the chat under its name. ");
+        // a small model reads "ask the doer…" as the ask tool (the user's question card), or names nobody: measured on
+        // Gemma 4 E2B, only this wording together with Lite's short team tool got the named member told (8 of 8)
+        boolean lite = Lite.on(parent);
+        b.append(lite ? ". Hand work to them with the phone_team tool (to, message); when the user says to ask or tell a "
+                + "member something, that is phone_team too, to that member only (phone_ask only shows a question to the "
+                + "user): each is an agent of its own that remembers what it "
+                : ". Hand work to them with the team tool (to, message): each is an agent of its own that remembers what it ")
+                .append("did here before, so say only what is new, and what it answers shows in the chat under its name. ");
         b.append(LOOK.equals(t.workspace) ? "Members only look things up and report: you make every change yourself. "
                 : SEP.equals(t.workspace) ? "Each member works in a folder of its own (its report says where): you bring the results together. "
                 : "Members work like you, in this chat's folder, on the same files: give them parts that don't clash. ");
@@ -246,10 +262,14 @@ final class Team {
         if (!t.handoff.isEmpty()) b.append("Hand-off: ").append(ChatHub.clip(t.handoff, 400)).append(". ");
         if (!t.rules.isEmpty()) b.append("The team's rules (pass them on where they matter): ").append(ChatHub.clip(t.rules, 800)).append(". ");
         b.append("A quick question you can answer yourself needs no member. The user can also write to members directly. "
-                + "For a part no member suits, add a member with the team tool (add); remove the ones you added and no "
-                + "longer need with team_change (remove). Other changes to the team (team_change) only when the user asks for them. "
-                + "These are phone tools: where your tools "
-                + "carry their server's name, they are mcp__phone__team, mcp__phone__team_change and mcp__phone__ask.]\n\n");
+                + "For a part no member suits, add a member with the team tool (add)"
+                // (a small leader has the team tool only: team_change isn't among its tools)
+                + (lite ? ". " : "; remove the ones you added and no longer need with team_change (remove). "
+                + "When a member's part changes (the user's plans did), rename it to fit and give it its new "
+                + "goal (team_change update: member, name, goal): the user sees the new name in the chat. "
+                + "Other changes to the team (team_change) only when the user asks for them.")
+                + (lite ? "" : " These are phone tools: where your tools "
+                + "carry their server's name, they are mcp__phone__team, mcp__phone__team_change and mcp__phone__ask.") + "]\n\n");
         return b.toString();
     }
 
@@ -288,6 +308,13 @@ final class Team {
     static String interview(Team t, boolean goals, boolean handoff, boolean rules) {
         return null;
     }
+
+    /**
+     * What the leader is told when the user starts the team it proposed (team_start): it ended its turn for the setup,
+     * and nothing woke it again, so the user had to write "team setup" before the task went on.
+     */
+    static final String KICKOFF = "The user set up the team you proposed and started it (it is in the brief above). "
+            + "Carry on now with what they asked for before the setup, with the team: they won't say it again.";
 
     private static String memberPrompt(Team t, Member m, Sessions.Session parent, Sessions.Session h, boolean screen) {
         boolean look = LOOK.equals(t.workspace);
@@ -391,6 +418,7 @@ final class Team {
         boolean first = h == null;
         if (first) {
             h = hub.create(m.agent, false, parent.dev);
+            h.wantsOwn = false; // (a member's folder is in its team's: see folder)
             h.parent = parent.id;
             h.member = m.id;
             h.model = m.model;
@@ -490,6 +518,54 @@ final class Team {
         return l;
     }
 
+    /**
+     * What a member is told by an on-phone leader: its message, then the user's own words and, for a checker, the doer's
+     * latest answer, as Buddy has them. Small models (Gemma 4 E2B, measured) passed on their own answer instead of the
+     * task, or the task without its rules; carried by Buddy, the member always has the real thing. Others: as said.
+     */
+    static String carried(ChatHub hub, Sessions.Session parent, Team t, Member m, String message) {
+        if (!Lite.on(parent)) return message;
+        StringBuilder b = new StringBuilder(message);
+        String asked = "";
+        synchronized (parent.messages) {
+            for (int i = parent.messages.size() - 1; i >= 0; i--) {
+                Sessions.Msg x = parent.messages.get(i);
+                // (not Buddy's own line from starting the team: "The team is on: go ahead.")
+                if (x.kind == Bubble.Kind.USER && x.toLeader && !x.text.trim().isEmpty()
+                        && !x.text.trim().equals(BuddyApp.str(R.string.team_started_go))
+                        && !x.text.trim().equals(BuddyApp.str(R.string.team_setup_sent))) {
+                    asked = x.text.trim();
+                    break;
+                }
+            }
+        }
+        if (!asked.isEmpty() && !message.contains(asked)) b.append("\n\nThe user's own words, as they wrote them:\n").append(asked);
+        if (CHECK.equals(t.structure) && !t.members.isEmpty() && t.members.get(0) != m) {
+            Member doer = t.members.get(0);
+            Sessions.Session d = session(hub, parent.id, doer.id);
+            String said = d == null ? "" : d.lastReply.trim();
+            if (!said.isEmpty() && !message.contains(said)) b.append("\n\n").append(doer.name).append("'s latest answer, to review:\n").append(said);
+        }
+        return b.toString();
+    }
+
+    /**
+     * The member a leader's question for the user is really meant for: one that starts with the member's name and a
+     * comma or colon ("Doer, please tell me the battery level."), as a small model wrote its hand-off; else null.
+     */
+    static String addressed(BuddyService svc, String chat, String question) {
+        Sessions.Session parent = chat == null ? null : ChatHub.get(svc).sessions.find(chat);
+        Team t = parent == null || !parent.parent.isEmpty() ? null : parent.team;
+        // only for small on-phone models: a big model's "Amazon, eBay or both?" is a real question for the user
+        if (t == null || question == null || !Lite.on(parent)) return null;
+        String q = question.trim().toLowerCase(java.util.Locale.ROOT);
+        for (Member m : new ArrayList<>(t.members)) {
+            String n = m.name == null ? "" : m.name.trim().toLowerCase(java.util.Locale.ROOT);
+            if (!n.isEmpty() && (q.startsWith(n + ",") || q.startsWith(n + ":"))) return m.name;
+        }
+        return null;
+    }
+
     /** The team tool: tells members something and waits for what they answer; without a message, waits for the ones still working. */
     static String tool(final BuddyService svc, String chat, JSONObject a) throws Exception {
         final ChatHub hub = ChatHub.get(svc);
@@ -520,7 +596,7 @@ final class Team {
                             err[0] = "Each member you add needs a name.";
                             return;
                         }
-                        if (n.member(name) != null) {
+                        if (n.named(name) != null) {
                             err[0] = "The team has a member \"" + name + "\" already: tell it with to, or give the new one another name.";
                             return;
                         }
@@ -580,7 +656,7 @@ final class Team {
         svc.runOnMain(() -> {
             try {
                 for (Member m : to) {
-                    String err = tell(hub, parent, m, hub.app.getString(R.string.team_leader), message, null);
+                    String err = tell(hub, parent, m, hub.app.getString(R.string.team_leader), carried(hub, parent, t, m, message), null);
                     if (err != null) errors.append(m.name).append(" couldn't be told: ").append(err).append("\n\n");
                     else told.add(session(hub, parent.id, m.id));
                 }
@@ -721,14 +797,26 @@ final class Team {
                     break;
                 }
                 if (gone != null && gone.getAsBoolean()) return gaveUp(svc, hub, parent, l, ids, from);
+                // the user wrote to the leader: it gets that now (the tool's answer carries it), not when the last
+                // member is done, which can be minutes; the members work on, and it can wait for them again
+                if (hub.hasNotes(parent.id)) {
+                    note = "Something new came for you while you waited (below: a message from the user, or a change they "
+                            + "made), so this returned before "
+                            + "every member had answered.\n\n" + note;
+                    break;
+                }
                 // what the leader does meanwhile, said as that: it waits for these (not "Telling …" the whole time)
                 StringBuilder who = new StringBuilder();
                 for (Sessions.Session h : l) if (h.running) who.append(who.length() > 0 ? ", " : "").append(h.title);
                 final String now = svc.getString(R.string.team_waiting_for, who);
                 if (!now.equals(said)) {
+                    // the first time also a step: the hand-off is done (its step gets its tick) and this is what goes
+                    // on now, instead of "Telling …" turning on and on after the member has the message
+                    final boolean step = said == null;
                     said = now;
                     svc.runOnMain(() -> {
                         if (!parent.running) return;
+                        if (step) hub.add(parent, Bubble.Kind.STEP, now);
                         parent.status = now;
                         hub.changed();
                     });
@@ -854,7 +942,14 @@ final class Team {
                     out[0] = e;
                     return;
                 }
+                List<String> renamed = new ArrayList<>();
+                for (Member m : t.members) {
+                    Member was = parent.team.byId(m.id);
+                    if (was != null && !was.name.equals(m.name)) renamed.add(svc.getString(R.string.team_note_renamed, was.name, m.name));
+                }
                 hub.setTeam(parent, t, gone);
+                for (String r : renamed) hub.add(parent, Bubble.Kind.NOTE, r);
+                if (!renamed.isEmpty()) hub.changed();
                 out[0] = "The team is now: " + brief(t, parent).trim();
             } catch (Exception e) {
                 out[0] = String.valueOf(e.getMessage());
@@ -885,10 +980,9 @@ final class Team {
             if (o.has("goal")) m.goal = o.optString("goal").trim();
             String name = clipName(o.optString("name"));
             if (!name.isEmpty() && !name.equals(m.name)) {
-                Member other = t.member(name);
+                Member other = t.named(name);
                 if (other != null && other != m) return "The team has a member \"" + name + "\" already.";
-                card.add(svc.getString(R.string.team_card_rename, m.name, name));
-                m.name = name;
+                m.name = name; // (no card: a name changes nothing a member can do; the chat says it, see change)
             }
             String agentWas = m.agent, modelWas = m.model;
             String err = agentAndModel(svc, m, o, m.agent);
@@ -901,7 +995,7 @@ final class Team {
             JSONObject o = add.optJSONObject(i);
             String name = o == null ? "" : clipName(o.optString("name"));
             if (name.isEmpty()) return "A new member needs a name.";
-            if (t.member(name) != null) return "The team has a member \"" + name + "\" already.";
+            if (t.named(name) != null) return "The team has a member \"" + name + "\" already.";
             Member m = t.add(name, parent.backend, "", o.optString("goal").trim());
             String err = agentAndModel(svc, m, o, parent.backend);
             if (err != null) return err;
@@ -997,7 +1091,7 @@ final class Team {
                     JSONObject o = members.optJSONObject(i);
                     String name = o == null ? "" : clipName(o.optString("name"));
                     if (name.isEmpty()) return "Each member needs a name.";
-                    if (t.member(name) != null) return "Two members are called \"" + name + "\": give each its own name.";
+                    if (t.named(name) != null) return "Two members are called \"" + name + "\": give each its own name.";
                     String goal = o.optString("goal").trim();
                     d.goals &= !goal.isEmpty();
                     Member m = t.add(name, agents.get(i % agents.size()), "", goal);
@@ -1044,7 +1138,7 @@ final class Team {
                 err[0] = "each member needs a name";
                 return null;
             }
-            if (t.member(name) != null) {
+            if (t.named(name) != null) {
                 err[0] = "two members are called " + name;
                 return null;
             }

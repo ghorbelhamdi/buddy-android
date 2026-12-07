@@ -520,6 +520,7 @@
     <string name="chat_keep_awake">Keep the screen on while it works</string>
     <!-- Under that switch. -->
     <string name="chat_keep_awake_info">For long tasks: the phone stays awake while this chat works, and a notification says how it went. Locking the phone still turns the screen off.</string>
+    <string name="chat_keep_awake_bg_info">For long tasks: the screen stays on while this chat works, and a notification says how it went. On this phone the hidden screen sleeps with the phone\'s own, so the screen also stays on while the phone is locked, for up to 30 minutes.</string>
     <!-- Section title in Chat options: apps where this chat's routine approvals need no card until its task ends. -->
     <string name="chat_allowed">Allowed without asking</string>
     <string name="chat_approvals">Approvals</string>
@@ -760,6 +761,9 @@
     <string name="setup_voice_max">Longest recording</string>
     <string name="setup_voice_no_limit">No limit</string>
     <string name="chat_copy_whole_reply">Copy whole reply</string>
+    <string name="chat_copy_quote">Copy the quote</string>
+    <string name="chat_formula">Formula: %1$s</string>
+    <string name="chat_formula_error">Can\'t show this formula: %1$s</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
     <plurals name="chat_tool_calls">
         <item quantity="one">%1$d tool call</item>
@@ -1290,7 +1294,7 @@
     <string name="settings_tools_sub">MCP servers, skills, phone tools for other terminals, Remote Control, SSH</string>
     <string name="settings_appearance_sub">Light or dark, accent colour, surface, Buddy\'s look</string>
     <string name="settings_about">Backup and about</string>
-    <string name="settings_about_sub">Backup and move, updates, the guide, Check Buddy</string>
+    <string name="settings_about_sub">Backup and move, storage, updates, the guide, Check Buddy</string>
 
     <!-- Settings screen: the setup checklist card (5 steps). -->
     <!-- Title of the setup checklist card (noun). -->
@@ -1438,21 +1442,41 @@
     <string name="setup_assist_info">Pick Buddy in Android\'s Settings → Apps → Default apps → Digital assistant app. Long-pressing the power button then starts Buddy: Talk sends one request, Live voice starts a spoken conversation (it needs Codex signed in; otherwise it\'s Talk).</string>
     <!-- Switch under "When Buddy is the phone's assistant": the power-button gesture is ignored while the phone is locked (issue #80). -->
     <string name="setup_assist_unlocked">Only when the phone is unlocked</string>
-    <string name="setup_assist_unlocked_info">Long-pressing the power button does nothing on the lock screen or in standby.</string>
+    <string name="setup_assist_unlocked_info">Long-pressing the power button does nothing on the lock screen or in standby. A Bluetooth headset’s or car’s voice button still starts Buddy.</string>
     <string name="setup_live_agent">Live voice uses</string>
     <string name="setup_live_agent_default">Default</string>
     <string name="setup_live_agent_info">Live voice from holding the bubble or the power button starts a new chat with this agent. Default is your default agent (now %1$s).</string>
     <string name="setup_live_continue">Continue the last chat</string>
     <string name="setup_live_continue_info">On: live voice picks up your latest chat with that agent. Off: a new chat each time.</string>
     <string name="setup_voice_input">Voice input</string>
-    <!-- Option next to Claude and ChatGPT: the phone's own speech engine. Keep short. -->
+    <!-- Option next to Parakeet, Claude and ChatGPT: the phone's own speech engine. Keep short. -->
     <string name="setup_voice_phone">Phone</string>
     <string name="setup_voice_input_claude">Claude Code\'s dictation on your Claude plan: very accurate. Supports English, French, German, Spanish, Italian, Portuguese, Dutch, Turkish, Russian, Japanese and more, but not Arabic: for Arabic, Buddy uses the phone\'s recognizer. The words appear when you pause.</string>
     <string name="setup_voice_input_chatgpt">ChatGPT\'s voice through Codex, on your ChatGPT plan. Understands any language, even mixed in one sentence. Only your words are used: ChatGPT\'s spoken replies are muted and it can\'t run anything.</string>
     <string name="setup_voice_input_phone">Your phone\'s speech recognition (Google on most phones). Live text while you speak; detects which of your languages you\'re speaking.</string>
+    <!-- Note under the voice input choice when Parakeet is picked. "Parakeet" and "NVIDIA" are names: keep them. "24 other European languages": Parakeet has 25 in all, English included. -->
+    <string name="setup_voice_input_parakeet">NVIDIA\'s Parakeet speech model, run on this phone: free, and what you say never leaves the phone. Very accurate in English and 24 other European languages, and it tells them apart by itself. Not for Arabic, Turkish or Japanese: for those, Buddy uses the phone\'s recognizer. The words appear when you stop talking.</string>
+    <!-- Under Parakeet's download row on phones with little memory. %1$s = the phone's memory, like "5.6 GB". -->
+    <string name="parakeet_low_memory">This phone has %1$s of memory. Parakeet uses about 1.2 GB of it while it\'s loaded: from when a chat or the bubble opens until 5 minutes after its last use. So Android may close it.</string>
+    <!-- Small print under Parakeet's download row. %1$s = a version number like 2.0.1. "sherpa-onnx", "ONNX Runtime", "Hugging Face", "GitHub" and the licence names stay as they are. -->
+    <string name="parakeet_source">Speech model by NVIDIA (CC BY 4.0), from Hugging Face. It runs with sherpa-onnx %1$s (Apache-2.0) and ONNX Runtime (MIT), from sherpa-onnx\'s GitHub release. Buddy checks each download against its checksum.</string>
     <string name="setup_voice_output">Voice output</string>
     <string name="setup_voice_output_chatgpt">Replies are read in ChatGPT\'s natural voice (your ChatGPT plan, through Codex). It counts toward your ChatGPT voice usage; if it\'s unavailable, the phone\'s voice reads instead.</string>
     <string name="setup_voice_output_phone">Your phone\'s text-to-speech voices, in the reply\'s language.</string>
+    <string name="setup_voice_output_elevenlabs">Replies are read with an ElevenLabs voice, from your own ElevenLabs account (its free plan includes a monthly amount). Claude’s own voice isn’t offered to other apps. If ElevenLabs can’t read a reply, its error shows and the phone’s voice reads instead.</string>
+    <string name="voice_elevenlabs_sign_in">Sign in to ElevenLabs</string>
+    <string name="voice_elevenlabs_signed_in">Signed in to ElevenLabs</string>
+    <string name="voice_elevenlabs_cancel">Cancel sign-in</string>
+    <string name="voice_elevenlabs_signing_in">ElevenLabs’ page opens: approve there, then come back. The key it makes stays in Buddy’s encrypted storage.</string>
+    <string name="voice_elevenlabs_not_signed_in">Not signed in to ElevenLabs</string>
+    <string name="voice_elevenlabs_paste_key">Paste a key instead</string>
+    <string name="voice_elevenlabs_paste_info">An API key from elevenlabs.io → Developers → API keys. Buddy keeps it in its encrypted storage, out of the agents’ reach.</string>
+    <string name="voice_elevenlabs_save_key">Save key</string>
+    <string name="voice_elevenlabs_voice">ElevenLabs voice</string>
+    <string name="voice_elevenlabs_pick">Choose a voice</string>
+    <string name="voice_elevenlabs_sign_out">Sign out of ElevenLabs</string>
+    <string name="voice_elevenlabs_sign_out_info">Buddy forgets the key. The key itself stays in your ElevenLabs account until you delete it there.</string>
+    <string name="voice_elevenlabs_failed">ElevenLabs couldn’t read this: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! Hi, I\'m Buddy. This is how I sound.</string>
     <string name="setup_languages">Languages</string>
@@ -1587,6 +1611,8 @@
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Alpine download is corrupt (sha256 %1$s)</string>
     <string name="linux_move_failed">Couldn\'t move Alpine into place</string>
+    <!-- Shown before the package manager's own error when it couldn't start because another install was still running in Buddy's Linux. -->
+    <string name="linux_install_busy">Another install is still running in Buddy\'s Linux (for example Chromium for the background browser, or an agent\'s tools). Try again when it has finished.</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">Download failed: HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->
@@ -1832,6 +1858,18 @@
     <string name="dictation_mic_failed">Couldn\'t open the microphone.</string>
     <!-- %1$s = the reason, often a technical error in English. -->
     <string name="dictation_claude_start_failed">Claude voice couldn\'t start: %1$s</string>
+    <!-- "Settings → Voice" = the Voice section of Buddy's Settings tab; use the same names as there. -->
+    <string name="parakeet_not_downloaded">Download Parakeet first in Settings → Voice.</string>
+    <!-- %1$s = the reason, often a technical error in English. -->
+    <string name="parakeet_start_failed">Parakeet couldn\'t start: %1$s</string>
+    <!-- Parakeet's helper ended while turning speech into text. %1$s = the reason, often a technical error in English. -->
+    <string name="parakeet_stopped">Parakeet stopped: %1$s</string>
+    <!-- A reason after “Parakeet couldn't start:”. -->
+    <string name="parakeet_not_ready">it wasn\'t ready after 60 seconds</string>
+    <!-- Download of Parakeet's libraries failed its check. "sherpa-onnx" is a name: keep it. -->
+    <string name="parakeet_lib_mismatch">sherpa-onnx\'s libraries didn\'t match their checksums. Try again.</string>
+    <string name="parakeet_model_mismatch">Parakeet\'s model didn\'t match its checksum. Try again.</string>
+    <string name="parakeet_delete_text">It\'s deleted from the phone, and voice input goes back to your phone\'s speech recognition (Google on most phones). You can download it again any time.</string>
     <string name="dictation_claude_no_start">Claude voice didn\'t start.</string>
     <!-- A reason after “Claude voice couldn't start:”. -->
     <string name="dictation_claude_code_no_start">Claude Code didn\'t start</string>
@@ -1841,6 +1879,7 @@
     <string name="dictation_chatgpt_no_connect">ChatGPT voice didn\'t connect (%1$s).</string>
     <!-- %1$s = what went wrong: dictation_connection_failed, or an error from ChatGPT (often in English). -->
     <string name="dictation_chatgpt_error">ChatGPT voice: %1$s</string>
+    <string name="dictation_chatgpt_404">ChatGPT’s server answered “Not Found” when Codex placed the voice call, so it didn’t start. Codex places it the same way for every account, and it starts on others, so it looks like ChatGPT doesn’t offer voice calls to this account. Typed chats with Codex still work.</string>
     <!-- After “ChatGPT voice:”, so it starts lowercase. -->
     <string name="dictation_connection_failed">the connection failed</string>
     <!-- How far ChatGPT voice got, in the parentheses of dictation_chatgpt_no_connect, so lowercase. -->
@@ -2139,6 +2178,17 @@
     <string name="usage_week_short">week %1$d%%</string>
     <string name="usage_warn_five">You\'ve used %1$d%% of your plan\'s 5-hour limit. It resets at %2$s.</string>
     <string name="usage_warn_week">You\'ve used %1$d%% of your plan\'s weekly limit. It resets %2$s.</string>
+    <string name="usage_window_five">5-hour window: %1$d%% left</string>
+    <string name="usage_window_week">Weekly window: %1$d%% left</string>
+    <string name="usage_left_word">left</string>
+    <string name="usage_sheet_sub">What\'s left before its limit</string>
+    <string name="usage_sheet_sub_many">The ring shows the count closest to its limit</string>
+    <string name="usage_refresh">Check again</string>
+    <string name="usage_updated">Checked %1$s</string>
+    <string name="usage_updated_replies">From its last reply, %1$s</string>
+    <string name="usage_resets_line">Resets %1$s (%2$s)</string>
+    <string name="usage_auto_heading">Auto\'s other agents</string>
+    <string name="usage_not_said">Doesn\'t say what\'s left</string>
     <string name="check_title">Check Buddy</string>
     <string name="check_info">Tests each part of Buddy now and says how to fix what\'s wrong</string>
     <string name="check_running">Checking…</string>
@@ -2197,6 +2247,8 @@
     <string name="background_waiting">Waiting for “Pair device with pairing code” in Wireless debugging…</string>
     <string name="background_pairing">Pairing…</string>
     <string name="background_starting">Starting the helper…</string>
+    <!-- A line shown at the bottom of the screen while Buddy itself taps through Android's Settings (it switches Wireless debugging on for background mode). -->
+    <string name="background_using_screen">Buddy is using the screen for a moment…</string>
     <!-- State: set up and its helper is running. -->
     <string name="background_ready">Ready</string>
     <string name="background_ready_info">Turn it on per chat: Chat options → Work in the background.</string>
@@ -2254,6 +2306,12 @@
     <!-- Second switch, shown while the first is on. -->
     <string name="background_shell_ask">Ask before each command</string>
     <string name="background_shell_ask_info">An approval card shows the command first. Without it, nothing stands between a tricked agent and your phone: a command can even tap an approval card.</string>
+    <!-- Background mode screen: a switch. With it on, apps an agent built in Buddy's Linux (and Buddy's own updates) are installed by the helper after the user's yes in Buddy; Android's installer dialog doesn't open. -->
+    <string name="background_install">Install apps without Android\'s dialog</string>
+    <string name="background_install_info">An app from Buddy\'s Linux is installed by the helper once you say yes on Buddy\'s own card. Android\'s installer doesn\'t open, so that card is the only question. Buddy\'s own updates install the same way after you tap Update. Needs the helper running.</string>
+    <!-- Approval card before such an install. %1$s = one line per app: its name, package and version. -->
+    <string name="tools_card_install">Install on this phone, without Android\'s own dialog?\n\n%1$s</string>
+    <string name="chat_shell_ask_info">For this chat only: an approval card shows each phone command first. Off, nothing stands between a tricked agent in this chat and your phone. Other chats follow Settings → Background mode.</string>
     <!-- Approval card for a phone command; %1$s = the command line. -->
     <string name="tools_card_shell">Run on the phone:\n%1$s</string>
     <string name="tools_card_termux">Run in Termux:\n%1$s</string>
@@ -2666,6 +2724,18 @@
     <string name="routines_done_text">Every step went through.</string>
     <string name="routines_stopped_title">“%1$s” stopped</string>
     <string name="routines_finish">Ask an agent to finish</string>
+    <!-- Home screen: Talk, New chat (main_new_chat) and Bubble on Buddy's icon, and routines as buttons there. -->
+    <string name="shortcut_talk">Talk</string>
+    <string name="shortcut_talk_long">Talk to Buddy</string>
+    <string name="shortcut_bubble">Bubble</string>
+    <string name="shortcut_bubble_long">Show the bubble</string>
+    <string name="shortcut_routine_gone">This routine was deleted.</string>
+    <string name="routines_home">Add to home screen</string>
+    <string name="routines_started">Running “%1$s”…</string>
+    <string name="routines_busy">“%1$s” is running: one routine at a time.</string>
+    <string name="routines_agent_title">Run “%1$s”?</string>
+    <string name="routines_agent_text">An agent is using the phone right now. The routine would share the screen with it.</string>
+    <string name="routines_changed">This routine changed since you put it on the home screen. Its steps now:</string>
     <string name="routine_saved_note">Saved the routine “%1$s” (Settings → Routines)</string>
     <string name="activity_routine">Doing “%1$s”</string>
     <string name="hub_tool_routine">Looking at routines</string>
@@ -2912,6 +2982,8 @@
     <string name="conn_copilot_sub">Sign in with GitHub</string>
     <string name="conn_pi">Your plan, in Pi</string>
     <string name="conn_pi_sub">Claude, ChatGPT or Copilot: sign in from Pi’s own screen</string>
+    <string name="conn_mistral_account">Mistral account</string>
+    <string name="conn_meta_account">Meta account</string>
     <!-- %1$s: what Pi is connected to, e.g. "anthropic" -->
     <string name="conn_pi_connected">Connected: %1$s</string>
     <string name="conn_signed_in">Signed in</string>
@@ -3064,6 +3136,13 @@
     <string name="chat_project_none">Whole workspace</string>
     <string name="chat_project_none_info">Shared by every chat without a project folder</string>
     <string name="chat_project_info">Where this chat’s agent starts and keeps its work. Several chats can work on the same project.</string>
+    <!-- A new chat works in a folder of its own inside Buddy's Linux, instead of one workspace every chat shared. Shown in the New chat sheet (a row "Works in" and its picker), in the chat's Project folder sheet, and on the sheet that asks before a chat is deleted. -->
+    <string name="chat_own_folder">Its own folder</string>
+    <string name="chat_own_folder_info">A folder just for this chat. Other chats\' files stay out of its way.</string>
+    <string name="new_chat_works_in">Works in</string>
+    <string name="new_chat_where_title">Where should it work?</string>
+    <string name="new_chat_continue_project">Continue a project</string>
+    <string name="delete_own_folder">Also delete its folder</string>
     <string name="chat_folder_busy">The chat is working. Change its project folder when it’s done.</string>
     <string name="jump_to_end">Go to the end</string>
     <string name="models_pi_group">Through your %1$s sign-in</string>
@@ -3219,6 +3298,7 @@
     <string name="team_remove">Remove %1$s</string>
     <string name="team_save">Save</string>
     <string name="team_setup_sent">The team is on. Ask me what you need to set it up.</string>
+    <string name="team_started_go">The team is on: go ahead.</string>
     <string name="team_off_title">Turn the team off?</string>
     <string name="team_off_info">The members\' chats go, with what they remember. Files they made stay.</string>
     <string name="team_off_yes">Turn off</string>
@@ -3235,13 +3315,15 @@
     <string name="team_card_add">Add %1$s on %2$s</string>
     <string name="team_card_remove">Remove %1$s</string>
     <string name="team_card_rename">Rename %1$s to %2$s</string>
+    <string name="team_note_renamed">%1$s is now %2$s</string>
     <string name="team_card_on">%1$s on %2$s</string>
     <string name="team_card_structure">How it works: %1$s</string>
     <string name="team_card_workspace">Where members work: %1$s</string>
     <string name="team_card_apps">Apps: %1$s</string>
     <string name="team_fact_handoff">Hand-off: %1$s</string>
     <string name="team_fact_rules">Rules: %1$s</string>
-    <string name="team_change_hint">To change the team, tell the leader.</string>
+    <string name="team_change_hint">Change it here, or tell the leader.</string>
+    <string name="team_change_hint_leader">To change the team, tell the leader.</string>
     <string name="team_show_shape">%1$s: show the team in its shape</string>
     <string name="team_member_of">Team member in “%1$s”</string>
     <string name="team_note_on">Team on: %1$s with %2$s</string>
@@ -3279,7 +3361,243 @@
     <string name="team_show_all">Show all</string>
     <string name="team_started_busy">The team is on. The leader was still working, so it gets its follow-up questions with its next step.</string>
     <string name="team_started_busy_agent">The team is on. The leader was still working, so the agent and model you picked for it weren’t changed (change them in the header once it’s done).</string>
+    <string name="team_changed_busy_agent">The leader was still working, so the agent and model you picked for it weren’t changed (change them in the header once it’s done).</string>
     <string name="team_carry_on">%1$s answered: the leader carries on.</string>
     <string name="background_type_code">Buddy hasn’t picked up the pairing code. If “Pair device with pairing code” is open, keep it open and type its 6-digit code here.</string>
     <string name="background_no_code">It isn’t open yet</string>
+    <string name="takeover_nothing">Nothing is open on its hidden screen.</string>
+    <string name="takeover_bar_title">You have %1$s’s screen</string>
+    <string name="takeover_bar_paused">%1$s is paused and waits for you</string>
+    <string name="takeover_keep">Keep it here</string>
+    <string name="takeover_give_back">Give it back</string>
+    <string name="takeover_more_time">More time</string>
+    <string name="takeover_stop">Stop it here</string>
+    <string name="takeover_reminder">%1$s has waited a minute while you have its screen. Write something to tell it (it gets its screen back with it), or:</string>
+    <string name="takeover_note_back">You had its screen for %1$s and gave it back</string>
+    <string name="takeover_note_stopped">You stopped it in its app</string>
+    <string name="takeover_failed">Couldn’t move the app back: %1$s</string>
+    <string name="team_tab_screens">Screens</string>
+    <string name="team_tab_members">Members</string>
+    <string name="team_screens_none">No member has a screen right now.</string>
+    <string name="team_filter_all">All %1$d</string>
+    <string name="team_filter_working">Working %1$d</string>
+    <string name="team_filter_needs">Needs you %1$d</string>
+    <string name="team_needs_you">Needs you</string>
+    <string name="team_screen_live">Live</string>
+    <string name="team_screen_done">Done</string>
+    <string name="team_screen_yours">On your screen</string>
+    <string name="team_screen_on_yours">Its app is on your screen now: it waits until you give it back.</string>
+    <string name="team_without_screen">Without a screen</string>
+    <string name="team_watch_hint">Tap a screen to watch it. Watching never disturbs the agent.</string>
+    <string name="team_watch_only">You’re only watching. Your touches don’t reach this screen.</string>
+    <string name="team_take_over">Take over</string>
+    <string name="team_open_its_chat">Open its chat</string>
+    <string name="team_watch_of">Watch %1$s’s screen</string>
+    <string name="team_next_screen">Next screen</string>
+    <string name="team_previous_screen">Previous screen</string>
+    <string name="team_save_changes">Save changes</string>
+    <string name="team_change">Change</string>
+    <string name="team_change_options">Change the team</string>
+    <string name="team_note_changed">Team changed: %1$s with %2$s</string>
+    <string name="team_open_panel">Show the team</string>
+    <string name="signin_opencode_sign_in">Sign in with OpenCode</string>
+    <string name="signin_opencode_signed_in">Signed in to OpenCode: %1$s</string>
+    <string name="signin_opencode_account_note">Your OpenCode account brings your Go plan\'s models, and Zen\'s models billed to your account. They join the model menu. Your organization\'s instructions, skills and tools in OpenCode Console come with it.</string>
+    <string name="signin_opencode_needs_update">Signing in needs OpenCode 2.3 or newer. Check for updates first.</string>
+    <string name="signin_approve_opencode">Check that the page shows %1$s, then approve. Buddy comes back by itself.</string>
+    <string name="signin_remote_opencode">On any device, open the link below, sign in to OpenCode and approve the code. Buddy finishes by itself.</string>
+    <string name="signin_opencode_sign_out">Sign out of OpenCode</string>
+    <string name="signin_opencode_sign_out_title">Sign out of OpenCode?</string>
+    <string name="signin_opencode_sign_out_text">Zen\'s models, and Go\'s without a Go key, stop working in Buddy until you sign in again. The free models stay. This also removes an OpenCode account added in the terminal.</string>
+    <string name="signin_opencode_sign_out_failed">Signing out didn\'t finish. %1$s</string>
+    <string name="go_key_add">Add an OpenCode Go key</string>
+    <string name="go_key_change">Change the OpenCode Go key</string>
+    <string name="go_key_title">OpenCode Go key</string>
+    <string name="go_key_info">Paste the API key from your OpenCode Console. Buddy gives it to OpenCode, which keeps it in Buddy\'s Linux: Go\'s models only work through OpenCode itself. Buddy keeps no copy, and backups leave it out.</string>
+    <string name="go_key_hint">Your OpenCode key</string>
+    <string name="go_key_wrong">That doesn\'t look like a key.</string>
+    <string name="go_key_saving">Giving the key to OpenCode…</string>
+    <string name="go_key_removing">Taking the key out of OpenCode…</string>
+    <string name="go_key_failed">OpenCode didn\'t take the key. %1$s</string>
+    <string name="go_key_saved">OpenCode Go key saved. Its models are in the model menu.</string>
+    <string name="go_key_on">OpenCode Go key saved.</string>
+    <string name="go_key_remove">Remove key</string>
+    <string name="go_key_remove_title">Remove the OpenCode Go key?</string>
+    <string name="go_key_remove_text">Buddy takes its key out of OpenCode. Go\'s models then need your OpenCode account or a Go key you added in the terminal.</string>
+    <string name="go_key_remove_failed">OpenCode didn\'t remove the key. %1$s</string>
+    <string name="go_key_removed">OpenCode Go key removed.</string>
+    <string name="conn_opencode_go">OpenCode Go</string>
+    <string name="conn_opencode_go_sub">Sign in with OpenCode, or add a key</string>
+    <string name="conn_opencode_account_in">OpenCode account signed in</string>
+    <string name="models_opencode_zen">OpenCode Zen (billed to your account)</string>
+    <string name="agents_opencode_account">OpenCode account</string>
+    <string name="backup_opencode_left_out">OpenCode\'s records of its chats aren\'t in it: Buddy couldn\'t take OpenCode\'s sign-ins out of them.</string>
+    <string name="backup_opencode_kept">OpenCode\'s records of its chats weren\'t restored: Buddy couldn\'t take the sign-ins out of them. Install OpenCode, then restore again.</string>
+    <string name="backup_opencode_not_restored">OpenCode\'s records of its chats weren\'t restored: Buddy couldn\'t take the sign-ins out of them and keep this phone\'s own.</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_row">What Buddy keeps on this phone, and what you can free</string>
+    <string name="storage_uses">Buddy uses %1$s</string>
+    <string name="storage_free">%1$s free on the phone</string>
+    <string name="storage_measuring">Measuring… %1$s so far</string>
+    <string name="storage_measuring_short">Measuring…</string>
+    <string name="storage_chats">Chats</string>
+    <plurals name="storage_chats_count">
+        <item quantity="one">%1$d chat · %2$s</item>
+        <item quantity="other">%1$d chats · %2$s</item>
+    </plurals>
+    <string name="storage_show_all">Show all chats</string>
+    <string name="storage_shared">Shared</string>
+    <string name="storage_models">Models on this phone</string>
+    <string name="storage_models_info">Models downloaded for chats and voice input</string>
+    <string name="storage_browser">Background browser</string>
+    <string name="storage_browser_info">Sign-ins, history and cache</string>
+    <string name="storage_caches">Download caches</string>
+    <string name="storage_caches_info">npm and pip downloads. They are downloaded again when needed.</string>
+    <string name="storage_tmp">Linux temporary files</string>
+    <string name="storage_tmp_info">/tmp in Buddy\'s Linux</string>
+    <string name="storage_steps">Step pictures</string>
+    <string name="storage_steps_info">What View steps shows, for the last 3 runs of each chat</string>
+    <string name="storage_backups">Backups</string>
+    <plurals name="storage_backups_count">
+        <item quantity="one">%1$d backup in Downloads/Buddy, not counted above</item>
+        <item quantity="other">%1$d backups in Downloads/Buddy, not counted above</item>
+    </plurals>
+    <string name="storage_backups_info">In Downloads/Buddy, made on this phone</string>
+    <string name="storage_backup_delete">Delete this backup?</string>
+    <string name="storage_projects_info">Projects and chats\' own folders</string>
+    <string name="storage_agent_info">Program, settings and conversations</string>
+    <string name="storage_rest">Buddy\'s Linux and the rest</string>
+    <string name="storage_rest_info">The app, its Linux, settings and everything not listed above. Not deleted here.</string>
+    <string name="storage_open">Open</string>
+    <string name="storage_clear">Clear</string>
+    <string name="storage_chat_total">%1$s · %2$s in all</string>
+    <string name="storage_chat_folder">Its folder</string>
+    <string name="storage_chat_works_in">Works in %1$s</string>
+    <string name="storage_chat_shared">Shared: counted under Workspace</string>
+    <string name="storage_chat_incoming">Files sent to its Linux tools</string>
+    <string name="storage_chat_incoming_kept">They stay in the workspace when the chat is deleted</string>
+    <string name="storage_chat_attachments">Attachments</string>
+    <string name="storage_chat_record">%1$s\'s record of it</string>
+    <string name="storage_chat_records">Its agents\' records of it</string>
+    <string name="storage_chat_record_db">Kept in %1$s\'s database</string>
+    <string name="storage_chat_working">Its agent\'s working data</string>
+    <string name="storage_chat_messages">Messages</string>
+    <string name="storage_chat_team">Team and helpers</string>
+    <string name="storage_delete_chat">Delete chat…</string>
+    <string name="storage_caches_title">Clear download caches?</string>
+    <string name="storage_caches_body">Frees about %1$s. Agents and tools download what they need again.</string>
+    <string name="storage_tmp_title">Clear Linux temporary files?</string>
+    <string name="storage_tmp_body">Deletes what in /tmp wasn\'t changed in the last day, up to %1$s.</string>
+    <string name="storage_steps_title">Delete step pictures?</string>
+    <string name="storage_steps_body">View steps of these chats stays empty until their next run. A chat that is working keeps its own.</string>
+    <string name="storage_steps_body_one">View steps of this chat stays empty until its next run.</string>
+    <string name="storage_busy">Not while a chat works, something installs, a backup runs or a terminal is open.</string>
+    <string name="storage_busy_remote">Not while Remote Control or Claude Code\'s dictation is running.</string>
+    <string name="storage_freed">Freed %1$s</string>
+    <string name="storage_failed">Couldn\'t clear: %1$s</string>
+    <string name="delete_agent_record">Also delete %1$s\'s record of it</string>
+    <string name="delete_agent_record_info">%1$s · its agent can\'t pick this conversation up again</string>
+    <string name="delete_agent_records">Also delete its agents\' records of it</string>
+    <string name="delete_agent_records_info">%1$s · %2$s can\'t pick this conversation up again</string>
+    <string name="delete_record_failed">An agent\'s record of the chat wasn\'t deleted: %1$s</string>
+    <!-- Auto: free agents, one after the other (issue #32) -->
+    <string name="auto_name">Auto</string>
+    <string name="auto_row_help">Starts on the first free agent that isn\'t at its limit. When one hits its limit, the next one carries on by itself.</string>
+    <string name="auto_new_chat_sub">Free agents, one after the other: when one hits its limit, the next carries on.</string>
+    <string name="auto_routes_heading">Uses, in this order (drag ⠿ to change it, for every chat). Only free ones you\'ve set up; never a paid key.</string>
+    <string name="auto_move_handle">Move %1$s</string>
+    <string name="auto_move_up">Move up</string>
+    <string name="auto_move_down">Move down</string>
+    <string name="free_usage_copilot_chat">%1$d of %2$d chat requests left</string>
+    <string name="free_usage_copilot_premium">%1$d of %2$d premium requests left</string>
+    <string name="free_usage_week_left">%1$d%% of the week left</string>
+    <string name="free_usage_left">%1$d%% left</string>
+    <string name="free_usage_today">%1$d of %2$d free requests left today</string>
+    <string name="free_usage_resets">resets %1$s</string>
+    <string name="free_usage_month_left">Monthly allowance: %1$d%% left</string>
+    <string name="auto_route_opencode">OpenCode · free models</string>
+    <string name="auto_route_service">%1$s · free models</string>
+    <string name="auto_state_ready">ready</string>
+    <string name="auto_state_back">at its limit, back in about %1$s</string>
+    <string name="auto_state_no_time">at its limit, no time given</string>
+    <string name="auto_state_not_set_up">not set up</string>
+    <string name="auto_sheet_title">Auto\'s agents</string>
+    <string name="auto_sheet_footer">Times come from each agent\'s own message. One that gives no time is tried again every hour while Buddy waits.</string>
+    <!-- Under Auto's ticks while the chat works and its agent was just unticked. %1$s = that agent, %2$s = the next one. -->
+    <string name="auto_untick_running">%1$s finishes what it\'s doing. Your next message goes to %2$s.</string>
+    <string name="auto_untick_running_none">%1$s finishes what it\'s doing. Tick another agent for your next message.</string>
+    <string name="auto_pick_model">Pick a model instead</string>
+    <string name="auto_chip">Auto · %1$s</string>
+    <string name="auto_chip_waiting">Auto · waiting</string>
+    <string name="auto_note_before">Auto: %1$s is at its limit, back in about %2$s. Continuing with %3$s.</string>
+    <string name="auto_note_before_no_time">Auto: %1$s is at its limit. Continuing with %2$s.</string>
+    <string name="auto_note_all_out">Auto: every free agent is at its limit. %1$s is back in about %2$s, and Buddy carries on with it then.</string>
+    <string name="auto_note_all_out_mixed">Auto: every free agent is at its limit. %1$s is back in about %2$s, and Buddy tries the others every hour. It carries on with the first one back.</string>
+    <string name="auto_note_all_out_hourly">Auto: every free agent is at its limit. None gave a time, so Buddy tries them every hour and carries on with the first one back.</string>
+    <string name="auto_note_busy">Auto: %1$s is overloaded right now. Continuing with %2$s.</string>
+    <string name="auto_note_all_busy">Auto: every free agent is overloaded or at its limit right now. Buddy tries again every minute and carries on with the first one that answers.</string>
+    <string name="auto_waiting_card">Auto is waiting for a free agent.</string>
+    <string name="auto_last_tried">Last tried %1$s.</string>
+    <string name="auto_stop_waiting">Stop waiting</string>
+    <string name="auto_stopped_waiting">Auto: stopped waiting.</string>
+    <string name="auto_none_set_up">Auto has no free agent to use. Set up OpenCode, Antigravity, Copilot, Grok or OpenRouter\'s free models, or tick one under Auto.</string>
+    <plurals name="auto_note_after">
+        <item quantity="one">Auto: %1$s hit its limit after %2$d step. %3$s carries on from there and won\'t redo it.</item>
+        <item quantity="other">Auto: %1$s hit its limit after %2$d steps. %3$s carries on from there and won\'t redo them.</item>
+    </plurals>
+    <plurals name="auto_note_busy_after">
+        <item quantity="one">Auto: %1$s got overloaded after %2$d step. %3$s carries on from there and won\'t redo it.</item>
+        <item quantity="other">Auto: %1$s got overloaded after %2$d steps. %3$s carries on from there and won\'t redo them.</item>
+    </plurals>
+    <!-- Mistral Vibe and Muse Code -->
+    <string name="account_tagline_vibe">Uses your Mistral account or API key</string>
+    <string name="account_tagline_muse">Uses your Meta account or API key</string>
+    <string name="models_default_vibe">Vibe\'s default model</string>
+    <string name="models_default_muse">Muse Code\'s default model</string>
+    <string name="setup_step_signin_vibe">With your Mistral account, or a Mistral API key pasted in Buddy. Mistral\'s free plan works too.</string>
+    <string name="setup_step_signin_muse">With your Meta account (your browser opens; confirm the code there) or a Meta API key pasted in Buddy.</string>
+    <string name="setup_step_install_vibe">Buddy downloads its own small Linux and %1$s (about 180 MB with Python).</string>
+    <string name="setup_step_install_muse">Buddy downloads its own small Linux and %1$s from Meta (about 420 MB).</string>
+    <string name="agents_on_vibe">On your Mistral API key</string>
+    <string name="agents_on_mistral">On your Mistral account</string>
+    <string name="agents_on_muse">On your Meta account</string>
+    <string name="agents_on_muse_key">On your Meta API key</string>
+    <string name="agents_mistral_key">Mistral API key</string>
+    <string name="agents_meta">Meta account</string>
+    <string name="agents_meta_key">Meta API key</string>
+    <string name="onboarding_brain_vibe">Uses your Mistral account or an API key (Mistral\'s free plan works too).</string>
+    <string name="onboarding_brain_muse">Uses your Meta account or a Meta API key.</string>
+    <string name="onboarding_agent_sign_in_vibe">Sign in with your Mistral account, or paste a Mistral API key.</string>
+    <string name="onboarding_agent_sign_in_muse">Sign in with your Meta account: your browser opens; confirm the code there and Buddy comes back by itself. A Meta API key works too.</string>
+    <string name="onboarding_agent_download_vibe">Downloads about 180 MB once (Buddy\'s Linux, Python and Mistral Vibe).</string>
+    <string name="onboarding_agent_download_muse">Downloads about 420 MB once (Buddy\'s Linux and Muse Code from Meta).</string>
+    <string name="signin_install_sub_vibe">Runs Mistral Vibe inside Buddy with your Mistral API key (Mistral\'s free plan works too).</string>
+    <string name="signin_install_sub_muse">Runs Meta\'s Muse Code inside Buddy with your Meta account or a Meta API key.</string>
+    <string name="signin_install_size_vibe">Downloads about 180 MB once: Buddy\'s Linux, Python and Mistral Vibe. It takes about 600 MB once installed. Use Wi-Fi if you can.</string>
+    <string name="signin_install_size_muse">Downloads about 420 MB once: Buddy\'s Linux and Muse Code from Meta. Use Wi-Fi if you can.</string>
+    <string name="signin_title_vibe">Sign in to Mistral Vibe</string>
+    <string name="signin_sub_vibe">Use your Mistral account: your browser opens, you sign in, and Buddy gets an API key for Vibe by itself. Or paste a key you made. Mistral\'s free plan works too.</string>
+    <string name="signin_remote_vibe">On any device, open the link below and sign in to your Mistral account. Buddy finishes by itself.</string>
+    <string name="signin_approve_vibe">Sign in to your Mistral account on the page. Buddy gets the key and comes back by itself.</string>
+    <string name="signin_with_mistral">Sign in with Mistral</string>
+    <string name="signin_title_muse">Sign in to Muse Code</string>
+    <string name="signin_sub_muse">Use your Meta account: your browser opens with a code; confirm it there and Buddy comes back by itself. Or paste a Meta API key.</string>
+    <string name="signin_with_meta">Sign in with Meta</string>
+    <string name="signin_key_add">Add an API key</string>
+    <string name="signin_key_change">Use another key</string>
+    <string name="signin_remote_muse">On any device, open the link below, sign in to your Meta account and confirm the code. Buddy finishes by itself.</string>
+    <string name="signin_key_title_vibe">Mistral API key</string>
+    <string name="signin_key_title_muse">Meta API key</string>
+    <string name="signin_key_info_vibe">Make a key on the page Get a key opens, copy it and paste it here. It stays in Buddy\'s Linux, in Vibe\'s own file (~/.vibe/.env).</string>
+    <string name="signin_key_info_muse">Make a key on the page Get a key opens (dev.meta.ai), copy it and paste it here. Muse Code keeps it in Buddy\'s Linux (~/.config/muse/auth.json).</string>
+    <string name="signin_key_get">Get a key</string>
+    <string name="signin_key_hint">Paste the key</string>
+    <string name="signin_key_wrong">That doesn\'t look like a key. Paste the whole key, with no spaces.</string>
+    <string name="signin_key_busy">Finish or cancel the sign-in first, then save the key.</string>
+    <string name="signin_key_failed">The key wasn\'t saved:\n%1$s</string>
+    <string name="signin_key_timeout">It took more than a minute, so Buddy stopped it.</string>
+    <string name="signin_key_saved_vibe">Runs on your Mistral API key. What it costs depends on that key\'s plan at Mistral.</string>
+    <string name="signin_vibe_account">Signed in with your Mistral account: Buddy got an API key for Vibe from it. What it costs depends on your plan at Mistral.</string>
+    <string name="signin_key_saved_muse">Runs on the Meta API key you added.</string>
+    <string name="signin_muse_account">Runs on your Meta account.</string>
 </resources>

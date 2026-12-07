@@ -91,7 +91,7 @@ final class Bubble implements ChatHub.Listener {
     private long countdownEnd, countdownLength;
     private Button confirmDeny, confirmChange, confirmApprove, confirmOwn;
     /** The header's Open in the app and Close, and the chat heads' buttons below the panel (see placePanel). */
-    private android.widget.ImageButton expandIcon, closeIcon;
+    private android.widget.ImageButton expandIcon, closeIcon, speakerIcon;
     private View headButtons;
     /** The card asks a question (the ask tool) rather than for approval; askOptions are its buttons. */
     private boolean asking;
@@ -376,7 +376,21 @@ final class Bubble implements ChatHub.Listener {
         chp.topMargin = dp(3);
         titles.addView(chips, chp);
         top.addView(titles, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        top.addView(toolIcon(R.drawable.ms_add, svc.getString(R.string.bubble_new_chat), Ui.MUTED, v -> showNewChat()));
+        // reading replies aloud, on or off, as the chat screen's speaker button; off also stops what is being read
+        // (issue #97)
+        speakerIcon = toolIcon(R.drawable.ms_volume_off, svc.getString(R.string.chat_read_aloud), Ui.MUTED, v -> {
+            boolean on = !Prefs.speakReplies(svc);
+            Prefs.setSpeakReplies(svc, on);
+            if (!on) Voice.stopSpeaking();
+            Toast.makeText(svc, on ? R.string.chat_read_aloud_on : R.string.chat_read_aloud_off, Toast.LENGTH_SHORT).show();
+            updateHeader();
+        });
+        top.addView(speakerIcon);
+        top.addView(toolIcon(R.drawable.ms_add, svc.getString(R.string.bubble_new_chat), Ui.MUTED, v -> showNewChat(false)));
+        top.getChildAt(top.getChildCount() - 1).setOnLongClickListener(v -> {
+            showNewChat(true);
+            return true;
+        });
         expandIcon = toolIcon(R.drawable.ms_open_in_full, svc.getString(R.string.bubble_open_in_app), Ui.MUTED, v -> openInApp(false));
         top.addView(expandIcon);
         closeIcon = toolIcon(R.drawable.ms_close, svc.getString(R.string.bubble_close), Ui.MUTED, v -> collapse());
@@ -602,6 +616,7 @@ final class Bubble implements ChatHub.Listener {
         cbp.setMarginEnd(dp(6));
         inputRow.addView(chipBox, cbp);
         RichEditText field = new RichEditText(svc);
+        Ui.caret(field);
         field.onImages(this::pasteImages); // from the keyboard's clipboard, say (issue #6)
         input = field;
         input.setHint(svc.getString(R.string.bubble_input_hint, "Buddy"));
@@ -2046,6 +2061,36 @@ final class Bubble implements ChatHub.Listener {
         TextView ml = Ui.sectionLabel(svc, svc.getString(R.string.bubble_model));
         ml.setPaddingRelative(dp(8), dp(16), 0, dp(4));
         sessionList.addView(ml);
+        final boolean auto = Auto.applies(svc, ses);
+        if (Auto.eligible(svc, ses)) { // Auto (issue #32): its agents are ticked on the chat's own screen
+            LinearLayout r = Ui.listRow(svc);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPaddingRelative(dp(8), dp(10), dp(8), dp(10));
+            r.addView(pickerRadio(auto), new LinearLayout.LayoutParams(dp(22), dp(22)));
+            LinearLayout t = new LinearLayout(svc);
+            t.setOrientation(LinearLayout.VERTICAL);
+            t.setPaddingRelative(dp(14), 0, 0, 0);
+            LinearLayout tr = new LinearLayout(svc);
+            tr.setGravity(Gravity.CENTER_VERTICAL);
+            tr.addView(Ui.title(svc, svc.getString(R.string.auto_name), 15));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            tp.setMarginStart(dp(8));
+            tr.addView(Ui.freeTag(svc), tp);
+            t.addView(tr);
+            t.addView(Ui.text(svc, svc.getString(R.string.auto_row_help), 13, Ui.MUTED));
+            r.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            r.setOnClickListener(v -> {
+                if (!auto) {
+                    if (!Auto.anyReady(svc)) {
+                        android.widget.Toast.makeText(svc, R.string.auto_none_set_up, android.widget.Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    hub.setAuto(ses, true);
+                }
+                closePicker();
+            });
+            sessionList.addView(r, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
         Models.refresh(svc, () -> { // a service's list changed meanwhile: the picker again, with it
             if (pickingModel) renderSessionList();
         });
@@ -2067,18 +2112,11 @@ final class Bubble implements ChatHub.Listener {
                 heading = sl;
                 continue;
             }
-            boolean on = o[0].equals(ses.model);
+            boolean on = !auto && o[0].equals(ses.model);
             LinearLayout r = Ui.listRow(svc);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPaddingRelative(dp(8), dp(10), dp(8), dp(10));
-            FrameLayout radio = new FrameLayout(svc);
-            radio.setBackground(rounded(0x00000000, 11, on ? Ui.ACCENT : Ui.MUTED, 2));
-            if (on) {
-                View in = new View(svc);
-                in.setBackground(Ui.oval(Ui.ACCENT));
-                radio.addView(in, new FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER));
-            }
-            r.addView(radio, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            r.addView(pickerRadio(on), new LinearLayout.LayoutParams(dp(22), dp(22)));
             LinearLayout t = new LinearLayout(svc);
             t.setOrientation(LinearLayout.VERTICAL);
             t.setPaddingRelative(dp(14), 0, 0, 0);
@@ -2086,7 +2124,7 @@ final class Bubble implements ChatHub.Listener {
             t.addView(Ui.single(Ui.monoText(svc, Models.detail(ses.backend, o[0], Models.defaultHint(ses)), 12, Ui.MUTED)));
             r.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             r.setOnClickListener(v -> {
-                if (!o[0].equals(ses.model)) hub.setModel(ses, o[0]);
+                if (auto || !o[0].equals(ses.model)) hub.setModel(ses, o[0]); // (picked by hand: Auto is off)
                 closePicker();
             });
             sessionList.addView(r, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -2094,8 +2132,30 @@ final class Bubble implements ChatHub.Listener {
         }
     }
 
-    private void showNewChat() {
+    /** A picker row's round mark, filled when it is the chat's. */
+    private View pickerRadio(boolean on) {
+        FrameLayout radio = new FrameLayout(svc);
+        radio.setBackground(rounded(0x00000000, 11, on ? Ui.ACCENT : Ui.MUTED, 2));
+        if (on) {
+            View in = new View(svc);
+            in.setBackground(Ui.oval(Ui.ACCENT));
+            radio.addView(in, new FrameLayout.LayoutParams(dp(10), dp(10), Gravity.CENTER));
+        }
+        return radio;
+    }
+
+    /** The list of agents for a new chat; with one agent set up, the chat itself (issue #106) unless the list is asked for. */
+    private void showNewChat(boolean list) {
         hideKeyboard();
+        String only = list ? null : SetupState.onlyReady(svc);
+        if (only != null) {
+            pickDev = Prefs.devMode(svc);
+            picking = pickingModel = false;
+            newChat(only);
+            updateViewing();
+            updateHeader();
+            return;
+        }
         showingList = true;
         pickingModel = false;
         picking = true;
@@ -2236,6 +2296,32 @@ final class Bubble implements ChatHub.Listener {
                 svc.getString(R.string.chat_linux_tools_info), pickDev, on -> pickDev = on);
         sw.setPaddingRelative(dp(8), dp(4), dp(8), dp(12));
         sessionList.addView(sw, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        final String autoAgent = Auto.firstAgent(svc);
+        if (autoAgent != null) { // Auto (issue #32): free agents, one after the other
+            LinearLayout r = Ui.listRow(svc);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPaddingRelative(dp(8), dp(12), dp(8), dp(12));
+            r.addView(Ui.iconTile(svc, R.drawable.ms_auto_awesome));
+            LinearLayout t = new LinearLayout(svc);
+            t.setOrientation(LinearLayout.VERTICAL);
+            t.setPaddingRelative(dp(14), 0, 0, 0);
+            LinearLayout tr = new LinearLayout(svc);
+            tr.setGravity(Gravity.CENTER_VERTICAL);
+            tr.addView(Ui.title(svc, svc.getString(R.string.auto_name), 15));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            tp.setMarginStart(dp(8));
+            tr.addView(Ui.freeTag(svc), tp);
+            t.addView(tr);
+            t.addView(Ui.text(svc, svc.getString(R.string.auto_new_chat_sub), 13, Ui.MUTED));
+            r.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            r.addView(Ui.icon(svc, R.drawable.ms_chevron_right, Ui.MUTED, 22));
+            r.setOnClickListener(v -> {
+                picking = false;
+                newChat(autoAgent);
+                hub.setAuto(sessions.current, true);
+            });
+            sessionList.addView(r, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
         String def = Prefs.backend(svc);
         for (Account acc : Account.ALL) {
             boolean ready = SetupState.signedIn(svc, acc.agent);
@@ -2322,6 +2408,11 @@ final class Bubble implements ChatHub.Listener {
 
     private void updateHeader() {
         Sessions.Session ses = sessions.current;
+        if (speakerIcon != null) { // (it can change on the chat screen too)
+            boolean speak = Prefs.speakReplies(svc);
+            speakerIcon.setImageResource(speak ? R.drawable.ms_volume_up : R.drawable.ms_volume_off);
+            speakerIcon.setImageTintList(android.content.res.ColorStateList.valueOf(speak ? Ui.ACCENT : Ui.MUTED));
+        }
         header.setText(pickingModel ? svc.getString(R.string.bubble_model_effort_title)
                 : picking ? svc.getString(R.string.bubble_new_chat)
                 : showingList ? svc.getString(R.string.bubble_chats_title) : ses.label());
@@ -3687,6 +3778,7 @@ final class Bubble implements ChatHub.Listener {
                 tv.setBackground(Ui.corners(svc, Ui.USER, 20, 20, 6, 20));
                 tv.setPaddingRelative(dp(14), dp(10), dp(14), dp(10));
                 Ui.linkifyForService(tv, this::collapse);
+                MathRender.track(tv); // and formulas (issue #110)
                 p.gravity = Gravity.END;
                 p.setMarginStart(dp(40));
                 v = tv;
@@ -3701,16 +3793,21 @@ final class Bubble implements ChatHub.Listener {
                     col.setOrientation(LinearLayout.VERTICAL);
                     for (String[] part : parts) {
                         boolean table = "table".equals(part[0]);
+                        boolean quote = "quote".equals(part[0]);
+                        boolean math = "math".equals(part[0]);
                         View pv = table ? Ui.tableView(svc, part[1], this::collapse, cell -> {
                             Ui.linkifyForService(cell, this::collapse);
                             copyOnLongPress(cell, text);
-                        }) : replyText(part[1]);
-                        if (!table) copyOnLongPress(pv, text); // every part copies the whole reply, as one without tables does
+                        }) : quote ? Ui.quoteBox(svc, replyText(part[1]), part[1], () -> android.widget.Toast
+                                .makeText(svc, R.string.chat_copied, android.widget.Toast.LENGTH_SHORT).show())
+                                : math ? Ui.mathBlock(svc, part[1], part[2], f -> copyOnLongPress(f, text))
+                                : replyText(part[1]);
+                        if (!table) copyOnLongPress(quote ? ((android.view.ViewGroup) pv).getChildAt(0) : pv, text); // every part copies the whole reply, as one without tables does
                         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(table
                                 ? LinearLayout.LayoutParams.WRAP_CONTENT : LinearLayout.LayoutParams.MATCH_PARENT,
                                 LinearLayout.LayoutParams.WRAP_CONTENT);
                         if (col.getChildCount() > 0) pp.topMargin = dp(10);
-                        if (table) pp.setMarginStart(dp(4));
+                        if (table || math) pp.setMarginStart(dp(4));
                         col.addView(pv, pp);
                     }
                     v = col;
@@ -3771,6 +3868,7 @@ final class Bubble implements ChatHub.Listener {
         tv.setLineSpacing(0, 1.25f);
         tv.setPaddingRelative(dp(4), dp(2), dp(4), dp(2));
         Ui.linkifyForService(tv, this::collapse);
+        MathRender.track(tv); // formulas, drawn as the engine has them (issue #110)
         copyOnLongPress(tv, Ui.linkCopy(md, 0, md.length())); // as shown, links as "text (address)"
         return tv;
     }

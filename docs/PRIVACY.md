@@ -1,6 +1,6 @@
 # Buddy privacy policy
 
-*Last updated: 22 October 2026*
+*Last updated: 1 December 2026*
 
 Buddy is an open-source Android app (Apache 2.0) by Hamdi Ghorbel. It lets an AI agent of your choice (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi) use your phone's apps for you. This policy explains what data Buddy handles. The source code is public at https://github.com/ghorbelhamdi/buddy-android, so every statement here can be checked.
 
@@ -33,7 +33,7 @@ The agent runs inside the app and talks directly to its own provider. What you t
 
 - **Claude Code:** Anthropic, under your Claude account. See https://www.anthropic.com/legal/privacy
 - **Codex:** OpenAI, under your ChatGPT account. See https://openai.com/policies/privacy-policy
-- **OpenCode:** the provider of the model you pick (by default OpenCode's free models). See https://opencode.ai
+- **OpenCode:** the provider of the model you pick (by default OpenCode's free models; with your OpenCode account or OpenCode Go key, OpenCode's own service under that account or key). Signed in to an OpenCode account, OpenCode also loads that account's organization settings (instructions, skills, tools) from OpenCode Console, and its web search tool sends search queries there. The Go key and the account's sign-in are kept by OpenCode inside the app's Linux environment, not in backups. See https://opencode.ai
 - **Antigravity:** Google, under your Google account. See https://policies.google.com/privacy
 - **Grok:** xAI, under your Grok account. See https://x.ai/legal/privacy-policy
 - **Copilot:** GitHub, under your GitHub account. See https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
@@ -43,7 +43,7 @@ You sign in with these services yourself; Buddy never sees your passwords. Their
 
 ## Voice
 
-If you use the microphone, your voice is turned into text by the engine you choose in Settings: your phone's speech recognizer, Claude's dictation (Anthropic) or ChatGPT's (OpenAI). Replies read aloud use the phone's voice or ChatGPT's voices (OpenAI).
+If you use the microphone, your voice is turned into text by the engine you choose in Settings: your phone's speech recognizer, Parakeet (on your phone itself: the audio never leaves it), Claude's dictation (Anthropic) or ChatGPT's (OpenAI). Replies read aloud use the phone's voice or ChatGPT's voices (OpenAI).
 
 ## Data stored on your phone
 
@@ -51,7 +51,7 @@ Your chats, settings, sign-ins and the agent's files are stored only in Buddy's 
 
 ## Downloads
 
-To set up an agent, Buddy downloads a small Linux system from Alpine Linux (dl-cdn.alpinelinux.org) and the agent from its official source (Anthropic, OpenAI, Google, xAI or npm). These downloads don't include any of your personal data. The version of Buddy from GitHub also asks GitHub (api.github.com) about once a day whether a newer version is out; the version from Google Play is updated by Play.
+To set up an agent, Buddy downloads a small Linux system from Alpine Linux (dl-cdn.alpinelinux.org) and the agent from its official source (Anthropic, OpenAI, Google, xAI or npm). When you download a model on this phone or Parakeet for voice input, Buddy fetches it from Hugging Face (huggingface.co) and the program that runs it from GitHub (llama.cpp's or sherpa-onnx's release). These downloads don't include any of your personal data. The version of Buddy from GitHub also asks GitHub (api.github.com) about once a day whether a newer version is out; the version from Google Play is updated by Play.
 
 ## Permissions
 

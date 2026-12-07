@@ -34,6 +34,8 @@ public class RoutinesActivity extends Screen {
     // (the routine running now: Routines.RUNNING, shared with the page for other devices)
     private LinearLayout body;
     private final Runnable refresh = this::render;
+    /** The launcher can take buttons on the home screen (asked at each render: the launcher may change). */
+    private boolean canPin;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -69,6 +71,63 @@ public class RoutinesActivity extends Screen {
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // only the user runs or deletes them
+        if (state == null) askToRun(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        askToRun(intent);
+    }
+
+    /**
+     * From a routine's home screen button that couldn't just run (see ShortcutActivity): it never runs from here by
+     * itself. Its new steps first when it was saved again since the button was made, its blanks, or a sheet saying an
+     * agent is using the phone (its steps, when the agent stopped meanwhile); only the user can answer them. Not when
+     * the page is reopened from Recents with the button's old intent.
+     */
+    private void askToRun(Intent in) {
+        String want = in == null ? null : in.getStringExtra("run");
+        if (want == null || body == null) return;
+        long stamp = in.getLongExtra("saved", 0);
+        in.removeExtra("run");
+        // reopened from Recents: the system hands back the button's old intent; the user didn't tap it now
+        if ((in.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        body.post(() -> ask(want, stamp));
+    }
+
+    /** The sheet for that routine, whose button was stamped with this save time. */
+    private void ask(String want, long stamp) {
+        if (isFinishing() || isDestroyed()) return;
+        JSONObject r = Routines.find(this, want);
+        if (r == null) {
+            Toast.makeText(this, R.string.shortcut_routine_gone, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String name = r.optString("name");
+        long saved = r.optLong("saved");
+        boolean changed = saved != stamp;
+        List<String> blanks = Routines.blanks(r.optJSONArray("steps"));
+        Runnable go = () -> {
+            JSONObject now = Routines.find(this, name);
+            if (now == null || now.optLong("saved") != saved) { // saved again while the sheet was open: those steps first
+                ask(name, saved);
+                return;
+            }
+            if (changed) HomeShortcuts.restamp(this, r); // seen: the button runs these steps from now on
+            if (blanks.isEmpty()) start(name, new JSONObject());
+            else blanksSheet(name, blanks);
+        };
+        BuddyService svc = BuddyService.get();
+        boolean agent = svc != null && svc.controlActive();
+        String title = getString(R.string.routines_agent_title, name), run = getString(R.string.routines_run);
+        if (changed) { // the steps it would do now, before anything runs
+            String text = getString(R.string.routines_changed) + "\n\n" + stepsText(r)
+                    + (agent ? "\n\n" + getString(R.string.routines_agent_text) : "");
+            confirmSheet(this, title, text, run, false, true, go);
+        } else if (!blanks.isEmpty()) blanksSheet(name, blanks, agent); // (protected too; with the agent's note)
+        else confirmSheet(this, title, agent ? getString(R.string.routines_agent_text) : stepsText(r), run, false, true, go);
     }
 
     @Override
@@ -94,6 +153,7 @@ public class RoutinesActivity extends Screen {
             sw.setBackground(outlined(this, CARD, 16, OUTLINE, 1));
             body.addView(sw, gap(14));
         }
+        canPin = HomeShortcuts.canPin(this);
         List<JSONObject> all = Routines.all(this);
         int n = 0;
         for (JSONObject r : all) body.addView(card(r), gap(n++ == 0 ? 14 : 8));
@@ -134,6 +194,13 @@ public class RoutinesActivity extends Screen {
         LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(0, dp(this, 40), 1);
         dp.setMarginStart(dp(this, 8));
         btns.addView(del, dp);
+        if (canPin) { // a button for it on the home screen (the launcher asks where)
+            ImageButton home = iconButton(this, R.drawable.ms_add_to_home_screen, getString(R.string.routines_home));
+            home.setOnClickListener(v -> HomeShortcuts.pinRoutine(this, r));
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40));
+            hp.setMarginStart(dp(this, 8));
+            btns.addView(home, hp);
+        }
         card.addView(btns, gap(10));
         return card;
     }
@@ -142,6 +209,14 @@ public class RoutinesActivity extends Screen {
     private void stepsSheet(JSONObject r) {
         LinearLayout c = column(this);
         c.addView(title(this, r.optString("name"), 18));
+        TextView list = text(this, stepsText(r), 14, TEXT);
+        list.setTextIsSelectable(true);
+        c.addView(list, gap(12));
+        bottomSheet(this, protect(c)).show();
+    }
+
+    /** Its steps, one numbered line each. */
+    private String stepsText(JSONObject r) {
         JSONArray steps = r.optJSONArray("steps");
         StringBuilder b = new StringBuilder();
         for (int i = 0; steps != null && i < steps.length(); i++) {
@@ -149,10 +224,7 @@ public class RoutinesActivity extends Screen {
             if (st == null) continue;
             b.append(i + 1).append(". ").append(describe(st)).append('\n');
         }
-        TextView list = text(this, b.toString().trim(), 14, TEXT);
-        list.setTextIsSelectable(true);
-        c.addView(list, gap(12));
-        bottomSheet(this, protect(c)).show();
+        return b.toString().trim();
     }
 
     private String describe(JSONObject st) {
@@ -183,12 +255,19 @@ public class RoutinesActivity extends Screen {
 
     /** What to type into the routine's blanks this time. */
     private void blanksSheet(String name, List<String> blanks) {
+        blanksSheet(name, blanks, false);
+    }
+
+    /** agent: an agent is using the phone now (a home-screen button came here for that too): said on the sheet. */
+    private void blanksSheet(String name, List<String> blanks, boolean agent) {
         LinearLayout c = column(this);
         c.addView(title(this, name, 18));
+        if (agent) c.addView(text(this, getString(R.string.routines_agent_text), 13, ERR), gap(4));
         c.addView(text(this, getString(R.string.routines_blanks_info), 13, MUTED), gap(4));
         List<EditText> fields = new ArrayList<>();
         for (String b : blanks) {
             EditText et = new EditText(this);
+            Ui.caret(et);
             et.setHint(b);
             et.setHintTextColor(MUTED);
             et.setTextColor(TEXT);
@@ -224,17 +303,24 @@ public class RoutinesActivity extends Screen {
 
     /** Runs it now, off the main thread; the notification says how it went. */
     private void start(String name, JSONObject values) {
-        BuddyService svc = BuddyService.get();
-        if (svc == null || svc.tools() == null) {
-            Toast.makeText(this, R.string.routines_need_access, Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (!Routines.RUNNING.compareAndSet(null, name)) return;
-        if (svc.bubble() != null && svc.bubble().confirming()) { // it would wait behind that card: say so first
-            Toast.makeText(this, R.string.routines_card_waiting, Toast.LENGTH_LONG).show();
-        }
+        String say = said(this, runNow(this, name, values), name, false);
+        if (say != null) Toast.makeText(this, say, Toast.LENGTH_LONG).show();
         render();
-        Context app = getApplicationContext();
+    }
+
+    /** What runNow did. */
+    static final int STARTED = 0, STARTED_BEHIND_CARD = 1, NO_ACCESS = 2, BUSY = 3;
+
+    /**
+     * Starts the routine as Run here does (also from its home screen button): off the main thread, with the usual
+     * checks and cards, on the hidden screen if the user chose that; the notification says how it went. Main thread.
+     */
+    static int runNow(Context c, String name, JSONObject values) {
+        BuddyService svc = BuddyService.get();
+        if (svc == null || svc.tools() == null) return NO_ACCESS;
+        if (!Routines.RUNNING.compareAndSet(null, name)) return BUSY;
+        boolean card = svc.bubble() != null && svc.bubble().confirming(); // it waits behind that card
+        Context app = c.getApplicationContext();
         new Thread(() -> {
             String result;
             try {
@@ -245,6 +331,20 @@ public class RoutinesActivity extends Screen {
             done(app, name, result);
             Routines.Listeners.changed();
         }, "routine").start();
+        return card ? STARTED_BEHIND_CARD : STARTED;
+    }
+
+    /** What to tell the user after runNow, or null; "Running …" only when asked (the page shows it on the card). */
+    static String said(Context c, int how, String name, boolean sayStarted) {
+        switch (how) {
+            case NO_ACCESS: return c.getString(R.string.routines_need_access);
+            case BUSY: {
+                String running = Routines.RUNNING.get();
+                return c.getString(R.string.routines_busy, running != null ? running : name);
+            }
+            case STARTED_BEHIND_CARD: return c.getString(R.string.routines_card_waiting);
+            default: return sayStarted ? c.getString(R.string.routines_started, name) : null;
+        }
     }
 
     /** How the run went: a short notice when it's done, and a way on when it stopped. */

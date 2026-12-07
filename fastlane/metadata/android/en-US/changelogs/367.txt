@@ -1,0 +1,6 @@
+• Security: a notification rule's agent has no file or command tools; text from notifications and web pages can't pose as Buddy's own notes
+• Background mode setup waits for other installs instead of failing (#107)
+• A failed Pair again or Start now shows why, also in Check Buddy (#93, #105)
+• One agent set up: New chat opens it directly (#106)
+• Models on this phone start on phones with an older vendor C++ library (#108)
+• Reading SMS no longer fails with a shell error (#103)

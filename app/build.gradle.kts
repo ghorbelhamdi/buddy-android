@@ -116,6 +116,13 @@ android {
         }
     }
 
+    // the formula engine (JLaTeXMath), kept as source under third_party/ (see third_party/README.md)
+    sourceSets {
+        getByName("main") {
+            java.srcDir("../third_party/jlatexmath/java")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8

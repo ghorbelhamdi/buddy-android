@@ -123,13 +123,77 @@ final class Linux {
         });
         reader.start();
         boolean done = p.waitFor(timeoutSec, TimeUnit.SECONDS);
-        if (!done) p.destroyForcibly();
+        if (!done) killTree(p);
         reader.join(2000);
         String text;
         synchronized (out) {
             text = new String(out.toByteArray(), StandardCharsets.UTF_8);
         }
         return text + (done ? "\n[exit " + p.exitValue() + "]" : "\n[timed out after " + timeoutSec + "s]");
+    }
+
+    /**
+     * Ends a command that ran out of time, with everything it started. Ending proot alone leaves the programs it ran
+     * going: on a phone whose kernel hangs them, one kept a CPU core busy until Buddy was force-stopped (issue #111),
+     * and a package install left that way holds apk's lock (issue #107).
+     */
+    static void killTree(Process p) {
+        java.util.List<Integer> below = new java.util.ArrayList<>();
+        int root = -1;
+        try {
+            java.lang.reflect.Field f = p.getClass().getDeclaredField("pid");
+            f.setAccessible(true);
+            root = f.getInt(p);
+        } catch (Exception ignored) {
+        }
+        if (root > 0) { // who descends from it, read while they still hang together
+            java.util.Map<Integer, Integer> parent = new java.util.HashMap<>();
+            File[] procs = new File("/proc").listFiles();
+            for (File d : procs == null ? new File[0] : procs) {
+                if (!d.getName().matches("\\d+")) continue;
+                try { // (only Buddy's own processes can be read: the rest aren't ours to end anyway)
+                    String stat = new String(java.nio.file.Files.readAllBytes(new File(d, "stat").toPath()), StandardCharsets.UTF_8);
+                    String[] after = stat.substring(stat.lastIndexOf(')') + 1).trim().split(" ");
+                    parent.put(Integer.parseInt(d.getName()), Integer.parseInt(after[1]));
+                } catch (Exception ignored) {
+                }
+            }
+            int me = android.os.Process.myPid();
+            for (java.util.Map.Entry<Integer, Integer> e : parent.entrySet()) {
+                int up = e.getValue();
+                for (int hops = 0; up > 1 && hops < 64; hops++) {
+                    if (up == root) {
+                        if (e.getKey() != me) below.add(e.getKey());
+                        break;
+                    }
+                    Integer next = parent.get(up);
+                    if (next == null) break;
+                    up = next;
+                }
+            }
+        }
+        p.destroyForcibly();
+        for (int pid : below) {
+            try {
+                android.os.Process.killProcess(pid);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /**
+     * "apk " that waits up to that many seconds for another install in Buddy's Linux to end. apk takes one install at
+     * a time and otherwise fails at once with "Unable to lock database" (the background browser's Chromium, an agent's
+     * tools or an agent's own apk add may be at it: issue #107). Keep the wait under the caller's own time limit.
+     */
+    static String apk(int waitSec) {
+        return "apk --wait " + waitSec + " ";
+    }
+
+    /** apk's words when that wait ran out too, after a line that says what they mean. */
+    static String lockNote(Context c, String out) {
+        return out != null && out.contains("Unable to lock database")
+                ? c.getString(R.string.linux_install_busy) + "\n" + out : out;
     }
 
     // ------------------------------------------------------------------ helpers

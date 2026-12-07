@@ -263,6 +263,7 @@ public class AppPermissionsActivity extends Screen {
             LinearLayout add = row(this);
             add.setGravity(Gravity.CENTER_VERTICAL);
             final AutoCompleteTextView et = new AutoCompleteTextView(this);
+            Ui.caret(et);
             et.setHint(R.string.perms_add_hint);
             et.setHintTextColor(MUTED);
             et.setTextColor(TEXT);

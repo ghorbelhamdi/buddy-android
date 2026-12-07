@@ -43,6 +43,20 @@ final class SetupState {
     }
 
     /**
+     * The one agent that's set up when no other is, else null: New chat then has nothing to ask and opens a chat
+     * with it (issue #106). The list of all agents stays a long press away.
+     */
+    static String onlyReady(Context c) {
+        String one = null;
+        for (Account a : Account.ALL) {
+            if (!signedIn(c, a.agent)) continue;
+            if (one != null) return null;
+            one = a.agent;
+        }
+        return one;
+    }
+
+    /**
      * Signed in with the plan itself, not an API key: what voice input, live voice, Remote Control and the ChatGPT
      * app's Codex session need.
      */

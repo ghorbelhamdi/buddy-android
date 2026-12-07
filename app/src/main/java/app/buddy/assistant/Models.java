@@ -15,6 +15,73 @@ final class Models {
     private Models() {
     }
 
+    /** OpenCode's own price list for its models ("opencode/<id>" → costs nothing), as far as its catalogue names them. */
+    private static volatile java.util.Map<String, Boolean> zenFree = new java.util.HashMap<>();
+    private static volatile long zenStamp = -1;
+    private static final java.util.concurrent.atomic.AtomicBoolean zenReading = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * One of OpenCode's own models that costs nothing: by the price in OpenCode's catalogue where it names the model
+     * (both prices 0), else by its name (Big Pickle, "…-free"). A model the catalogue prices is never free by name alone.
+     */
+    static boolean freeZen(String id) {
+        if (id == null || !id.startsWith("opencode/")) return false;
+        Boolean listed = zenFree.get(id);
+        return listed != null ? listed : id.equals("opencode/big-pickle") || id.endsWith("-free");
+    }
+
+    /**
+     * Reads the prices from OpenCode's catalogue in Buddy's Linux (~/.cache/opencode/models.json, several MB) on a thread
+     * of its own, again whenever the file changed; until it is read, freeZen goes by the names.
+     */
+    static void zenPrices(android.content.Context c) {
+        java.io.File f = new java.io.File(Linux.root(c), "root/.cache/opencode/models.json");
+        long stamp = f.lastModified() ^ f.length();
+        if (stamp == zenStamp || !f.isFile() || !zenReading.compareAndSet(false, true)) return;
+        new Thread(() -> {
+            java.util.Map<String, Boolean> out = new java.util.HashMap<>();
+            try (android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(
+                    new java.io.FileInputStream(f), java.nio.charset.StandardCharsets.UTF_8))) {
+                r.beginObject();
+                while (r.hasNext()) {
+                    if (!"opencode".equals(r.nextName())) { r.skipValue(); continue; }
+                    r.beginObject();
+                    while (r.hasNext()) {
+                        if (!"models".equals(r.nextName())) { r.skipValue(); continue; }
+                        r.beginObject();
+                        while (r.hasNext()) {
+                            String id = r.nextName();
+                            Double in = null, outP = null;
+                            r.beginObject();
+                            while (r.hasNext()) {
+                                if (!"cost".equals(r.nextName()) || r.peek() != android.util.JsonToken.BEGIN_OBJECT) { r.skipValue(); continue; }
+                                r.beginObject();
+                                while (r.hasNext()) {
+                                    String k = r.nextName();
+                                    if (r.peek() != android.util.JsonToken.NUMBER) r.skipValue();
+                                    else if ("input".equals(k)) in = r.nextDouble();
+                                    else if ("output".equals(k)) outP = r.nextDouble();
+                                    else r.skipValue();
+                                }
+                                r.endObject();
+                            }
+                            r.endObject();
+                            if (in != null && outP != null) out.put("opencode/" + id, in == 0 && outP == 0);
+                        }
+                        r.endObject();
+                    }
+                    r.endObject();
+                }
+                zenFree = out;
+                zenStamp = stamp;
+            } catch (Exception | OutOfMemoryError e) {
+                zenStamp = stamp; // (a file OpenCode is still writing, or one in another shape: the names decide)
+            } finally {
+                zenReading.set(false);
+            }
+        }, "zen-prices").start();
+    }
+
     private static long refreshedAt;
 
     /** Re-reads the agents' model lists (new free OpenCode models appear often) when the picker opens, at most every
@@ -38,6 +105,7 @@ final class Models {
     private static String key(String backend) {
         return "codex".equals(backend) || "opencode".equals(backend) || "kilo".equals(backend)
                 || "agy".equals(backend) || "grok".equals(backend) || "copilot".equals(backend) || "pi".equals(backend)
+                || "vibe".equals(backend) || "muse".equals(backend)
                 ? backend : "claude";
     }
 
@@ -112,10 +180,24 @@ final class Models {
         }
         for (java.util.Map.Entry<String, java.util.List<String[]>> g : groups.entrySet()) {
             String provider = g.getKey();
-            out.add(new String[]{null, "opencode".equals(provider) ? BuddyApp.str(R.string.models_opencode_free)
-                    : BuddyApp.str(R.string.models_pi_group, Account.piName(provider))});
             java.util.List<String[]> l = g.getValue();
             l.sort(Models::newestFirst);
+            // (OpenCode's own models: its free ones; once an OpenCode account is signed in, Zen's billed to it are
+            // there too, under their own heading, so a free one never reads as billed. OpenCode Go's: through the
+            // account or a key, so its name alone)
+            if ("opencode".equals(provider) && Prefs.opencodeAccount(BuddyApp.context())) {
+                zenPrices(BuddyApp.context());
+                java.util.List<String[]> free = new java.util.ArrayList<>(), billed = new java.util.ArrayList<>();
+                for (String[] m : l) (freeZen(m[0]) ? free : billed).add(m);
+                if (!free.isEmpty()) out.add(new String[]{null, BuddyApp.str(R.string.models_opencode_free)});
+                out.addAll(free);
+                if (!billed.isEmpty()) out.add(new String[]{null, BuddyApp.str(R.string.models_opencode_zen)});
+                out.addAll(billed);
+                continue;
+            }
+            out.add(new String[]{null, "opencode".equals(provider) ? BuddyApp.str(R.string.models_opencode_free)
+                    : "opencode-go".equals(provider) ? Account.piName(provider)
+                    : BuddyApp.str(R.string.models_pi_group, Account.piName(provider))});
             out.addAll(l);
         }
         if (!services) return out;
@@ -177,6 +259,8 @@ final class Models {
             case "copilot": return "GitHub Copilot";
             case "grok": return "Grok";
             case "agy": return "Google";
+            case "vibe": return "Mistral";
+            case "muse": return "Meta";
             default: return "Claude";
         }
     }
@@ -349,6 +433,8 @@ final class Models {
 
     /** "model · effort" for the chip in a chat's message box: the agent's name is in the title and the box's hint. */
     static String chip(Sessions.Session s) {
+        // a chat on Auto (issue #32): "Auto · OpenCode · Big Pickle", or that it waits for a free agent
+        if (Auto.applies(BuddyApp.context(), s)) return Auto.chip(BuddyApp.context(), s);
         int ctx = contextPercent(s);
         return shownModel(s) + (s.effort.isEmpty() ? "" : " · " + BuddyApp.str(R.string.models_chip_effort, s.effort))
                 + (ctx >= 50 ? " · " + BuddyApp.str(R.string.models_chip_context, ctx) : "");
@@ -385,6 +471,9 @@ final class Models {
         return defaultHint(s.backend);
     }
 
+    /** Buddy's default for Muse Code: not Muse's own ("-contributor"), as long as Muse lists it (see run_muse). */
+    static final String MUSE_DEFAULT = "muse-spark-1.3";
+
     /** What the agent's own default is, before it has said. */
     static String defaultHint(String backend) {
         if ("claude".equals(backend) && !claudeDefault.isEmpty())
@@ -396,6 +485,11 @@ final class Models {
         if ("kilo".equals(backend)) return BuddyApp.str(R.string.models_default_kilo);
         if ("copilot".equals(backend)) return BuddyApp.str(R.string.models_default_copilot);
         if ("pi".equals(backend)) return BuddyApp.str(R.string.models_default_pi);
+        if ("vibe".equals(backend)) return BuddyApp.str(R.string.models_default_vibe);
+        // (a Muse Code chat on Default runs on muse-spark-1.3 while Muse lists it: see run_muse in buddy-run)
+        if ("muse".equals(backend)) return has(backend, MUSE_DEFAULT)
+                ? BuddyApp.str(R.string.models_default_now, readable(MUSE_DEFAULT))
+                : BuddyApp.str(R.string.models_default_muse);
         return BuddyApp.str(R.string.models_default_opencode);
     }
 

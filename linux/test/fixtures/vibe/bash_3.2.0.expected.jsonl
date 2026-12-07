@@ -1,0 +1,6 @@
+{"buddy_session":"fixture","session_id":"58957b2f-283a-ac1a-cd0f-dd0f02849d82","subtype":"init","type":"system"}
+{"buddy_session":"fixture","message":{"content":[{"text":"I'll run the shell command first, then find and use the phone read_screen tool.","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"input":{"command":"echo \"LD=[$LD_PRELOAD] LP=[$LD_LIBRARY_PATH]\""},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"text":"The command ran. Now let me find the phone read_screen tool with the correct parameter format.","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"input":{},"name":"mcp__phone__read_screen","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"text":"Both steps are done.\n\n**Shell command output (verbatim):**\n```\nLD=[] LP=[]\n```\n\n**Phone screen (via `mcp_phone.read_screen`):**\n```\nScreen: Settings app. [1] Wi-Fi  [2] Bluetooth  [3] Battery 81%\n```\n\n**Battery level: 81%**","type":"text"}]},"type":"assistant"}

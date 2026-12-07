@@ -1,0 +1,9 @@
+• Team screens: watch every member's screen, take one over, give it back
+• Change a running team; your message reaches a waiting leader at once
+• Agents' own sub-agents are back
+• ElevenLabs voices for reading replies aloud (#98)
+• Background mode restarts by itself after an update (#79)
+• Ask before each command, per chat (#101)
+• Usage ring (#99); quotes in a box with a copy button
+• Editing a message keeps Save and Cancel visible (#102)
+• Live voice explains ChatGPT's "Not Found" (#92)

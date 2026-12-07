@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Six dots: the handle to drag a row up or down. viewBox="0 -960 960 960" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M304,-200a56,56 0 1,0 112,0a56,56 0 1,0 -112,0ZM544,-200a56,56 0 1,0 112,0a56,56 0 1,0 -112,0ZM304,-480a56,56 0 1,0 112,0a56,56 0 1,0 -112,0ZM544,-480a56,56 0 1,0 112,0a56,56 0 1,0 -112,0ZM304,-760a56,56 0 1,0 112,0a56,56 0 1,0 -112,0ZM544,-760a56,56 0 1,0 112,0a56,56 0 1,0 -112,0Z" />
+    </group>
+</vector>

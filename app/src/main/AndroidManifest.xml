@@ -77,6 +77,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- long-press Buddy's icon: Talk, New chat, Bubble -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <activity
@@ -97,7 +99,23 @@
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <!-- the voice button of a Bluetooth headset or car (issue #119): it sends these, not ASSIST -->
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
+
+        <!-- Long-press Buddy's icon (Talk, New chat, Bubble) and routines put on the home screen. Not exported: the
+             launcher starts a shortcut as Buddy itself, so no other app can start it. A task of its own, as above. -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <!-- "Share to Buddy": photos, files, links and text from any app, into a new or recent chat -->
         <activity
@@ -187,6 +205,11 @@
         <!-- Settings → Experience → Backup and move (declared since 2.2.28: missing before, so the row crashed) -->
         <activity
             android:name=".BackupActivity"
+            android:exported="false" />
+
+        <!-- Settings → Backup and about → Storage: what Buddy keeps, and what can be freed -->
+        <activity
+            android:name=".StorageActivity"
             android:exported="false" />
 
         <activity

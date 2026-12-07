@@ -32,33 +32,6 @@ final class Voice {
         }
     }
 
-    /**
-     * Notices that the user stopped talking, from the microphone's loudness (Claude's and ChatGPT's dictation have no
-     * end-of-speech of their own; Android's recognizer does). Follows the room's noise so a car or a street works.
-     */
-    static final class EndOfSpeech {
-        private static final long PAUSE_MS = 1800, NOTHING_SAID_MS = 8000;
-        private final long start = System.currentTimeMillis();
-        private float floor = -1;
-        private boolean spoke;
-        private long quietSince;
-
-        /** A level (0..1); true once the user has spoken and then paused. */
-        boolean feed(float v) {
-            long now = System.currentTimeMillis();
-            // the noise floor: follows quiet levels at once, louder ones only slowly
-            floor = floor < 0 || v < floor ? v : floor + (v - floor) * 0.003f;
-            if (v > floor + 0.18f) {
-                spoke = true;
-                quietSince = 0;
-            } else if (v < floor + 0.10f) {
-                if (quietSince == 0) quietSince = now;
-            }
-            if (spoke) return quietSince != 0 && now - quietSince > PAUSE_MS;
-            return now - start > NOTHING_SAID_MS;
-        }
-    }
-
     private static SpeechRecognizer recognizer;
     private static Listener current;
     private static TextToSpeech tts;
@@ -82,7 +55,7 @@ final class Voice {
     }
 
     static boolean listening() {
-        return current != null || ClaudeDictation.active() || CodexDictation.active();
+        return current != null || ClaudeDictation.active() || CodexDictation.active() || Parakeet.active();
     }
 
     /** Languages offered for voice: {BCP-47 tag, name}. */
@@ -102,6 +75,13 @@ final class Voice {
         String engine = Prefs.voiceEngine(c), lang = Prefs.voiceLang(c);
         if ("claude".equals(engine) && ClaudeDictation.supports(lang)) ClaudeDictation.prepare(c, lang);
         else if ("chatgpt".equals(engine)) CodexDictation.prepare(c);
+        else if ("parakeet".equals(engine) && Parakeet.supports(lang)) Parakeet.prepare(c);
+    }
+
+    /** This language is heard by the phone's recognizer, not the chosen engine (which doesn't have it). */
+    static boolean phoneFor(Context c, String tag) {
+        String e = Prefs.voiceEngine(c);
+        return ("claude".equals(e) && !ClaudeDictation.supports(tag)) || ("parakeet".equals(e) && !Parakeet.supports(tag));
     }
 
     /** Start listening. Returns an error message, or null when started. */
@@ -118,6 +98,9 @@ final class Voice {
             return unwatchOnError(l, ClaudeDictation.listen(c, lang, l));
         }
         if ("chatgpt".equals(Prefs.voiceEngine(c))) return unwatchOnError(l, CodexDictation.listen(c, l));
+        // Parakeet on this phone, for the languages it has (its pause is the microphone's loudness: it shows no words
+        // while the user talks, so endpoint()'s words rule never ends it)
+        if ("parakeet".equals(Prefs.voiceEngine(c)) && Parakeet.supports(lang)) return unwatchOnError(l, Parakeet.listen(c, l));
         if (!SpeechRecognizer.isRecognitionAvailable(c)) return unwatchOnError(l, c.getString(R.string.voice_no_recognizer));
         current = l;
         l.onStatus(c.getString(R.string.voice_starting));
@@ -268,6 +251,10 @@ final class Voice {
             CodexDictation.finish();
             return;
         }
+        if (Parakeet.active()) {
+            Parakeet.finish();
+            return;
+        }
         if (recognizer != null) recognizer.stopListening();
     }
 
@@ -278,6 +265,10 @@ final class Voice {
         }
         if (CodexDictation.active()) {
             CodexDictation.cancel();
+            return;
+        }
+        if (Parakeet.active()) {
+            Parakeet.cancel();
             return;
         }
         Listener l = current;
@@ -312,6 +303,14 @@ final class Voice {
                 .trim();
         if (clean.isEmpty()) return;
         SpeechPause.begin(c);
+        if ("elevenlabs".equals(Prefs.speechEngine(c)) && ElevenLabs.signedIn(c)) {
+            final Context app = c.getApplicationContext();
+            ElevenLabs.speak(app, clean, t -> { // the phone's voice if ElevenLabs' fails (its error shows)
+                SpeechPause.begin(app);
+                phoneSpeak(app, t);
+            });
+            return;
+        }
         if ("chatgpt".equals(Prefs.speechEngine(c)) && SetupState.planSignedIn(c, "codex")) {
             final Context app = c.getApplicationContext();
             CodexSpeech.speak(app, clean, t -> { // the phone's voice if ChatGPT's fails
@@ -407,11 +406,12 @@ final class Voice {
 
     /** Buddy is reading something aloud (phone voice or ChatGPT's). */
     static boolean isSpeaking() {
-        return CodexSpeech.active() || (tts != null && ttsReady && tts.isSpeaking());
+        return CodexSpeech.active() || ElevenLabs.active() || (tts != null && ttsReady && tts.isSpeaking());
     }
 
     static void stopSpeaking() {
         CodexSpeech.stop();
+        ElevenLabs.stop();
         if (tts != null && ttsReady) tts.stop();
     }
 }

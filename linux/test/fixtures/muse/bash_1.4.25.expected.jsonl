@@ -1,0 +1,5 @@
+{"buddy_session":"fixture","session_id":"01a238b1-9161-7120-a258-ddd603de4430","subtype":"init","type":"system"}
+{"buddy_session":"fixture","model":"muse-spark-1.3-contributor","subtype":"model","type":"system"}
+{"buddy_session":"fixture","message":{"content":[{"input":{},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"text":"The command output was buddy-test.","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

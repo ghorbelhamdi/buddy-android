@@ -1,10 +1,14 @@
 #!/bin/bash
-# Models on this phone (Buddy's OnPhone): fetches llama.cpp's engine and the models, checked against their SHA-256.
-#   onphone-get engine <url> <sha256>     llama.cpp's official Android build → $D/engine/{bin,lib}
-#   onphone-get model <url> <sha256> <file>   a model → $D/models/<file>
-# A download that stopped goes on where it left off. Prints the reason on failure.
+# Models on this phone (Buddy's OnPhone) and Parakeet's speech to text: fetches llama.cpp's engine, the models,
+# sherpa-onnx's libraries and the speech model, each checked against its SHA-256.
+#   onphone-get engine <url> <sha256>              llama.cpp's official Android build → $D/engine/{bin,lib}
+#   onphone-get model <url> <sha256> <file>        a model → $D/models/<file>
+#   onphone-get stt-lib <url> <sha256> <version>   sherpa-onnx's Android libraries → $D/stt/lib (+ VERSION)
+#   onphone-get stt-model <url> <sha256> <file>    a file of the speech model → $D/stt/model/<file>
+# A download that stopped goes on where it left off. Prints the reason on failure. Every download goes to an absolute
+# path (Buddy's Cancel finds each one's curl by it) and has an error file of its own.
 set -u
-D=/root/.buddy/onphone
+D=${ONPHONE_DIR:-/root/.buddy/onphone} # (ONPHONE_DIR: for tests only)
 mkdir -p "$D/models" "$D/tmp"
 
 fetch() { # url sha256 target
@@ -15,9 +19,10 @@ fetch() { # url sha256 target
   AUTH=()
   [ -n "${HF_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer ${HF_TOKEN}")
   # (-sS: errors only, no progress numbers that a check for "416" could match)
-  curl -sSfL --retry 3 --retry-delay 2 "${AUTH[@]}" -C - -o "$3" "$1" 2>"$D/tmp/curl.err" \
-    || { [ -s "$3" ] && grep -q "error: 416" "$D/tmp/curl.err"; } \
-    || { echo "Download failed: $(tail -c 300 "$D/tmp/curl.err")"; return 1; }
+  curl -sSfL --retry 3 --retry-delay 2 "${AUTH[@]}" -C - -o "$3" "$1" 2>"$3.err" \
+    || { [ -s "$3" ] && grep -q "error: 416" "$3.err"; } \
+    || { echo "Download failed: $(tail -c 300 "$3.err")"; rm -f "$3.err"; return 1; }
+  rm -f "$3.err"
   if ! echo "$2  $3" | sha256sum -c - >/dev/null 2>&1; then
     rm -f "$3" "$3.sha"
     echo "The download didn't match its checksum. Try again."
@@ -29,7 +34,7 @@ fetch() { # url sha256 target
 case "${1:-}" in
   engine)
     cd "$D/tmp" || exit 1
-    fetch "$2" "$3" engine.tgz || exit 1
+    fetch "$2" "$3" "$D/tmp/engine.tgz" || exit 1
     rm -rf x new && mkdir -p x new/bin new/lib
     tar xzf engine.tgz -C x || { echo "Couldn't unpack the engine."; exit 1; }
     src=$(find x -name llama-server -type f | head -1)
@@ -46,7 +51,7 @@ case "${1:-}" in
     done
     [ -f new/lib/libllama.so ] || { echo "The engine has no libllama.so."; exit 1; }
     # the official build keeps its debug symbols (about 230 MB): without them it's about 30 MB
-    command -v strip >/dev/null || apk add -q binutils >/dev/null 2>&1
+    command -v strip >/dev/null || apk --wait 60 add -q binutils >/dev/null 2>&1
     if command -v strip >/dev/null; then
       for f in new/bin/* new/lib/*; do
         case "$f" in *htp-v*) ;; *) strip --strip-unneeded "$f" 2>/dev/null ;; esac
@@ -64,5 +69,25 @@ case "${1:-}" in
     fetch "$2" "$3" "$D/models/$4.part" || exit 1
     mv "$D/models/$4.part" "$D/models/$4" && echo "OK"
     ;;
-  *) echo "usage: onphone-get engine|model ..." >&2; exit 2 ;;
+  stt-lib) # only the two libraries Buddy's speech helper loads: the C API and ONNX Runtime
+    [[ "${4:-}" =~ ^[0-9.]+$ ]] || { echo "Bad version."; exit 2; }
+    mkdir -p "$D/stt/tmp" && cd "$D/stt/tmp" || exit 1
+    fetch "$2" "$3" "$D/stt/tmp/sherpa.tar.bz2" || exit 1
+    rm -rf x new && mkdir -p x new
+    tar xjf sherpa.tar.bz2 -C x ./jniLibs/arm64-v8a/libsherpa-onnx-c-api.so ./jniLibs/arm64-v8a/libonnxruntime.so \
+      || { rm -rf x new; echo "Couldn't unpack sherpa-onnx."; exit 1; }
+    cp x/jniLibs/arm64-v8a/libsherpa-onnx-c-api.so x/jniLibs/arm64-v8a/libonnxruntime.so new/ && chmod 644 new/*.so \
+      || { rm -rf x new; echo "Couldn't copy sherpa-onnx's libraries."; exit 1; }
+    echo "$4" > new/VERSION
+    rm -rf "$D/stt/lib" && mv new "$D/stt/lib" || { echo "Couldn't put sherpa-onnx in place."; exit 1; }
+    rm -rf x sherpa.tar.bz2
+    echo "OK"
+    ;;
+  stt-model)
+    [[ "${4:-}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.(onnx|txt)$ ]] || { echo "Bad file name."; exit 2; }
+    mkdir -p "$D/stt/model"
+    fetch "$2" "$3" "$D/stt/model/$4.part" || exit 1
+    mv "$D/stt/model/$4.part" "$D/stt/model/$4" && echo "OK"
+    ;;
+  *) echo "usage: onphone-get engine|model|stt-lib|stt-model ..." >&2; exit 2 ;;
 esac

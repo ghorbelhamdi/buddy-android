@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Accessibility service: draws the Buddy bubble, hosts the local MCP server,
- * and performs the screen actions the agent (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi) asks
+ * and performs the screen actions the agent (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe or Muse Code) asks
  * for.
  */
 public class BuddyService extends AccessibilityService implements McpServer.Handler {
@@ -101,6 +101,8 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         Models.set("grok", Prefs.grokModels(this));
         Models.set("copilot", Prefs.copilotModels(this));
         Models.set("pi", Prefs.piModels(this));
+        Models.set("vibe", Prefs.vibeModels(this));
+        Models.set("muse", Prefs.museModels(this));
         new Thread(() -> Attachments.cleanup(this)).start();
         new Thread(() -> { // the services saved in Buddy: the key saved per agent by earlier builds, then fresh model lists
             Providers.migrate(this);
@@ -148,6 +150,8 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         // background mode's helper, when the phone was restarted and the user asked for that (not right away: the
         // phone is still busy starting up, and Wi-Fi may not be there yet)
         main.postDelayed(() -> Background.afterRestart(this), 20_000);
+        // after an update: the earlier version's helper, still running, starts this one's (issue #79)
+        main.postDelayed(() -> Background.afterUpdate(this), 5000);
         // the helper's answer refreshes Codex's model list
         main.postDelayed(() -> {
             if (Linux.installed(this)) {
@@ -789,6 +793,16 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
                 Prefs.setPiModels(this, im.toString());
                 Models.set("pi", im.toString());
             }
+            org.json.JSONArray vm = event.optJSONArray("vibe_models");
+            if (vm != null && vm.length() > 0) {
+                Prefs.setVibeModels(this, vm.toString());
+                Models.set("vibe", vm.toString());
+            }
+            org.json.JSONArray um = event.optJSONArray("muse_models");
+            if (um != null && um.length() > 0) {
+                Prefs.setMuseModels(this, um.toString());
+                Models.set("muse", um.toString());
+            }
             return;
         }
         String t = event.optString("type");
@@ -1178,6 +1192,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
      * on a locked phone goes only once none waits.
      */
     private static final java.util.Map<String, Integer> openCards = new java.util.HashMap<>();
+
+    /** Does a card of this chat wait for the user now? (the team's Screens tab puts that member first) */
+    static synchronized boolean cardWaiting(String chat) {
+        return openCards.containsKey(String.valueOf(chat));
+    }
 
     private static synchronized int cardsOpen(String chat, int by) {
         String k = String.valueOf(chat);

@@ -36,6 +36,12 @@ final class ClaudeDictation {
         return listener != null;
     }
 
+    /** Its hidden Claude Code session is up (it stays a while after listening ends). */
+    static boolean running() {
+        TermSession s = session;
+        return s != null && !s.exited;
+    }
+
     /** Start listening (the hidden session starts first if needed: a few seconds the first time). */
     static String listen(Context c, String lang, Voice.Listener l) {
         if (!SetupState.planSignedIn(c, "claude")) return c.getString(R.string.dictation_claude_sign_in);
@@ -46,7 +52,7 @@ final class ClaudeDictation {
         lastText = "";
         l.onPartial("");
         final String code = code(lang);
-        final Voice.EndOfSpeech eos = new Voice.EndOfSpeech();
+        final EndOfSpeech eos = new EndOfSpeech(Prefs.voicePauseMs(c)); // the pause chosen in Settings (issue #118)
         MicServer.levels = v -> main.post(() -> {
             if (listener != l || finishing) return;
             l.onLevel(v);
@@ -182,13 +188,13 @@ final class ClaudeDictation {
         session = null;
         // first-run answers, folder trust, and the dictation language for this folder only
         // Claude Code's /voice checks that SoX is installed; recording itself goes through Buddy's stand-in rec/arecord
-        String out = Linux.exec(c, "set -e; command -v sox >/dev/null || apk add -q sox; mkdir -p " + DIR + "/.claude; f=/root/.claude.json; [ -s $f ] || echo '{}' > $f;"
+        String out = Linux.exec(c, "set -e; command -v sox >/dev/null || " + Linux.apk(60) + "add -q sox; mkdir -p " + DIR + "/.claude; f=/root/.claude.json; [ -s $f ] || echo '{}' > $f;"
                 + " jq --arg d " + DIR + " '.hasCompletedOnboarding=true | .theme=(.theme // \"dark\")"
                 + " | .fullscreenUpsellSeenCount=99 | .hasSeenAutoDefaultNotice=true"
                 + " | .projects[$d].hasTrustDialogAccepted=true | .projects[$d].hasCompletedProjectOnboarding=true' $f"
                 + " > /tmp/claude-d.json && cat /tmp/claude-d.json > $f;"
                 + " echo '{\"language\": \"" + lang + "\", \"voiceEnabled\": true}' > " + DIR + "/.claude/settings.json; echo PREP_OK", 120);
-        if (!out.contains("PREP_OK")) throw new Exception(out.trim());
+        if (!out.contains("PREP_OK")) throw new Exception(Linux.lockNote(c, out.trim()));
         // stderr off the screen: the sound library's complaints would otherwise be read back as the words
         session = TermSession.startHidden(c, 30, 100, "cd " + DIR + " && exec claude 2>>/tmp/dictation.err");
         sessionLang = lang;
@@ -236,27 +242,9 @@ final class ClaudeDictation {
         return s.contains("transcribing") || s.contains("recording") || s.contains("listening");
     }
 
-    /** Text in Claude Code's input box (after the ❯ prompt, up to the box's bottom rule). */
+    /** Text in Claude Code's input box. */
     static String promptText() {
-        if (session == null) return "";
-        String[] lines = session.emulator.screenText().split("\n");
-        int start = -1;
-        for (int i = lines.length - 1; i >= 0; i--) {
-            if (lines[i].contains("❯")) {
-                start = i;
-                break;
-            }
-        }
-        if (start < 0) return "";
-        StringBuilder sb = new StringBuilder(lines[start].substring(lines[start].indexOf('❯') + 1));
-        for (int i = start + 1; i < lines.length; i++) {
-            String ln = lines[i];
-            if (ln.trim().startsWith("─") || ln.trim().isEmpty()) break;
-            sb.append(' ').append(ln.trim());
-        }
-        String t = sb.toString();
-        if (t.contains("ALSA lib") || t.contains("keep holding")) return ""; // a status or error line, not words
-        return t.replaceAll("\\s+", " ").trim();
+        return session == null ? "" : ClaudePrompt.text(session.emulator.screenText());
     }
 
     private static void clearPrompt() {

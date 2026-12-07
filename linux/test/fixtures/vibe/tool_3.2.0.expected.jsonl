@@ -1,0 +1,5 @@
+{"buddy_session":"fixture","session_id":"48504dc4-e46b-0031-d492-2b743a132366","subtype":"init","type":"system"}
+{"buddy_session":"fixture","message":{"content":[{"text":"I'll start by finding the phone tools.","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"input":{},"name":"mcp__phone__read_screen","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"input":{"element":3},"name":"mcp__phone__tap","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"text":"The battery level is 81%.","type":"text"}]},"type":"assistant"}

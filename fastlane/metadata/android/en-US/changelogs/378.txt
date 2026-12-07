@@ -1,0 +1,6 @@
+• Each new chat works in its own folder; "Works in" on New chat continues a project
+• Install apps an agent built without Android's dialog: Buddy's own card, several apps at once (a switch, off by default)
+• Swipe a sheet down to close it
+• Speaker button in the bubble's panel (#97)
+• Keep the screen on also holds a locked phone for background chats where needed (#91)
+• Fixes for #105 and #111; backups keep every agent's conversations

@@ -33,12 +33,12 @@ final class OnPhone {
     static final int CONTEXT = 49152;
 
     /** llama.cpp's release: the Snapdragon build (CPU, Adreno GPU, Hexagon NPU), or the plain one for other phones. */
-    static final String ENGINE = "b12549";
+    static final String ENGINE = "b12800";
     private static final String ENGINE_URL = "https://github.com/ggml-org/llama.cpp/releases/download/" + ENGINE + "/llama-"
             + ENGINE + "-bin-android-arm64";
-    private static final String SNAPDRAGON_SHA = "fd848ac5fdb1d43d5268b9bf4624fd7f02808d6ef2fccd9bd098bb0ae574ea2e",
-            PLAIN_SHA = "c9857371a99c8175a5dc362251622fb7480c68a771e0dcac770d17588cad125b";
-    private static final long SNAPDRAGON_SIZE = 67074518L, PLAIN_SIZE = 80212138L;
+    private static final String SNAPDRAGON_SHA = "e836a0eca9116079a9293b222bcbc668bc8f5f8806bb878fcde5508d0da78fb8",
+            PLAIN_SHA = "62ca4badf855f7ce0645f14afb4dd0902844ef40517bdef906b1d2ca96b6d138";
+    private static final long SNAPDRAGON_SIZE = 71048727L, PLAIN_SIZE = 82955117L;
 
     /** A model Buddy offers: tested with the engine and Buddy's tools. */
     static final class Model {
@@ -62,13 +62,28 @@ final class OnPhone {
             this.context = context;
             this.name = name;
             this.file = file;
-            this.url = "https://huggingface.co/" + repo + "/resolve/" + rev + "/" + file;
+            // (a repo given as an address is taken as it is: a test build fetches a model that isn't published yet
+            // from a file server on this phone)
+            this.url = repo.startsWith("http") ? repo + "/" + file : "https://huggingface.co/" + repo + "/resolve/" + rev + "/" + file;
             this.size = size;
             this.sha256 = sha256;
             this.license = license;
             this.note = note;
             this.uncensored = uncensored;
         }
+    }
+
+    /**
+     * Is this model offered in the list? Not one fetched from a file server on this phone (a test entry: nobody
+     * else has that server) unless it's downloaded already.
+     */
+    static boolean offered(android.content.Context c, Model m) {
+        return !local(m) || downloaded(c, m);
+    }
+
+    /** Fetched from a server on this phone (127.0.0.1), not from Hugging Face. */
+    static boolean local(Model m) {
+        return m.url.startsWith("http://127.0.0.1:") || m.url.startsWith("http://localhost:");
     }
 
     static final Model[] MODELS = {
@@ -210,8 +225,8 @@ final class OnPhone {
 
     // ------------------------------------------------------------------ downloads
 
-    /** Runs onphone-get in Buddy's Linux; null when it went through, else what went wrong. */
-    private static String get(Context c, String... args) {
+    /** Runs onphone-get in Buddy's Linux; null when it went through, else what went wrong. (Parakeet's too.) */
+    static String get(Context c, String... args) {
         try {
             Helper.sync(c); // (the script comes with the app's Linux files)
             String[] cmd = new String[args.length + 2];
@@ -251,28 +266,41 @@ final class OnPhone {
         }
     }
 
-    /** Downloads and the engine each have a lock of their own: the screen never waits behind either. */
-    private static final Object DOWNLOADS = new Object(), ENGINE_LOCK = new Object();
+    /**
+     * Downloads and the engine each have a lock of their own: the screen never waits behind either. DOWNLOADS: one
+     * download from a screen at a time, Parakeet's included (its screen and this one each wait for the other's to end).
+     * ENGINE_GET: one fetch of the engine at a time, taken only while it's fetched, so a chat that needs the engine
+     * (ensure) waits for that and nothing else, not for a model's or Parakeet's download. Order: DOWNLOADS or
+     * ENGINE_LOCK, then ENGINE_GET; nothing else is taken while ENGINE_GET is held.
+     */
+    static final Object DOWNLOADS = new Object();
+    private static final Object ENGINE_LOCK = new Object(), ENGINE_GET = new Object();
 
     /** Fetches the engine if it's missing or another version; null when it's there. */
     static String getEngine(Context c) {
-        synchronized (DOWNLOADS) {
-            return getEngine0(c);
+        synchronized (ENGINE_GET) {
+            if (engineReady(c)) return null;
+            boolean sd = snapdragon();
+            String err = get(c, "engine", ENGINE_URL + (sd ? "-snapdragon" : "") + ".tar.gz", sd ? SNAPDRAGON_SHA : PLAIN_SHA);
+            if (err == null) sp(c).edit().putString("engine", ENGINE).putBoolean("engine_snapdragon", sd).apply();
+            return err;
         }
     }
 
-    private static String getEngine0(Context c) {
-        if (engineReady(c)) return null;
-        boolean sd = snapdragon();
-        String err = get(c, "engine", ENGINE_URL + (sd ? "-snapdragon" : "") + ".tar.gz", sd ? SNAPDRAGON_SHA : PLAIN_SHA);
-        if (err == null) sp(c).edit().putString("engine", ENGINE).putBoolean("engine_snapdragon", sd).apply();
-        return err;
-    }
+    /** What download() returns when the user cancelled it (not a failure to show, and not done either). */
+    static final String CANCELLED = "cancelled";
 
-    /** Fetches the engine (if needed) and the model, then lists it as one of the service's; null when done. */
+    /**
+     * Fetches the engine (if needed) and the model, then lists it as one of the service's; null when done,
+     * CANCELLED when the user stopped it (nothing is listed then), else what went wrong.
+     */
     static String download(Context c, Model m) {
-        String err = getEngine(c);
-        if (err == null && !downloaded(c, m)) err = get(c, "model", m.url, m.sha256, m.file);
+        String err;
+        synchronized (DOWNLOADS) {
+            err = cancelled ? CANCELLED : getEngine(c);
+            if (err == null && !cancelled && !downloaded(c, m)) err = get(c, "model", m.url, m.sha256, m.file);
+            if (err == null && cancelled && !downloaded(c, m)) err = CANCELLED;
+        }
         if (err == null) sync(c);
         return err;
     }
@@ -282,7 +310,8 @@ final class OnPhone {
 
     /**
      * Stops the screen's download (in the background: it waits on Buddy's Linux). The model's only, unless the
-     * engine is what it's fetching now: a chat may be fetching the engine too (ensure), and keeps it.
+     * engine is what it's fetching now: a chat may be fetching the engine too (ensure), and keeps it. Each curl is
+     * found by where it writes, so Parakeet's download (onphone/stt/) goes on.
      */
     static void cancel(Context c) {
         cancelled = true;
@@ -290,8 +319,9 @@ final class OnPhone {
         final boolean engine = !engineReady(c);
         new Thread(() -> {
             try { // curl first, then the script; the [x] keeps each pattern from matching this command's own shell
-                Linux.exec(app, engine ? "pkill -f '[c]url -sSfL --retry 3' ; pkill -f '[o]nphone-get'"
-                        : "pkill -f '[c]url -sSfL --retry 3 .*[.]part' ; pkill -f '[o]nphone-get model'", 10);
+                Linux.exec(app, (engine ? "pkill -f '[c]url -sSfL --retry 3 .*/onphone/tmp/engine[.]tgz' ;"
+                        + " pkill -f '[o]nphone-get engine ' ; " : "")
+                        + "pkill -f '[c]url -sSfL --retry 3 .*/onphone/models/.*[.]part' ; pkill -f '[o]nphone-get model '", 10);
             } catch (Exception ignored) {
             }
         }, "onphone-cancel").start();
@@ -568,7 +598,11 @@ final class OnPhone {
         // "no backends are loaded" on a Pixel)
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(new File(engine, "lib"));
         String lib = new File(engine, "lib").getAbsolutePath();
-        pb.environment().put("LD_LIBRARY_PATH", lib + ":/vendor/lib64");
+        // /vendor/lib64 has the GPU's and the NPU's libraries (libOpenCL, libcdsprpc). The system's own folder comes
+        // before it: some phones keep an older libc++.so in /vendor/lib64, and with that folder first the system's
+        // liblog.so got it and the engine didn't start on any chip ("cannot locate symbol … referenced by
+        // /system/lib64/liblog.so", a realme on Android 17: issue #108)
+        pb.environment().put("LD_LIBRARY_PATH", lib + ":/system/lib64:/vendor/lib64");
         pb.environment().put("ADSP_LIBRARY_PATH", lib); // the NPU's half, which it loads from here
         pb.environment().put("GGML_HEXAGON_HOSTBUF", "0"); // else an app can't map the model for the NPU
         // the NPU's default is "burst" (top clocks, its own slowing down off): for benchmarks. A chat runs for minutes,
@@ -618,8 +652,8 @@ final class OnPhone {
         }
     }
 
-    /** The end of the engine's log: why it stopped. */
-    private static String tail(File log) {
+    /** The end of the engine's log: why it stopped. (Parakeet's helper's too.) */
+    static String tail(File log) {
         try {
             byte[] b = java.nio.file.Files.readAllBytes(log.toPath());
             String s = new String(b, java.nio.charset.StandardCharsets.UTF_8).trim();

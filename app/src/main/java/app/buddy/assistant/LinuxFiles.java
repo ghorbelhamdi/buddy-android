@@ -304,6 +304,10 @@ final class LinuxFiles {
             // the place itself (a chat's folder for these is made with its first file), then where it really is:
             // an agent may have changed the folders since the file was picked
             if (FilePlaces.roots(c, j.chat).contains(j.dir)) j.dir.mkdirs();
+            // (a chat's own folder too: an empty one is taken away when a run ends, and made again with what comes)
+            Sessions.Session own = j.chat == null ? null : ChatHub.get(c).sessions.find(j.chat);
+            if (own != null && own.ownFolder && FilePlaces.isOwnPath(own.folder)
+                    && j.dir.equals(FilePlaces.project(c, own.folder))) j.dir.mkdirs();
             File dir = FilePlaces.folder(c, j.chat, j.dir);
             if (!dir.isDirectory()) throw new IOException(Os.strerror(OsConstants.ENOENT));
             long free = new StatFs(dir.getPath()).getAvailableBytes();

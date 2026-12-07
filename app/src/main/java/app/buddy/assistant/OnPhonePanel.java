@@ -36,11 +36,16 @@ final class OnPhonePanel {
     private final boolean intro;
     private EditText hfField;
     private final Handler main = new Handler(Looper.getMainLooper());
+    /**
+     * Every second while a download goes on: this screen's, or Parakeet's (Settings → Voice), which only greys out
+     * Download here, so the screen is built once more when it ends and not meanwhile.
+     */
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            build(); // (once more after it ended: this screen may not be the one that started it)
-            if (busy != null) main.postDelayed(this, 1000);
+            boolean pk = Parakeet.busy; // (read once: it may end in between)
+            if (busy != null || !pk) build(); // (once more after it ended: this screen may not be the one that started it)
+            if (busy != null || pk) main.postDelayed(this, 1000);
         }
     };
 
@@ -53,7 +58,7 @@ final class OnPhonePanel {
     void resume() {
         build();
         main.removeCallbacks(tick);
-        if (busy != null) main.postDelayed(tick, 1000);
+        if (busy != null || Parakeet.busy) main.postDelayed(tick, 1000);
     }
 
     void pause() {
@@ -122,7 +127,7 @@ final class OnPhonePanel {
         ml.setPaddingRelative(0, dp(a, 20), 0, dp(a, 8));
         body.addView(ml);
         LinearLayout g = group(a);
-        for (OnPhone.Model m : OnPhone.MODELS) if (!m.uncensored) addToGroup(a, g, modelRow(m), 20);
+        for (OnPhone.Model m : OnPhone.MODELS) if (!m.uncensored && OnPhone.offered(a, m)) addToGroup(a, g, modelRow(m), 20);
         body.addView(g, full());
 
         TextView ul = sectionLabel(a, a.getString(R.string.onphone_models_uncensored));
@@ -159,10 +164,11 @@ final class OnPhonePanel {
                 Formatter.formatShortFileSize(a, m.size), m.license), 12, MUTED));
         head.addView(names, weight1());
         boolean have = OnPhone.downloaded(a, m), going = m.id.equals(busy);
+        boolean free = busy == null && !Parakeet.busy; // one download at a time, Parakeet's (Settings → Voice) included
         Button b = going ? outlinedButton(a, a.getString(R.string.onphone_cancel), TEXT)
                 : have ? outlinedButton(a, a.getString(R.string.onphone_delete), ERR)
-                : button(a, a.getString(R.string.onphone_download), busy == null);
-        b.setEnabled(going || have || busy == null);
+                : button(a, a.getString(R.string.onphone_download), free);
+        b.setEnabled(going || have || free);
         b.setOnClickListener(v -> {
             if (going) {
                 OnPhone.cancel(a);

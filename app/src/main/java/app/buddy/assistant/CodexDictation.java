@@ -65,7 +65,7 @@ final class CodexDictation {
         partial = "";
         l.onPartial("");
         // Buddy records from now on (the WebView can't open the mic on some phones); ChatGPT hears it all once connected
-        final Voice.EndOfSpeech eos = new Voice.EndOfSpeech();
+        final EndOfSpeech eos = new EndOfSpeech(Prefs.voicePauseMs(c)); // the pause chosen in Settings (issue #118)
         MicServer.levels = v -> main.post(() -> {
             if (listener != l || finishing) return;
             l.onLevel(v);
@@ -234,7 +234,8 @@ final class CodexDictation {
             stage = R.string.dictation_stage_answer;
         } catch (Exception e) {
             main.post(() -> {
-                if (web == page && listener != null) end(listener, BuddyApp.str(R.string.dictation_chatgpt_start_failed, e.getMessage()));
+                if (web == page && listener != null) end(listener, BuddyApp.str(R.string.dictation_chatgpt_start_failed, e.getMessage())
+                        + about404(BuddyApp.context(), e.getMessage()));
             });
         }
     }
@@ -262,8 +263,27 @@ final class CodexDictation {
                 .put("clientInfo", new JSONObject().put("name", "buddy").put("version", BuildInfo.VERSION))
                 .put("capabilities", new JSONObject().put("experimentalApi", true)), 60_000);
         if (init.has("error")) throw new Exception(init.getJSONObject("error").optString("message"));
+        JSONObject ir = init.optJSONObject("result");
+        serverAgent = ir == null ? "" : ir.optString("userAgent", "unknown"); // (Codex's version: in the live log, issue #92)
         send(new JSONObject().put("method", "initialized"));
         threadId = newThread();
+    }
+
+    /** What Codex's app server said it is when it started (its userAgent, with Codex's version). */
+    static volatile String serverAgent = "";
+
+    /**
+     * ChatGPT's own error for a voice call, as it said it, and under it what a "404 Not Found" for the call's address
+     * means (issue #92): the voice call was turned away for this account by ChatGPT, not a fault of Buddy or of
+     * Codex's version (the same Codex versions place calls for other accounts).
+     */
+    static String voiceError(Context c, String msg) {
+        return c.getString(R.string.dictation_chatgpt_error, msg) + about404(c, msg);
+    }
+
+    /** The line under a voice call's error that says what a 404 for its address means, or "". */
+    static String about404(Context c, String msg) {
+        return msg != null && msg.contains("404") && msg.contains("realtime") ? "\n\n" + c.getString(R.string.dictation_chatgpt_404) : "";
     }
 
     private static final Map<String, StringBuilder> reviews = new java.util.concurrent.ConcurrentHashMap<>();
@@ -425,7 +445,7 @@ final class CodexDictation {
             case "thread/realtime/error": {
                 final String msg = p.optString("message");
                 main.post(() -> {
-                    if (listener != null) end(listener, BuddyApp.str(R.string.dictation_chatgpt_error, msg));
+                    if (listener != null) end(listener, voiceError(BuddyApp.context(), msg));
                 });
                 break;
             }

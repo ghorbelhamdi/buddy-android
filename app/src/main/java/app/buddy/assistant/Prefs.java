@@ -36,6 +36,38 @@ final class Prefs {
         sp(c).edit().putBoolean("bg_paired", paired).apply();
     }
 
+    /**
+     * On this phone a chat's hidden screen sleeps and wakes with the phone's own (the helper said so when a step met
+     * a dark screen): what "Keep the screen on while it works" goes by when the phone is locked (issue #91).
+     */
+    static boolean backgroundSharedPower(Context c) {
+        return sp(c).getBoolean("bg_shared_power", false);
+    }
+
+    static void setBackgroundSharedPower(Context c) {
+        if (!backgroundSharedPower(c)) sp(c).edit().putBoolean("bg_shared_power", true).apply();
+    }
+
+    /** Why background mode's last set-up, Pair again or Start now didn't work (null: the last one worked). */
+    static String backgroundWhy(Context c) {
+        return sp(c).getString("bg_why", null);
+    }
+
+    static long backgroundWhyAt(Context c) {
+        return sp(c).getLong("bg_why_at", 0);
+    }
+
+    /** Whether that reason calls for Pair again (a pairing that failed, or one the phone forgot). */
+    static boolean backgroundWhyPair(Context c) {
+        return sp(c).getBoolean("bg_why_pair", false);
+    }
+
+    static void setBackgroundWhy(Context c, String why, boolean pair) {
+        if (why == null) sp(c).edit().remove("bg_why").remove("bg_why_at").remove("bg_why_pair").apply();
+        else sp(c).edit().putString("bg_why", why).putLong("bg_why_at", System.currentTimeMillis())
+                .putBoolean("bg_why_pair", pair).apply();
+    }
+
     /** The secret the background helper is started with and asks for; generated once per install. */
     static synchronized String backgroundToken(Context c) {
         String t = sp(c).getString("bg_token", null);
@@ -95,6 +127,18 @@ final class Prefs {
         sp(c).edit().putBoolean("bg_shell", on).apply();
     }
 
+    /**
+     * Apps from Buddy's Linux, and Buddy's own updates, are installed by background mode's helper after the user's yes
+     * in Buddy (a card, the Update button): Android's installer doesn't open. Off unless the user turns it on.
+     */
+    static boolean quietInstall(Context c) {
+        return sp(c).getBoolean("bg_install", false);
+    }
+
+    static void setQuietInstall(Context c, boolean on) {
+        sp(c).edit().putBoolean("bg_install", on).apply();
+    }
+
     /** An approval card shows each phone command first. On unless the user turns it off. */
     static boolean phoneShellAsk(Context c) {
         return sp(c).getBoolean("bg_shell_ask", true);
@@ -129,6 +173,18 @@ final class Prefs {
 
     static void setMuteHidden(Context c, boolean on) {
         sp(c).edit().putBoolean("bg_mute", on).apply();
+    }
+
+    /**
+     * Apps an older Buddy left silent (an explicit PLAY_AUDIO "default", issue #121) have been given "allow" back on
+     * this phone (see HiddenMute.repair). Kept here: every key in HiddenMute's own list is an app.
+     */
+    static boolean muteRepaired(Context c) {
+        return sp(c).getBoolean("bg_mute_repaired", false);
+    }
+
+    static void setMuteRepaired(Context c) {
+        sp(c).edit().putBoolean("bg_mute_repaired", true).commit();
     }
 
     /** Background mode's helper is started again by Buddy itself after a restart of the phone (see Background.afterRestart). */
@@ -675,6 +731,33 @@ final class Prefs {
         sp(c).edit().putString("opencode_models", json).apply();
     }
 
+    /** OpenCode is signed in to an OpenCode account (OpenCode Console), as its last list said (Account.consoleIn). */
+    static boolean opencodeAccount(Context c) {
+        return sp(c).getBoolean("opencode_account", false);
+    }
+
+    /** OpenCode has an OpenCode Go key, the user's own or Buddy's (Account.goIn). */
+    static boolean opencodeGo(Context c) {
+        return sp(c).getBoolean("opencode_go", false);
+    }
+
+    /** What OpenCode's last list said, for the screens that show it before the next check (this phone's own: Backup). */
+    static void setOpencodeAccounts(Context c, boolean account, boolean go) {
+        sp(c).edit().putBoolean("opencode_account", account).putBoolean("opencode_go", go).apply();
+    }
+
+    /**
+     * OpenCode's last check showed it has no OpenCode account or Zen key (OpenCode 2's list answered without one;
+     * 1.x's auth.json has no "opencode" key): every one of its own models it lists is free (Auto). False until shown, and after a check that shows nothing.
+     */
+    static boolean opencodeFreeOnly(Context c) {
+        return sp(c).getBoolean("opencode_free_only", false);
+    }
+
+    static void setOpencodeFreeOnly(Context c, boolean on) {
+        sp(c).edit().putBoolean("opencode_free_only", on).apply();
+    }
+
     /** Antigravity's model list (`agy models`), as JSON [[id, name], …]. */
     static String agyModels(Context c) {
         return sp(c).getString("agy_models", "[]");
@@ -718,6 +801,25 @@ final class Prefs {
 
     static void setPiModels(Context c, String json) {
         sp(c).edit().putString("pi_models", json).apply();
+    }
+
+    /** Mistral Vibe's model list (the ones it accepts with the key, named from its catalog), as JSON [[id, name,
+     *  thinking levels], …]. */
+    static String vibeModels(Context c) {
+        return sp(c).getString("vibe_models", "[]");
+    }
+
+    static void setVibeModels(Context c, String json) {
+        sp(c).edit().putString("vibe_models", json).apply();
+    }
+
+    /** Muse Code's model list (`muse exec --list-models`), as JSON [[id, id, effort levels], …]. */
+    static String museModels(Context c) {
+        return sp(c).getString("muse_models", "[]");
+    }
+
+    static void setMuseModels(Context c, String json) {
+        sp(c).edit().putString("muse_models", json).apply();
     }
 
     /** First-run guide finished (or skipped). */
@@ -935,7 +1037,10 @@ final class Prefs {
         sp(c).edit().putBoolean("term_awake", on).apply();
     }
 
-    /** Voice input engine: "phone" (Android's recognizer), "claude" (Claude Code's dictation) or "chatgpt". */
+    /**
+     * Voice input engine: "phone" (Android's recognizer), "parakeet" (Parakeet on this phone), "claude" (Claude Code's
+     * dictation) or "chatgpt".
+     */
     static String voiceEngine(Context c) {
         return sp(c).getString("voice_engine", "phone");
     }
@@ -1015,7 +1120,23 @@ final class Prefs {
         sp(c).edit().putInt("menu_tips", tipCount(c) + 1).apply();
     }
 
-    /** Who reads replies aloud: "phone" (Android's voices) or "chatgpt" (ChatGPT's voice through Codex). */
+    /** The ElevenLabs voice that reads replies: its id ("" = the account's first) and name. */
+    static String elevenVoiceId(Context c) {
+        return sp(c).getString("eleven_voice", "");
+    }
+
+    static String elevenVoiceName(Context c) {
+        return sp(c).getString("eleven_voice_name", "");
+    }
+
+    static void setElevenVoice(Context c, String id, String name) {
+        sp(c).edit().putString("eleven_voice", id).putString("eleven_voice_name", name).apply();
+    }
+
+    /**
+     * Who reads replies aloud: "phone" (Android's voices), "chatgpt" (ChatGPT's voice through Codex) or "elevenlabs"
+     * (an ElevenLabs voice, from the user's ElevenLabs account: issue #98).
+     */
     static String speechEngine(Context c) {
         return sp(c).getString("speech_engine", "phone");
     }

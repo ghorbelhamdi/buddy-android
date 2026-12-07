@@ -53,6 +53,40 @@ final class FilePlaces {
         return true;
     }
 
+    /** In the workspace, the folder that holds the chats' own folders. */
+    static final String CHATS = "chats";
+
+    /**
+     * The folder a new chat gets for itself: chats/<its title, as a folder name>-<the start of its id>. The id keeps
+     * two chats with one title apart, also after a restore from another phone. Letters and digits of any script stay
+     * (a title in Arabic or Japanese still reads); the name never follows a later change of the title, since the
+     * agents keep their conversations by folder.
+     */
+    static String ownName(String title, String id) {
+        String slug = (title == null ? "" : title).toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{M}\\p{N}]+", "-").replaceAll("^-+|-+$", "");
+        // (cut between characters, never inside one that takes two chars: half of it would become "?")
+        if (slug.codePointCount(0, slug.length()) > 32) slug = slug.substring(0, slug.offsetByCodePoints(0, 32)).replaceAll("-+$", "");
+        while (slug.getBytes(StandardCharsets.UTF_8).length > 80) slug = slug.substring(0, slug.offsetByCodePoints(slug.length(), -1));
+        if (slug.isEmpty()) slug = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(new java.util.Date());
+        return CHATS + "/" + slug + "-" + (id.length() > 6 ? id.substring(0, 6) : id);
+    }
+
+    /**
+     * May a folder at the top of the workspace be offered as a project? Not what Buddy keeps there itself: the chats'
+     * own folders, files sent in and kept, sub-agents' and teams' folders.
+     */
+    static boolean offeredProject(String name) {
+        return validProject(name) && !name.equals(CHATS) && !name.equals("incoming") && !name.equals("sub-agents")
+                && !name.matches("team-[0-9a-f]{12}"); // (a team's folder, as Team names it: not the user's "team-site")
+    }
+
+    /** Is this a chat's own folder by where it is (directly in chats/)? */
+    static boolean isOwnPath(String rel) {
+        return rel != null && rel.startsWith(CHATS + "/") && rel.indexOf('/', CHATS.length() + 1) < 0
+                && rel.length() > CHATS.length() + 1 && validProject(rel);
+    }
+
     /** The folder for a chat's project (not checked: pass it to folder). */
     static File project(Context c, String rel) throws IOException {
         return new File(work(c), rel);

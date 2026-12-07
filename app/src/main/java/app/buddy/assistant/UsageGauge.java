@@ -6,23 +6,43 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 
-/** A small speedometer for a chat's top bar: how much of the plan's tighter window (5-hour or weekly) is used. */
+/**
+ * A ring filling up clockwise from the top (issue #99; it was a speedometer): how much of the agent's fullest count is
+ * used. Small in a chat's top bar; large, with what's left written inside, at the top of its usage sheet.
+ */
 final class UsageGauge extends View {
+    /** Its colour at this use: the accent, amber from 80%, red when nothing is left (the sheet's bars too). */
+    static int color(int used) {
+        return used >= 100 ? Ui.ERR : used >= 80 ? 0xFFE5A15A : Ui.ACCENT;
+    }
+
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG),
-            needle = new Paint(Paint.ANTI_ALIAS_FLAG);
+            big = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
+    private final int sizeDp;
+    private final String left;
     private int percent;
 
     UsageGauge(Context c) {
+        this(c, 20, 2.5f, null);
+    }
+
+    /** left: the word under the number inside ("left"), or null for a ring alone. */
+    UsageGauge(Context c, int sizeDp, float strokeDp, String left) {
         super(c);
-        float w = 2.5f * c.getResources().getDisplayMetrics().density;
+        this.sizeDp = sizeDp;
+        this.left = left;
+        float w = strokeDp * c.getResources().getDisplayMetrics().density;
         for (Paint p : new Paint[]{track, fill}) {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(w);
             p.setStrokeCap(Paint.Cap.ROUND);
         }
-        needle.setStrokeWidth(Ui.dp(c, 2));
-        needle.setStrokeCap(Paint.Cap.ROUND);
+        for (Paint p : new Paint[]{big, small}) p.setTextAlign(Paint.Align.CENTER);
+        big.setTypeface(Ui.sans(c, 600));
+        big.setTextSize(sizeDp * 0.27f * c.getResources().getDisplayMetrics().density);
+        small.setTypeface(Ui.sans(c, 400));
+        small.setTextSize(sizeDp * 0.16f * c.getResources().getDisplayMetrics().density);
     }
 
     void set(int percent) {
@@ -32,18 +52,18 @@ final class UsageGauge extends View {
 
     @Override
     protected void onDraw(Canvas c) {
-        float size = Ui.dp(getContext(), 22), pad = track.getStrokeWidth() / 2;
-        float left = (getWidth() - size) / 2f, top = (getHeight() - size) / 2f + Ui.dp(getContext(), 2);
-        box.set(left + pad, top + pad, left + size - pad, top + size - pad);
-        int color = percent >= 80 ? Ui.ERR : Ui.ACCENT;
+        float size = Ui.dp(getContext(), sizeDp), pad = track.getStrokeWidth() / 2;
+        float l = (getWidth() - size) / 2f, t = (getHeight() - size) / 2f;
+        box.set(l + pad, t + pad, l + size - pad, t + size - pad);
         track.setColor(Theme.withAlpha(Ui.MUTED, 0x55));
-        fill.setColor(color);
-        needle.setColor(color);
-        // a 240° dial from lower left to lower right, filled up to the percentage
-        c.drawArc(box, 150, 240, false, track);
-        if (percent > 0) c.drawArc(box, 150, 240 * percent / 100f, false, fill);
-        double a = Math.toRadians(150 + 240 * percent / 100.0);
-        float cx = box.centerX(), cy = box.centerY(), r = box.width() / 2 - Ui.dp(getContext(), 3);
-        c.drawLine(cx, cy, cx + (float) (r * Math.cos(a)), cy + (float) (r * Math.sin(a)), needle);
+        fill.setColor(color(percent));
+        c.drawArc(box, 0, 360, false, track);
+        if (percent > 0) c.drawArc(box, -90, 360 * percent / 100f, false, fill);
+        if (left == null) return;
+        big.setColor(Ui.TEXT);
+        small.setColor(Ui.MUTED);
+        float cx = getWidth() / 2f, cy = getHeight() / 2f;
+        c.drawText((100 - percent) + "%", cx, cy + big.getTextSize() * 0.2f, big);
+        c.drawText(left, cx, cy + big.getTextSize() * 0.2f + small.getTextSize() * 1.25f, small);
     }
 }

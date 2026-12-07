@@ -80,9 +80,13 @@ public class BackupActivity extends Screen {
             try {
                 if (make) {
                     msg = getString(R.string.backup_made, Backup.create(this));
+                    if (Backup.opencodeLeftOut) msg += "\n" + getString(R.string.backup_opencode_left_out);
                 } else {
                     boolean all = Backup.restore(this, from);
                     msg = getString(all ? R.string.backup_restored : R.string.backup_restored_no_linux);
+                    // (installing OpenCode then helps only when Node was missing; otherwise the two files didn't fit together)
+                    if (Backup.opencodeLeftOut) msg = getString(Backup.opencodeNoNode ? R.string.backup_opencode_kept
+                            : R.string.backup_opencode_not_restored) + "\n" + msg;
                     restart = true;
                 }
             } catch (Exception e) {

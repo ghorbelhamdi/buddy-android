@@ -21,13 +21,37 @@ import java.util.zip.ZipOutputStream;
  * Backup and move (Settings): chats, settings, rules, pictures, skills, projects and what the agents keep of each
  * conversation, in one file in Downloads/Buddy, to restore on this phone or another. Sign-ins and API keys stay out:
  * they're secrets, and the keys can't leave this phone's keystore anyway.
+ *
+ * OpenCode 2 keeps its conversations and its sign-ins (keys, an OpenCode account's tokens, the OpenCode Go key) in
+ * one database, the sign-ins in plain text: it goes into a backup as a copy without them, made by Node's SQLite
+ * (linux/opencode-db.js), as an archive of its own (linux-opencode.tar.gz). On restore the backup's copy is cleaned
+ * again (backups from before 2.6.3 hold the file as it was) and this phone's own sign-ins are put into it, before it
+ * goes into place. Where that can't be done, OpenCode's database stays out (backup) or stays this phone's (restore).
  */
 final class Backup {
     /** Buddy's settings and chats (the services' list and choices stay out, as their keys do). */
     private static final String[] PREFS = {"buddy", "buddy_sessions", "browser", "routines"};
+    /** OpenCode 2's database: conversations and sign-ins in one file (see the class comment). */
+    private static final String OC_DB = "root/.local/share/opencode/opencode.db";
     /** In Buddy's Linux, what to keep (no sign-ins): projects without their builds, skills, the agents' conversations. */
-    private static final String LINUX_PARTS = "root/.buddy/sessions root/.buddy/work root/.agents/skills root/.claude/projects "
-            + "root/.codex/sessions root/.local/share/opencode/opencode.db";
+    private static final String TAR_PARTS = "root/.buddy/sessions root/.buddy/work root/.agents/skills root/.claude/projects "
+            + "root/.codex/sessions "
+            // Grok's, Copilot's, Antigravity's and Pi's records of each conversation: only those folders, their
+            // sign-ins lie beside them (auth.json, config.json, antigravity-oauth-token) and stay out. Without them a
+            // restored chat of these agents had its messages, but its agent remembered nothing of them
+            + "root/.grok/sessions root/.copilot/session-state root/.gemini/antigravity-cli/conversations "
+            + "root/.pi/agent/sessions "
+            // Mistral Vibe's and Muse Code's too (their keys and sign-ins are in ~/.vibe/.env and ~/.config/muse)
+            // (Vibe's per-chat data beside its records: the folders buddy-run's forget removes with them)
+            + "root/.vibe/logs/session/unified root/.vibe/logs/session/plugins root/.local/share/muse/sessions";
+    /** What a restore may put in place: those, and OpenCode's database (cleaned first). */
+    private static final String LINUX_PARTS = TAR_PARTS + " " + OC_DB;
+    /** Where Buddy puts linux/opencode-db.js in Buddy's Linux, each time it's needed. */
+    private static final String OC_SCRIPT = "/root/bin/opencode-db.js";
+    /** The last backup left OpenCode's database out, or the last restore kept this phone's: the screen says so. */
+    static volatile boolean opencodeLeftOut;
+    /** ...and that restore found no Node in Buddy's Linux to do it with (OpenCode's install brings it). */
+    static volatile boolean opencodeNoNode;
     /**
      * Settings that never leave this phone in a backup and are never taken from one: the tokens that open Buddy's
      * phone tools and its background helper (anyone holding the file would hold them), and what belongs to this
@@ -36,7 +60,12 @@ final class Backup {
     private static final java.util.Set<String> OWN = new java.util.HashSet<>(java.util.Arrays.asList(
             "token", "bg_token", "bg_paired", "bg_adb_port", "providers", "tailnet_devices",
             // (what this phone did after its last restart, and whether its accessibility service is on)
-            "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "a11y_restored_at"));
+            "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "a11y_restored_at",
+            "bg_why", "bg_why_at", "bg_why_pair", // (why this phone's background mode didn't start)
+            "bg_shared_power", // (how this phone's hidden screens are powered)
+            "bg_mute_repaired", // (this phone's apps an older Buddy left silent have been mended: HiddenMute.repair)
+            // what this phone's OpenCode is signed in to, and the models that brings (its sign-ins stay this phone's)
+            "opencode_account", "opencode_go", "opencode_models", "opencode_free_only"));
     /**
      * Settings a backup can't loosen: on restore this phone's own values stay. A backup is a file from outside, and
      * one made to harm (or just made on a phone set up differently) shouldn't switch on phone commands, Linux tools
@@ -46,32 +75,71 @@ final class Backup {
             "bg_shell", "bg_shell_ask", "agents_tap_buddy", "dev", "autonomous_default", "guard_builtin", "guard_allow",
             "ssh_server", "remote_session", "codex_remote", "mcp_servers", "ask_new_apps", "tailnet_tools", "outside_background",
             "sms_codes", // (whether sms_list shows codes in messages)
-            "bg_restart")); // (Buddy switching Wireless debugging on by itself after a restart)
+            "bg_restart", // (Buddy switching Wireless debugging on by itself after a restart)
+            "bg_install")); // (installing apps without Android's dialog)
 
     private Backup() {
     }
 
+    /** Backups and restores under way (the Storage page clears nothing meanwhile): a count, as two can overlap. */
+    private static final java.util.concurrent.atomic.AtomicInteger runs = new java.util.concurrent.atomic.AtomicInteger();
+
+    static boolean running() {
+        return runs.get() > 0;
+    }
+
     /** Writes the backup to Downloads/Buddy and returns its name. */
     static String create(Context c) throws Exception {
+        runs.incrementAndGet();
+        try {
+            return make(c);
+        } finally {
+            runs.decrementAndGet();
+        }
+    }
+
+    private static String make(Context c) throws Exception {
         String name = "buddy-backup-" + new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(new Date()) + ".zip";
         File tmp = new File(c.getCacheDir(), "backup.zip");
-        File linux = new File(c.getCacheDir(), "linux.tar.gz");
+        File linux = new File(c.getCacheDir(), "linux.tar.gz"), ocLinux = new File(c.getCacheDir(), "linux-opencode.tar.gz");
         linux.delete();
+        ocLinux.delete();
+        opencodeLeftOut = false;
         if (Linux.installed(c)) {
-            String out = Linux.exec(c, "cd / && rm -f /tmp/buddy-backup.tar.gz; p=$(ls -d " + LINUX_PARTS + " 2>/dev/null); "
+            String out = Linux.exec(c, "cd / && rm -f /tmp/buddy-backup.tar.gz; p=$(ls -d " + TAR_PARTS + " 2>/dev/null); "
                     + "[ -z \"$p\" ] || tar czf /tmp/buddy-backup.tar.gz --exclude=node_modules --exclude=build "
                     + "--exclude=.gradle --exclude=.cxx "
                     // files sent to Linux tools (LinuxFiles): copies of the phone's own, and often gigabytes
                     + "--exclude='root/.buddy/sessions/*/incoming' --exclude=root/.buddy/work/incoming "
                     // Pi's folder of a chat: made again at every run, and its models.json can be a copy of the
                     // user's own, keys included
-                    + "--exclude='root/.buddy/sessions/*/pi-home' $p 2>&1 && echo DONE", 1800);
+                    + "--exclude='root/.buddy/sessions/*/pi-home' "
+                    // Vibe's and Muse Code's folders of a chat, made again at every run: links to their sign-ins, or
+                    // the sign-in itself when one was refreshed during a run
+                    + "--exclude='root/.buddy/sessions/*/vibe-home' --exclude='root/.buddy/sessions/*/muse-config' "
+                    + "$p 2>&1 && echo DONE", 1800);
             File made = new File(Linux.root(c), "tmp/buddy-backup.tar.gz");
             if (!out.contains("DONE")) throw new Exception(out);
             if (made.isFile()) {
                 if (!made.renameTo(linux)) copyFile(made, linux);
                 made.delete();
             }
+            // OpenCode's database, without its sign-ins, in an archive of its own (busybox tar takes no -C between
+            // files). It can't be made (an old Node without node:sqlite): it stays out, never the file as it is
+            writeScript(c);
+            String oc = Linux.exec(c, "o=/tmp/buddy-oc; rm -rf $o /tmp/buddy-oc.tar.gz; if [ -f /" + OC_DB + " ]; then "
+                    + "mkdir -p $o/" + OC_DB.substring(0, OC_DB.lastIndexOf('/')) + " && r=$(node --no-warnings " + OC_SCRIPT
+                    + " copy /" + OC_DB + " $o/" + OC_DB + " 2>&1) && [ \"$(printf '%s\\n' \"$r\" | tail -1)\" = OK ] "
+                    + "&& (cd $o && tar czf /tmp/buddy-oc.tar.gz " + OC_DB + ") && echo OC_DONE || { echo OC_LEFT_OUT; printf '%s\\n' \"$r\"; }; "
+                    + "fi; rm -rf $o", 1800);
+            File ocMade = new File(Linux.root(c), "tmp/buddy-oc.tar.gz");
+            if (oc.contains("OC_DONE") && ocMade.isFile()) {
+                if (!ocMade.renameTo(ocLinux)) copyFile(ocMade, ocLinux);
+            } else if (oc.contains("OC_LEFT_OUT") || oc.contains("[timed out")) {
+                opencodeLeftOut = true;
+                android.util.Log.w("Buddy", "backup: OpenCode's database left out: " + oc);
+            }
+            ocMade.delete();
         }
         File prefsDir = new File(c.getApplicationInfo().dataDir, "shared_prefs");
         try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(tmp))) {
@@ -83,8 +151,8 @@ final class Backup {
                 String xml = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8");
                 // services and their choices only make sense with their keys, which stay on this phone
                 // nor the tokens and this phone's pairing (see OWN)
-                if (p.equals("buddy")) xml = xml.replaceAll("\\s*<string name=\"(token|bg_token|providers|agent_default_[a-z]+)\">[^<]*</string>", "")
-                        .replaceAll("\\s*<(boolean|int|long) name=\"(bg_paired|bg_adb_port|bg_restart_boot|bg_restart_tries|a11y_wanted|a11y_restored_at)\"[^>]*/>", "");
+                if (p.equals("buddy")) xml = xml.replaceAll("\\s*<string name=\"(token|bg_token|bg_why|providers|opencode_models|agent_default_[a-z]+)\">[^<]*</string>", "")
+                        .replaceAll("\\s*<(boolean|int|long) name=\"(bg_paired|bg_adb_port|bg_restart_boot|bg_restart_tries|a11y_wanted|a11y_restored_at|bg_why_at|bg_why_pair|bg_shared_power|opencode_account|opencode_go|opencode_free_only)\"[^>]*/>", "");
                 z.putNextEntry(new ZipEntry("prefs/" + p + ".xml"));
                 z.write(xml.getBytes("UTF-8"));
             }
@@ -97,8 +165,10 @@ final class Backup {
             File animCrop = new File(c.getFilesDir(), "face.anim.crop"); // (where the bubble crops it)
             if (animCrop.isFile()) addFile(z, animCrop, "files/face.anim.crop");
             if (linux.isFile()) addFile(z, linux, "linux.tar.gz");
+            if (ocLinux.isFile()) addFile(z, ocLinux, "linux-opencode.tar.gz");
         } finally {
             linux.delete();
+            ocLinux.delete();
         }
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
@@ -119,6 +189,15 @@ final class Backup {
      * Its Linux part needs Buddy's Linux set up first: false when it was skipped for that.
      */
     static boolean restore(Context c, Uri uri) throws Exception {
+        runs.incrementAndGet();
+        try {
+            return restoreNow(c, uri);
+        } finally {
+            runs.decrementAndGet();
+        }
+    }
+
+    private static boolean restoreNow(Context c, Uri uri) throws Exception {
         File prefsDir = new File(c.getApplicationInfo().dataDir, "shared_prefs");
         File staging = new File(c.getCacheDir(), "restore");
         Linux.deleteTree(staging);
@@ -138,29 +217,63 @@ final class Backup {
             }
         }
         if (!ok) throw new IllegalArgumentException(c.getString(R.string.backup_not_one));
-        File linux = new File(staging, "linux.tar.gz");
-        if (linux.isFile() && Linux.installed(c)) {
-            File in = new File(Linux.root(c), "tmp/buddy-restore.tar.gz");
-            copyFile(linux, in);
+        opencodeLeftOut = false;
+        opencodeNoNode = false;
+        File linux = new File(staging, "linux.tar.gz"), ocLinux = new File(staging, "linux-opencode.tar.gz");
+        boolean hasLinux = linux.isFile() || ocLinux.isFile();
+        if (hasLinux && Linux.installed(c)) {
+            File in = new File(Linux.root(c), "tmp/buddy-restore.tar.gz"), ocIn = new File(Linux.root(c), "tmp/buddy-restore-oc.tar.gz");
+            in.delete();
+            ocIn.delete();
+            if (linux.isFile()) copyFile(linux, in);
+            if (ocLinux.isFile()) copyFile(ocLinux, ocIn);
+            writeScript(c);
             // only the parts a backup holds, and nothing that reaches outside them: the archive is a file from
             // outside, and unpacked as it is at / it could write over Buddy's own scripts. So: every name must sit
             // under one of the parts, it is unpacked into a folder of its own first, links that end outside the
             // parts are dropped there, and only then it goes into place
+            // OpenCode's archive holds its database and nothing else
             String allowed = "^(\\./)?(" + LINUX_PARTS.replace(".", "\\.").replace(" ", "|") + ")(/|$)";
+            String ocAllowed = "^(\\./)?" + OC_DB.replace(".", "\\.") + "$";
+            String x = "$d/" + OC_DB, live = "/" + OC_DB;
             String out = Linux.exec(c, "cd / && d=/tmp/buddy-restore.d && rm -rf $d && mkdir -p $d && f=/tmp/buddy-restore.tar.gz && "
-                    + "if tar tzf $f | grep -Ev '" + allowed + "' | grep -q . || tar tzf $f | grep -Eq '(^|/)\\.\\.(/|$)'; "
-                    + "then echo UNSAFE; else tar xzf $f -C $d && "
+                    + "g=/tmp/buddy-restore-oc.tar.gz && "
+                    + "if { [ -f $f ] && { tar tzf $f | grep -Ev '" + allowed + "' | grep -q . || tar tzf $f | grep -Eq '(^|/)\\.\\.(/|$)'; }; } "
+                    + "|| { [ -f $g ] && tar tzf $g | grep -Ev '" + ocAllowed + "' | grep -q .; }; "
+                    + "then echo UNSAFE; else { [ ! -f $f ] || tar xzf $f -C $d; } && { [ ! -f $g ] || tar xzf $g -C $d; } && "
                     // a link stays when it ends inside one of the parts (a project's "current -> ../releases/v2")
                     + "D=$(readlink -f $d); find $d -type l | while IFS= read -r l; do t=$(readlink \"$l\"); "
                     + "case \"$t\" in /*) rm -f \"$l\"; continue;; esac; "
                     + "r=$(cd \"$(dirname \"$l\")\" && readlink -f \"$t\" 2>/dev/null); "
                     + "k=; for q in " + LINUX_PARTS + "; do case \"$r\" in \"$D/$q\"|\"$D/$q\"/*) k=1;; esac; done; "
                     + "[ -n \"$k\" ] || rm -f \"$l\"; done; "
+                    // OpenCode's database, before it goes into place: no sign-ins from the file, this phone's put in.
+                    // Can't be done: this phone's stays. Done: OpenCode stopped, and this phone's write-ahead log goes
+                    // (SQLite would apply it to the backup's file)
+                    + "if [ -L " + x + " ]; then rm -f " + x + "; elif [ -f " + x + " ]; then "
+                    + "if r=$(node --no-warnings " + OC_SCRIPT + " restore " + x + " " + live + " 2>&1) "
+                    + "&& [ \"$(printf '%s\\n' \"$r\" | tail -1)\" = OK ]; then "
+                    + "ps=; for q in /proc/[0-9]*; do case ${q#/proc/} in *[!0-9]*) continue;; esac; [ -r $q/cmdline ] || continue; "
+                    + "a=$(tr '\\0' '\\n' < $q/cmdline 2>/dev/null | head -1); "
+                    + "case \"${a##*/}\" in opencode|opencode.exe|opencode2) kill ${q#/proc/} 2>/dev/null && ps=\"$ps ${q#/proc/}\";; esac; done; "
+                    // (gone before its files are touched: one still shutting down could write a new -wal that SQLite
+                    // would then apply to the restored file; 10 s, then KILL)
+                    + "n=0; while [ -n \"$ps\" ] && [ $n -lt 20 ]; do s=; for i in $ps; do [ -d /proc/$i ] && s=\"$s $i\"; done; "
+                    + "ps=$s; [ -n \"$ps\" ] && sleep 0.5; n=$((n+1)); done; "
+                    + "for i in $ps; do kill -9 $i 2>/dev/null; done; [ -n \"$ps\" ] && sleep 0.5; "
+                    + "rm -f " + live + "-wal " + live + "-shm " + x + "-journal " + x + "-wal " + x + "-shm; "
+                    + "else rm -f " + x + " " + x + "-journal " + x + "-wal " + x + "-shm; echo OC_KEPT; command -v node >/dev/null || echo OC_NO_NODE; printf '%s\\n' \"$r\"; fi; fi; "
                     // the parts only, so the folders above them (/, /root) keep their own modes
-                    + "(cd $d && p=$(ls -d " + LINUX_PARTS + " 2>/dev/null); [ -z \"$p\" ] || tar cf - $p) | tar xf - -C / && echo DONE; fi; "
-                    + "rm -rf $d $f", 1800);
+                    // (none left, when OpenCode's database was all it had and it stayed out: nothing to put in place)
+                    + "p=$(cd $d && ls -d " + LINUX_PARTS + " 2>/dev/null); { [ -z \"$p\" ] || (cd $d && tar cf - $p) | tar xf - -C /; } && echo DONE; fi; "
+                    + "rm -rf $d $f $g", 1800);
             if (out.contains("UNSAFE")) throw new IllegalArgumentException(c.getString(R.string.backup_not_one));
             linuxDone = out.contains("DONE");
+            if (out.contains("OC_KEPT")) {
+                opencodeLeftOut = true;
+                opencodeNoNode = out.contains("OC_NO_NODE");
+                android.util.Log.w("Buddy", "restore: OpenCode's database stayed this phone's: " + out);
+            }
         }
         File att = new File(staging, "files/attachments");
         if (att.isDirectory()) {
@@ -191,6 +304,7 @@ final class Backup {
             try { // every restored chat asks as App permissions say: "Routine allowed" is chosen on this phone, by hand
                 org.json.JSONObject o = new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"));
                 o.remove("approvals");
+                o.remove("shell_ask"); // (nor does it run phone commands without cards: chosen on this phone, by hand)
                 // nor does a chat switch on a tool for itself that this phone has off (say, reading SMS): only its
                 // "off" choices come along (Chat options → Tools)
                 org.json.JSONObject tl = o.optJSONObject("tools");
@@ -229,7 +343,7 @@ final class Backup {
                 o.write(xml.getBytes("UTF-8"));
             }
         }
-        boolean skipped = linux.isFile() && !linuxDone;
+        boolean skipped = hasLinux && !linuxDone;
         Linux.deleteTree(staging);
         return !skipped;
     }
@@ -342,6 +456,15 @@ final class Backup {
         else if (v instanceof Long) e.putLong(k, (Long) v);
         else if (v instanceof Float) e.putFloat(k, (Float) v);
         else if (v instanceof java.util.Set) e.putStringSet(k, (java.util.Set<String>) v);
+    }
+
+    /** Puts linux/opencode-db.js (in the app) where the backup and restore run it, as this version has it. */
+    private static void writeScript(Context c) throws Exception {
+        File out = new File(Linux.root(c), OC_SCRIPT.substring(1));
+        out.getParentFile().mkdirs();
+        try (InputStream in = c.getAssets().open("linux/opencode-db.js"); OutputStream o = new FileOutputStream(out)) {
+            pump(in, o);
+        }
     }
 
     private static void addTree(ZipOutputStream z, File dir, String prefix) throws Exception {

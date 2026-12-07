@@ -506,7 +506,7 @@ final class McpServer {
                     } catch (Exception e) {
                         result = new JSONObject()
                                 .put("content", new JSONArray().put(new JSONObject()
-                                        .put("type", "text").put("text", "Error: " + e.getMessage())))
+                                        .put("type", "text").put("text", Untrusted.defuse("Error: " + e.getMessage()))))
                                 .put("isError", true);
                     }
                     return res.put("result", result);

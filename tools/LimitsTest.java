@@ -1,0 +1,171 @@
+package app.buddy.assistant;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Limits (Auto's limit recogniser, issue #32) on a computer, run by tools/limits-test.sh: every limit_* fixture's error
+ * (what the helper makes of the agent's output, the .expected.jsonl) is a limit, every error_* fixture's is not, and
+ * the times in texts and headers come out right. Plain Java, no JSON library: the fixtures' lines are read by hand.
+ */
+public final class LimitsTest {
+    static int n, failed;
+
+    public static void main(String[] args) throws Exception {
+        File fixtures = new File(args.length > 0 ? args[0] : "linux/test/fixtures");
+        File[] agents = fixtures.listFiles(File::isDirectory);
+        if (agents == null) throw new IllegalStateException("no fixtures in " + fixtures);
+        long now = 1_800_000_000_000L;
+        int limits = 0;
+        for (File dir : agents) {
+            File[] files = dir.listFiles((d, name) -> name.endsWith(".expected.jsonl")
+                    && (name.startsWith("limit_") || name.startsWith("error_")));
+            if (files == null) continue;
+            for (File f : files) {
+                boolean limit = f.getName().startsWith("limit_");
+                List<String> errors = errors(f);
+                check(f + ": has an error", !errors.isEmpty());
+                for (String e : errors) {
+                    Limits.Limit l = Limits.of(dir.getName(), e, now);
+                    check(f + ": " + (limit ? "a limit" : "not a limit") + ": " + clip(e), limit == (l != null));
+                }
+                if (limit) limits++;
+            }
+        }
+        check("limit_* fixtures found", limits >= 3);
+
+        // the time in Antigravity's sentence
+        Limits.Limit agy = Limits.of("agy", "Antigravity: Individual quota reached. Please upgrade your subscription to "
+                + "increase your limits. Resets in 166h45m35s.", now);
+        check("agy timed", agy != null && agy.timed && agy.until == now + (166 * 3600 + 45 * 60 + 35) * 1000L);
+        check("agy RESOURCE_EXHAUSTED without a time", isUntimed(Limits.of("agy", "Antigravity: 429 RESOURCE_EXHAUSTED", now)));
+        // "Resets in" alone isn't a limit, nor is another agent's limit wording
+        check("resets alone", Limits.of("agy", "Antigravity: something else. Resets in 2h.", now) == null);
+        check("grok words from another agent", Limits.of("copilot", "Copilot: usage limit reached", now) == null);
+        check("unknown agent", Limits.of("claude", "Claude Code: You've hit your usage limit", now) == null);
+        // Mistral Vibe and Muse Code aren't Auto's agents: their texts are never taken for a limit
+        check("vibe never", Limits.of("vibe", "Mistral Vibe failed: Error: 429 rate limit. Resets in 2h. Free tier", now) == null);
+        check("muse never", Limits.of("muse", "Muse Code: quota reached, usage limit, free tier", now) == null);
+        check("grok untimed", isUntimed(Limits.of("grok", "Grok: subscription:free-usage-exhausted", now)));
+        check("opencode free tier", isUntimed(Limits.of("opencode", "OpenCode: Free tier limit", now)));
+        check("opencode other", Limits.of("opencode", "OpenCode: Invalid model reference: x", now) == null);
+        // the texts Auto missed before (research of 2026-12-03, from the agents' own code)
+        check("opencode 2.3 free", isUntimed(Limits.of("opencode", "OpenCode: Free usage limit reached. Connect a provider or subscribe to OpenCode Go to keep going, or switch models.", now)));
+        check("opencode go", isUntimed(Limits.of("opencode", "OpenCode: OpenCode Go weekly usage limit reached. Switch to a free model, or turn on Extra Usage", now)));
+        check("opencode budget", isUntimed(Limits.of("opencode", "OpenCode: You've reached the spend limit for this model", now)));
+        Limits.Limit cp = Limits.of("copilot", "Copilot: You've used all your Copilot Free chat requests for the month. Upgrade your plan to keep chatting.", now);
+        check("copilot free monthly", cp != null && cp.timed && cp.until == Limits.nextMonth(now) && cp.until > now);
+        check("copilot quota", isUntimed(Limits.of("copilot", "Copilot: quota exceeded: premium_interactions", now)));
+        check("copilot model rate limit: busy", isBusy(Limits.of("copilot", "Copilot: rate limited on the current model. Would you like to switch", now)));
+        check("grok weekly", isUntimed(Limits.of("grok", "Grok: You hit your weekly limit.", now)));
+        check("grok plan", isUntimed(Limits.of("grok", "Grok: You've hit the rate limit for your plan", now)));
+        check("grok cap", isUntimed(Limits.of("grok", "Grok: You've reached your spending cap", now)));
+        check("next month", Limits.nextMonth(1_798_761_600_000L - 1) == 1_798_761_600_000L); // 2026-12-31T23:59:59.999 → 2027-01-01
+        Limits.Limit busy = Limits.of("agy", "Antigravity: HTTP 503: No capacity available for model gemini-4-hydrogen-low on the server", now);
+        check("agy no capacity: busy", isBusy(busy));
+        // overloaded (2026-12-03: the message moves on, nothing marked), and what isn't
+        check("opencode overloaded", isBusy(Limits.of("opencode", "OpenCode: Provider returned error: Overloaded", now)));
+        check("opencode 529", isBusy(Limits.of("opencode", "OpenCode: AI_APICallError: status 529", now)));
+        check("grok 503", isBusy(Limits.of("grok", "Grok: HTTP 503 Service Unavailable", now)));
+        check("copilot (503)", isBusy(Limits.of("copilot", "Copilot: request failed (503)", now)));
+        check("upstream", isBusy(Limits.of("opencode", "OpenCode: model is temporarily rate-limited upstream. Please retry shortly", now)));
+        check("limit wins over busy", isUntimed(Limits.of("grok", "Grok: You hit your weekly limit. Try again later, servers are at capacity", now)));
+        check("not an Auto agent", Limits.of("claude", "Claude: API Error: 529 overloaded_error", now) == null);
+        check("a number is not a status", Limits.of("grok", "Grok: wrote 503 lines to /root/x.txt", now) == null);
+        check("port is not a status", Limits.of("opencode", "OpenCode: connect ECONNREFUSED 127.0.0.1:5030", now) == null);
+        check("empty", Limits.of("agy", "", now) == null && Limits.of("agy", null, now) == null);
+        check("words", Limits.resetsIn("resets in 2 hours 5 minutes") == (2 * 3600 + 5 * 60) * 1000L);
+        check("days", Limits.resetsIn("Resets in 7 days") == 7 * 24 * 3600 * 1000L);
+
+        // a service's 429: retry-after first, then the reset headers in their several forms
+        java.util.Map<String, List<String>> h = new java.util.HashMap<>();
+        h.put("Retry-After", one("120"));
+        h.put("X-RateLimit-Reset", one(String.valueOf(now + 999_999)));
+        check("retry-after seconds", Limits.relay(h, now).until == now + 120_000);
+        h.remove("Retry-After");
+        check("openrouter ms", Limits.relay(h, now).until == now + 999_999);
+        h.put("X-RateLimit-Reset", one(String.valueOf(now / 1000 + 60)));
+        check("epoch seconds", Limits.relay(h, now).until == now + 60_000);
+        h.clear();
+        h.put("x-ratelimit-reset-requests", one("2m59.56s"));
+        h.put("x-ratelimit-reset-tokens", one("7.66s"));
+        check("groq durations: the later", Limits.relay(h, now).until == now + 179_560);
+        h.clear();
+        h.put("retry-after", one("Wed, 21 Oct 2015 07:28:00 GMT"));
+        check("http date in the past: no time", isUntimed(Limits.relay(h, now)));
+        check("no headers", isUntimed(Limits.relay(new java.util.HashMap<>(), now)));
+
+        System.out.println("limits: " + n + " checks, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    private static boolean isBusy(Limits.Limit l) {
+        return l != null && l.busy && !l.timed;
+    }
+
+    private static boolean isUntimed(Limits.Limit l) {
+        return l != null && !l.timed && !l.busy;
+    }
+
+    private static List<String> one(String v) {
+        List<String> l = new ArrayList<>();
+        l.add(v);
+        return l;
+    }
+
+    static void check(String what, boolean ok) {
+        n++;
+        if (ok) return;
+        failed++;
+        System.out.println("FAIL " + what);
+    }
+
+    private static String clip(String s) {
+        s = s.replace('\n', ' ');
+        return s.length() > 80 ? s.substring(0, 79) + "…" : s;
+    }
+
+    /** The errors Buddy shows from a fixture's events: an error result's "result", a buddy_error's "text". */
+    static List<String> errors(File f) throws Exception {
+        List<String> out = new ArrayList<>();
+        for (String line : new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).split("\n")) {
+            if (line.contains("\"is_error\":true")) {
+                String r = field(line, "result");
+                if (r != null) out.add(r);
+            } else if (line.contains("\"type\":\"buddy_error\"")) {
+                String t = field(line, "text");
+                if (t != null) out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /** A string field of a one-line JSON object (top level or not: the first with that name), unescaped. */
+    static String field(String json, String name) {
+        int i = json.indexOf("\"" + name + "\":\"");
+        if (i < 0) return null;
+        StringBuilder b = new StringBuilder();
+        for (i += name.length() + 4; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c == '"') return b.toString();
+            if (c != '\\') {
+                b.append(c);
+                continue;
+            }
+            char e = json.charAt(++i);
+            switch (e) {
+                case 'n': b.append('\n'); break;
+                case 't': b.append('\t'); break;
+                case 'r': b.append('\r'); break;
+                case 'b': b.append('\b'); break;
+                case 'f': b.append('\f'); break;
+                case 'u': b.append((char) Integer.parseInt(json.substring(i + 1, i + 5), 16)); i += 4; break;
+                default: b.append(e);
+            }
+        }
+        return null;
+    }
+}

@@ -322,6 +322,7 @@ final class ServiceEditor {
 
     private static EditText field(Activity a, String hint, boolean secret) {
         EditText et = new EditText(a);
+        Ui.caret(et);
         et.setHint(hint);
         et.setHintTextColor(MUTED);
         et.setTextColor(TEXT);

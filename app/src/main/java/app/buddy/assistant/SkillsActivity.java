@@ -182,6 +182,7 @@ public class SkillsActivity extends Screen {
 
     private EditText field(String hint, boolean single) {
         EditText et = new EditText(this);
+        Ui.caret(et);
         et.setHint(hint);
         et.setHintTextColor(MUTED);
         et.setTextColor(TEXT);
