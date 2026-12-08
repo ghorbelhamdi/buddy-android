@@ -13,6 +13,21 @@ final class Prefs {
         return c.getSharedPreferences("buddy", Context.MODE_PRIVATE);
     }
 
+    /** Each chat's unsent text, kept when Android closes the chat or the app (#133). */
+    static SharedPreferences drafts(Context c) {
+        return c.getSharedPreferences("drafts", Context.MODE_PRIVATE);
+    }
+
+    /** The chat that was on the screen when Buddy was left (Home, another app), and when: Buddy's icon opens it again. */
+    static void setLeftChat(Context c, String id) {
+        sp(c).edit().putString("left_chat", id).putLong("left_chat_at", System.currentTimeMillis()).apply();
+    }
+
+    static String leftChat(Context c) {
+        long at = sp(c).getLong("left_chat_at", 0);
+        return System.currentTimeMillis() - at < 6 * 3600_000L ? sp(c).getString("left_chat", null) : null;
+    }
+
     /** Shared secret for the local MCP server; generated once per install. */
     static synchronized String token(Context c) {
         String t = sp(c).getString("token", null);

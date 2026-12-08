@@ -555,6 +555,7 @@
     <string name="chat_stop">Зупинити</string>
     <!-- Status while an agent works and has no step to show yet (chat strip, the bubble's status pill). -->
     <string name="chat_working">Працюю…</string>
+    <string name="chat_waiting_model">Чекає на відповідь %1$s · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <!-- Read by TalkBack for the paperclip button. -->
@@ -584,6 +585,9 @@
     <string name="chat_model">Модель</string>
     <string name="chat_agent_help">Передайте цей чат іншому агенту з наступного повідомлення. Він отримає розмову до цього моменту як текст, але не кроки й файли, які пам\'ятав попередній агент.</string>
     <string name="hub_agent_switched">Перемкнено на %1$s. Він отримає розмову з наступним повідомленням.</string>
+    <string name="hub_agent_later">Перемкнеться на %1$s, коли цей запуск завершиться.</string>
+    <string name="hub_model_later">Модель зміниться, коли цей запуск завершиться.</string>
+    <string name="chat_agent_help_busy">Ще працює: ваш вибір набуде чинності, коли цей запуск завершиться. Новий агент отримує розмову до цього моменту як текст, без кроків і файлів, які тримав у пам’яті попередній агент.</string>
     <!-- Hint of the box for typing any model id. %1$s = an example model id (not translated). -->
     <string name="chat_model_other_hint">інша… наприклад, %1$s</string>
     <!-- Button, verb: use the model typed in the box. Keep short. -->
@@ -678,7 +682,7 @@
     <string name="chat_edited">змінено</string>
     <string name="setup_voice_pause">Припиняти слухати після паузи</string>
     <string name="setup_voice_auto">Авто</string>
-    <string name="setup_voice_pause_info">Buddy зупиняється й надсилає, коли почуті слова не змінюються стільки часу, навіть якщо довкола музика чи шум. Авто: вирішує голосовий рушій, а він чекає тиші.</string>
+    <string name="setup_voice_pause_info">Buddy зупиняється й надсилає, коли почуті слова не змінюються стільки часу, навіть якщо довкола музика чи шум. Авто: вирішує голосовий рушій, а він чекає тиші. Мікрофон поруч із полем введення не зупиняється на паузі: він записує, доки ви його не зупините.</string>
     <string name="setup_voice_max">Найдовший запис</string>
     <string name="setup_voice_no_limit">Без обмеження</string>
     <string name="chat_copy_whole_reply">Копіювати всю відповідь</string>
@@ -1349,7 +1353,7 @@
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! Привіт, я Buddy. Ось так я звучу.</string>
     <string name="setup_languages">Мови</string>
-    <string name="setup_languages_hint">Натисніть, щоб вибрати мови, якими ви говорите. Натисніть і утримуйте мову, щоб зробити її основною. У чаті натисніть і утримуйте мікрофон, щоб змінити мову.</string>
+    <string name="setup_languages_hint">Натисніть, щоб вибрати мови, якими ви говорите. Натисніть і утримуйте мову, щоб зробити її основною. У чаті натисніть на код мови поруч із мікрофоном, щоб змінити мову.</string>
     <!-- Sheet title. %1$s = agent name (Claude Code or Codex). -->
     <string name="setup_sign_in_first">Спершу увійдіть у %1$s</string>
     <!-- %1$s = Claude Code. -->
@@ -1985,6 +1989,7 @@
         <item quantity="other">%1$d перевірки не пройшли</item>
     </plurals>
     <string name="tools_step_loop">Зупинено: та сама дія %1$d разів поспіль схожа на зациклення.</string>
+    <string name="chat_step_refused">%1$s (Buddy відмовив, не виконано)</string>
     <!-- Background mode -->
     <string name="background_title">Фоновий режим</string>
     <string name="background_row">Агенти працюють на окремому екрані, поки ви користуєтеся телефоном</string>
@@ -2227,6 +2232,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">«Авто» бере найшвидше з того, що запуститься: NPU, потім GPU, потім CPU.</string>
+    <string name="onphone_npu_too_big">Можливо, модель завелика для NPU: у розділі %1$s виберіть для %2$s значення %3$s.</string>
     <string name="onphone_ran_on">Минулого разу: %s.</string>
     <string name="onphone_not_snapdragon">На цьому телефоні моделі працюють на CPU: рушій для NPU та GPU — для телефонів на Snapdragon.</string>
     <string name="onphone_models">Моделі</string>
@@ -3060,7 +3066,6 @@
     <string name="team_show_all">Показати все</string>
     <string name="team_started_busy">Команду ввімкнено. Лідер ще працював, тож отримає запитання з наступним кроком.</string>
     <string name="team_started_busy_agent">Команду ввімкнено. Лідер ще працював, тож обрані для нього агент і модель не змінено (змініть їх угорі, коли він закінчить).</string>
-    <string name="team_changed_busy_agent">Лідер ще працював, тож обрані для нього агент і модель не змінено (змініть їх угорі, коли він закінчить).</string>
     <string name="team_carry_on">%1$s відповів: лідер продовжує.</string>
     <string name="background_type_code">Buddy не отримав код підключення. Якщо вікно «Підключити пристрій за допомогою коду» відкрите, не закривайте його і введіть тут 6-значний код.</string>
     <string name="background_no_code">Воно ще не відкрите</string>
@@ -3237,6 +3242,10 @@
     <string name="auto_note_all_out_mixed">Авто: у всіх безкоштовних агентів вичерпано ліміт. %1$s повернеться приблизно через %2$s, а решту Buddy пробує щогодини. Він продовжить із першим, хто повернеться.</string>
     <string name="auto_note_all_out_hourly">Авто: у всіх безкоштовних агентів вичерпано ліміт. Ніхто не вказав час, тож Buddy пробує їх щогодини й продовжить із першим, хто повернеться.</string>
     <string name="auto_note_busy">Авто: %1$s зараз перевантажений. Продовжує %2$s.</string>
+    <string name="auto_skip">Далі</string>
+    <string name="auto_skip_desc">Перейти до наступного агента</string>
+    <string name="auto_note_skipped">Auto: %1$s довго не відповідав, ви його пропустили. Продовжує %2$s.</string>
+    <string name="auto_note_skipped_after">Auto: %1$s довго не відповідав, ви його пропустили. %2$s продовжить із цього місця й не повторюватиме кроки.</string>
     <string name="auto_note_all_busy">Авто: усі безкоштовні агенти зараз перевантажені або вичерпали ліміт. Buddy пробує знову щохвилини й продовжить з першим, хто відповість.</string>
     <string name="auto_waiting_card">Авто чекає на безкоштовного агента.</string>
     <string name="auto_last_tried">Остання спроба: %1$s.</string>
@@ -3306,4 +3315,19 @@
     <string name="signin_vibe_account">Вхід через акаунт Mistral: Buddy отримав за ним API-ключ для Vibe. Вартість залежить від вашого тарифу в Mistral.</string>
     <string name="signin_key_saved_muse">Працює з доданим вами API-ключем Meta.</string>
     <string name="signin_muse_account">Працює з вашим обліковим записом Meta.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Видалити запис</string>
+    <string name="voice_bar_slide_cancel">Проведіть, щоб скасувати</string>
+    <string name="voice_bar_lock">Проведіть угору, щоб заблокувати</string>
+    <string name="voice_bar_pause">Пауза</string>
+    <string name="voice_bar_resume">Продовжити</string>
+    <string name="voice_bar_pause_info">Пауза: слова потрапляють у поле; Продовжити — диктувати далі</string>
+    <string name="voice_bar_undo">Скасувати останнє диктування</string>
+    <string name="voice_bar_redo">Повторити</string>
+    <string name="voice_bar_to_end">До останніх слів</string>
+    <string name="voice_bar_no_words">Слів не розпізнано</string>
+    <string name="voice_bar_hold_hint">Утримуйте, щоб записати, відпустіть, щоб надіслати</string>
+    <string name="voice_bar_language">Мова, яку слухає мікрофон: %1$s</string>
+    <string name="voice_bar_too_long">Запис призупинено через %1$d хвилин. Натисніть «Продовжити», щоб диктувати далі.</string>
 </resources>

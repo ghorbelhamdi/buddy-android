@@ -414,6 +414,7 @@
     <!-- Chat screen: the strip shown while the agent works -->
     <string name="chat_stop">Durdur</string>
     <string name="chat_working">Çalışıyor…</string>
+    <string name="chat_waiting_model">%1$s yanıtı bekleniyor · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <string name="chat_attach_description">Fotoğraf veya dosya ekle</string>
@@ -432,6 +433,9 @@
     <string name="chat_model">Model</string>
     <string name="chat_agent_help">Bu sohbeti bir sonraki mesajınızdan itibaren başka bir ajana geçirin. Ajan şimdiye kadarki konuşmayı metin olarak alır; önceki ajanın aklındaki adımları ve dosyaları almaz.</string>
     <string name="hub_agent_switched">%1$s ajanına geçildi. Şimdiye kadarki konuşmayı bir sonraki mesajınızla alır.</string>
+    <string name="hub_agent_later">Bu çalıştırma bitince %1$s ajanına geçer.</string>
+    <string name="hub_model_later">Bu çalıştırma bitince model değişir.</string>
+    <string name="chat_agent_help_busy">Hâlâ çalışıyor: seçiminiz bu çalıştırma bitince geçerli olur. Yeni ajan şimdiye kadarki konuşmayı metin olarak alır; önceki ajanın aklındaki adımları ve dosyaları almaz.</string>
     <string name="chat_model_other_hint">diğer… örn. %1$s</string>
     <string name="chat_model_use">Kullan</string>
     <string name="chat_model_search">Model ara</string>
@@ -508,7 +512,7 @@
     <string name="chat_edited">düzenlendi</string>
     <string name="setup_voice_pause">Şu kadar duraklamadan sonra dinlemeyi bitir</string>
     <string name="setup_voice_auto">Otomatik</string>
-    <string name="setup_voice_pause_info">Duyduğu kelimeler o süre boyunca değişmezse Buddy durur ve gönderir; çevrede müzik veya trafik olsa bile. Otomatik: ses motoru karar verir ve sessizliği bekler.</string>
+    <string name="setup_voice_pause_info">Duyduğu kelimeler o süre boyunca değişmezse Buddy durur ve gönderir; çevrede müzik veya trafik olsa bile. Otomatik: ses motoru karar verir ve sessizliği bekler. Metin kutusunun yanındaki mikrofon bir duraklamada durmaz: siz durdurana kadar kaydeder.</string>
     <string name="setup_voice_max">En uzun kayıt</string>
     <string name="setup_voice_no_limit">Sınır yok</string>
     <string name="chat_copy_whole_reply">Yanıtın tamamını kopyala</string>
@@ -1019,7 +1023,7 @@
     <string name="voice_elevenlabs_failed">ElevenLabs bunu okuyamadı: %1$s</string>
     <string name="setup_voice_sample">Bonjour ! Merhaba, ben Buddy. Sesim böyle.</string>
     <string name="setup_languages">Diller</string>
-    <string name="setup_languages_hint">Konuştuğunuz dilleri seçmek için dokunun. Varsayılan yapmak için bir dile uzun basın. Sohbette dil değiştirmek için mikrofona uzun basın.</string>
+    <string name="setup_languages_hint">Konuştuğunuz dilleri seçmek için dokunun. Varsayılan yapmak için bir dile uzun basın. Sohbette dil değiştirmek için mikrofonun yanındaki dil koduna dokunun.</string>
     <string name="setup_sign_in_first">Önce %1$s hesabına giriş yapın</string>
     <string name="setup_needs_claude">Claude\'un dikte özelliği, %1$s üzerinden Claude planınızla çalışır.</string>
     <string name="setup_needs_chatgpt">ChatGPT\'nin sesi, %1$s üzerinden ChatGPT planınızla çalışır.</string>
@@ -1514,6 +1518,7 @@
         <item quantity="other">%1$d kontrol başarısız</item>
     </plurals>
     <string name="tools_step_loop">Durduruldu: aynı şeyi art arda %1$d kez yaptı, bu bir döngüye benziyor.</string>
+    <string name="chat_step_refused">%1$s (Buddy reddetti, yapılmadı)</string>
     <!-- Background mode -->
     <string name="background_title">Arka plan modu</string>
     <string name="background_row">Siz telefonunuzu kullanırken ajanlar kendi ekranlarında çalışır</string>
@@ -1756,6 +1761,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">Otomatik, başlayan en hızlısını seçer: önce NPU, sonra GPU, sonra CPU.</string>
+    <string name="onphone_npu_too_big">Model NPU için fazla büyük olabilir: %1$s bölümünde %2$s ayarını %3$s yapın.</string>
     <string name="onphone_ran_on">Son sefer: %s.</string>
     <string name="onphone_not_snapdragon">Bu telefonda modeller CPU\'da çalışır: NPU ve GPU motoru Snapdragon telefonlar içindir.</string>
     <string name="onphone_models">Modeller</string>
@@ -2565,7 +2571,6 @@
     <string name="team_show_all">Tümünü göster</string>
     <string name="team_started_busy">Ekip açık. Lider hâlâ çalışıyordu, bu yüzden sorularını bir sonraki adımda alacak.</string>
     <string name="team_started_busy_agent">Ekip açık. Lider hâlâ çalışıyordu, bu yüzden onun için seçtiğiniz ajan ve model değişmedi (bitince üstten değiştirin).</string>
-    <string name="team_changed_busy_agent">Lider hâlâ çalışıyordu, bu yüzden onun için seçtiğiniz ajan ve model değişmedi (bitince üstten değiştirin).</string>
     <string name="team_carry_on">%1$s yanıtladı: lider devam ediyor.</string>
     <string name="background_type_code">Buddy eşleme kodunu alamadı. “Cihazı eşleme koduyla eşle” açıksa açık bırakın ve 6 haneli kodu buraya yazın.</string>
     <string name="background_no_code">Henüz açık değil</string>
@@ -2738,6 +2743,10 @@
     <string name="auto_note_all_out_mixed">Otomatik: tüm ücretsiz ajanlar sınırlarına ulaştı. %1$s yaklaşık %2$s sonra geri dönecek; Buddy diğerlerini saatte bir deniyor. İlk geri dönenle devam eder.</string>
     <string name="auto_note_all_out_hourly">Otomatik: tüm ücretsiz ajanlar sınırlarına ulaştı. Hiçbiri süre vermedi, bu yüzden Buddy onları saatte bir deniyor ve ilk geri dönenle devam ediyor.</string>
     <string name="auto_note_busy">Otomatik: %1$s şu anda aşırı yüklü. %2$s ile devam ediliyor.</string>
+    <string name="auto_skip">Sonraki</string>
+    <string name="auto_skip_desc">Sonraki ajana geç</string>
+    <string name="auto_note_skipped">Auto: %1$s yanıt vermekte yavaştı, atladın. %2$s ile devam ediliyor.</string>
+    <string name="auto_note_skipped_after">Auto: %1$s yanıt vermekte yavaştı, atladın. %2$s oradan devam eder ve adımları tekrarlamaz.</string>
     <string name="auto_note_all_busy">Otomatik: tüm ücretsiz ajanlar şu anda aşırı yüklü ya da sınırında. Buddy her dakika yeniden dener ve ilk yanıt verenle devam eder.</string>
     <string name="auto_waiting_card">Otomatik ücretsiz bir ajan bekliyor.</string>
     <string name="auto_last_tried">Son deneme: %1$s.</string>
@@ -2803,4 +2812,19 @@
     <string name="signin_vibe_account">Mistral hesabınla giriş yapıldı: Buddy bu hesaptan Vibe için bir API anahtarı aldı. Maliyeti, Mistral\'daki planına bağlıdır.</string>
     <string name="signin_key_saved_muse">Eklediğiniz Meta API anahtarıyla çalışır.</string>
     <string name="signin_muse_account">Meta hesabınızla çalışır.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Kaydı sil</string>
+    <string name="voice_bar_slide_cancel">İptal için kaydır</string>
+    <string name="voice_bar_lock">Kilitlemek için yukarı kaydır</string>
+    <string name="voice_bar_pause">Duraklat</string>
+    <string name="voice_bar_resume">Devam et</string>
+    <string name="voice_bar_pause_info">Duraklat: kelimeler kutuya gider; Devam et dikteye devam eder</string>
+    <string name="voice_bar_undo">Son dikteyi geri al</string>
+    <string name="voice_bar_redo">Yinele</string>
+    <string name="voice_bar_to_end">En son kelimelere dön</string>
+    <string name="voice_bar_no_words">Kelime duyulmadı</string>
+    <string name="voice_bar_hold_hint">Kaydetmek için basılı tut, göndermek için bırak</string>
+    <string name="voice_bar_language">Mikrofonun dinlediği dil: %1$s</string>
+    <string name="voice_bar_too_long">%1$d dakika sonra duraklatıldı. Sürdürmek için Devam et\'e dokunun.</string>
 </resources>

@@ -581,6 +581,13 @@ if [ "${FRESH:-}" = fresh ]; then
       rm -f "$S/$BACKEND-session" ;;
   esac
 fi
+# Lite (a small model, see Lite.java): every run is an OpenCode conversation of its own (an on-phone model given the
+# chat's earlier tasks with their tool results tapped their old element ids and answered from earlier turns). The app
+# puts the chat so far in words only before the message (ChatHub.liteHistory: the user's messages and the answers, no
+# steps or screens); the id goes aside, so deleting the chat still removes that conversation's record.
+if [ "$BACKEND" = opencode ] && [ "${LITE:-0}" = 1 ] && [ -s "$S/opencode-session" ]; then
+  cat "$S/opencode-session" >> "$S/opencode-session.old"; echo >> "$S/opencode-session.old"; rm -f "$S/opencode-session"
+fi
 
 # From here this run says buddy_done however it ends: at its end, on an early exit, or stopped from outside (then the
 # agent and what it started are stopped first). Only a kill -9 of this script says nothing: the app notices that.
@@ -904,7 +911,7 @@ phone_browser_type, phone_browser_scroll, phone_browser_screenshot, phone_browse
 these exact names. Right at the start of a chat they can still be connecting: if one answers that there is no such \
 tool, it's not missing, call it again in your next step." > "$S/system.md"
   fi
-  local cfg v2=0
+  local cfg v2=0 v23=0
   oc2 && v2=1
   # OpenCode 2 before 2.3 ignores instructions given through OPENCODE_CONFIG_CONTENT (the model never saw this
   # prompt), but reads its global AGENTS.md, next to the work folder's own. Buddy owns that file (marked on line 1)
@@ -913,8 +920,9 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
     local g=$HOME/.config/opencode/AGENTS.md ocv
     ocv=$(jq -r '.version // ""' "$(dirname "$(dirname "$(readlink -f "$(command -v opencode)")")")/package.json" 2>/dev/null)
     [ -n "$ocv" ] || ocv=$(opencode --version 2>/dev/null | grep -o '[0-9][0-9.]*' | head -1) # (a standalone binary)
+    [ -n "$ocv" ] && [ "$(printf '%s\n2.3.0\n' "$ocv" | sort -V | head -1)" = 2.3.0 ] && v23=1
     if [ ! -s "$g" ] || head -1 "$g" | grep -q '^<!-- buddy -->'; then
-      if [ -n "$ocv" ] && [ "$(printf '%s\n2.3.0\n' "$ocv" | sort -V | head -1)" = 2.3.0 ]; then
+      if [ "$v23" = 1 ]; then
         rm -f "$g"
       else # (a version it can't tell is taken as an older one: the prompt twice beats none)
         # one file for every chat, and chats run at the same time: it names no chat's code (another chat's would
@@ -929,7 +937,7 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   local x=$EXTRA
   [ "${LITE:-0}" = 1 ] && x='[]'
   cfg=$(jq -cn --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --arg auth "Bearer $TOKEN" --arg sys "$S/system.md" \
-    --arg dev "$DEV" --arg v2 "$v2" --arg lite "${LITE:-0}" --arg att "${#ATT[@]}" --argjson x "$x" '
+    --arg dev "$DEV" --arg v2 "$v2" --arg v23 "$v23" --arg lite "${LITE:-0}" --arg att "${#ATT[@]}" --argjson x "$x" '
     {type:"remote", url:$url, headers:{Authorization:$auth}, oauth:false} as $phone
     | ({phone:$phone} + ($x | map({key:.name, value:($phone + {url:($base + .name)})}) | from_entries)) as $all
     | (if $v2 == "1" then {mcp:{servers:($all | map_values(. + {codemode:false, timeout:{execution:600000}}))}}
@@ -941,7 +949,12 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
     # the user (one there for reverse engineering came to ~245k tokens, five times the window of a small model: #67).
     # The last matching entry wins, so "*" goes first. (OpenCode keeps its skill tool whatever this says.)
     + (if $lite == "1" or $dev == "rule" then {tools:({"*":false, "phone_*":true}
-        + (if $att == "0" or $dev == "rule" then {} else {read:true} end))} else {} end)') # (attachments are opened with read; a rule's run reads no files)
+        + (if $att == "0" or $dev == "rule" then {} else {read:true} end))} else {} end) # (attachments are opened with read; the run of a rule reads no files)
+    # lite: no compaction. OpenCode 2.3 has the model write a summary at its window less 16k tokens (33k of 48k), with
+    # a prompt of its own that config cannot change, and an on-phone model wrote ones that left out the request it
+    # was on. A run is one message with the words of the chat (see above), which stays well under that; one that
+    # still overflows ends with the error of the engine, as it came. (Measured on 2.3 only: an older OpenCode may not know the key.)
+    + (if $lite == "1" and $v23 == "1" then {compaction:{auto:false}} else {} end)')
   # a service saved in Buddy: a provider of its own, pointed at the relay (OpenAI-style when it has that address)
   if [ -n "$SVC" ]; then
     cfg=$(jq -c --argjson c "$cfg" --arg url "$URL/llm/$SVC" --arg t "$TOKEN" --arg id "buddy-$SVC" '
@@ -955,6 +968,8 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   local args=(run --format json)
   [ "$v2" = 1 ] && args+=(--standalone)
   [ -s "$S/opencode-session" ] && args+=(-s "$(cat "$S/opencode-session")")
+  # lite: a new conversation at every message, and OpenCode would first have the (on-phone) model write it a title
+  [ "${LITE:-0}" = 1 ] && [ "$v23" = 1 ] && [ ! -s "$S/opencode-session" ] && args+=(--title Buddy)
   [ -n "$SVC" ] && MODEL="buddy-$SVC/$SVCM"
   [ -n "${MODEL:-}" ] && args+=(-m "$MODEL")
   local f
@@ -1871,7 +1886,8 @@ fi
     if ! have opencode; then event buddy_error "OpenCode isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
     ended run_opencode | stream_opencode
     status=${PIPESTATUS[0]}
-    if [ "$status" -ne 0 ] && [ -s "$S/opencode-session" ] && grep -q -i -E 'not found|no such|session' "$S/last-error.log" 2>/dev/null; then
+    # (not in lite: its run began a new conversation, whose id is there now; a retry would do the request twice)
+    if [ "$status" -ne 0 ] && [ "${LITE:-0}" != 1 ] && [ -s "$S/opencode-session" ] && grep -q -i -E 'not found|no such|session' "$S/last-error.log" 2>/dev/null; then
       rm -f "$S/opencode-session"   # old session is gone; retry as a new conversation
       ended run_opencode | stream_opencode
       status=${PIPESTATUS[0]}

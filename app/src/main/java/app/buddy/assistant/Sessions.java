@@ -34,6 +34,13 @@ final class Sessions {
         List<String> linux = new ArrayList<>();
         /** A user message Buddy sent on its own at a scheduled time (see Schedules): the chat marks it so. */
         boolean scheduled;
+        /** A notification rule's run (see Triggers): its line holds someone else's message (lite history leaves it out). */
+        boolean rule;
+        /**
+         * An error that ended the agent's run (its engine's, or Buddy giving up on it): what the agent said just before
+         * it narrated a step it never got to, not an answer (a lite chat's history leaves it out). Saved.
+         */
+        boolean cut;
         /** A user message the user edited (issue #44): the chat marks it so. */
         boolean edited;
         /** In a chat with a team (see Team): who a user's message went to, as names ("Leader, Builder"); "" elsewhere. */
@@ -59,6 +66,14 @@ final class Sessions {
         boolean editable() {
             return kind == Bubble.Kind.USER && (to.isEmpty() || toLeader && !to.contains(","));
         }
+
+        /**
+         * A step Buddy refused or that failed (no such element, a BLOCKED or DENIED answer, an error): the chat marks it
+         * as not done. Saved.
+         */
+        boolean notDone;
+        /** When it was added (elapsedRealtime; not saved): a failed call finds its own step by it (ChatHub.stepFailed). */
+        long madeAt = android.os.SystemClock.elapsedRealtime();
 
         Msg(Bubble.Kind kind, String text) {
             this(kind, text, null);
@@ -95,6 +110,12 @@ final class Sessions {
          * chat so far as text.
          */
         String handover;
+        /**
+         * Picked while the chat (or its team) worked: the agent the chat goes to once that work is done, and the model
+         * picked with it (null: the agent's default). Empty: nothing waits. See ChatHub.switchLater.
+         */
+        String nextAgent = "";
+        String nextModel;
         /**
          * A fork, or a chat whose message the user edited (issue #44): its agent starts a conversation of its own with
          * the chat so far as text, as after a switch (see ChatHub.send), until it has answered.
@@ -225,6 +246,20 @@ final class Sessions {
          */
         volatile String cmd;
         volatile long cmdAt;
+        /**
+         * When its agent last sent anything at all in this run (elapsedRealtime; phone tools of other chats don't
+         * count, unlike lastEventAt), and whether its latest step is a phone tool: with no shell command and no phone
+         * step under way, a quiet agent is waiting for its model's answer. Not saved.
+         */
+        volatile long streamAt;
+        volatile boolean phoneStep;
+        /** The user skipped its agent in this run (Auto: the message goes on to the next route). Not saved. */
+        volatile boolean autoSkip;
+        /**
+         * Phone actions that failed before their agent reported them (OpenCode reports a call once it's done): the
+         * step's text and when (elapsedRealtime), marked when it comes. Main thread; not saved.
+         */
+        final java.util.List<Object[]> failedSoon = new java.util.ArrayList<>();
         String status = "";
         String lastReply = "";
         long lastEventAt;
@@ -271,6 +306,13 @@ final class Sessions {
          * steps done for it so far, with their outcomes (handed to the next agent so it doesn't redo them).
          */
         String autoPrompt = "", autoSteps = "";
+        /** Lite (a small model): what its last run was for, told again on Continue (see ChatHub.liteBefore). Saved. */
+        String liteAsk = "";
+        /**
+         * Lite: the chat in words its last run was given before liteAsk (ChatHub.liteHistory), given again with it on
+         * Continue and when the team's leader carries on: the task they go on with isn't one of the earlier, done ones.
+         */
+        String liteEarlier = "";
         final List<String> autoFiles = new ArrayList<>();
         int autoMsgAt = -1;
         final java.util.Set<String> autoTried = new java.util.LinkedHashSet<>();
@@ -377,6 +419,8 @@ final class Sessions {
             // (Auto stays on, as the chat had it; the message it carried and a wait are the first chat's)
             for (String k : new String[]{"auto_prompt", "auto_steps", "auto_msg_at", "auto_files", "auto_tried",
                     "auto_wait_at", "auto_tried_at"}) o.remove(k);
+            o.remove("lite_ask");
+            o.remove("lite_earlier");
             // nor a team: its members' memory stays with this chat (the copy's messages keep who said what)
             o.remove("team");
             o.remove("last_team");
@@ -415,6 +459,7 @@ final class Sessions {
 
     void remove(Session s) {
         all.remove(s);
+        ChatActivity.Kept.drop(s.id); // (its unsent text too: an incognito one's leaves nothing)
         synchronized (this) {
             written.remove(s.id);
         }
@@ -564,7 +609,10 @@ final class Sessions {
             if (!m.files.isEmpty()) mo.put("f", new JSONArray(m.files));
             if (!m.linux.isEmpty()) mo.put("lx", new JSONArray(m.linux));
             if (m.scheduled) mo.put("s", true);
+            if (m.rule) mo.put("r", true);
+            if (m.cut) mo.put("ct", true);
             if (m.edited) mo.put("e", true);
+            if (m.notDone) mo.put("nd", true);
             if (!m.to.isEmpty()) mo.put("to", m.to).put("tl", m.toLeader);
             if (!m.fromName.isEmpty()) mo.put("from", m.from).put("fn", m.fromName).put("fo", m.fromOn).put("col", m.color).put("dir", m.direct);
             if (!m.quote.isEmpty()) mo.put("q", m.quote).put("qf", m.quoteFrom);
@@ -574,6 +622,7 @@ final class Sessions {
         JSONObject o = new JSONObject().put("id", s.id).put("backend", s.backend).put("title", s.title).put("model", s.model)
                 .put("effort", s.effort).put("actual_model", s.actualModel).put("ctx_used", s.ctxUsed).put("ctx_window", s.ctxWindow)
                 .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
+                .put("next_agent", s.nextAgent).put("next_model", s.nextModel == null ? JSONObject.NULL : s.nextModel)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
         if (s.team != null) o.put("team", s.team.json());
@@ -608,6 +657,8 @@ final class Sessions {
                     .put("auto_files", new JSONArray(s.autoFiles)).put("auto_tried", new JSONArray(s.autoTried));
         }
         if (s.autoWaitAt > 0) o.put("auto_wait_at", s.autoWaitAt).put("auto_tried_at", s.autoTriedAt);
+        if (!s.liteAsk.isEmpty()) o.put("lite_ask", s.liteAsk);
+        if (!s.liteEarlier.isEmpty()) o.put("lite_earlier", s.liteEarlier);
         return o;
     }
 
@@ -646,6 +697,8 @@ final class Sessions {
         s.handover = o.optString("handover", "").isEmpty() ? null : o.optString("handover");
         s.reseed = o.optBoolean("reseed");
         s.handoverModel = o.optString("handover_model", "");
+        s.nextAgent = o.optString("next_agent", "");
+        s.nextModel = o.isNull("next_model") ? null : o.optString("next_model");
         s.handoverEffort = o.optString("handover_effort", "");
         JSONArray apps = o.optJSONArray("apps");
         for (int i = 0; apps != null && i < apps.length(); i++) s.apps.add(apps.optString(i));
@@ -679,6 +732,8 @@ final class Sessions {
         for (int j = 0; ao != null && j < ao.length(); j++) s.autoOff.add(ao.optString(j));
         s.autoRoute = o.optString("auto_route", "");
         s.autoPrompt = o.optString("auto_prompt", "");
+        s.liteAsk = o.optString("lite_ask", "");
+        s.liteEarlier = o.optString("lite_earlier", "");
         s.autoSteps = o.optString("auto_steps", "");
         s.autoMsgAt = o.optInt("auto_msg_at", -1);
         JSONArray af = o.optJSONArray("auto_files");
@@ -700,7 +755,10 @@ final class Sessions {
             JSONArray lx = m.optJSONArray("lx");
             if (lx != null) for (int k = 0; k < lx.length(); k++) msg.linux.add(lx.getString(k));
             msg.scheduled = m.optBoolean("s");
+            msg.rule = m.optBoolean("r");
+            msg.cut = m.optBoolean("ct");
             msg.edited = m.optBoolean("e");
+            msg.notDone = m.optBoolean("nd");
             msg.to = m.optString("to");
             msg.toLeader = m.optBoolean("tl", true);
             msg.from = m.optString("from");

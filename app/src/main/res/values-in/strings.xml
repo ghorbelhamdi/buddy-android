@@ -543,6 +543,7 @@
     <string name="chat_stop">Hentikan</string>
     <!-- Status while an agent works and has no step to show yet (chat strip, the bubble's status pill). -->
     <string name="chat_working">Sedang bekerja…</string>
+    <string name="chat_waiting_model">Menunggu jawaban %1$s · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <!-- Read by TalkBack for the paperclip button. -->
@@ -572,6 +573,9 @@
     <string name="chat_model">Model</string>
     <string name="chat_agent_help">Alihkan chat ini ke agen lain mulai pesan berikutnya. Agen itu menerima percakapan sejauh ini sebagai teks, bukan langkah dan file yang diingat agen sebelumnya.</string>
     <string name="hub_agent_switched">Beralih ke %1$s. Ia menerima percakapan sejauh ini bersama pesan Anda berikutnya.</string>
+    <string name="hub_agent_later">Beralih ke %1$s setelah proses ini selesai.</string>
+    <string name="hub_model_later">Model berganti setelah proses ini selesai.</string>
+    <string name="chat_agent_help_busy">Masih bekerja: pilihan Anda berlaku setelah proses ini selesai. Agen baru menerima percakapan sejauh ini sebagai teks, bukan langkah dan file yang diingat agen sebelumnya.</string>
     <!-- Hint of the box for typing any model id. %1$s = an example model id (not translated). -->
     <string name="chat_model_other_hint">lainnya… mis. %1$s</string>
     <!-- Button, verb: use the model typed in the box. Keep short. -->
@@ -663,7 +667,7 @@
     <string name="chat_edited">diedit</string>
     <string name="setup_voice_pause">Berhenti mendengarkan setelah jeda</string>
     <string name="setup_voice_auto">Otomatis</string>
-    <string name="setup_voice_pause_info">Buddy berhenti dan mengirim saat kata-kata yang didengarnya tidak berubah selama itu, meski ada musik atau lalu lintas di sekitar. Otomatis: mesin suara yang memutuskan, dan ia menunggu sunyi.</string>
+    <string name="setup_voice_pause_info">Buddy berhenti dan mengirim saat kata-kata yang didengarnya tidak berubah selama itu, meski ada musik atau lalu lintas di sekitar. Otomatis: mesin suara yang memutuskan, dan ia menunggu sunyi. Mikrofon di samping kotak teks tidak berhenti saat jeda: ia merekam sampai Anda menghentikannya.</string>
     <string name="setup_voice_max">Rekaman terpanjang</string>
     <string name="setup_voice_no_limit">Tanpa batas</string>
     <string name="chat_copy_whole_reply">Salin seluruh balasan</string>
@@ -1322,7 +1326,7 @@
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! Halo, saya Buddy. Beginilah suara saya.</string>
     <string name="setup_languages">Bahasa</string>
-    <string name="setup_languages_hint">Ketuk untuk memilih bahasa yang Anda gunakan. Tekan lama salah satunya untuk menjadikannya default. Di chat, tekan lama mikrofon untuk mengganti bahasa.</string>
+    <string name="setup_languages_hint">Ketuk untuk memilih bahasa yang Anda gunakan. Tekan lama salah satunya untuk menjadikannya default. Di chat, ketuk kode bahasa di samping mikrofon untuk mengganti bahasa.</string>
     <!-- Sheet title. %1$s = agent name (Claude Code or Codex). -->
     <string name="setup_sign_in_first">Login ke %1$s terlebih dahulu</string>
     <!-- %1$s = Claude Code. -->
@@ -1947,6 +1951,7 @@
         <item quantity="other">%1$d pemeriksaan gagal</item>
     </plurals>
     <string name="tools_step_loop">Dihentikan: melakukan hal yang sama %1$d kali berturut-turut, sepertinya berulang terus.</string>
+    <string name="chat_step_refused">%1$s (ditolak Buddy, tidak dilakukan)</string>
     <!-- Background mode -->
     <string name="background_title">Mode latar belakang</string>
     <string name="background_row">Agen bekerja di layarnya sendiri selagi Anda memakai ponsel</string>
@@ -2189,6 +2194,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">Otomatis memilih yang tercepat yang bisa jalan: NPU, lalu GPU, lalu CPU.</string>
+    <string name="onphone_npu_too_big">Model mungkin terlalu besar untuk NPU: di %1$s, atur %2$s ke %3$s.</string>
     <string name="onphone_ran_on">Terakhir kali: %s.</string>
     <string name="onphone_not_snapdragon">Di ponsel ini model berjalan di CPU: mesin NPU dan GPU untuk ponsel Snapdragon.</string>
     <string name="onphone_models">Model</string>
@@ -2986,7 +2992,6 @@
     <string name="team_show_all">Tampilkan semua</string>
     <string name="team_started_busy">Tim aktif. Pemimpin masih bekerja, jadi ia mendapat pertanyaan lanjutannya pada langkah berikutnya.</string>
     <string name="team_started_busy_agent">Tim aktif. Pemimpin masih bekerja, jadi agen dan model yang Anda pilih untuknya tidak diubah (ubah di atas setelah selesai).</string>
-    <string name="team_changed_busy_agent">Pemimpin masih bekerja, jadi agen dan model yang Anda pilih untuknya tidak diubah (ubah di atas setelah selesai).</string>
     <string name="team_carry_on">%1$s menjawab: pemimpin melanjutkan.</string>
     <string name="background_type_code">Buddy belum mendapatkan kode penyambungan. Jika “Sambungkan perangkat dengan kode penyambungan” terbuka, biarkan terbuka dan ketik kode 6 digitnya di sini.</string>
     <string name="background_no_code">Belum terbuka</string>
@@ -3157,6 +3162,10 @@
     <string name="auto_note_all_out_mixed">Otomatis: semua agen gratis mencapai batasnya. %1$s kembali sekitar %2$s lagi, dan Buddy mencoba yang lain setiap jam. Buddy melanjutkan dengan yang pertama kembali.</string>
     <string name="auto_note_all_out_hourly">Otomatis: semua agen gratis mencapai batasnya. Tidak ada yang memberi waktu, jadi Buddy mencobanya setiap jam dan melanjutkan dengan yang pertama kembali.</string>
     <string name="auto_note_busy">Otomatis: %1$s sedang kelebihan beban. Dilanjutkan dengan %2$s.</string>
+    <string name="auto_skip">Berikutnya</string>
+    <string name="auto_skip_desc">Lewati ke agen berikutnya</string>
+    <string name="auto_note_skipped">Auto: %1$s lambat menjawab, jadi kamu melewatinya. Dilanjutkan dengan %2$s.</string>
+    <string name="auto_note_skipped_after">Auto: %1$s lambat menjawab, jadi kamu melewatinya. %2$s melanjutkan dari situ tanpa mengulang langkahnya.</string>
     <string name="auto_note_all_busy">Otomatis: semua agen gratis sedang kelebihan beban atau mencapai batasnya. Buddy mencoba lagi setiap menit dan melanjutkan dengan yang pertama menjawab.</string>
     <string name="auto_waiting_card">Otomatis sedang menunggu agen gratis.</string>
     <string name="auto_last_tried">Terakhir dicoba %1$s.</string>
@@ -3220,4 +3229,19 @@
     <string name="signin_vibe_account">Masuk dengan akun Mistral Anda: Buddy mendapatkan kunci API untuk Vibe dari akun itu. Biayanya tergantung paket Anda di Mistral.</string>
     <string name="signin_key_saved_muse">Berjalan dengan kunci API Meta yang Anda tambahkan.</string>
     <string name="signin_muse_account">Berjalan dengan akun Meta Anda.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Hapus rekaman</string>
+    <string name="voice_bar_slide_cancel">Geser untuk membatalkan</string>
+    <string name="voice_bar_lock">Geser ke atas untuk mengunci</string>
+    <string name="voice_bar_pause">Jeda</string>
+    <string name="voice_bar_resume">Lanjutkan</string>
+    <string name="voice_bar_pause_info">Jeda: kata-kata masuk ke kotak; Lanjutkan meneruskan dikte</string>
+    <string name="voice_bar_undo">Urungkan dikte terakhir</string>
+    <string name="voice_bar_redo">Ulangi</string>
+    <string name="voice_bar_to_end">Kembali ke kata terbaru</string>
+    <string name="voice_bar_no_words">Tidak ada kata terdengar</string>
+    <string name="voice_bar_hold_hint">Tahan untuk merekam, lepas untuk mengirim</string>
+    <string name="voice_bar_language">Bahasa yang didengar mikrofon: %1$s</string>
+    <string name="voice_bar_too_long">Dijeda setelah %1$d menit. Ketuk Lanjutkan untuk meneruskan.</string>
 </resources>

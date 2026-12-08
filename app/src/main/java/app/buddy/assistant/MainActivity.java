@@ -32,6 +32,25 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         super.onNewIntent(intent);
         if (intent.getBooleanExtra("update", false)) Updates.showSheet(this);
         if (intent.getBooleanExtra("newChat", false) && list != null) list.post(this::newChatSheet);
+        reopenLeftChat(intent);
+    }
+
+    /**
+     * Buddy's icon tapped after leaving a chat for another app: that chat again (#133). This screen is the task's
+     * root, so Android closes the chat above it on that tap; its unsent text is kept (ChatActivity's KEPT).
+     */
+    private void reopenLeftChat(Intent intent) {
+        if (intent == null || !Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_LAUNCHER)) return;
+        String id = Prefs.leftChat(this);
+        Prefs.setLeftChat(this, null);
+        Sessions.Session ses = id == null ? null : hub.sessions.find(id);
+        if (ses == null) return;
+        Sessions.Session owner = ses.member.isEmpty() || ses.parent.isEmpty() ? null : hub.sessions.find(ses.parent);
+        hub.select(ses);
+        if (owner == null) startActivity(new Intent(this, ChatActivity.class).putExtra("id", ses.id));
+        else startActivities(new Intent[]{ // a team member's chat: over its team's chat, as it was (Back goes there)
+                new Intent(this, ChatActivity.class).putExtra("id", owner.id),
+                new Intent(this, ChatActivity.class).putExtra("id", ses.id).putExtra("over_chat", owner.id)});
     }
 
     @Override
@@ -46,6 +65,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         // Needed for the "Buddy is hidden" notification after dragging the bubble away.
         // from the "update available" notification
         if (state == null && getIntent().getBooleanExtra("update", false)) Updates.showSheet(this);
+        if (state == null && Prefs.onboarded(this)) reopenLeftChat(getIntent()); // (also when Android had closed the app)
         if (getIntent().getBooleanExtra("askMic", false) && !Voice.micAllowed(this)) {
             Voice.askMic(this, 3);
         } else if (android.os.Build.VERSION.SDK_INT >= 33
@@ -101,6 +121,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     protected void onResume() {
         super.onResume();
         if (isFinishing()) return;
+        Prefs.setLeftChat(this, null); // the list is what the user sees now: Buddy's icon opens it next time (#133)
         shown = true;
         bubbleFollows();
         hub.addListener(this);

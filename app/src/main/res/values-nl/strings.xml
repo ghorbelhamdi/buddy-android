@@ -411,6 +411,7 @@
     <!-- Chat screen: the strip shown while the agent works -->
     <string name="chat_stop">Stoppen</string>
     <string name="chat_working">Bezig…</string>
+    <string name="chat_waiting_model">Wacht op het antwoord van %1$s · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <string name="chat_attach_description">Foto of bestand bijvoegen</string>
@@ -429,6 +430,9 @@
     <string name="chat_model">Model</string>
     <string name="chat_agent_help">Geef deze chat vanaf je volgende bericht aan een andere agent. Die krijgt het gesprek tot nu toe als tekst, niet de stappen en bestanden die de andere agent in gedachten had.</string>
     <string name="hub_agent_switched">Overgeschakeld naar %1$s. Die krijgt het gesprek tot nu toe met je volgende bericht.</string>
+    <string name="hub_agent_later">Schakelt over naar %1$s zodra deze run klaar is.</string>
+    <string name="hub_model_later">Het model verandert zodra deze run klaar is.</string>
+    <string name="chat_agent_help_busy">Nog bezig: je keuze gaat in zodra deze run klaar is. De nieuwe agent krijgt het gesprek tot nu toe als tekst, niet de stappen en bestanden die de andere agent in gedachten had.</string>
     <string name="chat_model_other_hint">ander… bijv. %1$s</string>
     <string name="chat_model_use">Gebruiken</string>
     <string name="chat_model_search">Modellen zoeken</string>
@@ -505,7 +509,7 @@
     <string name="chat_edited">bewerkt</string>
     <string name="setup_voice_pause">Stoppen met luisteren na een pauze van</string>
     <string name="setup_voice_auto">Auto</string>
-    <string name="setup_voice_pause_info">Buddy stopt en verstuurt als de gehoorde woorden zo lang niet veranderd zijn, ook met muziek of verkeer in de buurt. Auto: de spraakengine beslist, en die wacht op stilte.</string>
+    <string name="setup_voice_pause_info">Buddy stopt en verstuurt als de gehoorde woorden zo lang niet veranderd zijn, ook met muziek of verkeer in de buurt. Auto: de spraakengine beslist, en die wacht op stilte. De microfoon naast het tekstvak stopt niet bij een pauze: die neemt op tot je hem stopt.</string>
     <string name="setup_voice_max">Langste opname</string>
     <string name="setup_voice_no_limit">Geen limiet</string>
     <string name="chat_copy_whole_reply">Hele antwoord kopiëren</string>
@@ -1016,7 +1020,7 @@
     <string name="voice_elevenlabs_failed">ElevenLabs kon dit niet voorlezen: %1$s</string>
     <string name="setup_voice_sample">Bonjour ! Hoi, ik ben Buddy. Zo klink ik.</string>
     <string name="setup_languages">Talen</string>
-    <string name="setup_languages_hint">Tik om de talen te kiezen die je spreekt. Houd er een ingedrukt om die als standaard in te stellen. Houd in een chat de microfoon ingedrukt om van taal te wisselen.</string>
+    <string name="setup_languages_hint">Tik om de talen te kiezen die je spreekt. Houd er een ingedrukt om die als standaard in te stellen. Tik in een chat op de taalcode naast de microfoon om van taal te wisselen.</string>
     <string name="setup_sign_in_first">Log eerst in bij %1$s</string>
     <string name="setup_needs_claude">De dicteerfunctie van Claude werkt via %1$s met je Claude-abonnement.</string>
     <string name="setup_needs_chatgpt">De stem van ChatGPT werkt via %1$s met je ChatGPT-abonnement.</string>
@@ -1512,6 +1516,7 @@
         <item quantity="other">%1$d controles mislukt</item>
     </plurals>
     <string name="tools_step_loop">Gestopt: het deed %1$d keer achter elkaar hetzelfde, dat lijkt op een lus.</string>
+    <string name="chat_step_refused">%1$s (geweigerd door Buddy, niet gedaan)</string>
     <!-- Background mode -->
     <string name="background_title">Achtergrondmodus</string>
     <string name="background_row">Agents werken op een eigen scherm terwijl jij je telefoon gebruikt</string>
@@ -1754,6 +1759,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">Auto neemt de snelste die start: de NPU, dan de GPU, dan de CPU.</string>
+    <string name="onphone_npu_too_big">Het model is misschien te groot voor de NPU: zet in %1$s %2$s op %3$s.</string>
     <string name="onphone_ran_on">Laatst: de %s.</string>
     <string name="onphone_not_snapdragon">Op deze telefoon draaien modellen op de CPU: de NPU- en GPU-engine is voor Snapdragon-telefoons.</string>
     <string name="onphone_models">Modellen</string>
@@ -2563,7 +2569,6 @@
     <string name="team_show_all">Alles tonen</string>
     <string name="team_started_busy">Het team staat aan. De leider werkte nog en krijgt zijn vragen bij de volgende stap.</string>
     <string name="team_started_busy_agent">Het team staat aan. De leider werkte nog, dus de agent en het model die je koos zijn niet gewijzigd (wijzig ze bovenaan als hij klaar is).</string>
-    <string name="team_changed_busy_agent">De leider werkte nog, dus de agent en het model die je koos zijn niet gewijzigd (wijzig ze bovenaan als hij klaar is).</string>
     <string name="team_carry_on">%1$s heeft geantwoord: de leider gaat verder.</string>
     <string name="background_type_code">Buddy heeft de koppelcode niet opgepikt. Als ‘Apparaat koppelen met koppelingscode’ open is, laat het open en typ de 6-cijferige code hier.</string>
     <string name="background_no_code">Het is nog niet open</string>
@@ -2736,6 +2741,10 @@
     <string name="auto_note_all_out_mixed">Auto: alle gratis agents zitten aan hun limiet. %1$s is over ongeveer %2$s terug, en Buddy probeert de andere elk uur. Het gaat verder met de eerste die terug is.</string>
     <string name="auto_note_all_out_hourly">Auto: alle gratis agents zitten aan hun limiet. Geen enkele gaf een tijd, dus Buddy probeert ze elk uur en gaat verder met de eerste die terug is.</string>
     <string name="auto_note_busy">Auto: %1$s is nu overbelast. Verder met %2$s.</string>
+    <string name="auto_skip">Volgende</string>
+    <string name="auto_skip_desc">Naar de volgende agent</string>
+    <string name="auto_note_skipped">Auto: %1$s antwoordde te traag, je hebt hem overgeslagen. Verder met %2$s.</string>
+    <string name="auto_note_skipped_after">Auto: %1$s antwoordde te traag, je hebt hem overgeslagen. %2$s gaat daar verder en doet de stappen niet opnieuw.</string>
     <string name="auto_note_all_busy">Auto: alle gratis agents zijn nu overbelast of aan hun limiet. Buddy probeert het elke minuut opnieuw en gaat verder met de eerste die antwoordt.</string>
     <string name="auto_waiting_card">Auto wacht op een gratis agent.</string>
     <string name="auto_last_tried">Laatst geprobeerd: %1$s.</string>
@@ -2801,4 +2810,19 @@
     <string name="signin_vibe_account">Ingelogd met je Mistral-account: Buddy kreeg daarmee een API-sleutel voor Vibe. Wat het kost hangt af van je abonnement bij Mistral.</string>
     <string name="signin_key_saved_muse">Draait op de Meta-API-sleutel die je hebt toegevoegd.</string>
     <string name="signin_muse_account">Draait op je Meta-account.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Opname verwijderen</string>
+    <string name="voice_bar_slide_cancel">Veeg om te annuleren</string>
+    <string name="voice_bar_lock">Veeg omhoog om te vergrendelen</string>
+    <string name="voice_bar_pause">Pauze</string>
+    <string name="voice_bar_resume">Hervatten</string>
+    <string name="voice_bar_pause_info">Pauze: de woorden gaan naar het vak; Hervatten dicteert verder</string>
+    <string name="voice_bar_undo">Laatste dictaat ongedaan maken</string>
+    <string name="voice_bar_redo">Opnieuw</string>
+    <string name="voice_bar_to_end">Terug naar de laatste woorden</string>
+    <string name="voice_bar_no_words">Geen woorden gehoord</string>
+    <string name="voice_bar_hold_hint">Houd vast om op te nemen, laat los om te verzenden</string>
+    <string name="voice_bar_language">Taal waar de microfoon naar luistert: %1$s</string>
+    <string name="voice_bar_too_long">Gepauzeerd na %1$d minuten. Tik op Hervatten om door te gaan.</string>
 </resources>

@@ -451,9 +451,11 @@ final class Team {
         h.toldBy = from == null ? "" : from;
         h.told = text;
         // its instructions: the first time, and again when they changed (goal, rules, folder, another agent that
-        // starts anew with the chat so far, which never held them)
+        // starts anew with the chat so far, which never held them); in lite at every message: each is a conversation
+        // of its own
         String brief = memberPrompt(t, m, parent, h, screen);
-        boolean again = first || h.messages.isEmpty() || h.handover != null || h.reseed || brief.hashCode() != h.briefed;
+        boolean again = first || h.messages.isEmpty() || h.handover != null || h.reseed || brief.hashCode() != h.briefed
+                || Lite.on(h);
         String prompt = (again ? brief : "") + who + said;
         h.toldAt = h.messages.size(); // (its run's messages start with this one; notes added while it works are in it)
         String err = hub.sendMember(h, text, files, prompt, hasLinux ? linux : null);

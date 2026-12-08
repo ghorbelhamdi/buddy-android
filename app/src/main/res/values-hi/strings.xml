@@ -408,6 +408,7 @@
     <!-- Chat screen: the strip shown while the agent works -->
     <string name="chat_stop">रोकें</string>
     <string name="chat_working">काम जारी है…</string>
+    <string name="chat_waiting_model">%1$s के जवाब का इंतज़ार · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <string name="chat_attach_description">फ़ोटो या फ़ाइल अटैच करें</string>
@@ -426,6 +427,9 @@
     <string name="chat_model">मॉडल</string>
     <string name="chat_agent_help">अगले संदेश से इस चैट को किसी दूसरे एजेंट पर ले जाएँ. उसे अब तक की बातचीत टेक्स्ट के रूप में मिलती है, पिछले एजेंट के कदम और फ़ाइलें नहीं.</string>
     <string name="hub_agent_switched">%1$s पर बदला गया. अगले संदेश के साथ उसे अब तक की बातचीत मिलेगी.</string>
+    <string name="hub_agent_later">यह रन पूरा होने पर %1$s पर स्विच होगा।</string>
+    <string name="hub_model_later">यह रन पूरा होने पर मॉडल बदलेगा।</string>
+    <string name="chat_agent_help_busy">अभी काम चल रहा है: आपका चुनाव इस रन के पूरा होने पर लागू होगा। नए एजेंट को अब तक की बातचीत टेक्स्ट के रूप में मिलती है, दूसरे एजेंट के चरण और फ़ाइलें नहीं।</string>
     <string name="chat_model_other_hint">कोई और… जैसे %1$s</string>
     <string name="chat_model_use">इस्तेमाल करें</string>
     <string name="chat_model_search">मॉडल खोजें</string>
@@ -502,7 +506,7 @@
     <string name="chat_edited">संपादित</string>
     <string name="setup_voice_pause">इतने ठहराव के बाद सुनना बंद करें</string>
     <string name="setup_voice_auto">ऑटो</string>
-    <string name="setup_voice_pause_info">जब सुने गए शब्द उतनी देर तक नहीं बदलते, Buddy रुककर भेज देता है, आसपास संगीत या ट्रैफ़िक हो तब भी. ऑटो: वॉइस इंजन तय करता है, और वह शांति का इंतज़ार करता है.</string>
+    <string name="setup_voice_pause_info">जब सुने गए शब्द उतनी देर तक नहीं बदलते, Buddy रुककर भेज देता है, आसपास संगीत या ट्रैफ़िक हो तब भी. ऑटो: वॉइस इंजन तय करता है, और वह शांति का इंतज़ार करता है. टेक्स्ट बॉक्स के पास वाला माइक रुकने पर बंद नहीं होता: वह तब तक रिकॉर्ड करता है जब तक आप उसे रोक न दें.</string>
     <string name="setup_voice_max">सबसे लंबी रिकॉर्डिंग</string>
     <string name="setup_voice_no_limit">कोई सीमा नहीं</string>
     <string name="chat_copy_whole_reply">पूरा जवाब कॉपी करें</string>
@@ -1010,7 +1014,7 @@
     <string name="voice_elevenlabs_failed">ElevenLabs इसे नहीं पढ़ सका: %1$s</string>
     <string name="setup_voice_sample">Bonjour ! नमस्ते, मैं Buddy हूं. मेरी आवाज़ ऐसी सुनाई देती है.</string>
     <string name="setup_languages">भाषाएं</string>
-    <string name="setup_languages_hint">आप जो भाषाएं बोलते हैं, उन्हें चुनने के लिए टैप करें. किसी भाषा को डिफ़ॉल्ट बनाने के लिए उसे दबाकर रखें. चैट में भाषा बदलने के लिए माइक को दबाकर रखें.</string>
+    <string name="setup_languages_hint">आप जो भाषाएं बोलते हैं, उन्हें चुनने के लिए टैप करें. किसी भाषा को डिफ़ॉल्ट बनाने के लिए उसे दबाकर रखें. चैट में भाषा बदलने के लिए माइक के पास वाले भाषा कोड पर टैप करें.</string>
     <string name="setup_sign_in_first">पहले %1$s में साइन इन करें</string>
     <string name="setup_needs_claude">Claude की डिक्टेशन सुविधा, %1$s के ज़रिए आपके Claude प्लान पर चलती है.</string>
     <string name="setup_needs_chatgpt">ChatGPT की आवाज़, %1$s के ज़रिए आपके ChatGPT प्लान पर चलती है.</string>
@@ -1506,6 +1510,7 @@
         <item quantity="other">%1$d जाँचें विफल</item>
     </plurals>
     <string name="tools_step_loop">रोक दिया गया: उसने एक ही काम लगातार %1$d बार किया, जो लूप जैसा लगता है।</string>
+    <string name="chat_step_refused">%1$s (Buddy ने मना किया, नहीं हुआ)</string>
     <!-- Background mode -->
     <string name="background_title">बैकग्राउंड मोड</string>
     <string name="background_row">एजेंट अपनी अलग स्क्रीन पर काम करते हैं और आप अपना फ़ोन इस्तेमाल करते रहते हैं</string>
@@ -1748,6 +1753,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">ऑटो सबसे तेज़ चुनता है जो शुरू हो जाए: पहले NPU, फिर GPU, फिर CPU।</string>
+    <string name="onphone_npu_too_big">मॉडल शायद NPU के लिए बहुत बड़ा है: %1$s में %2$s को %3$s पर सेट करें।</string>
     <string name="onphone_ran_on">पिछली बार: %s।</string>
     <string name="onphone_not_snapdragon">इस फ़ोन पर मॉडल CPU पर चलते हैं: NPU और GPU इंजन Snapdragon फ़ोन के लिए है।</string>
     <string name="onphone_models">मॉडल</string>
@@ -2557,7 +2563,6 @@
     <string name="team_show_all">सब दिखाएँ</string>
     <string name="team_started_busy">टीम चालू है। लीडर अभी काम कर रहा था, इसलिए उसे आगे के सवाल अगले कदम के साथ मिलेंगे।</string>
     <string name="team_started_busy_agent">टीम चालू है। लीडर अभी काम कर रहा था, इसलिए आपके चुने एजेंट और मॉडल नहीं बदले (उसका काम पूरा होने पर ऊपर से बदलें)।</string>
-    <string name="team_changed_busy_agent">लीडर अभी काम कर रहा था, इसलिए आपके चुने एजेंट और मॉडल नहीं बदले (उसका काम पूरा होने पर ऊपर से बदलें)।</string>
     <string name="team_carry_on">%1$s ने जवाब दिया: लीडर आगे बढ़ रहा है।</string>
     <string name="background_type_code">Buddy को पेयरिंग कोड नहीं मिला। अगर “पेयरिंग कोड से डिवाइस पेयर करें” खुला है, तो उसे खुला रखें और उसका 6 अंकों का कोड यहाँ लिखें।</string>
     <string name="background_no_code">यह अभी खुला नहीं है</string>
@@ -2730,6 +2735,10 @@
     <string name="auto_note_all_out_mixed">ऑटो: हर मुफ़्त एजेंट अपनी सीमा पर है. %1$s लगभग %2$s में वापस आएगा, और बाकी को Buddy हर घंटे आज़माता है. जो पहले वापस आए, उसी के साथ आगे बढ़ता है.</string>
     <string name="auto_note_all_out_hourly">ऑटो: हर मुफ़्त एजेंट अपनी सीमा पर है. किसी ने समय नहीं बताया, इसलिए Buddy उन्हें हर घंटे आज़माता है और जो पहले वापस आए, उसी के साथ आगे बढ़ता है.</string>
     <string name="auto_note_busy">ऑटो: %1$s अभी ओवरलोड है। %2$s के साथ जारी।</string>
+    <string name="auto_skip">अगला</string>
+    <string name="auto_skip_desc">अगले एजेंट पर जाएँ</string>
+    <string name="auto_note_skipped">Auto: %1$s जवाब देने में धीमा था, आपने उसे छोड़ दिया। %2$s के साथ जारी।</string>
+    <string name="auto_note_skipped_after">Auto: %1$s जवाब देने में धीमा था, आपने उसे छोड़ दिया। %2$s वहीं से आगे बढ़ेगा और उसके कदम दोबारा नहीं करेगा।</string>
     <string name="auto_note_all_busy">ऑटो: सभी मुफ़्त एजेंट अभी ओवरलोड हैं या अपनी सीमा पर हैं। Buddy हर मिनट फिर कोशिश करता है और जो पहले जवाब दे, उसके साथ जारी रखता है।</string>
     <string name="auto_waiting_card">ऑटो किसी मुफ़्त एजेंट का इंतज़ार कर रहा है.</string>
     <string name="auto_last_tried">पिछली कोशिश %1$s.</string>
@@ -2795,4 +2804,19 @@
     <string name="signin_vibe_account">आपके Mistral खाते से साइन इन किया: Buddy ने उससे Vibe के लिए एक API कुंजी ली। खर्च Mistral पर आपके प्लान पर निर्भर है।</string>
     <string name="signin_key_saved_muse">आपकी जोड़ी गई Meta API कुंजी पर चलता है.</string>
     <string name="signin_muse_account">आपके Meta खाते पर चलता है.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">रिकॉर्डिंग हटाएँ</string>
+    <string name="voice_bar_slide_cancel">रद्द करने के लिए स्लाइड करें</string>
+    <string name="voice_bar_lock">लॉक करने के लिए ऊपर स्लाइड करें</string>
+    <string name="voice_bar_pause">रोकें</string>
+    <string name="voice_bar_resume">फिर शुरू करें</string>
+    <string name="voice_bar_pause_info">रोकें: शब्द बॉक्स में जाते हैं; फिर शुरू करें से बोलना जारी रहता है</string>
+    <string name="voice_bar_undo">पिछला डिक्टेशन पूर्ववत करें</string>
+    <string name="voice_bar_redo">फिर से करें</string>
+    <string name="voice_bar_to_end">नवीनतम शब्दों पर वापस जाएँ</string>
+    <string name="voice_bar_no_words">कोई शब्द नहीं सुना गया</string>
+    <string name="voice_bar_hold_hint">रिकॉर्ड करने के लिए दबाए रखें, भेजने के लिए छोड़ें</string>
+    <string name="voice_bar_language">माइक इस भाषा को सुनता है: %1$s</string>
+    <string name="voice_bar_too_long">%1$d मिनट बाद रोका गया. जारी रखने के लिए फिर शुरू करें पर टैप करें.</string>
 </resources>

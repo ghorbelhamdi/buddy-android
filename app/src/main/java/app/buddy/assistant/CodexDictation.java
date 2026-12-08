@@ -69,7 +69,7 @@ final class CodexDictation {
         MicServer.levels = v -> main.post(() -> {
             if (listener != l || finishing) return;
             l.onLevel(v);
-            if (eos.feed(v)) finish(); // the user paused: send, like the phone's recognizer does
+            if (eos.feed(v) && !Voice.held) finish(); // the user paused: send (not while the mic is held or locked)
         });
         if (!MicServer.startCapture(app)) {
             listener = null;
@@ -193,7 +193,11 @@ final class CodexDictation {
             @JavascriptInterface
             public void idle() {
                 if (!MicServer.recording() && MicServer.pull(2).length == 0) main.post(() -> {
-                    if (web == mine) drained = true;
+                    if (web != mine) return;
+                    drained = true;
+                    // the microphone stopped by itself (the longest a capture keeps, see MicRules): its words go, as
+                    // after a pause, instead of waiting for a tap that may never come
+                    if (!finishing && listener != null) finish();
                 });
             }
 

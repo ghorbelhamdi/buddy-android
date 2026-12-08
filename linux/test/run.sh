@@ -223,6 +223,58 @@ n=$((n + 1))
 if [ "$before" = "$(cat "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json")" ]; then echo "ok   run pi-user-files"
 else echo "FAIL run pi-user-files: the user's own models.json or settings.json changed"; failed=$((failed + 1)); fi
 
+# OpenCode in lite mode (a small model): every message is a conversation of its own (no -s; the id before goes to
+# .old), named by Buddy (--title, so the model writes no title first), with no compaction; a failed lite run isn't
+# tried again. Not in lite, a chat goes on with its one conversation and the config has no compaction key. A stand-in
+# for OpenCode 2.3 (where its npm package puts it) logs what it was given and answers with a new id, or the one in -s.
+OC=$H/.local/lib/node_modules/@opencode/cli
+mkdir -p "$OC/bin"
+echo '{"name":"@opencode/cli","version":"2.3.0"}' > "$OC/package.json"
+cat > "$OC/bin/opencode" <<EOF
+#!$H/bin/bash
+sid="" title=-
+args=("\$@")
+for ((i = 0; i < \${#args[@]}; i++)); do
+  case \${args[i]} in -s) sid=\${args[i+1]} ;; --title) title=\${args[i+1]} ;; esac
+done
+n=\$(( \$(cat "$H/oc-calls" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$H/oc-calls"
+[ -n "\$sid" ] || sid=ses_new\$n
+jq -cn --arg s "\$sid" --arg t "\$title" --arg c "\$OPENCODE_CONFIG_CONTENT" \
+  '{resumed:\$s, title:\$t, config:(\$c | fromjson? // "invalid")}' >> "$H/oc-log"
+echo '{"type":"step_start","sessionID":"'"\$sid"'"}'
+if [ -n "\${OC_FAIL:-}" ]; then echo "Error: session ended" >&2; exit 1; fi
+echo '{"type":"text","sessionID":"'"\$sid"'","part":{"text":"done"}}'
+echo '{"type":"step_finish","sessionID":"'"\$sid"'","part":{"reason":"stop"}}'
+EOF
+chmod +x "$OC/bin/opencode"
+ln -sf "$OC/bin/opencode" "$H/.local/bin/opencode"
+for t in sort dirname readlink; do p=$(command -v "$t") && ln -sf "$p" "$H/bin/$t"; done
+oc_run() { # oc_run <chat> [lite]: one message; prints the stand-in's log line for it
+  : > "$H/oc-log"
+  HOME=$H BUDDY_TEST_EVENTS="$H/events-oc" bash ../buddy-run test ask "$1" opencode 0 hi "" "" "" "" "${2:-}" >/dev/null 2>&1
+  cat "$H/oc-log"
+}
+oc_check() { # oc_check <case> <got> <want>
+  n=$((n + 1))
+  if [ "$2" = "$3" ]; then echo "ok   run $1"
+  else echo "FAIL run $1: got '$2', expected '$3'"; failed=$((failed + 1)); fi
+}
+q='[.resumed, .title, (.config | if type == "object" then (.compaction | tojson) + " " + (.mcp.servers | keys | join(",")) else . end)] | join(" ")'
+rm -f "$H/oc-calls"
+oc_check opencode-lite-first "$(oc_run runlite lite | jq -r "$q")" 'ses_new1 Buddy {"auto":false} phone'
+oc_check opencode-lite-second "$(oc_run runlite lite | jq -r "$q")" 'ses_new2 Buddy {"auto":false} phone'
+oc_check opencode-lite-ids "$(cat "$H/.buddy/sessions/runlite/opencode-session") $(paste -sd, "$H/.buddy/sessions/runlite/opencode-session.old")" \
+  'ses_new2 ses_new1'
+oc_check opencode-full-first "$(oc_run runfull | jq -r "$q")" 'ses_new3 - null phone'
+oc_check opencode-full-second "$(oc_run runfull | jq -r "$q")" 'ses_new3 - null phone'
+oc_check opencode-full-ids "$(cat "$H/.buddy/sessions/runfull/opencode-session") $([ -e "$H/.buddy/sessions/runfull/opencode-session.old" ] && echo old || echo none)" \
+  'ses_new3 none'
+# a failed run whose error names a session: tried again as a new conversation, but never in lite (that one was new)
+oc_run runlite lite >/dev/null
+oc_check opencode-lite-failed-once "$(OC_FAIL=1 oc_run runlite lite | wc -l | tr -d ' ')" 1
+oc_check opencode-full-failed-retried "$(OC_FAIL=1 oc_run runfull | jq -r .resumed | paste -sd, -)" "ses_new3,ses_new$(( $(cat "$H/oc-calls") ))"
+rm -rf "$H/.local/bin/opencode" "$H/.local/lib" "$H/oc-log" "$H/oc-calls" "$H/.buddy/sessions/runlite" "$H/.buddy/sessions/runfull"
+
 # OpenCode's database for backups, without its sign-ins (linux/opencode-db.js)
 n=$((n + 1))
 bash ./opencode-db.sh || failed=$((failed + 1))

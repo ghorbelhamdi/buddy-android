@@ -84,7 +84,7 @@ final class PhoneTools {
                         .put("name", Tools.strProp("Optional: the file's name in Downloads")),
                 "path"));
         t.put(Tools.tool("device_status", "The phone's battery, charging, network, local date and time with time zone, "
-                + "free storage and ringer mode.", Tools.props()));
+                + "free storage, ringer mode, and the phone's name, model and Android version.", Tools.props()));
         t.put(Tools.tool("take_photo", "Open the camera so the user takes a photo; returns the picture (and where it's "
                 + "saved in this chat's files). The user presses the shutter; it waits up to 3 minutes.",
                 Tools.props().put("why", Tools.strProp("Optional: one line shown to the user, e.g. \"the label on the box\""))));
@@ -386,8 +386,18 @@ final class PhoneTools {
         if (am != null) {
             int mode = am.getRingerMode();
             b.append("Ringer: ").append(mode == AudioManager.RINGER_MODE_SILENT ? "silent"
-                    : mode == AudioManager.RINGER_MODE_VIBRATE ? "vibrate" : "normal");
+                    : mode == AudioManager.RINGER_MODE_VIBRATE ? "vibrate" : "normal").append('\n');
         }
+        // "What's my Android version?" took a small model ten steps through Settings; one line here answers it
+        String name = null;
+        try {
+            name = android.provider.Settings.Global.getString(svc.getContentResolver(),
+                    android.provider.Settings.Global.DEVICE_NAME);
+        } catch (Exception ignored) { }
+        String model = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
+        b.append("Device: ").append(name == null || name.trim().isEmpty() ? model : name.trim() + " (" + model + ")")
+                .append(", Android ").append(android.os.Build.VERSION.RELEASE)
+                .append(" (build ").append(android.os.Build.DISPLAY).append(")");
         return b.toString().trim();
     }
 

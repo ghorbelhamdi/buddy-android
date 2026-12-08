@@ -406,6 +406,7 @@
     <!-- Chat screen: the strip shown while the agent works -->
     <string name="chat_stop">停止</string>
     <string name="chat_working">実行中…</string>
+    <string name="chat_waiting_model">%1$s の応答を待っています · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <string name="chat_attach_description">写真やファイルを添付</string>
@@ -424,6 +425,9 @@
     <string name="chat_model">モデル</string>
     <string name="chat_agent_help">次のメッセージからこのチャットを別のエージェントに切り替えます。これまでの会話はテキストとして渡されますが、前のエージェントが把握していた手順やファイルは渡されません。</string>
     <string name="hub_agent_switched">%1$s に切り替えました。次のメッセージと一緒にこれまでの会話が渡されます。</string>
+    <string name="hub_agent_later">この実行が終わると %1$s に切り替わります。</string>
+    <string name="hub_model_later">この実行が終わるとモデルが変わります。</string>
+    <string name="chat_agent_help_busy">まだ作業中です。選択はこの実行が終わると反映されます。新しいエージェントにはこれまでの会話がテキストとして渡され、前のエージェントが把握していた手順やファイルは渡されません。</string>
     <string name="chat_model_other_hint">その他… 例：%1$s</string>
     <string name="chat_model_use">使用</string>
     <string name="chat_model_search">モデルを検索</string>
@@ -499,7 +503,7 @@
     <string name="chat_edited">編集済み</string>
     <string name="setup_voice_pause">この間が空いたら聞き取りを終了</string>
     <string name="setup_voice_auto">自動</string>
-    <string name="setup_voice_pause_info">聞き取った言葉がその時間変わらなければ、音楽や騒音があっても Buddy は止めて送信します。自動: 音声エンジンが判断し、静かになるのを待ちます。</string>
+    <string name="setup_voice_pause_info">聞き取った言葉がその時間変わらなければ、音楽や騒音があっても Buddy は止めて送信します。自動: 音声エンジンが判断し、静かになるのを待ちます。入力欄の横のマイクは間があっても止まりません。止めるまで録音します。</string>
     <string name="setup_voice_max">最長の録音</string>
     <string name="setup_voice_no_limit">制限なし</string>
     <string name="chat_copy_whole_reply">返信全体をコピー</string>
@@ -1006,7 +1010,7 @@
     <string name="voice_elevenlabs_failed">ElevenLabs はこれを読み上げられませんでした: %1$s</string>
     <string name="setup_voice_sample">Bonjour ! こんにちは、Buddy です。こんな声で話します。</string>
     <string name="setup_languages">言語</string>
-    <string name="setup_languages_hint">タップして、話す言語を選びます。長押しするとその言語がデフォルトになります。チャットでは、マイクを長押しすると言語を切り替えられます。</string>
+    <string name="setup_languages_hint">タップして、話す言語を選びます。長押しするとその言語がデフォルトになります。チャットでは、マイクの横の言語コードをタップすると言語を切り替えられます。</string>
     <string name="setup_sign_in_first">先に %1$s にログインしてください</string>
     <string name="setup_needs_claude">Claude の音声入力は、%1$s を通じて Claude のプランで動作します。</string>
     <string name="setup_needs_chatgpt">ChatGPT の音声は、%1$s を通じて ChatGPT のプランで動作します。</string>
@@ -1498,6 +1502,7 @@
         <item quantity="other">%1$d 件のチェックで問題があります</item>
     </plurals>
     <string name="tools_step_loop">止めました：同じ操作を %1$d 回続けて行っており、ループしているようです。</string>
+    <string name="chat_step_refused">%1$s（Buddy が拒否、未実行）</string>
     <!-- Background mode -->
     <string name="background_title">バックグラウンド モード</string>
     <string name="background_row">スマートフォンを使っている間、エージェントは専用の画面で作業します</string>
@@ -1740,6 +1745,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">自動は起動できる中で最速のものを使います：NPU、次に GPU、次に CPU。</string>
+    <string name="onphone_npu_too_big">モデルがNPUには大きすぎる可能性があります。%1$s で %2$s を %3$s にしてください。</string>
     <string name="onphone_ran_on">前回：%s</string>
     <string name="onphone_not_snapdragon">このスマホではモデルは CPU で動きます。NPU と GPU 用のエンジンは Snapdragon のスマホ向けです。</string>
     <string name="onphone_models">モデル</string>
@@ -2537,7 +2543,6 @@
     <string name="team_show_all">すべて表示</string>
     <string name="team_started_busy">チームを開始しました。リーダーはまだ作業中だったため、次のステップで質問を受け取ります。</string>
     <string name="team_started_busy_agent">チームを開始しました。リーダーはまだ作業中だったため、選んだエージェントとモデルは変更されていません（完了後に上部で変更してください）。</string>
-    <string name="team_changed_busy_agent">リーダーはまだ作業中だったため、選んだエージェントとモデルは変更されていません（完了後に上部で変更してください）。</string>
     <string name="team_carry_on">%1$s が回答しました。リーダーが続けます。</string>
     <string name="background_type_code">Buddy がペア設定コードを取得できていません。「ペア設定コードによるデバイスのペア設定」が開いている場合は、開いたままにして 6 桁のコードをここに入力してください。</string>
     <string name="background_no_code">まだ開いていません</string>
@@ -2708,6 +2713,10 @@
     <string name="auto_note_all_out_mixed">自動: すべての無料エージェントが上限に達しました。%1$s はあと約%2$sで復帰し、ほかは Buddy が1時間ごとに試します。最初に戻ったもので続けます。</string>
     <string name="auto_note_all_out_hourly">自動: すべての無料エージェントが上限に達しました。どれも時間を示さなかったので、Buddy が1時間ごとに試し、最初に戻ったもので続けます。</string>
     <string name="auto_note_busy">自動: %1$s は現在混み合っています。%2$s で続けます。</string>
+    <string name="auto_skip">次へ</string>
+    <string name="auto_skip_desc">次のエージェントに切り替え</string>
+    <string name="auto_note_skipped">Auto: %1$s の応答が遅いためスキップしました。%2$s で続けます。</string>
+    <string name="auto_note_skipped_after">Auto: %1$s の応答が遅いためスキップしました。%2$s がそこから続け、手順はやり直しません。</string>
     <string name="auto_note_all_busy">自動: 無料のエージェントはすべて現在混み合っているか上限に達しています。Buddy は 1 分ごとに再試行し、最初に応答したもので続けます。</string>
     <string name="auto_waiting_card">自動は無料エージェントを待っています。</string>
     <string name="auto_last_tried">最後の試行: %1$s。</string>
@@ -2771,4 +2780,19 @@
     <string name="signin_vibe_account">Mistral アカウントでサインインしました：Buddy がそこから Vibe 用の API キーを取得しました。料金は Mistral でのプランによります。</string>
     <string name="signin_key_saved_muse">追加した Meta の API キーで動作します。</string>
     <string name="signin_muse_account">Meta アカウントで動作します。</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">録音を削除</string>
+    <string name="voice_bar_slide_cancel">スライドしてキャンセル</string>
+    <string name="voice_bar_lock">上にスライドしてロック</string>
+    <string name="voice_bar_pause">一時停止</string>
+    <string name="voice_bar_resume">再開</string>
+    <string name="voice_bar_pause_info">一時停止：言葉は入力欄へ。再開で続けて入力</string>
+    <string name="voice_bar_undo">最後の音声入力を元に戻す</string>
+    <string name="voice_bar_redo">やり直す</string>
+    <string name="voice_bar_to_end">最新の言葉に戻る</string>
+    <string name="voice_bar_no_words">言葉が聞き取れませんでした</string>
+    <string name="voice_bar_hold_hint">長押しで録音、離して送信</string>
+    <string name="voice_bar_language">マイクが聞き取る言語：%1$s</string>
+    <string name="voice_bar_too_long">%1$d 分で一時停止しました。続けるには「再開」をタップしてください。</string>
 </resources>

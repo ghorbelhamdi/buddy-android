@@ -1,0 +1,5 @@
+• New voice bar: tap the mic to dictate, pause, resume, undo, then send; or hold it and slide up to lock (#123, thanks rob-pal)
+• Dictation keeps your words in more cases (#122); Claude's shows them sooner
+• Back from another app, Buddy opens the chat you were in, with your unsent text (#133)
+• On-phone models know the chat so far; phone actions that weren't done show as such
+• An agent picked while a chat works takes over when the run ends

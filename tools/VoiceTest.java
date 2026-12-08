@@ -1,6 +1,6 @@
 package app.buddy.assistant;
 
-/** Cases for EndOfSpeech and ClaudePrompt (issue #118). Run by tools/voice-test.sh; exits 1 when one fails. */
+/** Cases for EndOfSpeech and ClaudePrompt (issue #118), and the composer mic's rules (MicRules). Run by tools/voice-test.sh; exits 1 when one fails. */
 public final class VoiceTest {
     private static int failed, n;
     private static final int FRAME_MS = 40;
@@ -34,6 +34,20 @@ public final class VoiceTest {
         if (want.equals(got)) return;
         failed++;
         System.out.println("FAIL " + what + ": \"" + got + "\", expected \"" + want + "\"");
+    }
+
+    private static void yes(String what, boolean ok) {
+        n++;
+        if (ok) return;
+        failed++;
+        System.out.println("FAIL " + what);
+    }
+
+    private static void near1(String what, float got, float want) {
+        n++;
+        if (Math.abs(got - want) <= 0.01f) return;
+        failed++;
+        System.out.println("FAIL " + what + ": " + got + ", expected " + want);
     }
 
     private static String screen(String... promptLines) {
@@ -76,6 +90,74 @@ public final class VoiceTest {
         same("empty prompt", ClaudePrompt.text(screen("❯ ")), "");
         same("no prompt", ClaudePrompt.text("starting…\n"), "");
         same("status line", ClaudePrompt.text(screen("❯ keep holding…")), "");
+        // a long text scrolls the box, its ❯ line hidden: the command above isn't the words (#122)
+        same("long text, box scrolled", ClaudePrompt.text(" Claude Code\n\n❯ /voice hold\n  ⎿  Turned on voice mode (hold).\n\n"
+                + "─── ↑ 1 more ───────\n  of the weather in\n  Rome tomorrow\n────────────────────\n  listening…\n"),
+                "of the weather in Rome tomorrow");
+        same("the command above, box below", ClaudePrompt.text(" Claude Code\n\n❯ /voice hold\n  ⎿  Turned on voice mode (hold).\n\n"
+                + "────────────────────\n❯ check the weather\n────────────────────\n  listening…\n"), "check the weather");
+
+        // the manual mic (MicRules): the phone's recognizer started again on silence, however long the user thinks...
+        MicRules.Retries r = new MicRules.Retries();
+        boolean on = true;
+        for (int i = 0; i < 40 && on; i++) on = r.again(true, 5000);
+        yes("40 silent runs in a row go on", on);
+        // ... but runs that fail (an error, or ending at once) end it, the 6th in a row (it then pauses)
+        r.reset();
+        int runs = 0;
+        while (r.again(false, 4000) && runs < 100) runs++;
+        same("errors in a row before giving up", String.valueOf(runs), "5");
+        r.reset();
+        runs = 0;
+        while (r.again(true, 200) && runs < 100) runs++; // "no match" at once, over and over: a failure too
+        same("instant no-match runs before giving up", String.valueOf(runs), "5");
+        // a long silent run (or words: reset) between failures starts the count over
+        r.reset();
+        for (int i = 0; i < 4; i++) r.again(false, 300);
+        r.again(true, 6000);
+        on = true;
+        for (int i = 0; i < 5; i++) on &= r.again(false, 300);
+        yes("failures counted again after a real run", on);
+        yes("the next one gives up", !r.again(false, 300));
+
+        // a recording by hand pauses after 15 minutes, not before; none started: never
+        yes("14:59 goes on", !MicRules.tooLong(1000, 1000 + 15 * 60_000L - 1000));
+        yes("15:00 pauses", MicRules.tooLong(1000, 1000 + 15 * 60_000L));
+        yes("no recording", !MicRules.tooLong(0, 99 * 60_000L));
+        // one capture's audio is bounded: past the 15 minutes, under 31 MB
+        yes("capture bound past the limit", MicRules.CAPTURE_MAX_BYTES > MicRules.HELD_MAX_MS / 1000 * MicRules.BYTES_PER_SECOND);
+        yes("capture bound under 31 MB", MicRules.CAPTURE_MAX_BYTES < 31_000_000L);
+
+        // Send: let go of the held mic with nothing said, the typed text stays unsent; the bar's Send sends it
+        yes("let go, nothing said, text typed: kept", !MicRules.sends(true, "hello there", "hello there", false));
+        yes("let go, nothing said, with attachments: kept", !MicRules.sends(true, "", "", true));
+        yes("let go, words dictated after the text: sent", MicRules.sends(true, "hello there how are you", "hello there", false));
+        yes("let go, words into an empty box: sent", MicRules.sends(true, "call me", "", false));
+        yes("bar's Send, typed text only: sent", MicRules.sends(false, "hello there", "hello there", false));
+        yes("bar's Send, attachments only: sent", MicRules.sends(false, "", "", true));
+        yes("bar's Send, nothing at all: not sent", !MicRules.sends(false, "  ", "", false));
+
+        // slide to cancel: left in a left-to-right layout, right in Arabic (the mic at the left edge)
+        near1("LTR slid left 55 of 110", MicRules.towardCancel(500, 445, 110, false), 0.5f);
+        near1("LTR slid right: nothing", MicRules.towardCancel(500, 560, 110, false), 0f);
+        near1("RTL slid right 110 of 110", MicRules.towardCancel(100, 210, 110, true), 1f);
+        near1("RTL slid left: nothing", MicRules.towardCancel(100, 40, 110, true), 0f);
+        near1("RTL past the end", MicRules.towardCancel(100, 400, 110, true), 1f);
+
+        // the mic's and Send's symbol reads on every accent, in both themes (4.5:1 at least)
+        int[] accents = {0xFFD97757, 0xFF4F8BFF, 0xFF3FB98A, 0xFF9A7CFF, 0xFFE5678F, 0xFFE0A43A};
+        String[] names = {"Coral", "Ocean", "Mint", "Violet", "Rose", "Amber"};
+        for (int i = 0; i < accents.length; i++) {
+            for (boolean dark : new boolean[]{false, true}) {
+                double c = MicRules.contrast(MicRules.symbolOn(accents[i], dark), accents[i]);
+                yes(names[i] + (dark ? " dark" : " light") + " contrast " + String.format(java.util.Locale.ROOT, "%.2f", c), c >= 4.5);
+            }
+        }
+        // white where it reads (a dark accent, say from the wallpaper), as the design wants in the light theme
+        same("white on a dark accent", Integer.toHexString(MicRules.symbolOn(0xFF1F4E99, false)), "ffffffff");
+        same("black on Mint, dark theme", Integer.toHexString(MicRules.symbolOn(0xFF3FB98A, true)), "ff000000");
+        // the measured ratio of white on Mint (the light theme's failure before)
+        near1("white on Mint", (float) MicRules.contrast(0xFFFFFFFF, 0xFF3FB98A), 2.47f);
 
         System.out.println(n + " cases, " + failed + " failed");
         if (failed > 0) System.exit(1);

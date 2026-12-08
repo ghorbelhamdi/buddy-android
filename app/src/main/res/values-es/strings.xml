@@ -546,6 +546,7 @@
     <string name="chat_stop">Detener</string>
     <!-- Status while an agent works and has no step to show yet (chat strip, the bubble's status pill). -->
     <string name="chat_working">Trabajando…</string>
+    <string name="chat_waiting_model">Esperando la respuesta de %1$s · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <!-- Read by TalkBack for the paperclip button. -->
@@ -575,6 +576,9 @@
     <string name="chat_model">Modelo</string>
     <string name="chat_agent_help">Pasa este chat a otro agente desde tu próximo mensaje. Recibe la conversación como texto, no los pasos ni los archivos que el otro agente tenía en mente.</string>
     <string name="hub_agent_switched">Cambiado a %1$s. Recibe la conversación con tu próximo mensaje.</string>
+    <string name="hub_agent_later">Cambia a %1$s cuando termine esta ejecución.</string>
+    <string name="hub_model_later">El modelo cambia cuando termine esta ejecución.</string>
+    <string name="chat_agent_help_busy">Sigue trabajando: tu elección se aplica cuando termine esta ejecución. El nuevo agente recibe la conversación hasta ahora como texto, no los pasos y archivos que el otro agente tenía presentes.</string>
     <!-- Hint of the box for typing any model id. %1$s = an example model id (not translated). -->
     <string name="chat_model_other_hint">otro… p. ej. %1$s</string>
     <!-- Button, verb: use the model typed in the box. Keep short. -->
@@ -667,7 +671,7 @@
     <string name="chat_edited">editado</string>
     <string name="setup_voice_pause">Dejar de escuchar tras una pausa de</string>
     <string name="setup_voice_auto">Auto</string>
-    <string name="setup_voice_pause_info">Buddy se detiene y envía cuando las palabras que oyó no han cambiado durante ese tiempo, incluso con música o tráfico alrededor. Auto: decide el motor de voz, que espera al silencio.</string>
+    <string name="setup_voice_pause_info">Buddy se detiene y envía cuando las palabras que oyó no han cambiado durante ese tiempo, incluso con música o tráfico alrededor. Auto: decide el motor de voz, que espera al silencio. El micrófono junto al cuadro de texto no se detiene con una pausa: graba hasta que lo detengas.</string>
     <string name="setup_voice_max">Grabación más larga</string>
     <string name="setup_voice_no_limit">Sin límite</string>
     <string name="chat_copy_whole_reply">Copiar toda la respuesta</string>
@@ -1330,7 +1334,7 @@
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! Hola, soy Buddy. Así suena mi voz.</string>
     <string name="setup_languages">Idiomas</string>
-    <string name="setup_languages_hint">Toca para elegir los idiomas que hablas. Mantén presionado uno para que sea el predeterminado. En un chat, mantén presionado el micrófono para cambiar de idioma.</string>
+    <string name="setup_languages_hint">Toca para elegir los idiomas que hablas. Mantén presionado uno para que sea el predeterminado. En un chat, toca el código de idioma junto al micrófono para cambiar de idioma.</string>
     <!-- Sheet title. %1$s = agent name (Claude Code or Codex). -->
     <string name="setup_sign_in_first">Primero inicia sesión en %1$s</string>
     <!-- %1$s = Claude Code. -->
@@ -1945,6 +1949,7 @@
         <item quantity="other">Fallaron %1$d comprobaciones</item>
     </plurals>
     <string name="tools_step_loop">Se detuvo: hizo lo mismo %1$d veces seguidas, lo que parece un bucle.</string>
+    <string name="chat_step_refused">%1$s (Buddy lo rechazó, no se hizo)</string>
     <!-- Background mode -->
     <string name="background_title">Modo en segundo plano</string>
     <string name="background_row">Los agentes trabajan en una pantalla propia mientras usas tu teléfono</string>
@@ -2187,6 +2192,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">Auto usa el más rápido que arranque: la NPU, luego la GPU, luego la CPU.</string>
+    <string name="onphone_npu_too_big">Puede que el modelo sea demasiado grande para la NPU: en %1$s, pon %2$s en %3$s.</string>
     <string name="onphone_ran_on">La última vez: la %s.</string>
     <string name="onphone_not_snapdragon">En este teléfono los modelos se ejecutan en la CPU: el motor para NPU y GPU es para teléfonos Snapdragon.</string>
     <string name="onphone_models">Modelos</string>
@@ -2996,7 +3002,6 @@
     <string name="team_show_all">Mostrar todo</string>
     <string name="team_started_busy">El equipo está activo. El líder seguía trabajando, así que recibe sus preguntas con su próximo paso.</string>
     <string name="team_started_busy_agent">El equipo está activo. El líder seguía trabajando, así que el agente y el modelo que elegiste para él no cambiaron (cámbialos arriba cuando termine).</string>
-    <string name="team_changed_busy_agent">El líder seguía trabajando, así que el agente y el modelo que elegiste para él no cambiaron (cámbialos arriba cuando termine).</string>
     <string name="team_carry_on">%1$s respondió: el líder sigue.</string>
     <string name="background_type_code">Buddy no ha captado el código de vinculación. Si «Vincular dispositivo con código de vinculación» está abierto, déjalo abierto y escribe aquí su código de 6 dígitos.</string>
     <string name="background_no_code">Aún no está abierto</string>
@@ -3169,6 +3174,10 @@
     <string name="auto_note_all_out_mixed">Auto: todos los agentes gratuitos están en su límite. %1$s vuelve en unos %2$s, y Buddy prueba los demás cada hora. Sigue con el primero que vuelva.</string>
     <string name="auto_note_all_out_hourly">Auto: todos los agentes gratuitos están en su límite. Ninguno dio una hora, así que Buddy los prueba cada hora y sigue con el primero que vuelva.</string>
     <string name="auto_note_busy">Auto: %1$s está saturado ahora mismo. Continúa %2$s.</string>
+    <string name="auto_skip">Siguiente</string>
+    <string name="auto_skip_desc">Pasar al siguiente agente</string>
+    <string name="auto_note_skipped">Auto: %1$s tardaba en responder y lo saltaste. Continúa %2$s.</string>
+    <string name="auto_note_skipped_after">Auto: %1$s tardaba en responder y lo saltaste. %2$s sigue desde ahí y no repite sus pasos.</string>
     <string name="auto_note_all_busy">Auto: todos los agentes gratuitos están saturados o en su límite ahora mismo. Buddy lo intenta de nuevo cada minuto y sigue con el primero que responda.</string>
     <string name="auto_waiting_card">Auto está esperando un agente gratuito.</string>
     <string name="auto_last_tried">Último intento: %1$s.</string>
@@ -3234,4 +3243,19 @@
     <string name="signin_vibe_account">Sesión iniciada con tu cuenta de Mistral: Buddy obtuvo de ella una clave API para Vibe. Lo que cuesta depende de tu plan en Mistral.</string>
     <string name="signin_key_saved_muse">Funciona con la clave de API de Meta que añadiste.</string>
     <string name="signin_muse_account">Funciona con tu cuenta de Meta.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Eliminar la grabación</string>
+    <string name="voice_bar_slide_cancel">Desliza para cancelar</string>
+    <string name="voice_bar_lock">Desliza hacia arriba para bloquear</string>
+    <string name="voice_bar_pause">Pausa</string>
+    <string name="voice_bar_resume">Reanudar</string>
+    <string name="voice_bar_pause_info">Pausa: las palabras van al cuadro; Reanudar sigue dictando</string>
+    <string name="voice_bar_undo">Deshacer el último dictado</string>
+    <string name="voice_bar_redo">Rehacer</string>
+    <string name="voice_bar_to_end">Volver a las últimas palabras</string>
+    <string name="voice_bar_no_words">No se oyeron palabras</string>
+    <string name="voice_bar_hold_hint">Mantén pulsado para grabar, suelta para enviar</string>
+    <string name="voice_bar_language">Idioma que escucha el micro: %1$s</string>
+    <string name="voice_bar_too_long">En pausa tras %1$d minutos. Toca Reanudar para seguir.</string>
 </resources>

@@ -424,6 +424,7 @@
     <!-- Chat screen: the strip shown while the agent works -->
     <string name="chat_stop">إيقاف</string>
     <string name="chat_working">جارٍ العمل…</string>
+    <string name="chat_waiting_model">في انتظار رد %1$s · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <string name="chat_attach_description">إرفاق صورة أو ملف</string>
@@ -442,6 +443,9 @@
     <string name="chat_model">النموذج</string>
     <string name="chat_agent_help">انقل هذه المحادثة إلى وكيل آخر ابتداءً من رسالتك التالية. يحصل على المحادثة حتى الآن كنص، لا على الخطوات والملفات التي كانت في ذهن الوكيل السابق.</string>
     <string name="hub_agent_switched">تم التبديل إلى %1$s. سيحصل على المحادثة حتى الآن مع رسالتك التالية.</string>
+    <string name="hub_agent_later">سيتم التبديل إلى %1$s عند انتهاء هذا التشغيل.</string>
+    <string name="hub_model_later">سيتغيّر النموذج عند انتهاء هذا التشغيل.</string>
+    <string name="chat_agent_help_busy">ما زال يعمل: يُطبَّق اختيارك عند انتهاء هذا التشغيل. يحصل الوكيل الجديد على المحادثة حتى الآن كنص، وليس على الخطوات والملفات التي كانت لدى الوكيل الآخر.</string>
     <string name="chat_model_other_hint">نموذج آخر… مثل %1$s</string>
     <string name="chat_model_use">استخدام</string>
     <string name="chat_model_search">ابحث في النماذج</string>
@@ -522,7 +526,7 @@
     <string name="chat_edited">معدّلة</string>
     <string name="setup_voice_pause">التوقف عن الاستماع بعد توقف لمدة</string>
     <string name="setup_voice_auto">تلقائي</string>
-    <string name="setup_voice_pause_info">يتوقف Buddy ويرسل عندما لا تتغير الكلمات التي سمعها طوال تلك المدة، حتى مع وجود موسيقى أو ضجيج حولك. تلقائي: محرّك الصوت يقرر، وهو ينتظر الهدوء.</string>
+    <string name="setup_voice_pause_info">يتوقف Buddy ويرسل عندما لا تتغير الكلمات التي سمعها طوال تلك المدة، حتى مع وجود موسيقى أو ضجيج حولك. تلقائي: محرّك الصوت يقرر، وهو ينتظر الهدوء. لا يتوقف الميكروفون بجانب مربع النص عند التوقف عن الكلام: يسجّل حتى توقفه أنت.</string>
     <string name="setup_voice_max">أطول تسجيل</string>
     <string name="setup_voice_no_limit">بلا حد</string>
     <string name="chat_copy_whole_reply">نسخ الرد كاملًا</string>
@@ -1046,7 +1050,7 @@
     <string name="voice_elevenlabs_failed">تعذّر على ElevenLabs قراءة هذا: %1$s</string>
     <string name="setup_voice_sample">Bonjour ! مرحبًا، أنا Buddy. هكذا يبدو صوتي.</string>
     <string name="setup_languages">اللغات</string>
-    <string name="setup_languages_hint">انقر لاختيار اللغات التي تتحدث بها. اضغط مطولًا على إحداها لجعلها اللغة الافتراضية. وفي المحادثة، اضغط مطولًا على الميكروفون لتبديل اللغة.</string>
+    <string name="setup_languages_hint">انقر لاختيار اللغات التي تتحدث بها. اضغط مطولًا على إحداها لجعلها اللغة الافتراضية. وفي المحادثة، انقر على رمز اللغة بجانب الميكروفون لتبديل اللغة.</string>
     <string name="setup_sign_in_first">سجّل الدخول إلى %1$s أولًا</string>
     <string name="setup_needs_claude">يعمل الإملاء الصوتي من Claude باستخدام اشتراكك في Claude عبر %1$s.</string>
     <string name="setup_needs_chatgpt">يعمل صوت ChatGPT باستخدام اشتراكك في ChatGPT عبر %1$s.</string>
@@ -1558,6 +1562,7 @@
         <item quantity="other">فشل %1$d فحص</item>
     </plurals>
     <string name="tools_step_loop">توقّف: كرّر الشيء نفسه %1$d مرات متتالية، ويبدو ذلك حلقة.</string>
+    <string name="chat_step_refused">%1$s (رفضه Buddy، لم يُنفَّذ)</string>
     <!-- Background mode -->
     <string name="background_title">وضع الخلفية</string>
     <string name="background_row">يعمل الوكلاء على شاشة خاصة بهم بينما تستخدم هاتفك</string>
@@ -1800,6 +1805,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">«تلقائي» يختار الأسرع الذي يبدأ: وحدة NPU، ثم GPU، ثم CPU.</string>
+    <string name="onphone_npu_too_big">قد يكون النموذج أكبر من أن يعمل على وحدة NPU: في %1$s، اضبط %2$s على %3$s.</string>
     <string name="onphone_ran_on">آخر مرة: %s.</string>
     <string name="onphone_not_snapdragon">على هذا الهاتف تعمل النماذج على المعالج CPU: محرّك NPU وGPU مخصّص لهواتف Snapdragon.</string>
     <string name="onphone_models">النماذج</string>
@@ -2657,7 +2663,6 @@
     <string name="team_show_all">عرض الكل</string>
     <string name="team_started_busy">الفريق يعمل. كان القائد لا يزال يعمل، فستصله أسئلته التالية مع خطوته القادمة.</string>
     <string name="team_started_busy_agent">الفريق يعمل. كان القائد لا يزال يعمل، فلم يتغير الوكيل والنموذج اللذان اخترتهما له (غيّرهما من الأعلى بعد انتهائه).</string>
-    <string name="team_changed_busy_agent">كان القائد لا يزال يعمل، فلم يتغير الوكيل والنموذج اللذان اخترتهما له (غيّرهما من الأعلى بعد انتهائه).</string>
     <string name="team_carry_on">أجاب %1$s: القائد يتابع.</string>
     <string name="background_type_code">لم يلتقط Buddy رمز الإقران. إذا كانت نافذة «إقران الجهاز باستخدام رمز إقران» مفتوحة، أبقِها مفتوحة واكتب هنا رمزها المكوّن من 6 أرقام.</string>
     <string name="background_no_code">ليست مفتوحة بعد</string>
@@ -2838,6 +2843,10 @@
     <string name="auto_note_all_out_mixed">تلقائي: بلغ كل وكيل مجاني حده. يعود %1$s بعد نحو %2$s، ويجرب Buddy الآخرين كل ساعة. يتابع مع أول من يعود.</string>
     <string name="auto_note_all_out_hourly">تلقائي: بلغ كل وكيل مجاني حده. لم يذكر أي منهم وقتًا، لذا يجربهم Buddy كل ساعة ويتابع مع أول من يعود.</string>
     <string name="auto_note_busy">تلقائي: %1$s مزدحم الآن. المتابعة مع %2$s.</string>
+    <string name="auto_skip">التالي</string>
+    <string name="auto_skip_desc">انتقل إلى الوكيل التالي</string>
+    <string name="auto_note_skipped">Auto: كان %1$s بطيئًا في الرد فتخطيته. المتابعة مع %2$s.</string>
+    <string name="auto_note_skipped_after">Auto: كان %1$s بطيئًا في الرد فتخطيته. يكمل %2$s من حيث توقف ولن يعيد خطواته.</string>
     <string name="auto_note_all_busy">تلقائي: كل الوكلاء المجانيين مزدحمون أو بلغوا حدهم الآن. يحاول Buddy مجددًا كل دقيقة ويتابع مع أول من يجيب.</string>
     <string name="auto_waiting_card">الوضع التلقائي بانتظار وكيل مجاني.</string>
     <string name="auto_last_tried">آخر محاولة: %1$s.</string>
@@ -2911,4 +2920,19 @@
     <string name="signin_vibe_account">تم تسجيل الدخول بحسابك في Mistral: حصل Buddy منه على مفتاح API لـ Vibe. تعتمد التكلفة على خطتك لدى Mistral.</string>
     <string name="signin_key_saved_muse">يعمل بمفتاح API من Meta الذي أضفته.</string>
     <string name="signin_muse_account">يعمل بحسابك في Meta.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">حذف التسجيل</string>
+    <string name="voice_bar_slide_cancel">اسحب للإلغاء</string>
+    <string name="voice_bar_lock">اسحب لأعلى للقفل</string>
+    <string name="voice_bar_pause">إيقاف مؤقت</string>
+    <string name="voice_bar_resume">استئناف</string>
+    <string name="voice_bar_pause_info">إيقاف مؤقت: تذهب الكلمات إلى المربع؛ استئناف يتابع الإملاء</string>
+    <string name="voice_bar_undo">تراجع عن آخر إملاء</string>
+    <string name="voice_bar_redo">إعادة</string>
+    <string name="voice_bar_to_end">العودة إلى آخر الكلمات</string>
+    <string name="voice_bar_no_words">لم تُسمع أي كلمات</string>
+    <string name="voice_bar_hold_hint">اضغط مطولًا للتسجيل، وارفع إصبعك للإرسال</string>
+    <string name="voice_bar_language">اللغة التي يستمع إليها الميكروفون: %1$s</string>
+    <string name="voice_bar_too_long">توقف مؤقتًا بعد %1$d دقيقة. انقر على استئناف للمتابعة.</string>
 </resources>

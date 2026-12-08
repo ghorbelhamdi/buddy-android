@@ -512,14 +512,22 @@ final class Tools {
             if (!was && Background.outsideLastCall(outside) > 0) svc.runOnMain(svc::outsideChanged);
         }
         REC_NODE.remove();
+        final long t0 = android.os.SystemClock.elapsedRealtime();
+        boolean failed = true; // (until it answers without an error or a refusal: the chat marks its step not done)
         try {
             r = call0(name, a);
+            failed = notDone(r);
             if (NOTED.contains(name)) {
                 JSONArray content = r.optJSONArray("content");
                 JSONObject first = content == null ? null : content.optJSONObject(0);
                 noteStep(name, a, first == null ? "" : first.optString("text"));
             }
         } finally {
+            if (failed) {
+                final String chat = McpServer.CALLER_CHAT.get();
+                final JSONObject in = a == null ? new JSONObject() : a;
+                if (chat != null) svc.runOnMain(() -> ChatHub.get(svc).stepFailed(chat, name, in, t0));
+            }
             if (outside != null) {
                 Background.outsideCall(outside, -1);
                 // its hidden screen opened (or closed) in this call: the notification, which names only those, again
@@ -1013,6 +1021,21 @@ final class Tools {
     private static final java.util.Map<String, int[]> steps = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<String, String> lastStep = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Answers that mean the action didn't happen: Buddy refused it, the user said no, or it failed. */
+    private static final String[] NOT_DONE = {"BLOCKED", "DENIED", "STOPPED", "Not tapped", "Not typed", "Not sent:",
+            "NOT ANSWERED", "Error"};
+
+    /** Did this answer say the action wasn't done? (its first words) */
+    static boolean notDone(JSONObject r) {
+        if (r == null) return true;
+        if (r.optBoolean("isError")) return true;
+        JSONArray content = r.optJSONArray("content");
+        JSONObject first = content == null ? null : content.optJSONObject(0);
+        String t = first == null ? "" : first.optString("text").trim();
+        for (String w : NOT_DONE) if (t.startsWith(w)) return true;
+        return false;
+    }
+
     /** A chat's run starts: its count starts again. */
     static void runStarted(String chat) {
         steps.remove(chat);
@@ -1022,7 +1045,7 @@ final class Tools {
 
     /**
      * Counts a Buddy chat's actions (sessions outside Buddy have no runs and aren't counted). null: go ahead; otherwise
-     * why the run stops here (every later action in the run gets it too).
+     * why the run stops here. The agent is told and may still say what's done; an action after that ends the run.
      */
     private String countStep(String name, JSONObject a) {
         String chat = McpServer.CALLER_CHAT.get();
@@ -1031,7 +1054,10 @@ final class Tools {
         String step = name + " " + a;
         boolean same = step.equals(lastStep.put(chat, step)) && !REPEATS_OK.contains(name);
         synchronized (n) {
-            if (n[0] >= MAX_REPEATS) return STOPPED;
+            if (n[0] >= MAX_REPEATS) { // it went on after it was told to stop (seen with a small on-phone model): the run ends
+                endRun(chat);
+                return STOPPED;
+            }
             n[0] = same ? n[0] + 1 : 1;
             if (n[0] == MAX_REPEATS) {
                 noteInChat(chat, svc.getString(R.string.tools_step_loop, MAX_REPEATS));
@@ -1236,6 +1262,15 @@ final class Tools {
     }
 
     /** A line in the run's chat (main thread). */
+    /** Ends a Buddy chat's run, as its Stop button does. */
+    private void endRun(String chat) {
+        svc.runOnMain(() -> {
+            ChatHub hub = ChatHub.get(svc);
+            Sessions.Session s = chat == null ? null : hub.sessions.find(chat);
+            if (s != null && s.running) hub.stop(s);
+        });
+    }
+
     private void noteInChat(String chat, String text) {
         svc.runOnMain(() -> {
             ChatHub hub = ChatHub.get(svc);

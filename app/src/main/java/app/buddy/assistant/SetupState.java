@@ -126,7 +126,7 @@ final class SetupState {
     static boolean needed(Context c, String id) {
         switch (id) {
             case NOTIFY: return android.os.Build.VERSION.SDK_INT >= 33;
-            case LISTENER: return rulesWanted(c) || Prefs.pauseMediaForSpeech(c);
+            case LISTENER: return rulesWanted(c) || Prefs.speakReplies(c) && Prefs.pauseMediaForSpeech(c) || Prefs.pauseMediaForListening(c); // (#136)
             case EXACT: return android.os.Build.VERSION.SDK_INT >= 31 && timedTasks(c);
             // a schedule that starts when a Bluetooth device connects, or on a named Wi-Fi network (see Events)
             case BLUETOOTH: return android.os.Build.VERSION.SDK_INT >= 31 && Events.anyWants(c, true);

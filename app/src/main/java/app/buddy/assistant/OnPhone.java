@@ -533,6 +533,12 @@ final class OnPhone {
                 return null;
             }
             why.append(why.length() > 0 ? "\n" : "").append(d.toUpperCase(java.util.Locale.ROOT)).append(": ").append(err);
+            // the NPU picked by hand, and the model couldn't be mapped for it (a 6 GB file on a phone's NPU): the
+            // engine's own words stay, with what to do under them
+            if ("npu".equals(d) && order.size() == 1 && err.contains("fastrpc_mmap")) {
+                why.append("\n").append(c.getString(R.string.onphone_npu_too_big, c.getString(R.string.onphone_title),
+                        c.getString(R.string.onphone_runs_on), c.getString(R.string.onphone_dev_auto)));
+            }
         }
         return "The model didn't start on this phone.\n" + why;
     }

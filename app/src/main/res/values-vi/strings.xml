@@ -593,6 +593,7 @@
     <string name="chat_stop">Dừng</string>
     <!-- Status while an agent works and has no step to show yet (chat strip, the bubble's status pill). -->
     <string name="chat_working">Đang làm…</string>
+    <string name="chat_waiting_model">Đang chờ %1$s trả lời · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <!-- Read by TalkBack for the paperclip button. -->
@@ -622,6 +623,9 @@
     <string name="chat_model">Mô hình</string>
     <string name="chat_agent_help">Chuyển cuộc trò chuyện này sang tác nhân khác từ tin nhắn tiếp theo. Nó nhận cuộc trò chuyện đến giờ dưới dạng văn bản, không gồm các bước và tệp mà tác nhân trước đang nhớ.</string>
     <string name="hub_agent_switched">Đã chuyển sang %1$s. Nó nhận cuộc trò chuyện đến giờ cùng tin nhắn tiếp theo của bạn.</string>
+    <string name="hub_agent_later">Chuyển sang %1$s khi lượt chạy này xong.</string>
+    <string name="hub_model_later">Mô hình sẽ đổi khi lượt chạy này xong.</string>
+    <string name="chat_agent_help_busy">Vẫn đang làm việc: lựa chọn của bạn có hiệu lực khi lượt chạy này xong. Tác nhân mới nhận cuộc trò chuyện đến giờ dưới dạng văn bản, không nhận các bước và tệp mà tác nhân kia đang nắm.</string>
     <!-- Hint of the box for typing any model id. %1$s = an example model id (not translated). -->
     <string name="chat_model_other_hint">khác… ví dụ %1$s</string>
     <!-- Button, verb: use the model typed in the box. Keep short. -->
@@ -714,7 +718,7 @@
     <string name="chat_edited">đã sửa</string>
     <string name="setup_voice_pause">Ngừng nghe sau khoảng lặng</string>
     <string name="setup_voice_auto">Tự động</string>
-    <string name="setup_voice_pause_info">Buddy dừng và gửi khi những từ đã nghe không thay đổi trong khoảng đó, kể cả khi có nhạc hay tiếng xe xung quanh. Tự động: công cụ giọng nói quyết định và chờ lúc yên tĩnh.</string>
+    <string name="setup_voice_pause_info">Buddy dừng và gửi khi những từ đã nghe không thay đổi trong khoảng đó, kể cả khi có nhạc hay tiếng xe xung quanh. Tự động: công cụ giọng nói quyết định và chờ lúc yên tĩnh. Micrô cạnh ô nhập không dừng khi bạn ngừng nói: nó ghi âm cho đến khi bạn dừng.</string>
     <string name="setup_voice_max">Ghi âm dài nhất</string>
     <string name="setup_voice_no_limit">Không giới hạn</string>
     <string name="chat_copy_whole_reply">Sao chép toàn bộ câu trả lời</string>
@@ -1386,7 +1390,7 @@
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! Xin chào, mình là Buddy. Giọng mình nghe thế này đây.</string>
     <string name="setup_languages">Ngôn ngữ</string>
-    <string name="setup_languages_hint">Nhấn để chọn các ngôn ngữ bạn nói. Nhấn giữ một ngôn ngữ để đặt làm mặc định. Trong cuộc trò chuyện, nhấn giữ nút micrô để đổi ngôn ngữ.</string>
+    <string name="setup_languages_hint">Nhấn để chọn các ngôn ngữ bạn nói. Nhấn giữ một ngôn ngữ để đặt làm mặc định. Trong cuộc trò chuyện, nhấn vào mã ngôn ngữ cạnh nút micrô để đổi ngôn ngữ.</string>
     <!-- Sheet title. %1$s = agent name (Claude Code or Codex). -->
     <string name="setup_sign_in_first">Hãy đăng nhập %1$s trước</string>
     <!-- %1$s = Claude Code. -->
@@ -2087,6 +2091,7 @@
         <item quantity="other">%1$d mục kiểm tra không đạt</item>
     </plurals>
     <string name="tools_step_loop">Đã dừng: nó làm cùng một việc %1$d lần liên tiếp, có vẻ như bị lặp.</string>
+    <string name="chat_step_refused">%1$s (Buddy đã từ chối, chưa làm)</string>
     <!-- Background mode -->
     <string name="background_title">Chế độ nền</string>
     <string name="background_row">Agent làm việc trên màn hình riêng trong khi bạn dùng điện thoại</string>
@@ -2329,6 +2334,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">Tự động chọn cái nhanh nhất khởi động được: NPU, rồi GPU, rồi CPU.</string>
+    <string name="onphone_npu_too_big">Mô hình có thể quá lớn cho NPU: trong %1$s, đặt %2$s thành %3$s.</string>
     <string name="onphone_ran_on">Lần trước: %s.</string>
     <string name="onphone_not_snapdragon">Trên điện thoại này mô hình chạy bằng CPU: bộ máy NPU và GPU dành cho điện thoại Snapdragon.</string>
     <string name="onphone_models">Mô hình</string>
@@ -3126,7 +3132,6 @@
     <string name="team_show_all">Hiện tất cả</string>
     <string name="team_started_busy">Nhóm đã bật. Trưởng nhóm vẫn đang làm, nên sẽ nhận câu hỏi ở bước tiếp theo.</string>
     <string name="team_started_busy_agent">Nhóm đã bật. Trưởng nhóm vẫn đang làm, nên tác tử và mô hình bạn chọn chưa được đổi (đổi ở phía trên khi xong).</string>
-    <string name="team_changed_busy_agent">Trưởng nhóm vẫn đang làm, nên tác tử và mô hình bạn chọn chưa được đổi (đổi ở phía trên khi xong).</string>
     <string name="team_carry_on">%1$s đã trả lời: trưởng nhóm tiếp tục.</string>
     <string name="background_type_code">Buddy chưa lấy được mã ghép nối. Nếu “Ghép nối thiết bị bằng mã ghép nối” đang mở, hãy giữ nó mở và nhập mã 6 chữ số vào đây.</string>
     <string name="background_no_code">Chưa mở</string>
@@ -3297,6 +3302,10 @@
     <string name="auto_note_all_out_mixed">Tự động: mọi agent miễn phí đều đã chạm giới hạn. %1$s quay lại sau khoảng %2$s, còn các agent khác được Buddy thử mỗi giờ. Buddy làm tiếp với agent quay lại đầu tiên.</string>
     <string name="auto_note_all_out_hourly">Tự động: mọi agent miễn phí đều đã chạm giới hạn. Không agent nào cho biết thời gian, nên Buddy thử chúng mỗi giờ và làm tiếp với agent quay lại đầu tiên.</string>
     <string name="auto_note_busy">Tự động: %1$s đang quá tải. Tiếp tục với %2$s.</string>
+    <string name="auto_skip">Tiếp</string>
+    <string name="auto_skip_desc">Chuyển sang tác tử tiếp theo</string>
+    <string name="auto_note_skipped">Auto: %1$s trả lời chậm nên bạn đã bỏ qua. Tiếp tục với %2$s.</string>
+    <string name="auto_note_skipped_after">Auto: %1$s trả lời chậm nên bạn đã bỏ qua. %2$s làm tiếp từ đó và không làm lại các bước.</string>
     <string name="auto_note_all_busy">Tự động: mọi tác nhân miễn phí đang quá tải hoặc chạm giới hạn. Buddy thử lại mỗi phút và tiếp tục với tác nhân đầu tiên trả lời.</string>
     <string name="auto_waiting_card">Tự động đang chờ một agent miễn phí.</string>
     <string name="auto_last_tried">Lần thử gần nhất: %1$s.</string>
@@ -3360,4 +3369,19 @@
     <string name="signin_vibe_account">Đã đăng nhập bằng tài khoản Mistral: Buddy đã lấy từ đó một khóa API cho Vibe. Chi phí tùy gói của bạn tại Mistral.</string>
     <string name="signin_key_saved_muse">Chạy bằng khóa API Meta bạn đã thêm.</string>
     <string name="signin_muse_account">Chạy bằng tài khoản Meta của bạn.</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">Xóa bản ghi</string>
+    <string name="voice_bar_slide_cancel">Trượt để hủy</string>
+    <string name="voice_bar_lock">Trượt lên để khóa</string>
+    <string name="voice_bar_pause">Tạm dừng</string>
+    <string name="voice_bar_resume">Tiếp tục</string>
+    <string name="voice_bar_pause_info">Tạm dừng: lời nói vào ô; Tiếp tục để đọc tiếp</string>
+    <string name="voice_bar_undo">Hoàn tác lần đọc cuối</string>
+    <string name="voice_bar_redo">Làm lại</string>
+    <string name="voice_bar_to_end">Quay lại những từ mới nhất</string>
+    <string name="voice_bar_no_words">Không nghe thấy từ nào</string>
+    <string name="voice_bar_hold_hint">Giữ để ghi âm, thả ra để gửi</string>
+    <string name="voice_bar_language">Ngôn ngữ micrô nghe: %1$s</string>
+    <string name="voice_bar_too_long">Đã tạm dừng sau %1$d phút. Nhấn Tiếp tục để đọc tiếp.</string>
 </resources>

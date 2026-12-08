@@ -477,7 +477,7 @@ final class Parakeet {
             main.post(() -> {
                 if (listener != l || finishing) return;
                 l.onLevel(v);
-                if (eos.feed(v)) finish(); // the user paused: send, like the phone's recognizer does
+                if (eos.feed(v) && !Voice.held) finish(); // the user paused: send (not while the mic is held or locked)
             });
         };
         if (!MicServer.startCapture(app)) {
@@ -510,7 +510,13 @@ final class Parakeet {
                     empty = 0;
                     pieces.add(b);
                     byte[] piece = pieces.next();
-                    if (piece != null) add(said, transcribe(app, piece));
+                    if (piece != null) {
+                        add(said, transcribe(app, piece));
+                        final String sofar = android.text.TextUtils.join(" ", said);
+                        main.post(() -> { // The words so far, as each piece is done
+                            if (listener == l && !sofar.isEmpty()) l.onPartial(sofar);
+                        });
+                    }
                     continue;
                 }
                 // the microphone stopped (the user finished): a last chunk may still be on its way
@@ -519,7 +525,8 @@ final class Parakeet {
             }
             if (listener != l) return;
             byte[] rest = pieces.rest();
-            if (rest != null) add(said, transcribe(app, rest));
+            // A little silence after the last word: without it, the model often drops it
+            if (rest != null) add(said, transcribe(app, java.util.Arrays.copyOf(rest, rest.length + SpeechPieces.SECOND * 6 / 10)));
             final String text = android.text.TextUtils.join(" ", said);
             main.post(() -> {
                 if (listener != l) return; // cancelled while the last piece was turned into text
@@ -547,7 +554,11 @@ final class Parakeet {
         Voice.Listener l = listener;
         if (l == null || finishing) return;
         finishing = true;
-        MicServer.stopCapture();
+        // A quarter of a second more: Pause is often tapped on the last syllable
+        final MicServer.Capture k = MicServer.current();
+        main.postDelayed(() -> {
+            if (k != null) k.stop();
+        }, 250);
         l.onStatus(BuddyApp.str(R.string.dictation_transcribing));
     }
 

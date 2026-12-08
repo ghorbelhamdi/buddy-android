@@ -543,6 +543,7 @@
     <string name="chat_stop">停止</string>
     <!-- Status while an agent works and has no step to show yet (chat strip, the bubble's status pill). -->
     <string name="chat_working">正在处理…</string>
+    <string name="chat_waiting_model">正在等待 %1$s 的回答 · %2$s</string>
 
     <!-- Chat screen: composer and empty chat -->
     <!-- Read by TalkBack for the paperclip button. -->
@@ -572,6 +573,9 @@
     <string name="chat_model">模型</string>
     <string name="chat_agent_help">从下一条消息起把此聊天交给另一个智能体。它会以文本形式获得此前的对话，但不包括前一个智能体记住的步骤和文件。</string>
     <string name="hub_agent_switched">已切换到 %1$s。它会随你的下一条消息收到此前的对话。</string>
+    <string name="hub_agent_later">本次运行结束后切换到 %1$s。</string>
+    <string name="hub_model_later">本次运行结束后更换模型。</string>
+    <string name="chat_agent_help_busy">仍在工作：你的选择会在本次运行结束后生效。新代理会以文本形式获得目前为止的对话，而不是另一个代理记住的步骤和文件。</string>
     <!-- Hint of the box for typing any model id. %1$s = an example model id (not translated). -->
     <string name="chat_model_other_hint">其他…例如 %1$s</string>
     <!-- Button, verb: use the model typed in the box. Keep short. -->
@@ -663,7 +667,7 @@
     <string name="chat_edited">已编辑</string>
     <string name="setup_voice_pause">停顿多久后停止聆听</string>
     <string name="setup_voice_auto">自动</string>
-    <string name="setup_voice_pause_info">当听到的文字在这段时间内没有变化时，即使周围有音乐或车流声，Buddy 也会停止并发送。自动：由语音引擎决定，它会等到安静为止。</string>
+    <string name="setup_voice_pause_info">当听到的文字在这段时间内没有变化时，即使周围有音乐或车流声，Buddy 也会停止并发送。自动：由语音引擎决定，它会等到安静为止。输入框旁的麦克风不会因停顿而结束：它会一直录音，直到你停止。</string>
     <string name="setup_voice_max">最长录音</string>
     <string name="setup_voice_no_limit">不限</string>
     <string name="chat_copy_whole_reply">复制整条回复</string>
@@ -1322,7 +1326,7 @@
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! 你好，我是 Buddy。这就是我的声音。</string>
     <string name="setup_languages">语言</string>
-    <string name="setup_languages_hint">点按选择你说的语言。长按某个语言可将其设为默认。在对话中，长按麦克风可切换语言。</string>
+    <string name="setup_languages_hint">点按选择你说的语言。长按某个语言可将其设为默认。在对话中，点按麦克风旁的语言代码可切换语言。</string>
     <!-- Sheet title. %1$s = agent name (Claude Code or Codex). -->
     <string name="setup_sign_in_first">请先登录 %1$s</string>
     <!-- %1$s = Claude Code. -->
@@ -1946,6 +1950,7 @@
         <item quantity="other">%1$d 项检查未通过</item>
     </plurals>
     <string name="tools_step_loop">已停止：它连续 %1$d 次做同一件事，看起来陷入了循环。</string>
+    <string name="chat_step_refused">%1$s（Buddy 已拒绝，未执行）</string>
     <!-- Background mode -->
     <string name="background_title">后台模式</string>
     <string name="background_row">智能体在自己的屏幕上工作，你照常使用手机</string>
@@ -2188,6 +2193,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">自动会选能启动的最快一种：先 NPU，再 GPU，最后 CPU。</string>
+    <string name="onphone_npu_too_big">模型可能太大，无法在 NPU 上运行：请在%1$s中将%2$s设为%3$s。</string>
     <string name="onphone_ran_on">上次：%s。</string>
     <string name="onphone_not_snapdragon">这台手机上模型在 CPU 上运行：NPU 和 GPU 引擎适用于骁龙手机。</string>
     <string name="onphone_models">模型</string>
@@ -2985,7 +2991,6 @@
     <string name="team_show_all">全部显示</string>
     <string name="team_started_busy">团队已开启。负责人仍在工作，会在下一步收到后续问题。</string>
     <string name="team_started_busy_agent">团队已开启。负责人仍在工作，所以你为它选的智能体和模型未更改（完成后在顶部更改）。</string>
-    <string name="team_changed_busy_agent">负责人仍在工作，所以你为它选的智能体和模型未更改（完成后在顶部更改）。</string>
     <string name="team_carry_on">%1$s 已回答：负责人继续。</string>
     <string name="background_type_code">Buddy 还没有拿到配对码。如果“使用配对码配对设备”已打开，请保持打开，并在这里输入 6 位配对码。</string>
     <string name="background_no_code">还没有打开</string>
@@ -3156,6 +3161,10 @@
     <string name="auto_note_all_out_mixed">自动：所有免费智能体都已达上限。%1$s 约 %2$s 后恢复，其余的 Buddy 每小时试一次。先恢复的那个会接着做。</string>
     <string name="auto_note_all_out_hourly">自动：所有免费智能体都已达上限。都没有给出时间，所以 Buddy 每小时试一次，先恢复的那个会接着做。</string>
     <string name="auto_note_busy">自动：%1$s 当前过载。改由 %2$s 继续。</string>
+    <string name="auto_skip">下一个</string>
+    <string name="auto_skip_desc">切换到下一个代理</string>
+    <string name="auto_note_skipped">Auto：%1$s 回答太慢，你已跳过。改由 %2$s 继续。</string>
+    <string name="auto_note_skipped_after">Auto：%1$s 回答太慢，你已跳过。%2$s 从那里接着做，不会重复已做的步骤。</string>
     <string name="auto_note_all_busy">自动：所有免费智能体当前都过载或已达上限。Buddy 每分钟重试一次，并由最先回应的智能体继续。</string>
     <string name="auto_waiting_card">自动正在等待免费智能体。</string>
     <string name="auto_last_tried">上次尝试：%1$s。</string>
@@ -3219,4 +3228,19 @@
     <string name="signin_vibe_account">已使用你的 Mistral 账号登录：Buddy 从中为 Vibe 获取了 API 密钥。费用取决于你在 Mistral 的套餐。</string>
     <string name="signin_key_saved_muse">使用你添加的 Meta API 密钥运行。</string>
     <string name="signin_muse_account">使用你的 Meta 账号运行。</string>
+
+    <!-- the composer's mic by hand (ManualMic, VoiceBar) -->
+    <string name="voice_bar_delete">删除录音</string>
+    <string name="voice_bar_slide_cancel">滑动取消</string>
+    <string name="voice_bar_lock">上滑锁定</string>
+    <string name="voice_bar_pause">暂停</string>
+    <string name="voice_bar_resume">继续</string>
+    <string name="voice_bar_pause_info">暂停：文字进入输入框；继续可接着听写</string>
+    <string name="voice_bar_undo">撤销上一次听写</string>
+    <string name="voice_bar_redo">重做</string>
+    <string name="voice_bar_to_end">回到最新的文字</string>
+    <string name="voice_bar_no_words">没有听到任何话语</string>
+    <string name="voice_bar_hold_hint">按住录音，松开发送</string>
+    <string name="voice_bar_language">麦克风收听的语言：%1$s</string>
+    <string name="voice_bar_too_long">已在 %1$d 分钟后暂停。点按“继续”可接着听写。</string>
 </resources>
