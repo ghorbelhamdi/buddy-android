@@ -584,8 +584,13 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             try {
                 for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
                     android.view.accessibility.AccessibilityNodeInfo r = w.getRoot();
-                    if (r == null || getPackageName().contentEquals(String.valueOf(r.getPackageName()))) continue;
+                    if (r == null) continue;
+                    if (getPackageName().contentEquals(String.valueOf(r.getPackageName()))) {
+                        r.recycle();
+                        continue;
+                    }
                     code = scanFor(p, r, new int[]{0});
+                    r.recycle();
                     if (code != null) break;
                 }
             } catch (Exception ignored) {
