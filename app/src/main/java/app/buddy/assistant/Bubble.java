@@ -386,6 +386,12 @@ final class Bubble implements ChatHub.Listener {
             Toast.makeText(svc, on ? R.string.chat_read_aloud_on : R.string.chat_read_aloud_off, Toast.LENGTH_SHORT).show();
             updateHeader();
         });
+        // long-press: which voice reads (the phone's engine, ChatGPT or ElevenLabs), on the Voice settings it lives on
+        speakerIcon.setOnLongClickListener(v -> {
+            svc.startActivity(new android.content.Intent(svc, SetupActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("page", "voice"));
+            return true;
+        });
         top.addView(speakerIcon);
         top.addView(toolIcon(R.drawable.ms_add, svc.getString(R.string.bubble_new_chat), Ui.MUTED, v -> showNewChat(false)));
         top.getChildAt(top.getChildCount() - 1).setOnLongClickListener(v -> {

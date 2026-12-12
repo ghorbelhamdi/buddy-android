@@ -1458,6 +1458,10 @@
     <string name="setup_voice_output_chatgpt">Replies are read in ChatGPT\'s natural voice (your ChatGPT plan, through Codex). It counts toward your ChatGPT voice usage; if it\'s unavailable, the phone\'s voice reads instead.</string>
     <string name="setup_voice_output_phone">Your phone\'s text-to-speech voices, in the reply\'s language.</string>
     <string name="setup_voice_output_elevenlabs">Replies are read with an ElevenLabs voice, from your own ElevenLabs account (its free plan includes a monthly amount). Claude’s own voice isn’t offered to other apps. If ElevenLabs can’t read a reply, its error shows and the phone’s voice reads instead.</string>
+    <!-- Which of the phone's installed TTS engines Buddy reads replies with. "TTS" stays. -->
+    <string name="setup_tts_engine">Text-to-speech engine</string>
+    <string name="setup_tts_system_default">System default</string>
+    <string name="setup_tts_engine_info">The phone\'s text-to-speech engine Buddy reads replies with. System default follows the engine chosen in the phone\'s settings; picking one keeps Buddy on it.</string>
     <string name="voice_elevenlabs_sign_in">Sign in to ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">Signed in to ElevenLabs</string>
     <string name="voice_elevenlabs_cancel">Cancel sign-in</string>

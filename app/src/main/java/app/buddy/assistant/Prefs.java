@@ -1151,6 +1151,18 @@ final class Prefs {
         sp(c).edit().putString("speech_engine", e).apply();
     }
 
+    /**
+     * The phone's TTS engine Buddy speaks with ("": the phone's default, so a new default is followed). A package name
+     * ("app.marmalade.tts") pins it for people whose phone default is changed by other apps.
+     */
+    static String ttsEngine(Context c) {
+        return sp(c).getString("tts_engine", "");
+    }
+
+    static void setTtsEngine(Context c, String pkg) {
+        sp(c).edit().putString("tts_engine", pkg == null ? "" : pkg).apply();
+    }
+
     /** Which ChatGPT voice reads replies. */
     static String speechVoice(Context c) {
         return sp(c).getString("speech_voice", "juniper");

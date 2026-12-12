@@ -242,6 +242,11 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                     Toast.LENGTH_SHORT).show();
             refresh();
         });
+        // which voice reads replies, without leaving the chat: the phone's (Marmalade, Google…) or a cloud one
+        speaker.setOnLongClickListener(v -> {
+            voiceOutputSheet();
+            return true;
+        });
         top.addView(speaker);
         root.addView(top, full());
         root.addView(divider(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 1)));
@@ -2409,6 +2414,60 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             hub.setDev(ses, true);
         });
         d.show();
+    }
+
+    /**
+     * Which voice reads replies aloud: the phone's (Android's TTS engine: Marmalade, Google, Samsung…), ChatGPT's or
+     * ElevenLabs'. A tap on the speaker still turns reading on and off; this is its long-press.
+     */
+    private void voiceOutputSheet() {
+        LinearLayout c = column(this);
+        c.addView(title(this, getString(R.string.setup_voice_output), 18));
+        final Dialog[] sheet = new Dialog[1];
+        java.util.Set<String> noVoice = new java.util.HashSet<>();
+        if (!SetupState.planSignedIn(this, "codex")) noVoice.add("chatgpt");
+        if (!ElevenLabs.signedIn(this)) noVoice.add("elevenlabs");
+        String speech = Prefs.speechEngine(this);
+        LinearLayout pick = segmented(this, new String[][]{{"phone", getString(R.string.setup_voice_phone)},
+                        {"chatgpt", "ChatGPT"}, {"elevenlabs", "ElevenLabs"}},
+                speech, false, v -> {
+                    Prefs.setSpeechEngine(this, v);
+                    Voice.stopSpeaking();
+                    if (sheet[0] != null) sheet[0].dismiss();
+                    if ("phone".equals(v)) Voice.speak(this, getString(R.string.setup_voice_sample));
+                    refresh();
+                }, noVoice, v -> { // a cloud voice not signed in: its setup is where it is signed in
+                    if (sheet[0] != null) sheet[0].dismiss();
+                    startActivity(new android.content.Intent(this, SetupActivity.class)
+                            .putExtra("page", "chatgpt".equals(v) ? "agents" : "voice"));
+                });
+        LinearLayout.LayoutParams pickParams = full();
+        pickParams.topMargin = dp(this, 8);
+        c.addView(pick, pickParams);
+        LinearLayout.LayoutParams noteParams = full();
+        noteParams.topMargin = dp(this, 8);
+        c.addView(text(this, getString("chatgpt".equals(speech) ? R.string.setup_voice_output_chatgpt
+                : "elevenlabs".equals(speech) ? R.string.setup_voice_output_elevenlabs
+                : R.string.setup_voice_output_phone), 13, MUTED), noteParams);
+        if ("phone".equals(speech)) { // which installed engine, and where to change it
+            String pkg = Voice.wantedEngine(this); // (drops a pin whose engine is gone)
+            String pinned = Prefs.ttsEngine(this);
+            String name = pkg == null || pkg.isEmpty() ? getString(R.string.setup_tts_system_default)
+                    : (pinned.isEmpty() ? getString(R.string.setup_tts_system_default) + " · " + Voice.engineLabel(this, pkg)
+                    : Voice.engineLabel(this, pkg));
+            TextView engine = text(this, getString(R.string.setup_tts_engine) + ": " + name, 13, MUTED);
+            engine.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
+            engine.setBackgroundResource(ripple(this, false));
+            engine.setOnClickListener(v -> {
+                if (sheet[0] != null) sheet[0].dismiss();
+                startActivity(new android.content.Intent(this, SetupActivity.class).putExtra("page", "voice"));
+            });
+            LinearLayout.LayoutParams engineParams = full();
+            engineParams.topMargin = dp(this, 8);
+            c.addView(engine, engineParams);
+        }
+        sheet[0] = bottomSheet(this, c);
+        sheet[0].show();
     }
 
     /**
