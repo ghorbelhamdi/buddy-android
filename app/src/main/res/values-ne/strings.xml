@@ -1575,7 +1575,7 @@
     <string name="github_open">GitHub खोल्नुहोस्</string>
     <string name="github_code_copied">कोड कपी भयो</string>
     <string name="github_failed">साइन इन गर्न सकिएन: %1$s</string>
-    <string name="github_signed_in">@%1$s को रूपमा साइन इन भयो</string>
+    <string name="github_signed_in">\@%1$s को रूपमा साइन इन भयो</string>
     <string name="github_signed_in_info">Linux टूलहरू भएका च्याटका एजेन्टहरूले यो खातासँग git र gh प्रयोग गर्न सक्छन्।</string>
     <string name="github_sign_out_title">GitHub बाट साइन आउट गर्ने?</string>
     <string name="github_sign_out_text">Buddy को Linux मा भएका git र GitHub CLI ले तपाईंको खाताको पहुँच गुमाउँछन्।</string>
