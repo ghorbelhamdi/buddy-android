@@ -733,7 +733,7 @@ function drawList() {
 function rows(d) {
   const out = [];
   d.messages.forEach((m, i) => {
-    const at = (d.first || 0) + i, last = out[out.length - 1];
+    const at = m.i != null ? m.i : (d.first || 0) + i, last = out[out.length - 1];
     if (m.k === 'step') { if (last && last.k === 'steps') last.steps.push(m.t); else out.push({k: 'steps', at, steps: [m.t]}); }
     else out.push({k: m.k, at, t: m.t, s: m.s, f: m.f, lx: m.lx, to: m.to, ne: m.ne, fn: m.fn, fo: m.fo, c: m.c, q: m.q, qf: m.qf, dr: m.dr});
   });

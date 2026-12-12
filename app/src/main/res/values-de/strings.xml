@@ -492,6 +492,9 @@
 
     <!-- Chat messages -->
     <string name="chat_copied">Kopiert</string>
+    <string name="chat_thought_moment">Kurz nachgedacht</string>
+    <string name="chat_thought_secs">%d s nachgedacht</string>
+    <string name="chat_thought_mins">%d min nachgedacht</string>
     <string name="chat_copy">Kopieren</string>
     <string name="chat_quote">Zitieren</string>
     <string name="chat_quote_remove">Zitat entfernen</string>
@@ -1763,6 +1766,14 @@
     <string name="onphone_npu_too_big">Das Modell ist vielleicht zu groß für die NPU: Stelle in %1$s %2$s auf %3$s.</string>
     <string name="onphone_ran_on">Zuletzt: die %s.</string>
     <string name="onphone_not_snapdragon">Auf diesem Telefon laufen Modelle auf der CPU: Die NPU- und GPU-Engine ist für Snapdragon-Telefone.</string>
+    <string name="onphone_old_driver">Auf diesem Handy laufen Modelle auf der CPU: Sein Grafiktreiber ist zu alt für die NPU- und GPU-Engine.</string>
+    <string name="onphone_old_snapdragon">Auf diesem Handy laufen Modelle auf der CPU: Die NPU- und GPU-Engine braucht einen Snapdragon 8 Gen 1, 7 Gen 1 oder neuer.</string>
+    <string name="onphone_work_loading">%1$s wird auf der %2$s geladen · %3$s</string>
+    <string name="onphone_work_reading_start">Liest deine Anfrage…</string>
+    <string name="onphone_work_reading">Liest deine Anfrage: %1$d%% (%2$s von %3$s Tokens) · noch etwa %4$s</string>
+    <string name="onphone_work_writing">Schreibt die Antwort · %1$s</string>
+    <string name="onphone_work_running">%1$s auf der %2$s</string>
+    <string name="onphone_work_title">Modell auf diesem Handy</string>
     <string name="onphone_models">Modelle</string>
     <string name="onphone_download">Herunterladen</string>
     <string name="onphone_delete">Entfernen</string>
@@ -1780,6 +1791,7 @@
     <string name="onphone_source">Die Engine ist der offizielle Android-Build von llama.cpp (%s) von GitHub; die Modelle kommen von Hugging Face. Buddy prüft jeden Download anhand seiner Prüfsumme.</string>
     <string name="onphone_service">Auf diesem Telefon</string>
     <string name="onphone_note_gemma_e2b">Von Google. Schnell auf einer Snapdragon-NPU: für einfache Anfragen in einem Schritt.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, trainiert, das Handy mit Buddys Lite-Werkzeugen zu bedienen: für Aufgaben in deinen Apps.</string>
     <string name="onphone_note_gemma_e4b">Von Google. Größer und etwa halb so schnell wie E2B. Braucht viel freien Speicher.</string>
     <string name="onphone_note_qwen_2b">Von Alibaba. Der kleinste Download, und antwortet am schnellsten.</string>
     <string name="onphone_note_qwen_4b">Von Alibaba. Größer und etwa halb so schnell wie das 2B.</string>
@@ -2060,7 +2072,7 @@
     <string name="cmd_sheet_title">Läuft gerade</string>
     <string name="cmd_sheet_command">Befehl</string>
     <string name="cmd_sheet_running_for">Laufzeit: %1$s</string>
-    <string name="cmd_sheet_started">Vor %1$s gestartet. Sein Prozess ist nicht in der Liste unten: Vielleicht ist er schon beendet.</string>
+    <string name="cmd_sheet_started">Vor %1$s gestartet. Er ist beendet: %2$s hat es noch nicht gemeldet und arbeitet wohl am Ergebnis.</string>
     <string name="cmd_sheet_no_command">%1$s führt gerade keinen Befehl aus.</string>
     <string name="cmd_sheet_ended">Dieser Chat arbeitet gerade nicht.</string>
     <string name="cmd_sheet_processes">Läuft unter %1$s</string>

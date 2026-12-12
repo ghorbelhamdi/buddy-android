@@ -1,0 +1,26 @@
+{"type":"session","version":3,"id":"buddy-pithink0test-1796900000","timestamp":"2026-12-09T10:00:00.000Z","cwd":"/root/.buddy/work"}
+{"type":"agent_start"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"user","content":[{"type":"text","text":"Wait one second with the phone, then reply with exactly: done"}],"timestamp":1796900000100}}
+{"type":"message_end","message":{"role":"user","content":[{"type":"text","text":"Wait one second with the phone, then reply with exactly: done"}],"timestamp":1796900000100}}
+{"type":"message_start","message":{"role":"assistant","content":[],"api":"anthropic-messages","provider":"anthropic","model":"claude-sonnet-5","stopReason":"pending","timestamp":1796900000200}}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_start","contentIndex":0}}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":"The user wants one wait of a second,"}}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","contentIndex":0,"delta":" then the word done."}}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_end","contentIndex":0,"content":"The user wants one wait of a second, then the word done."}}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_start","contentIndex":1,"id":"call_1","toolName":"mcp__phone__wait"}}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_end","contentIndex":1,"toolCall":{"type":"toolCall","id":"call_1","name":"mcp__phone__wait","arguments":{"ms":1000}}}}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"The user wants one wait of a second, then the word done.","thinkingSignature":"sig1"},{"type":"toolCall","id":"call_1","name":"mcp__phone__wait","arguments":{"ms":1000}}],"api":"anthropic-messages","provider":"anthropic","model":"claude-sonnet-5","stopReason":"toolUse","timestamp":1796900002000}}
+{"type":"tool_execution_start","toolCallId":"call_1","toolName":"mcp__phone__wait","args":{"ms":1000}}
+{"type":"tool_execution_end","toolCallId":"call_1","toolName":"mcp__phone__wait","result":{"content":[{"type":"text","text":"Waited 1000 ms."}]},"isError":false}
+{"type":"turn_end"}
+{"type":"turn_start"}
+{"type":"message_start","message":{"role":"assistant","content":[],"api":"anthropic-messages","provider":"anthropic","model":"claude-sonnet-5","stopReason":"pending","timestamp":1796900003200}}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_start","contentIndex":0}}
+{"type":"message_update","assistantMessageEvent":{"type":"thinking_end","contentIndex":0,"content":""}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_start","contentIndex":1}}
+{"type":"message_update","assistantMessageEvent":{"type":"text_delta","contentIndex":1,"delta":"done"}}
+{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"","thinkingSignature":"sig2","redacted":true},{"type":"text","text":"done"}],"api":"anthropic-messages","provider":"anthropic","model":"claude-sonnet-5","stopReason":"stop","timestamp":1796900004000}}
+{"type":"turn_end"}
+{"type":"agent_end"}
+{"type":"agent_settled","aborted":false}

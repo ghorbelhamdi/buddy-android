@@ -650,6 +650,9 @@
     <!-- Chat messages -->
     <!-- Toast after a long press copies a message. -->
     <string name="chat_copied">已复制</string>
+    <string name="chat_thought_moment">思考了片刻</string>
+    <string name="chat_thought_secs">思考了 %d 秒</string>
+    <string name="chat_thought_mins">思考了 %d 分钟</string>
     <string name="chat_copy">复制</string>
     <string name="chat_quote">引用</string>
     <string name="chat_quote_remove">移除引用</string>
@@ -2196,6 +2199,14 @@
     <string name="onphone_npu_too_big">模型可能太大，无法在 NPU 上运行：请在%1$s中将%2$s设为%3$s。</string>
     <string name="onphone_ran_on">上次：%s。</string>
     <string name="onphone_not_snapdragon">这台手机上模型在 CPU 上运行：NPU 和 GPU 引擎适用于骁龙手机。</string>
+    <string name="onphone_old_driver">此手机上模型在 CPU 上运行：其图形驱动太旧，无法使用 NPU 和 GPU 引擎。</string>
+    <string name="onphone_old_snapdragon">此手机上模型在 CPU 上运行：NPU 和 GPU 引擎需要骁龙 8 Gen 1、7 Gen 1 或更新的芯片。</string>
+    <string name="onphone_work_loading">正在%2$s上加载 %1$s · %3$s</string>
+    <string name="onphone_work_reading_start">正在读取你的请求…</string>
+    <string name="onphone_work_reading">正在读取你的请求：%1$d%%（%3$s 个 token 中的 %2$s 个）· 约剩 %4$s</string>
+    <string name="onphone_work_writing">正在写回答 · %1$s</string>
+    <string name="onphone_work_running">%2$s上的 %1$s</string>
+    <string name="onphone_work_title">此手机上的模型</string>
     <string name="onphone_models">模型</string>
     <string name="onphone_download">下载</string>
     <string name="onphone_delete">删除</string>
@@ -2213,6 +2224,7 @@
     <string name="onphone_source">引擎是 GitHub 上 llama.cpp 的官方 Android 版本（%s），模型来自 Hugging Face。Buddy 会用校验和检查每次下载。</string>
     <string name="onphone_service">本机</string>
     <string name="onphone_note_gemma_e2b">Google 出品。在骁龙 NPU 上很快：适合简单的一步请求。</string>
+    <string name="onphone_note_gemma_e2b_buddy">经过训练、能用 Buddy 的 Lite 工具操作手机的 Gemma 4 E2B：适合在应用里完成任务。</string>
     <string name="onphone_note_gemma_e4b">Google 出品。比 E2B 大，速度约为一半。需要较多空闲内存。</string>
     <string name="onphone_note_qwen_2b">阿里巴巴出品。下载最小，回答最快。</string>
     <string name="onphone_note_qwen_4b">阿里巴巴出品。比 2B 大，速度约为一半。</string>
@@ -2489,7 +2501,7 @@
     <string name="cmd_sheet_title">正在运行</string>
     <string name="cmd_sheet_command">命令</string>
     <string name="cmd_sheet_running_for">已运行 %1$s</string>
-    <string name="cmd_sheet_started">%1$s前开始。它的进程不在下面的列表中：可能已经结束。</string>
+    <string name="cmd_sheet_started">已于 %1$s 前开始。它已结束：%2$s 还没告知，可能正在处理结果。</string>
     <string name="cmd_sheet_no_command">%1$s 现在没有在运行命令。</string>
     <string name="cmd_sheet_ended">这个对话现在没有在工作。</string>
     <string name="cmd_sheet_processes">在 %1$s 下运行</string>

@@ -2464,6 +2464,7 @@ final class Bubble implements ChatHub.Listener {
         showListMode();
         messages.removeAllViews();
         log = null;
+        liveThoughts.clear();
         renderedFor = sessions.current;
         Sessions.Session ses = sessions.current;
         if (ses.messages.isEmpty()) {
@@ -2550,6 +2551,12 @@ final class Bubble implements ChatHub.Listener {
         }
         paintLive();
         refreshStatus();
+        if (log != null && !showingList) log.sync(); // (the agent's thinking grows, or folded)
+        if (!showingList) for (java.util.Iterator<ThoughtRow> it = liveThoughts.iterator(); it.hasNext(); ) {
+            ThoughtRow th = it.next();
+            th.sync();
+            if (!th.msg.thinking) it.remove();
+        }
         if (showingList) renderSessionList();
         else if (expanded && renderedFor != null) restoreUnsent(renderedFor);
     }
@@ -3756,12 +3763,19 @@ final class Bubble implements ChatHub.Listener {
 
     /** The open run of tool steps (grouped like the chat screen's log), or null. */
     private StepLog log;
+    /** Thinking still going in a step group left behind (see ChatActivity.liveThoughts). */
+    private final java.util.List<ThoughtRow> liveThoughts = new java.util.ArrayList<>();
 
     /**
      * A message with its files, as in the chat screen: under a reply, above what the user wrote. Pictures show, other
      * files are chips that open them (a PDF an agent saved to Downloads, say).
      */
     private void showMessage(Sessions.Msg m) {
+        if (m.thought != null) { // the agent's thinking: a row among the steps (see ThoughtRow)
+            openLog().addThought(m);
+            followEnd();
+            return;
+        }
         boolean sent = m.kind == Kind.USER && SystemClock.uptimeMillis() - sentAt < 3000; // (not a rule's or a schedule's)
         if (m.files.isEmpty()) {
             // (in a chat with a team: which member said it; the chat screen shows it in the member's colour)
@@ -3851,23 +3865,30 @@ final class Bubble implements ChatHub.Listener {
         }
     }
 
-    private void showMessage(Kind kind, String text) {
-        if (text == null) return;
+    /** The open run of steps, started here if there is none (after a reply, say). */
+    private StepLog openLog() {
         View hint = messages.findViewWithTag("hint");
         if (hint != null) messages.removeView(hint);
+        if (log == null) {
+            log = new StepLog();
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(10);
+            messages.addView(log.view, lp);
+        }
+        log.setLive(sessions.current.running);
+        return log;
+    }
+
+    private void showMessage(Kind kind, String text) {
+        if (text == null) return;
         if (kind == Kind.STEP) {
-            if (log == null) {
-                log = new StepLog();
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                lp.topMargin = dp(10);
-                messages.addView(log.view, lp);
-            }
-            log.add(text);
-            log.setLive(sessions.current.running);
+            openLog().add(text);
             followEnd();
             return;
         }
+        View hint = messages.findViewWithTag("hint");
+        if (hint != null) messages.removeView(hint);
         if (log != null) {
             log.finish();
             log = null;
@@ -4052,6 +4073,8 @@ final class Bubble implements ChatHub.Listener {
         int n;
         boolean open, live, userToggled;
         FrameLayout lastMark;
+        /** The agent's thinking among the steps (not counted as tool calls). */
+        final java.util.List<ThoughtRow> thoughts = new java.util.ArrayList<>();
         /** The header's mark: a spinner while the run works, a check once it's done (as each step's). */
         final FrameLayout headMark = new FrameLayout(svc);
 
@@ -4073,6 +4096,8 @@ final class Bubble implements ChatHub.Listener {
             head.setOnClickListener(v -> {
                 userToggled = true;
                 setOpen(!open);
+                // thinking alone: the tap that opens the log opens its thinking too (its header already said it)
+                if (n == 0) for (ThoughtRow th : thoughts) th.setOpen(open);
             });
             view.addView(head);
             rows.setPaddingRelative(dp(14), 0, dp(14), dp(12));
@@ -4080,9 +4105,31 @@ final class Bubble implements ChatHub.Listener {
             setOpen(false);
         }
 
+        /** The agent's thinking: its own row, not a tool call. */
+        void addThought(Sessions.Msg m) {
+            if (lastMark != null) mark(lastMark, false); // (the step before it is done)
+            lastMark = null;
+            ThoughtRow th = new ThoughtRow(svc, m, () -> toast(svc.getString(R.string.bubble_copied)));
+            thoughts.add(th);
+            rows.addView(th.view);
+            paintCount();
+        }
+
+        /** Its thinking as it grows and folds. */
+        void sync() {
+            for (ThoughtRow th : thoughts) th.sync();
+            paintCount();
+        }
+
+        /** "3 tool calls"; a log of thinking alone says what its thinking says ("Thought for 12 s"). */
+        private void paintCount() {
+            count.setText(n == 0 && !thoughts.isEmpty() ? ThoughtRow.label(svc, thoughts.get(thoughts.size() - 1).msg)
+                    : svc.getResources().getQuantityString(R.plurals.bubble_tool_calls, n, n));
+        }
+
         void add(String raw) {
             n++;
-            count.setText(svc.getResources().getQuantityString(R.plurals.bubble_tool_calls, n, n));
+            paintCount();
             if (lastMark != null) mark(lastMark, false);
             final boolean refused = raw.startsWith(ChatHub.REFUSED); // (Buddy refused it: a muted cross, as in the chat)
             final String step = refused ? raw.substring(ChatHub.REFUSED.length()) : raw;
@@ -4142,6 +4189,8 @@ final class Bubble implements ChatHub.Listener {
         void finish() {
             setLive(false);
             if (!userToggled) setOpen(false);
+            sync(); // (its thinking folded as the answer came: drawn so before the log is left behind)
+            for (ThoughtRow th : thoughts) if (th.msg.thinking && !liveThoughts.contains(th)) liveThoughts.add(th);
         }
 
         void setOpen(boolean o) {

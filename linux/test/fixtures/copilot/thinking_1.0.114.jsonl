@@ -1,0 +1,14 @@
+{"type":"session.start","data":{"sessionId":"5c1d7e2a-0b3f-4e8d-9a6c-7f2e1d0c9b8a","version":1,"producer":"copilot-agent","copilotVersion":"1.0.114","startTime":"2026-12-09T10:00:00.000Z","contextTier":null,"context":{"cwd":"/root/.buddy/work"},"alreadyInUse":false,"remoteSteerable":false},"id":"e1","timestamp":"2026-12-09T10:00:00.500Z","parentId":null}
+{"type":"user.message","data":{"content":"Wait one second with the phone, then reply with exactly: done"},"id":"e2","timestamp":"2026-12-09T10:00:01.000Z","parentId":"e1"}
+{"type":"assistant.turn_start","data":{"turnId":"0"},"id":"e3","timestamp":"2026-12-09T10:00:01.100Z","parentId":"e2"}
+{"type":"assistant.reasoning_delta","data":{"reasoningId":"r1","deltaContent":"The user wants one wait of a second,"},"id":"e4","timestamp":"2026-12-09T10:00:02.000Z","parentId":"e3","ephemeral":true}
+{"type":"assistant.reasoning_delta","data":{"reasoningId":"r1","deltaContent":" then the word done."},"id":"e5","timestamp":"2026-12-09T10:00:02.300Z","parentId":"e3","ephemeral":true}
+{"type":"assistant.message","data":{"messageId":"m1","model":"claude-sonnet-5","providerId":"copilot","content":"","toolRequests":[{"toolCallId":"call_01","name":"phone-wait","arguments":{"ms":1000}}],"turnId":"0","reasoningText":"The user wants one wait of a second, then the word done."},"id":"e6","timestamp":"2026-12-09T10:00:02.600Z","parentId":"e3"}
+{"type":"assistant.reasoning","data":{"reasoningId":"r1","content":"The user wants one wait of a second, then the word done.","turnId":"0"},"id":"e7","timestamp":"2026-12-09T10:00:02.610Z","parentId":"e3"}
+{"type":"tool.execution_start","data":{"toolCallId":"call_01","toolName":"phone-wait","arguments":{"ms":1000},"turnId":"0","model":"claude-sonnet-5","toolTitle":"wait","mcpServerName":"phone","mcpConfigServerName":"phone","mcpTransport":"http","mcpConfigSource":"user","mcpToolName":"wait"},"id":"e8","timestamp":"2026-12-09T10:00:02.700Z","parentId":"e6"}
+{"type":"tool.execution_complete","data":{"toolCallId":"call_01","model":"claude-sonnet-5","turnId":"0","success":true},"id":"e9","timestamp":"2026-12-09T10:00:03.800Z","parentId":"e8"}
+{"type":"assistant.turn_start","data":{"turnId":"1"},"id":"e10","timestamp":"2026-12-09T10:00:03.900Z","parentId":"e9"}
+{"type":"assistant.message_delta","data":{"messageId":"m2","deltaContent":"done"},"id":"e11","timestamp":"2026-12-09T10:00:04.500Z","parentId":"e10","ephemeral":true}
+{"type":"assistant.message","data":{"messageId":"m2","model":"claude-sonnet-5","providerId":"copilot","content":"done","toolRequests":[],"turnId":"1","reasoningText":""},"id":"e12","timestamp":"2026-12-09T10:00:04.600Z","parentId":"e10"}
+{"type":"assistant.turn_end","data":{"turnId":"1"},"id":"e13","timestamp":"2026-12-09T10:00:04.700Z","parentId":"e12"}
+{"type":"result","timestamp":"2026-12-09T10:00:04.800Z","sessionId":"5c1d7e2a-0b3f-4e8d-9a6c-7f2e1d0c9b8a","exitCode":0,"usage":{"premiumRequests":1}}

@@ -6,6 +6,23 @@ grok/limit_1.0.70.jsonl      Grok's result at its free usage limit, with the sen
 opencode/limit_2.0.29.jsonl  OpenCode's error from its free models' "free tier" refusal (the wording is a stand-in:
                              only "free tier" in it is known)
 
+Thinking (2026-12-09: the chat shows each agent's thinking, folded), written from each agent's own code, as no
+recorded run had thinking with words in it (Codex's and OpenCode's recordings had none, Copilot's GPT model sends it
+encrypted, Claude Code asks for it without words unless showThinkingSummaries is on):
+
+claude/thinking_2.1.340.jsonl     --include-partial-messages pieces (thinking_delta, signature_delta, input_json_delta,
+                                  text_delta) around whole thinking, tool_use and text blocks; one thinking block empty;
+                                  a system thinking_tokens count. Its shapes match a real 2.1.340 run of 2026-12-09
+                                  (claude -p … --include-partial-messages --settings '{"showThinkingSummaries":true}'
+                                  --effort high: 23 thinking_delta pieces, then the whole summarized thinking; the
+                                  same run without the setting gave one thinking block with no words)
+codex/thinking_0.162.1.jsonl      reasoning items (item.completed, type "reasoning", its text), one of them empty
+opencode/thinking_2.3.0.jsonl     a reasoning part (run --thinking), a <think>…</think> leak and text before a tool
+                                  call in a step that ends in tool-calls, a lone </think> before the answer
+copilot/thinking_1.0.114.jsonl    assistant.reasoning_delta pieces, assistant.message's reasoningText, then
+                                  assistant.reasoning (after the message)
+pi/thinking_1.6.0.jsonl           message_update thinking_delta pieces, a thinking block in message_end, and a redacted one
+
 tools/LimitsTest.java checks that Buddy's limit recogniser (Limits.java) takes each limit_* fixture's error as a limit,
 and every error_* fixture's as not one. Replace a hand-made one with a recording when a real one comes along.
 

@@ -701,6 +701,9 @@
     <!-- Chat messages -->
     <!-- Toast after a long press copies a message. -->
     <string name="chat_copied">Đã sao chép</string>
+    <string name="chat_thought_moment">Đã suy nghĩ một lát</string>
+    <string name="chat_thought_secs">Đã suy nghĩ %d giây</string>
+    <string name="chat_thought_mins">Đã suy nghĩ %d phút</string>
     <string name="chat_copy">Sao chép</string>
     <string name="chat_quote">Trích dẫn</string>
     <string name="chat_quote_remove">Xóa trích dẫn</string>
@@ -2337,6 +2340,14 @@
     <string name="onphone_npu_too_big">Mô hình có thể quá lớn cho NPU: trong %1$s, đặt %2$s thành %3$s.</string>
     <string name="onphone_ran_on">Lần trước: %s.</string>
     <string name="onphone_not_snapdragon">Trên điện thoại này mô hình chạy bằng CPU: bộ máy NPU và GPU dành cho điện thoại Snapdragon.</string>
+    <string name="onphone_old_driver">Trên điện thoại này, mô hình chạy trên CPU: trình điều khiển đồ họa quá cũ cho bộ máy NPU và GPU.</string>
+    <string name="onphone_old_snapdragon">Trên điện thoại này, mô hình chạy trên CPU: bộ máy NPU và GPU cần Snapdragon 8 Gen 1, 7 Gen 1 trở lên.</string>
+    <string name="onphone_work_loading">Đang tải %1$s trên %2$s · %3$s</string>
+    <string name="onphone_work_reading_start">Đang đọc yêu cầu của bạn…</string>
+    <string name="onphone_work_reading">Đang đọc yêu cầu của bạn: %1$d%% (%2$s trên %3$s token) · còn khoảng %4$s</string>
+    <string name="onphone_work_writing">Đang viết câu trả lời · %1$s</string>
+    <string name="onphone_work_running">%1$s trên %2$s</string>
+    <string name="onphone_work_title">Mô hình trên điện thoại này</string>
     <string name="onphone_models">Mô hình</string>
     <string name="onphone_download">Tải về</string>
     <string name="onphone_delete">Xóa</string>
@@ -2354,6 +2365,7 @@
     <string name="onphone_source">Bộ máy là bản Android chính thức của llama.cpp (%s) trên GitHub; các mô hình lấy từ Hugging Face. Buddy kiểm tra mỗi lần tải bằng mã checksum.</string>
     <string name="onphone_service">Trên điện thoại này</string>
     <string name="onphone_note_gemma_e2b">Của Google. Nhanh trên NPU Snapdragon: cho yêu cầu đơn giản, một bước.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, được huấn luyện để dùng điện thoại bằng công cụ Lite của Buddy: cho các việc trong ứng dụng.</string>
     <string name="onphone_note_gemma_e4b">Của Google. Lớn hơn và chậm khoảng một nửa so với E2B. Cần nhiều bộ nhớ trống.</string>
     <string name="onphone_note_qwen_2b">Của Alibaba. Tải nhỏ nhất và trả lời nhanh nhất.</string>
     <string name="onphone_note_qwen_4b">Của Alibaba. Lớn hơn và chậm khoảng một nửa so với bản 2B.</string>
@@ -2630,7 +2642,7 @@
     <string name="cmd_sheet_title">Đang chạy</string>
     <string name="cmd_sheet_command">Lệnh</string>
     <string name="cmd_sheet_running_for">Thời gian chạy %1$s</string>
-    <string name="cmd_sheet_started">Bắt đầu %1$s trước. Tiến trình của nó không có trong danh sách bên dưới: có thể nó đã kết thúc.</string>
+    <string name="cmd_sheet_started">Bắt đầu %1$s trước. Đã xong: %2$s chưa báo lại, có lẽ đang xử lý kết quả.</string>
     <string name="cmd_sheet_no_command">%1$s hiện không chạy lệnh nào.</string>
     <string name="cmd_sheet_ended">Cuộc trò chuyện này hiện không làm việc.</string>
     <string name="cmd_sheet_processes">Đang chạy dưới %1$s</string>

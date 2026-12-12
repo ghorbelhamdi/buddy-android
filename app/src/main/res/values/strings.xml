@@ -742,6 +742,10 @@
     <!-- Chat messages -->
     <!-- Toast after a long press copies a message. -->
     <string name="chat_copied">Copied</string>
+    <!-- the agent's thinking, folded to one line once it is over (see ThoughtRow) -->
+    <string name="chat_thought_moment">Thought for a moment</string>
+    <string name="chat_thought_secs">Thought for %d s</string>
+    <string name="chat_thought_mins">Thought for %d min</string>
     <string name="chat_copy">Copy</string>
     <string name="chat_quote">Quote</string>
     <string name="chat_quote_remove">Remove quote</string>
@@ -2479,6 +2483,14 @@
     <string name="onphone_npu_too_big">The model may be too big for the NPU: in %1$s, set %2$s to %3$s.</string>
     <string name="onphone_ran_on">Last time: the %s.</string>
     <string name="onphone_not_snapdragon">On this phone models run on the CPU: the NPU and GPU engine is for Snapdragon phones.</string>
+    <string name="onphone_old_driver">On this phone models run on the CPU: its graphics driver is too old for the NPU and GPU engine.</string>
+    <string name="onphone_old_snapdragon">On this phone models run on the CPU: the NPU and GPU engine needs a Snapdragon 8 Gen 1, 7 Gen 1 or newer.</string>
+    <string name="onphone_work_loading">Loading %1$s on the %2$s · %3$s</string>
+    <string name="onphone_work_reading_start">Reading your request…</string>
+    <string name="onphone_work_reading">Reading your request: %1$d%% (%2$s of %3$s tokens) · about %4$s left</string>
+    <string name="onphone_work_writing">Writing the answer · %1$s</string>
+    <string name="onphone_work_running">%1$s on the %2$s</string>
+    <string name="onphone_work_title">Model on this phone</string>
     <string name="onphone_models">Models</string>
     <string name="onphone_download">Download</string>
     <string name="onphone_delete">Remove</string>
@@ -2496,6 +2508,7 @@
     <string name="onphone_source">The engine is llama.cpp\'s official Android build (%s) from GitHub; the models come from Hugging Face. Buddy checks each download against its checksum.</string>
     <string name="onphone_service">On this phone</string>
     <string name="onphone_note_gemma_e2b">By Google. Quick on a Snapdragon NPU: for simple, one-step requests.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, trained to use the phone with Buddy\'s Lite tools: for tasks in your apps.</string>
     <string name="onphone_note_gemma_e4b">By Google. Bigger and about half as fast as E2B. Needs plenty of free memory.</string>
     <string name="onphone_note_qwen_2b">By Alibaba. The smallest download, and the quickest to answer.</string>
     <string name="onphone_note_qwen_4b">By Alibaba. Bigger and about half as fast as the 2B.</string>
@@ -2760,7 +2773,7 @@
     <string name="cmd_sheet_title">Running now</string>
     <string name="cmd_sheet_command">Command</string>
     <string name="cmd_sheet_running_for">Running for %1$s</string>
-    <string name="cmd_sheet_started">Started %1$s ago. Its process isn\'t in the list below: it may have ended.</string>
+    <string name="cmd_sheet_started">Started %1$s ago. It has ended: %2$s hasn\'t said so yet, it\'s probably working on the result.</string>
     <string name="cmd_sheet_no_command">%1$s isn\'t running a command right now.</string>
     <string name="cmd_sheet_ended">This chat isn\'t working now.</string>
     <string name="cmd_sheet_processes">Running under %1$s</string>

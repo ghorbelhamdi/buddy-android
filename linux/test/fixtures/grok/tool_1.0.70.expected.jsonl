@@ -1,4 +1,5 @@
 {"buddy_session":"fixture","model":"grok-4.7","session_id":"01a18bc5-c3cf-7110-bd60-72d616578ccc","subtype":"init","type":"system"}
-{"buddy_session":"fixture","message":{"content":[{"input":{"ms":1000},"name":"mcp__phone__wait","type":"tool_use"}]},"type":"assistant"}
-{"buddy_session":"fixture","message":{"content":[{"text":"done","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"thinking":"The user wants me to call the phone tool wait once with 1 second, then reply with exactly \"done\". I need to use the phone MCP tools. Let me look at the schema for the wait tool.\n","type":"thinking"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"thinking":"I need to call phone__wait with ms: 1000 (1 second), then reply with exactly \"done\".","type":"thinking"},{"input":{"ms":1000},"name":"mcp__phone__wait","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"thinking":"The user asked me to reply with exactly: done\n","type":"thinking"},{"text":"done","type":"text"}]},"type":"assistant"}
 {"buddy_session":"fixture","result":"done","subtype":"success","type":"result"}

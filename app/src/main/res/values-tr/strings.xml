@@ -495,6 +495,9 @@
 
     <!-- Chat messages -->
     <string name="chat_copied">Kopyalandı</string>
+    <string name="chat_thought_moment">Kısa bir süre düşündü</string>
+    <string name="chat_thought_secs">%d sn düşündü</string>
+    <string name="chat_thought_mins">%d dk düşündü</string>
     <string name="chat_copy">Kopyala</string>
     <string name="chat_quote">Alıntıla</string>
     <string name="chat_quote_remove">Alıntıyı kaldır</string>
@@ -1764,6 +1767,14 @@
     <string name="onphone_npu_too_big">Model NPU için fazla büyük olabilir: %1$s bölümünde %2$s ayarını %3$s yapın.</string>
     <string name="onphone_ran_on">Son sefer: %s.</string>
     <string name="onphone_not_snapdragon">Bu telefonda modeller CPU\'da çalışır: NPU ve GPU motoru Snapdragon telefonlar içindir.</string>
+    <string name="onphone_old_driver">Bu telefonda modeller CPU\'da çalışır: grafik sürücüsü NPU ve GPU motoru için fazla eski.</string>
+    <string name="onphone_old_snapdragon">Bu telefonda modeller CPU\'da çalışır: NPU ve GPU motoru Snapdragon 8 Gen 1, 7 Gen 1 veya daha yenisini gerektirir.</string>
+    <string name="onphone_work_loading">%1$s, %2$s üzerinde yükleniyor · %3$s</string>
+    <string name="onphone_work_reading_start">İsteğin okunuyor…</string>
+    <string name="onphone_work_reading">İsteğin okunuyor: %%%1$d (%3$s tokenden %2$s) · yaklaşık %4$s kaldı</string>
+    <string name="onphone_work_writing">Yanıt yazılıyor · %1$s</string>
+    <string name="onphone_work_running">%2$s üzerinde %1$s</string>
+    <string name="onphone_work_title">Bu telefondaki model</string>
     <string name="onphone_models">Modeller</string>
     <string name="onphone_download">İndir</string>
     <string name="onphone_delete">Kaldır</string>
@@ -1781,6 +1792,7 @@
     <string name="onphone_source">Motor, llama.cpp\'nin GitHub\'daki resmi Android sürümüdür (%s); modeller Hugging Face\'ten gelir. Buddy her indirmeyi sağlama toplamıyla kontrol eder.</string>
     <string name="onphone_service">Bu telefonda</string>
     <string name="onphone_note_gemma_e2b">Google\'dan. Snapdragon NPU\'da hızlı: basit, tek adımlı istekler için.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Buddy\'nin Lite araçlarıyla telefonu kullanmak için eğitilmiş Gemma 4 E2B: uygulamalarınızdaki işler için.</string>
     <string name="onphone_note_gemma_e4b">Google\'dan. Daha büyük ve E2B\'nin yaklaşık yarı hızında. Bolca boş bellek ister.</string>
     <string name="onphone_note_qwen_2b">Alibaba\'dan. En küçük indirme ve en hızlı yanıt veren.</string>
     <string name="onphone_note_qwen_4b">Alibaba\'dan. Daha büyük ve 2B\'nin yaklaşık yarı hızında.</string>
@@ -2061,7 +2073,7 @@
     <string name="cmd_sheet_title">Şu an çalışan</string>
     <string name="cmd_sheet_command">Komut</string>
     <string name="cmd_sheet_running_for">Çalışma süresi: %1$s</string>
-    <string name="cmd_sheet_started">%1$s önce başladı. İşlemi aşağıdaki listede yok: bitmiş olabilir.</string>
+    <string name="cmd_sheet_started">%1$s önce başladı. Bitti: %2$s henüz bildirmedi, muhtemelen sonuç üzerinde çalışıyor.</string>
     <string name="cmd_sheet_no_command">%1$s şu an bir komut çalıştırmıyor.</string>
     <string name="cmd_sheet_ended">Bu sohbet şu an çalışmıyor.</string>
     <string name="cmd_sheet_processes">%1$s altında çalışanlar</string>

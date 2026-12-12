@@ -135,6 +135,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private EditText input;
     private int maxBubble;
     private ToolLog log; // the tool-call group being appended to, if the last message was a step
+    /** Thinking still going in a tool-call group left behind (a team member's answer came after it): kept drawn. */
+    private final java.util.List<ThoughtRow> liveThoughts = new java.util.ArrayList<>();
     private final java.util.List<String> pending = new java.util.ArrayList<>(); // attachments for the next message
     /** Files sent to the chat's Linux tools, for the next message: their paths there (shown as chips, like attachments). */
     private java.util.List<String> pendingLinux = new java.util.ArrayList<>();
@@ -716,6 +718,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private void showAll() {
         messages.removeAllViews();
         log = null;
+        liveThoughts.clear();
         round = null;
         hint = null;
         if (ses.messages.isEmpty()) {
@@ -3533,10 +3536,28 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
      */
     private String stripLine(Sessions.Session busy) {
         if (busy != null) return getString(R.string.team_member_working, busy.title, busy.status.isEmpty() ? getString(R.string.chat_working) : busy.status);
+        // a model on this phone: what its engine is doing (loading, reading the request, writing), not just a wait
+        String engine = onPhoneChat() && ses.cmd == null && !ses.phoneStep ? OnPhone.workLine(this) : null;
+        if (engine != null) return engine;
         long quiet = waitingModel();
         if (quiet >= QUIET_MS)
             return getString(R.string.chat_waiting_model, ses.brainName(), Rules.Rule.duration(this, (int) (quiet / 1000)));
         return ses.status.isEmpty() ? getString(R.string.chat_working) : ses.status;
+    }
+
+    /** Thinking rows left in a finished group still grow, then fold (see liveThoughts). */
+    private void syncLiveThoughts() {
+        for (java.util.Iterator<ThoughtRow> it = liveThoughts.iterator(); it.hasNext(); ) {
+            ThoughtRow th = it.next();
+            th.sync();
+            if (!th.msg.thinking) it.remove();
+        }
+    }
+
+    /** This chat's model runs on this phone. */
+    private boolean onPhoneChat() {
+        Providers.P p = Providers.of(Models.effective(ses));
+        return p != null && OnPhone.ID.equals(p.id);
     }
 
     /** How long the chat's agent has been waiting for its model's answer (ms), or 0 when it isn't. */
@@ -3691,6 +3712,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             if (ses.running) log.setLive(true);
             else log.finish();
         }
+        syncLiveThoughts();
         renderApproval();
         renderLater();
         renderInterrupted();
@@ -4828,6 +4850,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         View lastMark;
         /** Each row's message, mark and text, for a step found not done after it was drawn (see sync). */
         final java.util.List<Object[]> drawn = new java.util.ArrayList<>();
+        /** The agent's thinking among the steps (not counted as tool calls). */
+        final java.util.List<ThoughtRow> thoughts = new java.util.ArrayList<>();
         /** The header's mark: a spinner while the run works, a check once it's done (as each step's). */
         final FrameLayout headMark = new FrameLayout(ChatActivity.this);
 
@@ -4854,6 +4878,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             head.setOnClickListener(v -> {
                 userToggled = true;
                 setOpen(!open);
+                // thinking alone: the tap that opens the log opens its thinking too (its header already said it)
+                if (n == 0) for (ThoughtRow th : thoughts) th.setOpen(open);
             });
             view.addView(head, full());
             rows.setPaddingRelative(dp(ChatActivity.this, 14), 0, dp(ChatActivity.this, 14), dp(ChatActivity.this, 12));
@@ -4862,8 +4888,18 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         }
 
         void add(String raw, Sessions.Msg msg) {
+            if (msg != null && msg.thought != null) { // the agent's thinking: its own row, not a tool call
+                if (lastMark != null) swapToCheck(lastMark); // (the step before it is done)
+                lastMark = null;
+                ThoughtRow th = new ThoughtRow(ChatActivity.this, msg,
+                        () -> Toast.makeText(ChatActivity.this, R.string.chat_copied, Toast.LENGTH_SHORT).show());
+                thoughts.add(th);
+                rows.addView(th.view, full());
+                paintCount();
+                return;
+            }
             n++;
-            count.setText(getResources().getQuantityString(R.plurals.chat_tool_calls, n, n));
+            paintCount();
             if (lastMark != null) swapToCheck(lastMark);
             // a step Buddy refused (ChatHub.REFUSED): a muted cross, never a check mark or a spinner
             final boolean refused = msg != null && msg.notDone;
@@ -4931,13 +4967,24 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             if (lastMark == mark) lastMark = null;
         }
 
-        /** Steps found not done since they were drawn (an agent that reports a call before it runs). */
+        /**
+         * Steps found not done since they were drawn (an agent that reports a call before it runs), and its thinking
+         * as it grows and folds.
+         */
         void sync() {
             for (Object[] d : drawn) {
                 Sessions.Msg msg = (Sessions.Msg) d[0];
                 FrameLayout mark = (FrameLayout) d[1];
                 if (msg.notDone && !"notDone".equals(mark.getTag())) markNotDone(mark, (TextView) d[2], (View) d[3], (String) d[4]);
             }
+            for (ThoughtRow th : thoughts) th.sync();
+            paintCount();
+        }
+
+        /** "3 tool calls"; a log of thinking alone says what its thinking says ("Thought for 12 s"). */
+        private void paintCount() {
+            count.setText(n == 0 && !thoughts.isEmpty() ? ThoughtRow.label(ChatActivity.this, thoughts.get(thoughts.size() - 1).msg)
+                    : getResources().getQuantityString(R.plurals.chat_tool_calls, n, n));
         }
 
         private void swapToCheck(View mark) {
@@ -4978,6 +5025,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         void finish() {
             setLive(false);
             if (!userToggled) setOpen(false);
+            sync(); // (its thinking folded as the answer came: drawn so before the log is left behind)
+            for (ThoughtRow th : thoughts) if (th.msg.thinking && !liveThoughts.contains(th)) liveThoughts.add(th);
         }
 
         void setOpen(boolean o) {

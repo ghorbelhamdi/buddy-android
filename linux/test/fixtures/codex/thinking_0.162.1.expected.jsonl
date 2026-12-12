@@ -1,0 +1,4 @@
+{"buddy_session":"fixture","message":{"content":[{"thinking":"**Planning the wait**\n\nThe user wants one wait of a second, then the word done.","type":"thinking"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"input":{"ms":1000},"name":"mcp__phone__wait","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"text":"done","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

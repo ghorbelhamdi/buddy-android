@@ -665,6 +665,9 @@
     <!-- Chat messages -->
     <!-- Toast after a long press copies a message. -->
     <string name="chat_copied">Скопировано</string>
+    <string name="chat_thought_moment">Короткое размышление</string>
+    <string name="chat_thought_secs">Размышление: %d с</string>
+    <string name="chat_thought_mins">Размышление: %d мин</string>
     <string name="chat_copy">Копировать</string>
     <string name="chat_quote">Цитировать</string>
     <string name="chat_quote_remove">Убрать цитату</string>
@@ -2235,6 +2238,14 @@
     <string name="onphone_npu_too_big">Возможно, модель слишком велика для NPU: в разделе %1$s выберите для %2$s значение %3$s.</string>
     <string name="onphone_ran_on">В прошлый раз: %s.</string>
     <string name="onphone_not_snapdragon">На этом телефоне модели работают на CPU: движок для NPU и GPU — для телефонов на Snapdragon.</string>
+    <string name="onphone_old_driver">На этом телефоне модели работают на CPU: его графический драйвер слишком стар для движка NPU и GPU.</string>
+    <string name="onphone_old_snapdragon">На этом телефоне модели работают на CPU: движку NPU и GPU нужен Snapdragon 8 Gen 1, 7 Gen 1 или новее.</string>
+    <string name="onphone_work_loading">Загрузка %1$s на %2$s · %3$s</string>
+    <string name="onphone_work_reading_start">Читаю ваш запрос…</string>
+    <string name="onphone_work_reading">Читаю ваш запрос: %1$d%% (%2$s из %3$s токенов) · осталось около %4$s</string>
+    <string name="onphone_work_writing">Пишу ответ · %1$s</string>
+    <string name="onphone_work_running">%1$s на %2$s</string>
+    <string name="onphone_work_title">Модель на этом телефоне</string>
     <string name="onphone_models">Модели</string>
     <string name="onphone_download">Скачать</string>
     <string name="onphone_delete">Удалить</string>
@@ -2252,6 +2263,7 @@
     <string name="onphone_source">Движок — официальная сборка llama.cpp для Android (%s) с GitHub; модели загружаются с Hugging Face. Buddy проверяет каждую загрузку по контрольной сумме.</string>
     <string name="onphone_service">На этом телефоне</string>
     <string name="onphone_note_gemma_e2b">От Google. Быстрая на NPU Snapdragon: для простых просьб в один шаг.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, обученная управлять телефоном с помощью инструментов Lite в Buddy: для задач в ваших приложениях.</string>
     <string name="onphone_note_gemma_e4b">От Google. Больше и примерно вдвое медленнее E2B. Нужно много свободной памяти.</string>
     <string name="onphone_note_qwen_2b">От Alibaba. Самая маленькая загрузка и самые быстрые ответы.</string>
     <string name="onphone_note_qwen_4b">От Alibaba. Больше и примерно вдвое медленнее 2B.</string>
@@ -2540,7 +2552,7 @@
     <string name="cmd_sheet_title">Сейчас выполняется</string>
     <string name="cmd_sheet_command">Команда</string>
     <string name="cmd_sheet_running_for">Время выполнения: %1$s</string>
-    <string name="cmd_sheet_started">Запущена %1$s назад. Её процесса нет в списке ниже: возможно, она уже завершилась.</string>
+    <string name="cmd_sheet_started">Запущено %1$s назад. Уже завершилось: %2$s ещё не сообщил об этом, вероятно, работает с результатом.</string>
     <string name="cmd_sheet_no_command">%1$s сейчас не выполняет команду.</string>
     <string name="cmd_sheet_ended">Этот чат сейчас не работает.</string>
     <string name="cmd_sheet_processes">Запущено под %1$s</string>

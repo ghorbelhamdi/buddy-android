@@ -655,6 +655,9 @@
     <!-- Chat messages -->
     <!-- Toast after a long press copies a message. -->
     <string name="chat_copied">Copié</string>
+    <string name="chat_thought_moment">A réfléchi un instant</string>
+    <string name="chat_thought_secs">A réfléchi %d s</string>
+    <string name="chat_thought_mins">A réfléchi %d min</string>
     <string name="chat_copy">Copier</string>
     <string name="chat_quote">Citer</string>
     <string name="chat_quote_remove">Retirer la citation</string>
@@ -2196,6 +2199,14 @@
     <string name="onphone_npu_too_big">Le modèle est peut-être trop gros pour le NPU : dans %1$s, mettez %2$s sur %3$s.</string>
     <string name="onphone_ran_on">La dernière fois : le %s.</string>
     <string name="onphone_not_snapdragon">Sur ce téléphone, les modèles tournent sur le CPU : le moteur NPU et GPU est pour les téléphones Snapdragon.</string>
+    <string name="onphone_old_driver">Sur ce téléphone, les modèles tournent sur le CPU : son pilote graphique est trop ancien pour le moteur NPU et GPU.</string>
+    <string name="onphone_old_snapdragon">Sur ce téléphone, les modèles tournent sur le CPU : le moteur NPU et GPU demande un Snapdragon 8 Gen 1, 7 Gen 1 ou plus récent.</string>
+    <string name="onphone_work_loading">Chargement de %1$s sur le %2$s · %3$s</string>
+    <string name="onphone_work_reading_start">Lecture de ta demande…</string>
+    <string name="onphone_work_reading">Lecture de ta demande : %1$d %% (%2$s sur %3$s tokens) · encore environ %4$s</string>
+    <string name="onphone_work_writing">Écriture de la réponse · %1$s</string>
+    <string name="onphone_work_running">%1$s sur le %2$s</string>
+    <string name="onphone_work_title">Modèle sur ce téléphone</string>
     <string name="onphone_models">Modèles</string>
     <string name="onphone_download">Télécharger</string>
     <string name="onphone_delete">Supprimer</string>
@@ -2213,6 +2224,7 @@
     <string name="onphone_source">Le moteur est la version Android officielle de llama.cpp (%s) sur GitHub ; les modèles viennent de Hugging Face. Buddy vérifie chaque téléchargement avec sa somme de contrôle.</string>
     <string name="onphone_service">Sur ce téléphone</string>
     <string name="onphone_note_gemma_e2b">De Google. Rapide sur un NPU Snapdragon : pour les demandes simples, en une étape.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, entraîné à utiliser le téléphone avec les outils Lite de Buddy : pour les tâches dans vos applis.</string>
     <string name="onphone_note_gemma_e4b">De Google. Plus grand et environ deux fois plus lent que E2B. Demande beaucoup de mémoire libre.</string>
     <string name="onphone_note_qwen_2b">D\'Alibaba. Le plus petit téléchargement, et le plus rapide à répondre.</string>
     <string name="onphone_note_qwen_4b">D\'Alibaba. Plus grand et environ deux fois plus lent que le 2B.</string>
@@ -2493,7 +2505,7 @@
     <string name="cmd_sheet_title">En cours d’exécution</string>
     <string name="cmd_sheet_command">Commande</string>
     <string name="cmd_sheet_running_for">En cours, durée %1$s</string>
-    <string name="cmd_sheet_started">Lancée il y a %1$s. Son processus n\'est pas dans la liste ci-dessous : elle est peut-être terminée.</string>
+    <string name="cmd_sheet_started">Lancée il y a %1$s. Elle est terminée : %2$s ne l\'a pas encore signalé, il travaille sans doute sur le résultat.</string>
     <string name="cmd_sheet_no_command">%1$s n\'exécute aucune commande en ce moment.</string>
     <string name="cmd_sheet_ended">Cette discussion ne travaille pas en ce moment.</string>
     <string name="cmd_sheet_processes">En cours sous %1$s</string>

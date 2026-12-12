@@ -83,6 +83,10 @@ final class OnPhone {
                     "675cff42a74c774d6cb76f76d8eacb49b48c9b93", "gemma-4-E2B_q4_0-it.gguf", 3349516256L,
                     "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634", "Apache-2.0",
                     R.string.onphone_note_gemma_e2b, CONTEXT),
+            new Model("gemma-4-e2b-buddy", "Gemma 4 E2B Buddy", "ghorbelhamdi/gemma-4-E2B-buddy-GGUF",
+                    "6237eb0d49ab9569a09357b4e709ae4ca2ed7aac", "gemma-4-E2B-buddy-Q6_K.gguf", 3829835456L,
+                    "fde0fabf9b595f32952dc02e6a2906a192e7c7e4e64e1e5ff0a4dc07ab5e146b", "Apache-2.0",
+                    R.string.onphone_note_gemma_e2b_buddy, CONTEXT),
             new Model("gemma-4-e4b", "Gemma 4 E4B", "google/gemma-4-E4B-it-qat-q4_0-gguf",
                     "4b4a2c1d584be7264f87aac328a1bc739ce81b6c", "gemma-4-E4B_q4_0-it.gguf", 5154941280L,
                     "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", "Apache-2.0",
@@ -134,10 +138,70 @@ final class OnPhone {
         return ram > 0 && m.size > ram / 2;
     }
 
-    /** A Snapdragon phone: the build with the Adreno GPU and Hexagon NPU. Others get the plain build (CPU). */
+    /**
+     * A Snapdragon phone: the build with the Adreno GPU and Hexagon NPU. Others get the plain build (CPU), and so does
+     * a Snapdragon phone whose graphics driver is too old for that build (see oldDriver).
+     */
     static boolean snapdragon() {
+        return snapdragonChip() && !plainOnly();
+    }
+
+    /**
+     * A Snapdragon the Snapdragon build runs on: its CPU part is built for ARMv8.7 with i8mm (Snapdragon 8 Gen 1,
+     * 7 Gen 1 and newer). On an older one (888, 865, 778G, 695...) it would stop at the first such instruction, so
+     * those get the plain build, whose CPU part picks what the chip has.
+     */
+    static boolean snapdragonChip() {
+        return qualcomm() && i8mm();
+    }
+
+    static boolean qualcomm() {
         String soc = Build.VERSION.SDK_INT >= 31 ? Build.SOC_MANUFACTURER : "";
         return "QTI".equalsIgnoreCase(soc) || "Qualcomm".equalsIgnoreCase(soc) || Build.HARDWARE.startsWith("qcom");
+    }
+
+    private static Boolean i8mm;
+
+    /** Every core of the CPU has the i8mm instructions (the kernel's "Features" lines). */
+    static synchronized boolean i8mm() {
+        if (i8mm == null) {
+            int lines = 0, with = 0;
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/cpuinfo"))) {
+                for (String l; (l = r.readLine()) != null; ) {
+                    if (!l.startsWith("Features")) continue;
+                    lines++;
+                    if ((" " + l.substring(l.indexOf(':') + 1) + " ").contains(" i8mm ")) with++;
+                }
+            } catch (java.io.IOException ignored) {
+            }
+            i8mm = lines > 0 && with == lines;
+        }
+        return i8mm;
+    }
+
+    /** The OpenCL stand-in's version (native/clshim.c): raise it with every change there. */
+    private static final int SHIM = 1;
+
+    /**
+     * The Snapdragon build couldn't even load here: the plain one is used, for as long as nothing changed that could
+     * make it load (the engine, the OpenCL stand-in, the phone's system and so its graphics driver).
+     */
+    static boolean plainOnly() {
+        Context c = BuddyApp.context();
+        return c != null && plainMark().equals(sp(c).getString("engine_plain_only_for", ""));
+    }
+
+    private static String plainMark() {
+        return ENGINE + "/" + SHIM + "/" + android.os.Build.VERSION.INCREMENTAL;
+    }
+
+    /**
+     * The Snapdragon build won't load on this phone: its GPU part needs OpenCL 3.0 calls the phone's driver doesn't
+     * have (issue #108, Android 13: "cannot locate symbol clCreateBufferWithProperties referenced by
+     * libggml-opencl.so"), and the program loads that part for every chip, the CPU too.
+     */
+    static boolean oldDriver(String err) {
+        return err != null && err.contains("CANNOT LINK EXECUTABLE") && err.contains("libggml-opencl");
     }
 
     static long engineSize() {
@@ -516,6 +580,7 @@ final class OnPhone {
             String err = getEngine(c);
             if (err != null) return "The engine couldn't be downloaded: " + err;
         }
+        if (snapdragon()) shim(c);
         String pick = snapdragon() ? device(c) : "cpu"; // the plain build has the CPU only
         List<String> order = new ArrayList<>();
         if (!"auto".equals(pick)) order.add(pick);
@@ -540,7 +605,50 @@ final class OnPhone {
                         c.getString(R.string.onphone_runs_on), c.getString(R.string.onphone_dev_auto)));
             }
         }
+        // the Snapdragon build couldn't load at all on this phone (an old graphics driver): the plain build, on the CPU
+        if (snapdragon() && oldDriver(why.toString())) {
+            sp(c).edit().putString("engine_plain_only_for", plainMark()).apply();
+            String err = getEngine(c); // (engineReady is false now: the plain build is fetched)
+            if (err == null) err = start(c, m, "cpu");
+            if (err == null) {
+                sp(c).edit().putString("ran_on", "cpu").apply();
+                return null;
+            }
+            why.append("\nCPU: ").append(err);
+        }
         return "The model didn't start on this phone.\n" + why;
+    }
+
+    /**
+     * The Snapdragon build's lib folder gets Buddy's stand-in libOpenCL.so (native/clshim.c), found before the phone's
+     * own: it hands every call to the phone's driver, and one the driver is too old for gives an error instead of
+     * stopping the engine from loading (issue #108: an OpenCL 2.0 driver). Kept up to date with Buddy's.
+     */
+    private static void shim(Context c) {
+        File from = new File(c.getApplicationInfo().nativeLibraryDir, "libbuddyopencl.so");
+        File to = new File(dir(c), "engine/lib/libOpenCL.so");
+        if (!from.isFile() || same(from, to)) return;
+        File tmp = new File(to.getPath() + ".new");
+        try (java.io.InputStream in = new java.io.FileInputStream(from); java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
+            byte[] b = new byte[16384];
+            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+        } catch (java.io.IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            return;
+        }
+        //noinspection ResultOfMethodCallIgnored
+        tmp.renameTo(to);
+    }
+
+    /** The same bytes (a 16 KB file: read whole). */
+    private static boolean same(File a, File b) {
+        if (!b.isFile() || a.length() != b.length()) return false;
+        try {
+            return java.util.Arrays.equals(java.nio.file.Files.readAllBytes(a.toPath()), java.nio.file.Files.readAllBytes(b.toPath()));
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     private static final String[] DEV = {"npu", "HTP0", "gpu", "GPUOpenCL", "cpu", "none"};
@@ -555,6 +663,9 @@ final class OnPhone {
         String[] args = {"-m", new File(dir(c), "models/" + m.file).getAbsolutePath(), "--host", "127.0.0.1",
                 "--port", String.valueOf(PORT), "--jinja", "-c", String.valueOf(m.context), "-np", "1",
                 "-dev", dev, "-ngl", "none".equals(dev) ? "0" : "99", "--alias", m.id, "--no-webui",
+                // its progress is logged once a batch: 512 tokens (the default 2048 said nothing for minutes on a slow
+                // phone's CPU; measured on a Snapdragon 8 Gen 3: the same speed, 121 against 120 tokens a second)
+                "-b", "512",
                 // small models can think in circles (Qwen3.5 2B spent 7 minutes on a chat's title): capped, and since
                 // the engine answers one request at a time, the chat's own request no longer waits behind it
                 "--reasoning", think(c) ? "on" : "off",
@@ -578,6 +689,17 @@ final class OnPhone {
         pb.environment().put("LLAMA_API_KEY", Secrets.get(c, Providers.secretName(ID)));
         File log = new File(c.getCacheDir(), "onphone.log");
         pb.redirectOutput(log);
+        loading = m.name;
+        loadingOn = device;
+        loadingSince = android.os.SystemClock.elapsedRealtime();
+        try {
+            return startAndWait(c, m, pb, log);
+        } finally {
+            loading = null;
+        }
+    }
+
+    private static String startAndWait(Context c, Model m, ProcessBuilder pb, File log) {
         try {
             proc = pb.start();
             proc.getOutputStream().close();
@@ -616,6 +738,91 @@ final class OnPhone {
             return false;
         } finally {
             if (con != null) con.disconnect();
+        }
+    }
+
+    // ------------------------------------------------------------------ what it's doing (the chat's line, Running now)
+
+    /** The model being started (loaded into memory), on which chip, since when; null when none is. */
+    private static volatile String loading, loadingOn;
+    private static volatile long loadingSince;
+
+    /**
+     * What the engine is doing for the request it's answering, in words for the chat's line and the Running now sheet:
+     * loading the model, reading the request (from its log: "prompt processing, n_tokens = 2048, progress = 0.44,
+     * t = 13.59 s / 150.65 tokens per second", one line a batch), or writing the answer (reading done, the answer's
+     * end not logged yet). Null when it isn't working on one.
+     */
+    static String workLine(Context c) {
+        String name = loading;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (name != null) {
+            return c.getString(R.string.onphone_work_loading, name, chip(c, loadingOn), Rules.Rule.duration(c, (int) ((now - loadingSince) / 1000)));
+        }
+        if (proc == null || !proc.isAlive() || inFlight.get() == 0) return null;
+        File log = new File(c.getCacheDir(), "onphone.log");
+        String tail = tailText(log, 16384);
+        int start = tail.lastIndexOf("launch_slot_");
+        if (start < 0 || tail.indexOf("release:", start) >= 0) return c.getString(R.string.onphone_work_reading_start);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "prompt processing, n_tokens = +(\\d+), progress = ([0-9.]+), t = +([0-9.]+) s / ([0-9.]+) tokens per second")
+                .matcher(tail.substring(start));
+        String done = null, prog = null, rate = null;
+        while (m.find()) {
+            done = m.group(1);
+            prog = m.group(2);
+            rate = m.group(4);
+        }
+        if (done == null) return c.getString(R.string.onphone_work_reading_start);
+        int n = Integer.parseInt(done);
+        double p = Double.parseDouble(prog), r = Double.parseDouble(rate);
+        if (p >= 0.999) { // read: it's writing (its end isn't logged until the answer is done)
+            long since = Math.max(0, System.currentTimeMillis() - log.lastModified());
+            return c.getString(R.string.onphone_work_writing, Rules.Rule.duration(c, (int) (since / 1000)));
+        }
+        int total = p > 0 ? (int) Math.round(n / p) : n;
+        int left = r > 0 ? (int) Math.round((total - n) / r) : 0;
+        java.text.NumberFormat f = java.text.NumberFormat.getIntegerInstance();
+        return c.getString(R.string.onphone_work_reading, (int) Math.floor(p * 100), f.format(n), f.format(total),
+                Rules.Rule.duration(c, Math.max(1, left)));
+    }
+
+    /** The engine is loading a model or answering a request now (not idle between an agent's requests). */
+    static boolean busy() {
+        return loading != null || inFlight.get() > 0;
+    }
+
+    /** When the engine last showed it's moving (its log grew, or a model began loading), as elapsedRealtime; 0: never. */
+    static long movedAt(Context c) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (loading != null) return now;
+        if (proc == null || !proc.isAlive()) return 0;
+        long age = System.currentTimeMillis() - new File(c.getCacheDir(), "onphone.log").lastModified();
+        return age < 0 ? now : now - age;
+    }
+
+    private static String chip(Context c, String device) {
+        return c.getString("npu".equals(device) ? R.string.onphone_dev_npu : "gpu".equals(device) ? R.string.onphone_dev_gpu
+                : R.string.onphone_dev_cpu);
+    }
+
+    /** The chip the engine runs on now, in words ("the CPU"), or null when it isn't running. */
+    static String runningOn(Context c) {
+        if (proc == null || !proc.isAlive() || running.isEmpty()) return null;
+        Model m = model(running);
+        return c.getString(R.string.onphone_work_running, m == null ? running : m.name, chip(c, ranOn(c)));
+    }
+
+    /** The last bytes of a file, as text ("" if it can't be read). */
+    private static String tailText(File f, int bytes) {
+        try (java.io.RandomAccessFile r = new java.io.RandomAccessFile(f, "r")) {
+            long len = r.length(), from = Math.max(0, len - bytes);
+            byte[] b = new byte[(int) (len - from)];
+            r.seek(from);
+            r.readFully(b);
+            return new String(b, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return "";
         }
     }
 

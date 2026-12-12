@@ -794,9 +794,11 @@ final class WebDevices {
             int first = Math.max(0, all.size() - MAX_MESSAGES);
             for (int i = first; i < all.size(); i++) {
                 Sessions.Msg m = all.get(i);
+                if (m.thought != null) continue; // (the agent's thinking shows on the phone, folded; the page has no such row)
                 // (the text alone: the page shows the files as files, not as the "📎 name" line the label adds)
                 JSONObject o = new JSONObject().put("k", m.kind.name().toLowerCase(java.util.Locale.ROOT))
-                        .put("t", m.files.isEmpty() && m.linux.isEmpty() ? m.label() : m.text);
+                        .put("t", m.files.isEmpty() && m.linux.isEmpty() ? m.label() : m.text)
+                        .put("i", i); // its place in the chat: Edit and Fork go by it (thoughts left out above shift the rest)
                 if (m.scheduled) o.put("s", true); // (sent by a schedule: the page folds its long text)
                 if (!m.files.isEmpty()) {
                     JSONArray f = new JSONArray();

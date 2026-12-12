@@ -875,9 +875,23 @@ final class ChatHub {
                 changed();
             }
         }, NO_RESPONSE_MS);
-        main.postDelayed(() -> {
-            if (ses.running && id == ses.runId && SystemClock.elapsedRealtime() - ses.lastEventAt >= giveUp - 100) {
-                failRun(ses, app.getString(R.string.hub_no_answer));
+        main.postDelayed(new Runnable() {
+            boolean again; // a check after the first: only an engine stuck on a request ends the run then
+
+            @Override
+            public void run() {
+                if (!ses.running || id != ses.runId) return;
+                // a model on this phone counts as answering while its engine moves (a slow phone's CPU reads a long
+                // request for many minutes: the Nord CE4 Lite was given up on at 15 while still reading)
+                long last = onPhone ? Math.max(ses.lastEventAt, OnPhone.movedAt(app)) : ses.lastEventAt;
+                long quiet = SystemClock.elapsedRealtime() - last;
+                // (later on, a quiet engine with no request is the agent waiting: on a card the user hasn't answered,
+                // a long tool; that isn't a model that stopped answering)
+                if (quiet >= giveUp - 100 && (!again || OnPhone.busy())) failRun(ses, app.getString(R.string.hub_no_answer));
+                else if (onPhone) {
+                    again = true;
+                    main.postDelayed(this, Math.max(60_000, giveUp - quiet));
+                }
             }
         }, giveUp);
     }
@@ -916,6 +930,7 @@ final class ChatHub {
 
     /** The run is over without the helper's buddy_done: ended here as failed, with why and the agent's last error. */
     private void failRun(Sessions.Session ses, String why) {
+        foldThought(ses); // (the run is over: so is its thinking)
         ses.running = false;
         ses.status = "";
         if (!sessions.all.contains(ses)) return; // deleted meanwhile: a message would bring the chat back
@@ -1521,6 +1536,7 @@ final class ChatHub {
         for (int i = 0; i < end; i++) {
             Sessions.Msg m = msgs.get(i);
             if (skip != null && skip.contains(m)) continue;
+            if (m.thought != null) continue; // (its thinking: never in what an agent gets, nor a step that cuts an answer)
             LiteHistory.Kind k = LiteHistory.Kind.OTHER;
             String who = "";
             String text = m.text == null ? "" : m.text.trim();
@@ -2075,11 +2091,22 @@ final class ChatHub {
     void onEvent(JSONObject ev) {
         Sessions.Session ses = sessions.find(ev.optString("buddy_session", null));
         if (ses == null) return; // unknown chat (deleted, or started outside Buddy)
+        long before = ses.streamAt; // (its thinking began after the event before, or the message that started the run)
         ses.lastEventAt = SystemClock.elapsedRealtime();
         ses.streamAt = ses.lastEventAt;
         String type = ev.optString("type");
-        if (!ses.running && (("system".equals(type) && !"model".equals(ev.optString("subtype"))) || "assistant".equals(type))) startRun(ses);
+        if (!ses.running && (("system".equals(type) && !"model".equals(ev.optString("subtype"))) || "assistant".equals(type))) {
+            startRun(ses);
+            before = ses.streamAt;
+        }
+        // thinking of the chat's own agent only: a Claude Code sub-agent's (parent_tool_use_id) would mix into it
+        final boolean own = ev.isNull("parent_tool_use_id");
         switch (type) {
+            case "stream_event": { // a piece of a thinking block as it comes (see buddy-run): its step grows live
+                JSONObject e = ev.optJSONObject("event"), d = e == null ? null : e.optJSONObject("delta");
+                if (own && ses.running && d != null && "thinking_delta".equals(d.optString("type"))) think(ses, d.optString("thinking"), false, before);
+                break;
+            }
             case "system":
                 if ("model".equals(ev.optString("subtype"))) { // Codex, after its turn (see buddy-run)
                     String m = ev.optString("model", "");
@@ -2121,7 +2148,12 @@ final class ChatHub {
                 for (int i = 0; i < content.length(); i++) {
                     JSONObject c = content.optJSONObject(i);
                     if (c == null) continue;
-                    if ("text".equals(c.optString("type"))) {
+                    if ("thinking".equals(c.optString("type"))) { // whole (one kept to itself comes empty: nothing)
+                        if (own) think(ses, c.optString("thinking"), true, before);
+                    } else if ("text".equals(c.optString("type"))) {
+                        // its own words or step after its thinking: that thinking is over (Buddy's own lines and the
+                        // user's notes don't end it: a block still coming would be split in two)
+                        if (own) foldThought(ses);
                         String t = c.optString("text").trim();
                         if (t.contains(QUIET)) { // the agent's "no news" for a quiet scheduled run: not shown
                             ses.quietSaid = true;
@@ -2136,6 +2168,7 @@ final class ChatHub {
                             CodexLive.agentSaid(ses, t); // a live voice call in this chat tells the user
                         }
                     } else if ("tool_use".equals(c.optString("type"))) {
+                        if (own) foldThought(ses);
                         // a step that isn't the phone's (a Linux command, a file edit): the screen is the user's again
                         String tn = c.optString("name");
                         ses.phoneStep = tn.startsWith(TOOL_PREFIX);
@@ -2172,6 +2205,7 @@ final class ChatHub {
                 break;
             }
             case "result": {
+                foldThought(ses); // (the run's end: its thinking is over, answer or not)
                 // Claude Code: the context size it works with for the chat's model (its own idea of an unknown one)
                 JSONObject mu = ev.optJSONObject("modelUsage");
                 if (mu != null) {
@@ -2249,9 +2283,11 @@ final class ChatHub {
                 sessions.save(ses);
                 break;
             case "buddy_step": // a line from the helper under the steps (Antigravity: a refused step)
+                foldThought(ses);
                 add(ses, Bubble.Kind.STEP, ev.optString("text"));
                 break;
             case "buddy_done":
+                foldThought(ses);
                 if (ses.running) {
                     ses.running = false;
                     ses.status = "";
@@ -2543,6 +2579,7 @@ final class ChatHub {
     private static final long BACKGROUND_RELEASE_MS = 60_000;
 
     private void startRun(Sessions.Session ses) {
+        foldThought(ses); // (one an earlier run left open, which never said it ended)
         ses.running = true;
         ses.stepsShown.clear();
         ses.stepsReported.clear();
@@ -2624,6 +2661,52 @@ final class ChatHub {
 
     void add(Sessions.Session ses, Bubble.Kind kind, String text) {
         add(ses, kind, text, null);
+    }
+
+    /**
+     * The agent's thinking (see buddy-run): whole, a block of it; else a piece of the block coming now, which its whole
+     * block replaces if one comes after (Claude Code, Copilot and Pi send both). It goes into the chat's thinking step,
+     * made at its first words, which grows while the agent thinks; the next step or answer folds it (see foldThought).
+     * since: the agent's event before this one, when its thinking began. Only a step: never the reply, never spoken,
+     * never a notification's text, and no agent gets it back.
+     */
+    private void think(Sessions.Session ses, String text, boolean whole, long since) {
+        if (text == null || text.isEmpty()) return;
+        Sessions.Msg m = ses.thought;
+        boolean made = m == null;
+        if (made) {
+            if (text.trim().isEmpty()) return; // (a block kept to itself comes empty: no step for it)
+            m = new Sessions.Msg(Bubble.Kind.STEP, "");
+            m.thought = "";
+            m.thinking = true;
+            long now = SystemClock.elapsedRealtime();
+            m.thoughtFrom = since > 0 && since <= now ? since : now;
+        }
+        if (whole) {
+            if (!text.trim().isEmpty()) m.thoughtWhole = m.thoughtWhole.isEmpty() ? text.trim() : m.thoughtWhole + "\n\n" + text.trim();
+            m.thoughtLive = "";
+        } else {
+            m.thoughtLive += text;
+        }
+        String live = m.thoughtLive.trim();
+        m.thought = m.thoughtWhole.isEmpty() ? live : live.isEmpty() ? m.thoughtWhole : m.thoughtWhole + "\n\n" + live;
+        m.thoughtMs = SystemClock.elapsedRealtime() - m.thoughtFrom;
+        ses.status = app.getString(R.string.hub_thinking);
+        if (!made) return; // (the chat and the bubble draw it again from the message on the change that follows)
+        if (m.thought.isEmpty()) return;
+        ses.thought = m;
+        sessions.add(ses, m);
+        for (Listener l : new ArrayList<>(listeners)) l.onMessage(ses, m);
+    }
+
+    /** The agent's thinking is over (a step or its answer came, or the run ended): its step folds to one line. */
+    private void foldThought(Sessions.Session ses) {
+        Sessions.Msg m = ses.thought;
+        if (m == null) return;
+        ses.thought = null;
+        m.thinking = false;
+        m.thoughtLive = "";
+        sessions.save(ses);
     }
 
     /**

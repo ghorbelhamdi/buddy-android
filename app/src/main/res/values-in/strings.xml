@@ -650,6 +650,9 @@
     <!-- Chat messages -->
     <!-- Toast after a long press copies a message. -->
     <string name="chat_copied">Disalin</string>
+    <string name="chat_thought_moment">Berpikir sejenak</string>
+    <string name="chat_thought_secs">Berpikir selama %d dtk</string>
+    <string name="chat_thought_mins">Berpikir selama %d mnt</string>
     <string name="chat_copy">Salin</string>
     <string name="chat_quote">Kutip</string>
     <string name="chat_quote_remove">Hapus kutipan</string>
@@ -2197,6 +2200,14 @@
     <string name="onphone_npu_too_big">Model mungkin terlalu besar untuk NPU: di %1$s, atur %2$s ke %3$s.</string>
     <string name="onphone_ran_on">Terakhir kali: %s.</string>
     <string name="onphone_not_snapdragon">Di ponsel ini model berjalan di CPU: mesin NPU dan GPU untuk ponsel Snapdragon.</string>
+    <string name="onphone_old_driver">Di ponsel ini model berjalan di CPU: driver grafisnya terlalu lama untuk mesin NPU dan GPU.</string>
+    <string name="onphone_old_snapdragon">Di ponsel ini model berjalan di CPU: mesin NPU dan GPU butuh Snapdragon 8 Gen 1, 7 Gen 1, atau yang lebih baru.</string>
+    <string name="onphone_work_loading">Memuat %1$s di %2$s · %3$s</string>
+    <string name="onphone_work_reading_start">Membaca permintaanmu…</string>
+    <string name="onphone_work_reading">Membaca permintaanmu: %1$d%% (%2$s dari %3$s token) · sekitar %4$s lagi</string>
+    <string name="onphone_work_writing">Menulis jawaban · %1$s</string>
+    <string name="onphone_work_running">%1$s di %2$s</string>
+    <string name="onphone_work_title">Model di ponsel ini</string>
     <string name="onphone_models">Model</string>
     <string name="onphone_download">Unduh</string>
     <string name="onphone_delete">Hapus</string>
@@ -2214,6 +2225,7 @@
     <string name="onphone_source">Mesinnya adalah build Android resmi llama.cpp (%s) dari GitHub; modelnya dari Hugging Face. Buddy memeriksa setiap unduhan dengan checksum-nya.</string>
     <string name="onphone_service">Di ponsel ini</string>
     <string name="onphone_note_gemma_e2b">Dari Google. Cepat di NPU Snapdragon: untuk permintaan sederhana satu langkah.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, dilatih memakai ponsel dengan alat Lite Buddy: untuk tugas di aplikasi Anda.</string>
     <string name="onphone_note_gemma_e4b">Dari Google. Lebih besar dan kira-kira setengah kecepatan E2B. Butuh banyak memori kosong.</string>
     <string name="onphone_note_qwen_2b">Dari Alibaba. Unduhan terkecil dan paling cepat menjawab.</string>
     <string name="onphone_note_qwen_4b">Dari Alibaba. Lebih besar dan kira-kira setengah kecepatan 2B.</string>
@@ -2490,7 +2502,7 @@
     <string name="cmd_sheet_title">Sedang berjalan</string>
     <string name="cmd_sheet_command">Perintah</string>
     <string name="cmd_sheet_running_for">Berjalan selama %1$s</string>
-    <string name="cmd_sheet_started">Dimulai %1$s lalu. Prosesnya tidak ada di daftar di bawah: mungkin sudah selesai.</string>
+    <string name="cmd_sheet_started">Dimulai %1$s lalu. Sudah selesai: %2$s belum mengabarkannya, mungkin sedang mengolah hasilnya.</string>
     <string name="cmd_sheet_no_command">%1$s tidak sedang menjalankan perintah saat ini.</string>
     <string name="cmd_sheet_ended">Chat ini sedang tidak bekerja.</string>
     <string name="cmd_sheet_processes">Berjalan di bawah %1$s</string>

@@ -75,6 +75,24 @@ final class Sessions {
         /** When it was added (elapsedRealtime; not saved): a failed call finds its own step by it (ChatHub.stepFailed). */
         long madeAt = android.os.SystemClock.elapsedRealtime();
 
+        /**
+         * Not null: a step that is the agent's thinking, in its words (its text is ""). It grows while the agent thinks
+         * and folds to one line ("Thought for 12 s") once a step or the answer comes; a tap opens it. Never an answer:
+         * not read aloud, not a reply's notification, never given back to an agent (hand-overs, lite history and team
+         * digests take answers only). Saved.
+         */
+        String thought;
+        /** How long it thought, in ms (from the agent's event before it to its last thinking). Saved. */
+        long thoughtMs;
+        /** Still thinking: more of it may come (not saved: a loaded chat's thinking is over). */
+        boolean thinking;
+        /**
+         * While it thinks (not saved): when it began (elapsedRealtime), its whole blocks so far and the pieces of the
+         * block coming now, which its whole block replaces once it comes (see ChatHub.think).
+         */
+        long thoughtFrom;
+        String thoughtWhole = "", thoughtLive = "";
+
         Msg(Bubble.Kind kind, String text) {
             this(kind, text, null);
         }
@@ -246,6 +264,8 @@ final class Sessions {
          */
         volatile String cmd;
         volatile long cmdAt;
+        /** The thinking step its agent is on now (see ChatHub.think), or null. Main thread; not saved. */
+        Msg thought;
         /**
          * When its agent last sent anything at all in this run (elapsedRealtime; phone tools of other chats don't
          * count, unlike lastEventAt), and whether its latest step is a phone tool: with no shell command and no phone
@@ -495,7 +515,15 @@ final class Sessions {
     }
 
     void add(Session s, Bubble.Kind kind, String text, List<String> files) {
-        s.messages.add(new Msg(kind, text, files));
+        add(s, new Msg(kind, text, files));
+    }
+
+    /** A message made beforehand (a thinking step, see ChatHub.think). */
+    void add(Session s, Msg m) {
+        final Bubble.Kind kind = m.kind;
+        final String text = m.text;
+        final List<String> files = m.files;
+        s.messages.add(m);
         while (s.messages.size() > MAX_MESSAGES) {
             s.messages.remove(0);
             if (s.teamAt > 0) s.teamAt--; // (it counts messages from the start, which just lost one)
@@ -508,6 +536,14 @@ final class Sessions {
         all.remove(s);
         all.add(0, s);
         save(s);
+    }
+
+    /** A thinking step's most, as saved: a chat keeps up to MAX_MESSAGES, and a model can think for pages. */
+    static final int MAX_THOUGHT = 20_000;
+
+    /** A thinking step's text as saved: at most MAX_THOUGHT characters, its start (where it set out), cut with a mark. */
+    static String clipThought(String t) {
+        return t.length() <= MAX_THOUGHT ? t : t.substring(0, MAX_THOUGHT - 1) + "…";
     }
 
     /** A chat's name from its first message: its text, or its first attachment's name; at most 40 characters. */
@@ -617,6 +653,7 @@ final class Sessions {
             if (!m.fromName.isEmpty()) mo.put("from", m.from).put("fn", m.fromName).put("fo", m.fromOn).put("col", m.color).put("dir", m.direct);
             if (!m.quote.isEmpty()) mo.put("q", m.quote).put("qf", m.quoteFrom);
             if (m.heard) mo.put("hd", true);
+            if (m.thought != null) mo.put("th", clipThought(m.thought)).put("tms", m.thoughtMs);
             msgs.put(mo);
         }
         JSONObject o = new JSONObject().put("id", s.id).put("backend", s.backend).put("title", s.title).put("model", s.model)
@@ -769,6 +806,10 @@ final class Sessions {
             msg.quote = m.optString("q");
             msg.quoteFrom = m.optString("qf");
             msg.heard = m.optBoolean("hd");
+            if (m.has("th")) { // (a thinking step; chats from before thinking showed have none)
+                msg.thought = msg.thoughtWhole = m.optString("th");
+                msg.thoughtMs = m.optLong("tms");
+            }
             s.messages.add(msg);
         }
         return s;

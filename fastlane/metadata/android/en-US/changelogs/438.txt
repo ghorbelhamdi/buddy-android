@@ -1,0 +1,4 @@
+• New on-phone model: Gemma 4 E2B Buddy, Gemma 4 E2B trained to use the phone with Buddy's Lite tools
+• On-phone models start on more Snapdragon phones: with an older graphics driver the GPU still works (#108), and older Snapdragons (888, 778G, 695...) get the CPU engine their chip can run
+• On-phone models show what they're doing: loading, reading your request with the time left, writing
+• Agents' thinking shows in the chat, folded

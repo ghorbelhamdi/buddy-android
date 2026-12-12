@@ -509,6 +509,9 @@
 
     <!-- Chat messages -->
     <string name="chat_copied">تم النسخ</string>
+    <string name="chat_thought_moment">فكّر للحظة</string>
+    <string name="chat_thought_secs">فكّر لمدة %d ث</string>
+    <string name="chat_thought_mins">فكّر لمدة %d د</string>
     <string name="chat_copy">نسخ</string>
     <string name="chat_quote">اقتباس</string>
     <string name="chat_quote_remove">إزالة الاقتباس</string>
@@ -1808,6 +1811,14 @@
     <string name="onphone_npu_too_big">قد يكون النموذج أكبر من أن يعمل على وحدة NPU: في %1$s، اضبط %2$s على %3$s.</string>
     <string name="onphone_ran_on">آخر مرة: %s.</string>
     <string name="onphone_not_snapdragon">على هذا الهاتف تعمل النماذج على المعالج CPU: محرّك NPU وGPU مخصّص لهواتف Snapdragon.</string>
+    <string name="onphone_old_driver">على هذا الهاتف تعمل النماذج على المعالج: برنامج تشغيل الرسوميات فيه أقدم من أن يشغّل محرك NPU وGPU.</string>
+    <string name="onphone_old_snapdragon">على هذا الهاتف تعمل النماذج على المعالج: محرك NPU وGPU يحتاج إلى Snapdragon 8 Gen 1 أو 7 Gen 1 أو أحدث.</string>
+    <string name="onphone_work_loading">جارٍ تحميل %1$s على %2$s · %3$s</string>
+    <string name="onphone_work_reading_start">جارٍ قراءة طلبك…</string>
+    <string name="onphone_work_reading">جارٍ قراءة طلبك: %1$d%% (%2$s من %3$s رمز) · يتبقى نحو %4$s</string>
+    <string name="onphone_work_writing">جارٍ كتابة الإجابة · %1$s</string>
+    <string name="onphone_work_running">%1$s على %2$s</string>
+    <string name="onphone_work_title">النموذج على هذا الهاتف</string>
     <string name="onphone_models">النماذج</string>
     <string name="onphone_download">تنزيل</string>
     <string name="onphone_delete">إزالة</string>
@@ -1825,6 +1836,7 @@
     <string name="onphone_source">المحرّك هو إصدار llama.cpp الرسمي لأندرويد (%s) من GitHub؛ والنماذج من Hugging Face. يتحقق Buddy من كل تنزيل بمجموعه الاختباري.</string>
     <string name="onphone_service">على هذا الهاتف</string>
     <string name="onphone_note_gemma_e2b">من Google. سريع على وحدة NPU في Snapdragon: للطلبات البسيطة ذات الخطوة الواحدة.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B، مدرَّب على استخدام الهاتف بأدوات Buddy في الوضع الخفيف: للمهام داخل تطبيقاتك.</string>
     <string name="onphone_note_gemma_e4b">من Google. أكبر وأبطأ بنحو النصف من E2B. يحتاج إلى ذاكرة حرة كثيرة.</string>
     <string name="onphone_note_qwen_2b">من Alibaba. أصغر تنزيل وأسرع في الرد.</string>
     <string name="onphone_note_qwen_4b">من Alibaba. أكبر وأبطأ بنحو النصف من 2B.</string>
@@ -2121,7 +2133,7 @@
     <string name="cmd_sheet_title">قيد التشغيل الآن</string>
     <string name="cmd_sheet_command">الأمر</string>
     <string name="cmd_sheet_running_for">مدة التشغيل %1$s</string>
-    <string name="cmd_sheet_started">مضى على بدئه %1$s. عمليته ليست في القائمة أدناه: ربما انتهى.</string>
+    <string name="cmd_sheet_started">بدأ قبل %1$s. وقد انتهى: لم يُخبر %2$s بذلك بعد، وعلى الأرجح يعمل على النتيجة.</string>
     <string name="cmd_sheet_no_command">لا ينفّذ %1$s أي أمر الآن.</string>
     <string name="cmd_sheet_ended">هذه المحادثة لا تعمل الآن.</string>
     <string name="cmd_sheet_processes">يعمل تحت %1$s</string>

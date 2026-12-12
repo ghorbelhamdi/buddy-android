@@ -489,6 +489,9 @@
 
     <!-- Chat messages -->
     <string name="chat_copied">कॉपी किया गया</string>
+    <string name="chat_thought_moment">पल भर सोचा</string>
+    <string name="chat_thought_secs">%d सेकंड सोचा</string>
+    <string name="chat_thought_mins">%d मिनट सोचा</string>
     <string name="chat_copy">कॉपी करें</string>
     <string name="chat_quote">उद्धृत करें</string>
     <string name="chat_quote_remove">उद्धरण हटाएं</string>
@@ -1756,6 +1759,14 @@
     <string name="onphone_npu_too_big">मॉडल शायद NPU के लिए बहुत बड़ा है: %1$s में %2$s को %3$s पर सेट करें।</string>
     <string name="onphone_ran_on">पिछली बार: %s।</string>
     <string name="onphone_not_snapdragon">इस फ़ोन पर मॉडल CPU पर चलते हैं: NPU और GPU इंजन Snapdragon फ़ोन के लिए है।</string>
+    <string name="onphone_old_driver">इस फ़ोन पर मॉडल CPU पर चलते हैं: इसका ग्राफ़िक्स ड्राइवर NPU और GPU इंजन के लिए बहुत पुराना है।</string>
+    <string name="onphone_old_snapdragon">इस फ़ोन पर मॉडल CPU पर चलते हैं: NPU और GPU इंजन के लिए Snapdragon 8 Gen 1, 7 Gen 1 या नया चाहिए।</string>
+    <string name="onphone_work_loading">%1$s को %2$s पर लोड किया जा रहा है · %3$s</string>
+    <string name="onphone_work_reading_start">आपका अनुरोध पढ़ा जा रहा है…</string>
+    <string name="onphone_work_reading">आपका अनुरोध पढ़ा जा रहा है: %1$d%% (%3$s में से %2$s टोकन) · लगभग %4$s बाकी</string>
+    <string name="onphone_work_writing">जवाब लिखा जा रहा है · %1$s</string>
+    <string name="onphone_work_running">%2$s पर %1$s</string>
+    <string name="onphone_work_title">इस फ़ोन पर मॉडल</string>
     <string name="onphone_models">मॉडल</string>
     <string name="onphone_download">डाउनलोड करें</string>
     <string name="onphone_delete">हटाएँ</string>
@@ -1773,6 +1784,7 @@
     <string name="onphone_source">इंजन GitHub से llama.cpp का आधिकारिक Android बिल्ड (%s) है; मॉडल Hugging Face से आते हैं। Buddy हर डाउनलोड को उसके चेकसम से जाँचता है।</string>
     <string name="onphone_service">इस फ़ोन पर</string>
     <string name="onphone_note_gemma_e2b">Google का। Snapdragon NPU पर तेज़: आसान, एक-कदम वाले अनुरोधों के लिए।</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, Buddy के Lite टूल से फ़ोन चलाने के लिए प्रशिक्षित: आपके ऐप में काम करने के लिए।</string>
     <string name="onphone_note_gemma_e4b">Google का। बड़ा और E2B से लगभग आधी गति। काफ़ी खाली मेमोरी चाहिए।</string>
     <string name="onphone_note_qwen_2b">Alibaba का। सबसे छोटा डाउनलोड, और सबसे जल्दी जवाब देता है।</string>
     <string name="onphone_note_qwen_4b">Alibaba का। बड़ा और 2B से लगभग आधी गति।</string>
@@ -2053,7 +2065,7 @@
     <string name="cmd_sheet_title">अभी चल रहा है</string>
     <string name="cmd_sheet_command">कमांड</string>
     <string name="cmd_sheet_running_for">चलने का समय %1$s</string>
-    <string name="cmd_sheet_started">%1$s पहले शुरू हुआ। इसकी प्रोसेस नीचे की सूची में नहीं है: शायद यह ख़त्म हो चुका है।</string>
+    <string name="cmd_sheet_started">%1$s पहले शुरू हुआ। यह खत्म हो चुका है: %2$s ने अभी तक नहीं बताया, शायद वह नतीजे पर काम कर रहा है।</string>
     <string name="cmd_sheet_no_command">%1$s अभी कोई कमांड नहीं चला रहा।</string>
     <string name="cmd_sheet_ended">यह चैट अभी काम नहीं कर रही।</string>
     <string name="cmd_sheet_processes">%1$s के तहत चल रहा है</string>

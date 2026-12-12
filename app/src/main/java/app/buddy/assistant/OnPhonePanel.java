@@ -71,6 +71,9 @@ final class OnPhonePanel {
         runs.setPaddingRelative(0, dp(a, 20), 0, dp(a, 8));
         body.addView(runs);
         boolean sd = OnPhone.snapdragon();
+        // why the NPU and GPU are off: an old graphics driver, an older Snapdragon, or not a Snapdragon
+        int why = OnPhone.plainOnly() ? R.string.onphone_old_driver
+                : OnPhone.qualcomm() && !OnPhone.i8mm() ? R.string.onphone_old_snapdragon : R.string.onphone_not_snapdragon;
         String[][] devs = {{"auto", a.getString(R.string.onphone_dev_auto)}, {"npu", a.getString(R.string.onphone_dev_npu)},
                 {"gpu", a.getString(R.string.onphone_dev_gpu)}, {"cpu", a.getString(R.string.onphone_dev_cpu)}};
         java.util.Set<String> off = new java.util.HashSet<>();
@@ -81,9 +84,9 @@ final class OnPhonePanel {
         body.addView(segmented(a, devs, sd ? OnPhone.device(a) : "cpu", false, d -> {
             OnPhone.setDevice(a, d);
             build();
-        }, off, d -> android.widget.Toast.makeText(a, R.string.onphone_not_snapdragon, android.widget.Toast.LENGTH_LONG).show()), full());
+        }, off, d -> android.widget.Toast.makeText(a, why, android.widget.Toast.LENGTH_LONG).show()), full());
         String ran = OnPhone.ranOn(a);
-        String info = !sd ? a.getString(R.string.onphone_not_snapdragon) : a.getString(R.string.onphone_runs_on_info);
+        String info = !sd ? a.getString(why) : a.getString(R.string.onphone_runs_on_info);
         if (!ran.isEmpty()) info += " " + a.getString(R.string.onphone_ran_on, label(ran));
         TextView ri = text(a, info, 12, MUTED);
         ri.setPaddingRelative(dp(a, 4), dp(a, 8), dp(a, 4), 0);

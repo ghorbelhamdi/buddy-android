@@ -486,6 +486,9 @@
 
     <!-- Chat messages -->
     <string name="chat_copied">コピーしました</string>
+    <string name="chat_thought_moment">少し考えました</string>
+    <string name="chat_thought_secs">%d 秒考えました</string>
+    <string name="chat_thought_mins">%d 分考えました</string>
     <string name="chat_copy">コピー</string>
     <string name="chat_quote">引用</string>
     <string name="chat_quote_remove">引用を削除</string>
@@ -1748,6 +1751,14 @@
     <string name="onphone_npu_too_big">モデルがNPUには大きすぎる可能性があります。%1$s で %2$s を %3$s にしてください。</string>
     <string name="onphone_ran_on">前回：%s</string>
     <string name="onphone_not_snapdragon">このスマホではモデルは CPU で動きます。NPU と GPU 用のエンジンは Snapdragon のスマホ向けです。</string>
+    <string name="onphone_old_driver">このスマートフォンではモデルはCPUで動きます。グラフィックドライバーが古く、NPU・GPU用エンジンを使えません。</string>
+    <string name="onphone_old_snapdragon">このスマートフォンではモデルはCPUで動きます。NPU・GPU用エンジンにはSnapdragon 8 Gen 1、7 Gen 1以降が必要です。</string>
+    <string name="onphone_work_loading">%1$s を%2$sで読み込み中 · %3$s</string>
+    <string name="onphone_work_reading_start">リクエストを読み込み中…</string>
+    <string name="onphone_work_reading">リクエストを読み込み中: %1$d%%（%3$s トークン中 %2$s）· 残り約 %4$s</string>
+    <string name="onphone_work_writing">回答を書いています · %1$s</string>
+    <string name="onphone_work_running">%2$sで動作中の %1$s</string>
+    <string name="onphone_work_title">このスマートフォンのモデル</string>
     <string name="onphone_models">モデル</string>
     <string name="onphone_download">ダウンロード</string>
     <string name="onphone_delete">削除</string>
@@ -1765,6 +1776,7 @@
     <string name="onphone_source">エンジンは GitHub にある llama.cpp の公式 Android ビルド（%s）、モデルは Hugging Face から取得します。Buddy は各ダウンロードをチェックサムで確認します。</string>
     <string name="onphone_service">このスマホ</string>
     <string name="onphone_note_gemma_e2b">Google 製。Snapdragon の NPU で速く、1 ステップの簡単な依頼向け。</string>
+    <string name="onphone_note_gemma_e2b_buddy">Buddy の Lite ツールでスマホを操作するよう学習した Gemma 4 E2B。アプリ内の作業向け。</string>
     <string name="onphone_note_gemma_e4b">Google 製。E2B より大きく、速度はおよそ半分。空きメモリが多く必要です。</string>
     <string name="onphone_note_qwen_2b">Alibaba 製。いちばん小さなダウンロードで、返答もいちばん速い。</string>
     <string name="onphone_note_qwen_4b">Alibaba 製。2B より大きく、速度はおよそ半分。</string>
@@ -2041,7 +2053,7 @@
     <string name="cmd_sheet_title">実行中</string>
     <string name="cmd_sheet_command">コマンド</string>
     <string name="cmd_sheet_running_for">%1$s 実行中</string>
-    <string name="cmd_sheet_started">%1$s 前に開始しました。そのプロセスは下の一覧にありません。終了した可能性があります。</string>
+    <string name="cmd_sheet_started">%1$s前に開始。もう終わっています。%2$sはまだ知らせていませんが、たぶん結果を処理しています。</string>
     <string name="cmd_sheet_no_command">%1$s は今コマンドを実行していません。</string>
     <string name="cmd_sheet_ended">このチャットは今作業していません。</string>
     <string name="cmd_sheet_processes">%1$s の下で実行中</string>

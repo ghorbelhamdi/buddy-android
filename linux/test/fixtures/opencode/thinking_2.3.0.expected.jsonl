@@ -1,0 +1,7 @@
+{"buddy_session":"fixture","message":{"content":[{"thinking":"The user wants one wait of a second, then the word done.","type":"thinking"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"thinking":"phone_wait takes ms.","type":"thinking"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"thinking":"I'll wait one second first.","type":"thinking"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"input":{"ms":1000},"name":"mcp__phone__wait","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"thinking":"It waited, so now the word.","type":"thinking"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"text":"done","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

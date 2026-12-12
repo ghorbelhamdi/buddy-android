@@ -20,7 +20,7 @@
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # Every event sent to the bubble carries "buddy_session" so the app can route it.
-HELPER_VERSION=47
+HELPER_VERSION=49
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -347,8 +347,9 @@ case "$CMD" in
     if [ "$P" = "$A" ] || ! subtree "$A" | cut -d' ' -f1 | grep -qx "$P"; then
       echo "That process isn't one this chat's agent started, or it has ended."; exit 3
     fi
-    # nor a part of the agent itself (OpenCode 2's engine and the terminal service it runs commands in): Stop ends those
-    if tr '\0' ' ' < "/proc/$P/cmdline" 2>/dev/null | grep -qE '(^|/)opencode(\.exe)? serve( |$)|(^|/)opencode-pty daemon( |$)'; then
+    # nor a part of the agent itself (OpenCode 2's engine and the terminal service it runs commands in, Codex's
+    # code-mode host): Stop ends those
+    if tr '\0' ' ' < "/proc/$P/cmdline" 2>/dev/null | grep -qE '(^|/)opencode(\.exe)? serve( |$)|(^|/)opencode-pty daemon( |$)|(^|/)codex-code-mode-host( |$)'; then
       echo "That is part of the agent itself: Stop ends it with the run."; exit 3
     fi
     end_run "$P"
@@ -750,7 +751,11 @@ run_claude() {
   [ "$DEV" = rule ] && deny=(--tools "" --disallowedTools "Agent" "Task" "Bash" "WebFetch" "WebSearch" "Write" "Edit"
     "NotebookEdit" "Skill" "Read" "Glob" "Grep" "LS" "NotebookRead")
   [ "$DEV" = 1 ] && tools+=("Bash" "Read" "Write" "Edit" "Glob" "Grep" "Skill")
-  local args=(-p "$MSG" --output-format stream-json --verbose
+  # its thinking shows in the chat, folded (see stream_claude): the pieces of each message as they come
+  # (--include-partial-messages), and thinking with its words in (showThinkingSummaries: without it Claude Code asks
+  # for the thinking without them, and its blocks come empty)
+  local args=(-p "$MSG" --output-format stream-json --verbose --include-partial-messages
+    --settings '{"showThinkingSummaries":true}'
     --mcp-config "$mcp" --strict-mcp-config
     --allowedTools "${tools[@]}" "${deny[@]}"
     --append-system-prompt "$SYSTEM")
@@ -771,10 +776,23 @@ run_claude() {
   cd "$CWD" && "${keyenv[@]}" claude "${args[@]}" 2>"$S/last-error.log"
 }
 
+# Its thinking blocks go on as they are (the chat shows them folded). Of the pieces each message comes in
+# (stream_event), only the thinking's go on, so a thinking step grows live; the rest comes again whole in its message,
+# and is dropped here without jq (an answer comes in hundreds of pieces), as are its counts of thinking tokens, which
+# the chat doesn't use (dozens a run). (Its lines start with their type, as measured on 2.1.340; one that doesn't and
+# is a piece is taken as one too.)
 stream_claude() {
   while IFS= read -r line; do
     [ -z "$line" ] && continue
     [ "$line" = "$AGENT_END" ] && break
+    [[ $line == '{"type":"system","subtype":"thinking_tokens"'* ]] && continue
+    if [[ $line == '{"type":"stream_event"'* || ( $line != '{"type":'* && $line == *'"type":"stream_event"'* ) ]]; then
+      [[ $line == *'"thinking_delta"'* ]] && printf '%s' "$line" | jq -c --arg s "$SID" '
+        select(.event.delta.type? == "thinking_delta" and ((.event.delta.thinking // "") != ""))
+        | {type, event:{type:"content_block_delta", delta:{type:"thinking_delta", thinking:.event.delta.thinking}},
+           parent_tool_use_id, buddy_session:$s}' 2>/dev/null | while IFS= read -r ev; do printf '%s' "$ev" | post; done
+      continue
+    fi
     printf '%s' "$line" | tag | post
     sid=$(printf '%s' "$line" | jq -r 'select(.session_id != null) | .session_id' 2>/dev/null)
     [ -n "$sid" ] && printf '%s' "$sid" > "$S/claude-session"
@@ -881,6 +899,9 @@ stream_codex() {
         {type:"assistant", message:{content:[{type:"tool_use", name:"Edit", input:{}}]}}
       elif .type == "item.completed" and .item.type == "agent_message" then
         {type:"assistant", message:{content:[{type:"text", text:(.item.text // "")}]}}
+      # its reasoning (a summary of it), whole once done: the chat shows it folded, as thinking
+      elif .type == "item.completed" and .item.type == "reasoning" and ((.item.text // "") | test("\\S")) then
+        {type:"assistant", message:{content:[{type:"thinking", thinking:.item.text}]}}
       elif .type == "turn.completed" then
         {type:"result", subtype:"success", result:""}
       elif .type == "turn.failed" then
@@ -967,6 +988,8 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   fi
   local args=(run --format json)
   [ "$v2" = 1 ] && args+=(--standalone)
+  # its reasoning in the output too (shown folded, see stream_opencode); measured on 2.3, which has the flag
+  [ "$v23" = 1 ] && args+=(--thinking)
   [ -s "$S/opencode-session" ] && args+=(-s "$(cat "$S/opencode-session")")
   # lite: a new conversation at every message, and OpenCode would first have the (on-phone) model write it a title
   [ "${LITE:-0}" = 1 ] && [ "$v23" = 1 ] && [ ! -s "$S/opencode-session" ] && args+=(--title Buddy)
@@ -977,10 +1000,18 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   cd "$CWD" && OPENCODE_CONFIG_CONTENT=$cfg opencode "${args[@]}" -- "$MSG" </dev/null 2>"$S/last-error.log"
 }
 
+# The model's thinking, from stdin, as a thinking block the chat shows folded (nothing when it is blank).
+post_thinking() {
+  jq -Rsc --arg s "$SID" 'sub("^\\s+"; "") | sub("\\s+$"; "") | select(length > 0)
+    | {type:"assistant", message:{content:[{type:"thinking", thinking:.}]}, buddy_session:$s}' 2>/dev/null \
+    | while IFS= read -r ev; do printf '%s' "$ev" | post; done
+}
+
 # Translate OpenCode's JSON events into the Claude Code stream format the bubble understands.
-# Only the text of the step that ends the turn (its answer) is shown: text written before tool calls is
-# the model thinking out loud (free models even leak their reasoning, ending in </think>), and Buddy
-# doesn't show Claude Code's or Codex's thinking either. Tool calls still show as steps.
+# Only the text of the step that ends the turn is the answer. The chat shows the model's thinking, folded: its
+# reasoning (with --thinking), what it wrapped in <think>…</think> or wrote before a lone </think> (free models leak
+# their reasoning so), and the text of a step that went on to tool calls (the model thinking out loud), shown before
+# that step's first tool. Tool calls show as steps.
 stream_opencode() {
   local pending="" failed="" line sid typ t
   while IFS= read -r line; do
@@ -992,7 +1023,11 @@ stream_opencode() {
     [ "$typ" = error ] && failed=1
     case "$typ" in
       step_start) pending="" ;;
+      reasoning) printf '%s' "$line" | jq -j '.part.text // ""' 2>/dev/null | post_thinking ;;
       text)
+        printf '%s' "$line" | jq -j '.part.text // "" | [match("(?s)<think>(.*?)</think>"; "g") | .captures[0].string // empty]
+          + (gsub("(?s)<think>.*?</think>"; "") | split("</think>") | .[:-1]) | map(sub("^\\s+"; "") | sub("\\s+$"; ""))
+          | map(select(length > 0)) | join("\n\n")' 2>/dev/null | post_thinking
         t=$(printf '%s' "$line" | jq -r '.part.text // "" | gsub("(?s)<think>.*?</think>"; "") | split("</think>") | last
           | sub("^\\s+"; "") | sub("\\s+$"; "")' 2>/dev/null)
         [ -n "$t" ] && pending="${pending:+$pending$'\n\n'}$t" ;;
@@ -1001,9 +1036,15 @@ stream_opencode() {
           [ -n "$pending" ] && jq -cn --arg t "$pending" --arg s "$SID" \
             '{type:"assistant", message:{content:[{type:"text", text:$t}]}, buddy_session:$s}' | post
           jq -cn --arg s "$SID" '{type:"result", subtype:"success", result:"", buddy_session:$s}' | post
+        else
+          printf '%s' "$pending" | post_thinking # (a step that went on to tools: what it wrote is thinking)
         fi
         pending="" ;;
       tool_use|error)
+        if [ "$typ" = tool_use ]; then # (its step's text so far is thinking, before the tool)
+          printf '%s' "$pending" | post_thinking
+          pending=""
+        fi
         printf '%s' "$line" | jq -c --arg s "$SID" '
           (if .type == "tool_use" and .part.tool == "invalid" then empty   # a mistyped tool name; the model retries
           elif .type == "tool_use" and .part.tool == "execute" then empty  # OpenCode 2 code tool (the phone is not in it)
@@ -1147,7 +1188,8 @@ agy_name() {
 }
 
 # Translate agy's stream-json events (init, step_update, result) into the Claude Code stream format.
-# A step's text arrives in pieces (text_delta) and is shown once the step is done; a tool step shows once.
+# A step's text arrives in pieces (text_delta) and is shown once the step is done; a tool step shows once. Its thinking
+# isn't in the output (1.4.7: only counted, in a step's usage.thinking_tokens), so none is shown.
 # agy ends its turn when a permission is refused (no one to ask), often without a word. Then, unless this is the
 # last try ($1 = last), the result isn't shown and $S/agy-denied says what was refused, for one nudge.
 stream_agy() {
@@ -1327,7 +1369,8 @@ optional one: $sigs}). You don't need search_tool for them.$(mcp_extra_note | se
 }
 
 # grok's streaming-messages-json is Claude Code's stream format; only the tool names differ. A phone tool comes as
-# use_tool {tool_name:"phone__tap", tool_input}; its lookups (search_tool) and its thinking aren't shown. A step the
+# use_tool {tool_name:"phone__tap", tool_input}; its lookups (search_tool) aren't shown, its thinking blocks go on
+# (without their signature; the chat shows them folded). A step the
 # run refused (headless grok can't ask) is only on stderr ("permission required: … was not run"): said under the steps.
 stream_grok() {
   local line typ sid t=""
@@ -1349,8 +1392,9 @@ stream_grok() {
     printf '%s' "$line" | jq -c --arg s "$SID" --arg denied "$t" '
       (if .type == "system" then {type, subtype, session_id, model}
       elif .type == "assistant" then
-        .message.content |= [.[] | select(.type == "text" or (.type == "tool_use" and .name != "search_tool"))
-          | if .type == "text" then . else
+        .message.content |= [.[] | select(.type == "text" or (.type == "tool_use" and .name != "search_tool")
+            or (.type == "thinking" and ((.thinking // "") | test("\\S"))))
+          | if .type == "text" then . elif .type == "thinking" then {type, thinking} else
               (.input // {}) as $in | .name as $t
               | if $t == "use_tool" then
                   {type, name:("mcp__" + ($in.tool_name // "")),
@@ -1426,7 +1470,9 @@ run_copilot() {
 
 # Translate Copilot's JSONL events into the Claude Code stream format. Text comes whole (assistant.message, its
 # deltas are left out), steps when a tool starts (MCP tools carry their server and tool names), its own bookkeeping
-# isn't shown. A step the chat refused (headless Copilot can't ask) ends with error code "denied": said under the
+# isn't shown. Its reasoning shows folded: live from its pieces (assistant.reasoning_delta), then whole from the
+# message's reasoningText (assistant.reasoning comes after the message, and is left out). A model that keeps its
+# reasoning to itself (GPT's comes encrypted) sends none. A step the chat refused (headless Copilot can't ask) ends with error code "denied": said under the
 # steps. session.error is the run's failure, in Copilot's words.
 stream_copilot() {
   local line typ id
@@ -1465,8 +1511,12 @@ stream_copilot() {
       # the model Copilot picked or switched to, shown when the chat is on "Default"
       elif .type == "session.auto_mode_resolved" and ($d.chosenModel // "") != "" then {type:"system", subtype:"model", model:$d.chosenModel}
       elif .type == "session.model_change" and ($d.newModel // "auto") != "auto" then {type:"system", subtype:"model", model:$d.newModel}
-      elif .type == "assistant.message" and (($d.content // "") | test("\\S")) then
-        {type:"assistant", message:{content:[{type:"text", text:$d.content}]}}
+      elif .type == "assistant.message" then
+        [(select(($d.reasoningText // "") | test("\\S")) | {type:"thinking", thinking:$d.reasoningText}),
+         (select(($d.content // "") | test("\\S")) | {type:"text", text:$d.content})]
+        | select(length > 0) | {type:"assistant", message:{content:.}}
+      elif .type == "assistant.reasoning_delta" and ($d.deltaContent // "") != "" then
+        {type:"stream_event", event:{type:"content_block_delta", delta:{type:"thinking_delta", thinking:$d.deltaContent}}}
       elif .type == "tool.execution_start" then
         ($d.arguments // {}) as $in | ($d.toolName // "") as $t
         | if ($d.mcpServerName // "") != "" then {type:"assistant", message:{content:[{type:"tool_use",
@@ -1582,7 +1632,8 @@ run_pi() {
 }
 
 # Translate Pi's JSON events into the Claude Code stream format. A message comes whole at message_end (its deltas are
-# left out), steps when a tool starts (MCP tools are already named mcp__<server>__<tool>). An assistant message that
+# left out, but for its thinking's: a thinking step grows live, then the whole thinking comes with the message, shown
+# folded), steps when a tool starts (MCP tools are already named mcp__<server>__<tool>). An assistant message that
 # ends in error is kept until the run settles: Pi retries some failures itself (an overloaded service), and a later
 # answer means it went through. The error left at the end is the run's, in Pi's words.
 stream_pi() {
@@ -1595,6 +1646,7 @@ stream_pi() {
     typ=$(printf '%s' "$line" | jq -r '.type // empty' 2>/dev/null)
     case "$typ" in
       session|message_end|tool_execution_start|agent_settled) ;;
+      message_update) [[ $line == *'"thinking_delta"'* ]] || continue ;;
       *) continue ;;
     esac
     if [ "$typ" = message_end ]; then
@@ -1608,11 +1660,16 @@ stream_pi() {
       (if .type == "session" then {type:"system", subtype:"init", session_id:.id}
       elif .type == "message_end" and .message.role == "assistant" then .message as $m
         | (select($m.stopReason != "error")
-           | [$m.content[]? | select(.type == "text" and ((.text // "") | test("\\S"))) | {type:"text", text}]
+           | [$m.content[]? | if .type == "text" and ((.text // "") | test("\\S")) then {type:"text", text}
+               elif .type == "thinking" and (.redacted | not) and ((.thinking // "") | test("\\S")) then {type:"thinking", thinking}
+               else empty end]
            | select(length > 0) | {type:"assistant", message:{content:.}}),
           # the model that answered, shown when the chat is on "Default"
           (select(($m.model // "") != "") | {type:"system", subtype:"model", model:(($m.provider // "") as $p
             | if $p != "" then $p + "/" + $m.model else $m.model end)})
+      elif .type == "message_update" then .assistantMessageEvent
+        | select(.type == "thinking_delta" and (.delta // "") != "")
+        | {type:"stream_event", event:{type:"content_block_delta", delta:{type:"thinking_delta", thinking:.delta}}}
       elif .type == "tool_execution_start" then (.args // {}) as $in | (.toolName // "") as $t
         | select($t != "codemode" and $t != "tool_search")
         | {type:"assistant", message:{content:[{type:"tool_use",
@@ -1697,7 +1754,7 @@ argument: $sigs}).$(mcp_extra_note)"
 }
 
 # Translate Vibe's streaming output into the Claude Code stream format. Each line is one finished entry of the session:
-# a message (the user's, or the assistant's text), its reasoning (not shown), an effect (a tool it ran, with its
+# a message (the user's, or the assistant's text), its reasoning (whole: the chat shows it folded), an effect (a tool it ran, with its
 # input; Vibe's own tool lookups aren't shown), a callback (an approval it asked for: a headless run can't give one).
 # A step the chat refused ends with error code "tool_denied": said under the steps. Its end has no line of its own: the
 # run's exit status says how it went (see the run below), and its failures are on stderr, in its words.
@@ -1718,6 +1775,8 @@ stream_vibe() {
       (if .type == "message" and .role == "assistant" then
         [.content[]? | select(.type == "text" and ((.text // "") | test("\\S"))) | {type:"text", text}]
         | select(length > 0) | {type:"assistant", message:{content:.}}
+      elif .type == "reasoning" and ((.text // "") | test("\\S")) then
+        {type:"assistant", message:{content:[{type:"thinking", thinking:.text}]}}
       elif .type == "effect" and ((.detail.toolName // "") | test("^(search_tool_functions|wait|file_system[.]wait|todo)$") | not) then
         (.detail.toolName // "") as $t | (.detail.input // {}) as $in | ($t | split(".") | last) as $f
         | {type:"assistant", message:{content:[{type:"tool_use",
@@ -1803,7 +1862,8 @@ run_muse() {
 # Translate Muse Code's JSONL records into the Claude Code stream format. Text comes in pieces (run.output.delta) and
 # is shown when the model's turn that wrote it ends; a tool step when Muse proposes it (task_kind "tool.<name>"; its
 # arguments aren't in the records), its own bookkeeping (goals, reminders, todos, memory) isn't shown. The run ends with
-# run.terminal.completed, or run.terminal.failed and why, in Muse's words.
+# run.terminal.completed, or run.terminal.failed and why, in Muse's words. Its records carry no thinking (1.4.25: only
+# its run's usage counts reasoning), so none is shown.
 stream_muse() {
   local line typ id kind text="" said=""
   declare -A kinds=()

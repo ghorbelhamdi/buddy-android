@@ -59,6 +59,8 @@ final class CommandSheet {
     private String drawn;
     private TextView howText;
     private Runnable how;
+    /** The on-phone engine's line (its seconds change every tick: set in place, not by drawing the sheet again). */
+    private android.widget.TextView engineText;
     /** What a Stop said when it failed (its own words), or null. */
     private String error;
 
@@ -99,12 +101,27 @@ final class CommandSheet {
     private void tick() {
         if (!open) return;
         if (!shape().equals(drawn)) render();
-        else if (how != null) how.run();
+        else {
+            if (how != null) how.run();
+            if (engineText != null) {
+                String e = engineLine();
+                if (e != null) engineText.setText(e);
+            }
+        }
         main.postDelayed(this::tick, TICK_MS);
     }
 
     private String shape() {
-        return ses.running + "|" + (ses.running ? ses.cmd : null) + "|" + ses.cmdAt + "|" + procsAt;
+        return ses.running + "|" + (ses.running ? ses.cmd : null) + "|" + ses.cmdAt + "|" + procsAt + "|" + (engineLine() != null);
+    }
+
+    /** A model on this phone answers this chat: what its engine is doing (null otherwise, or when it isn't running). */
+    private String engineLine() {
+        Providers.P p = Providers.of(Models.effective(ses));
+        if (p == null || !OnPhone.ID.equals(p.id) || !ses.running) return null;
+        String on = OnPhone.runningOn(a), work = OnPhone.workLine(a);
+        if (on == null && work == null) return null;
+        return on == null ? work : work == null ? on : on + "\n" + work;
     }
 
     // ------------------------------------------------------------------ listing
@@ -250,10 +267,11 @@ final class CommandSheet {
 
     /**
      * An agent's own parts that run as processes of their own (OpenCode 2's engine under its command, and the
-     * terminal service it runs commands in): the agent itself, not what it started. Not listed, and no Stop of its
-     * own (that would end the agent's run; the chat's Stop does that).
+     * terminal service it runs commands in; Codex's code-mode host, which runs its tool calls): the agent itself, not
+     * what it started. Not listed, and no Stop of its own (that would end the agent's run; the chat's Stop does that).
      */
-    static final Pattern ENGINE = Pattern.compile("(^|/)opencode(\\.exe)? serve( |$)|(^|/)opencode-pty daemon( |$)");
+    static final Pattern ENGINE = Pattern.compile("(^|/)opencode(\\.exe)? serve( |$)|(^|/)opencode-pty daemon( |$)"
+            + "|(^|/)codex-code-mode-host( |$)");
 
     /**
      * The process that runs the chat's command: one started since the step whose command line holds the command's
@@ -303,6 +321,13 @@ final class CommandSheet {
         body.removeAllViews();
         drawn = shape();
         how = null;
+        engineText = null;
+        String engine = engineLine();
+        if (engine != null) { // the model on this phone: the chat's real work while no command runs
+            body.addView(label(R.string.onphone_work_title), gap(12));
+            engineText = text(a, engine, 14, TEXT);
+            body.addView(engineText, gap(6));
+        }
         final String cmd = ses.running ? ses.cmd : null;
         long since = cmd == null ? 0 : (SystemClock.elapsedRealtime() - ses.cmdAt) / 1000;
         Proc found = command(cmd, since);
@@ -323,8 +348,9 @@ final class CommandSheet {
             how = () -> {
                 long now = SystemClock.elapsedRealtime();
                 long s = running != null ? listedFor + (now - listedAt) / 1000 : (now - cmdAt) / 1000;
-                howText.setText(a.getString(gone ? R.string.cmd_sheet_started : R.string.cmd_sheet_running_for,
-                        DateUtils.formatElapsedTime(Math.max(0, s))));
+                String t = DateUtils.formatElapsedTime(Math.max(0, s));
+                howText.setText(gone ? a.getString(R.string.cmd_sheet_started, t, ses.brainName())
+                        : a.getString(R.string.cmd_sheet_running_for, t));
             };
             how.run();
         } else if (!ses.running || procs != null) { // (while the first listing is on its way, only "Looking…" below)
