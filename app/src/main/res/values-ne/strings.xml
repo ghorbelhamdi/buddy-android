@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy's text in Nepali (नेपाली). English source: res/values/strings.xml. Strings not listed here show in English. -->
+<resources>
+    <string name="service_label">Buddy सहायक</string>
+    <string name="service_description">Buddy को च्याट बबल देखाउँछ र तपाईंले छान्नुभएको एजेन्ट (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot वा Pi), जुन यही फोनमा Buddy भित्र चल्छ, लाई स्क्रिन पढ्न, ट्याप गर्न, टाइप गर्न र स्क्रोल गर्न दिन्छ। एजेन्टले आफ्नो AI सेवा (Anthropic, OpenAI, Google, xAI, GitHub वा तपाईंको OpenCode वा Pi मोडेलको प्रदायक) लाई पठाउने कुराबाहेक फोनबाट केही पनि बाहिर जाँदैन।</string>
+
+    <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
+    <string name="onboarding_skip_setup">सेटअप छोड्नुहोस्</string>
+    <string name="onboarding_skip_title">सेटअप गाइड छोड्ने?</string>
+    <string name="onboarding_skip_text">तपाईं जुनसुकै बेला सेटिङमा गएर सेटअप पूरा गर्न सक्नुहुन्छ। यो पूरा नभएसम्म च्याटहरू चल्दैनन्।</string>
+    <string name="onboarding_skip_action">छोड्नुहोस्</string>
+    <string name="onboarding_progress">चरण %1$d / %2$d</string>
+    <string name="onboarding_continue">जारी राख्नुहोस्</string>
+    <string name="onboarding_stuck">अड्कनुभयो?</string>
+    <string name="onboarding_welcome_title">Buddy लाई भेट्नुहोस्</string>
+    <string name="onboarding_welcome_text">तपाईंको लागि फोन चलाउन सक्ने एउटा च्याट बबल।</string>
+    <string name="onboarding_welcome_ask_title">सजिलो भाषामा सोध्नुहोस्</string>
+    <string name="onboarding_welcome_ask_text">“सामलाई म ढिलो हुन्छु भनेर जवाफ देऊ”, “मेरो टोकरीमा दूध थप”।</string>
+    <string name="onboarding_welcome_plan_title">तपाईंकै प्लान, API की चाहिँदैन</string>
+    <string name="onboarding_welcome_plan_text">तपाईंको Claude सदस्यताबाट Claude Code चल्छ। ChatGPT प्लानसँग Codex, Google खातासँग Antigravity, Google वा X खातासँग Grok, GitHub खातासँग Copilot, तपाईंले जोड्ने प्लान वा API कीसँग Pi, र OpenCode का निःशुल्क मोडेलहरू पनि चल्छन्।</string>
+    <string name="onboarding_welcome_control_title">नियन्त्रण तपाईंकै हातमा</string>
+    <string name="onboarding_welcome_control_text">पठाउने, पोस्ट गर्ने, किन्ने र मेटाउने काम गर्नुअघि सधैं सोधिन्छ।</string>
+    <string name="onboarding_welcome_time">सेटअपमा करिब ५ मिनेट लाग्छ</string>
+    <string name="onboarding_get_started">सुरु गर्नुहोस्</string>
+    <string name="onboarding_brain_title">आफ्नो एजेन्ट छान्नुहोस्</string>
+    <string name="onboarding_brain_text">तपाईंका च्याटहरूको जवाफ कसले दिन्छ। अरू पछि सेटिङमा थप्न सक्नुहुन्छ।</string>
+    <string name="onboarding_brain_claude">तपाईंको Claude सदस्यता (Pro वा Max) प्रयोग गर्छ।</string>
+    <string name="onboarding_brain_codex">तपाईंको ChatGPT प्लान प्रयोग गर्छ।</string>
+    <string name="onboarding_brain_opencode">खाता चाहिँदैन। आफ्नै प्रदायकहरू पछि जोड्नुहोस्।</string>
+    <string name="onboarding_brain_local_title">स्थानीय मोडेल</string>
+    <string name="onboarding_brain_local">तपाईंकै कम्प्युटरमा Ollama, LM Studio वा llama.cpp। कुनै AI कम्पनीलाई केही जाँदैन। OpenCode मार्फत चल्छ।</string>
+    <string name="onboarding_access_privacy_local">स्थानीय मोडेलमा, एजेन्टले तपाईंको स्क्रिनमा पढेको कुरा AI कम्पनीमा होइन, तपाईंकै सर्भरमा जान्छ। पठाउने, पोस्ट गर्ने, किन्ने र मेटाउने काम गर्नुअघि सधैं तपाईंको स्वीकृति माग्छ।</string>
+    <string name="onboarding_local_server_title">तपाईंको मोडेल सर्भर</string>
+    <string name="onboarding_local_server_none">अझै थपिएको छैन</string>
+    <string name="onboarding_local_server_added">%1$s थपियो</string>
+    <string name="onboarding_local_server_text">आफ्नो कम्प्युटरमा Ollama, LM Studio वा llama.cpp सुरु गर्नुहोस्, अनि यहाँ त्यसको ठेगाना थप्नुहोस्। की चाहिँदैन। टूल कल राम्ररी गर्ने मोडेल छान्नुहोस्: साना मोडेलहरू (4–8B) ले सजिला अनुरोध मात्र सम्हाल्छन्।</string>
+    <string name="onboarding_local_server_add">आफ्नो सर्भर थप्नुहोस्</string>
+    <string name="onboarding_brain_agy">तपाईंको Google खाता प्रयोग गर्छ, Google AI Pro वा Ultra सँग पनि।</string>
+    <string name="onboarding_brain_grok">तपाईंको Grok खाता प्रयोग गर्छ (Google वा X बाट साइन इन गर्नुहोस्)।</string>
+    <string name="onboarding_brain_copilot">तपाईंको GitHub Copilot प्लान प्रयोग गर्छ (Copilot Free पनि चल्छ)।</string>
+    <string name="onboarding_brain_pi">तपाईंको Claude, ChatGPT वा GitHub Copilot प्लान, वा API की प्रयोग गर्छ, जुन तपाईं Pi कै स्क्रिनमा जोड्नुहुन्छ।</string>
+    <string name="onboarding_brain_both">दुवै इन्स्टल गर्नुहोस्; हरेक च्याटमा छान्नुहोस्। Claude Code नै पूर्वनिर्धारित रहन्छ।</string>
+    <string name="onboarding_recommended">सिफारिस गरिएको</string>
+    <string name="onboarding_access_title">Buddy लाई हेर्न र ट्याप गर्न दिनुहोस्</string>
+    <string name="onboarding_access_done">एक्सेसिबिलिटी अन छ।</string>
+    <string name="onboarding_access_text">Buddy को एक्सेसिबिलिटी सेवाले बबल देखाउँछ र तपाईंले केही गर्न भन्दा मात्र एजेन्टलाई स्क्रिन पढ्न, ट्याप गर्न र टाइप गर्न दिन्छ।</string>
+    <string name="onboarding_access_privacy">तपाईंलाई जवाफ दिन %1$s ले %2$s लाई पठाउने कुराबाहेक फोनबाट केही पनि बाहिर जाँदैन। पठाउने, पोस्ट गर्ने, किन्ने र मेटाउने काम गर्नुअघि सधैं तपाईंको स्वीकृति माग्छ।</string>
+    <string name="onboarding_pi_provider">तपाईंले यससँग जोड्ने प्रदायक</string>
+    <string name="onboarding_access_privacy_both">तपाईंलाई जवाफ दिन Claude Code र Codex ले Anthropic र OpenAI लाई पठाउने कुराबाहेक फोनबाट केही पनि बाहिर जाँदैन। पठाउने, पोस्ट गर्ने, किन्ने र मेटाउने काम गर्नुअघि सधैं तपाईंको स्वीकृति माग्छ।</string>
+    <string name="onboarding_access_privacy_opencode">तपाईंलाई जवाफ दिन %1$s ले मोडेलको प्रदायकलाई पठाउने कुराबाहेक फोनबाट केही पनि बाहिर जाँदैन। पठाउने, पोस्ट गर्ने, किन्ने र मेटाउने काम गर्नुअघि सधैं तपाईंको स्वीकृति माग्छ।</string>
+    <string name="onboarding_access_list_hint">सूचीमा: डाउनलोड गरिएका एपहरू → Buddy सहायक → अन गर्नुहोस्।</string>
+    <string name="onboarding_access_open">एक्सेसिबिलिटी सेटिङ खोल्नुहोस्</string>
+    <string name="onboarding_access_greyed_title">स्विच खैरो (बन्द) देखिन्छ?</string>
+    <string name="onboarding_access_greyed_text">फाइलबाट इन्स्टल गरिएका एपहरूका लागि Android ले यो रोक्छ। तलको एप जानकारी ट्याप गर्नुहोस्, अनि माथि दायाँको ⋮ → प्रतिबन्धित सेटिङहरूलाई अनुमति दिनुहोस्, र फेरि प्रयास गर्नुहोस्।</string>
+    <string name="onboarding_access_restricted_steps">१. तलको एप जानकारी ट्याप गर्नुहोस्।\n२. माथि दायाँको ⋮ → प्रतिबन्धित सेटिङहरूलाई अनुमति दिनुहोस् ट्याप गर्नुहोस्।\n३. फर्केर आउनुहोस् र फेरि एक्सेसिबिलिटी सेटिङ खोल्नुहोस्।</string>
+    <string name="onboarding_app_info">एप जानकारी</string>
+    <string name="onboarding_agents_title">इन्स्टल र साइन इन गर्नुहोस्</string>
+    <string name="onboarding_agents_done_title">तयार</string>
+    <string name="onboarding_agents_done">%1$s इन्स्टल भयो र साइन इन भयो।</string>
+    <string name="onboarding_agents_done_both">Claude Code र Codex इन्स्टल भए र साइन इन भए।</string>
+    <string name="onboarding_agents_text">Buddy ले %1$s लाई एपभित्रै इन्स्टल गर्छ, त्यसपछि तपाईं एक पटक साइन इन गर्नुहुन्छ। Termux चाहिँदैन।</string>
+    <string name="onboarding_agent_names_both">Claude Code र Codex</string>
+    <string name="onboarding_agent_ready">तयार · %1$s</string>
+    <string name="onboarding_agent_free_models">निःशुल्क मोडेलहरू</string>
+    <string name="onboarding_agent_signed_in">साइन इन भयो</string>
+    <string name="onboarding_agent_signed_in_as">साइन इन भयो · %1$s</string>
+    <string name="onboarding_agent_installing">इन्स्टल हुँदैछ…</string>
+    <string name="onboarding_agent_installed">इन्स्टल भयो · साइन इन भएको छैन</string>
+    <string name="onboarding_agent_not_installed">इन्स्टल भएको छैन</string>
+    <string name="onboarding_agent_sign_in_claude">आफ्नो Claude खाताबाट साइन इन गर्नुहोस्। ब्राउजर खुल्छ; Authorize ट्याप गर्नुहोस् र Buddy आफैं फर्किन्छ।</string>
+    <string name="onboarding_agent_checking_opencode">OpenCode जाँच गर्दै…</string>
+    <string name="onboarding_agent_sign_in_codex">ब्राउजरमा आफ्नो ChatGPT खाताबाट साइन इन गर्नुहोस्, अनि फर्केर आउनुहोस्।</string>
+    <string name="onboarding_agent_sign_in_agy">आफ्नो Google खाताबाट साइन इन गर्नुहोस्। ब्राउजर खुल्छ; त्यहाँ साइन इन गर्नुहोस् र Buddy ले कोड आफैं लिन्छ।</string>
+    <string name="onboarding_agent_sign_in_grok">आफ्नो Grok खाताबाट साइन इन गर्नुहोस्। ब्राउजर खुल्छ; त्यहाँ कोड पुष्टि गर्नुहोस् र Buddy आफैं फर्किन्छ।</string>
+    <string name="onboarding_agent_sign_in_copilot">आफ्नो GitHub खाताबाट साइन इन गर्नुहोस्: Buddy ले एउटा कोड देखाउँछ, तपाईं त्यो GitHub को पेजमा हाल्नुहुन्छ, र Buddy ले आफैं पूरा गर्छ।</string>
+    <string name="onboarding_agent_sign_in_pi">Pi कै स्क्रिनमा प्रदायक जोड्नुहोस्: त्यहाँ /login टाइप गर्नुहोस् र आफ्नो प्लान वा API की छान्नुहोस्।</string>
+    <string name="onboarding_agent_download_claude">एक पटक करिब 235 MB डाउनलोड हुन्छ (Buddy को Linux र Anthropic को Claude Code)।</string>
+    <string name="onboarding_agent_download_opencode">एक पटक करिब 230 MB डाउनलोड हुन्छ (Buddy को Linux, Node.js र OpenCode)। खाता चाहिँदैन।</string>
+    <string name="onboarding_agent_download_codex">एक पटक करिब 150 MB डाउनलोड हुन्छ (Buddy को Linux, Node.js र OpenAI को Codex)।</string>
+    <string name="onboarding_agent_download_agy">एक पटक करिब 200 MB डाउनलोड हुन्छ (Buddy को Linux र Google को Antigravity CLI)।</string>
+    <string name="onboarding_agent_download_grok">एक पटक करिब 170 MB डाउनलोड हुन्छ (Buddy को Linux र xAI को Grok Build)।</string>
+    <string name="onboarding_agent_download_copilot">एक पटक करिब 190 MB डाउनलोड हुन्छ (Buddy को Linux, Node.js र GitHub Copilot CLI)।</string>
+    <string name="onboarding_agent_download_pi">एक पटक करिब 220 MB डाउनलोड हुन्छ (Buddy को Linux, Node.js र Pi)।</string>
+    <string name="onboarding_sign_in_claude">Claude बाट साइन इन गर्नुहोस्</string>
+    <string name="onboarding_sign_in_chatgpt">ChatGPT बाट साइन इन गर्नुहोस्</string>
+    <string name="onboarding_sign_in_google">Google बाट साइन इन गर्नुहोस्</string>
+    <string name="onboarding_sign_in_grok">Grok बाट साइन इन गर्नुहोस्</string>
+    <string name="onboarding_install_agent">%1$s इन्स्टल गर्नुहोस्</string>
+    <string name="onboarding_agents_wifi">सकेसम्म Wi-Fi प्रयोग गर्नुहोस्। इन्स्टल हुँदा तपाईं यो स्क्रिन छोड्न सक्नुहुन्छ।</string>
+    <string name="onboarding_stuck_sign_in_q">साइन इन पछि फर्किएन?</string>
+    <string name="onboarding_stuck_sign_in_a">Claude: Claude को पेजमा Copy Code ट्याप गर्नुहोस्, अनि Buddy मा फर्किनुहोस्; यसले क्लिपबोर्डबाट कोड लिन्छ।</string>
+    <string name="onboarding_stuck_install_q">इन्स्टल असफल भयो?</string>
+    <string name="onboarding_stuck_install_a">आफ्नो इन्टरनेट जडान जाँच गर्नुहोस् र फेरि इन्स्टल ट्याप गर्नुहोस्; जहाँ रोकिएको थियो त्यहीँबाट जारी रहन्छ।</string>
+    <string name="onboarding_background_title">चलिरहन दिनुहोस्</string>
+    <string name="onboarding_background_done">Buddy ब्याकग्राउन्डमा चल्न सक्छ।</string>
+    <string name="onboarding_background_text">ताकि एजेन्टले काम गरिरहँदा ब्याट्री बचाउन तपाईंको फोनले Buddy लाई नरोकोस्।</string>
+    <string name="onboarding_allow">अनुमति दिनुहोस्</string>
+    <string name="onboarding_skip_for_now">अहिलेलाई छोड्नुहोस्</string>
+    <string name="onboarding_safety_title">कति सोधोस्?</string>
+    <string name="onboarding_safety_text">म्यासेजिङ, सामाजिक सञ्जाल, किनमेल, भुक्तानी र बैंकिङ एपहरूमा Buddy ले पठाउने, पोस्ट गर्ने, किन्ने वा मेटाउने काम गर्नुअघि सधैं तपाईंको स्वीकृति चाहिन्छ। तपाईंका अरू एपहरूका लागि:</string>
+    <string name="onboarding_safety_ask_title">पहिले मलाई सोध</string>
+    <string name="onboarding_safety_ask_text">सेटिङ बदल्ने जस्ता जोखिमपूर्ण काम गर्नुअघि एजेन्टले सोध्छ। बढी सुरक्षित, तर बढी पपअप।</string>
+    <string name="onboarding_safety_auto_title">आफैं काम गरोस्</string>
+    <string name="onboarding_safety_auto_text">पपअप हुँदैन: क्यामेरा वा बत्ती अन गर्ने जस्ता, तपाईंले भनेको काम एजेन्टले सिधै गर्छ।</string>
+    <string name="onboarding_safety_note">तपाईं हरेक एपका लागि जुनसुकै बेला यो बदल्न सक्नुहुन्छ: सेटिङ → सुरक्षा र स्वीकृति → एप अनुमतिहरू। पपअप बिना एजेन्टलाई काम गर्न दिन एपलाई विश्वास मा राख्नुहोस्, वा Buddy आफैंले सोधोस् भने कडा मा राख्नुहोस्।</string>
+    <string name="onboarding_try_title">सबै तयार भयो</string>
+    <string name="onboarding_try_text">पहिलो काम गरेर हेर्नुहोस्। Buddy ले सेटिङ खोलेर तपाईंका लागि पढ्नेछ।</string>
+    <string name="onboarding_try_prompt">सेटिङ खोल र मेरो Android संस्करण भन</string>
+    <string name="onboarding_try_prompt_quoted">“%1$s”</string>
+    <string name="onboarding_try_tip">सुझाव: बबल अरू एपहरूमाथि तैरिन्छ। लुकाउन त्यसलाई ✕ माथि तान्नुहोस्।</string>
+    <string name="onboarding_try_now">अहिले प्रयास गर्नुहोस्</string>
+    <string name="onboarding_go_to_chats">मेरा च्याटहरूमा जानुहोस्</string>
+    <string name="main_new_chat">नयाँ च्याट</string>
+    <string name="main_status_ready">तयार · %1$s</string>
+    <string name="main_status_setup">सेटअप %1$d/%2$d</string>
+    <string name="main_setup_title">च्याट चलाउन सेटअप पूरा गर्नुहोस्</string>
+    <string name="main_setup_next">अर्को: %1$s</string>
+    <string name="main_setup_next_accessibility">अर्को: Buddy को एक्सेसिबिलिटी सेवा खोल्नुहोस्</string>
+    <string name="main_section_working">काम हुँदै</string>
+    <string name="main_section_recent">हालैका</string>
+    <string name="main_empty_title">अझै कुनै च्याट छैन</string>
+    <string name="main_empty_text">Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot वा Pi सँग च्याट सुरु गर्न नयाँ च्याट ट्याप गर्नुहोस्। च्याट मेटाउन त्यसलाई थिचिराख्नुहोस्।</string>
+    <string name="main_chat_working">काम गर्दै…</string>
+    <string name="main_chat_waiting">तपाईंलाई पर्खँदै…</string>
+    <string name="main_card_other_session">अर्को सत्र</string>
+    <string name="main_chat_last_you">तपाईं: %1$s</string>
+    <string name="main_delete_title">यो च्याट मेटाउने?</string>
+    <string name="main_delete_action">मेटाउनुहोस्</string>
+    <string name="main_new_chat_default">पूर्वनिर्धारित</string>
+    <string name="main_new_chat_not_signed_in">साइन इन भएको छैन · सेटअप गर्न ट्याप गर्नुहोस्</string>
+    <string name="main_new_chat_not_installed">इन्स्टल भएको छैन · सेटअप गर्न ट्याप गर्नुहोस्</string>
+    <string name="main_ago_now">अहिले</string>
+    <plurals name="main_ago_minutes">
+        <item quantity="one">%1$d मि</item>
+        <item quantity="other">%1$d मि</item>
+    </plurals>
+    <plurals name="main_ago_hours">
+        <item quantity="one">%1$d घ</item>
+        <item quantity="other">%1$d घ</item>
+    </plurals>
+    <plurals name="main_ago_days">
+        <item quantity="one">%1$d दि</item>
+        <item quantity="other">%1$d दि</item>
+    </plurals>
+    <string name="notice_channel_name">लुकाइएको बबल</string>
+    <string name="notice_hidden_title">Buddy लुकाइएको छ</string>
+    <string name="notice_hidden_text">बबल फेरि देखाउन ट्याप गर्नुहोस्।</string>
+    <string name="notice_open_chats">च्याटहरू खोल्नुहोस्</string>
+    <string name="update_channel_name">Buddy अपडेटहरू</string>
+    <string name="update_available_title">Buddy %1$s उपलब्ध छ</string>
+    <string name="update_notification_text">तपाईंसँग %1$s छ। नयाँ के छ हेर्न र अपडेट गर्न ट्याप गर्नुहोस्; तपाईंका च्याटहरू रहन्छन्।</string>
+    <string name="update_action">अपडेट</string>
+    <string name="update_mute">सूचना नदिनुहोस्</string>
+    <string name="update_muted">अब अपडेट सूचना आउँदैन। सेटिङमा फेरि अन गर्न सक्नुहुन्छ।</string>
+    <string name="update_checking">अपडेट जाँच गर्दै…</string>
+    <string name="update_check_failed">GitHub मा पुग्न सकिएन। पछि फेरि प्रयास गर्नुहोस्।</string>
+    <string name="update_up_to_date">Buddy %1$s नवीनतम छ।</string>
+    <string name="update_sheet_text">तपाईंसँग %1$s छ। अपडेट गर्दा तपाईंका च्याट, सेटिङ र साइन इनहरू रहन्छन्।</string>
+    <string name="update_later">पछि</string>
+    <string name="update_downloading">डाउनलोड हुँदैछ…</string>
+    <string name="update_needs_permission">Buddy लाई एपहरू इन्स्टल गर्ने अनुमति दिनुहोस्, अनि फेरि अपडेट ट्याप गर्नुहोस्।</string>
+    <string name="update_error_no_apk">यो रिलिजमा अझै buddy.apk छैन।</string>
+    <string name="update_error_download">डाउनलोड असफल भयो (%1$s)।</string>
+    <string name="update_error_not_newer">डाउनलोड गरिएको फाइल नयाँ Buddy होइन, त्यसैले खोलिएन।</string>
+    <string name="update_failed_manual">%1$s तपाईं यसलाई %2$s (buddy.apk) बाट पनि लिन सक्नुहुन्छ, वा स्वचालित अपडेटका लागि Obtainium प्रयोग गर्न सक्नुहुन्छ (%3$s हेर्नुहोस्)।</string>
+    <string name="prefs_theme_system">सिस्टम</string>
+    <string name="prefs_theme_light">उज्यालो</string>
+    <string name="prefs_theme_dark">अँध्यारो</string>
+    <string name="prefs_surface_warm">न्यानो</string>
+    <string name="prefs_surface_neutral">तटस्थ</string>
+    <string name="prefs_surface_black">कालो</string>
+    <string name="prefs_accent_coral">कोरल</string>
+    <string name="prefs_accent_ocean">समुद्री</string>
+    <string name="prefs_accent_mint">मिन्ट</string>
+    <string name="prefs_accent_violet">बैजनी</string>
+    <string name="prefs_accent_rose">गुलाबी</string>
+    <string name="prefs_accent_amber">एम्बर</string>
+
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+
+    <!-- ===== Sign-in, agents and models (SignInActivity, Account, Models, Sessions, RemoteSession, Attachments) ===== -->
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+
+    <!-- ===== The background browser: its live view in a chat, its cards and Settings (Browser, BrowserTools, BrowserPanel, BrowserActivity) ===== -->
+
+    <!-- ===== Background mode (BackgroundActivity, Background): an agent works on a screen of its own that the user doesn't see ===== -->
+</resources>
