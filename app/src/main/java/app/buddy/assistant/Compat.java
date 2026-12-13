@@ -171,8 +171,9 @@ final class Compat {
                 return android.graphics.ImageDecoder.decodeBitmap(
                         android.graphics.ImageDecoder.createSource(ctx.getContentResolver(), uri),
                         (d, info, src) -> {
-                            float scale = Math.min((float) box / info.getWidth(),
-                                                   (float) box / info.getHeight());
+                            android.util.Size s = info.getSize();
+                            float scale = Math.min((float) box / s.getWidth(),
+                                                   (float) box / s.getHeight());
                             d.setTargetSize((int) (info.getWidth() * scale),
                                             (int) (info.getHeight() * scale));
                             d.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
@@ -198,6 +199,15 @@ final class Compat {
                 if (in == null) return null;
                 Bitmap bmp = BitmapFactory.decodeStream(in, null, o);
                 if (bmp == null) return null;
+                // Clamp largest dimension to box proportionally after power-of-two sampling.
+                if (Math.max(bmp.getWidth(), bmp.getHeight()) > box) {
+                    float scale = (float) box / Math.max(bmp.getWidth(), bmp.getHeight());
+                    Bitmap resized = Bitmap.createScaledBitmap(bmp,
+                            Math.max(1, (int) (bmp.getWidth() * scale)),
+                            Math.max(1, (int) (bmp.getHeight() * scale)), false);
+                    if (resized != bmp) bmp.recycle();
+                    bmp = resized;
+                }
                 int orientation = android.media.ExifInterface.ORIENTATION_NORMAL;
                 try (InputStream exifIn = ctx.getContentResolver().openInputStream(uri)) {
                     if (exifIn != null) {
