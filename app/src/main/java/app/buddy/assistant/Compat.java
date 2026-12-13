@@ -207,6 +207,15 @@ final class Compat {
     /** Decode a file into a drawable, falling back to BitmapFactory on API <29. */
     static android.graphics.drawable.Drawable decodeDrawableSafe(Context ctx, File file) {
         if (ctx == null || file == null || !file.exists()) return null;
+        // Security: prevent path traversal by ensuring the resolved path is within
+        // trusted app directories (external files dir or internal files dir).
+        try {
+            String canonical = file.getCanonicalPath();
+            String trustedBase = ctx.getExternalFilesDir(null) != null
+                    ? ctx.getExternalFilesDir(null).getAbsolutePath()
+                    : ctx.getFilesDir().getAbsolutePath();
+            if (!canonical.startsWith(trustedBase)) return null;
+        } catch (Exception ignored) { }
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 return android.graphics.ImageDecoder.decodeDrawable(
