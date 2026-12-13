@@ -1090,11 +1090,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     /** Short vibration to get the user's attention (e.g. "tap Update"). */
     void nudge() {
-        try {
-            android.os.Vibrator v = getSystemService(android.os.Vibrator.class);
-            if (v != null) v.vibrate(android.os.VibrationEffect.createWaveform(new long[]{0, 60, 80, 60}, -1));
-        } catch (Exception ignored) {
-        }
+        Compat.nudge(this); // (the VibrationEffect waveform is 26+; the legacy call is the fallback)
     }
 
     /**

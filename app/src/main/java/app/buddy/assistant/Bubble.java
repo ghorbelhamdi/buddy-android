@@ -13,8 +13,6 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -63,7 +61,6 @@ final class Bubble implements ChatHub.Listener {
 
     private final BuddyService svc;
     private final WindowManager wm;
-    private final Vibrator vibrator;
 
     private FrameLayout root;
     private WindowManager.LayoutParams lp;
@@ -136,7 +133,6 @@ final class Bubble implements ChatHub.Listener {
     Bubble(BuddyService svc) {
         this.svc = svc;
         this.wm = svc.getSystemService(WindowManager.class);
-        this.vibrator = svc.getSystemService(Vibrator.class);
     }
 
     // ------------------------------------------------------------- layout
@@ -843,15 +839,16 @@ final class Bubble implements ChatHub.Listener {
      * slides (insets animation), so the panel shrinks with it instead of jumping afterwards.
      */
     private void followKeyboard() {
-        root.setWindowInsetsAnimationCallback(new android.view.WindowInsetsAnimation.Callback(
-                android.view.WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP) {
-            @Override
-            public android.view.WindowInsets onProgress(android.view.WindowInsets insets,
-                                                         java.util.List<android.view.WindowInsetsAnimation> running) {
-                applyIme(insets);
-                return insets;
-            }
-        });
+        if (android.os.Build.VERSION.SDK_INT >= 30) // the insets animation only exists on 30+ (older systems keep the keyboard's top via the accessibility service)
+            root.setWindowInsetsAnimationCallback(new android.view.WindowInsetsAnimation.Callback(
+                    android.view.WindowInsetsAnimation.Callback.DISPATCH_MODE_STOP) {
+                @Override
+                public android.view.WindowInsets onProgress(android.view.WindowInsets insets,
+                                                             java.util.List<android.view.WindowInsetsAnimation> running) {
+                    applyIme(insets);
+                    return insets;
+                }
+            });
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             applyIme(insets);
             return insets;
@@ -874,7 +871,7 @@ final class Bubble implements ChatHub.Listener {
     }
 
     private void applyIme(android.view.WindowInsets insets) {
-        insetIme = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+        if (android.os.Build.VERSION.SDK_INT >= 30) insetIme = insets.getInsets(android.view.WindowInsets.Type.ime()).bottom;
         fitKeyboard();
     }
 
@@ -937,10 +934,9 @@ final class Bubble implements ChatHub.Listener {
         // "full" goes edge to edge (Android's own Back swipe still works over it: the system takes it first);
         // "compact" keeps clear of the edges, past the system's gesture areas, for apps with their own side gestures
         // (issue #3)
-        android.graphics.Insets edges = wm.getCurrentWindowMetrics().getWindowInsets()
-                .getInsets(android.view.WindowInsets.Type.systemGestures());
+        int edge = Compat.gestureEdge(wm);
         boolean compact = "compact".equals(Prefs.panelSize(svc));
-        int side = compact ? Math.max(Math.max(edges.left, edges.right) + dp(8), usable.width() / 8) : 0;
+        int side = compact ? Math.max(edge + dp(8), usable.width() / 8) : 0;
         lp.width = usable.width() - 2 * side;
         // full height (in "compact", in portrait, that has Buddy's face above the panel and two buttons below it); the
         // keyboard is made room for by padding (fitKeyboard), only when it's for Buddy's own text field (not another
@@ -1504,6 +1500,7 @@ final class Bubble implements ChatHub.Listener {
 
     private boolean keyboardVisible() {
         if (imeTop > 0) return true;
+        if (android.os.Build.VERSION.SDK_INT < 30) return false; // the window-insets IME check only exists on 30+
         WindowInsets insets = root.getRootWindowInsets();
         return insets != null && insets.isVisible(WindowInsets.Type.ime());
     }
@@ -3410,7 +3407,7 @@ final class Bubble implements ChatHub.Listener {
             public void drop(float dx, float dy, boolean cancelled) {
                 if (!thumbDragging) return;
                 thumbDragging = false;
-                Rect all = wm.getCurrentWindowMetrics().getBounds();
+                Rect all = Compat.screenBounds(wm);
                 int x = Math.round(thumbDragX + dx), y = Math.round(thumbDragY + dy), mid = x + thumbLp.width / 2;
                 if (!cancelled && (mid < all.left || mid > all.right)) { // dragged off a side: hidden for this run
                     dismiss();
@@ -3531,7 +3528,7 @@ final class Bubble implements ChatHub.Listener {
         if (pill.getHeight() == 0) return null;
         boolean right = (lp.gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.END;
         int fromEdge = lp.x + (right ? root.getWidth() - pill.getRight() : pill.getLeft());
-        int width = wm.getCurrentWindowMetrics().getBounds().width();
+        int width = Compat.screenBounds(wm).width();
         return new int[]{right ? width - fromEdge - w : fromEdge, lp.y + pill.getBottom() + dp(6)};
     }
 
@@ -3671,7 +3668,7 @@ final class Bubble implements ChatHub.Listener {
         thumbLp.width = w;
         thumbLp.height = h;
         if (free) { // where the user put it, kept on the screen
-            Rect all = wm.getCurrentWindowMetrics().getBounds();
+            Rect all = Compat.screenBounds(wm);
             thumbLp.gravity = Gravity.TOP | Gravity.START;
             thumbLp.x = Math.max(usable.left, Math.min(usable.right - w, Math.round(thumbX * all.width())));
             thumbLp.y = Math.max(0, Math.min(usable.bottom - usable.top - h, Math.round(thumbY * all.height())));
@@ -4351,27 +4348,17 @@ final class Bubble implements ChatHub.Listener {
     }
 
     private Rect screen() {
-        return wm.getCurrentWindowMetrics().getBounds();
+        return Compat.screenBounds(wm);
     }
 
     /** Navigation with Back/Home/Recents buttons (3- or 2-button), not gestures: the bar is a full button row. */
     private boolean navButtons() {
-        android.graphics.Insets nav = wm.getCurrentWindowMetrics().getWindowInsets()
-                .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars());
-        return Math.max(nav.bottom, Math.max(nav.left, nav.right)) >= dp(40);
+        return Compat.navButtons(wm, dp(40));
     }
 
     /** The screen without the status bar (or camera cutout) and the navigation bar, wherever they are. */
     private Rect usable() {
-        android.view.WindowMetrics m = wm.getCurrentWindowMetrics();
-        android.graphics.Insets in = m.getWindowInsets().getInsetsIgnoringVisibility(
-                android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
-        Rect r = new Rect(m.getBounds());
-        r.left += in.left;
-        r.top += in.top;
-        r.right -= in.right;
-        r.bottom -= in.bottom;
-        return r;
+        return Compat.usableBounds(wm);
     }
 
     private int dp(int v) {
@@ -4384,10 +4371,7 @@ final class Bubble implements ChatHub.Listener {
     }
 
     private void vibrate(long ms) {
-        try {
-            if (vibrator != null) vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
-        } catch (Exception ignored) {
-        }
+        Compat.vibrateMs(svc, ms);
     }
 
     private void toast(String s) {

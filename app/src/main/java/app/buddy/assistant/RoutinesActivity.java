@@ -2,7 +2,6 @@ package app.buddy.assistant;
 
 import android.app.Dialog;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -349,12 +348,11 @@ public class RoutinesActivity extends Screen {
 
     /** How the run went: a short notice when it's done, and a way on when it stopped. */
     static void done(Context c, String name, String result) {
+        Compat.ensureChannel(c, CHANNEL, c.getString(R.string.routines_title), c.getString(R.string.control_channel_description));
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.routines_title),
-                NotificationManager.IMPORTANCE_DEFAULT));
         boolean ok = result.contains("Done: all");
         String why = ok ? c.getString(R.string.routines_done_text) : reason(result);
-        Notification.Builder n = new Notification.Builder(c, CHANNEL)
+        Notification.Builder n = Compat.builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(ok ? R.string.routines_done_title : R.string.routines_stopped_title, name))
                 .setContentText(why)
@@ -367,10 +365,10 @@ public class RoutinesActivity extends Screen {
             n.setContentIntent(PendingIntent.getActivity(c, name.hashCode(), new Intent(c, RoutinesActivity.class)
                             .putExtra("finish", draft).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-            n.addAction(new Notification.Action.Builder(null, c.getString(R.string.routines_finish),
+            Compat.addAction(n, c.getString(R.string.routines_finish),
                     PendingIntent.getActivity(c, name.hashCode() + 1, new Intent(c, RoutinesActivity.class)
                                     .putExtra("finish", draft).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+                            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         } else {
             n.setContentIntent(PendingIntent.getActivity(c, name.hashCode(), new Intent(c, RoutinesActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));

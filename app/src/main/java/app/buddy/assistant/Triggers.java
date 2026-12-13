@@ -260,10 +260,9 @@ final class Triggers implements ChatHub.Listener {
         log(last.app, last.who(), "hidden", "");
         Intent open = app.getPackageManager().getLaunchIntentForPackage(last.pkg);
         if (open == null) open = new Intent(app, RulesActivity.class);
+        Compat.ensureChannel(app, RESULTS, app.getString(R.string.rules_channel_results), app.getString(R.string.control_channel_description));
         NotificationManager nm = app.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(RESULTS, app.getString(R.string.rules_channel_results),
-                NotificationManager.IMPORTANCE_LOW));
-        Notification n = new Notification.Builder(app, RESULTS)
+        Notification n = Compat.builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(app.getString(R.string.rules_result_title, last.who(), last.app))
                 .setContentText(why)
@@ -984,9 +983,11 @@ final class Triggers implements ChatHub.Listener {
                     : c.getString(R.string.app_name));
             String text = seconds > 0 ? c.getString(R.string.rules_approval_auto, Rules.Rule.duration(c, seconds), summary) : summary;
             NotificationManager nm = c.getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel(APPROVALS, c.getString(R.string.approvals_channel),
-                    NotificationManager.IMPORTANCE_HIGH));
-            Notification.Builder b = new Notification.Builder(c, APPROVALS)
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(new NotificationChannel(APPROVALS, c.getString(R.string.approvals_channel),
+                        NotificationManager.IMPORTANCE_HIGH));
+            }
+            Notification.Builder b = Compat.builder(c, APPROVALS)
                     .setSmallIcon(R.drawable.ic_launcher_monochrome)
                     .setContentTitle(title)
                     .setContentText(text)
@@ -994,17 +995,19 @@ final class Triggers implements ChatHub.Listener {
                     .setContentIntent(s != null ? openChat(c, chat) : PendingIntent.getActivity(c, 0,
                             new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
                     .setCategory(Notification.CATEGORY_REMINDER)
-                    // what it asks may be private (a message's text): a lock screen that hides such things shows this
-                    .setPublicVersion(new Notification.Builder(c, APPROVALS).setSmallIcon(R.drawable.ic_launcher_monochrome)
-                            .setContentTitle(c.getString(R.string.card_locked_title, c.getString(R.string.app_name))).build())
                     .setAutoCancel(true);
+            if (Build.VERSION.SDK_INT >= 26) {
+                // what it asks may be private (a message's text): a lock screen that hides such things shows this
+                b.setPublicVersion(Compat.builder(c, APPROVALS).setSmallIcon(R.drawable.ic_launcher_monochrome)
+                        .setContentTitle(c.getString(R.string.card_locked_title, c.getString(R.string.app_name))).build());
+            }
             if (approval) {
                 int id = String.valueOf(chat).hashCode();
                 if (Build.VERSION.SDK_INT >= 31) {
                     b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_approve), cardAnswer(c, chat, summary, true, id))
                             .setAuthenticationRequired(true).build());
                 }
-                b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_deny), cardAnswer(c, chat, summary, false, id)).build());
+                Compat.addAction(b, c.getString(R.string.card_deny), cardAnswer(c, chat, summary, false, id));
             }
             if (!approval && options != null && options.size() <= 3 && Build.VERSION.SDK_INT >= 31) {
                 int id = String.valueOf(chat).hashCode(), k = 0;
@@ -1036,10 +1039,9 @@ final class Triggers implements ChatHub.Listener {
 
     /** What the run did, as a quiet notification that opens its chat. */
     private void notifyResult(Job j, String text) {
+        Compat.ensureChannel(app, RESULTS, app.getString(R.string.rules_channel_results), app.getString(R.string.control_channel_description));
         NotificationManager nm = app.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(RESULTS, app.getString(R.string.rules_channel_results),
-                NotificationManager.IMPORTANCE_LOW));
-        Notification n = new Notification.Builder(app, RESULTS)
+        Notification n = Compat.builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
                 .setContentText(text)
@@ -1055,11 +1057,10 @@ final class Triggers implements ChatHub.Listener {
 
     /** A conversation held by the hourly limit, in the same quiet way: otherwise the rule would just seem to stop. */
     private void notifyHeld(Job j, long free) {
+        Compat.ensureChannel(app, RESULTS, app.getString(R.string.rules_channel_results), app.getString(R.string.control_channel_description));
         NotificationManager nm = app.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(RESULTS, app.getString(R.string.rules_channel_results),
-                NotificationManager.IMPORTANCE_LOW));
         String text = app.getString(R.string.rules_log_held, clock(free));
-        Notification n = new Notification.Builder(app, RESULTS)
+        Notification n = Compat.builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
                 .setContentText(text)
@@ -1076,10 +1077,9 @@ final class Triggers implements ChatHub.Listener {
 
     /** A conversation the rules couldn't handle, as a quiet notification that opens the rules (and their log). */
     private void notifyNote(Job j, String text, String tag) {
+        Compat.ensureChannel(app, RESULTS, app.getString(R.string.rules_channel_results), app.getString(R.string.control_channel_description));
         NotificationManager nm = app.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(RESULTS, app.getString(R.string.rules_channel_results),
-                NotificationManager.IMPORTANCE_LOW));
-        Notification n = new Notification.Builder(app, RESULTS)
+        Notification n = Compat.builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
                 .setContentText(text)

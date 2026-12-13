@@ -352,7 +352,7 @@ final class Marks {
 
     /** Where the shape, label and arrow go for the element's place now, all in screen pixels. */
     private void layout(Mark m) {
-        Rect screen = wm.getCurrentWindowMetrics().getBounds();
+        Rect screen = Compat.screenBounds(wm);
         RectF t = new RectF(m.at);
         if ("circle".equals(style)) {
             float w = Math.max(t.width() * 1.25f + 12 * d, 48 * d), h = Math.max(t.height() * 1.35f + 12 * d, 48 * d);

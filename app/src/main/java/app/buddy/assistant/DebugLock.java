@@ -1,7 +1,6 @@
 package app.buddy.assistant;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -181,15 +180,14 @@ final class DebugLock {
     }
 
     private static void note(Context c, String why, boolean asks) {
+        Compat.ensureChannel(c, CHANNEL, c.getString(R.string.debug_lock_channel), c.getString(R.string.debug_lock_description));
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.debug_lock_channel),
-                NotificationManager.IMPORTANCE_DEFAULT));
         // (asks: a tap tries once more, so Android's question comes up in front of the user)
         PendingIntent open = PendingIntent.getActivity(c, NOTE_ID, new Intent(c, BackgroundActivity.class)
                 .putExtra("debug_lock_again", asks).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String text = asks ? c.getString(R.string.debug_lock_ask_text) : c.getString(R.string.debug_lock_off_text) + "\n(" + why + ")";
-        Notification n = new Notification.Builder(c, CHANNEL)
+        Notification n = Compat.builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(asks ? R.string.debug_lock_ask_title : R.string.debug_lock_off_title))
                 .setContentText(text)

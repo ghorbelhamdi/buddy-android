@@ -225,6 +225,8 @@
     <!-- Notification shown after the bubble is dragged away to hide it. -->
     <!-- Notification category name in Android's notification settings for Buddy. -->
     <string name="notice_channel_name">Hidden bubble</string>
+    <!-- Notification channel description (Android's notification settings). -->
+    <string name="notice_channel_description">Shown after the bubble is hidden: tap to show it again.</string>
     <string name="notice_hidden_title">Buddy is hidden</string>
     <string name="notice_hidden_text">Tap to show the bubble again.</string>
     <!-- Notification button: opens Buddy's chat list. Keep short. -->
@@ -2839,6 +2841,7 @@
     <string name="debug_lock">Keep Wireless debugging on</string>
     <string name="debug_lock_info">When the phone switches it off, Buddy turns it back on (on Wi-Fi), so the helper can always start again.</string>
     <string name="debug_lock_channel">Wireless debugging</string>
+    <string name="debug_lock_description">Notification shown while wireless debugging is kept on.</string>
     <string name="debug_lock_off_title">Wireless debugging is off</string>
     <string name="debug_lock_off_text">The phone switched it off and Buddy couldn’t turn it back on. Background mode stops until it’s on again: tap to start it.</string>
     <!-- Settings → Agents and models (2.4.0). "Small jobs": the smart reviewer's safety checks (see Reviewer). -->

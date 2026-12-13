@@ -3,7 +3,6 @@ package app.buddy.assistant;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -157,9 +156,8 @@ public final class Updates extends BroadcastReceiver {
     }
 
     private static void notify(Context c, Release r) {
+        Compat.ensureChannel(c, CHANNEL, c.getString(R.string.update_channel_name), c.getString(R.string.control_channel_description));
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.update_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent open = PendingIntent.getActivity(c, 30,
                 new Intent(c, MainActivity.class).putExtra("update", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
@@ -167,16 +165,16 @@ public final class Updates extends BroadcastReceiver {
                 new Intent(c, Updates.class).setAction(ACTION_MUTE),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String text = c.getString(R.string.update_notification_text, BuildInfo.VERSION);
-        Notification n = new Notification.Builder(c, CHANNEL)
+        Notification.Builder nb = Compat.builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.update_available_title, r.version))
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, c.getString(R.string.update_action), open).build())
-                .addAction(new Notification.Action.Builder(null, c.getString(R.string.update_mute), mute).build())
-                .setAutoCancel(true)
-                .build();
+                .setAutoCancel(true);
+        Compat.addAction(nb, c.getString(R.string.update_action), open);
+        Compat.addAction(nb, c.getString(R.string.update_mute), mute);
+        Notification n = nb.build();
         try {
             nm.notify(ID, n);
         } catch (SecurityException ignored) {

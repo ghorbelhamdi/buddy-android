@@ -339,7 +339,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         root.addView(helpersBox, hbp);
         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
             android.view.WindowInsets in = root.getRootWindowInsets();
-            boolean up = in != null && in.isVisible(android.view.WindowInsets.Type.ime());
+            boolean up = in != null && android.os.Build.VERSION.SDK_INT >= 30 && in.isVisible(android.view.WindowInsets.Type.ime());
             if (up == keyboardUp) return;
             keyboardUp = up;
             foldHelpers();
