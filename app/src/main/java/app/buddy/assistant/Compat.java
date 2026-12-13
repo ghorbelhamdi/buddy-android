@@ -188,7 +188,30 @@ final class Compat {
                 o.inSampleSize = sample;
                 in = ctx.getContentResolver().openInputStream(uri);
                 if (in == null) return null;
-                return BitmapFactory.decodeStream(in, null, o);
+                Bitmap bmp = BitmapFactory.decodeStream(in, null, o);
+                if (bmp == null) return null;
+                int orientation = android.media.ExifInterface.ORIENTATION_NORMAL;
+                try (InputStream exifIn = ctx.getContentResolver().openInputStream(uri)) {
+                    if (exifIn != null) {
+                        orientation = new android.media.ExifInterface(exifIn).getAttributeInt(
+                                android.media.ExifInterface.TAG_ORIENTATION,
+                                android.media.ExifInterface.ORIENTATION_NORMAL);
+                    }
+                } catch (Exception ignored) { }
+                android.graphics.Matrix m = new android.graphics.Matrix();
+                switch (orientation) {
+                    case android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL: m.setScale(-1, 1); break;
+                    case android.media.ExifInterface.ORIENTATION_ROTATE_180: m.setRotate(180); break;
+                    case android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL: m.setScale(1, -1); break;
+                    case android.media.ExifInterface.ORIENTATION_TRANSPOSE: m.setRotate(90); m.postScale(-1, 1); break;
+                    case android.media.ExifInterface.ORIENTATION_ROTATE_90: m.setRotate(90); break;
+                    case android.media.ExifInterface.ORIENTATION_TRANSVERSE: m.setRotate(270); m.postScale(-1, 1); break;
+                    case android.media.ExifInterface.ORIENTATION_ROTATE_270: m.setRotate(270); break;
+                    default: return bmp;
+                }
+                Bitmap transformed = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+                if (transformed != bmp) bmp.recycle();
+                return transformed;
             } finally {
                 try { in.close(); } catch (Exception ignored) { }
             }

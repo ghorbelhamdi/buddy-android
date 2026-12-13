@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A shortcut's icon (see HomeShortcuts): the glyph in white on Buddy's coral, as the app icon.
-     The adaptive version lives in drawable-anydpi-v26; this plain layer is the API 24-25 fallback. -->
+<!-- API 24-25 fallback for sc_talk shortcut icon: plain layer-list (no % inset) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/ic_launcher_background" />
-    <item>
-        <inset android:drawable="@drawable/ms_mic" android:inset="31%" />
-    </item>
+    <item android:drawable="@drawable/ms_mic"
+        android:top="16dp"
+        android:bottom="16dp"
+        android:left="16dp"
+        android:right="16dp" />
 </layer-list>

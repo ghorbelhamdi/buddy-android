@@ -17,13 +17,18 @@ OUT=build
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
+echo "1/2 Building native libraries"
 # proot and the other native libraries are built from source, not kept in git (a checkout that has them but not the
 # newer speech helper builds just that)
 if [[ ! -f $SRC/jniLibs/arm64-v8a/libproot.so ]]; then bash native/build.sh
 elif [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddystt.so ]]; then bash native/build.sh stt; fi
 if [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddyopencl.so ]]; then bash native/build.sh clshim; fi
 
-echo "1/6 Compiling resources"
+echo "2/2 Building APK via Gradle (includes core-library desugaring for API 24-25)"
+./gradlew --no-daemon "assemble${FLAVOR^}Release"
+mkdir -p "$OUT"
+cp "app/build/outputs/apk/$FLAVOR/release/"*.apk "$OUT/buddy-release.apk"
+exit 0
 aapt2 compile --dir "$SRC/res" -o "$OUT/res.zip"
 
 echo "2/6 Linking resources and manifest"
