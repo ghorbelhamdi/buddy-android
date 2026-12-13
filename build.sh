@@ -40,22 +40,25 @@ elif [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddystt.so ]]; then bash native/build.sh
 if [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddyopencl.so ]]; then bash native/build.sh clshim; fi
 
 echo "2/2 Building APK via Gradle (includes core-library desugaring for API 24-25)"
-# Ensure keystore exists before exporting signing creds to Gradle.
-mkdir -p "$HOME/.buddy-keys"
-chmod 700 "$HOME/.buddy-keys"
+# Create parent directory of KEYSTORE path before key generation.
+KEYSTORE_PARENT="$(dirname "$KEYSTORE")"
+mkdir -p "$KEYSTORE_PARENT"
+chmod 700 "$KEYSTORE_PARENT"
 if [ ! -f "$KEYSTORE" ]; then
   echo "Creating release keystore at $KEYSTORE (keep it safe; updates need the same key)"
   PASS=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
-  printf '%s' "$PASS" > "$HOME/.buddy-keys/password"
-  chmod 600 "$HOME/.buddy-keys/password"
+  KEYSTORE_PASS_FILE="$(dirname "$KEYSTORE")/password"
+  printf '%s' "$PASS" > "$KEYSTORE_PASS_FILE"
+  chmod 600 "$KEYSTORE_PASS_FILE"
   keytool -genkeypair -keystore "$KEYSTORE" -alias buddy -keyalg RSA -keysize 4096 -validity 10000 \
     -storepass "$PASS" -keypass "$PASS" -dname "CN=Buddy, O=Personal" >/dev/null 2>&1
 fi
 # Pass local signing credentials to Gradle so assembleRelease signs the APK directly.
 export BUDDY_KEYSTORE="$KEYSTORE"
 export BUDDY_KEY_ALIAS=buddy
-if [ -f "$HOME/.buddy-keys/password" ]; then
-  PASS="$(cat "$HOME/.buddy-keys/password")"
+KEYSTORE_PASS_FILE="$(dirname "$KEYSTORE")/password"
+if [ -f "$KEYSTORE_PASS_FILE" ]; then
+  PASS="$(cat "$KEYSTORE_PASS_FILE")"
   export BUDDY_KEYSTORE_PASSWORD="$PASS"
   export BUDDY_KEY_PASSWORD="$PASS"
 fi
@@ -67,7 +70,7 @@ cp "app/build/outputs/apk/$FLAVOR/release/"*.apk "$OUT/buddy-release.apk"
 if ! apksigner verify "$OUT/buddy-release.apk" >/dev/null 2>&1; then
   if [ -f "$KEYSTORE" ]; then
     apksigner sign --ks "$KEYSTORE" --ks-key-alias buddy \
-      --ks-pass "file:$HOME/.buddy-keys/password" \
+      --ks-pass "file:$KEYSTORE_PASS_FILE" \
       --out "$OUT/buddy-release-signed.apk" "$OUT/buddy-release.apk"
     mv "$OUT/buddy-release-signed.apk" "$OUT/buddy-release.apk"
   fi

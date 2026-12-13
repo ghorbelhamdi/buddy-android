@@ -174,8 +174,8 @@ final class Compat {
                             android.util.Size s = info.getSize();
                             float scale = Math.min((float) box / s.getWidth(),
                                                    (float) box / s.getHeight());
-                            d.setTargetSize((int) (info.getWidth() * scale),
-                                            (int) (info.getHeight() * scale));
+                            d.setTargetSize((int) (s.getWidth() * scale),
+                                            (int) (s.getHeight() * scale));
                             d.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
                         });
             } catch (Exception ignored) { }
