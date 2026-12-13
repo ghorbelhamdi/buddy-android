@@ -12,6 +12,7 @@ import android.util.DisplayMetrics;
 import android.view.WindowManager;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 
 /**
@@ -215,7 +216,10 @@ final class Compat {
                     ? ctx.getExternalFilesDir(null).getAbsolutePath()
                     : ctx.getFilesDir().getAbsolutePath();
             if (!canonical.startsWith(trustedBase)) return null;
-        } catch (Exception ignored) { }
+        } catch (IOException ignored) {
+            // If the path cannot be canonicalized, treat it as unsafe
+            return null;
+        }
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 return android.graphics.ImageDecoder.decodeDrawable(
