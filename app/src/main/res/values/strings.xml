@@ -1400,6 +1400,10 @@
     <string name="setup_default_brain_info">Who answers new chats from the bubble or the New chat button. Claude Code uses your Claude plan, Codex your ChatGPT plan, Antigravity your Google account, Grok your Grok account, Copilot your GitHub Copilot plan, Pi the plan or API key you connect to it, OpenCode its free models or your own providers. Only agents that are set up can be picked.</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">New chats will use %1$s. You can pick per chat with the New chat button.</string>
+
+    <!-- New chat button: ask every time, or open the default agent's chat at once (#141). -->
+    <string name="new_chat_default_agent">Use default agent automatically</string>
+    <string name="new_chat_default_agent_info">When on, New chat starts a chat with the default agent. When off, it shows the agent picker.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Set up %1$s first.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->

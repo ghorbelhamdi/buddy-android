@@ -2234,7 +2234,8 @@ final class Bubble implements ChatHub.Listener {
         return radio;
     }
 
-    /** The list of agents for a new chat; with one agent set up, the chat itself (issue #106) unless the list is asked for. */
+    /** The list of agents for a new chat; with one agent set up, the chat itself (issue #106) unless the list is asked for;
+     *  with several, the user's choice skips the list for the default agent (#141), the list a long press away. */
     private void showNewChat(boolean list) {
         hideKeyboard();
         String only = list ? null : SetupState.onlyReady(svc);
@@ -2242,6 +2243,14 @@ final class Bubble implements ChatHub.Listener {
             pickDev = Prefs.devMode(svc);
             picking = pickingModel = false;
             newChat(only);
+            updateViewing();
+            updateHeader();
+            return;
+        }
+        if (!list && Prefs.newChatDefaultAgent(svc) && SetupState.signedIn(svc, Prefs.backend(svc))) {
+            pickDev = Prefs.devMode(svc);
+            picking = pickingModel = false;
+            newChat(Prefs.backend(svc));
             updateViewing();
             updateHeader();
             return;

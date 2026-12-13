@@ -31,7 +31,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent.getBooleanExtra("update", false)) Updates.showSheet(this);
-        if (intent.getBooleanExtra("newChat", false) && list != null) list.post(this::newChatSheet);
+        if (intent.getBooleanExtra("newChat", false) && list != null) list.post(this::newChat);
         reopenLeftChat(intent);
     }
 
@@ -95,11 +95,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         ft.setTextColor(ON_ACCENT);
         ft.setPaddingRelative(dp(this, 8), 0, 0, 0);
         fab.addView(ft);
-        fab.setOnClickListener(v -> { // one agent set up: nothing to pick (issue #106); a long press shows the list anyway
-            String only = SetupState.onlyReady(this);
-            if (only != null) open(hub.create(only, true, Prefs.devMode(this)));
-            else newChatSheet();
-        });
+        fab.setOnClickListener(v -> newChat());
         fab.setOnLongClickListener(v -> {
             newChatSheet();
             return true;
@@ -110,8 +106,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         fp.bottomMargin = dp(this, 104); // above the floating nav
         root.addView(fab, fp);
         setContentView(root);
-        // New chat from the home screen, with no agent to open straight away: the list to pick from
-        if (state == null && getIntent().getBooleanExtra("newChat", false)) list.post(this::newChatSheet);
+        // New chat from the home screen: same as the button, so the user's choice (#141) applies too
+        if (state == null && getIntent().getBooleanExtra("newChat", false)) list.post(this::newChat);
     }
 
     /** The chat list is in front: it lists the cards waiting, so the bubble needn't bring them up (issue #73). */
@@ -639,6 +635,17 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         if (on) r.addView(icon(this, R.drawable.ms_check, ACCENT_TEXT, 22));
         r.setOnClickListener(v -> tap.run());
         return r;
+    }
+
+    /**
+     * New chat (the button, the home screen's shortcut): one agent set up opens a chat with it at once (#106);
+     * with several, the user's choice (#141) skips the picker for the default agent — the picker a long press away.
+     */
+    private void newChat() {
+        String only = SetupState.onlyReady(this);
+        if (only != null) open(hub.create(only, true, Prefs.devMode(this)));
+        else if (Prefs.newChatDefaultAgent(this) && SetupState.signedIn(this, Prefs.backend(this))) open(hub.create(Prefs.backend(this), true, Prefs.devMode(this)));
+        else newChatSheet();
     }
 
     private void newChatSheet() {
