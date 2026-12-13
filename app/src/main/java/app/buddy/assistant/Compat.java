@@ -111,8 +111,10 @@ final class Compat {
         }
         DisplayMetrics dm = new DisplayMetrics();
         try {
-            wm.getDefaultDisplay().getMetrics(dm); // app-available area (status + nav bars already removed)
+            wm.getDefaultDisplay().getMetrics(dm); // full display pixels (API < 30 lacks getCurrentWindowMetrics)
         } catch (Exception ignored) { }
+        // Note: On API < 30, getMetrics() returns total display pixels, not guaranteed app-available area.
+        // Returns full display size; callers needing insets should target API 30+ where getCurrentWindowMetrics() is available.
         return new Rect(0, 0, dm.widthPixels, dm.heightPixels);
     }
 
@@ -159,6 +161,9 @@ final class Compat {
      * Decode an image URI into a bitmap that fits in a {@code box}-sided square. On 29+ this uses
      * ImageDecoder with the software allocator (readable pixels); below that it down-samples with
      * BitmapFactory. Returns {@code null} when the image can't be read.
+     *
+     * The source aspect ratio is preserved: a single scale factor is computed from
+     * {@code info.getSize()} and applied to both dimensions.
      */
     static Bitmap decodeBitmapScaled(Context ctx, android.net.Uri uri, int box) {
         if (Build.VERSION.SDK_INT >= 29) {
@@ -166,7 +171,10 @@ final class Compat {
                 return android.graphics.ImageDecoder.decodeBitmap(
                         android.graphics.ImageDecoder.createSource(ctx.getContentResolver(), uri),
                         (d, info, src) -> {
-                            d.setTargetSize(box, box);
+                            float scale = Math.min((float) box / info.getWidth(),
+                                                   (float) box / info.getHeight());
+                            d.setTargetSize((int) (info.getWidth() * scale),
+                                            (int) (info.getHeight() * scale));
                             d.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
                         });
             } catch (Exception ignored) { }

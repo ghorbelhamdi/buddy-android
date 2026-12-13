@@ -5,7 +5,22 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 SDK_JAR=${SDK_JAR:-$HOME/android-sdk/android-36/android.jar}
+# Resolve KEYSTORE to absolute path so apksigner paths always work regardless of CWD
 KEYSTORE=${KEYSTORE:-$HOME/.buddy-keys/release.jks}
+if [[ "$KEYSTORE" != /* ]]; then
+  KEYSTORE="$(pwd)/$KEYSTORE"
+fi
+# Canonicalize (best-effort; resolves .. and symlinks even if path doesn't yet exist)
+if command -v realpath >/dev/null 2>&1; then
+  KEYSTORE="$(realpath -m "$KEYSTORE" 2>/dev/null || true)"
+fi
+# Trust boundary: keystore must reside under $HOME/.buddy-keys to avoid signing
+# with an attacker-controlled keystore from an arbitrary location.
+KEYS_DIR="$HOME/.buddy-keys"
+case "$KEYSTORE" in
+  "$KEYS_DIR"|"$KEYS_DIR"/*) ;;
+  *) echo "ERROR: KEYSTORE must reside under $KEYS_DIR (refusing: $KEYSTORE)" >&2; exit 1 ;;
+esac
 PACKAGE=app.buddy.assistant
 INFO=app/src/main/java/app/buddy/assistant/BuildInfo.java
 VERSION_NAME=$(sed -n 's/.*VERSION = "\(.*\)";/\1/p' "$INFO")
@@ -25,9 +40,31 @@ elif [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddystt.so ]]; then bash native/build.sh
 if [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddyopencl.so ]]; then bash native/build.sh clshim; fi
 
 echo "2/2 Building APK via Gradle (includes core-library desugaring for API 24-25)"
+# Pass local signing credentials to Gradle so assembleRelease signs the APK directly.
+export BUDDY_KEYSTORE="$KEYSTORE"
+export BUDDY_KEY_ALIAS=buddy
+if [ -f "$(dirname "$KEYSTORE")/password" ]; then
+  PASS="$(cat "$(dirname "$KEYSTORE")/password")"
+  export BUDDY_KEYSTORE_PASSWORD="$PASS"
+  export BUDDY_KEY_PASSWORD="$PASS"
+fi
 ./gradlew --no-daemon "assemble${FLAVOR^}Release"
 mkdir -p "$OUT"
 cp "app/build/outputs/apk/$FLAVOR/release/"*.apk "$OUT/buddy-release.apk"
+
+# If Gradle did not sign the APK, sign it with the local keystore before exiting.
+if ! apksigner verify "$OUT/buddy-release.apk" >/dev/null 2>&1; then
+  if [ -f "$KEYSTORE" ]; then
+    apksigner sign --ks "$KEYSTORE" --ks-key-alias buddy \
+      --ks-pass "file:$(dirname "$KEYSTORE")/password" \
+      --out "$OUT/buddy-release-signed.apk" "$OUT/buddy-release.apk"
+    mv "$OUT/buddy-release-signed.apk" "$OUT/buddy-release.apk"
+  fi
+fi
+apksigner verify "$OUT/buddy-release.apk"
+
+ls -l "$OUT/buddy-release.apk"
+echo "Built $OUT/buddy-release.apk (version $VERSION_NAME, code $VERSION_CODE)"
 exit 0
 aapt2 compile --dir "$SRC/res" -o "$OUT/res.zip"
 
