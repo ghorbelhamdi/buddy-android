@@ -246,6 +246,59 @@ final class Compat {
         return new Rect(0, 0, dm.widthPixels, dm.heightPixels);
     }
 
+    /** Shrink a decoded bitmap so its largest dimension fits {@code box} (a scaled copy, recycling the original). */
+    private static Bitmap clampToBox(Bitmap bmp, int box) {
+        if (bmp == null) return null;
+        if (Math.max(bmp.getWidth(), bmp.getHeight()) <= box) return bmp;
+        float scale = (float) box / Math.max(bmp.getWidth(), bmp.getHeight());
+        Bitmap resized = Bitmap.createScaledBitmap(bmp,
+                Math.max(1, (int) (bmp.getWidth() * scale)),
+                Math.max(1, (int) (bmp.getHeight() * scale)), false);
+        if (resized != bmp) bmp.recycle();
+        return resized;
+    }
+
+    /** How far to down-sample a {@code width}x{@code height} image so it fits {@code box} (power of two, as decodeBitmapScaled). */
+    private static int sampleFor(int width, int height, int box) {
+        int sample = 1;
+        while (Math.max(width, height) / (sample * 2) >= box) sample *= 2;
+        return sample;
+    }
+
+    /** Bounded file decode for the API <29 fallback: header first, then the smallest sample that fits {@code box}. */
+    private static Bitmap decodeFileBounded(File file, int box) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inSampleSize = sampleFor(bounds.outWidth, bounds.outHeight, box);
+        return clampToBox(BitmapFactory.decodeFile(file.getAbsolutePath(), o), box);
+    }
+
+    /** Bounded URI decode for the API <29 fallback: header first, then the smallest sample that fits {@code box}. */
+    private static Bitmap decodeUriBounded(Context ctx, android.net.Uri uri, int box) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream in = ctx.getContentResolver().openInputStream(uri)) {
+                if (in == null) return null;
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = sampleFor(bounds.outWidth, bounds.outHeight, box);
+            Bitmap bmp;
+            try (InputStream in = ctx.getContentResolver().openInputStream(uri)) {
+                if (in == null) return null;
+                bmp = BitmapFactory.decodeStream(in, null, o);
+            }
+            return clampToBox(bmp, box);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** Decode a file into a drawable, falling back to BitmapFactory on API <29. */
     static android.graphics.drawable.Drawable decodeDrawableSafe(Context ctx, File file) {
         if (ctx == null || file == null || !file.exists()) return null;
@@ -270,11 +323,19 @@ final class Compat {
             try {
                 return new android.graphics.drawable.BitmapDrawable(ctx.getResources(),
                         android.graphics.ImageDecoder.decodeBitmap(
-                                android.graphics.ImageDecoder.createSource(file), null));
+                                android.graphics.ImageDecoder.createSource(file),
+                                (d, info, src) -> {
+                                    android.util.Size s = info.getSize();
+                                    float scale = Math.min(1f, Math.min((float) 256 / s.getWidth(),
+                                                                           (float) 256 / s.getHeight()));
+                                    if (scale < 1f) d.setTargetSize(Math.max(1, (int) (s.getWidth() * scale)),
+                                                                    Math.max(1, (int) (s.getHeight() * scale)));
+                                }));
             } catch (Exception ignored) { }
         }
-        return new android.graphics.drawable.BitmapDrawable(ctx.getResources(),
-                BitmapFactory.decodeFile(file.getAbsolutePath()));
+        Bitmap bmp = decodeFileBounded(file, 256);
+        if (bmp == null) return null;
+        return new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bmp);
     }
 
     /** Decode a content/file URI into a drawable, falling back to BitmapFactory on API <29. */
@@ -288,20 +349,18 @@ final class Compat {
             try {
                 return new android.graphics.drawable.BitmapDrawable(ctx.getResources(),
                         android.graphics.ImageDecoder.decodeBitmap(
-                                android.graphics.ImageDecoder.createSource(ctx.getContentResolver(), source), null));
+                                android.graphics.ImageDecoder.createSource(ctx.getContentResolver(), source),
+                                (d, info, src) -> {
+                                    android.util.Size s = info.getSize();
+                                    float scale = Math.min(1f, Math.min((float) 256 / s.getWidth(),
+                                                                           (float) 256 / s.getHeight()));
+                                    if (scale < 1f) d.setTargetSize(Math.max(1, (int) (s.getWidth() * scale)),
+                                                                    Math.max(1, (int) (s.getHeight() * scale)));
+                                }));
             } catch (Exception ignored) { }
         }
-        try {
-            InputStream in = ctx.getContentResolver().openInputStream(source);
-            if (in == null) return null;
-            try {
-                return new android.graphics.drawable.BitmapDrawable(ctx.getResources(),
-                        BitmapFactory.decodeStream(in, null, null));
-            } finally {
-                try { in.close(); } catch (Exception ignored) { }
-            }
-        } catch (Exception e) {
-            return null;
-        }
+        Bitmap bmp = decodeUriBounded(ctx, source, 256);
+        if (bmp == null) return null;
+        return new android.graphics.drawable.BitmapDrawable(ctx.getResources(), bmp);
     }
 }

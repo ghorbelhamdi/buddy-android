@@ -10,13 +10,21 @@ KEYSTORE=${KEYSTORE:-$HOME/.buddy-keys/release.jks}
 if [[ "$KEYSTORE" != /* ]]; then
   KEYSTORE="$(pwd)/$KEYSTORE"
 fi
-# Canonicalize (best-effort; resolves .. and symlinks even if path doesn't yet exist)
-if command -v realpath >/dev/null 2>&1; then
-  KEYSTORE="$(realpath -m "$KEYSTORE" 2>/dev/null || true)"
+# Canonicalize both paths (resolves .. and symlinks even if the keystore does not exist yet).
+# Require realpath: without successful canonicalization the containment check below could be
+# fooled by ".." segments or a symlinked $HOME, so refuse to sign rather than check the raw path.
+if ! command -v realpath >/dev/null 2>&1; then
+  echo "ERROR: realpath is required to validate KEYSTORE" >&2; exit 1
+fi
+if ! KEYSTORE="$(realpath -m "$KEYSTORE")"; then
+  echo "ERROR: could not canonicalize KEYSTORE: $KEYSTORE" >&2; exit 1
 fi
 # Trust boundary: keystore must reside under $HOME/.buddy-keys to avoid signing
-# with an attacker-controlled keystore from an arbitrary location.
-KEYS_DIR="$HOME/.buddy-keys"
+# with an attacker-controlled keystore from an arbitrary location. KEYS_DIR is canonicalized
+# the same way, so a symlinked $HOME does not reject the default keystore.
+if ! KEYS_DIR="$(realpath -m "$HOME/.buddy-keys")"; then
+  echo "ERROR: could not canonicalize keystore directory under $HOME" >&2; exit 1
+fi
 case "$KEYSTORE" in
   "$KEYS_DIR"|"$KEYS_DIR"/*) ;;
   *) echo "ERROR: KEYSTORE must reside under $KEYS_DIR (refusing: $KEYSTORE)" >&2; exit 1 ;;
@@ -32,14 +40,17 @@ OUT=build
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
-echo "1/2 Building native libraries"
+echo "Building native libraries"
 # proot and the other native libraries are built from source, not kept in git (a checkout that has them but not the
 # newer speech helper builds just that)
 if [[ ! -f $SRC/jniLibs/arm64-v8a/libproot.so ]]; then bash native/build.sh
 elif [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddystt.so ]]; then bash native/build.sh stt; fi
 if [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddyopencl.so ]]; then bash native/build.sh clshim; fi
 
-echo "2/2 Building APK via Gradle (includes core-library desugaring for API 24-25)"
+# Build the APK with the on-device tools (aapt2 + javac + d8 + apksigner), as documented for Termux:
+# Gradle/AGP would need a desktop Android SDK (platforms + build-tools) at a discoverable ANDROID_HOME,
+# and the SDK's host binaries (aapt2, zipalign) are glibc programs that do not run in Termux.
+echo "Building APK on-device with aapt2 + javac + d8 + apksigner"
 # Create parent directory of KEYSTORE path before key generation.
 KEYSTORE_PARENT="$(dirname "$KEYSTORE")"
 mkdir -p "$KEYSTORE_PARENT"
@@ -53,33 +64,7 @@ if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -keystore "$KEYSTORE" -alias buddy -keyalg RSA -keysize 4096 -validity 10000 \
     -storepass "$PASS" -keypass "$PASS" -dname "CN=Buddy, O=Personal" >/dev/null 2>&1
 fi
-# Pass local signing credentials to Gradle so assembleRelease signs the APK directly.
-export BUDDY_KEYSTORE="$KEYSTORE"
-export BUDDY_KEY_ALIAS=buddy
-KEYSTORE_PASS_FILE="$(dirname "$KEYSTORE")/password"
-if [ -f "$KEYSTORE_PASS_FILE" ]; then
-  PASS="$(cat "$KEYSTORE_PASS_FILE")"
-  export BUDDY_KEYSTORE_PASSWORD="$PASS"
-  export BUDDY_KEY_PASSWORD="$PASS"
-fi
-./gradlew --no-daemon "assemble${FLAVOR^}Release"
-mkdir -p "$OUT"
-cp "app/build/outputs/apk/$FLAVOR/release/"*.apk "$OUT/buddy-release.apk"
-
-# If Gradle did not sign the APK, sign it with the local keystore before exiting.
-if ! apksigner verify "$OUT/buddy-release.apk" >/dev/null 2>&1; then
-  if [ -f "$KEYSTORE" ]; then
-    apksigner sign --ks "$KEYSTORE" --ks-key-alias buddy \
-      --ks-pass "file:$KEYSTORE_PASS_FILE" \
-      --out "$OUT/buddy-release-signed.apk" "$OUT/buddy-release.apk"
-    mv "$OUT/buddy-release-signed.apk" "$OUT/buddy-release.apk"
-  fi
-fi
-apksigner verify "$OUT/buddy-release.apk"
-
-ls -l "$OUT/buddy-release.apk"
-echo "Built $OUT/buddy-release.apk (version $VERSION_NAME, code $VERSION_CODE)"
-exit 0
+echo "1/6 Compiling resources"
 aapt2 compile --dir "$SRC/res" -o "$OUT/res.zip"
 
 echo "2/6 Linking resources and manifest"
