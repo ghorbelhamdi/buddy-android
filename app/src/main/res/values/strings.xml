@@ -225,6 +225,8 @@
     <!-- Notification shown after the bubble is dragged away to hide it. -->
     <!-- Notification category name in Android's notification settings for Buddy. -->
     <string name="notice_channel_name">Hidden bubble</string>
+    <!-- Notification channel description (Android's notification settings). -->
+    <string name="notice_channel_description">Shown after the bubble is hidden: tap to show it again.</string>
     <string name="notice_hidden_title">Buddy is hidden</string>
     <string name="notice_hidden_text">Tap to show the bubble again.</string>
     <!-- Notification button: opens Buddy's chat list. Keep short. -->
@@ -1400,6 +1402,10 @@
     <string name="setup_default_brain_info">Who answers new chats from the bubble or the New chat button. Claude Code uses your Claude plan, Codex your ChatGPT plan, Antigravity your Google account, Grok your Grok account, Copilot your GitHub Copilot plan, Pi the plan or API key you connect to it, OpenCode its free models or your own providers. Only agents that are set up can be picked.</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">New chats will use %1$s. You can pick per chat with the New chat button.</string>
+
+    <!-- New chat button: ask every time, or open the default agent's chat at once (#141). -->
+    <string name="new_chat_default_agent">Use default agent automatically</string>
+    <string name="new_chat_default_agent_info">When on, New chat starts a chat with the default agent. When off, it shows the agent picker.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Set up %1$s first.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
@@ -2835,6 +2841,7 @@
     <string name="debug_lock">Keep Wireless debugging on</string>
     <string name="debug_lock_info">When the phone switches it off, Buddy turns it back on (on Wi-Fi), so the helper can always start again.</string>
     <string name="debug_lock_channel">Wireless debugging</string>
+    <string name="debug_lock_description">Notification shown while wireless debugging is kept on.</string>
     <string name="debug_lock_off_title">Wireless debugging is off</string>
     <string name="debug_lock_off_text">The phone switched it off and Buddy couldn’t turn it back on. Background mode stops until it’s on again: tap to start it.</string>
     <!-- Settings → Agents and models (2.4.0). "Small jobs": the smart reviewer's safety checks (see Reviewer). -->

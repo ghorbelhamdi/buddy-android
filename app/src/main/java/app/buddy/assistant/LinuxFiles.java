@@ -469,15 +469,15 @@ final class LinuxFiles {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String text = progress(c, j);
         if (left > 1) text += " · " + c.getResources().getQuantityString(R.plurals.linux_file_more, left - 1, left - 1);
-        Notification.Builder b = new Notification.Builder(c, ControlIndicator.CHANNEL)
+        Notification.Builder b = Compat.builder(c, ControlIndicator.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.linux_file_sending, j.name))
                 .setContentText(text)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_PROGRESS)
-                .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, c.getString(android.R.string.cancel), cancel).build());
+                .setContentIntent(open);
+        Compat.addAction(b, c.getString(android.R.string.cancel), cancel);
         if (j.size > 0) b.setProgress(1000, (int) Math.min(1000, j.done * 1000 / j.size), false);
         else b.setProgress(0, 0, true);
         try {
@@ -498,7 +498,7 @@ final class LinuxFiles {
     private static void result(Context c, Job j, String text) {
         ControlIndicator.channel(c);
         int id = results++;
-        Notification.Builder b = new Notification.Builder(c, ControlIndicator.CHANNEL)
+        Notification.Builder b = Compat.builder(c, ControlIndicator.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.files_title))
                 .setContentText(text)

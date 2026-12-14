@@ -542,6 +542,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         top.addView(tt, weight1());
         top.addView(pill(getString(R.string.agents_change), v -> pickAgentSheet()));
         nc.addView(top, full());
+        nc.addView(switchRow(this, getString(R.string.new_chat_default_agent), getString(R.string.new_chat_default_agent_info), Prefs.newChatDefaultAgent(this), use -> Prefs.setNewChatDefaultAgent(this, use)));
         View line = divider();
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 1));
         lp.topMargin = dp(this, 14);

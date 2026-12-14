@@ -85,16 +85,16 @@ final class WorkNotice implements ChatHub.Listener {
         PendingIntent open = PendingIntent.getActivity(svc, ID,
                 where.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(svc, ControlIndicator.CHANNEL)
+        Notification.Builder nb = Compat.builder(svc, ControlIndicator.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(svc.getString(R.string.work_title))
                 .setContentText(android.text.TextUtils.join(", ", names))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_PROGRESS)
-                .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build())
-                .build();
+                .setContentIntent(open);
+        Compat.addAction(nb, svc.getString(R.string.control_stop), stop);
+        Notification n = nb.build();
         try {
             nm.notify(ID, n);
         } catch (SecurityException ignored) { // notifications off: the bubble still says it

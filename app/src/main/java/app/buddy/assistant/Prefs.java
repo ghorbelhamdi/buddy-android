@@ -417,6 +417,15 @@ final class Prefs {
         sp(c).edit().putBoolean("dev", on).apply();
     }
 
+    /** Whether New chat uses the default agent automatically or asks every time. */
+    static boolean newChatDefaultAgent(Context c) {
+        return sp(c).getBoolean("new_chat_default_agent", false);
+    }
+
+    static void setNewChatDefaultAgent(Context c, boolean on) {
+        sp(c).edit().putBoolean("new_chat_default_agent", on).apply();
+    }
+
     /** The user agreed to the accessibility disclosure (shown before Android's accessibility settings). */
     static boolean a11yConsent(Context c) {
         return sp(c).getBoolean("a11y_consent_v3", false);

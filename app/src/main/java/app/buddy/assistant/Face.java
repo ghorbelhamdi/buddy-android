@@ -159,7 +159,7 @@ final class Face {
         Bitmap b = picture(c);
         if (b == null) return null;
         String play = Prefs.faceAnim(c);
-        if (!"off".equals(play) && animated(c) && !animBroken) {
+        if (!"off".equals(play) && android.os.Build.VERSION.SDK_INT >= 29 && animated(c) && !animBroken) {
             if (anim == null) {
                 try {
                     Drawable d = ImageDecoder.decodeDrawable(ImageDecoder.createSource(animFile(c)), (dec, info, src) -> {
@@ -337,14 +337,18 @@ final class Face {
     static boolean save(Context c, Uri uri) throws IOException {
         int box = SIDE * 2;
         boolean moving;
-        try {
-            moving = ImageDecoder.decodeDrawable(ImageDecoder.createSource(c.getContentResolver(), uri), (d, info, src) -> {
-                int w = info.getSize().getWidth(), h = info.getSize().getHeight();
-                float s = Math.min(1f, (float) box / Math.max(w, h));
-                if (s < 1f) d.setTargetSize(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
-            }) instanceof AnimatedImageDrawable;
-        } catch (IOException e) {
-            moving = false; // the still decode below says whether it's a picture at all
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            try {
+                moving = ImageDecoder.decodeDrawable(ImageDecoder.createSource(c.getContentResolver(), uri), (d, info, src) -> {
+                    int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+                    float s = Math.min(1f, (float) box / Math.max(w, h));
+                    if (s < 1f) d.setTargetSize(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+                }) instanceof AnimatedImageDrawable;
+            } catch (IOException e) {
+                moving = false;
+            }
+        } else {
+            moving = false; // no ImageDecoder below 29: a picked animation shows as its first frame
         }
         boolean tooBig = false;
         if (moving) { // known before the first frame is saved: a still one is trimmed as any picture
@@ -357,12 +361,8 @@ final class Face {
             } catch (IOException | RuntimeException e) { // (the copy below counts as it goes, too)
             }
         }
-        Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(c.getContentResolver(), uri), (d, info, src) -> {
-            d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE); // readable pixels, for the trim
-            int w = info.getSize().getWidth(), h = info.getSize().getHeight();
-            float s = Math.min(1f, (float) box / Math.max(w, h));
-            if (s < 1f) d.setTargetSize(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
-        });
+        Bitmap b = Compat.decodeBitmapScaled(c, uri, box);
+        if (b == null) throw new IOException("not a picture");
         // a sticker often sits in a big transparent square: keep only the drawing, so it fills the bubble
         int w = b.getWidth(), h = b.getHeight(), left = w, top = h, right = -1, bottom = -1;
         if (b.hasAlpha()) {
