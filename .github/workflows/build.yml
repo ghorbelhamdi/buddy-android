@@ -109,12 +109,18 @@ jobs:
 
       # What F-Droid will do: build the fdroid APK again, unsigned, somewhere else, and check it matches the signed one
       # above but for the signature. After publishing, so a mismatch shows up red without holding the release back.
+      # Only meaningful with a signing key: with no BUDDY_KEYSTORE the reference APK above is itself unsigned, and
+      # apksigcopier has no signature block to verify, so it errors with "Missing META-INF/MANIFEST.MF". That's the
+      # normal state on forks and pull requests (secrets aren't available there), where both builds are unsigned and
+      # trivially reproducible. So run it only when the "Decode signing key" step actually produced a key.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: env.BUDDY_KEYSTORE != ''
         with:
           submodules: true
           path: rebuild-check # a second copy at another path, as F-Droid's build machine would have
 
       - name: Check the F-Droid APK is reproducible
+        if: env.BUDDY_KEYSTORE != ''
         run: |
           pip install --quiet apksigcopier
           export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1):$PATH" # apksigner
