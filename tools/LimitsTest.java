@@ -77,6 +77,17 @@ public final class LimitsTest {
         check("a number is not a status", Limits.of("grok", "Grok: wrote 503 lines to /root/x.txt", now) == null);
         check("port is not a status", Limits.of("opencode", "OpenCode: connect ECONNREFUSED 127.0.0.1:5030", now) == null);
         check("empty", Limits.of("agy", "", now) == null && Limits.of("agy", null, now) == null);
+        // a model that isn't available (issue #138): not a limit, but Auto moves on
+        check("copilot model unavailable", Limits.unavailable("Copilot: Execution failed: Model \"gpt-5.1\" is not available."));
+        check("opencode model reference", Limits.unavailable("OpenCode: Invalid model reference: no-such-model-xyz"));
+        check("opencode model not found", Limits.unavailable("OpenCode: ProviderModelNotFoundError"));
+        check("pi not supported", Limits.unavailable("Pi: 400: {\"message\":\"The requested model is not supported.\"}"));
+        check("openrouter no endpoints", Limits.unavailable("OpenCode: No endpoints found for qwen/qwen3-coder:free."));
+        check("no capacity isn't unavailable", !Limits.unavailable("Antigravity: HTTP 503: No capacity available for model x"));
+        check("a limit isn't unavailable", !Limits.unavailable("OpenCode: Free usage limit reached."));
+        check("mcp server isn't a model", !Limits.unavailable("MCP error: Model Context Protocol server 'phone' not found"));
+        check("model file isn't a model", !Limits.unavailable("Error: model.json not found"));
+        check("far apart isn't unavailable", !Limits.unavailable("Using model x for this task; the file you asked for was not found in the folder"));
         check("words", Limits.resetsIn("resets in 2 hours 5 minutes") == (2 * 3600 + 5 * 60) * 1000L);
         check("days", Limits.resetsIn("Resets in 7 days") == 7 * 24 * 3600 * 1000L);
 

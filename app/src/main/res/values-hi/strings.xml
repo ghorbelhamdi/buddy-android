@@ -362,6 +362,38 @@
     <string name="chat_approvals_routine_info">रोज़मर्रा के कदम हर ऐप में बिना कार्ड के आगे बढ़ते हैं: संदेश भेजना, या ऐसा कदम जिस पर समीक्षक पूछता. हर एक चैट में दर्ज होता है. भुगतान, ख़रीदारी, हटाना, इंस्टॉल करना, पासवर्ड और सुरक्षा सेटिंग अब भी आपसे पूछती हैं, और बैंकिंग व पेमेंट ऐप, सेटिंग्स और ऐप स्टोर में सब कुछ भी.</string>
     <string name="chat_approvals_strict">हमेशा पूछें</string>
     <string name="chat_approvals_apps">इस चैट के ऐप</string>
+    <string name="chat_approvals_short">एजेंट के कुछ करने से पहले यह चैट कैसे पूछती है · नई चैट “पूछें” से शुरू होती हैं</string>
+    <string name="chat_approvals_goes">बिना पूछे आगे बढ़ता है</string>
+    <string name="chat_approvals_asks">पहले आपसे पूछता है</string>
+    <string name="chat_approvals_apps_short">हर चैट पर लागू</string>
+    <string name="chat_approvals_ask_sum">हर ऐप “%1$s” में अपनी सेटिंग के हिसाब से चलता है.</string>
+    <string name="chat_approvals_ask_trust">“%1$s” वाले ऐप: हर कदम</string>
+    <string name="chat_approvals_ask_hard">“%1$s” वाले ऐप: आपके नियमों में दिए बटन (Send, Pay, Delete…)</string>
+    <string name="chat_approvals_ask_smart">“%1$s” वाले ऐप: वही बटन, और वे टैप जिन पर समीक्षक को शक हो</string>
+    <string name="chat_approvals_routine_sum">रोज़मर्रा के कदम हर ऐप में बिना कार्ड के आगे बढ़ते हैं. हर एक चैट में दर्ज होता है.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>संदेश भेजना</item>
+        <item>ऐसे कदम जिन पर समीक्षक पूछता</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>भुगतान करना</item>
+        <item>ख़रीदना</item>
+        <item>हटाना</item>
+        <item>इंस्टॉल करना</item>
+        <item>पासवर्ड</item>
+        <item>सुरक्षा सेटिंग</item>
+        <item>बैंकिंग और पेमेंट ऐप</item>
+        <item>सेटिंग ऐप</item>
+        <item>ऐप स्टोर</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">“%1$s” वाले ऐप में भी Buddy इन कदमों से पहले पूछता है.</string>
+    <string name="chat_approvals_strict_goes">बाकी कदम, हर ऐप की सेटिंग के हिसाब से</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>भेजना</item>
+        <item>पोस्ट करना</item>
+        <item>ख़रीदना</item>
+        <item>हटाना</item>
+    </string-array>
     <string name="chat_allowed_info">जब तक इस चैट का काम खत्म नहीं होता, इन ऐप्स में रोज़मर्रा की मंज़ूरियां अपने आप हो जाती हैं: मैसेज भेजना, या ऐसा कदम जिस पर समीक्षक पूछता. हर एक चैट में दिखती है. भुगतान, खरीदारी, हटाना, इंस्टॉल करना, पासवर्ड और सुरक्षा सेटिंग अब भी आपसे पूछेंगे.</string>
     <string name="chat_allowed_kept">इस चैट के शेड्यूल के लिए रखे गए: ये ऐप्स इसके शेड्यूल किए गए कामों के लिए अनुमत रहते हैं, जब तक आप इन्हें या शेड्यूल को हटा नहीं देते.</string>
     <string name="chat_allowed_add">ऐप जोड़ें</string>
@@ -433,6 +465,7 @@
     <string name="chat_model_other_hint">कोई और… जैसे %1$s</string>
     <string name="chat_model_use">इस्तेमाल करें</string>
     <string name="chat_model_search">मॉडल खोजें</string>
+    <string name="models_more">%1$s और मॉडल हैं: नाम से खोजें.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <string name="chat_speak_in">बोलने की भाषा</string>
@@ -954,6 +987,8 @@
     <string name="setup_default_brain">डिफ़ॉल्ट एजेंट</string>
     <string name="setup_default_brain_info">बबल या “नई चैट” बटन से शुरू होने वाली नई चैट के जवाब कौन देगा. Claude Code आपका Claude प्लान इस्तेमाल करता है, Codex आपका ChatGPT प्लान, Antigravity आपका Google खाता, Grok आपका Grok खाता, Copilot आपका GitHub Copilot प्लान, Pi उससे जोड़ा गया प्लान या API कुंजी, और OpenCode अपने मुफ़्त मॉडल या आपके अपने प्रोवाइडर. सिर्फ़ सेट अप किए गए एजेंट ही चुने जा सकते हैं.</string>
     <string name="setup_default_brain_set">नई चैट में %1$s इस्तेमाल होगा. आप “नई चैट” बटन से हर चैट के लिए अलग एजेंट चुन सकते हैं.</string>
+    <string name="new_chat_default_agent">डिफ़ॉल्ट एजेंट अपने-आप इस्तेमाल करें</string>
+    <string name="new_chat_default_agent_info">चालू होने पर “नई चैट” सीधे डिफ़ॉल्ट एजेंट के साथ चैट शुरू करती है. बंद होने पर पहले एजेंट चुनने को कहती है.</string>
     <string name="setup_set_up_first">पहले %1$s सेट अप करें.</string>
     <string name="setup_agent_installing">इंस्टॉल हो रहा है…</string>
     <string name="setup_agent_not_installed">इंस्टॉल नहीं है</string>
@@ -1002,6 +1037,9 @@
     <string name="setup_voice_output_chatgpt">जवाब ChatGPT की स्वाभाविक आवाज़ में पढ़े जाते हैं (आपका ChatGPT प्लान, Codex के ज़रिए). यह आपके ChatGPT वॉइस इस्तेमाल में गिना जाता है; अगर यह उपलब्ध न हो, तो फ़ोन की आवाज़ पढ़कर सुनाती है.</string>
     <string name="setup_voice_output_phone">जवाब की भाषा में आपके फ़ोन की टेक्स्ट-टू-स्पीच आवाज़ें.</string>
     <string name="setup_voice_output_elevenlabs">जवाब आपके अपने ElevenLabs खाते से एक ElevenLabs आवाज़ में पढ़े जाते हैं (मुफ़्त प्लान में हर महीने कुछ मात्रा मिलती है)। Claude की अपनी आवाज़ दूसरे ऐप्स को नहीं दी जाती। अगर ElevenLabs कोई जवाब नहीं पढ़ पाता, तो उसकी गड़बड़ी दिखती है और फ़ोन की आवाज़ पढ़ती है।</string>
+    <string name="setup_tts_engine">टेक्स्ट-टू-स्पीच इंजन</string>
+    <string name="setup_tts_system_default">सिस्टम डिफ़ॉल्ट</string>
+    <string name="setup_tts_engine_info">फ़ोन का वह टेक्स्ट-टू-स्पीच इंजन जिससे Buddy जवाब पढ़कर सुनाता है. “सिस्टम डिफ़ॉल्ट” फ़ोन की सेटिंग में चुने गए इंजन का इस्तेमाल करता है; यहां कोई इंजन चुनने पर Buddy हमेशा वही इस्तेमाल करता है.</string>
     <string name="voice_elevenlabs_sign_in">ElevenLabs में साइन इन करें</string>
     <string name="voice_elevenlabs_signed_in">ElevenLabs में साइन इन हो गया</string>
     <string name="voice_elevenlabs_cancel">साइन-इन रद्द करें</string>
@@ -1615,6 +1653,7 @@
     <string name="skills_need_all">विवरण और निर्देश जोड़ें।</string>
     <string name="skills_added">/%1$s जोड़ दी गई।</string>
     <string name="skills_need_name">इसे कोई नाम दें।</string>
+    <string name="skills_buddys">यह स्किल Buddy के साथ आती है और उसी के साथ अपडेट होती है।</string>
     <string name="skills_exists">%1$s नाम की स्किल पहले से है।</string>
     <string name="skills_bad_file">यह स्किल नहीं है: इसके लिए नाम वाली SKILL.md चाहिए।</string>
     <string name="skills_slash_none">इस नाम की कोई स्किल नहीं। स्किल जोड़ने के लिए टैप करें।</string>
@@ -1758,6 +1797,7 @@
     <string name="onphone_runs_on_info">ऑटो सबसे तेज़ चुनता है जो शुरू हो जाए: पहले NPU, फिर GPU, फिर CPU।</string>
     <string name="onphone_npu_too_big">मॉडल शायद NPU के लिए बहुत बड़ा है: %1$s में %2$s को %3$s पर सेट करें।</string>
     <string name="onphone_ran_on">पिछली बार: %s।</string>
+    <string name="onphone_runs_on_own">Qwen4 के लिए: ऑटो पहले GPU आज़माता है, फिर CPU। बाकी मॉडल इस फ़ोन पर CPU पर चलते हैं।</string>
     <string name="onphone_not_snapdragon">इस फ़ोन पर मॉडल CPU पर चलते हैं: NPU और GPU इंजन Snapdragon फ़ोन के लिए है।</string>
     <string name="onphone_old_driver">इस फ़ोन पर मॉडल CPU पर चलते हैं: इसका ग्राफ़िक्स ड्राइवर NPU और GPU इंजन के लिए बहुत पुराना है।</string>
     <string name="onphone_old_snapdragon">इस फ़ोन पर मॉडल CPU पर चलते हैं: NPU और GPU इंजन के लिए Snapdragon 8 Gen 1, 7 Gen 1 या नया चाहिए।</string>
@@ -1765,6 +1805,79 @@
     <string name="onphone_work_reading_start">आपका अनुरोध पढ़ा जा रहा है…</string>
     <string name="onphone_work_reading">आपका अनुरोध पढ़ा जा रहा है: %1$d%% (%3$s में से %2$s टोकन) · लगभग %4$s बाकी</string>
     <string name="onphone_work_writing">जवाब लिखा जा रहा है · %1$s</string>
+    <string name="engine_title_loading">मॉडल शुरू हो रहा है</string>
+    <string name="engine_loading_info">स्टोरेज से कुछ GB पढ़े जा रहे हैं</string>
+    <string name="engine_title_reading">आपका अनुरोध पढ़ा जा रहा है</string>
+    <string name="engine_title_between">कदमों के बीच · पिछले आँकड़े</string>
+    <string name="engine_title_writing">जवाब लिखा जा रहा है</string>
+    <string name="engine_saved">%1$s पहले से सेव</string>
+    <string name="engine_read">%1$s पढ़े गए</string>
+    <string name="engine_left">%1$s बाकी</string>
+    <string name="engine_speed">गति</string>
+    <string name="engine_time_left">बाकी समय</string>
+    <string name="engine_time_left_short">%1$s बाकी</string>
+    <string name="engine_so_far">अब तक %1$s</string>
+    <string name="engine_phone">फ़ोन</string>
+    <string name="engine_tokens_in">%2$s में %1$s टोकन</string>
+    <string name="engine_tokens_written">टोकन लिखे गए</string>
+    <string name="engine_reused_label">सेव की गई शुरुआत से</string>
+    <string name="engine_note_warm">गर्म: ठंडा होने के लिए धीमा चल रहा है</string>
+    <string name="engine_note_cooling">फ़ोन ठंडा होने तक रुका</string>
+    <string name="engine_request">आपका अनुरोध · %1$s टोकन</string>
+    <string name="engine_from_saved">सेव की गई शुरुआत से</string>
+    <string name="engine_read_now">इस बार पढ़े गए</string>
+    <string name="engine_left_to_read">पढ़ने बाकी</string>
+    <string name="engine_speed_recent">गति · पिछले कुछ मिनट</string>
+    <string name="heat_title">फ़ोन का तापमान</string>
+    <string name="heat_state_cool">ठंडा</string>
+    <string name="heat_state_warm">गर्म, धीमा</string>
+    <string name="heat_state_pause">ठंडा होने के लिए रुका</string>
+    <string name="heat_slows">%1$d° से धीमा</string>
+    <string name="heat_pauses">%1$d° पर रुकता है</string>
+    <string name="heat_slider">फ़ोन कितना गर्म हो सकता है</string>
+    <string name="heat_cooler">45° · ठंडा, धीमा</string>
+    <string name="heat_warmer">55° · गर्म, तेज़</string>
+    <string name="preload_title">प्रीलोड</string>
+    <string name="preload_info">प्रीलोड की गई चैट को अपने निर्देश दोबारा नहीं पढ़ने पड़ते: पहला जवाब मिनटों में नहीं, कुछ सेकंड में शुरू होता है।</string>
+    <string name="preload_phone">फ़ोन वाली चैट</string>
+    <string name="preload_build">Linux टूल वाली चैट</string>
+    <string name="preload_yes">प्रीलोड हो चुका है</string>
+    <string name="preload_no">प्रीलोड नहीं हुआ</string>
+    <string name="preload_going">प्रीलोड हो रहा है</string>
+    <string name="preload_now">प्रीलोड करें</string>
+    <string name="preload_again">फिर से</string>
+    <string name="preload_problem">प्रीलोड पूरा नहीं हुआ: %1$s</string>
+    <string name="preload_auto">जब फ़ोन चार्ज हो रहा हो और स्क्रीन बंद हो, तब Buddy खुद भी प्रीलोड करता है।</string>
+    <string name="ready_tokens">%2$s में से %1$s टोकन</string>
+    <string name="ready_takeover">आप कभी भी चैट शुरू कर सकते हैं: पहले उसी का काम होगा।</string>
+    <string name="ready_busy">मॉडल अभी किसी चैट में जवाब दे रहा है।</string>
+    <string name="onphone_fact_private">फ़ोन से कुछ बाहर नहीं जाता</string>
+    <string name="onphone_fact_offline">इंटरनेट के बिना काम करता है</string>
+    <string name="onphone_fact_simple">छोटे, आसान कामों के लिए सबसे अच्छा</string>
+    <string name="onphone_pick_hint">किसी OpenCode चैट के मॉडल मेनू में “इस फ़ोन पर” के नीचे से चुनें।</string>
+    <string name="onphone_free_space">फ़ोन में %1$s खाली</string>
+    <string name="onphone_qwen_section">GPU पर Qwen4</string>
+    <string name="chat_group_working">काम के दौरान</string>
+    <string name="chat_group_may">एजेंट क्या कर सकता है</string>
+    <string name="chat_group_model">मॉडल</string>
+    <string name="chat_group_chat">यह चैट</string>
+    <string name="chat_only_this">सिर्फ़ यह चैट</string>
+    <string name="chat_keep_awake_short">लंबे कामों के दौरान फ़ोन जागा रहता है; एक सूचना बताती है कि काम कैसा रहा. लॉक करने पर स्क्रीन फिर भी बंद हो जाती है.</string>
+    <string name="chat_background_short">एजेंट की अपनी अलग स्क्रीन; आप अपना फ़ोन इस्तेमाल करते रहते हैं.</string>
+    <string name="chat_shell_ask_short">हर फ़ोन कमांड पहले एक मंज़ूरी कार्ड पर दिखती है. बंद होने पर किसी बहकाए गए एजेंट और आपके फ़ोन के बीच कोई रोक नहीं रहती.</string>
+    <string name="chat_lite_short">शुरुआत में दर्जन भर फ़ोन टूल, ज़रूरत होने पर और. चालू रहने पर Linux टूल नहीं.</string>
+    <string name="chat_lite_short_fixed">फ़ोन टूल की एक छोटी सूची. Linux टूल चालू हों, तो कमांड और फ़ाइलें भी.</string>
+    <string name="chat_lite_auto">इस फ़ोन पर ऑटो.</string>
+    <string name="chat_allowed_short">काम खत्म होने तक इन ऐप में रोज़मर्रा की मंज़ूरियां अपने आप हो जाती हैं. भुगतान, ख़रीदारी, हटाने, इंस्टॉल करने, पासवर्ड और सुरक्षा सेटिंग के लिए अब भी आपसे पूछा जाता है.</string>
+    <string name="chat_allowed_none">अभी कोई ऐप नहीं</string>
+    <string name="tools_of_on">/ %1$d टूल चालू</string>
+    <string name="tools_group_on">%2$d में से %1$d चालू</string>
+    <string name="onphone_think_short">धीमा: हर कदम में 20 सेकंड या उससे ज़्यादा।</string>
+    <string name="onphone_prepare_channel">फ़ोन पर चलने वाले मॉडल का प्रीलोड</string>
+    <string name="onphone_prepare_title">फ़ोन का मॉडल प्रीलोड हो रहा है</string>
+    <string name="onphone_prepare_starting">इस फ़ोन पर मॉडल शुरू हो रहा है…</string>
+    <string name="onphone_prepare_text">आपकी अगली चैट के लिए एजेंट के निर्देश पहले से पढ़े जा रहे हैं: %1$d%%</string>
+    <string name="onphone_work_cooling">ठंडा हो रहा है</string>
     <string name="onphone_work_running">%2$s पर %1$s</string>
     <string name="onphone_work_title">इस फ़ोन पर मॉडल</string>
     <string name="onphone_models">मॉडल</string>
@@ -1779,6 +1892,7 @@
     <string name="onphone_metered_title">मोबाइल डेटा पर डाउनलोड करें?</string>
     <string name="onphone_metered_text">%1$s का आकार %2$s है। मोबाइल डेटा पर इसका खर्च आ सकता है।</string>
     <string name="onphone_no_space">पर्याप्त जगह नहीं: %1$s चाहिए, %2$s खाली है।</string>
+    <string name="onphone_delete_part">डाउनलोड हुआ हिस्सा हटाएँ (%1$s)</string>
     <string name="onphone_delete_title">%s हटाएँ?</string>
     <string name="onphone_delete_text">यह फ़ोन से मिट जाएगा। आप इसे कभी भी फिर से डाउनलोड कर सकते हैं।</string>
     <string name="onphone_source">इंजन GitHub से llama.cpp का आधिकारिक Android बिल्ड (%s) है; मॉडल Hugging Face से आते हैं। Buddy हर डाउनलोड को उसके चेकसम से जाँचता है।</string>
@@ -1787,6 +1901,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, Buddy के Lite टूल से फ़ोन चलाने के लिए प्रशिक्षित: आपके ऐप में काम करने के लिए।</string>
     <string name="onphone_note_gemma_e4b">Google का। बड़ा और E2B से लगभग आधी गति। काफ़ी खाली मेमोरी चाहिए।</string>
     <string name="onphone_note_qwen_2b">Alibaba का। सबसे छोटा डाउनलोड, और सबसे जल्दी जवाब देता है।</string>
+    <string name="onphone_free_title">मेमोरी खाली करें</string>
+    <string name="onphone_free_now">%2$s में से %1$s खाली। बैकग्राउंड में पड़े ऐप बंद करता है, ताकि मॉडल और स्क्रीन रिकॉर्डर के लिए जगह बने।</string>
+    <string name="onphone_free_button">खाली करें</string>
+    <string name="onphone_free_done">%1$s खाली किया; अब %2$s खाली है।</string>
+    <string name="onphone_free_needs_helper">दूसरे ऐप बंद करने के लिए बैकग्राउंड मोड चाहिए (सेटिंग → बैकग्राउंड मोड): Android किसी ऐप को सिर्फ़ खुद को बंद करने देता है।</string>
+    <string name="onphone_untested_title">इस फ़ोन पर %1$s आज़माएँ?</string>
+    <string name="onphone_untested_chip">अब तक सिर्फ़ Snapdragon 8 Gen 3 वाले फ़ोन पर आज़माया गया है। इस फ़ोन की चिप पर हो सकता है कि यह शुरू न हो या धीमा चले। आज़माएँ, तो GitHub पर हमें बताएँ कि कैसा रहा।</string>
+    <string name="onphone_untested_memory">अब तक सिर्फ़ 16 GB मेमोरी वाले फ़ोन पर आज़माया गया है। इससे कम मेमोरी पर हो सकता है कि यह शुरू न हो या धीमा चले। आज़माएँ, तो GitHub पर हमें बताएँ कि कैसा रहा।</string>
+    <string name="onphone_note_qwen4">Alibaba का। बाकी मॉडलों से काफ़ी बड़ा और धीमा, ऐप बनाने जैसे लंबे कामों के लिए। Buddy के अपने इंजन पर चलता है।</string>
     <string name="onphone_note_qwen_4b">Alibaba का। बड़ा और 2B से लगभग आधी गति।</string>
     <string name="hub_still_reading_phone">अभी काम चल रहा है… इस फ़ोन पर मॉडल को थोड़ा समय लगता है, खासकर पहले जवाब के लिए।</string>
     <string name="onphone_too_hot">फ़ोन अभी मॉडल चलाने के लिए बहुत गर्म है। कुछ मिनट ठंडा होने दें, फिर दोबारा कोशिश करें।</string>
@@ -2337,6 +2460,7 @@
     <string name="conn_keys_fast">तेज़</string>
     <string name="conn_keys_other">कुछ और</string>
     <string name="conn_what_openrouter">कई कंपनियों के मॉडल एक ही खाते पर. साइन इन करें, या कुंजी पेस्ट करें.</string>
+    <string name="conn_what_aimlapi">कई कंपनियों के मॉडल एक ही खाते पर</string>
     <string name="conn_what_models">%1$s मॉडल</string>
     <string name="conn_what_gemini">Gemini मॉडल. इसका मुफ़्त टियर है: मुफ़्त देखें.</string>
     <string name="conn_what_fast">चुनिंदा मॉडल, तेज़ रफ़्तार के लिए चलाए जाते हैं</string>
@@ -2747,6 +2871,7 @@
     <string name="auto_note_all_out_mixed">ऑटो: हर मुफ़्त एजेंट अपनी सीमा पर है. %1$s लगभग %2$s में वापस आएगा, और बाकी को Buddy हर घंटे आज़माता है. जो पहले वापस आए, उसी के साथ आगे बढ़ता है.</string>
     <string name="auto_note_all_out_hourly">ऑटो: हर मुफ़्त एजेंट अपनी सीमा पर है. किसी ने समय नहीं बताया, इसलिए Buddy उन्हें हर घंटे आज़माता है और जो पहले वापस आए, उसी के साथ आगे बढ़ता है.</string>
     <string name="auto_note_busy">ऑटो: %1$s अभी ओवरलोड है। %2$s के साथ जारी।</string>
+    <string name="auto_note_unavailable">ऑटो: %1$s उपलब्ध नहीं है। %2$s के साथ जारी।</string>
     <string name="auto_skip">अगला</string>
     <string name="auto_skip_desc">अगले एजेंट पर जाएँ</string>
     <string name="auto_note_skipped">Auto: %1$s जवाब देने में धीमा था, आपने उसे छोड़ दिया। %2$s के साथ जारी।</string>

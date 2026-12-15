@@ -530,6 +530,50 @@
     <string name="chat_approvals_routine_info">Routine steps go ahead in every app without a card: sending a message, or a step the reviewer would ask about. Each one is noted in the chat. Paying, buying, deleting, installing, passwords and security settings still ask you, and so does everything in banking and payment apps, Settings and app stores.</string>
     <string name="chat_approvals_strict">Always ask</string>
     <string name="chat_approvals_apps">Apps in this chat</string>
+    <!-- Under the Approvals sheet's title, one short line. -->
+    <string name="chat_approvals_short">How this chat asks before its agent acts · new chats start on Ask</string>
+    <!-- Approvals sheet: heading over the steps that need no card in the picked mode. -->
+    <string name="chat_approvals_goes">Goes ahead</string>
+    <!-- Approvals sheet: heading over the steps that still ask the user in the picked mode. -->
+    <string name="chat_approvals_asks">Asks you first</string>
+    <!-- Beside "Apps in this chat": a change to an app's setting there counts in every chat. Keep it short. -->
+    <string name="chat_approvals_apps_short">Counts in every chat</string>
+    <!-- Ask mode, one line. %1$s = the App permissions screen's name. -->
+    <string name="chat_approvals_ask_sum">Each app follows its own setting in %1$s.</string>
+    <!-- Ask mode tags. %1$s = an approval mode name (Trust, Hard or Smart). -->
+    <string name="chat_approvals_ask_trust">Apps on %1$s: every step</string>
+    <string name="chat_approvals_ask_hard">Apps on %1$s: buttons your rules name (Send, Pay, Delete…)</string>
+    <string name="chat_approvals_ask_smart">Apps on %1$s: those, and taps the reviewer flags</string>
+    <!-- Routine allowed mode, one line. -->
+    <string name="chat_approvals_routine_sum">Routine steps go ahead in every app, without a card. Each one is noted in the chat.</string>
+    <!-- Routine allowed: what goes ahead, one short tag each. "The reviewer" = Buddy's smart reviewer. -->
+    <string-array name="chat_approvals_routine_goes">
+        <item>Sending a message</item>
+        <item>Steps the reviewer would ask about</item>
+    </string-array>
+    <!-- Routine allowed: what still asks, one short tag each. -->
+    <string-array name="chat_approvals_routine_asks">
+        <item>Paying</item>
+        <item>Buying</item>
+        <item>Deleting</item>
+        <item>Installing</item>
+        <item>Passwords</item>
+        <item>Security settings</item>
+        <item>Banking and payment apps</item>
+        <item>Settings</item>
+        <item>App stores</item>
+    </string-array>
+    <!-- Always ask mode, one line. %1$s = the Trust mode's name. -->
+    <string name="chat_approvals_strict_sum">Also in apps on %1$s, Buddy asks before these steps.</string>
+    <!-- Always ask: what goes ahead. -->
+    <string name="chat_approvals_strict_goes">Other steps, as each app is set</string>
+    <!-- Always ask: what it asks before, one short tag each. -->
+    <string-array name="chat_approvals_strict_asks">
+        <item>Sending</item>
+        <item>Posting</item>
+        <item>Buying</item>
+        <item>Deleting</item>
+    </string-array>
     <!-- Under that title. "The reviewer" = Buddy's smart reviewer (App permissions). -->
     <string name="chat_allowed_info">Until this chat\'s task ends, routine approvals in these apps go ahead on their own: sending a message, or a step the reviewer would ask about. Each one shows in the chat. Paying, buying, deleting, installing, passwords and security settings still ask you.</string>
     <!-- Under that, when the chat has a schedule: the list isn't cleared when a run ends. -->
@@ -647,6 +691,7 @@
     <!-- Button, verb: use the model typed in the box. Keep short. -->
     <string name="chat_model_use">Use</string>
     <string name="chat_model_search">Search models</string>
+    <string name="models_more">%1$s more: search to find them.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <!-- Title, followed by a list of languages to speak in. -->
@@ -1400,6 +1445,10 @@
     <string name="setup_default_brain_info">Who answers new chats from the bubble or the New chat button. Claude Code uses your Claude plan, Codex your ChatGPT plan, Antigravity your Google account, Grok your Grok account, Copilot your GitHub Copilot plan, Pi the plan or API key you connect to it, OpenCode its free models or your own providers. Only agents that are set up can be picked.</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">New chats will use %1$s. You can pick per chat with the New chat button.</string>
+
+    <!-- New chat button: ask every time, or open the default agent's chat at once (#141). -->
+    <string name="new_chat_default_agent">Use default agent automatically</string>
+    <string name="new_chat_default_agent_info">When on, New chat starts a chat with the default agent. When off, it shows the agent picker.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Set up %1$s first.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
@@ -1458,6 +1507,10 @@
     <string name="setup_voice_output_chatgpt">Replies are read in ChatGPT\'s natural voice (your ChatGPT plan, through Codex). It counts toward your ChatGPT voice usage; if it\'s unavailable, the phone\'s voice reads instead.</string>
     <string name="setup_voice_output_phone">Your phone\'s text-to-speech voices, in the reply\'s language.</string>
     <string name="setup_voice_output_elevenlabs">Replies are read with an ElevenLabs voice, from your own ElevenLabs account (its free plan includes a monthly amount). Claude’s own voice isn’t offered to other apps. If ElevenLabs can’t read a reply, its error shows and the phone’s voice reads instead.</string>
+    <!-- Which of the phone's installed TTS engines Buddy reads replies with. "TTS" stays. -->
+    <string name="setup_tts_engine">Text-to-speech engine</string>
+    <string name="setup_tts_system_default">System default</string>
+    <string name="setup_tts_engine_info">The phone\'s text-to-speech engine Buddy reads replies with. System default follows the engine chosen in the phone\'s settings; picking one keeps Buddy on it.</string>
     <string name="voice_elevenlabs_sign_in">Sign in to ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">Signed in to ElevenLabs</string>
     <string name="voice_elevenlabs_cancel">Cancel sign-in</string>
@@ -2394,6 +2447,7 @@
     <string name="skills_need_all">Add a description and the instructions.</string>
     <string name="skills_added">Added /%1$s.</string>
     <string name="skills_need_name">Give it a name.</string>
+    <string name="skills_buddys">This skill comes with Buddy and is updated with it.</string>
     <string name="skills_exists">There\'s already a skill called %1$s.</string>
     <string name="skills_bad_file">That\'s not a skill: it needs a SKILL.md with a name.</string>
     <string name="skills_slash_none">No skill by that name. Tap to add skills.</string>
@@ -2482,6 +2536,7 @@
     <string name="onphone_runs_on_info">Auto takes the fastest that starts: the NPU, then the GPU, then the CPU.</string>
     <string name="onphone_npu_too_big">The model may be too big for the NPU: in %1$s, set %2$s to %3$s.</string>
     <string name="onphone_ran_on">Last time: the %s.</string>
+    <string name="onphone_runs_on_own">For Qwen4: Auto tries the GPU, then the CPU. The other models run on the CPU on this phone.</string>
     <string name="onphone_not_snapdragon">On this phone models run on the CPU: the NPU and GPU engine is for Snapdragon phones.</string>
     <string name="onphone_old_driver">On this phone models run on the CPU: its graphics driver is too old for the NPU and GPU engine.</string>
     <string name="onphone_old_snapdragon">On this phone models run on the CPU: the NPU and GPU engine needs a Snapdragon 8 Gen 1, 7 Gen 1 or newer.</string>
@@ -2489,6 +2544,82 @@
     <string name="onphone_work_reading_start">Reading your request…</string>
     <string name="onphone_work_reading">Reading your request: %1$d%% (%2$s of %3$s tokens) · about %4$s left</string>
     <string name="onphone_work_writing">Writing the answer · %1$s</string>
+    <string name="onphone_work_speed" translatable="false">%1$s tok/s</string>
+    <string name="onphone_work_temp" translatable="false">%1$s °C</string>
+    <string name="engine_title_loading">Starting the model</string>
+    <string name="engine_loading_info">A few GB are read from storage</string>
+    <string name="engine_title_reading">Reading your request</string>
+    <string name="engine_title_between">Between steps · last numbers</string>
+    <string name="engine_title_writing">Writing the answer</string>
+    <string name="engine_saved">%1$s saved</string>
+    <string name="engine_read">%1$s read</string>
+    <string name="engine_left">%1$s left</string>
+    <string name="engine_speed">Speed</string>
+    <string name="engine_unit_tps" translatable="false">tok/s</string>
+    <string name="engine_time_left">Time left</string>
+    <string name="engine_time_left_short">%1$s left</string>
+    <string name="engine_so_far">%1$s so far</string>
+    <string name="engine_phone">Phone</string>
+    <string name="engine_tokens_in">%1$s tokens in %2$s</string>
+    <string name="engine_tokens_written">tokens written</string>
+    <string name="engine_reused_label">From the saved start</string>
+    <string name="engine_note_warm">Warm: running slower to cool down</string>
+    <string name="engine_note_cooling">Paused until the phone cools down</string>
+    <string name="engine_request">Your request · %1$s tokens</string>
+    <string name="engine_from_saved">From the saved start</string>
+    <string name="engine_read_now">Read now</string>
+    <string name="engine_left_to_read">Left to read</string>
+    <string name="engine_speed_recent">Speed · last minutes</string>
+    <string name="heat_title">Phone temperature</string>
+    <string name="heat_state_cool">cool</string>
+    <string name="heat_state_warm">warm, slower</string>
+    <string name="heat_state_pause">pausing to cool</string>
+    <string name="heat_slows">Slows from %1$d°</string>
+    <string name="heat_pauses">Pauses at %1$d°</string>
+    <string name="heat_slider">How warm the phone may get</string>
+    <string name="heat_cooler">45° · cooler, slower</string>
+    <string name="heat_warmer">55° · warmer, faster</string>
+    <string name="preload_title">Preload</string>
+    <string name="preload_info">A preloaded chat skips reading its instructions: the first answer starts in seconds, not minutes.</string>
+    <string name="preload_phone">Phone chats</string>
+    <string name="preload_build">Chats with Linux tools</string>
+    <string name="preload_yes">Preloaded</string>
+    <string name="preload_no">Not preloaded</string>
+    <string name="preload_going">Preloading</string>
+    <string name="preload_now">Preload</string>
+    <string name="preload_again">Again</string>
+    <string name="preload_problem">The preload didn\'t finish: %1$s</string>
+    <string name="preload_auto">Buddy also preloads by itself while the phone charges with the screen off.</string>
+    <string name="ready_tokens">%1$s of %2$s tokens</string>
+    <string name="ready_takeover">You can start a chat any time: it takes over.</string>
+    <string name="ready_busy">The model is answering a chat right now.</string>
+    <string name="onphone_fact_private">Nothing leaves the phone</string>
+    <string name="onphone_fact_offline">Works without internet</string>
+    <string name="onphone_fact_simple">Best for short, simple tasks</string>
+    <string name="onphone_pick_hint">Pick one in an OpenCode chat\'s model menu, under On this phone.</string>
+    <string name="onphone_free_space">%1$s free on the phone</string>
+    <string name="onphone_qwen_section">Qwen4 on the GPU</string>
+    <string name="chat_group_working">While it works</string>
+    <string name="chat_group_may">What the agent may do</string>
+    <string name="chat_group_model">Model</string>
+    <string name="chat_group_chat">This chat</string>
+    <string name="chat_only_this">This chat only</string>
+    <string name="chat_keep_awake_short">Stays awake for long tasks; a notification says how it went. Locking still turns the screen off.</string>
+    <string name="chat_background_short">A screen of its own; you keep using your phone.</string>
+    <string name="chat_shell_ask_short">An approval card shows each phone command first. Off, nothing stands between a tricked agent and your phone.</string>
+    <string name="chat_lite_short">A dozen phone tools to start, more when needed. No Linux tools while on.</string>
+    <string name="chat_lite_short_fixed">One short list of phone tools. With Linux tools on, also commands and files.</string>
+    <string name="chat_lite_auto">Auto on this phone.</string>
+    <string name="chat_allowed_short">Routine approvals in these apps go ahead until the task ends. Paying, buying, deleting, installing, passwords and security settings still ask you.</string>
+    <string name="chat_allowed_none">No apps yet</string>
+    <string name="tools_of_on">of %1$d tools on</string>
+    <string name="tools_group_on">%1$d of %2$d on</string>
+    <string name="onphone_think_short">Slower: 20 seconds or more a step.</string>
+    <string name="onphone_prepare_channel">On-phone model preloading</string>
+    <string name="onphone_prepare_title">Preloading the on-phone model</string>
+    <string name="onphone_prepare_starting">Starting the model on this phone…</string>
+    <string name="onphone_prepare_text">Reading your agent\'s instructions ahead of your next chat: %1$d%%</string>
+    <string name="onphone_work_cooling">cooling down</string>
     <string name="onphone_work_running">%1$s on the %2$s</string>
     <string name="onphone_work_title">Model on this phone</string>
     <string name="onphone_models">Models</string>
@@ -2503,6 +2634,7 @@
     <string name="onphone_metered_title">Download over mobile data?</string>
     <string name="onphone_metered_text">%1$s is %2$s. Over mobile data that may cost you.</string>
     <string name="onphone_no_space">Not enough space: it needs %1$s, %2$s is free.</string>
+    <string name="onphone_delete_part">Remove what was downloaded (%1$s)</string>
     <string name="onphone_delete_title">Remove %s?</string>
     <string name="onphone_delete_text">It\'s deleted from the phone. You can download it again any time.</string>
     <string name="onphone_source">The engine is llama.cpp\'s official Android build (%s) from GitHub; the models come from Hugging Face. Buddy checks each download against its checksum.</string>
@@ -2511,6 +2643,20 @@
     <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, trained to use the phone with Buddy\'s Lite tools: for tasks in your apps.</string>
     <string name="onphone_note_gemma_e4b">By Google. Bigger and about half as fast as E2B. Needs plenty of free memory.</string>
     <string name="onphone_note_qwen_2b">By Alibaba. The smallest download, and the quickest to answer.</string>
+    <!-- Models page, Qwen4 section: a row to free memory by closing the apps resting in the background. -->
+    <string name="onphone_free_title">Free memory</string>
+    <!-- Under it. %1$s = free memory now (e.g. "1.2 GB"), %2$s = the phone's memory. -->
+    <string name="onphone_free_now">%1$s free of %2$s. Closes the apps resting in the background, for the model and a screen recorder.</string>
+    <!-- Its button. -->
+    <string name="onphone_free_button">Free</string>
+    <!-- Toast after it. %1$s = memory freed, %2$s = free memory now. -->
+    <string name="onphone_free_done">Freed %1$s; %2$s free now.</string>
+    <!-- Toast when Buddy's helper (background mode) isn't set up: only it may close other apps. -->
+    <string name="onphone_free_needs_helper">Closing other apps needs background mode (Settings → Background mode): Android lets an app close only its own.</string>
+    <string name="onphone_untested_title">Try %1$s on this phone?</string>
+    <string name="onphone_untested_chip">Tried only on Snapdragon 8 Gen 3 phones so far. On this phone\'s chip it may not start, or run slowly. If you try it, tell us how it went on GitHub.</string>
+    <string name="onphone_untested_memory">Tried only on phones with 16 GB of memory so far. With less it may not start, or run slowly. If you try it, tell us how it went on GitHub.</string>
+    <string name="onphone_note_qwen4">By Alibaba. Much bigger and slower than the others, for longer tasks such as building an app. Runs on Buddy\'s own engine.</string>
     <string name="onphone_note_qwen_4b">By Alibaba. Bigger and about half as fast as the 2B.</string>
     <string name="hub_still_reading_phone">Still working… The model on this phone needs a moment, mostly for the first answer.</string>
     <string name="onphone_too_hot">The phone is too hot to run a model now. Let it cool down for a few minutes, then try again.</string>
@@ -2959,6 +3105,8 @@
     <string name="conn_keys_fast">Fast</string>
     <string name="conn_keys_other">Something else</string>
     <string name="conn_what_openrouter">Models from many companies on one account. Sign in, or paste a key.</string>
+    <!-- The line under "AI/ML API" (a service's name, not translated) in API keys -->
+    <string name="conn_what_aimlapi">Models from many companies on one account</string>
     <!-- %1$s: a family of models, e.g. Claude, GPT, Grok -->
     <string name="conn_what_models">%1$s models</string>
     <string name="conn_what_gemini">Gemini models. Has a free tier: see Free.</string>
@@ -3497,6 +3645,8 @@
     <string name="auto_note_all_out_mixed">Auto: every free agent is at its limit. %1$s is back in about %2$s, and Buddy tries the others every hour. It carries on with the first one back.</string>
     <string name="auto_note_all_out_hourly">Auto: every free agent is at its limit. None gave a time, so Buddy tries them every hour and carries on with the first one back.</string>
     <string name="auto_note_busy">Auto: %1$s is overloaded right now. Continuing with %2$s.</string>
+    <!-- A note in a chat set to Auto, under the agent's own error: the model it picked isn't available (unknown, gone, or not offered to this account). %1$s = that agent and model, %2$s = the next one. -->
+    <string name="auto_note_unavailable">Auto: %1$s isn\'t available. Continuing with %2$s.</string>
     <!-- Auto chats: a button beside Stop once the agent has waited a minute for its model; it hands the message to the next agent. Short. -->
     <string name="auto_skip">Next</string>
     <string name="auto_skip_desc">Skip to the next agent</string>

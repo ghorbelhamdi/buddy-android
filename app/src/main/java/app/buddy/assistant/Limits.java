@@ -20,29 +20,36 @@ final class Limits {
     /**
      * A limit: until when (wall clock, ms) when the agent or service said so; timed false when it gave no time. busy:
      * not a limit of the plan but the model overloaded right now (free models often are, for seconds or minutes): Auto
-     * passes this message on and leaves the agent unmarked, so the next message tries it again.
+     * passes this message on and leaves the agent unmarked, so the next message tries it again. unavailable: not a
+     * limit either, the model isn't there for this account (issue #138): passed on and marked as a limit with no time,
+     * so it isn't tried again for an hour.
      */
     static final class Limit {
         final long until;
-        final boolean timed, busy;
+        final boolean timed, busy, unavailable;
 
         Limit(long until, boolean timed) {
-            this(until, timed, false);
+            this(until, timed, false, false);
         }
 
-        private Limit(long until, boolean timed, boolean busy) {
+        private Limit(long until, boolean timed, boolean busy, boolean unavailable) {
             this.until = until;
             this.timed = timed;
             this.busy = busy;
+            this.unavailable = unavailable;
         }
 
         static Limit busy() {
-            return new Limit(0, false, true);
+            return new Limit(0, false, true, false);
+        }
+
+        static Limit unavailable() {
+            return new Limit(0, false, false, true);
         }
 
         @Override
         public String toString() {
-            return busy ? "busy" : timed ? "limit until " + until : "limit, no time";
+            return busy ? "busy" : unavailable ? "unavailable" : timed ? "limit until " + until : "limit, no time";
         }
     }
 
@@ -74,6 +81,23 @@ final class Limits {
                 || low.contains("temporarily rate-limited") || low.contains("rate limited on the current model")
                 || low.contains("too many requests") || low.contains("bad gateway") || BUSY_CODE.matcher(low).find();
     }
+
+    /**
+     * The model asked for isn't there (unknown, gone, or not offered to this account), in the words the agents and
+     * services use: Copilot's 'Model "x" is not available.', OpenCode's "Invalid model reference" and "Model not found",
+     * Antigravity's "invalid model selection", "The requested model is not supported." (via Pi), OpenRouter's "No
+     * endpoints found for x" and "x is not a valid model ID". Not when it's only overloaded (see overloaded).
+     */
+    static boolean unavailable(String text) {
+        if (text == null || text.isEmpty()) return false;
+        String low = text.toLowerCase(Locale.ROOT);
+        return !overloaded(low) && UNAVAILABLE.matcher(low).find();
+    }
+
+    // ("model" as its own word, not "model.json" or "Model Context Protocol", and the phrase close after it)
+    private static final Pattern UNAVAILABLE = Pattern.compile("\\bmodel\\b(?! context)(?!\\.)[^\\n]{0,40}?(?:not found|not available|unavailable"
+            + "|not supported|not recognized|does not exist|doesn't exist)|(?:invalid|unknown) model|model_?not_?(?:found|supported)"
+            + "|no endpoints found|not a valid model");
 
     private static Limit limit(String agent, String text, String low, long now) {
         switch (agent) {

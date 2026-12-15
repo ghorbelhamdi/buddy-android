@@ -365,6 +365,38 @@
     <string name="chat_approvals_routine_info">Routinestappen gaan in elke app door zonder kaart: een bericht sturen, of een stap waarover de controleur zou vragen. Elke stap wordt in de chat genoteerd. Betalen, kopen, verwijderen, installeren, wachtwoorden en beveiligingsinstellingen vragen het je nog steeds, net als alles in bank- en betaalapps, Instellingen en appwinkels.</string>
     <string name="chat_approvals_strict">Altijd vragen</string>
     <string name="chat_approvals_apps">Apps in deze chat</string>
+    <string name="chat_approvals_short">Hoe deze chat het vraagt voordat de agent iets doet · nieuwe chats beginnen op Vragen</string>
+    <string name="chat_approvals_goes">Gaat vanzelf door</string>
+    <string name="chat_approvals_asks">Vraagt het je eerst</string>
+    <string name="chat_approvals_apps_short">Geldt in elke chat</string>
+    <string name="chat_approvals_ask_sum">Elke app volgt zijn eigen instelling bij %1$s.</string>
+    <string name="chat_approvals_ask_trust">Apps op %1$s: elke stap</string>
+    <string name="chat_approvals_ask_hard">Apps op %1$s: knoppen uit je regels (Verzenden, Betalen, Verwijderen…)</string>
+    <string name="chat_approvals_ask_smart">Apps op %1$s: die knoppen, en tikken waar de beoordelaar over twijfelt</string>
+    <string name="chat_approvals_routine_sum">Routinestappen gaan in elke app door, zonder kaart. Elke stap wordt in de chat genoteerd.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>Een bericht versturen</item>
+        <item>Stappen waarover de beoordelaar zou vragen</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>Betalen</item>
+        <item>Kopen</item>
+        <item>Verwijderen</item>
+        <item>Installeren</item>
+        <item>Wachtwoorden</item>
+        <item>Beveiligingsinstellingen</item>
+        <item>Bank- en betaalapps</item>
+        <item>Instellingen</item>
+        <item>Appwinkels</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">Ook in apps op %1$s vraagt Buddy het je vóór deze stappen.</string>
+    <string name="chat_approvals_strict_goes">Andere stappen, zoals per app ingesteld</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>Verzenden</item>
+        <item>Posten</item>
+        <item>Kopen</item>
+        <item>Verwijderen</item>
+    </string-array>
     <string name="chat_allowed_info">Tot de taak van deze chat klaar is, gaan routinegoedkeuringen in deze apps vanzelf door: een bericht versturen, of een stap waarover de controleur zou vragen. Elke staat in de chat. Betalen, kopen, verwijderen, installeren, wachtwoorden en beveiligingsinstellingen vragen het je nog steeds.</string>
     <string name="chat_allowed_kept">Bewaard voor de planning van deze chat: deze apps blijven toegestaan voor de geplande taken, tot je ze of de planning verwijdert.</string>
     <string name="chat_allowed_add">App toevoegen</string>
@@ -436,6 +468,7 @@
     <string name="chat_model_other_hint">ander… bijv. %1$s</string>
     <string name="chat_model_use">Gebruiken</string>
     <string name="chat_model_search">Modellen zoeken</string>
+    <string name="models_more">Nog %1$s: zoek om ze te vinden.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <string name="chat_speak_in">Spreken in</string>
@@ -959,6 +992,8 @@
     <string name="setup_default_brain">Standaardagent</string>
     <string name="setup_default_brain_info">Wie nieuwe chats beantwoordt die je via de bubbel of de knop “Nieuwe chat” start. Claude Code gebruikt je Claude-abonnement, Codex je ChatGPT-abonnement, Antigravity je Google-account, Grok je Grok-account, Copilot je GitHub Copilot-abonnement, Pi het abonnement of de API-sleutel die je eraan koppelt en OpenCode zijn gratis modellen of je eigen aanbieders. Je kunt alleen agents kiezen die zijn ingesteld.</string>
     <string name="setup_default_brain_set">Nieuwe chats gebruiken %1$s. Met de knop “Nieuwe chat” kun je per chat kiezen.</string>
+    <string name="new_chat_default_agent">Automatisch de standaardagent gebruiken</string>
+    <string name="new_chat_default_agent_info">Staat dit aan, dan start “Nieuwe chat” meteen een chat met de standaardagent. Staat het uit, dan kies je eerst een agent.</string>
     <string name="setup_set_up_first">Stel eerst %1$s in.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
     <string name="setup_agent_installing">installeren…</string>
@@ -1008,6 +1043,9 @@
     <string name="setup_voice_output_chatgpt">Antwoorden worden voorgelezen met de natuurlijke stem van ChatGPT (je ChatGPT-abonnement, via Codex). Dit telt mee voor je ChatGPT-spraakgebruik; als die stem niet beschikbaar is, leest de stem van de telefoon voor.</string>
     <string name="setup_voice_output_phone">De tekst-naar-spraakstemmen van je telefoon, in de taal van het antwoord.</string>
     <string name="setup_voice_output_elevenlabs">Antwoorden worden voorgelezen met een ElevenLabs-stem, via je eigen ElevenLabs-account (het gratis abonnement bevat een maandelijkse hoeveelheid). Claudes eigen stem wordt niet aan andere apps aangeboden. Kan ElevenLabs een antwoord niet voorlezen, dan zie je de fout en leest de stem van de telefoon.</string>
+    <string name="setup_tts_engine">Tekst-naar-spraakengine</string>
+    <string name="setup_tts_system_default">Systeemstandaard</string>
+    <string name="setup_tts_engine_info">De engine op je telefoon waarmee Buddy antwoorden voorleest. Systeemstandaard volgt de keuze in de instellingen van de telefoon; kies je er hier een, dan blijft Buddy die gebruiken.</string>
     <string name="voice_elevenlabs_sign_in">Inloggen bij ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">Ingelogd bij ElevenLabs</string>
     <string name="voice_elevenlabs_cancel">Inloggen annuleren</string>
@@ -1621,6 +1659,7 @@
     <string name="skills_need_all">Voeg een beschrijving en de instructies toe.</string>
     <string name="skills_added">/%1$s toegevoegd.</string>
     <string name="skills_need_name">Geef hem een naam.</string>
+    <string name="skills_buddys">Deze skill hoort bij Buddy en wordt samen met de app bijgewerkt.</string>
     <string name="skills_exists">Er is al een skill met de naam %1$s.</string>
     <string name="skills_bad_file">Dat is geen skill: er moet een SKILL.md met een naam in zitten.</string>
     <string name="skills_slash_none">Geen skill met die naam. Tik om skills toe te voegen.</string>
@@ -1764,6 +1803,7 @@
     <string name="onphone_runs_on_info">Auto neemt de snelste die start: de NPU, dan de GPU, dan de CPU.</string>
     <string name="onphone_npu_too_big">Het model is misschien te groot voor de NPU: zet in %1$s %2$s op %3$s.</string>
     <string name="onphone_ran_on">Laatst: de %s.</string>
+    <string name="onphone_runs_on_own">Voor Qwen4: Auto probeert eerst de GPU, dan de CPU. De andere modellen draaien op deze telefoon op de CPU.</string>
     <string name="onphone_not_snapdragon">Op deze telefoon draaien modellen op de CPU: de NPU- en GPU-engine is voor Snapdragon-telefoons.</string>
     <string name="onphone_old_driver">Op deze telefoon draaien modellen op de CPU: het grafische stuurprogramma is te oud voor de NPU- en GPU-engine.</string>
     <string name="onphone_old_snapdragon">Op deze telefoon draaien modellen op de CPU: de NPU- en GPU-engine heeft een Snapdragon 8 Gen 1, 7 Gen 1 of nieuwer nodig.</string>
@@ -1771,6 +1811,79 @@
     <string name="onphone_work_reading_start">Je verzoek wordt gelezen…</string>
     <string name="onphone_work_reading">Je verzoek wordt gelezen: %1$d%% (%2$s van %3$s tokens) · nog ongeveer %4$s</string>
     <string name="onphone_work_writing">Het antwoord wordt geschreven · %1$s</string>
+    <string name="engine_title_loading">Het model wordt gestart</string>
+    <string name="engine_loading_info">Er wordt een paar GB uit de opslag gelezen</string>
+    <string name="engine_title_reading">Je verzoek wordt gelezen</string>
+    <string name="engine_title_between">Tussen twee stappen · laatste cijfers</string>
+    <string name="engine_title_writing">Het antwoord wordt geschreven</string>
+    <string name="engine_saved">%1$s opgeslagen</string>
+    <string name="engine_read">%1$s gelezen</string>
+    <string name="engine_left">%1$s te gaan</string>
+    <string name="engine_speed">Snelheid</string>
+    <string name="engine_time_left">Resterende tijd</string>
+    <string name="engine_time_left_short">nog %1$s</string>
+    <string name="engine_so_far">tot nu toe %1$s</string>
+    <string name="engine_phone">Telefoon</string>
+    <string name="engine_tokens_in">%1$s tokens in %2$s</string>
+    <string name="engine_tokens_written">tokens geschreven</string>
+    <string name="engine_reused_label">Uit het opgeslagen begin</string>
+    <string name="engine_note_warm">Warm: draait trager om af te koelen</string>
+    <string name="engine_note_cooling">Gepauzeerd tot de telefoon is afgekoeld</string>
+    <string name="engine_request">Je verzoek · %1$s tokens</string>
+    <string name="engine_from_saved">Uit het opgeslagen begin</string>
+    <string name="engine_read_now">Nu gelezen</string>
+    <string name="engine_left_to_read">Nog te lezen</string>
+    <string name="engine_speed_recent">Snelheid · laatste minuten</string>
+    <string name="heat_title">Temperatuur van de telefoon</string>
+    <string name="heat_state_cool">koel</string>
+    <string name="heat_state_warm">warm, trager</string>
+    <string name="heat_state_pause">pauze om af te koelen</string>
+    <string name="heat_slows">Trager vanaf %1$d°</string>
+    <string name="heat_pauses">Pauze bij %1$d°</string>
+    <string name="heat_slider">Hoe warm de telefoon mag worden</string>
+    <string name="heat_cooler">45° · koeler, trager</string>
+    <string name="heat_warmer">55° · warmer, sneller</string>
+    <string name="preload_title">Vooraf laden</string>
+    <string name="preload_info">Een vooraf geladen chat hoeft zijn instructies niet meer te lezen: het eerste antwoord begint na seconden in plaats van minuten.</string>
+    <string name="preload_phone">Telefoonchats</string>
+    <string name="preload_build">Chats met Linux-tools</string>
+    <string name="preload_yes">Vooraf geladen</string>
+    <string name="preload_no">Niet vooraf geladen</string>
+    <string name="preload_going">Wordt vooraf geladen</string>
+    <string name="preload_now">Vooraf laden</string>
+    <string name="preload_again">Opnieuw</string>
+    <string name="preload_problem">Het vooraf laden is niet afgerond: %1$s</string>
+    <string name="preload_auto">Buddy doet dit ook vanzelf als de telefoon oplaadt met het scherm uit.</string>
+    <string name="ready_tokens">%1$s van %2$s tokens</string>
+    <string name="ready_takeover">Je kunt altijd een chat starten: die gaat voor.</string>
+    <string name="ready_busy">Het model is nu bezig met een antwoord in een chat.</string>
+    <string name="onphone_fact_private">Niets verlaat de telefoon</string>
+    <string name="onphone_fact_offline">Werkt zonder internet</string>
+    <string name="onphone_fact_simple">Het best voor korte, eenvoudige taken</string>
+    <string name="onphone_pick_hint">Kies er een in het modelmenu van een OpenCode-chat, onder ‘Op deze telefoon’.</string>
+    <string name="onphone_free_space">%1$s vrij op de telefoon</string>
+    <string name="onphone_qwen_section">Qwen4 op de GPU</string>
+    <string name="chat_group_working">Tijdens het werk</string>
+    <string name="chat_group_may">Wat de agent mag</string>
+    <string name="chat_group_model">Model</string>
+    <string name="chat_group_chat">Deze chat</string>
+    <string name="chat_only_this">Alleen deze chat</string>
+    <string name="chat_keep_awake_short">Blijft wakker bij lange taken; een melding vertelt hoe het ging. Vergrendelen zet het scherm nog steeds uit.</string>
+    <string name="chat_background_short">Een eigen scherm; jij blijft je telefoon gebruiken.</string>
+    <string name="chat_shell_ask_short">Een goedkeuringskaart toont elke telefoonopdracht eerst. Staat dit uit, dan staat er niets meer tussen een misleide agent en je telefoon.</string>
+    <string name="chat_lite_short">Een dozijn telefoontools om te beginnen, meer als het nodig is. Geen Linux-tools zolang dit aan staat.</string>
+    <string name="chat_lite_short_fixed">Eén korte lijst met telefoontools. Met Linux-tools aan ook opdrachten en bestanden.</string>
+    <string name="chat_lite_auto">Automatisch op deze telefoon.</string>
+    <string name="chat_allowed_short">Routinegoedkeuringen in deze apps gaan vanzelf door tot de taak klaar is. Betalen, kopen, verwijderen, installeren, wachtwoorden en beveiligingsinstellingen vragen het je nog steeds.</string>
+    <string name="chat_allowed_none">Nog geen apps</string>
+    <string name="tools_of_on">van %1$d tools aan</string>
+    <string name="tools_group_on">%1$d van %2$d aan</string>
+    <string name="onphone_think_short">Trager: 20 seconden of meer per stap.</string>
+    <string name="onphone_prepare_channel">Model op de telefoon vooraf laden</string>
+    <string name="onphone_prepare_title">Het model op de telefoon wordt vooraf geladen</string>
+    <string name="onphone_prepare_starting">Het model wordt gestart op deze telefoon…</string>
+    <string name="onphone_prepare_text">De instructies van je agent worden alvast gelezen voor je volgende chat: %1$d%%</string>
+    <string name="onphone_work_cooling">koelt af</string>
     <string name="onphone_work_running">%1$s op de %2$s</string>
     <string name="onphone_work_title">Model op deze telefoon</string>
     <string name="onphone_models">Modellen</string>
@@ -1785,6 +1898,7 @@
     <string name="onphone_metered_title">Downloaden via mobiele data?</string>
     <string name="onphone_metered_text">%1$s is %2$s. Via mobiele data kan dat geld kosten.</string>
     <string name="onphone_no_space">Niet genoeg ruimte: nodig %1$s, vrij %2$s.</string>
+    <string name="onphone_delete_part">Gedownloade deel verwijderen (%1$s)</string>
     <string name="onphone_delete_title">%s verwijderen?</string>
     <string name="onphone_delete_text">Het wordt van de telefoon gewist. Je kunt het altijd opnieuw downloaden.</string>
     <string name="onphone_source">De engine is de officiële Android-build van llama.cpp (%s) van GitHub; de modellen komen van Hugging Face. Buddy controleert elke download met zijn checksum.</string>
@@ -1793,6 +1907,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, getraind om de telefoon te bedienen met de Lite-tools van Buddy: voor taken in je apps.</string>
     <string name="onphone_note_gemma_e4b">Van Google. Groter en ongeveer half zo snel als E2B. Heeft veel vrij geheugen nodig.</string>
     <string name="onphone_note_qwen_2b">Van Alibaba. De kleinste download en het snelst met antwoorden.</string>
+    <string name="onphone_free_title">Geheugen vrijmaken</string>
+    <string name="onphone_free_now">%1$s van %2$s vrij. Sluit apps die ongebruikt op de achtergrond staan, om ruimte te maken voor het model en een schermopname.</string>
+    <string name="onphone_free_button">Vrijmaken</string>
+    <string name="onphone_free_done">%1$s vrijgemaakt; nu is %2$s vrij.</string>
+    <string name="onphone_free_needs_helper">Om andere apps te sluiten is de achtergrondmodus nodig (Instellingen → Achtergrondmodus): van Android mag een app alleen zichzelf sluiten.</string>
+    <string name="onphone_untested_title">%1$s proberen op deze telefoon?</string>
+    <string name="onphone_untested_chip">Tot nu toe alleen geprobeerd op telefoons met een Snapdragon 8 Gen 3. Met de chip van deze telefoon start het misschien niet, of draait het traag. Probeer je het, laat ons dan op GitHub weten hoe het ging.</string>
+    <string name="onphone_untested_memory">Tot nu toe alleen geprobeerd op telefoons met 16 GB geheugen. Met minder start het misschien niet, of draait het traag. Probeer je het, laat ons dan op GitHub weten hoe het ging.</string>
+    <string name="onphone_note_qwen4">Van Alibaba. Veel groter en trager dan de andere, voor langere taken zoals een app bouwen. Draait op Buddy\'s eigen engine.</string>
     <string name="onphone_note_qwen_4b">Van Alibaba. Groter en ongeveer half zo snel als de 2B.</string>
     <string name="hub_still_reading_phone">Nog bezig… Het model op deze telefoon heeft even nodig, vooral voor het eerste antwoord.</string>
     <string name="onphone_too_hot">De telefoon is nu te warm om een model te draaien. Laat hem een paar minuten afkoelen en probeer het dan opnieuw.</string>
@@ -2343,6 +2466,7 @@
     <string name="conn_keys_fast">Snel</string>
     <string name="conn_keys_other">Iets anders</string>
     <string name="conn_what_openrouter">Modellen van veel bedrijven op één account. Log in of plak een sleutel.</string>
+    <string name="conn_what_aimlapi">Modellen van veel bedrijven op één account</string>
     <string name="conn_what_models">%1$s-modellen</string>
     <string name="conn_what_gemini">Gemini-modellen. Heeft een gratis niveau: zie Gratis.</string>
     <string name="conn_what_fast">Een keuze aan modellen, gericht op snelheid</string>
@@ -2753,6 +2877,7 @@
     <string name="auto_note_all_out_mixed">Auto: alle gratis agents zitten aan hun limiet. %1$s is over ongeveer %2$s terug, en Buddy probeert de andere elk uur. Het gaat verder met de eerste die terug is.</string>
     <string name="auto_note_all_out_hourly">Auto: alle gratis agents zitten aan hun limiet. Geen enkele gaf een tijd, dus Buddy probeert ze elk uur en gaat verder met de eerste die terug is.</string>
     <string name="auto_note_busy">Auto: %1$s is nu overbelast. Verder met %2$s.</string>
+    <string name="auto_note_unavailable">Auto: %1$s is niet beschikbaar. Verder met %2$s.</string>
     <string name="auto_skip">Volgende</string>
     <string name="auto_skip_desc">Naar de volgende agent</string>
     <string name="auto_note_skipped">Auto: %1$s antwoordde te traag, je hebt hem overgeslagen. Verder met %2$s.</string>

@@ -336,6 +336,8 @@ final class Sessions {
         final List<String> autoFiles = new ArrayList<>();
         int autoMsgAt = -1;
         final java.util.Set<String> autoTried = new java.util.LinkedHashSet<>();
+        /** Routes whose model wasn't there for this message: no wait brings them back (see ChatHub.autoEnd). */
+        final java.util.Set<String> autoGone = new java.util.HashSet<>();
         /** Waiting for a route to come back: when Auto tries again (wall clock; 0: not waiting), and when it last tried. */
         long autoWaitAt, autoTriedAt;
         /** Not saved, this run: Auto watches it; a wait's try (its errors held back until it is known to be a limit). */

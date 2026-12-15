@@ -12,6 +12,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-blue?style=for-the-badge" alt="License: Apache-2.0"></a>
 </p>
 
+<p align="center">
+  <a href="https://trendshift.io/repositories/289557"><img src="https://trendshift.io/api/badge/repositories/289557" alt="Buddy on Trendshift: #3 on GitHub Trending for Java" width="250" height="55"></a><br>
+  <sub>#3 on GitHub Trending for Java</sub>
+</p>
+
 # Buddy
 
 **A floating chat bubble that lets Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi use your Android phone.**
@@ -93,6 +98,13 @@ You need a 64-bit Android 11+ phone, plus a Claude, ChatGPT or Google account fo
 ## Local models
 
 **On the phone itself:** Settings → Agents and models → Add a connection → **This phone**. Download Gemma 4 or Qwen3.5 (1.2–5.2 GB) and Buddy runs it with llama.cpp on the phone's NPU (Snapdragon 8 Gen 2 and newer), GPU or CPU, offline. Chats with it use lite mode: a short prompt and a dozen phone tools, more when needed. On a OnePlus 12, Gemma 4 E2B on the NPU reads about 2,000 tokens/s and writes about 24/s: fine for simple requests like the battery or a timer, not reliable for long tasks.
+
+**Qwen4 35B-A3B on the phone:** a much bigger model on Buddy's own engine, which runs it on the phone's GPU and reads most of it from storage as it needs it. It can work through longer tasks offline, such as building and installing an app. It's a 31 GB download, tested only on a Snapdragon 8 Gen 3 with 16 GB of memory, where it reads about 41 tokens/s on average (50 at best) and writes 9 (13 at best). **[How to set it up](docs/QWEN4.md)**. (F-Droid's version of Buddy comes without it.)
+
+<p align="center">
+  <a href="https://youtu.be/-6bVJiMW05o"><img src="docs/images/qwen4-offline.gif" alt="Qwen4 on the phone turns on airplane mode, then builds, installs and tests a dice app" width="320"></a><br>
+  <sub>Qwen4 on the phone turns on airplane mode, then builds, installs and tests an app. Waiting sped up, as marked: <a href="https://youtu.be/-6bVJiMW05o">the uncut version</a></sub>
+</p>
 
 **On your computer:** Run the model on your own computer and nothing goes to an AI company. Start [Ollama](https://ollama.com), LM Studio or llama.cpp's server on a PC (for Ollama, set `OLLAMA_HOST=0.0.0.0` and a context of at least 48k tokens, e.g. `OLLAMA_CONTEXT_LENGTH=49152`; OpenCode keeps a big part of the context free for the answer, and with less it fails before the first one). In Buddy, pick **Local model** in the setup guide (Settings → the setup card → *Open the step-by-step guide* opens it again later): it sets up OpenCode, asks for your server and makes it the default for OpenCode's chats. Or add it by hand: Settings → Agents and models → Add a connection → **Servers**, then **Ollama**, **LM Studio** or **llama.cpp** for a sheet with its usual address filled in (**Add a server** opens the same sheet; its Service menu switches to another). Either way, put the PC's address on your Wi-Fi instead of `localhost` and leave the key empty. Plain `http://` works on your own network and over Tailscale.
 

@@ -432,6 +432,8 @@ final class PhoneTools {
                 Math.round(full.getHeight() * scale), true) : full;
         ByteArrayOutputStream jpg = new ByteArrayOutputStream();
         small.compress(Bitmap.CompressFormat.JPEG, 80, jpg);
+        if (small != full) small.recycle();
+        full.recycle();
         return new JSONObject().put("content", new JSONArray()
                 .put(new JSONObject().put("type", "image").put("mimeType", "image/jpeg")
                         .put("data", Base64.encodeToString(jpg.toByteArray(), Base64.NO_WRAP)))

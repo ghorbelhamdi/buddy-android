@@ -417,6 +417,15 @@ final class Prefs {
         sp(c).edit().putBoolean("dev", on).apply();
     }
 
+    /** Whether New chat uses the default agent automatically or asks every time. */
+    static boolean newChatDefaultAgent(Context c) {
+        return sp(c).getBoolean("new_chat_default_agent", false);
+    }
+
+    static void setNewChatDefaultAgent(Context c, boolean on) {
+        sp(c).edit().putBoolean("new_chat_default_agent", on).apply();
+    }
+
     /** The user agreed to the accessibility disclosure (shown before Android's accessibility settings). */
     static boolean a11yConsent(Context c) {
         return sp(c).getBoolean("a11y_consent_v3", false);
@@ -1149,6 +1158,18 @@ final class Prefs {
 
     static void setSpeechEngine(Context c, String e) {
         sp(c).edit().putString("speech_engine", e).apply();
+    }
+
+    /**
+     * The phone's TTS engine Buddy speaks with ("": the phone's default, so a new default is followed). A package name
+     * ("app.marmalade.tts") pins it for people whose phone default is changed by other apps.
+     */
+    static String ttsEngine(Context c) {
+        return sp(c).getString("tts_engine", "");
+    }
+
+    static void setTtsEngine(Context c, String pkg) {
+        sp(c).edit().putString("tts_engine", pkg == null ? "" : pkg).apply();
     }
 
     /** Which ChatGPT voice reads replies. */

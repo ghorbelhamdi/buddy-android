@@ -33,14 +33,24 @@ final class Helper {
             {"linux/lite-prompt.md", "/root/.buddy/lite-prompt.md", "600"}, // a lite chat's short prompt (see Lite)
             {"linux/onphone-get", "/root/bin/onphone-get", "700"}, // fetches models on this phone (see OnPhone)
             {"linux/AGENTS.md", "/root/.buddy/work/AGENTS.md", "600"},
-            {"linux/android-app/SKILL.md", "/root/.buddy/work/.claude/skills/android-app/SKILL.md", "600"},
-            {"linux/android-app/build-apk.sh", "/root/.buddy/work/.claude/skills/android-app/build-apk.sh", "700"},
-            {"linux/android-app/setup-toolchain.sh", "/root/.buddy/work/.claude/skills/android-app/setup-toolchain.sh", "700"},
+            // Buddy's own skill, with the user's shared ones (Settings, Skills): every agent reads it there by a neutral
+            // path (it was in the workspace's .claude folder, which read oddly in a Codex or OpenCode chat's steps)
+            {"linux/android-app/SKILL.md", "/root/.agents/skills/android-app/SKILL.md", "600"},
+            {"linux/android-app/build-apk.sh", "/root/.agents/skills/android-app/build-apk.sh", "700"},
+            {"linux/android-app/setup-toolchain.sh", "/root/.agents/skills/android-app/setup-toolchain.sh", "700"},
+            {"linux/android-app/new-app.sh", "/root/.agents/skills/android-app/new-app.sh", "700"},
     };
     private static final ExecutorService pool = Executors.newCachedThreadPool();
     private static int syncedFor = -1;
 
     private Helper() {
+    }
+
+    /** This run ("ask", chat, agent, tools, text, model, …) is on a model on this phone, picked or the agent's default. */
+    private static boolean onPhone(String[] args) {
+        if (args.length < 6 || !"ask".equals(args[0])) return false;
+        Providers.P p = Providers.of(args[5].isEmpty() ? Models.agentDefault(args[2]) : args[5]);
+        return p != null && OnPhone.ID.equals(p.id);
     }
 
     /** Whether chats can run: Linux is installed (each agent's own readiness is checked by Account). */
@@ -70,6 +80,7 @@ final class Helper {
      */
     static void runFor(Context c, String chat, final java.util.function.IntConsumer gone, String... args) {
         final Context app = c.getApplicationContext();
+        if (chat != null && !Lite.WARM_ID.equals(chat) && onPhone(args)) WarmUp.giveWay(app); // (the user's chat takes the engine)
         if (!Linux.installed(app)) {
             throw new IllegalStateException(app.getString(R.string.helper_linux_missing)); // shown to the user
         }
@@ -180,7 +191,9 @@ final class Helper {
         Mirrors.apply(c); // each time: the download server may have been changed, and the phone's DNS with the network
         if (syncedFor == BuildInfo.VERSION_CODE && new File(Linux.root(c), "root/bin/buddy-run").exists()) return;
         File root = Linux.root(c);
+        boolean skill = Skills.makeRoom(c);
         for (String[] f : FILES) {
+            if (!skill && f[1].startsWith("/root/.agents/skills/" + Skills.OWN + "/")) continue;
             File out = new File(root, f[1].substring(1));
             out.getParentFile().mkdirs();
             if (f[1].equals(AGENTS)) {

@@ -62,7 +62,8 @@ case "${1:-}" in
     echo "OK"
     ;;
   model)
-    [[ "${4:-}" =~ ^[A-Za-z0-9._-]+\.gguf$ ]] || { echo "Bad file name."; exit 2; }
+    # (.bme: Qwen4's expert file for Buddy's own engine)
+    [[ "${4:-}" =~ ^[A-Za-z0-9._-]+\.(gguf|bme)$ ]] || { echo "Bad file name."; exit 2; }
     fetch "$2" "$3" "$D/models/$4.part" || exit 1
     mv "$D/models/$4.part" "$D/models/$4" && echo "OK"
     ;;

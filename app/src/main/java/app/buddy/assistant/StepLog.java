@@ -138,11 +138,15 @@ final class StepLog {
                         r.getHardwareBuffer().close();
                         if (hw != null) {
                             float scale = Math.min(1f, (float) SHORT_SIDE / Math.min(hw.getWidth(), hw.getHeight()));
-                            Bitmap small = Bitmap.createScaledBitmap(hw.copy(Bitmap.Config.ARGB_8888, false),
-                                    Math.round(hw.getWidth() * scale), Math.round(hw.getHeight() * scale), true);
+                            Bitmap full = hw.copy(Bitmap.Config.ARGB_8888, false);
+                            hw.recycle();
+                            Bitmap small = Bitmap.createScaledBitmap(full,
+                                    Math.round(full.getWidth() * scale), Math.round(full.getHeight() * scale), true);
                             try (FileOutputStream o = new FileOutputStream(out)) {
                                 small.compress(Bitmap.CompressFormat.JPEG, 60, o);
                             }
+                            if (small != full) small.recycle(); // (at once, as in Tools.picture: one a step adds up)
+                            full.recycle();
                         }
                     } catch (Exception ignored) {
                     }

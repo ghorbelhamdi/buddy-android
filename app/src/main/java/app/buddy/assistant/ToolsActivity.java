@@ -60,37 +60,123 @@ public class ToolsActivity extends Screen {
         build();
     }
 
+    /** The groups shown open (each starts folded: 57 switches in one list were a long scroll to find one). */
+    private final java.util.Set<String> open = new java.util.HashSet<>();
+
+    /** A group's icon and colour: {group, drawable, colour}. */
+    private Object[] look(String group) {
+        int violet = DARK ? 0xFFB9A8F0 : 0xFF6A52C8;
+        switch (group) {
+            case "screen": return new Object[]{R.drawable.ms_smartphone, ACCENT_TEXT};
+            case "apps": return new Object[]{R.drawable.ms_open_in_new, OK};
+            case "info": return new Object[]{R.drawable.ms_notifications, EngineUi.AMBER};
+            case "quick": return new Object[]{R.drawable.bd_bolt, EngineUi.AMBER};
+            case "talk": return new Object[]{R.drawable.ms_chat_bubble, violet};
+            case "browser": return new Object[]{R.drawable.ms_public, ACCENT_TEXT};
+            case "schedule": return new Object[]{R.drawable.ms_schedule, violet};
+            default: return new Object[]{R.drawable.ms_terminal, OK};
+        }
+    }
+
     private void build() {
         body.removeAllViews();
-        body.addView(text(this, getString(chat == null ? R.string.tools_intro : R.string.tools_chat_intro), 13, MUTED),
-                full());
+        // all of them at a glance: how many are on, and in a chat the way back to what Settings says
+        int all = 0, allOn = 0;
+        for (String[] g : ToolSwitch.GROUPS) {
+            for (int i = 1; i < g.length; i++) {
+                all++;
+                if (ToolSwitch.on(this, g[i], chat)) allOn++;
+            }
+        }
+        LinearLayout sum = column(this);
+        sum.setBackground(rounded(this, CARD, 18));
+        sum.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
+        LinearLayout sh = row(this);
+        sh.setGravity(Gravity.BOTTOM);
+        TextView big = text(this, String.valueOf(allOn), 30, TEXT);
+        big.setTypeface(sans(this, 700));
+        sh.addView(big);
+        TextView of = text(this, " " + getString(R.string.tools_of_on, all), 14, MUTED);
+        of.setPaddingRelative(0, 0, 0, dp(this, 5));
+        sh.addView(of, weight1());
+        sum.addView(sh, full());
+        EngineUi.SegBar sb = new EngineUi.SegBar(this);
+        float part = all == 0 ? 0 : (float) allOn / all;
+        sb.set(new float[]{part, 1 - part}, new int[]{OK, CARD2});
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 8));
+        sbp.topMargin = dp(this, 8);
+        sum.addView(sb, sbp);
+        TextView intro = text(this, getString(chat == null ? R.string.tools_intro : R.string.tools_chat_intro), 12, MUTED);
+        intro.setPaddingRelative(0, dp(this, 10), 0, 0);
+        sum.addView(intro, full());
         if (chat != null && !chat.tools.isEmpty()) { // back to what Settings says, for every tool
-            android.widget.Button same = outlinedButton(this, getString(R.string.tools_chat_reset), TEXT);
+            android.widget.Button same = button(this, getString(R.string.tools_chat_reset), false);
+            same.setTextColor(ACCENT_TEXT);
+            same.setBackground(rounded(this, ACCENT_SOFT, 12));
             same.setOnClickListener(v -> {
                 ChatHub.get(this).clearTools(chat);
                 build();
             });
-            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-                    dp(this, 40));
-            sp.topMargin = dp(this, 12);
-            body.addView(same, sp);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 44));
+            sp.topMargin = dp(this, 10);
+            sum.addView(same, sp);
         }
+        body.addView(sum, full());
+
         for (String[] g : ToolSwitch.GROUPS) {
-            TextView label = sectionLabel(this, str("tools_group_" + g[0], g[0]));
-            label.setPaddingRelative(0, dp(this, 20), 0, dp(this, 8));
-            body.addView(label);
-            if ("browser".equals(g[0]) && !Browser.available(this)) {
-                TextView note = text(this, getString(R.string.tools_browser_off), 12, MUTED);
-                note.setPaddingRelative(dp(this, 4), 0, dp(this, 4), dp(this, 8));
-                body.addView(note, full());
+            int on = 0, own = 0;
+            for (int i = 1; i < g.length; i++) {
+                if (ToolSwitch.on(this, g[i], chat)) on++;
+                if (chat != null && chat.tools.containsKey(g[i])) own++;
             }
+            final int n = g.length - 1;
+            final boolean shown = open.contains(g[0]);
+            Object[] look = look(g[0]);
+            int color = (Integer) look[1];
             LinearLayout box = group(this);
-            for (int i = 1; i < g.length; i++) addToGroup(this, box, toolRow(g[i]), 16);
-            if ("info".equals(g[0]) && chat == null) { // codes in SMS: hidden unless the user wants them (issue #39)
-                addToGroup(this, box, switchRow(this, getString(R.string.tools_sms_codes),
-                        getString(R.string.tools_sms_codes_info), Prefs.smsCodes(this), on -> Prefs.setSmsCodes(this, on)), 16);
+            // the group's head: what it is, how many of its tools are on; a tap folds it open or shut
+            LinearLayout head = row(this);
+            head.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 12), dp(this, 12));
+            head.setBackgroundResource(ripple(this, false));
+            head.addView(tintTile(this, (Integer) look[0], color));
+            LinearLayout names = column(this);
+            LinearLayout nh = row(this);
+            String label = str("tools_group_" + g[0], g[0]);
+            nh.addView(title(this, label, 15), weight1());
+            nh.addView(text(this, getString(R.string.tools_group_on, on, n)
+                    + (own > 0 ? " · " + getString(R.string.tools_chat_own) : ""), 12, own > 0 ? ACCENT_TEXT : MUTED));
+            names.addView(nh, full());
+            EngineUi.SegBar gb = new EngineUi.SegBar(this);
+            float gp = (float) on / Math.max(1, n);
+            gb.set(new float[]{gp, 1 - gp}, new int[]{color, CARD2});
+            LinearLayout.LayoutParams gbp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 6));
+            gbp.topMargin = dp(this, 7);
+            names.addView(gb, gbp);
+            head.addView(names, weight1());
+            android.widget.ImageView chev = icon(this, shown ? R.drawable.ms_expand_less : R.drawable.ms_expand_more, MUTED, 22);
+            ((LinearLayout.LayoutParams) chev.getLayoutParams()).setMarginStart(dp(this, 8));
+            head.addView(chev);
+            head.setContentDescription(label + ", " + getString(R.string.tools_group_on, on, n));
+            head.setOnClickListener(v -> {
+                if (!open.remove(g[0])) open.add(g[0]);
+                build();
+            });
+            box.addView(head, full());
+            if (shown) {
+                if ("browser".equals(g[0]) && !Browser.available(this)) {
+                    TextView note = text(this, getString(R.string.tools_browser_off), 12, MUTED);
+                    note.setPaddingRelative(dp(this, 16), dp(this, 4), dp(this, 16), dp(this, 8));
+                    box.addView(note, full());
+                }
+                for (int i = 1; i < g.length; i++) addToGroup(this, box, toolRow(g[i]), 16);
+                if ("info".equals(g[0]) && chat == null) { // codes in SMS: hidden unless the user wants them (issue #39)
+                    addToGroup(this, box, switchRow(this, getString(R.string.tools_sms_codes),
+                            getString(R.string.tools_sms_codes_info), Prefs.smsCodes(this), on2 -> Prefs.setSmsCodes(this, on2)), 16);
+                }
             }
-            body.addView(box, full());
+            LinearLayout.LayoutParams bp = full();
+            bp.topMargin = dp(this, 10);
+            body.addView(box, bp);
         }
     }
 
@@ -100,12 +186,18 @@ public class ToolsActivity extends Screen {
                 ToolSwitch.on(this, tool, chat), on -> {
                     save(tool, on);
                 });
-        // the name agents call it by, for whoever reads their steps; and in a chat, whether the choice is its own
+        r.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 14), dp(this, 10));
+        // the name agents call it by, for whoever reads their steps, beside its title; and in a chat, whether the
+        // choice is its own
         boolean own = chat != null && chat.tools.containsKey(tool);
-        TextView name = monoText(this, own ? tool + " · " + getString(R.string.tools_chat_own) : tool, 11,
-                own ? ACCENT_TEXT : MUTED);
-        name.setPaddingRelative(0, dp(this, 4), 0, 0);
-        ((LinearLayout) r.getChildAt(0)).addView(name);
+        TextView title = (TextView) ((LinearLayout) r.getChildAt(0)).getChildAt(0);
+        String name = str("tool_" + tool, tool), id = "  " + (own ? tool + " · " + getString(R.string.tools_chat_own) : tool);
+        android.text.SpannableString t = new android.text.SpannableString(name + id);
+        t.setSpan(new android.text.style.TypefaceSpan("monospace"), name.length(), t.length(), 0);
+        t.setSpan(new android.text.style.RelativeSizeSpan(0.72f), name.length(), t.length(), 0);
+        t.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), name.length(), t.length(), 0);
+        t.setSpan(new android.text.style.ForegroundColorSpan(own ? ACCENT_TEXT : MUTED), name.length(), t.length(), 0);
+        title.setText(t);
         if (locked) { // the approval cards: always there
             r.getChildAt(1).setAlpha(0.5f);
             r.setOnClickListener(v -> Toast.makeText(this, R.string.tools_always_on, Toast.LENGTH_SHORT).show());
@@ -116,6 +208,7 @@ public class ToolsActivity extends Screen {
     private void save(String tool, boolean on) {
         if (chat == null) {
             ToolSwitch.set(this, tool, on);
+            build(); // (the counts and bars)
             return;
         }
         // the chat's own choice; one that matches Settings again isn't kept as one

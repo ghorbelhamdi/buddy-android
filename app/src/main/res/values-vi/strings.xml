@@ -515,6 +515,38 @@
     <string name="chat_approvals_routine_info">Các bước thường lệ được thực hiện trong mọi ứng dụng mà không cần thẻ: gửi tin nhắn, hoặc bước mà trình kiểm duyệt sẽ hỏi. Mỗi bước đều được ghi trong cuộc trò chuyện. Thanh toán, mua, xóa, cài đặt, mật khẩu và cài đặt bảo mật vẫn hỏi bạn, cũng như mọi thứ trong ứng dụng ngân hàng và thanh toán, Cài đặt và cửa hàng ứng dụng.</string>
     <string name="chat_approvals_strict">Luôn hỏi</string>
     <string name="chat_approvals_apps">Ứng dụng trong cuộc trò chuyện này</string>
+    <string name="chat_approvals_short">Cách cuộc trò chuyện này hỏi trước khi agent hành động · cuộc trò chuyện mới bắt đầu ở Hỏi</string>
+    <string name="chat_approvals_goes">Tự làm luôn</string>
+    <string name="chat_approvals_asks">Hỏi bạn trước</string>
+    <string name="chat_approvals_apps_short">Áp dụng cho mọi cuộc trò chuyện</string>
+    <string name="chat_approvals_ask_sum">Mỗi ứng dụng theo thiết lập riêng trong %1$s.</string>
+    <string name="chat_approvals_ask_trust">Ứng dụng đặt ở %1$s: mọi bước</string>
+    <string name="chat_approvals_ask_hard">Ứng dụng đặt ở %1$s: các nút có trong quy tắc của bạn (Gửi, Thanh toán, Xóa…)</string>
+    <string name="chat_approvals_ask_smart">Ứng dụng đặt ở %1$s: các nút đó và những lần nhấn mà trình kiểm duyệt thấy đáng ngờ</string>
+    <string name="chat_approvals_routine_sum">Các bước thường lệ được làm luôn trong mọi ứng dụng, không cần thẻ. Mỗi bước đều được ghi lại trong cuộc trò chuyện.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>Gửi tin nhắn</item>
+        <item>Các bước mà trình kiểm duyệt sẽ hỏi</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>Thanh toán</item>
+        <item>Mua</item>
+        <item>Xóa</item>
+        <item>Cài ứng dụng</item>
+        <item>Mật khẩu</item>
+        <item>Cài đặt bảo mật</item>
+        <item>Ứng dụng ngân hàng và thanh toán</item>
+        <item>Cài đặt</item>
+        <item>Cửa hàng ứng dụng</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">Cả trong ứng dụng đặt ở %1$s, Buddy vẫn hỏi trước các bước này.</string>
+    <string name="chat_approvals_strict_goes">Các bước khác, theo thiết lập của từng ứng dụng</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>Gửi</item>
+        <item>Đăng</item>
+        <item>Mua</item>
+        <item>Xóa</item>
+    </string-array>
     <!-- Under that title. "The reviewer" = Buddy's smart reviewer (App permissions). -->
     <string name="chat_allowed_info">Cho đến khi việc của cuộc trò chuyện này kết thúc, các lần duyệt thông thường trong những ứng dụng này sẽ tự được thông qua: gửi tin nhắn, hoặc một bước mà trình kiểm duyệt sẽ hỏi. Mỗi lần đều hiện trong cuộc trò chuyện. Thanh toán, mua, xóa, cài ứng dụng, mật khẩu và cài đặt bảo mật vẫn hỏi bạn.</string>
     <!-- Under that, when the chat has a schedule: the list isn't cleared when a run ends. -->
@@ -631,6 +663,7 @@
     <!-- Button, verb: use the model typed in the box. Keep short. -->
     <string name="chat_model_use">Dùng</string>
     <string name="chat_model_search">Tìm mô hình</string>
+    <string name="models_more">Còn %1$s mô hình nữa: hãy tìm kiếm để thấy.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <!-- Title, followed by a list of languages to speak in. -->
@@ -1323,6 +1356,8 @@
     <string name="setup_default_brain_info">Agent trả lời các cuộc trò chuyện mới từ bong bóng hoặc nút Trò chuyện mới. Claude Code dùng gói Claude của bạn, Codex dùng gói ChatGPT, Antigravity dùng tài khoản Google, Grok dùng tài khoản Grok, Copilot dùng gói GitHub Copilot, Pi dùng gói hoặc khóa API bạn kết nối với nó, OpenCode dùng mô hình miễn phí hoặc nhà cung cấp riêng của bạn. Chỉ chọn được những agent đã thiết lập.</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">Các cuộc trò chuyện mới sẽ dùng %1$s. Bạn có thể chọn cho từng cuộc trò chuyện bằng nút Trò chuyện mới.</string>
+    <string name="new_chat_default_agent">Tự động dùng agent mặc định</string>
+    <string name="new_chat_default_agent_info">Khi bật, Trò chuyện mới sẽ mở ngay với agent mặc định. Khi tắt, danh sách agent hiện ra để bạn chọn.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Hãy thiết lập %1$s trước.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
@@ -1377,6 +1412,9 @@
     <string name="setup_voice_output_chatgpt">Câu trả lời được đọc bằng giọng tự nhiên của ChatGPT (gói ChatGPT của bạn, qua Codex). Việc này tính vào hạn mức giọng nói ChatGPT của bạn; nếu không dùng được, giọng của điện thoại sẽ đọc thay.</string>
     <string name="setup_voice_output_phone">Giọng đọc văn bản của điện thoại, theo ngôn ngữ của câu trả lời.</string>
     <string name="setup_voice_output_elevenlabs">Câu trả lời được đọc bằng một giọng ElevenLabs, từ tài khoản ElevenLabs của bạn (gói miễn phí có một lượng mỗi tháng). Giọng của chính Claude không được cung cấp cho ứng dụng khác. Nếu ElevenLabs không đọc được, lỗi của nó sẽ hiện và giọng của điện thoại đọc thay.</string>
+    <string name="setup_tts_engine">Công cụ đọc văn bản</string>
+    <string name="setup_tts_system_default">Mặc định của hệ thống</string>
+    <string name="setup_tts_engine_info">Công cụ đọc văn bản của điện thoại mà Buddy dùng để đọc câu trả lời. Mặc định của hệ thống theo công cụ đã chọn trong cài đặt điện thoại; nếu bạn chọn một công cụ, Buddy sẽ luôn dùng nó.</string>
     <string name="voice_elevenlabs_sign_in">Đăng nhập ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">Đã đăng nhập ElevenLabs</string>
     <string name="voice_elevenlabs_cancel">Hủy đăng nhập</string>
@@ -2259,6 +2297,7 @@
     <string name="skills_need_all">Hãy thêm mô tả và hướng dẫn.</string>
     <string name="skills_added">Đã thêm /%1$s.</string>
     <string name="skills_need_name">Hãy đặt tên cho nó.</string>
+    <string name="skills_buddys">Kỹ năng này có sẵn trong Buddy và được cập nhật cùng Buddy.</string>
     <string name="skills_exists">Đã có kỹ năng tên là %1$s.</string>
     <string name="skills_bad_file">Đó không phải là kỹ năng: cần có tệp SKILL.md kèm tên.</string>
     <string name="skills_slash_none">Không có kỹ năng nào tên như vậy. Nhấn để thêm kỹ năng.</string>
@@ -2339,6 +2378,7 @@
     <string name="onphone_runs_on_info">Tự động chọn cái nhanh nhất khởi động được: NPU, rồi GPU, rồi CPU.</string>
     <string name="onphone_npu_too_big">Mô hình có thể quá lớn cho NPU: trong %1$s, đặt %2$s thành %3$s.</string>
     <string name="onphone_ran_on">Lần trước: %s.</string>
+    <string name="onphone_runs_on_own">Với Qwen4: Tự động thử GPU trước, rồi CPU. Các mô hình khác chạy bằng CPU trên điện thoại này.</string>
     <string name="onphone_not_snapdragon">Trên điện thoại này mô hình chạy bằng CPU: bộ máy NPU và GPU dành cho điện thoại Snapdragon.</string>
     <string name="onphone_old_driver">Trên điện thoại này, mô hình chạy trên CPU: trình điều khiển đồ họa quá cũ cho bộ máy NPU và GPU.</string>
     <string name="onphone_old_snapdragon">Trên điện thoại này, mô hình chạy trên CPU: bộ máy NPU và GPU cần Snapdragon 8 Gen 1, 7 Gen 1 trở lên.</string>
@@ -2346,6 +2386,79 @@
     <string name="onphone_work_reading_start">Đang đọc yêu cầu của bạn…</string>
     <string name="onphone_work_reading">Đang đọc yêu cầu của bạn: %1$d%% (%2$s trên %3$s token) · còn khoảng %4$s</string>
     <string name="onphone_work_writing">Đang viết câu trả lời · %1$s</string>
+    <string name="engine_title_loading">Đang khởi động mô hình</string>
+    <string name="engine_loading_info">Cần đọc vài GB từ bộ nhớ lưu trữ</string>
+    <string name="engine_title_reading">Đang đọc yêu cầu của bạn</string>
+    <string name="engine_title_between">Giữa các bước · số liệu gần nhất</string>
+    <string name="engine_title_writing">Đang viết câu trả lời</string>
+    <string name="engine_saved">%1$s đã lưu</string>
+    <string name="engine_read">%1$s đã đọc</string>
+    <string name="engine_left">còn %1$s</string>
+    <string name="engine_speed">Tốc độ</string>
+    <string name="engine_time_left">Thời gian còn lại</string>
+    <string name="engine_time_left_short">còn %1$s</string>
+    <string name="engine_so_far">đã qua %1$s</string>
+    <string name="engine_phone">Điện thoại</string>
+    <string name="engine_tokens_in">%1$s token trong %2$s</string>
+    <string name="engine_tokens_written">token đã viết</string>
+    <string name="engine_reused_label">Từ phần đầu đã lưu</string>
+    <string name="engine_note_warm">Máy ấm: chạy chậm lại cho nguội</string>
+    <string name="engine_note_cooling">Tạm dừng đến khi điện thoại nguội</string>
+    <string name="engine_request">Yêu cầu của bạn · %1$s token</string>
+    <string name="engine_from_saved">Từ phần đầu đã lưu</string>
+    <string name="engine_read_now">Đã đọc lần này</string>
+    <string name="engine_left_to_read">Còn phải đọc</string>
+    <string name="engine_speed_recent">Tốc độ · vài phút gần đây</string>
+    <string name="heat_title">Nhiệt độ điện thoại</string>
+    <string name="heat_state_cool">mát</string>
+    <string name="heat_state_warm">ấm, chạy chậm lại</string>
+    <string name="heat_state_pause">tạm dừng cho nguội</string>
+    <string name="heat_slows">Chậm lại từ %1$d°</string>
+    <string name="heat_pauses">Tạm dừng ở %1$d°</string>
+    <string name="heat_slider">Điện thoại được nóng đến mức nào</string>
+    <string name="heat_cooler">45° · mát hơn, chậm hơn</string>
+    <string name="heat_warmer">55° · ấm hơn, nhanh hơn</string>
+    <string name="preload_title">Nạp trước</string>
+    <string name="preload_info">Cuộc trò chuyện đã nạp trước không phải đọc lại hướng dẫn: câu trả lời đầu tiên bắt đầu sau vài giây, không phải vài phút.</string>
+    <string name="preload_phone">Trò chuyện dùng điện thoại</string>
+    <string name="preload_build">Trò chuyện có công cụ Linux</string>
+    <string name="preload_yes">Đã nạp trước</string>
+    <string name="preload_no">Chưa nạp trước</string>
+    <string name="preload_going">Đang nạp trước</string>
+    <string name="preload_now">Nạp trước</string>
+    <string name="preload_again">Nạp lại</string>
+    <string name="preload_problem">Chưa nạp trước xong: %1$s</string>
+    <string name="preload_auto">Buddy cũng tự nạp trước khi điện thoại đang sạc và màn hình tắt.</string>
+    <string name="ready_tokens">%1$s/%2$s token</string>
+    <string name="ready_takeover">Bạn có thể bắt đầu trò chuyện bất cứ lúc nào: cuộc trò chuyện sẽ được ưu tiên.</string>
+    <string name="ready_busy">Mô hình đang trả lời một cuộc trò chuyện.</string>
+    <string name="onphone_fact_private">Không có gì rời khỏi điện thoại</string>
+    <string name="onphone_fact_offline">Chạy không cần internet</string>
+    <string name="onphone_fact_simple">Hợp nhất với việc ngắn, đơn giản</string>
+    <string name="onphone_pick_hint">Chọn một mô hình trong bảng mô hình của cuộc trò chuyện OpenCode, ở mục Trên điện thoại này.</string>
+    <string name="onphone_free_space">Điện thoại còn trống %1$s</string>
+    <string name="onphone_qwen_section">Qwen4 trên GPU</string>
+    <string name="chat_group_working">Khi đang làm việc</string>
+    <string name="chat_group_may">Agent được làm gì</string>
+    <string name="chat_group_model">Mô hình</string>
+    <string name="chat_group_chat">Cuộc trò chuyện này</string>
+    <string name="chat_only_this">Chỉ cuộc trò chuyện này</string>
+    <string name="chat_keep_awake_short">Luôn thức khi làm việc dài; một thông báo cho biết kết quả. Khóa máy vẫn tắt màn hình.</string>
+    <string name="chat_background_short">Agent có màn hình riêng; bạn vẫn dùng điện thoại như thường.</string>
+    <string name="chat_shell_ask_short">Thẻ duyệt hiện từng lệnh điện thoại trước khi chạy. Khi tắt, không còn gì đứng giữa một agent bị lừa và điện thoại của bạn.</string>
+    <string name="chat_lite_short">Bắt đầu với khoảng chục công cụ điện thoại, thêm khi cần. Không có công cụ Linux khi bật.</string>
+    <string name="chat_lite_short_fixed">Một danh sách ngắn các công cụ điện thoại. Khi bật công cụ Linux, có thêm lệnh và tệp.</string>
+    <string name="chat_lite_auto">Tự động trên điện thoại này.</string>
+    <string name="chat_allowed_short">Các lần duyệt thông thường trong những ứng dụng này tự được thông qua cho đến khi xong việc. Thanh toán, mua, xóa, cài ứng dụng, mật khẩu và cài đặt bảo mật vẫn hỏi bạn.</string>
+    <string name="chat_allowed_none">Chưa có ứng dụng nào</string>
+    <string name="tools_of_on">trên %1$d công cụ đang bật</string>
+    <string name="tools_group_on">Bật %1$d/%2$d</string>
+    <string name="onphone_think_short">Chậm hơn: mỗi bước mất 20 giây trở lên.</string>
+    <string name="onphone_prepare_channel">Nạp trước mô hình trên điện thoại</string>
+    <string name="onphone_prepare_title">Đang nạp trước mô hình trên điện thoại</string>
+    <string name="onphone_prepare_starting">Đang khởi động mô hình trên điện thoại này…</string>
+    <string name="onphone_prepare_text">Đang đọc sẵn hướng dẫn của agent cho cuộc trò chuyện tiếp theo: %1$d%%</string>
+    <string name="onphone_work_cooling">đang chờ nguội</string>
     <string name="onphone_work_running">%1$s trên %2$s</string>
     <string name="onphone_work_title">Mô hình trên điện thoại này</string>
     <string name="onphone_models">Mô hình</string>
@@ -2360,6 +2473,7 @@
     <string name="onphone_metered_title">Tải bằng dữ liệu di động?</string>
     <string name="onphone_metered_text">%1$s nặng %2$s. Dùng dữ liệu di động có thể tốn tiền.</string>
     <string name="onphone_no_space">Không đủ chỗ: cần %1$s, còn trống %2$s.</string>
+    <string name="onphone_delete_part">Xóa phần đã tải về (%1$s)</string>
     <string name="onphone_delete_title">Xóa %s?</string>
     <string name="onphone_delete_text">Mô hình sẽ bị xóa khỏi điện thoại. Bạn có thể tải lại bất cứ lúc nào.</string>
     <string name="onphone_source">Bộ máy là bản Android chính thức của llama.cpp (%s) trên GitHub; các mô hình lấy từ Hugging Face. Buddy kiểm tra mỗi lần tải bằng mã checksum.</string>
@@ -2368,6 +2482,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, được huấn luyện để dùng điện thoại bằng công cụ Lite của Buddy: cho các việc trong ứng dụng.</string>
     <string name="onphone_note_gemma_e4b">Của Google. Lớn hơn và chậm khoảng một nửa so với E2B. Cần nhiều bộ nhớ trống.</string>
     <string name="onphone_note_qwen_2b">Của Alibaba. Tải nhỏ nhất và trả lời nhanh nhất.</string>
+    <string name="onphone_free_title">Giải phóng bộ nhớ</string>
+    <string name="onphone_free_now">Còn trống %1$s/%2$s. Đóng các ứng dụng đang nằm chờ dưới nền để nhường chỗ cho mô hình và trình quay màn hình.</string>
+    <string name="onphone_free_button">Giải phóng</string>
+    <string name="onphone_free_done">Đã giải phóng %1$s; giờ còn trống %2$s.</string>
+    <string name="onphone_free_needs_helper">Muốn đóng ứng dụng khác cần có chế độ nền (Cài đặt → Chế độ nền): Android chỉ cho ứng dụng đóng tiến trình của chính nó.</string>
+    <string name="onphone_untested_title">Thử %1$s trên điện thoại này?</string>
+    <string name="onphone_untested_chip">Đến nay mới chỉ thử trên điện thoại Snapdragon 8 Gen 3. Với chip của điện thoại này, mô hình có thể không khởi động được hoặc chạy chậm. Nếu bạn thử, hãy cho chúng tôi biết kết quả trên GitHub.</string>
+    <string name="onphone_untested_memory">Đến nay mới chỉ thử trên điện thoại có 16 GB bộ nhớ. Với ít hơn, mô hình có thể không khởi động được hoặc chạy chậm. Nếu bạn thử, hãy cho chúng tôi biết kết quả trên GitHub.</string>
+    <string name="onphone_note_qwen4">Của Alibaba. Lớn hơn và chậm hơn nhiều so với các mô hình khác, dành cho việc dài hơn như dựng ứng dụng. Chạy trên bộ máy riêng của Buddy.</string>
     <string name="onphone_note_qwen_4b">Của Alibaba. Lớn hơn và chậm khoảng một nửa so với bản 2B.</string>
     <string name="hub_still_reading_phone">Vẫn đang làm… Mô hình trên điện thoại này cần một chút thời gian, nhất là cho câu trả lời đầu tiên.</string>
     <string name="onphone_too_hot">Điện thoại đang quá nóng để chạy mô hình. Hãy để nguội vài phút rồi thử lại.</string>
@@ -2913,6 +3036,7 @@
     <string name="conn_keys_fast">Nhanh</string>
     <string name="conn_keys_other">Thứ khác</string>
     <string name="conn_what_openrouter">Mô hình từ nhiều công ty trên một tài khoản. Đăng nhập hoặc dán khóa.</string>
+    <string name="conn_what_aimlapi">Mô hình từ nhiều công ty trên một tài khoản</string>
     <string name="conn_what_models">Mô hình %1$s</string>
     <string name="conn_what_gemini">Mô hình Gemini. Có bậc miễn phí: xem Miễn phí.</string>
     <string name="conn_what_fast">Một số mô hình chọn lọc, phục vụ để chạy nhanh</string>
@@ -3314,6 +3438,7 @@
     <string name="auto_note_all_out_mixed">Tự động: mọi agent miễn phí đều đã chạm giới hạn. %1$s quay lại sau khoảng %2$s, còn các agent khác được Buddy thử mỗi giờ. Buddy làm tiếp với agent quay lại đầu tiên.</string>
     <string name="auto_note_all_out_hourly">Tự động: mọi agent miễn phí đều đã chạm giới hạn. Không agent nào cho biết thời gian, nên Buddy thử chúng mỗi giờ và làm tiếp với agent quay lại đầu tiên.</string>
     <string name="auto_note_busy">Tự động: %1$s đang quá tải. Tiếp tục với %2$s.</string>
+    <string name="auto_note_unavailable">Tự động: %1$s không dùng được lúc này. Tiếp tục với %2$s.</string>
     <string name="auto_skip">Tiếp</string>
     <string name="auto_skip_desc">Chuyển sang tác tử tiếp theo</string>
     <string name="auto_note_skipped">Auto: %1$s trả lời chậm nên bạn đã bỏ qua. Tiếp tục với %2$s.</string>

@@ -360,6 +360,38 @@
     <string name="chat_approvals_routine_info">일상적인 단계는 모든 앱에서 카드 없이 진행됩니다. 메시지 보내기, 또는 검토자가 물어볼 만한 단계가 해당됩니다. 각 단계는 채팅에 기록됩니다. 결제, 구매, 삭제, 설치, 비밀번호, 보안 설정은 계속 물어보며, 은행·결제 앱, 설정, 앱 스토어 안의 모든 것도 마찬가지입니다.</string>
     <string name="chat_approvals_strict">항상 묻기</string>
     <string name="chat_approvals_apps">이 채팅의 앱</string>
+    <string name="chat_approvals_short">에이전트가 행동하기 전에 묻는 방식 · 새 채팅은 \'묻기\'로 시작</string>
+    <string name="chat_approvals_goes">바로 진행</string>
+    <string name="chat_approvals_asks">먼저 묻기</string>
+    <string name="chat_approvals_apps_short">모든 채팅에 적용</string>
+    <string name="chat_approvals_ask_sum">각 앱은 \'%1$s\'에서 정한 설정을 따릅니다.</string>
+    <string name="chat_approvals_ask_trust">\'%1$s\' 앱: 모든 단계</string>
+    <string name="chat_approvals_ask_hard">\'%1$s\' 앱: 규칙에 있는 버튼(보내기, 결제, 삭제 등)</string>
+    <string name="chat_approvals_ask_smart">\'%1$s\' 앱: 위 버튼과 검토자가 확인이 필요하다고 본 탭</string>
+    <string name="chat_approvals_routine_sum">일상적인 단계는 모든 앱에서 카드 없이 진행됩니다. 각 단계는 채팅에 기록됩니다.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>메시지 보내기</item>
+        <item>검토자가 물어볼 만한 단계</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>결제</item>
+        <item>구매</item>
+        <item>삭제</item>
+        <item>설치</item>
+        <item>비밀번호</item>
+        <item>보안 설정</item>
+        <item>은행·결제 앱</item>
+        <item>설정</item>
+        <item>앱 스토어</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">\'%1$s\' 앱에서도 Buddy가 다음 단계 전에 물어봅니다.</string>
+    <string name="chat_approvals_strict_goes">그 밖의 단계(앱별 설정에 따름)</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>보내기</item>
+        <item>게시</item>
+        <item>구매</item>
+        <item>삭제</item>
+    </string-array>
     <string name="chat_allowed_info">이 채팅의 작업이 끝날 때까지 이 앱들의 일상적인 승인은 자동으로 진행돼요: 메시지 보내기나 검토자가 물어볼 만한 단계 같은 것이요. 하나하나 채팅에 표시돼요. 결제, 구매, 삭제, 설치, 비밀번호, 보안 설정은 계속 물어봐요.</string>
     <string name="chat_allowed_kept">이 채팅의 예약용으로 유지돼요: 이 앱들은 직접 삭제하거나 예약을 삭제할 때까지 예약된 실행에서도 계속 허용돼요.</string>
     <string name="chat_allowed_add">앱 추가</string>
@@ -431,6 +463,7 @@
     <string name="chat_model_other_hint">기타… 예: %1$s</string>
     <string name="chat_model_use">사용</string>
     <string name="chat_model_search">모델 검색</string>
+    <string name="models_more">%1$s개 더 있어요. 검색해서 찾아보세요.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <string name="chat_speak_in">말할 언어</string>
@@ -949,6 +982,8 @@
     <string name="setup_default_brain">기본 에이전트</string>
     <string name="setup_default_brain_info">버블이나 ‘새 채팅’ 버튼으로 시작한 채팅에 답할 에이전트예요. Claude Code는 Claude 플랜을, Codex는 ChatGPT 플랜을, Antigravity는 Google 계정을, Grok은 Grok 계정을, Copilot은 GitHub Copilot 플랜을, Pi는 연결한 플랜이나 API 키를, OpenCode는 무료 모델이나 원하는 제공업체를 사용해요. 설정을 마친 에이전트만 고를 수 있어요.</string>
     <string name="setup_default_brain_set">이제 새 채팅에서 %1$s를 사용해요. ‘새 채팅’ 버튼으로 채팅마다 고를 수도 있어요.</string>
+    <string name="new_chat_default_agent">기본 에이전트 자동 사용</string>
+    <string name="new_chat_default_agent_info">켜면 ‘새 채팅’이 기본 에이전트로 바로 시작돼요. 끄면 에이전트 선택 화면이 나와요.</string>
     <string name="setup_set_up_first">먼저 %1$s를 설정하세요.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
     <string name="setup_agent_installing">설치 중…</string>
@@ -998,6 +1033,9 @@
     <string name="setup_voice_output_chatgpt">답변을 ChatGPT의 자연스러운 음성으로 읽어 줘요(ChatGPT 플랜, Codex 경유). ChatGPT 음성 사용량에 포함되며, 사용할 수 없을 때는 휴대전화 음성이 대신 읽어요.</string>
     <string name="setup_voice_output_phone">답변 언어에 맞춰 휴대전화의 텍스트 음성 변환(TTS) 음성을 사용해요.</string>
     <string name="setup_voice_output_elevenlabs">답변은 사용자 본인의 ElevenLabs 계정에서 ElevenLabs 음성으로 읽습니다(무료 요금제에 월간 사용량 포함). Claude 자체 음성은 다른 앱에 제공되지 않습니다. ElevenLabs가 답변을 읽지 못하면 오류가 표시되고 휴대폰 음성이 대신 읽습니다.</string>
+    <string name="setup_tts_engine">텍스트 음성 변환(TTS) 엔진</string>
+    <string name="setup_tts_system_default">시스템 기본값</string>
+    <string name="setup_tts_engine_info">Buddy가 답변을 읽어 줄 때 쓰는 휴대폰의 텍스트 음성 변환(TTS) 엔진이에요. ‘시스템 기본값’은 휴대폰 설정에서 고른 엔진을 따르고, 엔진을 직접 고르면 Buddy는 항상 그 엔진을 써요.</string>
     <string name="voice_elevenlabs_sign_in">ElevenLabs에 로그인</string>
     <string name="voice_elevenlabs_signed_in">ElevenLabs에 로그인됨</string>
     <string name="voice_elevenlabs_cancel">로그인 취소</string>
@@ -1606,6 +1644,7 @@
     <string name="skills_need_all">설명과 지침을 추가하세요.</string>
     <string name="skills_added">/%1$s 스킬을 추가했어요.</string>
     <string name="skills_need_name">이름을 정해 주세요.</string>
+    <string name="skills_buddys">Buddy에 기본으로 들어 있는 스킬이에요. Buddy와 함께 업데이트돼요.</string>
     <string name="skills_exists">%1$s라는 스킬이 이미 있어요.</string>
     <string name="skills_bad_file">스킬이 아니에요. 이름이 있는 SKILL.md가 필요해요.</string>
     <string name="skills_slash_none">그런 이름의 스킬이 없어요. 탭해서 스킬을 추가하세요.</string>
@@ -1749,6 +1788,7 @@
     <string name="onphone_runs_on_info">자동은 시작되는 것 중 가장 빠른 것을 씁니다: NPU, 다음 GPU, 다음 CPU.</string>
     <string name="onphone_npu_too_big">모델이 NPU에 비해 너무 클 수 있습니다. %1$s에서 %2$s을(를) %3$s(으)로 설정하세요.</string>
     <string name="onphone_ran_on">지난번: %s</string>
+    <string name="onphone_runs_on_own">Qwen4의 경우 자동은 GPU, 다음 CPU 순으로 시도합니다. 다른 모델은 이 휴대폰에서 CPU로 실행됩니다.</string>
     <string name="onphone_not_snapdragon">이 휴대폰에서는 모델이 CPU에서 실행됩니다. NPU·GPU 엔진은 스냅드래곤 휴대폰용입니다.</string>
     <string name="onphone_old_driver">이 휴대폰에서는 모델이 CPU에서 실행됩니다. 그래픽 드라이버가 너무 오래되어 NPU·GPU 엔진을 쓸 수 없습니다.</string>
     <string name="onphone_old_snapdragon">이 휴대폰에서는 모델이 CPU에서 실행됩니다. NPU·GPU 엔진에는 Snapdragon 8 Gen 1, 7 Gen 1 이상이 필요합니다.</string>
@@ -1756,6 +1796,79 @@
     <string name="onphone_work_reading_start">요청을 읽는 중…</string>
     <string name="onphone_work_reading">요청을 읽는 중: %1$d%% (%3$s 토큰 중 %2$s) · 약 %4$s 남음</string>
     <string name="onphone_work_writing">답변을 쓰는 중 · %1$s</string>
+    <string name="engine_title_loading">모델 시작 중</string>
+    <string name="engine_loading_info">저장공간에서 몇 GB를 읽어 옵니다</string>
+    <string name="engine_title_reading">요청을 읽는 중</string>
+    <string name="engine_title_between">단계 사이 · 마지막 수치</string>
+    <string name="engine_title_writing">답변을 쓰는 중</string>
+    <string name="engine_saved">저장분 %1$s</string>
+    <string name="engine_read">읽음 %1$s</string>
+    <string name="engine_left">남음 %1$s</string>
+    <string name="engine_speed">속도</string>
+    <string name="engine_time_left">남은 시간</string>
+    <string name="engine_time_left_short">%1$s 남음</string>
+    <string name="engine_so_far">%1$s 경과</string>
+    <string name="engine_phone">휴대폰</string>
+    <string name="engine_tokens_in">%2$s 동안 %1$s 토큰</string>
+    <string name="engine_tokens_written">작성한 토큰 수</string>
+    <string name="engine_reused_label">저장분 재사용</string>
+    <string name="engine_note_warm">온도가 높아 속도를 낮춰 식히는 중</string>
+    <string name="engine_note_cooling">휴대폰이 식을 때까지 일시중지</string>
+    <string name="engine_request">요청 · %1$s 토큰</string>
+    <string name="engine_from_saved">저장분 재사용</string>
+    <string name="engine_read_now">이번에 읽은 양</string>
+    <string name="engine_left_to_read">남은 양</string>
+    <string name="engine_speed_recent">속도 · 최근 몇 분</string>
+    <string name="heat_title">휴대폰 온도</string>
+    <string name="heat_state_cool">정상</string>
+    <string name="heat_state_warm">높음, 감속 중</string>
+    <string name="heat_state_pause">식히려고 일시중지</string>
+    <string name="heat_slows">%1$d°부터 감속</string>
+    <string name="heat_pauses">%1$d°에서 일시중지</string>
+    <string name="heat_slider">휴대폰 온도 상한</string>
+    <string name="heat_cooler">45° · 덜 뜨겁고 느림</string>
+    <string name="heat_warmer">55° · 더 뜨겁고 빠름</string>
+    <string name="preload_title">미리 불러오기</string>
+    <string name="preload_info">미리 불러온 채팅은 지침을 읽는 과정을 건너뛰므로, 첫 답변이 몇 분이 아니라 몇 초 만에 시작됩니다.</string>
+    <string name="preload_phone">휴대폰 조작 채팅</string>
+    <string name="preload_build">Linux 도구를 쓰는 채팅</string>
+    <string name="preload_yes">불러옴</string>
+    <string name="preload_no">불러오지 않음</string>
+    <string name="preload_going">불러오는 중</string>
+    <string name="preload_now">불러오기</string>
+    <string name="preload_again">다시</string>
+    <string name="preload_problem">미리 불러오기를 마치지 못했습니다: %1$s</string>
+    <string name="preload_auto">화면이 꺼진 채 충전 중일 때는 Buddy가 알아서 미리 불러옵니다.</string>
+    <string name="ready_tokens">%2$s 토큰 중 %1$s</string>
+    <string name="ready_takeover">언제든 채팅을 시작할 수 있습니다. 그러면 채팅이 우선합니다.</string>
+    <string name="ready_busy">모델이 지금 채팅에 답변하는 중입니다.</string>
+    <string name="onphone_fact_private">데이터가 휴대폰 밖으로 나가지 않음</string>
+    <string name="onphone_fact_offline">인터넷 없이도 동작</string>
+    <string name="onphone_fact_simple">짧고 간단한 작업에 적합</string>
+    <string name="onphone_pick_hint">OpenCode 채팅의 모델 메뉴에서 \'이 휴대폰\'에 있는 것을 고르세요.</string>
+    <string name="onphone_free_space">휴대폰 여유 공간 %1$s</string>
+    <string name="onphone_qwen_section">GPU에서 실행되는 Qwen4</string>
+    <string name="chat_group_working">작업 중에는</string>
+    <string name="chat_group_may">에이전트가 할 수 있는 일</string>
+    <string name="chat_group_model">모델</string>
+    <string name="chat_group_chat">이 채팅</string>
+    <string name="chat_only_this">이 채팅만</string>
+    <string name="chat_keep_awake_short">긴 작업 중에도 잠들지 않고, 끝나면 결과를 알림으로 알려 줘요. 휴대폰을 잠그면 화면은 꺼져요.</string>
+    <string name="chat_background_short">에이전트가 전용 화면을 써서, 나는 휴대폰을 계속 쓸 수 있어요.</string>
+    <string name="chat_shell_ask_short">휴대폰 명령을 실행하기 전에 승인 카드로 하나씩 보여 줘요. 끄면 에이전트가 속았을 때 휴대폰을 지켜 줄 장치가 없어요.</string>
+    <string name="chat_lite_short">휴대폰 도구 십여 개로 시작하고, 필요하면 더 불러와요. 켜져 있는 동안에는 Linux 도구를 쓸 수 없어요.</string>
+    <string name="chat_lite_short_fixed">휴대폰 도구를 짧은 목록 하나로 줄여요. Linux 도구를 켜면 명령과 파일도 쓸 수 있어요.</string>
+    <string name="chat_lite_auto">이 휴대폰의 모델에서는 자동으로 켜져요.</string>
+    <string name="chat_allowed_short">작업이 끝날 때까지 이 앱들의 일상적인 승인은 자동으로 진행돼요. 결제, 구매, 삭제, 설치, 비밀번호, 보안 설정은 계속 물어봐요.</string>
+    <string name="chat_allowed_none">아직 앱이 없어요</string>
+    <string name="tools_of_on">/ %1$d개 도구 켜짐</string>
+    <string name="tools_group_on">%2$d개 중 %1$d개 켜짐</string>
+    <string name="onphone_think_short">느려집니다: 단계마다 20초 이상 걸립니다.</string>
+    <string name="onphone_prepare_channel">휴대폰 모델 미리 불러오기</string>
+    <string name="onphone_prepare_title">휴대폰 모델 미리 불러오는 중</string>
+    <string name="onphone_prepare_starting">이 휴대폰에서 모델 시작 중…</string>
+    <string name="onphone_prepare_text">다음 채팅을 위해 에이전트 지침을 미리 읽는 중: %1$d%%</string>
+    <string name="onphone_work_cooling">식히는 중</string>
     <string name="onphone_work_running">%2$s에서 실행 중인 %1$s</string>
     <string name="onphone_work_title">이 휴대폰의 모델</string>
     <string name="onphone_models">모델</string>
@@ -1770,6 +1883,7 @@
     <string name="onphone_metered_title">모바일 데이터로 다운로드할까요?</string>
     <string name="onphone_metered_text">%1$s의 크기는 %2$s입니다. 모바일 데이터로는 요금이 나올 수 있습니다.</string>
     <string name="onphone_no_space">공간이 부족합니다: %1$s 필요, %2$s 남음.</string>
+    <string name="onphone_delete_part">내려받은 부분 삭제(%1$s)</string>
     <string name="onphone_delete_title">%s을(를) 삭제할까요?</string>
     <string name="onphone_delete_text">휴대폰에서 삭제됩니다. 언제든 다시 내려받을 수 있습니다.</string>
     <string name="onphone_source">엔진은 GitHub에 있는 llama.cpp 공식 안드로이드 빌드(%s)이고, 모델은 Hugging Face에서 받습니다. Buddy는 각 다운로드를 체크섬으로 확인합니다.</string>
@@ -1778,6 +1892,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Buddy의 Lite 도구로 휴대폰을 쓰도록 학습한 Gemma 4 E2B. 앱 안의 작업용.</string>
     <string name="onphone_note_gemma_e4b">Google 제작. E2B보다 크고 속도는 절반 정도. 여유 메모리가 많이 필요합니다.</string>
     <string name="onphone_note_qwen_2b">Alibaba 제작. 가장 작은 다운로드, 답이 가장 빠릅니다.</string>
+    <string name="onphone_free_title">메모리 확보</string>
+    <string name="onphone_free_now">%2$s 중 %1$s 남음. 백그라운드에서 쉬고 있는 앱을 닫아 모델과 화면 녹화 앱이 쓸 메모리를 늘립니다.</string>
+    <string name="onphone_free_button">확보</string>
+    <string name="onphone_free_done">%1$s 확보했습니다. 지금 %2$s 남아 있습니다.</string>
+    <string name="onphone_free_needs_helper">다른 앱을 닫으려면 백그라운드 모드가 필요합니다(설정 → 백그라운드 모드). Android에서 앱은 자기 자신만 닫을 수 있습니다.</string>
+    <string name="onphone_untested_title">이 휴대폰에서 %1$s을(를) 써 볼까요?</string>
+    <string name="onphone_untested_chip">지금까지 Snapdragon 8 Gen 3 휴대폰에서만 시험했습니다. 이 휴대폰의 칩에서는 시작되지 않거나 느릴 수 있습니다. 써 보셨다면 어땠는지 GitHub에서 알려 주세요.</string>
+    <string name="onphone_untested_memory">지금까지 메모리 16GB 휴대폰에서만 시험했습니다. 메모리가 더 적으면 시작되지 않거나 느릴 수 있습니다. 써 보셨다면 어땠는지 GitHub에서 알려 주세요.</string>
+    <string name="onphone_note_qwen4">Alibaba 제작. 다른 모델보다 훨씬 크고 느리며, 앱 만들기 같은 긴 작업용. Buddy 자체 엔진으로 실행됩니다.</string>
     <string name="onphone_note_qwen_4b">Alibaba 제작. 2B보다 크고 속도는 절반 정도.</string>
     <string name="hub_still_reading_phone">아직 작업 중… 이 휴대폰의 모델은 특히 첫 답변에 시간이 조금 걸립니다.</string>
     <string name="onphone_too_hot">휴대폰이 너무 뜨거워서 지금은 모델을 실행할 수 없습니다. 몇 분 식힌 뒤 다시 시도하세요.</string>
@@ -2323,6 +2446,7 @@
     <string name="conn_keys_fast">빠름</string>
     <string name="conn_keys_other">그 밖의 것</string>
     <string name="conn_what_openrouter">여러 회사의 모델을 계정 하나로. 로그인하거나 키를 붙여넣으세요.</string>
+    <string name="conn_what_aimlapi">여러 회사의 모델을 계정 하나로</string>
     <string name="conn_what_models">%1$s 모델</string>
     <string name="conn_what_gemini">Gemini 모델. 무료 등급이 있어요: 무료 탭을 보세요.</string>
     <string name="conn_what_fast">속도에 맞춰 제공되는 엄선된 모델</string>
@@ -2724,6 +2848,7 @@
     <string name="auto_note_all_out_mixed">자동: 모든 무료 에이전트가 한도에 닿았습니다. %1$s이(가) 약 %2$s 후 복귀하고, 나머지는 Buddy가 한 시간마다 시도합니다. 먼저 돌아온 에이전트로 이어 갑니다.</string>
     <string name="auto_note_all_out_hourly">자동: 모든 무료 에이전트가 한도에 닿았습니다. 시간을 알려 준 에이전트가 없어 Buddy가 한 시간마다 시도하고, 먼저 돌아온 에이전트로 이어 갑니다.</string>
     <string name="auto_note_busy">자동: %1$s이(가) 지금 과부하 상태입니다. %2$s(으)로 계속합니다.</string>
+    <string name="auto_note_unavailable">자동: %1$s을(를) 사용할 수 없습니다. %2$s(으)로 계속합니다.</string>
     <string name="auto_skip">다음</string>
     <string name="auto_skip_desc">다음 에이전트로 넘기기</string>
     <string name="auto_note_skipped">Auto: %1$s의 응답이 느려서 건너뛰었습니다. %2$s(으)로 계속합니다.</string>

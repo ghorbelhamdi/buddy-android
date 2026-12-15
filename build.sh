@@ -54,6 +54,15 @@ with zipfile.ZipFile(sys.argv[1], "a", zipfile.ZIP_DEFLATED) as z:
             for name in sorted(os.listdir(os.path.join(jni, abi))):
                 z.write(os.path.join(jni, abi, name), "lib/%s/%s" % (abi, name))
 EOF
+# Local Qwen4 developer builds only. Leave jniLibs and normal packages untouched.
+if [[ -n ${BUDDY_ENGINE_DIR:-} ]]; then
+  engine_args=("$OUT/unaligned.apk" "$BUDDY_ENGINE_DIR" "${BUDDY_ENGINE_SRC:?Set BUDDY_ENGINE_SRC to the engine checkout}")
+  if [[ -n ${BUDDY_DSP_DIR:-} ]]; then engine_args+=(--dsp "$BUDDY_DSP_DIR"); fi
+  python3 tools/pack_buddy_engine.py "${engine_args[@]}"
+elif [[ -n ${BUDDY_DSP_DIR:-} ]]; then
+  echo "BUDDY_DSP_DIR requires BUDDY_ENGINE_DIR" >&2
+  exit 1
+fi
 python3 tools/zipalign.py "$OUT/unaligned.apk" "$OUT/aligned.apk"
 
 echo "6/6 Signing"

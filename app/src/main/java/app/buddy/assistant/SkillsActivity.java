@@ -114,7 +114,8 @@ public class SkillsActivity extends Screen {
         Button del = button(this, getString(R.string.skills_delete), false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 48));
         lp.topMargin = dp(this, 14);
-        c.addView(del, lp);
+        if (s.name.equals(Skills.OWN)) c.addView(text(this, getString(R.string.skills_buddys), 13, MUTED), gap(12));
+        else c.addView(del, lp);
         Dialog d = bottomSheet(this, protect(c));
         del.setOnClickListener(v -> confirmSheet(this, getString(R.string.skills_delete_title, s.name),
                 getString(R.string.skills_delete_text), getString(R.string.skills_delete), true, () -> {

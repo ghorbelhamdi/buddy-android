@@ -542,6 +542,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         top.addView(tt, weight1());
         top.addView(pill(getString(R.string.agents_change), v -> pickAgentSheet()));
         nc.addView(top, full());
+        nc.addView(switchRow(this, getString(R.string.new_chat_default_agent), getString(R.string.new_chat_default_agent_info), Prefs.newChatDefaultAgent(this), use -> Prefs.setNewChatDefaultAgent(this, use)));
         View line = divider();
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 1));
         lp.topMargin = dp(this, 14);
@@ -1085,6 +1086,27 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         vc.addView(text(this, getString("chatgpt".equals(speech) ? R.string.setup_voice_output_chatgpt
                 : "elevenlabs".equals(speech) ? R.string.setup_voice_output_elevenlabs
                 : R.string.setup_voice_output_phone), 13, MUTED), topGap(8));
+        if ("phone".equals(speech)) {
+            // which installed engine reads (Marmalade, Google…): by default the phone's own choice, followed when it changes
+            String pkg = Voice.wantedEngine(this); // (drops a pin whose engine is gone)
+            String pinned = Prefs.ttsEngine(this);
+            String name = pkg == null || pkg.isEmpty() ? getString(R.string.setup_tts_system_default)
+                    : (pinned.isEmpty() ? getString(R.string.setup_tts_system_default) + " · " + Voice.engineLabel(this, pkg)
+                    : Voice.engineLabel(this, pkg));
+            LinearLayout tr = row(this);
+            tr.setGravity(Gravity.CENTER_VERTICAL);
+            tr.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
+            tr.setBackgroundResource(ripple(this, false));
+            LinearLayout tt = column(this);
+            tt.addView(title(this, getString(R.string.setup_tts_engine), 15));
+            TextView sub = text(this, name, 13, MUTED);
+            sub.setPaddingRelative(0, dp(this, 2), 0, 0);
+            tt.addView(sub);
+            tr.addView(tt, weight1());
+            tr.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+            tr.setOnClickListener(v -> ttsEngineSheet());
+            vc.addView(tr, topGap(8));
+        }
         if ("elevenlabs".equals(speech)) elevenLabsRows(vc);
         if ("chatgpt".equals(speech)) {
             LinearLayout voices = segmented(this, CodexSpeech.VOICES, Prefs.speechVoice(this), false, v -> {
@@ -2027,6 +2049,48 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 render();
                 Voice.stopSpeaking();
                 Voice.speak(this, getString(R.string.setup_voice_sample));
+            });
+            c.addView(t, full());
+        }
+        ScrollView sv = new ScrollView(this);
+        sv.addView(c);
+        d[0] = bottomSheet(this, sv);
+        d[0].show();
+    }
+
+    /** Which installed engine the phone's voice reads with: the phone's default, or one pinned here. */
+    private void ttsEngineSheet() {
+        LinearLayout c = column(this);
+        c.addView(title(this, getString(R.string.setup_tts_engine), 18));
+        c.addView(text(this, getString(R.string.setup_tts_engine_info), 13, MUTED), topGap(8));
+        final Dialog[] d = new Dialog[1];
+        Voice.wantedEngine(this); // (drops a pin whose engine is gone)
+        String sys = Voice.systemEngine(this);
+        String sysName = sys == null ? "" : Voice.engineLabel(this, sys);
+        String pinned = Prefs.ttsEngine(this);
+        TextView def = text(this, (pinned.isEmpty() ? "✓  " : "") + getString(R.string.setup_tts_system_default)
+                + (sysName.isEmpty() ? "" : " · " + sysName), 15, pinned.isEmpty() ? ACCENT_TEXT : TEXT);
+        def.setPaddingRelative(dp(this, 4), dp(this, 14), dp(this, 4), dp(this, 14));
+        def.setBackgroundResource(ripple(this, false));
+        def.setOnClickListener(v -> {
+            Prefs.setTtsEngine(this, "");
+            if (d[0] != null) d[0].dismiss();
+            Voice.stopSpeaking();
+            Voice.speak(this, getString(R.string.setup_voice_sample));
+            render();
+        });
+        c.addView(def, full());
+        for (String[] e : Voice.engines(this)) {
+            boolean on = e[0].equals(pinned);
+            TextView t = text(this, (on ? "✓  " : "") + e[1], 15, on ? ACCENT_TEXT : TEXT);
+            t.setPaddingRelative(dp(this, 4), dp(this, 14), dp(this, 4), dp(this, 14));
+            t.setBackgroundResource(ripple(this, false));
+            t.setOnClickListener(v -> {
+                Prefs.setTtsEngine(this, e[0]);
+                if (d[0] != null) d[0].dismiss();
+                Voice.stopSpeaking();
+                Voice.speak(this, getString(R.string.setup_voice_sample));
+                render();
             });
             c.addView(t, full());
         }

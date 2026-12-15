@@ -360,6 +360,38 @@
     <string name="chat_approvals_routine_info">定型的な操作は、どのアプリでもカードなしで進みます。メッセージの送信や、レビュー担当が確認を求めるような操作が対象です。それぞれチャットに記録されます。支払い、購入、削除、インストール、パスワード、セキュリティ設定は引き続き確認し、銀行・決済アプリ、設定、アプリストア内の操作もすべて確認します。</string>
     <string name="chat_approvals_strict">常に確認する</string>
     <string name="chat_approvals_apps">このチャットのアプリ</string>
+    <string name="chat_approvals_short">エージェントが操作する前の確認方法 · 新しいチャットは「確認する」で始まります</string>
+    <string name="chat_approvals_goes">そのまま進む</string>
+    <string name="chat_approvals_asks">先に確認する</string>
+    <string name="chat_approvals_apps_short">すべてのチャットに適用されます</string>
+    <string name="chat_approvals_ask_sum">各アプリは「%1$s」での設定に従います。</string>
+    <string name="chat_approvals_ask_trust">「%1$s」のアプリ：すべての操作</string>
+    <string name="chat_approvals_ask_hard">「%1$s」のアプリ：ルールにあるボタン（送信、支払い、削除など）</string>
+    <string name="chat_approvals_ask_smart">「%1$s」のアプリ：上記に加え、レビュー担当が確認を求めるタップ</string>
+    <string name="chat_approvals_routine_sum">定型的な操作は、どのアプリでもカードなしで進みます。それぞれチャットに記録されます。</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>メッセージの送信</item>
+        <item>レビュー担当が確認を求めるような操作</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>支払い</item>
+        <item>購入</item>
+        <item>削除</item>
+        <item>インストール</item>
+        <item>パスワード</item>
+        <item>セキュリティ設定</item>
+        <item>銀行・決済アプリ</item>
+        <item>設定</item>
+        <item>アプリストア</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">「%1$s」のアプリでも、次の操作の前に Buddy が確認します。</string>
+    <string name="chat_approvals_strict_goes">その他の操作（各アプリの設定どおり）</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>送信</item>
+        <item>投稿</item>
+        <item>購入</item>
+        <item>削除</item>
+    </string-array>
     <string name="chat_allowed_info">このチャットの作業が終わるまで、これらのアプリでの定型的な承認は自動で進みます（メッセージの送信や、レビュー担当が確認を求める手順など）。それぞれチャットに表示されます。支払い、購入、削除、インストール、パスワード、セキュリティ設定は引き続き確認します。</string>
     <string name="chat_allowed_kept">このチャットのスケジュール用に保持：これらのアプリは、削除するかスケジュールを削除するまで、スケジュール実行でも許可されたままです。</string>
     <string name="chat_allowed_add">アプリを追加</string>
@@ -431,6 +463,7 @@
     <string name="chat_model_other_hint">その他… 例：%1$s</string>
     <string name="chat_model_use">使用</string>
     <string name="chat_model_search">モデルを検索</string>
+    <string name="models_more">ほかに %1$s 件あります。検索で探せます。</string>
 
     <!-- Language sheet (long-press the mic) -->
     <string name="chat_speak_in">話す言語</string>
@@ -949,6 +982,8 @@
     <string name="setup_default_brain">デフォルトのエージェント</string>
     <string name="setup_default_brain_info">バブルや「新しいチャット」ボタンから始めたチャットに応答するエージェントです。Claude Code は Claude のプラン、Codex は ChatGPT のプラン、Antigravity は Google アカウント、Grok は Grok アカウント、Copilot は GitHub Copilot のプラン、Pi は接続したプランまたは API キー、OpenCode は無料モデルまたはお使いのプロバイダーを使用します。選べるのは設定済みのエージェントのみです。</string>
     <string name="setup_default_brain_set">新しいチャットでは %1$s を使用します。「新しいチャット」ボタンからチャットごとに選ぶこともできます。</string>
+    <string name="new_chat_default_agent">デフォルトのエージェントを自動で使う</string>
+    <string name="new_chat_default_agent_info">オンにすると、「新しいチャット」をタップしたときにデフォルトのエージェントでチャットが始まります。オフにすると、エージェントの選択画面が表示されます。</string>
     <string name="setup_set_up_first">先に %1$s を設定してください。</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
     <string name="setup_agent_installing">インストール中…</string>
@@ -998,6 +1033,9 @@
     <string name="setup_voice_output_chatgpt">返信を ChatGPT の自然な音声で読み上げます（ChatGPT のプランで Codex 経由）。ChatGPT の音声の使用量にカウントされます。利用できない場合は、代わりに端末の音声で読み上げます。</string>
     <string name="setup_voice_output_phone">返信の言語に合わせて、端末のテキスト読み上げ音声を使用します。</string>
     <string name="setup_voice_output_elevenlabs">返信はあなた自身の ElevenLabs アカウントの ElevenLabs の声で読み上げます（無料プランには毎月の利用枠があります）。Claude 自身の声は他のアプリには提供されていません。ElevenLabs が読み上げられないときはそのエラーが表示され、代わりに電話の声が読み上げます。</string>
+    <string name="setup_tts_engine">テキスト読み上げエンジン</string>
+    <string name="setup_tts_system_default">システムのデフォルト</string>
+    <string name="setup_tts_engine_info">Buddy が返信を読み上げるときに使う、スマホのテキスト読み上げエンジンです。「システムのデフォルト」ではスマホの設定で選んだエンジンに従い、エンジンを選ぶと Buddy は常にそれを使います。</string>
     <string name="voice_elevenlabs_sign_in">ElevenLabs にサインイン</string>
     <string name="voice_elevenlabs_signed_in">ElevenLabs にサインインしました</string>
     <string name="voice_elevenlabs_cancel">サインインをキャンセル</string>
@@ -1607,6 +1645,7 @@
     <string name="skills_need_all">説明と手順を入力してください。</string>
     <string name="skills_added">/%1$s を追加しました。</string>
     <string name="skills_need_name">名前を付けてください。</string>
+    <string name="skills_buddys">Buddy に付属のスキルです。Buddy と一緒に更新されます。</string>
     <string name="skills_exists">%1$s という名前のスキルはすでにあります。</string>
     <string name="skills_bad_file">スキルではありません。名前の入った SKILL.md が必要です。</string>
     <string name="skills_slash_none">その名前のスキルはありません。タップしてスキルを追加できます。</string>
@@ -1750,6 +1789,7 @@
     <string name="onphone_runs_on_info">自動は起動できる中で最速のものを使います：NPU、次に GPU、次に CPU。</string>
     <string name="onphone_npu_too_big">モデルがNPUには大きすぎる可能性があります。%1$s で %2$s を %3$s にしてください。</string>
     <string name="onphone_ran_on">前回：%s</string>
+    <string name="onphone_runs_on_own">Qwen4 の場合、自動では GPU、次に CPU を試します。ほかのモデルは、このスマホでは CPU で動きます。</string>
     <string name="onphone_not_snapdragon">このスマホではモデルは CPU で動きます。NPU と GPU 用のエンジンは Snapdragon のスマホ向けです。</string>
     <string name="onphone_old_driver">このスマートフォンではモデルはCPUで動きます。グラフィックドライバーが古く、NPU・GPU用エンジンを使えません。</string>
     <string name="onphone_old_snapdragon">このスマートフォンではモデルはCPUで動きます。NPU・GPU用エンジンにはSnapdragon 8 Gen 1、7 Gen 1以降が必要です。</string>
@@ -1757,6 +1797,79 @@
     <string name="onphone_work_reading_start">リクエストを読み込み中…</string>
     <string name="onphone_work_reading">リクエストを読み込み中: %1$d%%（%3$s トークン中 %2$s）· 残り約 %4$s</string>
     <string name="onphone_work_writing">回答を書いています · %1$s</string>
+    <string name="engine_title_loading">モデルを起動中</string>
+    <string name="engine_loading_info">ストレージから数 GB を読み込みます</string>
+    <string name="engine_title_reading">リクエストを読み込み中</string>
+    <string name="engine_title_between">ステップの合間 · 直近の数値</string>
+    <string name="engine_title_writing">回答を書いています</string>
+    <string name="engine_saved">保存分 %1$s</string>
+    <string name="engine_read">読み込み済み %1$s</string>
+    <string name="engine_left">残り %1$s</string>
+    <string name="engine_speed">速度</string>
+    <string name="engine_time_left">残り時間</string>
+    <string name="engine_time_left_short">残り %1$s</string>
+    <string name="engine_so_far">経過 %1$s</string>
+    <string name="engine_phone">スマホ</string>
+    <string name="engine_tokens_in">%2$sで %1$s トークン</string>
+    <string name="engine_tokens_written">書いたトークン数</string>
+    <string name="engine_reused_label">保存分を再利用</string>
+    <string name="engine_note_warm">温度が高めです。速度を落として冷ましています</string>
+    <string name="engine_note_cooling">スマホが冷えるまで一時停止中</string>
+    <string name="engine_request">リクエスト · %1$s トークン</string>
+    <string name="engine_from_saved">保存分を再利用</string>
+    <string name="engine_read_now">今回読んだ分</string>
+    <string name="engine_left_to_read">残り</string>
+    <string name="engine_speed_recent">速度 · 直近の数分</string>
+    <string name="heat_title">スマホの温度</string>
+    <string name="heat_state_cool">正常</string>
+    <string name="heat_state_warm">高め、減速中</string>
+    <string name="heat_state_pause">冷却のため一時停止中</string>
+    <string name="heat_slows">%1$d°から減速</string>
+    <string name="heat_pauses">%1$d°で一時停止</string>
+    <string name="heat_slider">スマホの温度の上限</string>
+    <string name="heat_cooler">45° · 低めで遅い</string>
+    <string name="heat_warmer">55° · 高めで速い</string>
+    <string name="preload_title">事前読み込み</string>
+    <string name="preload_info">事前に読み込んでおくと、チャットの指示を読む時間を省けます。最初の回答が数分ではなく数秒で始まります。</string>
+    <string name="preload_phone">スマホ操作のチャット</string>
+    <string name="preload_build">Linux ツールを使うチャット</string>
+    <string name="preload_yes">読み込み済み</string>
+    <string name="preload_no">未読み込み</string>
+    <string name="preload_going">読み込み中</string>
+    <string name="preload_now">読み込む</string>
+    <string name="preload_again">もう一度</string>
+    <string name="preload_problem">事前読み込みを完了できませんでした：%1$s</string>
+    <string name="preload_auto">画面を消して充電している間は、Buddy が自動で事前読み込みを行います。</string>
+    <string name="ready_tokens">%2$s トークン中 %1$s</string>
+    <string name="ready_takeover">チャットはいつでも始められます。その場合はチャットが優先されます。</string>
+    <string name="ready_busy">モデルは今、チャットに回答中です。</string>
+    <string name="onphone_fact_private">データはスマホの外に出ません</string>
+    <string name="onphone_fact_offline">インターネットなしでも動きます</string>
+    <string name="onphone_fact_simple">短く簡単な作業向けです</string>
+    <string name="onphone_pick_hint">OpenCode チャットのモデルメニューの「このスマホ」から選んでください。</string>
+    <string name="onphone_free_space">スマホの空き容量 %1$s</string>
+    <string name="onphone_qwen_section">GPU で動く Qwen4</string>
+    <string name="chat_group_working">作業中の動作</string>
+    <string name="chat_group_may">エージェントに許可すること</string>
+    <string name="chat_group_model">モデル</string>
+    <string name="chat_group_chat">このチャット</string>
+    <string name="chat_only_this">このチャットのみ</string>
+    <string name="chat_keep_awake_short">長い作業の間もスリープせず、終わると結果を通知でお知らせします。ロックすれば画面は消えます。</string>
+    <string name="chat_background_short">エージェントは専用の画面を使うので、スマホはそのまま使えます。</string>
+    <string name="chat_shell_ask_short">スマホのコマンドを、実行前に承認カードで1つずつ表示します。オフにすると、だまされたエージェントからスマホを守るものがなくなります。</string>
+    <string name="chat_lite_short">スマホ用ツール十数個で始め、必要に応じて追加します。オンの間は Linux ツールは使えません。</string>
+    <string name="chat_lite_short_fixed">スマホ用ツールを短い一覧に絞ります。Linux ツールがオンなら、コマンドとファイルも使えます。</string>
+    <string name="chat_lite_auto">このスマホのモデルでは自動でオン。</string>
+    <string name="chat_allowed_short">作業が終わるまで、これらのアプリでの定型的な承認は自動で進みます。支払い、購入、削除、インストール、パスワード、セキュリティ設定は引き続き確認します。</string>
+    <string name="chat_allowed_none">アプリはまだありません</string>
+    <string name="tools_of_on">/ %1$d 個のツールがオン</string>
+    <string name="tools_group_on">%2$d 個中 %1$d 個がオン</string>
+    <string name="onphone_think_short">遅くなります：1 ステップに 20 秒以上かかります。</string>
+    <string name="onphone_prepare_channel">このスマホのモデルの事前読み込み</string>
+    <string name="onphone_prepare_title">このスマホのモデルを事前読み込み中</string>
+    <string name="onphone_prepare_starting">このスマホでモデルを起動中…</string>
+    <string name="onphone_prepare_text">次のチャットに備えてエージェントの指示を読み込み中：%1$d%%</string>
+    <string name="onphone_work_cooling">冷却中</string>
     <string name="onphone_work_running">%2$sで動作中の %1$s</string>
     <string name="onphone_work_title">このスマートフォンのモデル</string>
     <string name="onphone_models">モデル</string>
@@ -1771,6 +1884,7 @@
     <string name="onphone_metered_title">モバイルデータでダウンロードしますか？</string>
     <string name="onphone_metered_text">%1$s は %2$s あります。モバイルデータでは料金がかかることがあります。</string>
     <string name="onphone_no_space">空き容量が足りません：%1$s 必要で、空きは %2$s です。</string>
+    <string name="onphone_delete_part">ダウンロード済みの分を削除（%1$s）</string>
     <string name="onphone_delete_title">%s を削除しますか？</string>
     <string name="onphone_delete_text">スマホから削除されます。いつでもまたダウンロードできます。</string>
     <string name="onphone_source">エンジンは GitHub にある llama.cpp の公式 Android ビルド（%s）、モデルは Hugging Face から取得します。Buddy は各ダウンロードをチェックサムで確認します。</string>
@@ -1779,6 +1893,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Buddy の Lite ツールでスマホを操作するよう学習した Gemma 4 E2B。アプリ内の作業向け。</string>
     <string name="onphone_note_gemma_e4b">Google 製。E2B より大きく、速度はおよそ半分。空きメモリが多く必要です。</string>
     <string name="onphone_note_qwen_2b">Alibaba 製。いちばん小さなダウンロードで、返答もいちばん速い。</string>
+    <string name="onphone_free_title">メモリを解放</string>
+    <string name="onphone_free_now">%2$s 中 %1$s が空いています。バックグラウンドで休止中のアプリを閉じて、モデルや画面録画アプリが使えるメモリを増やします。</string>
+    <string name="onphone_free_button">解放</string>
+    <string name="onphone_free_done">%1$s を解放しました。現在の空きは %2$s です。</string>
+    <string name="onphone_free_needs_helper">ほかのアプリを閉じるにはバックグラウンド モードが必要です（設定 → バックグラウンド モード）。Android では、アプリは自分自身しか閉じられません。</string>
+    <string name="onphone_untested_title">このスマホで %1$s を試しますか？</string>
+    <string name="onphone_untested_chip">これまでに試したのは Snapdragon 8 Gen 3 搭載のスマホだけです。このスマホのチップでは、起動しなかったり動作が遅かったりすることがあります。試したら、結果を GitHub で教えてください。</string>
+    <string name="onphone_untested_memory">これまでに試したのはメモリ 16 GB のスマホだけです。それより少ないと、起動しなかったり動作が遅かったりすることがあります。試したら、結果を GitHub で教えてください。</string>
+    <string name="onphone_note_qwen4">Alibaba 製。ほかのモデルよりずっと大きくて遅く、アプリ作りなどの長い作業向け。Buddy 独自のエンジンで動きます。</string>
     <string name="onphone_note_qwen_4b">Alibaba 製。2B より大きく、速度はおよそ半分。</string>
     <string name="hub_still_reading_phone">処理中… このスマホのモデルは、特に最初の返答に少し時間がかかります。</string>
     <string name="onphone_too_hot">スマホが熱すぎるため、今はモデルを動かせません。数分冷ましてから、もう一度試してください。</string>
@@ -2324,6 +2447,7 @@
     <string name="conn_keys_fast">高速</string>
     <string name="conn_keys_other">その他</string>
     <string name="conn_what_openrouter">多くの会社のモデルをひとつのアカウントで。ログインするか、キーを貼り付けます。</string>
+    <string name="conn_what_aimlapi">多くの会社のモデルをひとつのアカウントで</string>
     <string name="conn_what_models">%1$s モデル</string>
     <string name="conn_what_gemini">Gemini モデル。無料枠があります：「無料」を参照。</string>
     <string name="conn_what_fast">速度重視で提供されるモデルのラインナップ</string>
@@ -2725,6 +2849,7 @@
     <string name="auto_note_all_out_mixed">自動: すべての無料エージェントが上限に達しました。%1$s はあと約%2$sで復帰し、ほかは Buddy が1時間ごとに試します。最初に戻ったもので続けます。</string>
     <string name="auto_note_all_out_hourly">自動: すべての無料エージェントが上限に達しました。どれも時間を示さなかったので、Buddy が1時間ごとに試し、最初に戻ったもので続けます。</string>
     <string name="auto_note_busy">自動: %1$s は現在混み合っています。%2$s で続けます。</string>
+    <string name="auto_note_unavailable">自動: %1$s は利用できません。%2$s で続けます。</string>
     <string name="auto_skip">次へ</string>
     <string name="auto_skip_desc">次のエージェントに切り替え</string>
     <string name="auto_note_skipped">Auto: %1$s の応答が遅いためスキップしました。%2$s で続けます。</string>

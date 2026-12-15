@@ -350,13 +350,13 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
         c.addView(title(this, getString(R.string.conn_for_chats_title, p.name), 18));
         final Dialog[] d = new Dialog[1];
         org.json.JSONArray models = p.offered();
-        List<Object[]> found = new ArrayList<>();
-        if (models.length() > SEARCH_FROM) c.addView(listFilter(this, getString(R.string.chat_model_search), found), gap(10));
+        Rows rows = new Rows(this, c, models.length(), 10);
         String current = Connections.chatModel(p, agent);
         for (int i = 0; i < models.length(); i++) {
             org.json.JSONObject o = models.optJSONObject(i);
             if (o == null) continue;
             String mid = o.optString("id"), nm = o.optString("name", mid);
+            rows.add((nm + " " + mid).toLowerCase(java.util.Locale.ROOT), mid.equals(current), () -> {
             LinearLayout r = row(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
@@ -379,9 +379,10 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
                 ChatHub.get(this).changed();
                 render();
             });
-            c.addView(r, full());
-            found.add(new Object[]{r, (nm + " " + mid).toLowerCase(java.util.Locale.ROOT), null});
+            return r;
+            });
         }
+        rows.done();
         d[0] = bottomSheet(this, c);
         d[0].show();
     }

@@ -1,0 +1,113 @@
+package app.buddy.assistant;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Buddy's own engine, the only one that runs Qwen4: a program packaged in the APK. A build without it doesn't offer
+ * Qwen4 (see OnPhone.offered).
+ */
+final class BuddyEngine {
+    /** Qwen4's model id: in the model list, the engine's command line and the chats that use it. */
+    static final String ID = "qwen4-35b-a3b";
+    /** The window the engine gives a chat (its own limit: Reference::context in forward.hpp). */
+    static final int CONTEXT = 32768;
+    static final String BINARY = "libbuddyengine.so";
+    static final String DSP = "libbuddy_q8_skel.so";
+    /** 2-bit expert overlay next to the model files: enables the GPU decode path ("layers"). */
+    static final String OVERLAY = "experts-q8-2bit.bme";
+    /** The file holding how warm the phone may get (see OnPhone.setSkinLimit): the engine reads it every second. */
+    static final String LIMIT = "engine-limit";
+    /** How agents see the chats' own folders (Buddy's Linux path of the workspace's chats folder). */
+    static final String CHAT_FOLDERS = "/root/.buddy/work/chats/";
+
+    /** Live progress the engine rewrites after every step (see OnPhone.workLine), in the on-phone folder. */
+    static final String STATUS = "engine-status";
+
+    static boolean hasOverlay(File models) {
+        return new File(models, OVERLAY).isFile();
+    }
+
+    /** As targets(pick, dsp), with the GPU decode path tried first for Auto and GPU when the overlay is present. */
+    static String[] targets(String pick, boolean dsp, boolean overlay) {
+        String[] base = targets(pick, dsp);
+        if (!overlay || !("auto".equals(pick) || "gpu".equals(pick))) return base;
+        String[] all = new String[base.length + 1];
+        all[0] = "layers";
+        System.arraycopy(base, 0, all, 1, base.length);
+        return all;
+    }
+
+    static boolean available(String model, File nativeDir) {
+        return ID.equals(model) && new File(nativeDir, BINARY).isFile();
+    }
+
+    static boolean hasDsp(File nativeDir, String soc) {
+        return soc != null && soc.toUpperCase(java.util.Locale.ROOT).startsWith("SM8650")
+                && new File(nativeDir, DSP).isFile();
+    }
+
+    static String[] targets(String pick, boolean dsp) {
+        if ("auto".equals(pick)) return dsp ? new String[]{"adaptive", "gpu", "cpu"} : new String[]{"gpu", "cpu"};
+        if ("npu".equals(pick) && dsp) return new String[]{"npu"};
+        if ("cpu".equals(pick) || "gpu".equals(pick)) return new String[]{pick};
+        return new String[0];
+    }
+
+    static ProcessBuilder launch(File nativeDir, File first, File second, int port, String target,
+                                 boolean think, String key) {
+        if (key == null || key.isEmpty()) throw new IllegalArgumentException("Missing local model key.");
+        boolean adaptive = "adaptive".equals(target);
+        boolean npu = adaptive || "npu".equals(target);
+        if ("layers".equals(target)) {
+            // every layer on the GPU (Vulkan), routed experts from the 2-bit overlay through a 3 GiB cache (5 left too little memory for other apps, such as a screen recorder), MTP drafts
+            File overlay = new File(first.getParentFile(), OVERLAY);
+            if (!overlay.isFile()) throw new IllegalArgumentException("Missing expert overlay.");
+            List<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/linker64",
+                    new File(nativeDir, BINARY).getAbsolutePath(), "--gguf-dot", "--mtp", "--thermal",
+                    "--cache-mib", "3072", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
+                    first.getAbsolutePath(), second.getAbsolutePath(), "serve", Integer.toString(port), ID));
+            ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(nativeDir);
+            pb.environment().put("LD_LIBRARY_PATH", nativeDir.getAbsolutePath() + ":/system/lib64:/vendor/lib64");
+            pb.environment().put("BUDDY_ENGINE_KEY", key);
+            pb.environment().put("BUDDY_THINK", think ? "1" : "0");
+            // an agent's long system prompt is read once and its state kept on disk (one file, next to the models)
+            pb.environment().put("BUDDY_SYSTEM_CACHE_DIR", new File(first.getParentFile().getParentFile(), "engine-cache").getAbsolutePath());
+            // where a chat's own details start in an agent's system prompt (its folder, work/chats/<name>): the part
+            // before is the same for all chats, so the first chat already keeps that part
+            // (one a line, the first found counts: OpenCode's date line comes just before the folder, and changes daily)
+            pb.environment().put("BUDDY_SYSTEM_CACHE_CUT", "\nToday's date: \n" + CHAT_FOLDERS);
+            pb.environment().put("BUDDY_STATUS_FILE", new File(first.getParentFile().getParentFile(), STATUS).getAbsolutePath());
+            pb.environment().put("BUDDY_SKIN_LIMIT_FILE", new File(first.getParentFile().getParentFile(), LIMIT).getAbsolutePath());
+            // the shape of each request (token counts, tool names; no text): the Preload card reads it (OnPhone.preloaded)
+            pb.environment().put("BUDDY_PROMPT_LOG", new File(first.getParentFile().getParentFile(), "engine-prompts.log").getAbsolutePath());
+            pb.environment().put("BUDDY_ERROR_LOG", new File(first.getParentFile().getParentFile(), "engine-errors.log").getAbsolutePath());
+            return pb;
+        }
+        if (!npu && !"gpu".equals(target) && !"cpu".equals(target)) throw new IllegalArgumentException("Unsupported device.");
+        if (npu && !new File(nativeDir, DSP).isFile()) throw new IllegalArgumentException("Missing Hexagon module.");
+        List<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/linker64",
+                new File(nativeDir, BINARY).getAbsolutePath(), "--gguf-dot", "--parallel-experts", "--mtp", "--thermal"));
+        // Vulkan is eligible only for vocabulary scoring when the GPU is cooler.
+        if (adaptive || "gpu".equals(target)) cmd.add("--gpu-output");
+        if (npu) cmd.add("--npu");
+        cmd.addAll(Arrays.asList(first.getAbsolutePath(), second.getAbsolutePath(), "serve",
+                Integer.toString(port), ID));
+        ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(nativeDir);
+        pb.environment().put("LD_LIBRARY_PATH", nativeDir.getAbsolutePath() + ":/system/lib64:/vendor/lib64");
+        if (npu) pb.environment().put("ADSP_LIBRARY_PATH", nativeDir.getAbsolutePath());
+        pb.environment().put("BUDDY_ENGINE_KEY", key);
+        pb.environment().put("BUDDY_THINK", think ? "1" : "0");
+        pb.environment().put("BUDDY_STATUS_FILE", new File(first.getParentFile().getParentFile(), STATUS).getAbsolutePath());
+        pb.environment().put("BUDDY_SKIN_LIMIT_FILE", new File(first.getParentFile().getParentFile(), LIMIT).getAbsolutePath());
+        return pb;
+    }
+
+    static boolean orphan(String cmd, int port) {
+        return cmd.contains("/" + BINARY + " ") && cmd.endsWith(" serve " + port + " " + ID + " ");
+    }
+
+    private BuddyEngine() {}
+}

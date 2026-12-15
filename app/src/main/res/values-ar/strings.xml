@@ -378,6 +378,38 @@
     <string name="chat_approvals_routine_info">الخطوات الروتينية تمضي في كل تطبيق دون بطاقة: إرسال رسالة، أو خطوة كان المراجع سيسأل عنها. تُدوَّن كل واحدة في المحادثة. الدفع والشراء والحذف والتثبيت وكلمات المرور وإعدادات الأمان ما زالت تسألك، وكذلك كل شيء في تطبيقات البنوك والدفع والإعدادات ومتاجر التطبيقات.</string>
     <string name="chat_approvals_strict">اسأل دائمًا</string>
     <string name="chat_approvals_apps">التطبيقات في هذه المحادثة</string>
+    <string name="chat_approvals_short">كيف تسأل هذه المحادثة قبل أن يتصرف وكيلها · المحادثات الجديدة تبدأ على «اسأل»</string>
+    <string name="chat_approvals_goes">يمضي دون سؤال</string>
+    <string name="chat_approvals_asks">يسألك أولًا</string>
+    <string name="chat_approvals_apps_short">يسري على كل المحادثات</string>
+    <string name="chat_approvals_ask_sum">كل تطبيق يتبع إعداده في «%1$s».</string>
+    <string name="chat_approvals_ask_trust">تطبيقات وضع «%1$s»: كل خطوة</string>
+    <string name="chat_approvals_ask_hard">تطبيقات وضع «%1$s»: الأزرار التي تسمّيها قواعدك («إرسال» و«دفع» و«حذف»…)</string>
+    <string name="chat_approvals_ask_smart">تطبيقات وضع «%1$s»: الأزرار نفسها، والنقرات التي ينبّه إليها المراجع</string>
+    <string name="chat_approvals_routine_sum">الخطوات الروتينية تمضي في كل تطبيق دون بطاقة. تُدوَّن كل واحدة في المحادثة.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>إرسال رسالة</item>
+        <item>الخطوات التي كان المراجع سيسأل عنها</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>الدفع</item>
+        <item>الشراء</item>
+        <item>الحذف</item>
+        <item>التثبيت</item>
+        <item>كلمات المرور</item>
+        <item>إعدادات الأمان</item>
+        <item>تطبيقات البنوك والدفع</item>
+        <item>الإعدادات</item>
+        <item>متاجر التطبيقات</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">حتى في التطبيقات المضبوطة على «%1$s»، يسأل Buddy قبل هذه الخطوات.</string>
+    <string name="chat_approvals_strict_goes">الخطوات الأخرى، حسب إعداد كل تطبيق</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>الإرسال</item>
+        <item>النشر</item>
+        <item>الشراء</item>
+        <item>الحذف</item>
+    </string-array>
     <string name="chat_allowed_info">حتى تنتهي مهمة هذه المحادثة، تمرّ الموافقات الروتينية في هذه التطبيقات تلقائيًا: إرسال رسالة، أو خطوة كان المراجع سيسأل عنها. تظهر كل واحدة في المحادثة. الدفع والشراء والحذف والتثبيت وكلمات المرور وإعدادات الأمان ما زالت تسألك.</string>
     <string name="chat_allowed_kept">محفوظة لجدولة هذه المحادثة: تبقى هذه التطبيقات مسموحًا بها في تشغيلاتها المجدولة، حتى تزيلها أو تزيل الجدولة.</string>
     <string name="chat_allowed_add">إضافة تطبيق</string>
@@ -449,6 +481,7 @@
     <string name="chat_model_other_hint">نموذج آخر… مثل %1$s</string>
     <string name="chat_model_use">استخدام</string>
     <string name="chat_model_search">ابحث في النماذج</string>
+    <string name="models_more">نماذج أخرى: %1$s. استخدم البحث للعثور عليها.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <string name="chat_speak_in">لغة التحدث</string>
@@ -990,6 +1023,8 @@
     <string name="setup_default_brain">الوكيل الافتراضي</string>
     <string name="setup_default_brain_info">الوكيل الذي يردّ على المحادثات الجديدة من الفقاعة أو زر «محادثة جديدة». يستخدم Claude Code اشتراكك في Claude، وCodex اشتراكك في ChatGPT، وAntigravity حسابك في Google، وGrok حسابك في Grok، وCopilot اشتراكك في GitHub Copilot، وPi الاشتراك أو مفتاح API الذي تربطه به، وOpenCode نماذجه المجانية أو مزوّديك الخاصين. لا يمكن اختيار إلا الوكلاء الذين تم إعدادهم.</string>
     <string name="setup_default_brain_set">ستستخدم المحادثات الجديدة %1$s. ويمكنك الاختيار لكل محادثة باستخدام زر «محادثة جديدة».</string>
+    <string name="new_chat_default_agent">استخدام الوكيل الافتراضي تلقائيًا</string>
+    <string name="new_chat_default_agent_info">عند تفعيله، يبدأ زر «محادثة جديدة» محادثة مع الوكيل الافتراضي مباشرة. وعند إيقافه، يعرض قائمة اختيار الوكيل.</string>
     <string name="setup_set_up_first">أعِدّ %1$s أولًا.</string>
     <string name="setup_agent_installing">جارٍ التثبيت…</string>
     <string name="setup_agent_not_installed">غير مثبَّت</string>
@@ -1038,6 +1073,9 @@
     <string name="setup_voice_output_chatgpt">تُقرأ الردود بصوت ChatGPT الطبيعي (باستخدام اشتراكك في ChatGPT عبر Codex). ويُحتسب ذلك من استخدامك لميزة الصوت في ChatGPT؛ وإذا لم يكن متاحًا، يقرأ صوت الهاتف بدلًا منه.</string>
     <string name="setup_voice_output_phone">أصوات تحويل النص إلى كلام في هاتفك، بلغة الرد.</string>
     <string name="setup_voice_output_elevenlabs">تُقرأ الردود بصوت من ElevenLabs، من حسابك في ElevenLabs (تتضمن الخطة المجانية كمية شهرية). صوت Claude نفسه غير متاح للتطبيقات الأخرى. إذا تعذّر على ElevenLabs قراءة رد، يظهر خطؤه ويقرأ صوت الهاتف بدلًا منه.</string>
+    <string name="setup_tts_engine">محرّك تحويل النص إلى كلام</string>
+    <string name="setup_tts_system_default">افتراضي النظام</string>
+    <string name="setup_tts_engine_info">محرّك تحويل النص إلى كلام في الهاتف الذي يقرأ به Buddy الردود. «افتراضي النظام» يتبع المحرّك المختار في إعدادات الهاتف؛ وإذا اخترت محرّكًا هنا، يلتزم به Buddy.</string>
     <string name="voice_elevenlabs_sign_in">تسجيل الدخول إلى ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">تم تسجيل الدخول إلى ElevenLabs</string>
     <string name="voice_elevenlabs_cancel">إلغاء تسجيل الدخول</string>
@@ -1667,6 +1705,7 @@
     <string name="skills_need_all">أضف وصفًا والتعليمات.</string>
     <string name="skills_added">تمت إضافة /%1$s.</string>
     <string name="skills_need_name">اختر لها اسمًا.</string>
+    <string name="skills_buddys">هذه المهارة تأتي مع Buddy وتُحدَّث معه.</string>
     <string name="skills_exists">توجد مهارة باسم %1$s بالفعل.</string>
     <string name="skills_bad_file">هذه ليست مهارة: يلزم ملف SKILL.md فيه اسم.</string>
     <string name="skills_slash_none">لا توجد مهارة بهذا الاسم. اضغط لإضافة مهارات.</string>
@@ -1810,6 +1849,7 @@
     <string name="onphone_runs_on_info">«تلقائي» يختار الأسرع الذي يبدأ: وحدة NPU، ثم GPU، ثم CPU.</string>
     <string name="onphone_npu_too_big">قد يكون النموذج أكبر من أن يعمل على وحدة NPU: في %1$s، اضبط %2$s على %3$s.</string>
     <string name="onphone_ran_on">آخر مرة: %s.</string>
+    <string name="onphone_runs_on_own">مع Qwen4: «تلقائي» يجرّب GPU ثم CPU. أما النماذج الأخرى فتعمل على CPU في هذا الهاتف.</string>
     <string name="onphone_not_snapdragon">على هذا الهاتف تعمل النماذج على المعالج CPU: محرّك NPU وGPU مخصّص لهواتف Snapdragon.</string>
     <string name="onphone_old_driver">على هذا الهاتف تعمل النماذج على المعالج: برنامج تشغيل الرسوميات فيه أقدم من أن يشغّل محرك NPU وGPU.</string>
     <string name="onphone_old_snapdragon">على هذا الهاتف تعمل النماذج على المعالج: محرك NPU وGPU يحتاج إلى Snapdragon 8 Gen 1 أو 7 Gen 1 أو أحدث.</string>
@@ -1817,6 +1857,79 @@
     <string name="onphone_work_reading_start">جارٍ قراءة طلبك…</string>
     <string name="onphone_work_reading">جارٍ قراءة طلبك: %1$d%% (%2$s من %3$s رمز) · يتبقى نحو %4$s</string>
     <string name="onphone_work_writing">جارٍ كتابة الإجابة · %1$s</string>
+    <string name="engine_title_loading">جارٍ تشغيل النموذج</string>
+    <string name="engine_loading_info">قراءة عدة غيغابايت من التخزين</string>
+    <string name="engine_title_reading">جارٍ قراءة طلبك</string>
+    <string name="engine_title_between">بين الخطوات · آخر الأرقام</string>
+    <string name="engine_title_writing">جارٍ كتابة الإجابة</string>
+    <string name="engine_saved">%1$s محفوظ</string>
+    <string name="engine_read">%1$s مقروء</string>
+    <string name="engine_left">%1$s متبقٍ</string>
+    <string name="engine_speed">السرعة</string>
+    <string name="engine_time_left">الوقت المتبقي</string>
+    <string name="engine_time_left_short">يتبقى %1$s</string>
+    <string name="engine_so_far">مضى %1$s</string>
+    <string name="engine_phone">الهاتف</string>
+    <string name="engine_tokens_in">الرموز: %1$s خلال %2$s</string>
+    <string name="engine_tokens_written">رموز الإجابة</string>
+    <string name="engine_reused_label">من البداية المحفوظة</string>
+    <string name="engine_note_warm">الهاتف دافئ: يعمل النموذج أبطأ كي يبرد</string>
+    <string name="engine_note_cooling">توقف مؤقت حتى يبرد الهاتف</string>
+    <string name="engine_request">طلبك · الرموز: %1$s</string>
+    <string name="engine_from_saved">من البداية المحفوظة</string>
+    <string name="engine_read_now">قُرئ الآن</string>
+    <string name="engine_left_to_read">بقي للقراءة</string>
+    <string name="engine_speed_recent">السرعة · آخر الدقائق</string>
+    <string name="heat_title">حرارة الهاتف</string>
+    <string name="heat_state_cool">بارد</string>
+    <string name="heat_state_warm">دافئ، أبطأ</string>
+    <string name="heat_state_pause">متوقف حتى يبرد</string>
+    <string name="heat_slows">يبطئ من %1$d°</string>
+    <string name="heat_pauses">يتوقف عند %1$d°</string>
+    <string name="heat_slider">أقصى حرارة مسموحة للهاتف</string>
+    <string name="heat_cooler">45° · أبرد وأبطأ</string>
+    <string name="heat_warmer">55° · أدفأ وأسرع</string>
+    <string name="preload_title">التحميل المسبق</string>
+    <string name="preload_info">المحادثة المحمّلة مسبقًا لا تحتاج إلى قراءة تعليماتها: يبدأ أول رد خلال ثوانٍ لا دقائق.</string>
+    <string name="preload_phone">محادثات الهاتف</string>
+    <string name="preload_build">محادثات أدوات Linux</string>
+    <string name="preload_yes">محمّلة مسبقًا</string>
+    <string name="preload_no">غير محمّلة مسبقًا</string>
+    <string name="preload_going">جارٍ التحميل المسبق</string>
+    <string name="preload_now">بدء</string>
+    <string name="preload_again">مجددًا</string>
+    <string name="preload_problem">لم يكتمل التحميل المسبق: %1$s</string>
+    <string name="preload_auto">يقوم Buddy بذلك أيضًا تلقائيًا أثناء شحن الهاتف والشاشة مطفأة.</string>
+    <string name="ready_tokens">%1$s من %2$s رمز</string>
+    <string name="ready_takeover">يمكنك بدء محادثة في أي وقت: ينتقل النموذج إليها فورًا.</string>
+    <string name="ready_busy">النموذج يرد على محادثة الآن.</string>
+    <string name="onphone_fact_private">لا يغادر شيء الهاتف</string>
+    <string name="onphone_fact_offline">يعمل دون إنترنت</string>
+    <string name="onphone_fact_simple">الأنسب للمهام القصيرة والبسيطة</string>
+    <string name="onphone_pick_hint">اختر نموذجًا من قائمة النماذج في محادثة OpenCode، تحت «على هذا الهاتف».</string>
+    <string name="onphone_free_space">المتاح على الهاتف %1$s</string>
+    <string name="onphone_qwen_section">Qwen4 على GPU</string>
+    <string name="chat_group_working">أثناء العمل</string>
+    <string name="chat_group_may">ما يمكن للوكيل فعله</string>
+    <string name="chat_group_model">النموذج</string>
+    <string name="chat_group_chat">هذه المحادثة</string>
+    <string name="chat_only_this">هذه المحادثة فقط</string>
+    <string name="chat_keep_awake_short">يبقى الهاتف مستيقظًا للمهام الطويلة، ويخبرك إشعار بالنتيجة. قفل الهاتف يطفئ الشاشة كالمعتاد.</string>
+    <string name="chat_background_short">شاشة خاصة بالوكيل؛ وتواصل أنت استخدام هاتفك.</string>
+    <string name="chat_shell_ask_short">تعرض بطاقة موافقة كل أمر للهاتف أولًا. عند إيقافه لا يبقى شيء بين وكيل مخدوع وهاتفك.</string>
+    <string name="chat_lite_short">نحو اثنتي عشرة أداة من أدوات الهاتف في البداية، والمزيد عند الحاجة. لا أدوات Linux أثناء تشغيله.</string>
+    <string name="chat_lite_short_fixed">قائمة واحدة قصيرة من أدوات الهاتف. ومع تفعيل أدوات Linux، الأوامر والملفات أيضًا.</string>
+    <string name="chat_lite_auto">يعمل تلقائيًا لنموذج على هذا الهاتف.</string>
+    <string name="chat_allowed_short">تمرّ الموافقات الروتينية في هذه التطبيقات تلقائيًا حتى تنتهي المهمة. الدفع والشراء والحذف والتثبيت وكلمات المرور وإعدادات الأمان ما زالت تسألك.</string>
+    <string name="chat_allowed_none">لا تطبيقات بعد</string>
+    <string name="tools_of_on">من الأدوات مفعّلة، من أصل %1$d</string>
+    <string name="tools_group_on">%1$d من %2$d مفعّلة</string>
+    <string name="onphone_think_short">أبطأ: 20 ثانية أو أكثر لكل خطوة.</string>
+    <string name="onphone_prepare_channel">التحميل المسبق للنموذج على الهاتف</string>
+    <string name="onphone_prepare_title">جارٍ التحميل المسبق للنموذج على الهاتف</string>
+    <string name="onphone_prepare_starting">جارٍ تشغيل النموذج على هذا الهاتف…</string>
+    <string name="onphone_prepare_text">جارٍ قراءة تعليمات وكيلك مسبقًا قبل محادثتك التالية: %1$d%%</string>
+    <string name="onphone_work_cooling">يبرد الآن</string>
     <string name="onphone_work_running">%1$s على %2$s</string>
     <string name="onphone_work_title">النموذج على هذا الهاتف</string>
     <string name="onphone_models">النماذج</string>
@@ -1831,6 +1944,7 @@
     <string name="onphone_metered_title">التنزيل عبر بيانات الجوال؟</string>
     <string name="onphone_metered_text">حجم %1$s هو %2$s. قد يكلّفك ذلك عبر بيانات الجوال.</string>
     <string name="onphone_no_space">لا توجد مساحة كافية: يحتاج %1$s، والمتاح %2$s.</string>
+    <string name="onphone_delete_part">إزالة ما تم تنزيله (%1$s)</string>
     <string name="onphone_delete_title">إزالة %s؟</string>
     <string name="onphone_delete_text">سيُحذف من الهاتف. يمكنك تنزيله مجددًا في أي وقت.</string>
     <string name="onphone_source">المحرّك هو إصدار llama.cpp الرسمي لأندرويد (%s) من GitHub؛ والنماذج من Hugging Face. يتحقق Buddy من كل تنزيل بمجموعه الاختباري.</string>
@@ -1839,6 +1953,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B، مدرَّب على استخدام الهاتف بأدوات Buddy في الوضع الخفيف: للمهام داخل تطبيقاتك.</string>
     <string name="onphone_note_gemma_e4b">من Google. أكبر وأبطأ بنحو النصف من E2B. يحتاج إلى ذاكرة حرة كثيرة.</string>
     <string name="onphone_note_qwen_2b">من Alibaba. أصغر تنزيل وأسرع في الرد.</string>
+    <string name="onphone_free_title">تحرير الذاكرة</string>
+    <string name="onphone_free_now">المتاح %1$s من %2$s. يغلق التطبيقات الساكنة في الخلفية، لإفساح المجال للنموذج ولمسجّل الشاشة.</string>
+    <string name="onphone_free_button">تحرير</string>
+    <string name="onphone_free_done">تم تحرير %1$s؛ المتاح الآن %2$s.</string>
+    <string name="onphone_free_needs_helper">إغلاق التطبيقات الأخرى يحتاج إلى وضع الخلفية (الإعدادات ← وضع الخلفية): لا يسمح Android للتطبيق إلا بإغلاق نفسه.</string>
+    <string name="onphone_untested_title">هل تريد تجربة %1$s على هذا الهاتف؟</string>
+    <string name="onphone_untested_chip">جُرّب حتى الآن على هواتف Snapdragon 8 Gen 3 فقط. قد لا يبدأ على معالج هذا الهاتف، أو يعمل ببطء. إن جرّبته، فأخبرنا بالنتيجة على GitHub.</string>
+    <string name="onphone_untested_memory">جُرّب حتى الآن على هواتف بذاكرة 16 غيغابايت فقط. قد لا يبدأ بذاكرة أقل، أو يعمل ببطء. إن جرّبته، فأخبرنا بالنتيجة على GitHub.</string>
+    <string name="onphone_note_qwen4">من Alibaba. أكبر وأبطأ بكثير من النماذج الأخرى، للمهام الأطول مثل بناء تطبيق. يعمل على محرّك Buddy الخاص.</string>
     <string name="onphone_note_qwen_4b">من Alibaba. أكبر وأبطأ بنحو النصف من 2B.</string>
     <string name="hub_still_reading_phone">ما زال يعمل… يحتاج النموذج على هذا الهاتف إلى لحظة، خاصةً للرد الأول.</string>
     <string name="onphone_too_hot">الهاتف ساخن جدًا لتشغيل نموذج الآن. اتركه يبرد بضع دقائق ثم حاول مجددًا.</string>
@@ -2409,6 +2532,7 @@
     <string name="conn_keys_fast">سريعة</string>
     <string name="conn_keys_other">شيء آخر</string>
     <string name="conn_what_openrouter">نماذج من شركات كثيرة في حساب واحد. سجّل الدخول، أو الصق مفتاحًا.</string>
+    <string name="conn_what_aimlapi">نماذج من شركات كثيرة في حساب واحد</string>
     <string name="conn_what_models">نماذج %1$s</string>
     <string name="conn_what_gemini">نماذج Gemini. لها فئة مجانية: انظر «مجاني».</string>
     <string name="conn_what_fast">مجموعة مختارة من النماذج، تُقدَّم بسرعة عالية</string>
@@ -2855,6 +2979,7 @@
     <string name="auto_note_all_out_mixed">تلقائي: بلغ كل وكيل مجاني حده. يعود %1$s بعد نحو %2$s، ويجرب Buddy الآخرين كل ساعة. يتابع مع أول من يعود.</string>
     <string name="auto_note_all_out_hourly">تلقائي: بلغ كل وكيل مجاني حده. لم يذكر أي منهم وقتًا، لذا يجربهم Buddy كل ساعة ويتابع مع أول من يعود.</string>
     <string name="auto_note_busy">تلقائي: %1$s مزدحم الآن. المتابعة مع %2$s.</string>
+    <string name="auto_note_unavailable">تلقائي: %1$s غير متاح. المتابعة مع %2$s.</string>
     <string name="auto_skip">التالي</string>
     <string name="auto_skip_desc">انتقل إلى الوكيل التالي</string>
     <string name="auto_note_skipped">Auto: كان %1$s بطيئًا في الرد فتخطيته. المتابعة مع %2$s.</string>

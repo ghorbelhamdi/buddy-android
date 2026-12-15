@@ -507,6 +507,38 @@
     <string name="chat_approvals_routine_info">Рутинные шаги выполняются в любом приложении без карточки: отправка сообщения или шаг, о котором спросил бы проверяющий. Каждый отмечается в чате. Оплата, покупки, удаление, установка, пароли и настройки безопасности по-прежнему спрашивают вас, как и всё в банковских и платёжных приложениях, Настройках и магазинах приложений.</string>
     <string name="chat_approvals_strict">Всегда спрашивать</string>
     <string name="chat_approvals_apps">Приложения в этом чате</string>
+    <string name="chat_approvals_short">Как этот чат спрашивает, прежде чем агент что-то сделает · новые чаты начинают со «Спрашивать»</string>
+    <string name="chat_approvals_goes">Делает сразу</string>
+    <string name="chat_approvals_asks">Сначала спрашивает вас</string>
+    <string name="chat_approvals_apps_short">Действует во всех чатах</string>
+    <string name="chat_approvals_ask_sum">Для каждого приложения действует его настройка в разделе «%1$s».</string>
+    <string name="chat_approvals_ask_trust">Приложения в режиме «%1$s»: любой шаг</string>
+    <string name="chat_approvals_ask_hard">Приложения в режиме «%1$s»: кнопки из ваших правил («Отправить», «Оплатить», «Удалить»…)</string>
+    <string name="chat_approvals_ask_smart">Приложения в режиме «%1$s»: те же кнопки и нажатия, которые отметит проверяющий</string>
+    <string name="chat_approvals_routine_sum">Рутинные шаги выполняются в любом приложении без карточки. Каждый отмечается в чате.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>Отправка сообщения</item>
+        <item>Шаги, о которых спросил бы проверяющий</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>Оплата</item>
+        <item>Покупки</item>
+        <item>Удаление</item>
+        <item>Установка</item>
+        <item>Пароли</item>
+        <item>Настройки безопасности</item>
+        <item>Банковские и платёжные приложения</item>
+        <item>Настройки</item>
+        <item>Магазины приложений</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">Даже в приложениях с режимом «%1$s» Buddy спрашивает перед этими шагами.</string>
+    <string name="chat_approvals_strict_goes">Остальные шаги — как задано для приложения</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>Отправка</item>
+        <item>Публикация</item>
+        <item>Покупки</item>
+        <item>Удаление</item>
+    </string-array>
     <string name="chat_allowed_info">Пока задача этого чата не закончится, обычные подтверждения в этих приложениях проходят сами: отправка сообщения или шаг, о котором спросил бы проверяющий. Каждое видно в чате. Оплата, покупки, удаление, установка, пароли и настройки безопасности по-прежнему спрашивают вас.</string>
     <string name="chat_allowed_kept">Сохраняются для расписания этого чата: эти приложения остаются разрешёнными для запусков по расписанию, пока вы не удалите их или расписание.</string>
     <string name="chat_allowed_add">Добавить приложение</string>
@@ -593,6 +625,7 @@
     <!-- Button, verb: use the model typed in the box. Keep short. -->
     <string name="chat_model_use">Выбрать</string>
     <string name="chat_model_search">Поиск моделей</string>
+    <string name="models_more">Ещё моделей: %1$s. Найти их можно через поиск.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <!-- Title, followed by a list of languages to speak in. -->
@@ -1286,6 +1319,8 @@
     <string name="setup_default_brain_info">Кто отвечает в новых чатах, открытых из пузырька или кнопкой «Новый чат». Claude Code работает по подписке Claude, Codex — по подписке ChatGPT, Antigravity — с аккаунтом Google, Grok — с аккаунтом Grok, Copilot — по подписке GitHub Copilot, Pi — по подписке или с ключом API, которые вы к нему подключили, OpenCode — на своих бесплатных моделях или через ваших провайдеров. Выбрать можно только настроенных агентов.</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">В новых чатах будет отвечать %1$s. Агента для отдельного чата можно выбрать кнопкой «Новый чат».</string>
+    <string name="new_chat_default_agent">Сразу брать агента по умолчанию</string>
+    <string name="new_chat_default_agent_info">Если включено, кнопка «Новый чат» сразу открывает чат с агентом по умолчанию. Если выключено, она предлагает выбрать агента.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Сначала настройте %1$s.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
@@ -1340,6 +1375,9 @@
     <string name="setup_voice_output_chatgpt">Ответы читаются естественным голосом ChatGPT (по вашей подписке ChatGPT, через Codex). Это расходует лимит голосового режима ChatGPT; если он недоступен, ответы читает голос телефона.</string>
     <string name="setup_voice_output_phone">Голоса синтеза речи вашего телефона — на языке ответа.</string>
     <string name="setup_voice_output_elevenlabs">Ответы читает голос ElevenLabs из вашего аккаунта ElevenLabs (в бесплатном плане есть ежемесячный объём). Собственный голос Claude другим приложениям не предоставляется. Если ElevenLabs не может прочитать ответ, показывается его ошибка, и читает голос телефона.</string>
+    <string name="setup_tts_engine">Движок синтеза речи</string>
+    <string name="setup_tts_system_default">Как в системе</string>
+    <string name="setup_tts_engine_info">Движок синтеза речи на телефоне, которым Buddy читает ответы. «Как в системе» — тот, что выбран в настройках телефона; если выбрать другой здесь, Buddy всегда будет использовать его.</string>
     <string name="voice_elevenlabs_sign_in">Войти в ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">Вход в ElevenLabs выполнен</string>
     <string name="voice_elevenlabs_cancel">Отменить вход</string>
@@ -2094,6 +2132,7 @@
     <string name="skills_need_all">Добавьте описание и инструкции.</string>
     <string name="skills_added">Навык /%1$s добавлен.</string>
     <string name="skills_need_name">Дайте ему имя.</string>
+    <string name="skills_buddys">Этот навык входит в Buddy и обновляется вместе с ним.</string>
     <string name="skills_exists">Навык с именем %1$s уже есть.</string>
     <string name="skills_bad_file">Это не навык: нужен SKILL.md с именем.</string>
     <string name="skills_slash_none">Нет навыка с таким именем. Нажмите, чтобы добавить навыки.</string>
@@ -2237,6 +2276,7 @@
     <string name="onphone_runs_on_info">«Авто» берёт самое быстрое из того, что запустится: NPU, затем GPU, затем CPU.</string>
     <string name="onphone_npu_too_big">Возможно, модель слишком велика для NPU: в разделе %1$s выберите для %2$s значение %3$s.</string>
     <string name="onphone_ran_on">В прошлый раз: %s.</string>
+    <string name="onphone_runs_on_own">Для Qwen4: «Авто» пробует GPU, затем CPU. Остальные модели на этом телефоне работают на CPU.</string>
     <string name="onphone_not_snapdragon">На этом телефоне модели работают на CPU: движок для NPU и GPU — для телефонов на Snapdragon.</string>
     <string name="onphone_old_driver">На этом телефоне модели работают на CPU: его графический драйвер слишком стар для движка NPU и GPU.</string>
     <string name="onphone_old_snapdragon">На этом телефоне модели работают на CPU: движку NPU и GPU нужен Snapdragon 8 Gen 1, 7 Gen 1 или новее.</string>
@@ -2244,6 +2284,79 @@
     <string name="onphone_work_reading_start">Читаю ваш запрос…</string>
     <string name="onphone_work_reading">Читаю ваш запрос: %1$d%% (%2$s из %3$s токенов) · осталось около %4$s</string>
     <string name="onphone_work_writing">Пишу ответ · %1$s</string>
+    <string name="engine_title_loading">Запускаю модель</string>
+    <string name="engine_loading_info">С накопителя читается несколько ГБ</string>
+    <string name="engine_title_reading">Читаю ваш запрос</string>
+    <string name="engine_title_between">Между шагами · последние данные</string>
+    <string name="engine_title_writing">Пишу ответ</string>
+    <string name="engine_saved">сохр. %1$s</string>
+    <string name="engine_read">прочитано %1$s</string>
+    <string name="engine_left">ещё %1$s</string>
+    <string name="engine_speed">Скорость</string>
+    <string name="engine_time_left">Осталось</string>
+    <string name="engine_time_left_short">осталось %1$s</string>
+    <string name="engine_so_far">прошло %1$s</string>
+    <string name="engine_phone">Телефон</string>
+    <string name="engine_tokens_in">токенов: %1$s за %2$s</string>
+    <string name="engine_tokens_written">токены ответа</string>
+    <string name="engine_reused_label">Из сохранённого</string>
+    <string name="engine_note_warm">Телефон нагрелся: модель работает медленнее, чтобы он остыл</string>
+    <string name="engine_note_cooling">Пауза, пока телефон не остынет</string>
+    <string name="engine_request">Ваш запрос · токенов: %1$s</string>
+    <string name="engine_from_saved">Из сохранённого</string>
+    <string name="engine_read_now">Прочитано сейчас</string>
+    <string name="engine_left_to_read">Ещё не прочитано</string>
+    <string name="engine_speed_recent">Скорость · последние минуты</string>
+    <string name="heat_title">Температура телефона</string>
+    <string name="heat_state_cool">прохладный</string>
+    <string name="heat_state_warm">тёплый, медленнее</string>
+    <string name="heat_state_pause">пауза, остывает</string>
+    <string name="heat_slows">Медленнее с %1$d°</string>
+    <string name="heat_pauses">Пауза при %1$d°</string>
+    <string name="heat_slider">Допустимый нагрев телефона</string>
+    <string name="heat_cooler">45° · холоднее, медленнее</string>
+    <string name="heat_warmer">55° · теплее, быстрее</string>
+    <string name="preload_title">Предзагрузка</string>
+    <string name="preload_info">После предзагрузки чат не тратит время на чтение инструкций: первый ответ начинается через секунды, а не минуты.</string>
+    <string name="preload_phone">Чаты для телефона</string>
+    <string name="preload_build">Чаты с Linux</string>
+    <string name="preload_yes">Предзагружено</string>
+    <string name="preload_no">Не предзагружено</string>
+    <string name="preload_going">Идёт предзагрузка</string>
+    <string name="preload_now">Начать</string>
+    <string name="preload_again">Ещё раз</string>
+    <string name="preload_problem">Предзагрузка не завершилась: %1$s</string>
+    <string name="preload_auto">Buddy делает это и сам, пока телефон заряжается с выключенным экраном.</string>
+    <string name="ready_tokens">%1$s из %2$s токенов</string>
+    <string name="ready_takeover">Чат можно начать в любой момент: модель сразу переключится на него.</string>
+    <string name="ready_busy">Модель сейчас отвечает в одном из чатов.</string>
+    <string name="onphone_fact_private">Ничего не уходит с телефона</string>
+    <string name="onphone_fact_offline">Работает без интернета</string>
+    <string name="onphone_fact_simple">Лучше всего для коротких простых задач</string>
+    <string name="onphone_pick_hint">Выберите модель в меню моделей чата OpenCode, в разделе «На этом телефоне».</string>
+    <string name="onphone_free_space">На телефоне свободно %1$s</string>
+    <string name="onphone_qwen_section">Qwen4 на GPU</string>
+    <string name="chat_group_working">Во время работы</string>
+    <string name="chat_group_may">Что может агент</string>
+    <string name="chat_group_model">Модель</string>
+    <string name="chat_group_chat">Этот чат</string>
+    <string name="chat_only_this">Только этот чат</string>
+    <string name="chat_keep_awake_short">Телефон не засыпает во время долгих задач, а уведомление скажет, чем всё закончилось. При блокировке экран всё равно выключится.</string>
+    <string name="chat_background_short">Агент работает на отдельном экране, а вы пользуетесь телефоном.</string>
+    <string name="chat_shell_ask_short">Карточка подтверждения сначала показывает каждую команду телефона. Если выключить, между обманутым агентом и вашим телефоном ничего не останется.</string>
+    <string name="chat_lite_short">Для начала дюжина инструментов телефона, остальные по мере надобности. Пока включено, инструментов Linux нет.</string>
+    <string name="chat_lite_short_fixed">Один короткий список инструментов телефона. С инструментами Linux — ещё команды и файлы.</string>
+    <string name="chat_lite_auto">Для модели на этом телефоне включается сам.</string>
+    <string name="chat_allowed_short">Обычные подтверждения в этих приложениях проходят сами, пока задача не закончится. Оплата, покупки, удаление, установка, пароли и настройки безопасности по-прежнему спрашивают вас.</string>
+    <string name="chat_allowed_none">Приложений пока нет</string>
+    <string name="tools_of_on">из %1$d инструментов включено</string>
+    <string name="tools_group_on">включено %1$d из %2$d</string>
+    <string name="onphone_think_short">Медленнее: 20 секунд и больше на шаг.</string>
+    <string name="onphone_prepare_channel">Предзагрузка модели на телефоне</string>
+    <string name="onphone_prepare_title">Предзагрузка модели на телефоне</string>
+    <string name="onphone_prepare_starting">Запускаю модель на этом телефоне…</string>
+    <string name="onphone_prepare_text">Читаю инструкции агента заранее, до вашего следующего чата: %1$d%%</string>
+    <string name="onphone_work_cooling">остывает</string>
     <string name="onphone_work_running">%1$s на %2$s</string>
     <string name="onphone_work_title">Модель на этом телефоне</string>
     <string name="onphone_models">Модели</string>
@@ -2258,6 +2371,7 @@
     <string name="onphone_metered_title">Скачать по мобильной сети?</string>
     <string name="onphone_metered_text">%1$s занимает %2$s. По мобильной сети это может стоить денег.</string>
     <string name="onphone_no_space">Мало места: нужно %1$s, свободно %2$s.</string>
+    <string name="onphone_delete_part">Удалить скачанное (%1$s)</string>
     <string name="onphone_delete_title">Удалить %s?</string>
     <string name="onphone_delete_text">Модель будет удалена с телефона. Её можно скачать снова в любой момент.</string>
     <string name="onphone_source">Движок — официальная сборка llama.cpp для Android (%s) с GitHub; модели загружаются с Hugging Face. Buddy проверяет каждую загрузку по контрольной сумме.</string>
@@ -2266,6 +2380,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, обученная управлять телефоном с помощью инструментов Lite в Buddy: для задач в ваших приложениях.</string>
     <string name="onphone_note_gemma_e4b">От Google. Больше и примерно вдвое медленнее E2B. Нужно много свободной памяти.</string>
     <string name="onphone_note_qwen_2b">От Alibaba. Самая маленькая загрузка и самые быстрые ответы.</string>
+    <string name="onphone_free_title">Освободить память</string>
+    <string name="onphone_free_now">Свободно %1$s из %2$s. Закрывает приложения, которые простаивают в фоне: память нужна модели и записи экрана.</string>
+    <string name="onphone_free_button">Освободить</string>
+    <string name="onphone_free_done">Освобождено %1$s; теперь свободно %2$s.</string>
+    <string name="onphone_free_needs_helper">Чтобы закрывать другие приложения, нужен фоновый режим (Настройки → Фоновый режим): Android разрешает приложению закрывать только само себя.</string>
+    <string name="onphone_untested_title">Попробовать %1$s на этом телефоне?</string>
+    <string name="onphone_untested_chip">Пока проверено только на телефонах со Snapdragon 8 Gen 3. На чипе этого телефона модель может не запуститься или работать медленно. Если попробуете, расскажите нам на GitHub, как всё прошло.</string>
+    <string name="onphone_untested_memory">Пока проверено только на телефонах с 16 ГБ памяти. Если памяти меньше, модель может не запуститься или работать медленно. Если попробуете, расскажите нам на GitHub, как всё прошло.</string>
+    <string name="onphone_note_qwen4">От Alibaba. Намного больше и медленнее остальных, для долгих задач, например создания приложения. Работает на собственном движке Buddy.</string>
     <string name="onphone_note_qwen_4b">От Alibaba. Больше и примерно вдвое медленнее 2B.</string>
     <string name="hub_still_reading_phone">Всё ещё работает… Модели на этом телефоне нужно немного времени, особенно для первого ответа.</string>
     <string name="onphone_too_hot">Телефон сейчас слишком горячий для запуска модели. Дайте ему остыть несколько минут и попробуйте снова.</string>
@@ -2826,6 +2949,7 @@
     <string name="conn_keys_fast">Быстрые</string>
     <string name="conn_keys_other">Что-то другое</string>
     <string name="conn_what_openrouter">Модели многих компаний в одном аккаунте. Войдите или вставьте ключ.</string>
+    <string name="conn_what_aimlapi">Модели многих компаний в одном аккаунте</string>
     <string name="conn_what_models">Модели %1$s</string>
     <string name="conn_what_gemini">Модели Gemini. Есть бесплатный уровень: см. «Бесплатно».</string>
     <string name="conn_what_fast">Выбор моделей с упором на скорость</string>
@@ -3254,6 +3378,7 @@
     <string name="auto_note_all_out_mixed">Авто: у всех бесплатных агентов исчерпан лимит. %1$s вернётся примерно через %2$s, а остальных Buddy пробует каждый час. Он продолжит с первым вернувшимся.</string>
     <string name="auto_note_all_out_hourly">Авто: у всех бесплатных агентов исчерпан лимит. Никто не указал время, поэтому Buddy пробует их каждый час и продолжит с первым вернувшимся.</string>
     <string name="auto_note_busy">Авто: %1$s сейчас перегружен. Продолжает %2$s.</string>
+    <string name="auto_note_unavailable">Авто: %1$s недоступен. Продолжает %2$s.</string>
     <string name="auto_skip">Дальше</string>
     <string name="auto_skip_desc">Перейти к следующему агенту</string>
     <string name="auto_note_skipped">Auto: %1$s долго не отвечал, вы его пропустили. Продолжает %2$s.</string>

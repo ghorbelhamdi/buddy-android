@@ -3554,7 +3554,10 @@ final class Tools {
                 public void onSuccess(AccessibilityService.ScreenshotResult r) {
                     try {
                         Bitmap hw = Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace());
-                        if (hw != null) shot.set(hw.copy(Bitmap.Config.ARGB_8888, false));
+                        if (hw != null) {
+                            shot.set(hw.copy(Bitmap.Config.ARGB_8888, false));
+                            hw.recycle();
+                        }
                         r.getHardwareBuffer().close();
                     } catch (Exception e) {
                         error.set(String.valueOf(e.getMessage()));
@@ -3578,7 +3581,11 @@ final class Tools {
         return picture(full);
     }
 
-    /** A screenshot as the tool's answer: scaled down, with how to turn its coordinates into the screen's. */
+    /**
+     * A screenshot as the tool's answer: scaled down, with how to turn its coordinates into the screen's. full is let go
+     * here at once (10 MB a screen): left to the garbage collector, a run of screenshots added up, and a phone's memory
+     * manager ended Buddy for it.
+     */
     private JSONObject picture(Bitmap full) throws JSONException {
         float scale = Math.min(1f, (float) SCREENSHOT_SHORT_SIDE / Math.min(full.getWidth(), full.getHeight()));
         Bitmap small = scale < 1f
@@ -3589,6 +3596,8 @@ final class Tools {
         String note = String.format(Locale.ROOT,
                 "Screenshot %dx%d (screen is %dx%d). To tap something you see, multiply image coordinates by %.3f.",
                 small.getWidth(), small.getHeight(), full.getWidth(), full.getHeight(), 1f / scale);
+        if (small != full) small.recycle();
+        full.recycle();
         return new JSONObject().put("content", new JSONArray()
                 .put(new JSONObject().put("type", "image").put("mimeType", "image/jpeg")
                         .put("data", Base64.encodeToString(jpg.toByteArray(), Base64.NO_WRAP)))

@@ -376,6 +376,38 @@
     <string name="chat_approvals_routine_info">Rutynowe kroki przechodzą w każdej aplikacji bez karty: wysłanie wiadomości albo krok, o który zapytałby recenzent. Każdy jest odnotowany w czacie. Płacenie, kupowanie, usuwanie, instalowanie, hasła i ustawienia zabezpieczeń nadal wymagają Twojej zgody, tak jak wszystko w aplikacjach bankowych i płatniczych, Ustawieniach i sklepach z aplikacjami.</string>
     <string name="chat_approvals_strict">Zawsze pytaj</string>
     <string name="chat_approvals_apps">Aplikacje w tym czacie</string>
+    <string name="chat_approvals_short">Jak ten czat pyta, zanim jego agent coś zrobi · nowe czaty zaczynają od Pytaj</string>
+    <string name="chat_approvals_goes">Robi bez pytania</string>
+    <string name="chat_approvals_asks">Najpierw pyta</string>
+    <string name="chat_approvals_apps_short">Obowiązuje we wszystkich czatach</string>
+    <string name="chat_approvals_ask_sum">Każda aplikacja działa według własnego ustawienia w sekcji %1$s.</string>
+    <string name="chat_approvals_ask_trust">Aplikacje z ustawieniem %1$s: każdy krok</string>
+    <string name="chat_approvals_ask_hard">Aplikacje z ustawieniem %1$s: przyciski z twoich reguł (Wyślij, Zapłać, Usuń…)</string>
+    <string name="chat_approvals_ask_smart">Aplikacje z ustawieniem %1$s: te same przyciski i kliknięcia, które wskaże weryfikator</string>
+    <string name="chat_approvals_routine_sum">Rutynowe kroki przechodzą we wszystkich aplikacjach bez karty. Każdy jest odnotowany w czacie.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>Wysłanie wiadomości</item>
+        <item>Kroki, o które zapytałby weryfikator</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>Płacenie</item>
+        <item>Kupowanie</item>
+        <item>Usuwanie</item>
+        <item>Instalowanie</item>
+        <item>Hasła</item>
+        <item>Ustawienia zabezpieczeń</item>
+        <item>Aplikacje bankowe i płatnicze</item>
+        <item>Ustawienia</item>
+        <item>Sklepy z aplikacjami</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">Także w aplikacjach z ustawieniem %1$s Buddy pyta przed tymi krokami.</string>
+    <string name="chat_approvals_strict_goes">Inne kroki, zgodnie z ustawieniem aplikacji</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>Wysyłanie</item>
+        <item>Publikowanie</item>
+        <item>Kupowanie</item>
+        <item>Usuwanie</item>
+    </string-array>
     <string name="chat_allowed_info">Do końca zadania tego czatu rutynowe zgody w tych aplikacjach przechodzą same: wysłanie wiadomości albo krok, o który zapytałby recenzent. Każda pojawia się w czacie. Płacenie, kupowanie, usuwanie, instalowanie, hasła i ustawienia zabezpieczeń nadal wymagają twojej zgody.</string>
     <string name="chat_allowed_kept">Zachowane dla harmonogramu tego czatu: te aplikacje pozostają dozwolone w jego zaplanowanych zadaniach, dopóki nie usuniesz ich albo harmonogramu.</string>
     <string name="chat_allowed_add">Dodaj aplikację</string>
@@ -447,6 +479,7 @@
     <string name="chat_model_other_hint">inny… np. %1$s</string>
     <string name="chat_model_use">Użyj</string>
     <string name="chat_model_search">Szukaj modeli</string>
+    <string name="models_more">Jeszcze %1$s: znajdziesz je przez wyszukiwanie.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <string name="chat_speak_in">Mów w języku</string>
@@ -980,6 +1013,8 @@
     <string name="setup_default_brain">Domyślny agent</string>
     <string name="setup_default_brain_info">Odpowiada w nowych czatach otwieranych z dymka lub przyciskiem Nowy czat. Claude Code korzysta z twojego planu Claude, Codex z planu ChatGPT, Antigravity z konta Google, Grok z konta Grok, Copilot z planu GitHub Copilot, Pi z planu lub klucza API, które do niego podłączysz, a OpenCode z darmowych modeli lub twoich dostawców. Wybrać można tylko skonfigurowanych agentów.</string>
     <string name="setup_default_brain_set">Nowe czaty będą używać %1$s. Agenta dla danego czatu możesz wybrać przyciskiem Nowy czat.</string>
+    <string name="new_chat_default_agent">Automatycznie używaj domyślnego agenta</string>
+    <string name="new_chat_default_agent_info">Gdy włączone, Nowy czat od razu zaczyna czat z domyślnym agentem. Gdy wyłączone, pokazuje listę agentów do wyboru.</string>
     <string name="setup_set_up_first">Najpierw skonfiguruj %1$s.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
     <string name="setup_agent_installing">instalowanie…</string>
@@ -1029,6 +1064,9 @@
     <string name="setup_voice_output_chatgpt">Odpowiedzi są czytane naturalnym głosem ChatGPT (w ramach planu ChatGPT, przez Codex). Wlicza się to do limitu głosu ChatGPT; gdy jest niedostępny, czyta głos telefonu.</string>
     <string name="setup_voice_output_phone">Głosy syntezy mowy w telefonie, w języku odpowiedzi.</string>
     <string name="setup_voice_output_elevenlabs">Odpowiedzi czyta głos ElevenLabs, z twojego konta ElevenLabs (darmowy plan obejmuje miesięczny limit). Własny głos Claude nie jest udostępniany innym aplikacjom. Jeśli ElevenLabs nie może przeczytać odpowiedzi, pojawia się jego błąd, a czyta głos telefonu.</string>
+    <string name="setup_tts_engine">Silnik syntezy mowy</string>
+    <string name="setup_tts_system_default">Domyślny systemowy</string>
+    <string name="setup_tts_engine_info">Silnik syntezy mowy w telefonie, którym Buddy czyta odpowiedzi. Domyślny systemowy to ten wybrany w ustawieniach telefonu; jeśli wskażesz konkretny, Buddy będzie się go trzymać.</string>
     <string name="voice_elevenlabs_sign_in">Zaloguj się do ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">Zalogowano do ElevenLabs</string>
     <string name="voice_elevenlabs_cancel">Anuluj logowanie</string>
@@ -1649,6 +1687,7 @@
     <string name="skills_need_all">Dodaj opis i instrukcje.</string>
     <string name="skills_added">Dodano /%1$s.</string>
     <string name="skills_need_name">Nadaj mu nazwę.</string>
+    <string name="skills_buddys">Ten skill jest częścią Buddy\'ego i aktualizuje się razem z nim.</string>
     <string name="skills_exists">Skill o nazwie %1$s już istnieje.</string>
     <string name="skills_bad_file">To nie jest skill: potrzebny jest SKILL.md z nazwą.</string>
     <string name="skills_slash_none">Brak skilla o tej nazwie. Kliknij, aby dodać skille.</string>
@@ -1792,6 +1831,7 @@
     <string name="onphone_runs_on_info">Auto wybiera najszybsze, co się uruchomi: NPU, potem GPU, potem CPU.</string>
     <string name="onphone_npu_too_big">Model może być za duży dla NPU: w %1$s ustaw %2$s na %3$s.</string>
     <string name="onphone_ran_on">Ostatnio: %s.</string>
+    <string name="onphone_runs_on_own">Dla Qwen4: Auto próbuje GPU, potem CPU. Pozostałe modele działają na tym telefonie na CPU.</string>
     <string name="onphone_not_snapdragon">Na tym telefonie modele działają na CPU: silnik dla NPU i GPU jest dla telefonów ze Snapdragonem.</string>
     <string name="onphone_old_driver">Na tym telefonie modele działają na CPU: jego sterownik grafiki jest za stary dla silnika NPU i GPU.</string>
     <string name="onphone_old_snapdragon">Na tym telefonie modele działają na CPU: silnik NPU i GPU wymaga Snapdragona 8 Gen 1, 7 Gen 1 lub nowszego.</string>
@@ -1799,6 +1839,79 @@
     <string name="onphone_work_reading_start">Czytam Twoją prośbę…</string>
     <string name="onphone_work_reading">Czytam Twoją prośbę: %1$d%% (%2$s z %3$s tokenów) · zostało około %4$s</string>
     <string name="onphone_work_writing">Piszę odpowiedź · %1$s</string>
+    <string name="engine_title_loading">Uruchamiam model</string>
+    <string name="engine_loading_info">Kilka GB do odczytania z pamięci telefonu</string>
+    <string name="engine_title_reading">Czytam twoją prośbę</string>
+    <string name="engine_title_between">Między krokami · ostatnie dane</string>
+    <string name="engine_title_writing">Piszę odpowiedź</string>
+    <string name="engine_saved">z zapisu: %1$s</string>
+    <string name="engine_read">przeczytane: %1$s</string>
+    <string name="engine_left">zostało: %1$s</string>
+    <string name="engine_speed">Szybkość</string>
+    <string name="engine_time_left">Pozostały czas</string>
+    <string name="engine_time_left_short">zostało %1$s</string>
+    <string name="engine_so_far">minęło %1$s</string>
+    <string name="engine_phone">Telefon</string>
+    <string name="engine_tokens_in">%1$s tokenów w %2$s</string>
+    <string name="engine_tokens_written">napisane tokeny</string>
+    <string name="engine_reused_label">Z zapisanego początku</string>
+    <string name="engine_note_warm">Ciepły: działa wolniej, by ostygnąć</string>
+    <string name="engine_note_cooling">Pauza, aż telefon ostygnie</string>
+    <string name="engine_request">Twoja prośba · %1$s tokenów</string>
+    <string name="engine_from_saved">Z zapisanego początku</string>
+    <string name="engine_read_now">Przeczytane teraz</string>
+    <string name="engine_left_to_read">Do przeczytania</string>
+    <string name="engine_speed_recent">Szybkość · ostatnie minuty</string>
+    <string name="heat_title">Temperatura telefonu</string>
+    <string name="heat_state_cool">chłodny</string>
+    <string name="heat_state_warm">ciepły, wolniej</string>
+    <string name="heat_state_pause">pauza na ostygnięcie</string>
+    <string name="heat_slows">Zwalnia od %1$d°</string>
+    <string name="heat_pauses">Pauza przy %1$d°</string>
+    <string name="heat_slider">Jak bardzo telefon może się nagrzać</string>
+    <string name="heat_cooler">45° · chłodniej, wolniej</string>
+    <string name="heat_warmer">55° · cieplej, szybciej</string>
+    <string name="preload_title">Wczytywanie z wyprzedzeniem</string>
+    <string name="preload_info">Czat wczytany z wyprzedzeniem nie musi czytać swoich instrukcji: pierwsza odpowiedź zaczyna się po sekundach, nie minutach.</string>
+    <string name="preload_phone">Czaty do obsługi telefonu</string>
+    <string name="preload_build">Czaty z narzędziami Linux</string>
+    <string name="preload_yes">Wczytane</string>
+    <string name="preload_no">Niewczytane</string>
+    <string name="preload_going">Wczytywanie</string>
+    <string name="preload_now">Wczytaj</string>
+    <string name="preload_again">Ponownie</string>
+    <string name="preload_problem">Nie udało się dokończyć wczytywania: %1$s</string>
+    <string name="preload_auto">Buddy wczytuje je też sam, gdy telefon się ładuje i ma wyłączony ekran.</string>
+    <string name="ready_tokens">%1$s z %2$s tokenów</string>
+    <string name="ready_takeover">Czat możesz zacząć w każdej chwili: ma pierwszeństwo.</string>
+    <string name="ready_busy">Model odpowiada teraz w jednym z czatów.</string>
+    <string name="onphone_fact_private">Nic nie opuszcza telefonu</string>
+    <string name="onphone_fact_offline">Działa bez internetu</string>
+    <string name="onphone_fact_simple">Najlepsze do krótkich, prostych zadań</string>
+    <string name="onphone_pick_hint">Wybierz model w menu modeli czatu OpenCode, w sekcji Na tym telefonie.</string>
+    <string name="onphone_free_space">Wolne na telefonie: %1$s</string>
+    <string name="onphone_qwen_section">Qwen4 na GPU</string>
+    <string name="chat_group_working">Podczas pracy</string>
+    <string name="chat_group_may">Co może agent</string>
+    <string name="chat_group_model">Model</string>
+    <string name="chat_group_chat">Ten czat</string>
+    <string name="chat_only_this">Tylko ten czat</string>
+    <string name="chat_keep_awake_short">Nie zasypia przy długich zadaniach; powiadomienie powie, jak poszło. Zablokowanie nadal wyłącza ekran.</string>
+    <string name="chat_background_short">Agent ma własny ekran, a ty dalej używasz telefonu.</string>
+    <string name="chat_shell_ask_short">Karta zatwierdzenia najpierw pokazuje każde polecenie telefonu. Gdy wyłączone, nic nie stoi między oszukanym agentem a twoim telefonem.</string>
+    <string name="chat_lite_short">Na start kilkanaście narzędzi telefonu, więcej w razie potrzeby. Bez narzędzi Linux, gdy jest włączony.</string>
+    <string name="chat_lite_short_fixed">Jedna krótka lista narzędzi telefonu. Z włączonymi narzędziami Linux także polecenia i pliki.</string>
+    <string name="chat_lite_auto">Auto na tym telefonie.</string>
+    <string name="chat_allowed_short">Rutynowe zgody w tych aplikacjach przechodzą same do końca zadania. Płacenie, kupowanie, usuwanie, instalowanie, hasła i ustawienia zabezpieczeń nadal wymagają twojej zgody.</string>
+    <string name="chat_allowed_none">Nie ma jeszcze aplikacji</string>
+    <string name="tools_of_on">z %1$d narzędzi włączonych</string>
+    <string name="tools_group_on">Włączone: %1$d z %2$d</string>
+    <string name="onphone_think_short">Wolniej: co najmniej 20 sekund na krok.</string>
+    <string name="onphone_prepare_channel">Wczytywanie modelu z wyprzedzeniem</string>
+    <string name="onphone_prepare_title">Wczytywanie modelu na telefonie</string>
+    <string name="onphone_prepare_starting">Uruchamiam model na tym telefonie…</string>
+    <string name="onphone_prepare_text">Czytam instrukcje agenta przed twoim następnym czatem: %1$d%%</string>
+    <string name="onphone_work_cooling">stygnie</string>
     <string name="onphone_work_running">%1$s na %2$s</string>
     <string name="onphone_work_title">Model na tym telefonie</string>
     <string name="onphone_models">Modele</string>
@@ -1813,6 +1926,7 @@
     <string name="onphone_metered_title">Pobrać przez dane komórkowe?</string>
     <string name="onphone_metered_text">%1$s zajmuje %2$s. Przez dane komórkowe może to kosztować.</string>
     <string name="onphone_no_space">Za mało miejsca: potrzeba %1$s, wolne %2$s.</string>
+    <string name="onphone_delete_part">Usuń to, co pobrano (%1$s)</string>
     <string name="onphone_delete_title">Usunąć %s?</string>
     <string name="onphone_delete_text">Zostanie usunięty z telefonu. Możesz go pobrać ponownie w każdej chwili.</string>
     <string name="onphone_source">Silnik to oficjalna wersja llama.cpp na Androida (%s) z GitHuba; modele pochodzą z Hugging Face. Buddy sprawdza każde pobranie sumą kontrolną.</string>
@@ -1821,6 +1935,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, wytrenowany do obsługi telefonu narzędziami Lite Buddy: do zadań w Twoich aplikacjach.</string>
     <string name="onphone_note_gemma_e4b">Od Google. Większy i mniej więcej o połowę wolniejszy od E2B. Potrzebuje dużo wolnej pamięci.</string>
     <string name="onphone_note_qwen_2b">Od Alibaba. Najmniejszy do pobrania i najszybciej odpowiada.</string>
+    <string name="onphone_free_title">Zwolnij pamięć</string>
+    <string name="onphone_free_now">Wolne %1$s z %2$s. Zamyka nieużywane aplikacje w tle, by zrobić miejsce dla modelu i nagrywania ekranu.</string>
+    <string name="onphone_free_button">Zwolnij</string>
+    <string name="onphone_free_done">Zwolniono %1$s; teraz wolne %2$s.</string>
+    <string name="onphone_free_needs_helper">Zamykanie innych aplikacji wymaga trybu w tle (Ustawienia → Tryb w tle): Android pozwala aplikacji zamykać tylko własne procesy.</string>
+    <string name="onphone_untested_title">Wypróbować %1$s na tym telefonie?</string>
+    <string name="onphone_untested_chip">Na razie sprawdzony tylko na telefonach ze Snapdragonem 8 Gen 3. Z procesorem tego telefonu może się nie uruchomić albo działać wolno. Jeśli spróbujesz, daj znać na GitHubie, jak poszło.</string>
+    <string name="onphone_untested_memory">Na razie sprawdzony tylko na telefonach z 16 GB pamięci. Przy mniejszej może się nie uruchomić albo działać wolno. Jeśli spróbujesz, daj znać na GitHubie, jak poszło.</string>
+    <string name="onphone_note_qwen4">Od Alibaba. Dużo większy i wolniejszy od pozostałych, do dłuższych zadań, np. budowania aplikacji. Działa na własnym silniku Buddy\'ego.</string>
     <string name="onphone_note_qwen_4b">Od Alibaba. Większy i mniej więcej o połowę wolniejszy od 2B.</string>
     <string name="hub_still_reading_phone">Nadal pracuje… Model na tym telefonie potrzebuje chwili, zwłaszcza przy pierwszej odpowiedzi.</string>
     <string name="onphone_too_hot">Telefon jest teraz za gorący, by uruchomić model. Daj mu kilka minut na ostygnięcie i spróbuj ponownie.</string>
@@ -2381,6 +2504,7 @@
     <string name="conn_keys_fast">Szybkie</string>
     <string name="conn_keys_other">Coś innego</string>
     <string name="conn_what_openrouter">Modele wielu firm na jednym koncie. Zaloguj się albo wklej klucz.</string>
+    <string name="conn_what_aimlapi">Modele wielu firm na jednym koncie</string>
     <string name="conn_what_models">Modele %1$s</string>
     <string name="conn_what_gemini">Modele Gemini. Ma darmowy poziom: zobacz Za darmo.</string>
     <string name="conn_what_fast">Wybór modeli, udostępnianych z myślą o szybkości</string>
@@ -2809,6 +2933,7 @@
     <string name="auto_note_all_out_mixed">Auto: wszyscy darmowi agenci wyczerpali limit. %1$s wróci za około %2$s, a pozostałych Buddy próbuje co godzinę. Kontynuuje z pierwszym, który wróci.</string>
     <string name="auto_note_all_out_hourly">Auto: wszyscy darmowi agenci wyczerpali limit. Żaden nie podał godziny, więc Buddy próbuje ich co godzinę i kontynuuje z pierwszym, który wróci.</string>
     <string name="auto_note_busy">Auto: %1$s jest teraz przeciążony. Dalej działa %2$s.</string>
+    <string name="auto_note_unavailable">Auto: %1$s jest niedostępny. Dalej działa %2$s.</string>
     <string name="auto_skip">Dalej</string>
     <string name="auto_skip_desc">Przejdź do następnego agenta</string>
     <string name="auto_note_skipped">Auto: %1$s odpowiadał zbyt wolno, więc go pominięto. Kontynuuje %2$s.</string>

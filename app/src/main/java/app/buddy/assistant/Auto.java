@@ -261,6 +261,7 @@ final class Auto {
     /**
      * The limit this run of the chat ended on, or null. A service's: a 429 the relay got in this run, its last answer
      * (agents retry one, so it counts only because the run then failed). An agent's: its own words in the run's errors.
+     * Either way, a model that isn't available (issue #138) also moves the message on: the errors say so.
      */
     static Limits.Limit limitOf(Sessions.Session ses, AutoPlan.Route r, List<String> errors) {
         if (r == null) return null;
@@ -268,13 +269,14 @@ final class Auto {
         if (r.service) {
             Object[] got = relayed.remove(ses.id);
             Providers.P p = Providers.of(r.model);
-            if (got == null || p == null || !p.id.equals(got[0]) || (Long) got[2] < ses.runStartedAt) return null;
-            return (Limits.Limit) got[1];
+            if (got != null && p != null && p.id.equals(got[0]) && (Long) got[2] >= ses.runStartedAt) return (Limits.Limit) got[1];
+        } else {
+            for (String e : errors) {
+                Limits.Limit l = Limits.of(r.agent, e, now);
+                if (l != null) return l;
+            }
         }
-        for (String e : errors) {
-            Limits.Limit l = Limits.of(r.agent, e, now);
-            if (l != null) return l;
-        }
+        for (String e : errors) if (Limits.unavailable(e)) return Limits.Limit.unavailable();
         return null;
     }
 

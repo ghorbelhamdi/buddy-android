@@ -33,6 +33,28 @@ final class Skills {
     private Skills() {
     }
 
+    /** Buddy's own skill, kept up to date with Buddy: not the user's to delete or to write over. */
+    static final String OWN = "android-app";
+
+    /**
+     * Before Buddy's skill is written: one of the user's that has its name moves to a name of its own (also a changed
+     * copy of Buddy's from before 2.9, which was kept elsewhere and had no new-app.sh). False when it couldn't: Buddy's
+     * isn't written over it then.
+     */
+    static boolean makeRoom(Context c) {
+        File d = new File(dir(c), OWN), md = new File(d, "SKILL.md");
+        if (!md.isFile() || read(md).contains("new-app.sh")) return true; // (none there, or Buddy's)
+        String n = OWN + "-mine";
+        for (int i = 2; new File(dir(c), n).exists(); i++) n = OWN + "-mine-" + i;
+        File to = new File(dir(c), n);
+        if (!d.renameTo(to)) return false;
+        try {
+            Linux.write(new File(to, "SKILL.md"), read(new File(to, "SKILL.md")).replaceFirst("(?m)^name:.*$", "name: " + n));
+        } catch (Exception ignored) { // (moved, under its old name inside: nothing is lost)
+        }
+        return true;
+    }
+
     static File dir(Context c) {
         return new File(Linux.root(c), "root/.agents/skills");
     }
@@ -125,6 +147,7 @@ final class Skills {
             String[] fm = frontMatter(md);
             String n = slug(fm[0]);
             if (n.isEmpty() || fm[2].isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
+            if (n.equals(OWN)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
             File d = new File(dir(c), n);
             d.mkdirs();
             Linux.write(new File(d, "SKILL.md"), md);
@@ -147,6 +170,7 @@ final class Skills {
         String[] fm = frontMatter(md);
         String n = slug(!fm[0].isEmpty() ? fm[0] : prefix.replaceAll("/+$", "").replaceAll(".*/", ""));
         if (n.isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
+        if (n.equals(OWN)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
         File d = new File(dir(c), n);
         d.mkdirs();
         String root = d.getCanonicalPath() + File.separator;

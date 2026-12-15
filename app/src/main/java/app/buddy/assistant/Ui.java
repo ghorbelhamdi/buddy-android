@@ -25,6 +25,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Shared look for the app screens: theme colours (set by {@link Theme}), type, and building blocks. */
@@ -607,6 +608,56 @@ final class Ui {
         return r;
     }
 
+    /** A 36×36 tile with an icon in a colour of its own, on that colour's soft shade: what a row is about, at a glance. */
+    static View tintTile(Context c, int res, int color) {
+        FrameLayout ic = new FrameLayout(c);
+        ic.setBackground(rounded(c, Theme.withAlpha(color, 0x29), 11));
+        ic.addView(icon(c, res, color, 20), new FrameLayout.LayoutParams(dp(c, 20), dp(c, 20), Gravity.CENTER));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, 36), dp(c, 36));
+        p.setMarginEnd(dp(c, 12));
+        ic.setLayoutParams(p);
+        return ic;
+    }
+
+    /** A switch row (see switchRow) with a tinted icon tile before its text. */
+    static LinearLayout iconSwitchRow(Context c, int icon, int color, String title, String sub, boolean on, Toggle l) {
+        LinearLayout r = switchRow(c, title, sub, on, l);
+        r.setPaddingRelative(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+        r.addView(tintTile(c, icon, color), 0);
+        return r;
+    }
+
+    /** A row that opens something: a tinted icon tile, a title, a line under it, a chevron. */
+    static LinearLayout iconLinkRow(Context c, int icon, int color, String title, String sub) {
+        LinearLayout r = row(c);
+        r.setPaddingRelative(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
+        r.setBackgroundResource(ripple(c, false));
+        r.addView(tintTile(c, icon, color));
+        LinearLayout texts = column(c);
+        texts.addView(title(c, title, 15));
+        if (sub != null && !sub.isEmpty()) {
+            TextView s = text(c, sub, 13, MUTED);
+            s.setPaddingRelative(0, dp(c, 2), dp(c, 12), 0);
+            texts.addView(s);
+        }
+        r.addView(texts, weight1());
+        r.addView(icon(c, R.drawable.ms_chevron_right, MUTED, 22));
+        return r;
+    }
+
+    /** A group of rows inside a sheet (the sheet is CARD: the group is a shade apart), under a small label. */
+    static LinearLayout sheetGroup(Context c, LinearLayout into, String label) {
+        TextView t = text(c, label, 12, MUTED);
+        t.setTypeface(sans(c, 600));
+        t.setPaddingRelative(dp(c, 4), dp(c, 16), dp(c, 4), dp(c, 8));
+        into.addView(t, full());
+        LinearLayout g = column(c);
+        g.setBackground(rounded(c, BG, 18)); // (BG, not CARD2: a switch that is off is CARD2)
+        g.setClipToOutline(true);
+        into.addView(g, full());
+        return g;
+    }
+
     /** A small one-line segmented control (fits next to an app name). */
     static LinearLayout compact(android.content.Context c, String[][] options, String selected, Pick l) {
         LinearLayout box = row(c);
@@ -804,7 +855,7 @@ final class Ui {
      * A search field over a list: each entry is {row, what it's found by (lower case), its heading or null}. Rows that
      * don't contain what's typed hide, and a heading hides with the last of its rows. Entries may be added after.
      */
-    static android.widget.EditText listFilter(Context c, String hint, java.util.List<Object[]> rows) {
+    static android.widget.EditText searchBox(Context c, String hint, java.util.function.Consumer<String> onQuery) {
         final android.widget.EditText et = new android.widget.EditText(c);
         Ui.caret(et);
         et.setHint(hint);
@@ -826,17 +877,83 @@ final class Ui {
 
             @Override
             public void afterTextChanged(android.text.Editable s) {
-                String q = s.toString().trim().toLowerCase(java.util.Locale.ROOT);
-                Map<View, Boolean> heads = new HashMap<>();
-                for (Object[] r : rows) {
-                    boolean show = q.isEmpty() || ((String) r[1]).contains(q);
-                    ((View) r[0]).setVisibility(show ? View.VISIBLE : View.GONE);
-                    if (r[2] != null) heads.merge((View) r[2], show, Boolean::logicalOr);
-                }
-                for (Map.Entry<View, Boolean> h : heads.entrySet()) h.getKey().setVisibility(h.getValue() ? View.VISIBLE : View.GONE);
+                onQuery.accept(s.toString().trim().toLowerCase(java.util.Locale.ROOT));
             }
         });
         return et;
+    }
+
+    /**
+     * A picker's rows, made only when they are to be seen: a service can list thousands of models, and a view for each
+     * froze the screen. The first hundred show (and the picked one); the search box finds the others.
+     */
+    static final class Rows {
+        private static final int MAX = 100;
+        private final Context c;
+        private final LinearLayout into;
+        private final List<Object[]> rows = new java.util.ArrayList<>(); // {key, picked, maker, its box, its heading, the view}
+        private final TextView more;
+        private LinearLayout box;
+        private View heading;
+
+        /** size: how many rows may come (a search box goes on top from SEARCH_FROM on), top: its margin above, in dp. */
+        Rows(Context c, LinearLayout into, int size, int top) {
+            this.c = c;
+            this.into = into;
+            if (size > SEARCH_FROM) {
+                android.widget.EditText et = searchBox(c, c.getString(R.string.chat_model_search), this::show);
+                LinearLayout.LayoutParams p = full();
+                p.topMargin = dp(c, top);
+                into.addView(et, p);
+            }
+            more = text(c, "", 13, MUTED);
+            more.setPaddingRelative(dp(c, 4), dp(c, 10), dp(c, 4), dp(c, 10));
+        }
+
+        void head(View h) {
+            into.addView(h);
+            heading = h;
+            box = null;
+        }
+
+        void add(String key, boolean picked, java.util.function.Supplier<View> make) {
+            if (box == null) {
+                box = column(c);
+                into.addView(box, full());
+            }
+            rows.add(new Object[]{key, picked, make, box, heading, null});
+        }
+
+        void done() {
+            into.addView(more, full());
+            show("");
+        }
+
+        @SuppressWarnings("unchecked")
+        private void show(String q) {
+            Map<View, Boolean> heads = new HashMap<>();
+            Map<View, Integer> made = new HashMap<>(); // (how many rows a box has before this one)
+            int n = 0, left = 0;
+            for (Object[] r : rows) {
+                boolean hit = q.isEmpty() || ((String) r[0]).contains(q), show = hit && (n < MAX || (Boolean) r[1]);
+                if (show) n++;
+                else if (hit) left++;
+                LinearLayout b = (LinearLayout) r[3];
+                int at = made.getOrDefault(b, 0);
+                if (show && r[5] == null) {
+                    r[5] = ((java.util.function.Supplier<View>) r[2]).get();
+                    b.addView((View) r[5], at, full());
+                }
+                if (r[5] != null) {
+                    ((View) r[5]).setVisibility(show ? View.VISIBLE : View.GONE);
+                    made.put(b, at + 1);
+                }
+                if (r[4] != null) heads.merge((View) r[4], show, Boolean::logicalOr);
+            }
+            for (Map.Entry<View, Boolean> h : heads.entrySet()) h.getKey().setVisibility(h.getValue() ? View.VISIBLE : View.GONE);
+            more.setText(c.getString(R.string.models_more, java.text.NumberFormat.getIntegerInstance().format(left)));
+            more.setVisibility(left > 0 ? View.VISIBLE : View.GONE);
+        }
     }
 
     /** What a model row is found by: its name and its id. */
@@ -862,19 +979,17 @@ final class Ui {
         c.addView(h);
         boolean known = false;
         java.util.List<String[]> options = Models.options(backend, services);
-        java.util.List<Object[]> found = new java.util.ArrayList<>();
-        if (options.size() > SEARCH_FROM) c.addView(listFilter(a, a.getString(R.string.chat_model_search), found), full());
-        View heading = null;
+        Rows rows = new Rows(a, c, options.size(), 0);
         for (final String[] o : options) {
             if (o[0] == null) { // a service's models
                 TextView sl = sectionLabel(a, o[1]);
                 sl.setPaddingRelative(0, dp(a, 14), 0, dp(a, 2));
-                c.addView(sl);
-                heading = sl;
+                rows.head(sl);
                 continue;
             }
             boolean on = o[0].equals(current);
             known |= on;
+            rows.add(modelKey(o), on, () -> {
             LinearLayout r = row(a);
             r.setPaddingRelative(dp(a, 4), dp(a, 10), dp(a, 4), dp(a, 10));
             r.setBackgroundResource(ripple(a, false));
@@ -888,9 +1003,10 @@ final class Ui {
                 d[0].dismiss();
                 l.onPick(o[0]);
             });
-            c.addView(r, full());
-            found.add(new Object[]{r, modelKey(o), heading});
+            return r;
+            });
         }
+        rows.done();
         LinearLayout other = row(a);
         other.setPaddingRelative(0, dp(a, 10), 0, 0);
         final android.widget.EditText et = new android.widget.EditText(a);

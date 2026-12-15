@@ -19,3 +19,10 @@ local.properties
 
 # design exports (kept locally)
 design/
+
+# Python caches
+__pycache__/
+
+# the Buddy Engine, built for the GitHub APK (tools/engine_for_gradle.sh)
+app/src/github/jniLibs/
+app/src/github/assets/buddy-engine/

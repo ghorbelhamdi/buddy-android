@@ -495,6 +495,38 @@
     <string name="chat_approvals_routine_info">常规步骤在所有应用中直接进行，不弹卡片：发送消息，或审核者会询问的步骤。每一步都会记录在对话中。付款、购买、删除、安装、密码和安全设置仍会询问你，银行和支付应用、设置及应用商店中的一切操作也是如此。</string>
     <string name="chat_approvals_strict">始终询问</string>
     <string name="chat_approvals_apps">此对话中的应用</string>
+    <string name="chat_approvals_short">智能体操作前如何向你确认 · 新对话从“询问”开始</string>
+    <string name="chat_approvals_goes">直接进行</string>
+    <string name="chat_approvals_asks">先问你</string>
+    <string name="chat_approvals_apps_short">对所有对话生效</string>
+    <string name="chat_approvals_ask_sum">每个应用按各自在“%1$s”中的设置执行。</string>
+    <string name="chat_approvals_ask_trust">设为“%1$s”的应用：所有步骤</string>
+    <string name="chat_approvals_ask_hard">设为“%1$s”的应用：规则中列出的按钮（发送、支付、删除等）</string>
+    <string name="chat_approvals_ask_smart">设为“%1$s”的应用：上述按钮，以及审核者认为需要确认的点按</string>
+    <string name="chat_approvals_routine_sum">常规步骤在所有应用中直接进行，不弹卡片。每一步都会记录在对话中。</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>发送消息</item>
+        <item>审核者会询问的步骤</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>付款</item>
+        <item>购买</item>
+        <item>删除</item>
+        <item>安装</item>
+        <item>密码</item>
+        <item>安全设置</item>
+        <item>银行和支付应用</item>
+        <item>设置</item>
+        <item>应用商店</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">即使在设为“%1$s”的应用中，Buddy 也会在以下步骤前询问。</string>
+    <string name="chat_approvals_strict_goes">其他步骤，按各应用的设置</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>发送</item>
+        <item>发布</item>
+        <item>购买</item>
+        <item>删除</item>
+    </string-array>
     <string name="chat_allowed_info">在这个对话的任务结束前，这些应用里的常规批准会自动通过：发送消息，或审核者会询问的步骤。每一次都会显示在对话中。付款、购买、删除、安装、密码和安全设置仍会询问你。</string>
     <string name="chat_allowed_kept">为这个对话的定时任务保留：在你移除这些应用或移除定时之前，它们在定时运行中一直被允许。</string>
     <string name="chat_allowed_add">添加应用</string>
@@ -581,6 +613,7 @@
     <!-- Button, verb: use the model typed in the box. Keep short. -->
     <string name="chat_model_use">使用</string>
     <string name="chat_model_search">搜索模型</string>
+    <string name="models_more">还有 %1$s 个，可通过搜索查找。</string>
 
     <!-- Language sheet (long-press the mic) -->
     <!-- Title, followed by a list of languages to speak in. -->
@@ -1259,6 +1292,8 @@
     <string name="setup_default_brain_info">决定由谁回复从气泡或“新对话”按钮发起的新对话。Claude Code 使用你的 Claude 套餐，Codex 使用你的 ChatGPT 套餐，Antigravity 使用你的 Google 账号，Grok 使用你的 Grok 账号，Copilot 使用你的 GitHub Copilot 套餐，Pi 使用你为其连接的套餐或 API 密钥，OpenCode 使用其免费模型或你自己的提供商。只能选择已设置好的智能体。</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">新对话将使用 %1$s。你也可以通过“新对话”按钮为每个对话单独选择。</string>
+    <string name="new_chat_default_agent">自动使用默认智能体</string>
+    <string name="new_chat_default_agent_info">开启后，点按“新对话”会直接用默认智能体开始。关闭后，会先让你选择智能体。</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">请先设置 %1$s。</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
@@ -1313,6 +1348,9 @@
     <string name="setup_voice_output_chatgpt">使用 ChatGPT 的自然语音朗读回复（通过 Codex，使用你的 ChatGPT 套餐）。这会计入你的 ChatGPT 语音用量；如果不可用，则改用手机的语音朗读。</string>
     <string name="setup_voice_output_phone">使用手机的文字转语音声音，以回复所用的语言朗读。</string>
     <string name="setup_voice_output_elevenlabs">回复用你自己的 ElevenLabs 账号里的 ElevenLabs 声音朗读（免费套餐每月有一定额度）。Claude 自己的声音不向其他应用开放。如果 ElevenLabs 读不了某条回复，会显示它的错误，并改用手机的声音朗读。</string>
+    <string name="setup_tts_engine">文字转语音引擎</string>
+    <string name="setup_tts_system_default">系统默认</string>
+    <string name="setup_tts_engine_info">Buddy 朗读回复时使用的手机文字转语音引擎。“系统默认”跟随手机设置中选择的引擎；选定某个引擎后，Buddy 会一直使用它。</string>
     <string name="voice_elevenlabs_sign_in">登录 ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">已登录 ElevenLabs</string>
     <string name="voice_elevenlabs_cancel">取消登录</string>
@@ -2055,6 +2093,7 @@
     <string name="skills_need_all">请添加描述和指令。</string>
     <string name="skills_added">已添加 /%1$s。</string>
     <string name="skills_need_name">给它起个名字。</string>
+    <string name="skills_buddys">这是 Buddy 自带的技能，会随 Buddy 一起更新。</string>
     <string name="skills_exists">已有名为 %1$s 的技能。</string>
     <string name="skills_bad_file">这不是技能：需要一个带名称的 SKILL.md。</string>
     <string name="skills_slash_none">没有这个名称的技能。点按以添加技能。</string>
@@ -2198,6 +2237,7 @@
     <string name="onphone_runs_on_info">自动会选能启动的最快一种：先 NPU，再 GPU，最后 CPU。</string>
     <string name="onphone_npu_too_big">模型可能太大，无法在 NPU 上运行：请在%1$s中将%2$s设为%3$s。</string>
     <string name="onphone_ran_on">上次：%s。</string>
+    <string name="onphone_runs_on_own">对于 Qwen4，自动会先试 GPU，再试 CPU。其他模型在这台手机上使用 CPU 运行。</string>
     <string name="onphone_not_snapdragon">这台手机上模型在 CPU 上运行：NPU 和 GPU 引擎适用于骁龙手机。</string>
     <string name="onphone_old_driver">此手机上模型在 CPU 上运行：其图形驱动太旧，无法使用 NPU 和 GPU 引擎。</string>
     <string name="onphone_old_snapdragon">此手机上模型在 CPU 上运行：NPU 和 GPU 引擎需要骁龙 8 Gen 1、7 Gen 1 或更新的芯片。</string>
@@ -2205,6 +2245,79 @@
     <string name="onphone_work_reading_start">正在读取你的请求…</string>
     <string name="onphone_work_reading">正在读取你的请求：%1$d%%（%3$s 个 token 中的 %2$s 个）· 约剩 %4$s</string>
     <string name="onphone_work_writing">正在写回答 · %1$s</string>
+    <string name="engine_title_loading">正在启动模型</string>
+    <string name="engine_loading_info">需要从存储空间读取几 GB 数据</string>
+    <string name="engine_title_reading">正在读取你的请求</string>
+    <string name="engine_title_between">步骤间隙 · 上次的数据</string>
+    <string name="engine_title_writing">正在写回答</string>
+    <string name="engine_saved">已存 %1$s</string>
+    <string name="engine_read">已读 %1$s</string>
+    <string name="engine_left">剩余 %1$s</string>
+    <string name="engine_speed">速度</string>
+    <string name="engine_time_left">剩余时间</string>
+    <string name="engine_time_left_short">剩余 %1$s</string>
+    <string name="engine_so_far">已用 %1$s</string>
+    <string name="engine_phone">手机</string>
+    <string name="engine_tokens_in">%1$s 个 token · 用时 %2$s</string>
+    <string name="engine_tokens_written">已输出 token</string>
+    <string name="engine_reused_label">复用已存部分</string>
+    <string name="engine_note_warm">温度偏高，正在降速散热</string>
+    <string name="engine_note_cooling">已暂停，等手机降温后继续</string>
+    <string name="engine_request">你的请求 · %1$s 个 token</string>
+    <string name="engine_from_saved">复用已存部分</string>
+    <string name="engine_read_now">本次已读</string>
+    <string name="engine_left_to_read">待读</string>
+    <string name="engine_speed_recent">速度 · 最近几分钟</string>
+    <string name="heat_title">手机温度</string>
+    <string name="heat_state_cool">正常</string>
+    <string name="heat_state_warm">偏高，已降速</string>
+    <string name="heat_state_pause">暂停降温中</string>
+    <string name="heat_slows">%1$d° 起降速</string>
+    <string name="heat_pauses">%1$d° 时暂停</string>
+    <string name="heat_slider">手机温度上限</string>
+    <string name="heat_cooler">45° · 更凉，更慢</string>
+    <string name="heat_warmer">55° · 更热，更快</string>
+    <string name="preload_title">预加载</string>
+    <string name="preload_info">预加载后，对话不必再读取指令：首次回答几秒内就能开始，而不是几分钟。</string>
+    <string name="preload_phone">操作手机的对话</string>
+    <string name="preload_build">使用 Linux 工具的对话</string>
+    <string name="preload_yes">已预加载</string>
+    <string name="preload_no">未预加载</string>
+    <string name="preload_going">正在预加载</string>
+    <string name="preload_now">预加载</string>
+    <string name="preload_again">重新加载</string>
+    <string name="preload_problem">预加载未完成：%1$s</string>
+    <string name="preload_auto">手机熄屏充电时，Buddy 也会自动预加载。</string>
+    <string name="ready_tokens">%1$s / %2$s 个 token</string>
+    <string name="ready_takeover">你可以随时开始对话，对话会优先进行。</string>
+    <string name="ready_busy">模型正在回答一个对话。</string>
+    <string name="onphone_fact_private">数据不离开手机</string>
+    <string name="onphone_fact_offline">没有网络也能用</string>
+    <string name="onphone_fact_simple">最适合简短的任务</string>
+    <string name="onphone_pick_hint">在 OpenCode 对话的模型菜单中，从“本机”下选择。</string>
+    <string name="onphone_free_space">手机可用空间 %1$s</string>
+    <string name="onphone_qwen_section">GPU 上的 Qwen4</string>
+    <string name="chat_group_working">工作时</string>
+    <string name="chat_group_may">智能体可以做什么</string>
+    <string name="chat_group_model">模型</string>
+    <string name="chat_group_chat">此对话</string>
+    <string name="chat_only_this">仅此对话</string>
+    <string name="chat_keep_awake_short">长任务期间手机不会休眠，结束后会用通知告诉你结果。锁定手机仍会关闭屏幕。</string>
+    <string name="chat_background_short">智能体使用自己的屏幕，你可以继续使用手机。</string>
+    <string name="chat_shell_ask_short">每条手机命令都会先显示在批准卡片上。关闭后，如果智能体被欺骗，你的手机就没有任何防护。</string>
+    <string name="chat_lite_short">先用十几个手机工具，需要时再加载更多。开启时没有 Linux 工具。</string>
+    <string name="chat_lite_short_fixed">只用一份精简的手机工具列表。开启 Linux 工具后，还能使用命令和文件。</string>
+    <string name="chat_lite_auto">使用本机模型时自动开启。</string>
+    <string name="chat_allowed_short">任务结束前，这些应用里的常规批准会自动通过。付款、购买、删除、安装、密码和安全设置仍会询问你。</string>
+    <string name="chat_allowed_none">还没有应用</string>
+    <string name="tools_of_on">/ %1$d 个工具已开启</string>
+    <string name="tools_group_on">已开启 %1$d / %2$d</string>
+    <string name="onphone_think_short">更慢：每一步需要 20 秒或更久。</string>
+    <string name="onphone_prepare_channel">本机模型预加载</string>
+    <string name="onphone_prepare_title">正在预加载本机模型</string>
+    <string name="onphone_prepare_starting">正在本机上启动模型…</string>
+    <string name="onphone_prepare_text">正在为下次对话提前读取智能体的指令：%1$d%%</string>
+    <string name="onphone_work_cooling">降温中</string>
     <string name="onphone_work_running">%2$s上的 %1$s</string>
     <string name="onphone_work_title">此手机上的模型</string>
     <string name="onphone_models">模型</string>
@@ -2219,6 +2332,7 @@
     <string name="onphone_metered_title">用移动数据下载？</string>
     <string name="onphone_metered_text">%1$s 大小为 %2$s。用移动数据可能产生费用。</string>
     <string name="onphone_no_space">空间不足：需要 %1$s，可用 %2$s。</string>
+    <string name="onphone_delete_part">删除已下载的部分（%1$s）</string>
     <string name="onphone_delete_title">删除 %s？</string>
     <string name="onphone_delete_text">它会从手机上删除。你随时可以重新下载。</string>
     <string name="onphone_source">引擎是 GitHub 上 llama.cpp 的官方 Android 版本（%s），模型来自 Hugging Face。Buddy 会用校验和检查每次下载。</string>
@@ -2227,6 +2341,15 @@
     <string name="onphone_note_gemma_e2b_buddy">经过训练、能用 Buddy 的 Lite 工具操作手机的 Gemma 4 E2B：适合在应用里完成任务。</string>
     <string name="onphone_note_gemma_e4b">Google 出品。比 E2B 大，速度约为一半。需要较多空闲内存。</string>
     <string name="onphone_note_qwen_2b">阿里巴巴出品。下载最小，回答最快。</string>
+    <string name="onphone_free_title">释放内存</string>
+    <string name="onphone_free_now">共 %2$s，可用 %1$s。关闭后台闲置的应用，为模型和录屏应用腾出内存。</string>
+    <string name="onphone_free_button">释放</string>
+    <string name="onphone_free_done">已释放 %1$s，现在可用 %2$s。</string>
+    <string name="onphone_free_needs_helper">关闭其他应用需要后台模式（设置 → 后台模式）：Android 只允许应用关闭它自己。</string>
+    <string name="onphone_untested_title">在这台手机上试用 %1$s？</string>
+    <string name="onphone_untested_chip">目前只在 骁龙 8 Gen 3 手机上试过。在这台手机的芯片上可能无法启动，或运行缓慢。如果你试了，欢迎到 GitHub 告诉我们结果。</string>
+    <string name="onphone_untested_memory">目前只在 16 GB 内存的手机上试过。内存更小时可能无法启动，或运行缓慢。如果你试了，欢迎到 GitHub 告诉我们结果。</string>
+    <string name="onphone_note_qwen4">阿里巴巴出品。比其他模型大得多，也慢得多，适合开发应用等较长的任务。使用 Buddy 自己的引擎运行。</string>
     <string name="onphone_note_qwen_4b">阿里巴巴出品。比 2B 大，速度约为一半。</string>
     <string name="hub_still_reading_phone">仍在处理… 本机模型需要一点时间，尤其是第一次回答。</string>
     <string name="onphone_too_hot">手机现在太热，无法运行模型。请让它冷却几分钟后再试。</string>
@@ -2772,6 +2895,7 @@
     <string name="conn_keys_fast">快速</string>
     <string name="conn_keys_other">其他</string>
     <string name="conn_what_openrouter">一个账号用多家公司的模型。登录，或粘贴密钥。</string>
+    <string name="conn_what_aimlapi">一个账号用多家公司的模型</string>
     <string name="conn_what_models">%1$s 模型</string>
     <string name="conn_what_gemini">Gemini 模型。有免费层级：见“免费”。</string>
     <string name="conn_what_fast">精选模型，主打速度</string>
@@ -3173,6 +3297,7 @@
     <string name="auto_note_all_out_mixed">自动：所有免费智能体都已达上限。%1$s 约 %2$s 后恢复，其余的 Buddy 每小时试一次。先恢复的那个会接着做。</string>
     <string name="auto_note_all_out_hourly">自动：所有免费智能体都已达上限。都没有给出时间，所以 Buddy 每小时试一次，先恢复的那个会接着做。</string>
     <string name="auto_note_busy">自动：%1$s 当前过载。改由 %2$s 继续。</string>
+    <string name="auto_note_unavailable">自动：%1$s 不可用。改由 %2$s 继续。</string>
     <string name="auto_skip">下一个</string>
     <string name="auto_skip_desc">切换到下一个代理</string>
     <string name="auto_note_skipped">Auto：%1$s 回答太慢，你已跳过。改由 %2$s 继续。</string>

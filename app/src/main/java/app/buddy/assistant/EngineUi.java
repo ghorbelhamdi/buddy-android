@@ -1,0 +1,776 @@
+package app.buddy.assistant;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import static app.buddy.assistant.Ui.*;
+
+/**
+ * What the model on this phone is doing, drawn instead of written out (the one line of text said less and read worse):
+ * a bar for the request (the part a saved state gave, the part read, what is left), the speed as a line, the phone's
+ * temperature on a scale with where the engine slows and pauses, and that limit as a slider. The chat's card, the
+ * Running now sheet's panel, and the Models page's cards (temperature, "Get ready now") are built from these.
+ */
+final class EngineUi {
+    /** Warmth: the temperature scale and its notes. */
+    static final int AMBER = 0xFFE8A04C;
+
+    private EngineUi() {
+    }
+
+    private static String num(double v, int decimals) {
+        java.text.NumberFormat f = java.text.NumberFormat.getNumberInstance();
+        f.setMinimumFractionDigits(decimals);
+        f.setMaximumFractionDigits(decimals);
+        return f.format(v);
+    }
+
+    private static String whole(long v) {
+        return java.text.NumberFormat.getIntegerInstance().format(v);
+    }
+
+    // ------------------------------------------------------------------ drawn pieces
+
+    /** Parts of a whole side by side (fractions of the width), 2dp apart, the bar's ends rounded. */
+    static final class SegBar extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path clip = new Path();
+        private float[] parts = {};
+        private int[] colors = {};
+
+        SegBar(Context c) {
+            super(c);
+        }
+
+        void set(float[] parts, int[] colors) {
+            this.parts = parts;
+            this.colors = colors;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), gap = dp(getContext(), 2);
+            clip.reset();
+            clip.addRoundRect(new RectF(0, 0, w, h), h / 2, h / 2, Path.Direction.CW);
+            c.save();
+            c.clipPath(clip);
+            float x = 0;
+            for (int i = 0; i < parts.length; i++) {
+                float pw = Math.max(0, parts[i]) * w;
+                if (pw <= 0) continue;
+                paint.setColor(colors[i]);
+                boolean last = i == parts.length - 1 || x + pw >= w - 0.5f;
+                c.drawRect(x, 0, last ? w : Math.max(x, x + pw - gap), h, paint);
+                x += pw;
+            }
+            c.restore();
+        }
+    }
+
+    /** Values over time as a thin line with a dot at the latest; scaled to what it holds. */
+    static final class Spark extends View {
+        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private float[] v = {};
+        private boolean base;
+
+        Spark(Context c, boolean baseline) {
+            super(c);
+            base = baseline;
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeCap(Paint.Cap.ROUND);
+            line.setStrokeJoin(Paint.Join.ROUND);
+            line.setStrokeWidth(dp(c, 2));
+        }
+
+        void set(float[] values) {
+            v = values;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), pad = dp(getContext(), 5);
+            if (base) {
+                fill.setColor(LINE);
+                c.drawRect(0, h - 1, w, h, fill);
+            }
+            if (v.length < 2) return;
+            float max = 0;
+            for (float x : v) max = Math.max(max, x);
+            if (max <= 0) return;
+            max *= 1.1f; // (the scale starts at 0: a drop reads as a drop, not as a cliff)
+            path.reset();
+            float lx = 0, ly = 0;
+            for (int i = 0; i < v.length; i++) {
+                lx = pad + (w - 2 * pad) * i / (v.length - 1);
+                ly = h - pad - (h - 2 * pad) * (v[i] / max);
+                if (i == 0) path.moveTo(lx, ly);
+                else path.lineTo(lx, ly);
+            }
+            line.setColor(ACCENT);
+            c.drawPath(path, line);
+            fill.setColor(ACCENT);
+            c.drawCircle(lx, ly, dp(getContext(), 3), fill);
+        }
+    }
+
+    /** The phone's temperature on a scale from 30 to 56 °C: fine, slower (from 6 below the limit), paused; a mark at now. */
+    static final class Heat extends View {
+        static final float FROM = 30, TO = 56;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path clip = new Path();
+        private double now = Double.NaN;
+        private int limit = 53;
+
+        Heat(Context c) {
+            super(c);
+        }
+
+        void set(double skin, int limit) {
+            now = skin;
+            this.limit = limit;
+            invalidate();
+        }
+
+        private float at(double t) {
+            return (float) Math.max(0, Math.min(1, (t - FROM) / (TO - FROM))) * getWidth();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), gap = dp(getContext(), 2), bar = Math.min(h, dp(getContext(), 8));
+            float top = (h - bar) / 2;
+            clip.reset();
+            clip.addRoundRect(new RectF(0, top, w, top + bar), bar / 2, bar / 2, Path.Direction.CW);
+            c.save();
+            c.clipPath(clip);
+            float slow = at(limit - 6), pause = at(limit);
+            paint.setColor(Theme.withAlpha(AMBER, 0x40));
+            c.drawRect(0, top, slow - gap, top + bar, paint);
+            paint.setColor(Theme.withAlpha(AMBER, 0x99));
+            c.drawRect(slow, top, pause - gap, top + bar, paint);
+            paint.setColor(AMBER);
+            c.drawRect(pause, top, w, top + bar, paint);
+            c.restore();
+            if (Double.isNaN(now)) return;
+            float x = Math.max(dp(getContext(), 2), Math.min(w - dp(getContext(), 2), at(now))), half = dp(getContext(), 2);
+            paint.setColor(TEXT);
+            c.drawRoundRect(new RectF(x - half, 0, x + half, h), half, half, paint);
+        }
+    }
+
+    /** A ring for the request: the saved part, then the part read, the rest left open. */
+    static final class Ring extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF box = new RectF();
+        private float saved, read;
+        private int strokeDp = 10;
+
+        Ring(Context c) {
+            super(c);
+            paint.setStyle(Paint.Style.STROKE);
+        }
+
+        Ring thin(int dp) {
+            strokeDp = dp;
+            return this;
+        }
+
+        void set(float saved, float read) {
+            this.saved = saved;
+            this.read = read;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            float stroke = dp(getContext(), strokeDp), r = Math.min(getWidth(), getHeight()) / 2f - stroke / 2;
+            box.set(getWidth() / 2f - r, getHeight() / 2f - r, getWidth() / 2f + r, getHeight() / 2f + r);
+            paint.setStrokeWidth(stroke);
+            paint.setStrokeCap(Paint.Cap.BUTT);
+            paint.setColor(Theme.blend(TEXT, CARD2, 0.12f));
+            c.drawArc(box, 0, 360, false, paint);
+            paint.setColor(Theme.withAlpha(ACCENT, 0x73));
+            if (saved > 0) c.drawArc(box, -90, 360 * saved, false, paint);
+            paint.setColor(ACCENT);
+            if (read > 0) c.drawArc(box, -90 + 360 * saved + 1.5f, Math.max(0, 360 * read - 1.5f), false, paint);
+        }
+    }
+
+    // ------------------------------------------------------------------ small builders
+
+    private static View square(Context c, int color, boolean hollow) {
+        View v = new View(c);
+        v.setBackground(hollow ? outlined(c, 0x00000000, 2, color, 1) : rounded(c, color, 2));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, 8), dp(c, 8));
+        p.gravity = Gravity.CENTER_VERTICAL;
+        p.setMarginEnd(dp(c, 6));
+        v.setLayoutParams(p);
+        return v;
+    }
+
+    private static LinearLayout.LayoutParams gap(Context c, int topDp) {
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(c, topDp);
+        return p;
+    }
+
+    /** A small box with a label, a value and something drawn under it. */
+    private static final class Tile {
+        final LinearLayout view;
+        final TextView label, value, sub;
+        final FrameLayout extra;
+
+        Tile(Context c, int bg) {
+            view = column(c);
+            view.setBackground(rounded(c, bg, 12));
+            view.setPaddingRelative(dp(c, 10), dp(c, 8), dp(c, 10), dp(c, 8));
+            label = single(text(c, "", 11, MUTED));
+            view.addView(label);
+            value = single(text(c, "", 16, TEXT));
+            value.setTypeface(sans(c, 600));
+            view.addView(value, gap(c, 2));
+            extra = new FrameLayout(c);
+            view.addView(extra, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 16)));
+            sub = single(text(c, "", 11, MUTED));
+            sub.setGravity(Gravity.CENTER_VERTICAL);
+            extra.addView(sub, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        }
+
+        void draw(View v) {
+            sub.setVisibility(View.GONE);
+            extra.addView(v, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        }
+    }
+
+    private static CharSequence valueUnit(Context c, String value, String unit) {
+        android.text.SpannableString s = new android.text.SpannableString(value + " " + unit);
+        s.setSpan(new android.text.style.RelativeSizeSpan(0.68f), value.length(), s.length(), 0);
+        s.setSpan(new android.text.style.ForegroundColorSpan(MUTED), value.length(), s.length(), 0);
+        return s;
+    }
+
+    private static String heatWord(Context c, OnPhone.Progress p) {
+        if (p.cooling || p.skin >= p.limit) return c.getString(R.string.heat_state_pause);
+        return c.getString(p.skin >= p.limit - 6 ? R.string.heat_state_warm : R.string.heat_state_cool);
+    }
+
+    // ------------------------------------------------------------------ the chat's card
+
+    /**
+     * In the chat, in place of the running line while a model on this phone loads, reads or writes. Compact, so the
+     * steps and a waiting question keep their room: a ring with the share read (or the speed while writing) beside
+     * the title and Stop; while reading the request's bar and its legend; while writing the speed's line; then three
+     * small tiles (speed or the saved share, time left, the phone's temperature). (A "Loaded, Reading, Writing" row
+     * stood on top: it went back and forth with every step and said nothing the title doesn't.)
+     */
+    static final class ChatCard {
+        final LinearLayout view;
+        private final Context c;
+        private final TextView title, under, lead, note;
+        private final Ring ring;
+        private final View stopBtn;
+        private final SegBar bar;
+        private final LinearLayout legend, tiles;
+        private final TextView[] legendText = new TextView[3];
+        private final Spark wide, small;
+        private final Tile speed, time, phone;
+        private final Heat heat;
+        private final SegBar reusedBar;
+
+        ChatCard(Context c, Runnable stop) {
+            this.c = c;
+            view = column(c);
+            view.setPaddingRelative(dp(c, 12), dp(c, 12), dp(c, 12), dp(c, 12));
+
+            LinearLayout head = row(c);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            FrameLayout rf = new FrameLayout(c);
+            ring = new Ring(c).thin(5);
+            rf.addView(ring, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            lead = single(text(c, "", 13, TEXT));
+            lead.setTypeface(sans(c, 700));
+            lead.setGravity(Gravity.CENTER);
+            rf.addView(lead, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            LinearLayout.LayoutParams rp0 = new LinearLayout.LayoutParams(dp(c, 48), dp(c, 48));
+            rp0.setMarginEnd(dp(c, 12));
+            head.addView(rf, rp0);
+            LinearLayout names = column(c);
+            title = text(c, "", 15, TEXT);
+            title.setTypeface(sans(c, 600));
+            names.addView(title);
+            under = text(c, "", 12, MUTED);
+            names.addView(under);
+            head.addView(names, weight1());
+            Button sb = button(c, c.getString(R.string.chat_stop), false);
+            sb.setTextColor(ERR);
+            sb.setBackground(rounded(c, ERR_SOFT, 12));
+            sb.setOnClickListener(v -> stop.run());
+            LinearLayout.LayoutParams sp0 = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 44));
+            sp0.setMarginStart(dp(c, 8));
+            head.addView(sb, sp0);
+            stopBtn = sb;
+            view.addView(head, full());
+
+            bar = new SegBar(c);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 8));
+            bp.topMargin = dp(c, 10);
+            view.addView(bar, bp);
+            legend = row(c);
+            int[] dots = {Theme.withAlpha(ACCENT, 0x73), ACCENT, MUTED};
+            for (int i = 0; i < 3; i++) {
+                legend.addView(square(c, dots[i], i == 2));
+                legendText[i] = single(text(c, "", 12, MUTED));
+                LinearLayout.LayoutParams lp = wrap();
+                lp.setMarginEnd(dp(c, 12));
+                legend.addView(legendText[i], lp);
+            }
+            view.addView(legend, gap(c, 6));
+
+            wide = new Spark(c, true);
+            LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 32));
+            wp.topMargin = dp(c, 8);
+            view.addView(wide, wp);
+
+            tiles = row(c);
+            tiles.setGravity(Gravity.TOP);
+            speed = new Tile(c, CARD2);
+            time = new Tile(c, CARD2);
+            phone = new Tile(c, CARD2);
+            small = new Spark(c, false);
+            speed.draw(small);
+            reusedBar = new SegBar(c);
+            FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(c, 5), Gravity.CENTER_VERTICAL);
+            speed.extra.addView(reusedBar, rp);
+            heat = new Heat(c);
+            phone.sub.setVisibility(View.GONE);
+            phone.extra.addView(heat, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(c, 12), Gravity.CENTER_VERTICAL));
+            phone.label.setText(R.string.engine_phone);
+            Tile[] all = {speed, time, phone};
+            for (int i = 0; i < 3; i++) {
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+                if (i > 0) tp.setMarginStart(dp(c, 8));
+                tiles.addView(all[i].view, tp);
+            }
+            view.addView(tiles, gap(c, 10));
+
+            note = text(c, "", 12, AMBER);
+            view.addView(note, gap(c, 8));
+        }
+
+        /** Between the model's turns: the last numbers stay, dimmed, under a title that says so. */
+        void waiting(boolean on) {
+            if (on) title.setText(R.string.engine_title_between);
+            view.setAlpha(on ? 0.55f : 1f);
+            // (the step's own line above has the Stop then: two Stop buttons stood in the card)
+            stopBtn.setVisibility(on ? View.GONE : View.VISIBLE);
+            if (on) note.setVisibility(View.GONE);
+        }
+
+        void update(OnPhone.Progress p) {
+            boolean loading = "loading".equals(p.phase), writing = "writing".equals(p.phase), reading = !loading && !writing;
+            int soFar = (int) p.seconds;
+            bar.setVisibility(reading ? View.VISIBLE : View.GONE);
+            legend.setVisibility(reading ? View.VISIBLE : View.GONE);
+            wide.setVisibility(writing ? View.VISIBLE : View.GONE);
+            tiles.setVisibility(loading ? View.GONE : View.VISIBLE);
+            time.view.setVisibility(reading ? View.VISIBLE : View.GONE);
+            small.setVisibility(reading ? View.VISIBLE : View.GONE);
+            reusedBar.setVisibility(writing ? View.VISIBLE : View.GONE);
+            if (loading) {
+                title.setText(R.string.engine_title_loading);
+                under.setText(R.string.engine_loading_info);
+                under.setVisibility(View.VISIBLE);
+                ring.set(0, 0);
+                lead.setText(Rules.Rule.duration(c, Math.max(1, soFar)));
+            } else if (reading) {
+                int total = Math.max(1, p.total), reused = Math.min(p.reused, p.done), read = p.done - reused;
+                title.setText(R.string.engine_title_reading);
+                under.setVisibility(View.GONE);
+                ring.set((float) reused / total, (float) read / total);
+                lead.setText((int) Math.floor(100.0 * p.done / total) + "%");
+                bar.set(new float[]{(float) reused / total, (float) read / total, (float) (total - p.done) / total},
+                        new int[]{Theme.withAlpha(ACCENT, 0x73), ACCENT, CARD2});
+                legendText[0].setText(c.getString(R.string.engine_saved, whole(reused)));
+                legendText[1].setText(c.getString(R.string.engine_read, whole(read)));
+                legendText[2].setText(c.getString(R.string.engine_left, whole(total - p.done)));
+                speed.label.setText(R.string.engine_speed);
+                speed.value.setText(valueUnit(c, num(p.tps, 1), c.getString(R.string.engine_unit_tps)));
+                small.set(p.speeds);
+                int left = p.tps > 0 ? (int) Math.round((total - p.done) / p.tps) : 0;
+                time.label.setText(R.string.engine_time_left);
+                time.value.setText(left > 0 ? Rules.Rule.duration(c, left) : "…");
+                time.sub.setText(c.getString(R.string.engine_so_far, Rules.Rule.duration(c, Math.max(1, soFar))));
+            } else {
+                title.setText(R.string.engine_title_writing);
+                under.setText(c.getString(R.string.engine_tokens_in, whole(p.done), Rules.Rule.duration(c, Math.max(1, soFar))));
+                under.setVisibility(View.VISIBLE);
+                ring.set(0, 1);
+                lead.setText(num(p.tps, 1));
+                wide.set(p.speeds);
+                boolean known = p.prompt > 0;
+                speed.view.setVisibility(known ? View.VISIBLE : View.GONE);
+                if (known) {
+                    float part = Math.min(1f, (float) p.reused / p.prompt);
+                    speed.label.setText(R.string.engine_reused_label);
+                    speed.value.setText(valueUnit(c, String.valueOf(Math.round(100 * part)), "%"));
+                    reusedBar.set(new float[]{part, 1 - part}, new int[]{Theme.withAlpha(ACCENT, 0x73), ACCENT});
+                }
+            }
+            if (reading) speed.view.setVisibility(View.VISIBLE);
+            if (!loading) {
+                boolean has = !Double.isNaN(p.skin);
+                phone.view.setVisibility(has ? View.VISIBLE : View.GONE);
+                if (has) {
+                    phone.value.setText(valueUnit(c, num(p.skin, 1), "°C"));
+                    heat.set(p.skin, p.limit);
+                }
+            }
+            boolean warm = !Double.isNaN(p.skin) && p.skin >= p.limit - 6;
+            String n = p.cooling ? c.getString(R.string.engine_note_cooling) : warm ? c.getString(R.string.engine_note_warm) : "";
+            note.setText(n);
+            note.setVisibility(n.isEmpty() || view.getAlpha() < 1f ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    // ------------------------------------------------------------------ temperature, with the limit's slider
+
+    /** The phone's temperature on its scale, and how warm it may get (the engine slows 6 °C below, pauses at it). */
+    static final class HeatCard {
+        private boolean held;
+        final LinearLayout view;
+        private final Context c;
+        private final TextView value, slows, pauses, limitText;
+        private final Heat heat;
+        private double skin = Double.NaN;
+        private boolean cooling;
+
+        HeatCard(Context c, int bg) {
+            this.c = c;
+            view = column(c);
+            view.setBackground(rounded(c, bg, 18));
+            view.setPaddingRelative(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 10));
+            LinearLayout head = row(c);
+            head.addView(text(c, c.getString(R.string.heat_title), 12, MUTED), weight1());
+            value = single(text(c, "", 16, TEXT));
+            value.setTypeface(sans(c, 600));
+            head.addView(value);
+            view.addView(head, full());
+            heat = new Heat(c);
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 16));
+            hp.topMargin = dp(c, 8);
+            view.addView(heat, hp);
+            LinearLayout marks = row(c);
+            slows = text(c, "", 11, MUTED);
+            marks.addView(slows, weight1());
+            pauses = text(c, "", 11, MUTED);
+            marks.addView(pauses);
+            view.addView(marks, gap(c, 6));
+            View line = new View(c);
+            line.setBackgroundColor(LINE);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 1));
+            lp.topMargin = dp(c, 12);
+            view.addView(line, lp);
+            LinearLayout sh = row(c);
+            sh.addView(text(c, c.getString(R.string.heat_slider), 13, TEXT2), weight1());
+            limitText = single(text(c, "", 16, TEXT));
+            limitText.setTypeface(sans(c, 600));
+            sh.addView(limitText);
+            view.addView(sh, gap(c, 12));
+            SeekBar sb = protect(new SeekBar(c)); // the user's own setting: an agent never moves it
+            sb.setMax(10);
+            sb.setProgress(OnPhone.skinLimit(c) - 45);
+            sb.setProgressTintList(android.content.res.ColorStateList.valueOf(AMBER));
+            sb.setThumbTintList(android.content.res.ColorStateList.valueOf(AMBER));
+            sb.setContentDescription(c.getString(R.string.heat_slider));
+            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                    if (!fromUser) return;
+                    OnPhone.setSkinLimit(c, 45 + progress);
+                    paint();
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar s) {
+                    held = true;
+                }
+
+                @Override
+                public void onStopTrackingTouch(SeekBar s) {
+                    held = false;
+                }
+            });
+            view.addView(sb, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 44)));
+            LinearLayout ends = row(c);
+            ends.addView(text(c, c.getString(R.string.heat_cooler), 11, MUTED), weight1());
+            ends.addView(text(c, c.getString(R.string.heat_warmer), 11, MUTED));
+            view.addView(ends, full());
+            paint();
+        }
+
+        /** p null: no model is loaded (the temperature isn't known then: only the limit shows). */
+        void update(OnPhone.Progress p) {
+            skin = p == null ? Double.NaN : p.skin;
+            cooling = p != null && p.cooling;
+            paint();
+        }
+
+        private void paint() {
+            int limit = OnPhone.skinLimit(c);
+            heat.set(skin, limit);
+            slows.setText(c.getString(R.string.heat_slows, limit - 6));
+            pauses.setText(c.getString(R.string.heat_pauses, limit));
+            limitText.setText(valueUnit(c, String.valueOf(limit), "°C"));
+            if (Double.isNaN(skin)) {
+                value.setText("");
+                return;
+            }
+            String word = c.getString(cooling || skin >= limit ? R.string.heat_state_pause
+                    : skin >= limit - 6 ? R.string.heat_state_warm : R.string.heat_state_cool);
+            value.setText(valueUnit(c, num(skin, 1), "°C · " + word));
+        }
+    }
+
+    // ------------------------------------------------------------------ the Running now sheet's panel
+
+    /** The sheet's view of the model at work: where it is, the request as a ring, the speed over time, the temperature. */
+    static final class Panel {
+        final LinearLayout view;
+        private final Context c;
+        private final TextView name, where, pct, under, requestLabel, speedValue;
+        private final Ring ring;
+        private final TextView[] rows = new TextView[3];
+        private final LinearLayout ringCard, speedCard;
+        private final Spark spark;
+        private final HeatCard heat;
+
+        /** A finger is on the temperature slider: the sheet keeps this panel until it lifts. */
+        boolean held() {
+            return heat.held;
+        }
+
+        Panel(Context c) {
+            this.c = c;
+            view = column(c);
+            LinearLayout head = row(c);
+            name = single(text(c, "", 15, TEXT));
+            name.setTypeface(sans(c, 500));
+            head.addView(name, weight1());
+            where = single(text(c, "", 12, ACCENT_TEXT));
+            where.setTypeface(sans(c, 600));
+            where.setBackground(rounded(c, ACCENT_SOFT, 12));
+            where.setPaddingRelative(dp(c, 10), dp(c, 4), dp(c, 10), dp(c, 4));
+            head.addView(where);
+            view.addView(head, full());
+
+            ringCard = row(c);
+            ringCard.setBackground(rounded(c, CARD2, 18));
+            ringCard.setPaddingRelative(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 14));
+            FrameLayout rf = new FrameLayout(c);
+            ring = new Ring(c);
+            rf.addView(ring, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            LinearLayout mid = column(c);
+            mid.setGravity(Gravity.CENTER_HORIZONTAL);
+            pct = single(text(c, "", 26, TEXT));
+            pct.setTypeface(sans(c, 700));
+            pct.setLetterSpacing(-0.02f);
+            mid.addView(pct);
+            under = single(text(c, "", 11, MUTED));
+            mid.addView(under);
+            rf.addView(mid, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            ringCard.addView(rf, new LinearLayout.LayoutParams(dp(c, 108), dp(c, 108)));
+            LinearLayout list = column(c);
+            list.setPaddingRelative(dp(c, 16), 0, 0, 0);
+            requestLabel = text(c, "", 12, MUTED);
+            list.addView(requestLabel);
+            int[] labels = {R.string.engine_from_saved, R.string.engine_read_now, R.string.engine_left_to_read};
+            int[] dots = {Theme.withAlpha(ACCENT, 0x73), ACCENT, MUTED};
+            for (int i = 0; i < 3; i++) {
+                LinearLayout r = row(c);
+                r.addView(square(c, dots[i], i == 2));
+                r.addView(single(text(c, c.getString(labels[i]), 13, TEXT2)), weight1());
+                rows[i] = single(text(c, "", 13, TEXT));
+                rows[i].setTypeface(sans(c, 600));
+                r.addView(rows[i]);
+                list.addView(r, gap(c, 8));
+            }
+            ringCard.addView(list, weight1());
+            view.addView(ringCard, gap(c, 14));
+
+            speedCard = column(c);
+            speedCard.setBackground(rounded(c, CARD2, 18));
+            speedCard.setPaddingRelative(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 12));
+            LinearLayout sh = row(c);
+            sh.addView(text(c, c.getString(R.string.engine_speed_recent), 12, MUTED), weight1());
+            speedValue = single(text(c, "", 16, TEXT));
+            speedValue.setTypeface(sans(c, 600));
+            sh.addView(speedValue);
+            speedCard.addView(sh, full());
+            spark = new Spark(c, true);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 60));
+            sp.topMargin = dp(c, 6);
+            speedCard.addView(spark, sp);
+            view.addView(speedCard, gap(c, 12));
+
+            heat = new HeatCard(c, CARD2);
+            view.addView(heat.view, gap(c, 12));
+        }
+
+        void update(OnPhone.Progress p, String runningOn) {
+            boolean loading = "loading".equals(p.phase), writing = "writing".equals(p.phase);
+            name.setText(runningOn == null ? c.getString(R.string.onphone_work_title) : runningOn);
+            where.setVisibility(View.GONE); // (runningOn says the model and where it runs in one phrase)
+            ringCard.setVisibility(loading ? View.GONE : View.VISIBLE);
+            speedCard.setVisibility(loading || p.speeds.length < 2 ? View.GONE : View.VISIBLE);
+            if (!loading) {
+                int total = writing ? p.prompt : p.total, done = writing ? total : p.done;
+                int reused = Math.min(p.reused, done), read = done - reused;
+                if (total > 0) {
+                    ring.set((float) reused / total, (float) read / total);
+                    requestLabel.setText(c.getString(R.string.engine_request, whole(total)));
+                } else {
+                    ring.set(0, 0);
+                    requestLabel.setText("");
+                }
+                rows[0].setText(whole(reused));
+                rows[1].setText(whole(read));
+                rows[2].setText(whole(Math.max(0, total - done)));
+                if (writing) {
+                    pct.setText(whole(p.done));
+                    under.setText(R.string.engine_tokens_written);
+                } else {
+                    pct.setText(valueUnit(c, String.valueOf((int) Math.floor(100.0 * p.done / Math.max(1, p.total))), "%"));
+                    int left = p.tps > 0 ? (int) Math.round((p.total - p.done) / p.tps) : 0;
+                    under.setText(left > 0 ? c.getString(R.string.engine_time_left_short, Rules.Rule.duration(c, left)) : "");
+                }
+                speedValue.setText(valueUnit(c, num(p.tps, 1), c.getString(R.string.engine_unit_tps)));
+                spark.set(p.speeds);
+            }
+            heat.update(p);
+        }
+    }
+
+    // ------------------------------------------------------------------ "Get ready now"
+
+    /**
+     * Qwen4's saved starts on the Models page: one row per kind of chat (the phone tools only, or with Linux tools as
+     * well: the two have different instructions, so each has a saved start of its own), each with its state and a
+     * Preload button; the one being read shows its progress, speed and time left, with Stop.
+     */
+    static final class ReadyCard {
+        final LinearLayout view;
+        private final Context c;
+        private final int track;
+        private String shown = "";
+        private TextView pct, facts;
+        private SegBar bar;
+
+        ReadyCard(Context c, int bg) {
+            this.c = c;
+            track = bg == CARD2 ? CARD : CARD2;
+            view = column(c);
+            view.setBackground(rounded(c, bg, 18));
+            view.setPaddingRelative(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
+            update();
+        }
+
+        private void kind(boolean dev, boolean has, int going) {
+            boolean mine = going == (dev ? 1 : 0);
+            LinearLayout r = row(c);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.addView(tintTile(c, dev ? R.drawable.ms_terminal : R.drawable.ms_smartphone, dev ? AMBER : ACCENT));
+            LinearLayout words = column(c);
+            words.addView(single(title(c, c.getString(dev ? R.string.preload_build : R.string.preload_phone), 15)));
+            TextView state = single(text(c, c.getString(mine ? R.string.preload_going : has ? R.string.preload_yes : R.string.preload_no), 13,
+                    mine ? ACCENT : has ? OK : MUTED));
+            words.addView(state);
+            r.addView(words, weight1());
+            if (mine) {
+                pct = single(text(c, "", 22, TEXT));
+                pct.setTypeface(sans(c, 700));
+                r.addView(pct);
+            } else if (going < 0) {
+                Button go = protect(button(c, c.getString(has ? R.string.preload_again : R.string.preload_now), !has));
+                go.setOnClickListener(v -> {
+                    if (OnPhone.busy()) {
+                        android.widget.Toast.makeText(c, R.string.ready_busy, android.widget.Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    WarmUp.now(c, dev);
+                    view.postDelayed(this::update, 300);
+                });
+                r.addView(go, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 40)));
+            }
+            view.addView(r, gap(c, 14));
+            if (!mine) return;
+            bar = new SegBar(c);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 10));
+            bp.topMargin = dp(c, 12);
+            view.addView(bar, bp);
+            facts = text(c, "", 13, TEXT2); // tokens read of all · speed · time left (or that it pauses to cool)
+            view.addView(facts, gap(c, 10));
+            Button stop = protect(button(c, c.getString(R.string.chat_stop), false));
+            stop.setTextColor(ERR);
+            stop.setBackground(rounded(c, ERR_SOFT, 14));
+            stop.setOnClickListener(v -> WarmUp.stop(c));
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 46));
+            sp.topMargin = dp(c, 12);
+            view.addView(stop, sp);
+        }
+
+        /** Once a second while the page shows. */
+        void update() {
+            int going = WarmUp.running() ? (WarmUp.dev() ? 1 : 0) : -1;
+            boolean[] has = OnPhone.preloaded(c);
+            String problem = going < 0 ? WarmUp.problem() : "";
+            String state = going + " " + has[0] + " " + has[1] + " " + problem;
+            if (!state.equals(shown)) {
+                shown = state;
+                view.removeAllViews();
+                pct = null;
+                bar = null;
+                facts = null;
+                view.addView(title(c, c.getString(R.string.preload_title), 16), full());
+                view.addView(text(c, c.getString(R.string.preload_info), 13, TEXT2), gap(c, 6));
+                kind(false, has[0], going);
+                kind(true, has[1], going);
+                if (!problem.isEmpty()) view.addView(text(c, c.getString(R.string.preload_problem, problem), 13, ERR), gap(c, 14));
+                view.addView(text(c, c.getString(going < 0 ? R.string.preload_auto : R.string.ready_takeover), 12, MUTED), gap(c, 14));
+            }
+            if (going >= 0 && pct != null) {
+                OnPhone.Progress p = OnPhone.progress(c);
+                boolean reading = p != null && ("reading".equals(p.phase) || "preparing".equals(p.phase)) && p.total > 0;
+                if (reading) {
+                    float part = (float) p.done / p.total;
+                    pct.setText(valueUnit(c, String.valueOf((int) Math.floor(100 * part)), "%"));
+                    bar.set(new float[]{part, 1 - part}, new int[]{ACCENT, track});
+                    String f = c.getString(R.string.ready_tokens, whole(p.done), whole(p.total));
+                    if (p.cooling) f += " · " + c.getString(R.string.heat_state_pause);
+                    else if (p.tps > 0) {
+                        f += " · " + num(p.tps, 1) + " " + c.getString(R.string.engine_unit_tps);
+                        int left = (int) Math.round((p.total - p.done) / p.tps);
+                        if (left > 0) f += " · " + c.getString(R.string.engine_time_left_short, Rules.Rule.duration(c, left));
+                    }
+                    facts.setText(f);
+                } else {
+                    pct.setText("…");
+                    bar.set(new float[]{0, 1}, new int[]{ACCENT, track});
+                    facts.setText(R.string.onphone_prepare_starting);
+                }
+            }
+        }
+    }
+}

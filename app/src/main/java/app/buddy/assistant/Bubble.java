@@ -386,6 +386,13 @@ final class Bubble implements ChatHub.Listener {
             Toast.makeText(svc, on ? R.string.chat_read_aloud_on : R.string.chat_read_aloud_off, Toast.LENGTH_SHORT).show();
             updateHeader();
         });
+        // long-press: which voice reads (the phone's engine, ChatGPT or ElevenLabs), on the Voice settings it lives on
+        speakerIcon.setOnLongClickListener(v -> {
+            collapse(); // (the panel would stay over the settings)
+            svc.startActivity(new android.content.Intent(svc, SetupActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("page", "voice"));
+            return true;
+        });
         top.addView(speakerIcon);
         top.addView(toolIcon(R.drawable.ms_add, svc.getString(R.string.bubble_new_chat), Ui.MUTED, v -> showNewChat(false)));
         top.getChildAt(top.getChildCount() - 1).setOnLongClickListener(v -> {
@@ -1093,6 +1100,10 @@ final class Bubble implements ChatHub.Listener {
     }
 
     void expand() {
+        if (locked) { // never over the lock screen, whatever asked for it (a tap on the pill, a card): once unlocked
+            openUnlocked = true;
+            return;
+        }
         if (expanded) return;
         Sessions.Session call = CodexLive.session(); // during a live call the bubble opens its chat (unless a chat
         if (call != null && call != sessions.current && pendingConfirm == null) hub.select(call); // asks for an OK)
@@ -1213,9 +1224,10 @@ final class Bubble implements ChatHub.Listener {
         // a chat's card while Buddy lists it (the chat list's Waiting rows, or its own chat's inline card): it's there,
         // so no bubble over it (issue #73). A card from outside Buddy has no chat to show it in: the bubble does
         boolean cardListed = pendingConfirm != null && cardChat != null && inBuddy && (MainActivity.shown || hub.onScreen(cardChat));
-        boolean show = !locked && (((Prefs.bubbleEnabled(svc) || controlling) && !inBuddy) || expanded
+        // (the assistant asked on the lock screen: it stays up there till that listening is done, issue #160)
+        boolean show = talkLocked || (!locked && (((Prefs.bubbleEnabled(svc) || controlling) && !inBuddy) || expanded
                 || (pendingConfirm != null && !cardListed)
-                || (svc.paused() && !hiddenInPause) || talkListening); // (it listens: it stays till that's done)
+                || (svc.paused() && !hiddenInPause) || talkListening)); // (it listens: it stays till that's done)
         boolean wasHidden = root.getVisibility() != View.VISIBLE;
         root.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show && wasHidden && !expanded) popIn();
@@ -1253,6 +1265,18 @@ final class Bubble implements ChatHub.Listener {
         if (locked == on) return;
         locked = on;
         applyEnabled();
+        boolean open = openUnlocked;
+        openUnlocked = false;
+        if (!on && open) expand();
+    }
+
+    /** The panel was asked for while the phone was locked (see expand). */
+    private boolean openUnlocked;
+
+    /** The screen went dark: locked, and what was being said on the lock screen (the assistant) isn't listened to on. */
+    void screenOff() {
+        if (talkLocked) stopTalk();
+        setLocked(true);
     }
 
     // ------------------------------------------------- drag-down to dismiss
@@ -1648,7 +1672,7 @@ final class Bubble implements ChatHub.Listener {
         if (hub.runningCount() > 0) acts.add(new RadialMenu.Action(R.drawable.ms_mic, svc.getString(R.string.menu_add_instruction), false, this::dictateNote));
         if (Voice.isSpeaking()) acts.add(new RadialMenu.Action(R.drawable.ms_volume_off, svc.getString(R.string.menu_stop_voice), false, Voice::stopSpeaking));
         // listens with the chat closed, like Tap the bubble to talk (opening the chat first lost the mic)
-        if (hub.runningCount() == 0 && !CodexLive.on()) acts.add(new RadialMenu.Action(R.drawable.ms_mic, svc.getString(R.string.bubble_talk), false, this::talk));
+        if (hub.runningCount() == 0 && !CodexLive.on()) acts.add(new RadialMenu.Action(R.drawable.ms_mic, svc.getString(R.string.bubble_talk), false, () -> talk(false)));
         // the spoken conversation (CodexLive) next to Talk's one request; ended from here too
         if (CodexLive.on()) acts.add(new RadialMenu.Action(R.drawable.ms_graphic_eq, svc.getString(R.string.menu_end_live), true, () -> CodexLive.end(null)));
         else if (hub.runningCount() == 0 && liveReady()) acts.add(new RadialMenu.Action(R.drawable.ms_graphic_eq, svc.getString(R.string.live_option), false, this::goLive));
@@ -1718,17 +1742,64 @@ final class Bubble implements ChatHub.Listener {
     // ------------------------------------------------- tap to talk, with the chat closed
 
     private boolean talkListening;
+    /**
+     * Talk started on the lock screen (the assistant, with "Only when unlocked" off): locking ends talk mode (issue
+     * #71), but this one began locked, so it goes on there till it ends (issue #160).
+     */
+    private boolean talkLocked;
     private VoiceWaves waves;
+    /** The chat an assistant request went to, till its run ends (see watchAssistReply); whether that run began. */
+    private Sessions.Session assistChat;
+    private boolean assistRan;
+    private long assistAt;
+
+    /**
+     * A request asked with the assistant (the power button) gets its reply in the panel: the reply only flashed in the
+     * pill for a few seconds, and one in text alone went unseen (issue #125). Locked, its end is a notification already.
+     */
+    private void watchAssistReply(Sessions.Session ses) {
+        assistChat = ses;
+        assistRan = ses.running;
+        assistAt = SystemClock.uptimeMillis();
+    }
+
+    /** On every change of the chats: the assistant's chat finished its run with a reply, so the panel opens on it. */
+    private void assistReplyCheck() {
+        Sessions.Session s = assistChat;
+        if (s == null) return;
+        if (s.running) {
+            assistRan = true;
+            return;
+        }
+        if (!assistRan && SystemClock.uptimeMillis() - assistAt < 30_000) return; // (its run hasn't begun yet)
+        // an Auto chat handing the message to its next route (or waiting for one): the reply comes from that run
+        if (assistRan && s.lastReply.isEmpty() && (s.autoWaitAt != 0 || !s.autoPrompt.isEmpty())
+                && SystemClock.uptimeMillis() - assistAt < 30 * 60_000) return;
+        assistChat = null;
+        // not over a card, an open panel or the chat's own screen; nor on the lock screen
+        if (!assistRan || s.lastReply.isEmpty() || locked || expanded || pendingConfirm != null || hub.onScreen(s)
+                || !sessions.all.contains(s)) return;
+        showingList = false;
+        if (s != sessions.current) hub.select(s);
+        expand();
+    }
 
     /** Buddy as the phone's assistant (AssistActivity): listen now, or show what's waiting or running. */
     void assist() {
+        if (locked) { // no chat opens over the lock screen, whoever holds the phone: a card is its notification there,
+            if (pendingConfirm != null) noticeWaitingCard(); // live voice goes on without the panel, else it listens
+            else if (CodexLive.on()) return;                 // beside the bubble
+            else if ("live".equals(Prefs.assistMode(svc)) && liveReady()) goLive();
+            else if (!talkListening) talk(true);
+            return;
+        }
         if (pendingConfirm != null || hub.runningCount() > 0 || CodexLive.on()) expand();
         else if ("live".equals(Prefs.assistMode(svc)) && liveReady()) goLive();
-        else if (expanded || !Prefs.bubbleEnabled(svc)) { // panel open, or the bubble switched off (dragged onto ✕):
-            expand();                                       // the chat's own mic listens. (Only hidden because one of
-            // Buddy's screens is open, it listens beside the bubble as anywhere: talk() brings it up for that)
+        else if (expanded || !Prefs.bubbleEnabled(svc)) { // panel open, or the bubble switched off (dragged
+            expand();                                       // onto ✕): the chat's own mic listens. (Only hidden because one of
+            // Buddy's screens is open, it listens beside the bubble as anywhere: talk() brings it up for that.)
             if (!Voice.listening()) toggleMic();
-        } else if (!talkListening) talk();
+        } else if (!talkListening) talk(true);
     }
 
     /** Live voice can start: it goes through Codex, which must be signed in (see CodexLive.available). */
@@ -1755,17 +1826,24 @@ final class Bubble implements ChatHub.Listener {
         }
         if (last != null) hub.select(last);
         else hub.create(agent); // and selected
-        expand();
+        if (!locked) expand(); // (not over the lock screen)
         startLive();
     }
 
-    /** Listen without opening the chat: waves under the bubble, the words beside it, sent when you pause. */
-    private void talk() {
+    /**
+     * Listen without opening the chat: waves under the bubble, the words beside it, sent when you pause. assist: asked
+     * by the assistant (the power button), whose reply then shows in the panel.
+     */
+    private void talk(final boolean assist) {
         if (!Voice.micAllowed(svc)) {
             toast(svc.getString(R.string.bubble_allow_mic_tap_bubble));
             svc.startActivity(new android.content.Intent(svc, MainActivity.class)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("askMic", true));
             return;
+        }
+        if (locked && expanded) { // (left open when the phone was locked: the bubble alone shows up there)
+            collapse();
+            openUnlocked = true;
         }
         String err = Voice.listen(svc, new Voice.Listener() {
             @Override
@@ -1788,6 +1866,7 @@ final class Bubble implements ChatHub.Listener {
                 sentAt = SystemClock.uptimeMillis();
                 String e = hub.send(ses, text);
                 if (e != null) toast(e);
+                else if (assist) watchAssistReply(ses);
             }
 
             @Override
@@ -1812,6 +1891,7 @@ final class Bubble implements ChatHub.Listener {
             return;
         }
         talkListening = true;
+        talkLocked = locked;
         noteListening = true; // the pill shows what's heard
         applyEnabled(); // (kept out of Buddy's own screens until now: it's up while it listens)
         noteStatus(svc.getString(R.string.bubble_listening));
@@ -1828,6 +1908,7 @@ final class Bubble implements ChatHub.Listener {
 
     private void talkDone() {
         talkListening = false;
+        talkLocked = false;
         showWaves(false);
         noteDone();
         applyEnabled(); // (kept up only while it listened, it may go now)
@@ -2185,24 +2266,16 @@ final class Bubble implements ChatHub.Listener {
             if (pickingModel) renderSessionList();
         });
         java.util.List<String[]> options = Models.options(ses.backend, true);
-        java.util.List<Object[]> found = new java.util.ArrayList<>();
-        if (options.size() > Ui.SEARCH_FROM) {
-            android.widget.EditText search = Ui.listFilter(svc, svc.getString(R.string.chat_model_search), found);
-            LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            qp.leftMargin = qp.rightMargin = dp(4);
-            qp.bottomMargin = dp(4);
-            sessionList.addView(search, qp);
-        }
-        View heading = null;
+        Ui.Rows rows = new Ui.Rows(svc, sessionList, options.size(), 0);
         for (final String[] o : options) {
             if (o[0] == null) { // a service's models
                 TextView sl = Ui.sectionLabel(svc, o[1]);
                 sl.setPaddingRelative(dp(8), dp(14), 0, dp(2));
-                sessionList.addView(sl);
-                heading = sl;
+                rows.head(sl);
                 continue;
             }
             boolean on = !auto && o[0].equals(ses.model);
+            rows.add(Ui.modelKey(o), on, () -> {
             LinearLayout r = Ui.listRow(svc);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPaddingRelative(dp(8), dp(10), dp(8), dp(10));
@@ -2217,9 +2290,10 @@ final class Bubble implements ChatHub.Listener {
                 if (auto || !o[0].equals(ses.model)) hub.setModel(ses, o[0]); // (picked by hand: Auto is off)
                 closePicker();
             });
-            sessionList.addView(r, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-            found.add(new Object[]{r, Ui.modelKey(o), heading});
+            return r;
+            });
         }
+        rows.done();
     }
 
     /** A picker row's round mark, filled when it is the chat's. */
@@ -2234,7 +2308,8 @@ final class Bubble implements ChatHub.Listener {
         return radio;
     }
 
-    /** The list of agents for a new chat; with one agent set up, the chat itself (issue #106) unless the list is asked for. */
+    /** The list of agents for a new chat; with one agent set up, the chat itself (issue #106) unless the list is asked for;
+     *  with several, the user's choice skips the list for the default agent (#141), the list a long press away. */
     private void showNewChat(boolean list) {
         hideKeyboard();
         String only = list ? null : SetupState.onlyReady(svc);
@@ -2242,6 +2317,14 @@ final class Bubble implements ChatHub.Listener {
             pickDev = Prefs.devMode(svc);
             picking = pickingModel = false;
             newChat(only);
+            updateViewing();
+            updateHeader();
+            return;
+        }
+        if (!list && Prefs.newChatDefaultAgent(svc) && SetupState.signedIn(svc, Prefs.backend(svc))) {
+            pickDev = Prefs.devMode(svc);
+            picking = pickingModel = false;
+            newChat(Prefs.backend(svc));
             updateViewing();
             updateHeader();
             return;
@@ -2545,6 +2628,7 @@ final class Bubble implements ChatHub.Listener {
 
     @Override
     public void onChatsChanged() {
+        assistReplyCheck();
         if (renderedFor != sessions.current && !showingList) {
             renderCurrent();
             return;
@@ -4392,8 +4476,9 @@ final class Bubble implements ChatHub.Listener {
         private int startX, startY;
         private boolean dragging, menu;
         private final Runnable hold = () -> {
-            menu = true;
             holdRing.cancel();
+            if (locked) return; // (up on the lock screen only while it listens, issue #160: no menu there)
+            menu = true;
             openMenu();
         };
 
@@ -4507,7 +4592,7 @@ final class Bubble implements ChatHub.Listener {
                         // the chat in the app, or the panel; a waiting card always opens the panel
                         String action = Prefs.tapAction(svc);
                         if (pendingConfirm != null) expand();
-                        else if ("talk".equals(action) && hub.runningCount() == 0 && !CodexLive.on()) talk();
+                        else if ("talk".equals(action) && hub.runningCount() == 0 && !CodexLive.on()) talk(false);
                         else {
                             selectStatusChat();
                             if ("app".equals(action)) openInApp(false);

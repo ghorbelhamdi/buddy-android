@@ -703,7 +703,14 @@ final class ManualMic {
         @Override
         public void onEnd(String message) {
             if (!mine()) return;
-            t.words = ""; // (as before: nothing heard)
+            boolean silent = message != null && message.equals(host.context().getString(R.string.voice_didnt_catch));
+            if (sendWanted && message != null && !silent) { // (nothing said in this take: sent without it, as before)
+                // Send waits for these words and they failed: sent without them, with no error, the recording was
+                // lost (issue #155). Not sent: the words shown so far stay in the box, the bar goes, the error shows
+                sendWanted = false;
+                closeWanted = true;
+                host.toast(message);
+            } else t.words = ""; // (as before: nothing heard)
             settle(true, message);
         }
 
@@ -1248,10 +1255,16 @@ final class ManualMic {
                 host.bar().paused(true);
             }
             boolean byUser = end != null && !gaveUp; // (ended by the user with nothing heard: just closed, no error)
-            if (end == null) end = DRAFT;
-            if (message != null && (gaveUp || (heard.isEmpty() && !byUser))) host.toast(message);
+            // Send, and the engine failed on the last words (a network error, nothing back from the transcription):
+            // the words shown went from the box and no error showed, so the recording was lost (issue #155). Now the
+            // words shown so far stay in the box, not sent, and the error shows
+            // (not the recognizer's "nothing heard" after a pause: what was heard before it is sent, as before)
+            boolean silentEnd = message != null && message.equals(host.context().getString(R.string.voice_didnt_catch));
+            boolean sendFailed = SEND.equals(end) && message != null && !silentEnd;
+            if (end == null || sendFailed) end = DRAFT;
+            if (message != null && (gaveUp || sendFailed || (heard.isEmpty() && !byUser))) host.toast(message);
             // cut off (other listening took the microphone, say the assistant button's): the words shown so far stay
-            deliver(message == null ? join(heard, partial) : heard);
+            deliver(message == null || sendFailed ? join(heard, partial) : heard);
         }
 
         @Override

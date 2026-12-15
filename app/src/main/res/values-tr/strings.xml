@@ -368,6 +368,38 @@
     <string name="chat_approvals_routine_info">Rutin adımlar her uygulamada kart olmadan ilerler: mesaj göndermek veya denetçinin soracağı bir adım. Her biri sohbete not edilir. Ödeme, satın alma, silme, yükleme, parolalar ve güvenlik ayarları yine size sorar; bankacılık ve ödeme uygulamalarındaki, Ayarlar\'daki ve uygulama mağazalarındaki her şey de öyle.</string>
     <string name="chat_approvals_strict">Her zaman sor</string>
     <string name="chat_approvals_apps">Bu sohbetteki uygulamalar</string>
+    <string name="chat_approvals_short">Ajan bir şey yapmadan önce bu sohbetin nasıl sorduğu · yeni sohbetler Sor ile başlar</string>
+    <string name="chat_approvals_goes">Sormadan yapar</string>
+    <string name="chat_approvals_asks">Önce size sorar</string>
+    <string name="chat_approvals_apps_short">Tüm sohbetlerde geçerli</string>
+    <string name="chat_approvals_ask_sum">Her uygulama, %1$s bölümündeki kendi ayarını izler.</string>
+    <string name="chat_approvals_ask_trust">%1$s ayarlı uygulamalar: her adım</string>
+    <string name="chat_approvals_ask_hard">%1$s ayarlı uygulamalar: kurallarınızdaki düğmeler (Gönder, Öde, Sil…)</string>
+    <string name="chat_approvals_ask_smart">%1$s ayarlı uygulamalar: bunlar ve denetçinin şüpheli bulduğu dokunuşlar</string>
+    <string name="chat_approvals_routine_sum">Rutin adımlar her uygulamada kart olmadan ilerler. Her biri sohbete not edilir.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>Mesaj gönderme</item>
+        <item>Denetçinin soracağı adımlar</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>Ödeme</item>
+        <item>Satın alma</item>
+        <item>Silme</item>
+        <item>Yükleme</item>
+        <item>Parolalar</item>
+        <item>Güvenlik ayarları</item>
+        <item>Bankacılık ve ödeme uygulamaları</item>
+        <item>Ayarlar</item>
+        <item>Uygulama mağazaları</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">Buddy, %1$s ayarlı uygulamalarda da bu adımlardan önce sorar.</string>
+    <string name="chat_approvals_strict_goes">Diğer adımlar, her uygulamanın ayarına göre</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>Gönderme</item>
+        <item>Paylaşma</item>
+        <item>Satın alma</item>
+        <item>Silme</item>
+    </string-array>
     <string name="chat_allowed_info">Bu sohbetin görevi bitene kadar bu uygulamalardaki rutin onaylar kendiliğinden geçer: mesaj göndermek ya da denetçinin soracağı bir adım. Her biri sohbette görünür. Ödeme, satın alma, silme, yükleme, şifreler ve güvenlik ayarları yine size sorulur.</string>
     <string name="chat_allowed_kept">Bu sohbetin zamanlaması için saklanır: bu uygulamalar, siz onları ya da zamanlamayı kaldırana kadar zamanlanmış çalıştırmalarda izinli kalır.</string>
     <string name="chat_allowed_add">Uygulama ekle</string>
@@ -439,6 +471,7 @@
     <string name="chat_model_other_hint">diğer… örn. %1$s</string>
     <string name="chat_model_use">Kullan</string>
     <string name="chat_model_search">Model ara</string>
+    <string name="models_more">%1$s model daha var: bulmak için arayın.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <string name="chat_speak_in">Konuşma dili</string>
@@ -962,6 +995,8 @@
     <string name="setup_default_brain">Varsayılan ajan</string>
     <string name="setup_default_brain_info">Baloncuktan veya Yeni sohbet düğmesiyle başlatılan yeni sohbetleri yanıtlayan ajan. Claude Code Claude planınızı, Codex ChatGPT planınızı, Antigravity Google hesabınızı, Grok Grok hesabınızı, Copilot GitHub Copilot planınızı, Pi ona bağladığınız planı veya API anahtarını, OpenCode ise kendi ücretsiz modellerini veya sizin sağlayıcılarınızı kullanır. Yalnızca kurulmuş ajanlar seçilebilir.</string>
     <string name="setup_default_brain_set">Yeni sohbetlerde %1$s kullanılacak. Yeni sohbet düğmesiyle her sohbet için ayrı seçim yapabilirsiniz.</string>
+    <string name="new_chat_default_agent">Varsayılan ajanı otomatik kullan</string>
+    <string name="new_chat_default_agent_info">Açıkken Yeni sohbet, varsayılan ajanla bir sohbet başlatır. Kapalıyken ajan seçimi açılır.</string>
     <string name="setup_set_up_first">Önce %1$s kurulumunu yapın.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
     <string name="setup_agent_installing">yükleniyor…</string>
@@ -1011,6 +1046,9 @@
     <string name="setup_voice_output_chatgpt">Yanıtlar ChatGPT\'nin doğal sesiyle okunur (ChatGPT planınızla, Codex üzerinden). ChatGPT ses kullanımınızdan düşülür; kullanılamıyorsa telefonun sesi okur.</string>
     <string name="setup_voice_output_phone">Telefonunuzun metin okuma sesleri, yanıtın dilinde.</string>
     <string name="setup_voice_output_elevenlabs">Yanıtlar kendi ElevenLabs hesabınızdan bir ElevenLabs sesiyle okunur (ücretsiz planda aylık bir miktar vardır). Claude’un kendi sesi diğer uygulamalara sunulmuyor. ElevenLabs bir yanıtı okuyamazsa hatası görünür ve telefonun sesi okur.</string>
+    <string name="setup_tts_engine">Metin okuma motoru</string>
+    <string name="setup_tts_system_default">Sistem varsayılanı</string>
+    <string name="setup_tts_engine_info">Buddy\'nin yanıtları okurken kullandığı, telefondaki metin okuma motoru. Sistem varsayılanı, telefonun ayarlarında seçili motoru izler; buradan birini seçerseniz Buddy hep onu kullanır.</string>
     <string name="voice_elevenlabs_sign_in">ElevenLabs’e giriş yap</string>
     <string name="voice_elevenlabs_signed_in">ElevenLabs’e giriş yapıldı</string>
     <string name="voice_elevenlabs_cancel">Girişi iptal et</string>
@@ -1623,6 +1661,7 @@
     <string name="skills_need_all">Bir açıklama ve talimatları ekle.</string>
     <string name="skills_added">/%1$s eklendi.</string>
     <string name="skills_need_name">Bir ad ver.</string>
+    <string name="skills_buddys">Bu beceri Buddy ile gelir ve onunla birlikte güncellenir.</string>
     <string name="skills_exists">%1$s adında bir beceri zaten var.</string>
     <string name="skills_bad_file">Bu bir beceri değil: adı olan bir SKILL.md gerekiyor.</string>
     <string name="skills_slash_none">Bu adda beceri yok. Beceri eklemek için dokun.</string>
@@ -1756,8 +1795,8 @@
     <string name="chat_rename_hint">Boş: ilk mesajı</string>
     <string name="chat_rename_save">Kaydet</string>
     <string name="onphone_title">Bu telefondaki modeller</string>
-    <string name="onphone_row_none">Bir modeli telefonun kendisinde, çevrimdışı çalıştır</string>
-    <string name="onphone_intro">Bir model indir, Buddy onu telefonun kendisinde çalıştırsın: hiçbir şey telefondan çıkmaz ve internet olmadan çalışır. Küçük modeller basit istekleri halleder (pil, bir zamanlayıcı, bir uygulamaya hızlı bakış) ve uzun görevlerde hata yapar. Bir OpenCode sohbetinin model menüsünde \"Bu telefonda\" altından seç; bu sohbetler hafif modu kullanır.</string>
+    <string name="onphone_row_none">Bir modeli telefonun kendisinde, çevrimdışı çalıştırın</string>
+    <string name="onphone_intro">Bir model indirin, Buddy onu telefonun kendisinde çalıştırsın: hiçbir şey telefondan çıkmaz ve internet olmadan çalışır. Küçük modeller basit istekleri halleder (pil, bir zamanlayıcı, bir uygulamaya hızlı bakış) ve uzun görevlerde hata yapar. Bir OpenCode sohbetinin model menüsünde \"Bu telefonda\" altından seçin; bu sohbetler hafif modu kullanır.</string>
     <string name="onphone_runs_on">Çalıştığı yer</string>
     <string name="onphone_dev_auto">Otomatik</string>
     <string name="onphone_dev_npu">NPU</string>
@@ -1766,13 +1805,87 @@
     <string name="onphone_runs_on_info">Otomatik, başlayan en hızlısını seçer: önce NPU, sonra GPU, sonra CPU.</string>
     <string name="onphone_npu_too_big">Model NPU için fazla büyük olabilir: %1$s bölümünde %2$s ayarını %3$s yapın.</string>
     <string name="onphone_ran_on">Son sefer: %s.</string>
+    <string name="onphone_runs_on_own">Qwen4 için: Otomatik önce GPU\'yu, sonra CPU\'yu dener. Diğer modeller bu telefonda CPU\'da çalışır.</string>
     <string name="onphone_not_snapdragon">Bu telefonda modeller CPU\'da çalışır: NPU ve GPU motoru Snapdragon telefonlar içindir.</string>
     <string name="onphone_old_driver">Bu telefonda modeller CPU\'da çalışır: grafik sürücüsü NPU ve GPU motoru için fazla eski.</string>
     <string name="onphone_old_snapdragon">Bu telefonda modeller CPU\'da çalışır: NPU ve GPU motoru Snapdragon 8 Gen 1, 7 Gen 1 veya daha yenisini gerektirir.</string>
     <string name="onphone_work_loading">%1$s, %2$s üzerinde yükleniyor · %3$s</string>
-    <string name="onphone_work_reading_start">İsteğin okunuyor…</string>
-    <string name="onphone_work_reading">İsteğin okunuyor: %%%1$d (%3$s tokenden %2$s) · yaklaşık %4$s kaldı</string>
+    <string name="onphone_work_reading_start">İsteğiniz okunuyor…</string>
+    <string name="onphone_work_reading">İsteğiniz okunuyor: %%%1$d (%3$s tokenden %2$s) · yaklaşık %4$s kaldı</string>
     <string name="onphone_work_writing">Yanıt yazılıyor · %1$s</string>
+    <string name="engine_title_loading">Model başlatılıyor</string>
+    <string name="engine_loading_info">Depolamadan birkaç GB okunuyor</string>
+    <string name="engine_title_reading">İsteğiniz okunuyor</string>
+    <string name="engine_title_between">Adımlar arasında · son değerler</string>
+    <string name="engine_title_writing">Yanıt yazılıyor</string>
+    <string name="engine_saved">%1$s kayıtlı</string>
+    <string name="engine_read">%1$s okundu</string>
+    <string name="engine_left">%1$s kaldı</string>
+    <string name="engine_speed">Hız</string>
+    <string name="engine_time_left">Kalan süre</string>
+    <string name="engine_time_left_short">%1$s kaldı</string>
+    <string name="engine_so_far">şu ana kadar %1$s</string>
+    <string name="engine_phone">Telefon</string>
+    <string name="engine_tokens_in">%2$s içinde %1$s token</string>
+    <string name="engine_tokens_written">token yazıldı</string>
+    <string name="engine_reused_label">Kayıtlı başlangıçtan</string>
+    <string name="engine_note_warm">Isındı: soğumak için yavaşladı</string>
+    <string name="engine_note_cooling">Telefon soğuyana kadar duraklatıldı</string>
+    <string name="engine_request">İsteğiniz · %1$s token</string>
+    <string name="engine_from_saved">Kayıtlı başlangıçtan</string>
+    <string name="engine_read_now">Şimdi okunan</string>
+    <string name="engine_left_to_read">Okunacak</string>
+    <string name="engine_speed_recent">Hız · son dakikalar</string>
+    <string name="heat_title">Telefon sıcaklığı</string>
+    <string name="heat_state_cool">serin</string>
+    <string name="heat_state_warm">sıcak, daha yavaş</string>
+    <string name="heat_state_pause">soğumak için durakladı</string>
+    <string name="heat_slows">%1$d°\'de yavaşlar</string>
+    <string name="heat_pauses">%1$d°\'de duraklar</string>
+    <string name="heat_slider">Telefon en fazla ne kadar ısınabilir</string>
+    <string name="heat_cooler">45° · daha serin, daha yavaş</string>
+    <string name="heat_warmer">55° · daha sıcak, daha hızlı</string>
+    <string name="preload_title">Önceden yükleme</string>
+    <string name="preload_info">Önceden yüklenen sohbet, talimatlarını baştan okumaz: ilk yanıt dakikalar değil, saniyeler içinde başlar.</string>
+    <string name="preload_phone">Telefon sohbetleri</string>
+    <string name="preload_build">Linux araçları açık sohbetler</string>
+    <string name="preload_yes">Önceden yüklendi</string>
+    <string name="preload_no">Önceden yüklenmedi</string>
+    <string name="preload_going">Önceden yükleniyor</string>
+    <string name="preload_now">Önceden yükle</string>
+    <string name="preload_again">Tekrarla</string>
+    <string name="preload_problem">Önceden yükleme tamamlanamadı: %1$s</string>
+    <string name="preload_auto">Telefon, ekranı kapalıyken şarj olurken Buddy bunu kendiliğinden de yapar.</string>
+    <string name="ready_tokens">%1$s / %2$s token</string>
+    <string name="ready_takeover">İstediğiniz zaman sohbet başlatabilirsiniz: öncelik onda olur.</string>
+    <string name="ready_busy">Model şu anda bir sohbeti yanıtlıyor.</string>
+    <string name="onphone_fact_private">Hiçbir şey telefondan çıkmaz</string>
+    <string name="onphone_fact_offline">İnternet olmadan çalışır</string>
+    <string name="onphone_fact_simple">Kısa ve basit görevler için ideal</string>
+    <string name="onphone_pick_hint">Bir OpenCode sohbetinin model menüsünde “Bu telefonda” altından birini seçin.</string>
+    <string name="onphone_free_space">Telefonda %1$s boş</string>
+    <string name="onphone_qwen_section">GPU\'da Qwen4</string>
+    <string name="chat_group_working">Çalışırken</string>
+    <string name="chat_group_may">Ajan neler yapabilir</string>
+    <string name="chat_group_model">Model</string>
+    <string name="chat_group_chat">Bu sohbet</string>
+    <string name="chat_only_this">Yalnızca bu sohbet</string>
+    <string name="chat_keep_awake_short">Uzun görevlerde telefon uyumaz; nasıl gittiğini bir bildirim söyler. Kilitlemek yine de ekranı kapatır.</string>
+    <string name="chat_background_short">Ajanın kendi ekranı olur; siz telefonunuzu kullanmaya devam edersiniz.</string>
+    <string name="chat_shell_ask_short">Bir onay kartı her telefon komutunu önce gösterir. Kapalıyken, kandırılmış bir ajanla telefonunuz arasında hiçbir şey kalmaz.</string>
+    <string name="chat_lite_short">Başlangıçta bir düzine telefon aracı, gerektiğinde daha fazlası. Açıkken Linux araçları yok.</string>
+    <string name="chat_lite_short_fixed">Kısa, tek bir telefon aracı listesi. Linux araçları açıksa komutlar ve dosyalar da.</string>
+    <string name="chat_lite_auto">Bu telefonda otomatik.</string>
+    <string name="chat_allowed_short">Bu uygulamalardaki rutin onaylar görev bitene kadar kendiliğinden geçer. Ödeme, satın alma, silme, yükleme, parolalar ve güvenlik ayarları yine size sorulur.</string>
+    <string name="chat_allowed_none">Henüz uygulama yok</string>
+    <string name="tools_of_on">/ %1$d araç açık</string>
+    <string name="tools_group_on">%1$d / %2$d açık</string>
+    <string name="onphone_think_short">Daha yavaş: adım başına 20 saniye veya daha fazla.</string>
+    <string name="onphone_prepare_channel">Telefondaki modeli önceden yükleme</string>
+    <string name="onphone_prepare_title">Telefondaki model önceden yükleniyor</string>
+    <string name="onphone_prepare_starting">Model bu telefonda başlatılıyor…</string>
+    <string name="onphone_prepare_text">Ajanınızın talimatları bir sonraki sohbetiniz için şimdiden okunuyor: %%%1$d</string>
+    <string name="onphone_work_cooling">soğuyor</string>
     <string name="onphone_work_running">%2$s üzerinde %1$s</string>
     <string name="onphone_work_title">Bu telefondaki model</string>
     <string name="onphone_models">Modeller</string>
@@ -1787,17 +1900,27 @@
     <string name="onphone_metered_title">Mobil veriyle indirilsin mi?</string>
     <string name="onphone_metered_text">%1$s %2$s boyutunda. Mobil veriyle bu ücrete yol açabilir.</string>
     <string name="onphone_no_space">Yeterli alan yok: %1$s gerekli, %2$s boş.</string>
+    <string name="onphone_delete_part">İndirilen kısmı kaldır (%1$s)</string>
     <string name="onphone_delete_title">%s kaldırılsın mı?</string>
-    <string name="onphone_delete_text">Telefondan silinir. İstediğin zaman yeniden indirebilirsin.</string>
+    <string name="onphone_delete_text">Telefondan silinir. İstediğiniz zaman yeniden indirebilirsiniz.</string>
     <string name="onphone_source">Motor, llama.cpp\'nin GitHub\'daki resmi Android sürümüdür (%s); modeller Hugging Face\'ten gelir. Buddy her indirmeyi sağlama toplamıyla kontrol eder.</string>
     <string name="onphone_service">Bu telefonda</string>
     <string name="onphone_note_gemma_e2b">Google\'dan. Snapdragon NPU\'da hızlı: basit, tek adımlı istekler için.</string>
     <string name="onphone_note_gemma_e2b_buddy">Buddy\'nin Lite araçlarıyla telefonu kullanmak için eğitilmiş Gemma 4 E2B: uygulamalarınızdaki işler için.</string>
     <string name="onphone_note_gemma_e4b">Google\'dan. Daha büyük ve E2B\'nin yaklaşık yarı hızında. Bolca boş bellek ister.</string>
     <string name="onphone_note_qwen_2b">Alibaba\'dan. En küçük indirme ve en hızlı yanıt veren.</string>
+    <string name="onphone_free_title">Belleği boşalt</string>
+    <string name="onphone_free_now">%1$s / %2$s boş. Model ve ekran kaydı için yer açmak üzere arka planda bekleyen uygulamaları kapatır.</string>
+    <string name="onphone_free_button">Boşalt</string>
+    <string name="onphone_free_done">%1$s boşaltıldı; şu anda %2$s boş.</string>
+    <string name="onphone_free_needs_helper">Diğer uygulamaları kapatmak için arka plan modu gerekir (Ayarlar → Arka plan modu): Android, bir uygulamanın yalnızca kendini kapatmasına izin verir.</string>
+    <string name="onphone_untested_title">%1$s bu telefonda denensin mi?</string>
+    <string name="onphone_untested_chip">Şimdiye kadar yalnızca Snapdragon 8 Gen 3 çipli telefonlarda denendi. Bu telefonun çipiyle başlamayabilir veya yavaş çalışabilir. Denerseniz nasıl gittiğini GitHub\'da bize yazın.</string>
+    <string name="onphone_untested_memory">Şimdiye kadar yalnızca 16 GB bellekli telefonlarda denendi. Daha azıyla başlamayabilir veya yavaş çalışabilir. Denerseniz nasıl gittiğini GitHub\'da bize yazın.</string>
+    <string name="onphone_note_qwen4">Alibaba\'dan. Diğerlerinden çok daha büyük ve yavaş; uygulama geliştirmek gibi uzun görevler için. Buddy\'nin kendi motoruyla çalışır.</string>
     <string name="onphone_note_qwen_4b">Alibaba\'dan. Daha büyük ve 2B\'nin yaklaşık yarı hızında.</string>
     <string name="hub_still_reading_phone">Hâlâ çalışıyor… Bu telefondaki model biraz zaman istiyor, özellikle ilk yanıt için.</string>
-    <string name="onphone_too_hot">Telefon şu an bir model çalıştırmak için fazla sıcak. Birkaç dakika soğumasını bekle, sonra yeniden dene.</string>
+    <string name="onphone_too_hot">Telefon şu an bir model çalıştırmak için fazla sıcak. Birkaç dakika soğumasını bekleyin, sonra yeniden deneyin.</string>
     <string name="onphone_think">Yanıtlamadan önce düşün</string>
     <string name="onphone_think_info">Daha yavaş: her adım 20 saniye veya daha uzun sürebilir. Küçük modeller bu olmadan hızlıdır ve çoğu zaman aynı araçları seçer.</string>
     <string name="tools_title">Araçlar</string>
@@ -2345,6 +2468,7 @@
     <string name="conn_keys_fast">Hızlı</string>
     <string name="conn_keys_other">Başka bir şey</string>
     <string name="conn_what_openrouter">Birçok şirketin modelleri tek hesapta. Giriş yapın ya da bir anahtar yapıştırın.</string>
+    <string name="conn_what_aimlapi">Birçok şirketin modelleri tek hesapta</string>
     <string name="conn_what_models">%1$s modelleri</string>
     <string name="conn_what_gemini">Gemini modelleri. Ücretsiz katmanı var: Ücretsiz sekmesine bakın.</string>
     <string name="conn_what_fast">Hız için sunulan bir model seçkisi</string>
@@ -2755,6 +2879,7 @@
     <string name="auto_note_all_out_mixed">Otomatik: tüm ücretsiz ajanlar sınırlarına ulaştı. %1$s yaklaşık %2$s sonra geri dönecek; Buddy diğerlerini saatte bir deniyor. İlk geri dönenle devam eder.</string>
     <string name="auto_note_all_out_hourly">Otomatik: tüm ücretsiz ajanlar sınırlarına ulaştı. Hiçbiri süre vermedi, bu yüzden Buddy onları saatte bir deniyor ve ilk geri dönenle devam ediyor.</string>
     <string name="auto_note_busy">Otomatik: %1$s şu anda aşırı yüklü. %2$s ile devam ediliyor.</string>
+    <string name="auto_note_unavailable">Otomatik: %1$s kullanılamıyor. %2$s ile devam ediliyor.</string>
     <string name="auto_skip">Sonraki</string>
     <string name="auto_skip_desc">Sonraki ajana geç</string>
     <string name="auto_note_skipped">Auto: %1$s yanıt vermekte yavaştı, atladın. %2$s ile devam ediliyor.</string>

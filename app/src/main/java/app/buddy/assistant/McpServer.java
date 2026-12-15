@@ -497,6 +497,11 @@ final class McpServer {
                     if (Lite.caller(BuddyApp.context()) != null) Lite.listing(CALLER_CHAT.get()); // (lite chats only)
                     return res.put("result", new JSONObject().put("tools", handler.listTools()));
                 case "tools/call": {
+                    // the warm-up's hidden chat only makes the engine read its prompt: it never uses the phone, whatever
+                    // its model answers before it is stopped (see WarmUp)
+                    if (Lite.WARM_ID.equals(CALLER_CHAT.get())) {
+                        return res.put("error", new JSONObject().put("code", -32000).put("message", "No tools in this run."));
+                    }
                     String name = params.optString("name");
                     JSONObject args = params.optJSONObject("arguments");
                     if (args == null) args = new JSONObject();

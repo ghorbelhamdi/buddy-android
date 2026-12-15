@@ -449,7 +449,10 @@ final class WebPlaces {
                 public void onSuccess(AccessibilityService.ScreenshotResult r) {
                     try {
                         Bitmap hw = Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace());
-                        if (hw != null) shot.set(hw.copy(Bitmap.Config.ARGB_8888, false));
+                        if (hw != null) {
+                            shot.set(hw.copy(Bitmap.Config.ARGB_8888, false));
+                            hw.recycle();
+                        }
                         r.getHardwareBuffer().close();
                     } catch (Exception ignored) {
                     }
@@ -470,6 +473,8 @@ final class WebPlaces {
                     Math.round(full.getHeight() * scale), true) : full;
             ByteArrayOutputStream jpg = new ByteArrayOutputStream();
             small.compress(Bitmap.CompressFormat.JPEG, 72, jpg);
+            if (small != full) small.recycle(); // (at once, as in Tools.picture)
+            full.recycle();
             lastShot = jpg.toByteArray();
             lastWidth = width;
             shotAt = android.os.SystemClock.elapsedRealtime();

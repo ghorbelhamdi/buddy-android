@@ -495,6 +495,38 @@
     <string name="chat_approvals_routine_info">Langkah rutin langsung berjalan di semua aplikasi tanpa kartu: mengirim pesan, atau langkah yang akan ditanyakan peninjau. Setiap langkah dicatat di chat. Membayar, membeli, menghapus, memasang, kata sandi, dan setelan keamanan tetap menanyakan Anda, begitu juga semua hal di aplikasi perbankan dan pembayaran, Setelan, dan toko aplikasi.</string>
     <string name="chat_approvals_strict">Selalu tanya</string>
     <string name="chat_approvals_apps">Aplikasi di chat ini</string>
+    <string name="chat_approvals_short">Cara chat ini bertanya sebelum agennya bertindak · chat baru dimulai dengan Tanya</string>
+    <string name="chat_approvals_goes">Langsung berjalan</string>
+    <string name="chat_approvals_asks">Bertanya dulu kepada Anda</string>
+    <string name="chat_approvals_apps_short">Berlaku di semua chat</string>
+    <string name="chat_approvals_ask_sum">Tiap aplikasi mengikuti setelannya di %1$s.</string>
+    <string name="chat_approvals_ask_trust">Aplikasi mode %1$s: semua langkah</string>
+    <string name="chat_approvals_ask_hard">Aplikasi mode %1$s: tombol yang disebut aturan Anda (Kirim, Bayar, Hapus…)</string>
+    <string name="chat_approvals_ask_smart">Aplikasi mode %1$s: tombol itu, dan ketukan yang ditandai peninjau</string>
+    <string name="chat_approvals_routine_sum">Langkah rutin langsung berjalan di semua aplikasi, tanpa kartu. Setiap langkah dicatat di chat.</string>
+    <string-array name="chat_approvals_routine_goes">
+        <item>Mengirim pesan</item>
+        <item>Langkah yang akan ditanyakan peninjau</item>
+    </string-array>
+    <string-array name="chat_approvals_routine_asks">
+        <item>Membayar</item>
+        <item>Membeli</item>
+        <item>Menghapus</item>
+        <item>Menginstal</item>
+        <item>Kata sandi</item>
+        <item>Setelan keamanan</item>
+        <item>Aplikasi perbankan dan pembayaran</item>
+        <item>Aplikasi Setelan</item>
+        <item>Toko aplikasi</item>
+    </string-array>
+    <string name="chat_approvals_strict_sum">Di aplikasi mode %1$s pun, Buddy bertanya sebelum langkah-langkah ini.</string>
+    <string name="chat_approvals_strict_goes">Langkah lain, sesuai setelan tiap aplikasi</string>
+    <string-array name="chat_approvals_strict_asks">
+        <item>Mengirim</item>
+        <item>Memposting</item>
+        <item>Membeli</item>
+        <item>Menghapus</item>
+    </string-array>
     <string name="chat_allowed_info">Sampai tugas chat ini selesai, persetujuan rutin di aplikasi ini berjalan sendiri: mengirim pesan, atau langkah yang akan ditanyakan peninjau. Masing-masing muncul di chat. Membayar, membeli, menghapus, menginstal, kata sandi, dan setelan keamanan tetap menanyakan Anda.</string>
     <string name="chat_allowed_kept">Disimpan untuk jadwal chat ini: aplikasi ini tetap diizinkan untuk tugas terjadwalnya, sampai Anda menghapusnya atau menghapus jadwalnya.</string>
     <string name="chat_allowed_add">Tambah aplikasi</string>
@@ -581,6 +613,7 @@
     <!-- Button, verb: use the model typed in the box. Keep short. -->
     <string name="chat_model_use">Gunakan</string>
     <string name="chat_model_search">Cari model</string>
+    <string name="models_more">%1$s model lagi: temukan lewat pencarian.</string>
 
     <!-- Language sheet (long-press the mic) -->
     <!-- Title, followed by a list of languages to speak in. -->
@@ -1259,6 +1292,8 @@
     <string name="setup_default_brain_info">Agen yang menjawab chat baru dari balon atau tombol Chat baru. Claude Code memakai paket Claude Anda, Codex memakai paket ChatGPT Anda, Antigravity memakai akun Google Anda, Grok memakai akun Grok Anda, Copilot memakai paket GitHub Copilot Anda, Pi memakai paket atau kunci API yang Anda hubungkan ke sana, OpenCode memakai model gratisnya atau penyedia Anda sendiri. Hanya agen yang sudah disiapkan yang bisa dipilih.</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">Chat baru akan menggunakan %1$s. Anda dapat memilih per chat dengan tombol Chat baru.</string>
+    <string name="new_chat_default_agent">Otomatis pakai agen default</string>
+    <string name="new_chat_default_agent_info">Jika aktif, Chat baru langsung memulai chat dengan agen default. Jika nonaktif, pilihan agen ditampilkan dulu.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Siapkan %1$s terlebih dahulu.</string>
     <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
@@ -1313,6 +1348,9 @@
     <string name="setup_voice_output_chatgpt">Balasan dibacakan dengan suara alami ChatGPT (paket ChatGPT Anda, melalui Codex). Ini dihitung dalam penggunaan suara ChatGPT Anda; jika tidak tersedia, suara ponsel yang akan membacakan.</string>
     <string name="setup_voice_output_phone">Suara text-to-speech ponsel Anda, dalam bahasa balasan.</string>
     <string name="setup_voice_output_elevenlabs">Balasan dibacakan dengan suara ElevenLabs, dari akun ElevenLabs Anda sendiri (paket gratisnya mencakup jumlah bulanan). Suara Claude sendiri tidak ditawarkan ke aplikasi lain. Jika ElevenLabs tidak bisa membacakan balasan, galatnya ditampilkan dan suara ponsel yang membacakan.</string>
+    <string name="setup_tts_engine">Mesin text-to-speech</string>
+    <string name="setup_tts_system_default">Default sistem</string>
+    <string name="setup_tts_engine_info">Mesin text-to-speech ponsel yang dipakai Buddy untuk membacakan balasan. Default sistem mengikuti mesin yang dipilih di setelan ponsel; jika Anda memilih salah satu di sini, Buddy akan selalu memakainya.</string>
     <string name="voice_elevenlabs_sign_in">Masuk ke ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">Sudah masuk ke ElevenLabs</string>
     <string name="voice_elevenlabs_cancel">Batalkan masuk</string>
@@ -2056,6 +2094,7 @@
     <string name="skills_need_all">Tambahkan deskripsi dan instruksinya.</string>
     <string name="skills_added">/%1$s ditambahkan.</string>
     <string name="skills_need_name">Beri nama.</string>
+    <string name="skills_buddys">Skill ini bawaan Buddy dan ikut diperbarui bersamanya.</string>
     <string name="skills_exists">Sudah ada skill bernama %1$s.</string>
     <string name="skills_bad_file">Itu bukan skill: perlu SKILL.md dengan nama.</string>
     <string name="skills_slash_none">Tidak ada skill dengan nama itu. Ketuk untuk menambahkan skill.</string>
@@ -2199,6 +2238,7 @@
     <string name="onphone_runs_on_info">Otomatis memilih yang tercepat yang bisa jalan: NPU, lalu GPU, lalu CPU.</string>
     <string name="onphone_npu_too_big">Model mungkin terlalu besar untuk NPU: di %1$s, atur %2$s ke %3$s.</string>
     <string name="onphone_ran_on">Terakhir kali: %s.</string>
+    <string name="onphone_runs_on_own">Untuk Qwen4: Otomatis mencoba GPU, lalu CPU. Model lain berjalan di CPU di ponsel ini.</string>
     <string name="onphone_not_snapdragon">Di ponsel ini model berjalan di CPU: mesin NPU dan GPU untuk ponsel Snapdragon.</string>
     <string name="onphone_old_driver">Di ponsel ini model berjalan di CPU: driver grafisnya terlalu lama untuk mesin NPU dan GPU.</string>
     <string name="onphone_old_snapdragon">Di ponsel ini model berjalan di CPU: mesin NPU dan GPU butuh Snapdragon 8 Gen 1, 7 Gen 1, atau yang lebih baru.</string>
@@ -2206,6 +2246,79 @@
     <string name="onphone_work_reading_start">Membaca permintaanmu…</string>
     <string name="onphone_work_reading">Membaca permintaanmu: %1$d%% (%2$s dari %3$s token) · sekitar %4$s lagi</string>
     <string name="onphone_work_writing">Menulis jawaban · %1$s</string>
+    <string name="engine_title_loading">Memulai model</string>
+    <string name="engine_loading_info">Beberapa GB dibaca dari penyimpanan</string>
+    <string name="engine_title_reading">Membaca permintaan Anda</string>
+    <string name="engine_title_between">Jeda antarlangkah · angka terakhir</string>
+    <string name="engine_title_writing">Menulis jawaban</string>
+    <string name="engine_saved">%1$s tersimpan</string>
+    <string name="engine_read">%1$s dibaca</string>
+    <string name="engine_left">%1$s tersisa</string>
+    <string name="engine_speed">Kecepatan</string>
+    <string name="engine_time_left">Sisa waktu</string>
+    <string name="engine_time_left_short">%1$s lagi</string>
+    <string name="engine_so_far">sudah %1$s</string>
+    <string name="engine_phone">Ponsel</string>
+    <string name="engine_tokens_in">%1$s token dalam %2$s</string>
+    <string name="engine_tokens_written">token ditulis</string>
+    <string name="engine_reused_label">Dari awalan tersimpan</string>
+    <string name="engine_note_warm">Hangat: diperlambat agar ponsel mendingin</string>
+    <string name="engine_note_cooling">Dijeda sampai ponsel mendingin</string>
+    <string name="engine_request">Permintaan Anda · %1$s token</string>
+    <string name="engine_from_saved">Dari awalan tersimpan</string>
+    <string name="engine_read_now">Dibaca kali ini</string>
+    <string name="engine_left_to_read">Belum dibaca</string>
+    <string name="engine_speed_recent">Kecepatan · beberapa menit terakhir</string>
+    <string name="heat_title">Suhu ponsel</string>
+    <string name="heat_state_cool">dingin</string>
+    <string name="heat_state_warm">hangat, melambat</string>
+    <string name="heat_state_pause">dijeda agar dingin</string>
+    <string name="heat_slows">Melambat mulai %1$d°</string>
+    <string name="heat_pauses">Dijeda di %1$d°</string>
+    <string name="heat_slider">Batas panas ponsel</string>
+    <string name="heat_cooler">45° · dingin, lambat</string>
+    <string name="heat_warmer">55° · hangat, cepat</string>
+    <string name="preload_title">Pramuat</string>
+    <string name="preload_info">Chat yang sudah dipramuat tidak perlu membaca instruksinya lagi: jawaban pertama dimulai dalam hitungan detik, bukan menit.</string>
+    <string name="preload_phone">Chat ponsel</string>
+    <string name="preload_build">Chat dengan alat Linux</string>
+    <string name="preload_yes">Sudah dipramuat</string>
+    <string name="preload_no">Belum dipramuat</string>
+    <string name="preload_going">Sedang dipramuat</string>
+    <string name="preload_now">Pramuat</string>
+    <string name="preload_again">Ulangi</string>
+    <string name="preload_problem">Pramuat tidak selesai: %1$s</string>
+    <string name="preload_auto">Buddy juga melakukan pramuat sendiri saat ponsel diisi daya dengan layar mati.</string>
+    <string name="ready_tokens">%1$s dari %2$s token</string>
+    <string name="ready_takeover">Anda bisa memulai chat kapan saja: chat itu didahulukan.</string>
+    <string name="ready_busy">Model sedang menjawab sebuah chat.</string>
+    <string name="onphone_fact_private">Tidak ada yang keluar dari ponsel</string>
+    <string name="onphone_fact_offline">Berfungsi tanpa internet</string>
+    <string name="onphone_fact_simple">Paling cocok untuk tugas singkat dan sederhana</string>
+    <string name="onphone_pick_hint">Pilih di menu model chat OpenCode, di bagian “Di ponsel ini”.</string>
+    <string name="onphone_free_space">%1$s kosong di ponsel</string>
+    <string name="onphone_qwen_section">Qwen4 di GPU</string>
+    <string name="chat_group_working">Selama bekerja</string>
+    <string name="chat_group_may">Yang boleh dilakukan agen</string>
+    <string name="chat_group_model">Model</string>
+    <string name="chat_group_chat">Chat ini</string>
+    <string name="chat_only_this">Hanya chat ini</string>
+    <string name="chat_keep_awake_short">Ponsel tetap terjaga untuk tugas panjang; notifikasi memberi tahu hasilnya. Mengunci ponsel tetap mematikan layar.</string>
+    <string name="chat_background_short">Agen punya layar sendiri; Anda tetap bisa memakai ponsel.</string>
+    <string name="chat_shell_ask_short">Kartu persetujuan menampilkan setiap perintah ponsel lebih dulu. Jika nonaktif, tidak ada penghalang antara agen yang tertipu dan ponsel Anda.</string>
+    <string name="chat_lite_short">Selusin alat ponsel di awal, ditambah saat perlu. Tanpa alat Linux selama aktif.</string>
+    <string name="chat_lite_short_fixed">Satu daftar pendek alat ponsel. Jika alat Linux aktif, termasuk perintah dan file.</string>
+    <string name="chat_lite_auto">Otomatis di ponsel ini.</string>
+    <string name="chat_allowed_short">Persetujuan rutin di aplikasi ini berjalan sendiri sampai tugas selesai. Membayar, membeli, menghapus, menginstal, kata sandi, dan setelan keamanan tetap ditanyakan kepada Anda.</string>
+    <string name="chat_allowed_none">Belum ada aplikasi</string>
+    <string name="tools_of_on">dari %1$d alat aktif</string>
+    <string name="tools_group_on">%1$d dari %2$d aktif</string>
+    <string name="onphone_think_short">Lebih lambat: 20 detik atau lebih per langkah.</string>
+    <string name="onphone_prepare_channel">Pramuat model di ponsel</string>
+    <string name="onphone_prepare_title">Model di ponsel sedang dipramuat</string>
+    <string name="onphone_prepare_starting">Memulai model di ponsel ini…</string>
+    <string name="onphone_prepare_text">Membaca instruksi agen lebih awal untuk chat Anda berikutnya: %1$d%%</string>
+    <string name="onphone_work_cooling">sedang mendingin</string>
     <string name="onphone_work_running">%1$s di %2$s</string>
     <string name="onphone_work_title">Model di ponsel ini</string>
     <string name="onphone_models">Model</string>
@@ -2220,6 +2333,7 @@
     <string name="onphone_metered_title">Unduh lewat data seluler?</string>
     <string name="onphone_metered_text">%1$s berukuran %2$s. Lewat data seluler bisa makan biaya.</string>
     <string name="onphone_no_space">Ruang tidak cukup: perlu %1$s, tersedia %2$s.</string>
+    <string name="onphone_delete_part">Hapus yang sudah diunduh (%1$s)</string>
     <string name="onphone_delete_title">Hapus %s?</string>
     <string name="onphone_delete_text">Model dihapus dari ponsel. Kamu bisa mengunduhnya lagi kapan saja.</string>
     <string name="onphone_source">Mesinnya adalah build Android resmi llama.cpp (%s) dari GitHub; modelnya dari Hugging Face. Buddy memeriksa setiap unduhan dengan checksum-nya.</string>
@@ -2228,6 +2342,15 @@
     <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, dilatih memakai ponsel dengan alat Lite Buddy: untuk tugas di aplikasi Anda.</string>
     <string name="onphone_note_gemma_e4b">Dari Google. Lebih besar dan kira-kira setengah kecepatan E2B. Butuh banyak memori kosong.</string>
     <string name="onphone_note_qwen_2b">Dari Alibaba. Unduhan terkecil dan paling cepat menjawab.</string>
+    <string name="onphone_free_title">Kosongkan memori</string>
+    <string name="onphone_free_now">%1$s kosong dari %2$s. Menutup aplikasi yang diam di latar belakang, agar ada ruang untuk model dan perekam layar.</string>
+    <string name="onphone_free_button">Kosongkan</string>
+    <string name="onphone_free_done">%1$s dikosongkan; sekarang %2$s kosong.</string>
+    <string name="onphone_free_needs_helper">Menutup aplikasi lain memerlukan mode latar belakang (Setelan → Mode latar belakang): Android hanya mengizinkan aplikasi menutup dirinya sendiri.</string>
+    <string name="onphone_untested_title">Coba %1$s di ponsel ini?</string>
+    <string name="onphone_untested_chip">Sejauh ini baru dicoba di ponsel Snapdragon 8 Gen 3. Dengan chip ponsel ini, model mungkin tidak bisa dimulai atau berjalan lambat. Jika Anda mencobanya, ceritakan hasilnya kepada kami di GitHub.</string>
+    <string name="onphone_untested_memory">Sejauh ini baru dicoba di ponsel dengan memori 16 GB. Dengan memori lebih kecil, model mungkin tidak bisa dimulai atau berjalan lambat. Jika Anda mencobanya, ceritakan hasilnya kepada kami di GitHub.</string>
+    <string name="onphone_note_qwen4">Dari Alibaba. Jauh lebih besar dan lebih lambat daripada yang lain, untuk tugas panjang seperti membuat aplikasi. Berjalan di mesin buatan Buddy sendiri.</string>
     <string name="onphone_note_qwen_4b">Dari Alibaba. Lebih besar dan kira-kira setengah kecepatan 2B.</string>
     <string name="hub_still_reading_phone">Masih bekerja… Model di ponsel ini butuh waktu sebentar, terutama untuk jawaban pertama.</string>
     <string name="onphone_too_hot">Ponsel terlalu panas untuk menjalankan model sekarang. Biarkan dingin beberapa menit, lalu coba lagi.</string>
@@ -2773,6 +2896,7 @@
     <string name="conn_keys_fast">Cepat</string>
     <string name="conn_keys_other">Yang lain</string>
     <string name="conn_what_openrouter">Model dari banyak perusahaan dalam satu akun. Masuk, atau tempel kunci.</string>
+    <string name="conn_what_aimlapi">Model dari banyak perusahaan dalam satu akun</string>
     <string name="conn_what_models">Model %1$s</string>
     <string name="conn_what_gemini">Model Gemini. Punya tingkat gratis: lihat Gratis.</string>
     <string name="conn_what_fast">Pilihan model, disajikan untuk kecepatan</string>
@@ -3174,6 +3298,7 @@
     <string name="auto_note_all_out_mixed">Otomatis: semua agen gratis mencapai batasnya. %1$s kembali sekitar %2$s lagi, dan Buddy mencoba yang lain setiap jam. Buddy melanjutkan dengan yang pertama kembali.</string>
     <string name="auto_note_all_out_hourly">Otomatis: semua agen gratis mencapai batasnya. Tidak ada yang memberi waktu, jadi Buddy mencobanya setiap jam dan melanjutkan dengan yang pertama kembali.</string>
     <string name="auto_note_busy">Otomatis: %1$s sedang kelebihan beban. Dilanjutkan dengan %2$s.</string>
+    <string name="auto_note_unavailable">Otomatis: %1$s tidak tersedia. Dilanjutkan dengan %2$s.</string>
     <string name="auto_skip">Berikutnya</string>
     <string name="auto_skip_desc">Lewati ke agen berikutnya</string>
     <string name="auto_note_skipped">Auto: %1$s lambat menjawab, jadi kamu melewatinya. Dilanjutkan dengan %2$s.</string>

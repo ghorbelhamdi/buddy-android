@@ -746,6 +746,7 @@ final class ChatHub {
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)
             endWait(ses); // (a new message ends a wait: it goes now, or waits anew)
             ses.autoTried.clear();
+            ses.autoGone.clear();
             ses.autoSteps = "";
             ses.autoPrompt = forAgent;
             ses.autoFiles.clear();
@@ -1248,17 +1249,34 @@ final class ChatHub {
             if (hold || !"failed".equals(ses.outcome)) endWait(ses); // (it worked, or failed for another reason)
             return false;
         }
+        // a model that isn't available isn't a limit: a try's errors are shown too, the agent's own words
+        if (limit.unavailable) for (String e : held) add(ses, Bubble.Kind.ERROR, e);
         long now = System.currentTimeMillis();
         int steps = ses.runSteps;
         String done = stepText(ses);
         if (!done.isEmpty()) ses.autoSteps = clipStart(ses.autoSteps + "[" + failed.name + "]\n" + done + "\n", STEPS_MAX);
         java.util.Map<String, AutoPlan.Mark> marks = Auto.marks(app);
         AutoPlan.Outcome o = AutoPlan.afterLimit(routes, marks, ses.autoTried, failed, limit, now);
+        // no ticked agent's model is there: no wait brings one back. The run ends with the agent's own error (it waited,
+        // tried hourly and added the same errors each time)
+        if (limit.unavailable && failed != null) ses.autoGone.add(failed.key);
+        if (limit.unavailable && o.kind == AutoPlan.Outcome.WAIT) {
+            boolean others = false;
+            for (AutoPlan.Route r : routes) others |= r.on && r.ready && !ses.autoGone.contains(r.key);
+            if (!others) {
+                for (String k : ses.autoGone) marks.remove(k); // (the next message tries them again)
+                Auto.saveMarks(app, routes, marks);
+                endWait(ses);
+                return false;
+            }
+        }
         Auto.saveMarks(app, routes, marks);
         if (o.kind == AutoPlan.Outcome.SWITCH) {
             if (skipped) {
                 add(ses, Bubble.Kind.NOTE, steps > 0 ? app.getString(R.string.auto_note_skipped_after, failed.name, o.to.name)
                         : app.getString(R.string.auto_note_skipped, failed.name, o.to.name));
+            } else if (limit.unavailable) { // (also on a try while waiting: its error is in the chat)
+                add(ses, Bubble.Kind.NOTE, app.getString(R.string.auto_note_unavailable, failed.name, o.to.name));
             } else if (!hold) {
                 add(ses, Bubble.Kind.NOTE, limit.busy ? (steps > 0
                         ? BuddyApp.plural(R.plurals.auto_note_busy_after, steps, failed.name, steps, o.to.name)
@@ -2086,6 +2104,22 @@ final class ChatHub {
     /** Called for any phone-tool use; keeps running chats from timing out. */
     void onToolActivity() {
         for (Sessions.Session s : sessions.all) if (s.running) s.lastEventAt = SystemClock.elapsedRealtime();
+    }
+
+    /** The latest OpenCode chat on a model on this phone (lite): what the warm-up copies its model and settings from. */
+    Sessions.Session warmTemplate() {
+        Sessions.Session any = null; // (one on Qwen4 first: its effort is the first line of the prompt the warm-up reads)
+        synchronized (sessions) {
+            for (Sessions.Session s : sessions.all) {
+                if (!Lite.on(s)) continue;
+                String ref = Models.effective(s);
+                Providers.P p = Providers.of(ref);
+                if (p == null || !OnPhone.ID.equals(p.id)) continue;
+                if (BuddyEngine.ID.equals(Providers.model(ref))) return s;
+                if (any == null) any = s;
+            }
+        }
+        return any;
     }
 
     void onEvent(JSONObject ev) {

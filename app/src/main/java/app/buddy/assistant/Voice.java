@@ -55,7 +55,17 @@ final class Voice {
     private static Listener current;
     private static TextToSpeech tts;
     private static boolean ttsReady;
+    /** The engine package {@link #tts} was created with: when the phone's default changes, it is recreated. */
+    private static String boundEngine;
+    /** Counts recreated engines: a stale instance's callback (shut down mid-start) must not touch the new one. */
+    private static int ttsGen;
     private static String pending;
+    /**
+     * The voice the engine started with (the one chosen in the phone's settings: a Marmalade alias, say). A reply in
+     * another language switches the language; the next one back in this language gets this voice again, not the
+     * engine's default for the language.
+     */
+    private static android.speech.tts.Voice userVoice;
 
     private Voice() {
     }
@@ -596,6 +606,15 @@ final class Voice {
     // ------------------------------------------------------------- speaking
 
     static void speak(Context c, String text) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            // (a reply on a chat's worker thread: whether Buddy listens is known on the main thread)
+            final Context app = c.getApplicationContext();
+            ends.post(() -> speak(app, text));
+            return;
+        }
+        // never over the user's voice (issue #149): the microphone would hear it, and the user is talking. What comes
+        // while Buddy listens isn't read (it's in the chat); listening itself stops what was being read (see listen)
+        if (listening()) return;
         // the words spoken in place of code and links are plain text, not regex replacement syntax
         String code = " " + java.util.regex.Matcher.quoteReplacement(c.getString(R.string.voice_code_omitted)) + " ";
         String link = java.util.regex.Matcher.quoteReplacement(c.getString(R.string.voice_link));
@@ -626,24 +645,135 @@ final class Voice {
     }
 
     private static void phoneSpeak(Context c, String clean) {
-        appCtx = c.getApplicationContext();
+        final Context app = c.getApplicationContext();
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            // a reply arrives on the chat's worker thread: every TextToSpeech call and its callback stay on one thread
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> phoneSpeak(app, clean));
+            return;
+        }
+        appCtx = app;
+        String wanted = wantedEngine(app);
+        if (tts != null && !java.util.Objects.equals(boundEngine, wanted)) {
+            // the phone's default engine changed (Marmalade picked after Buddy started, say): follow it now
+            ttsGen++; // (its start callback, if still on its way, is about the engine we're dropping)
+            try {
+                tts.shutdown();
+            } catch (Exception ignored) {
+            }
+            tts = null;
+            ttsReady = false;
+        }
         if (tts == null) {
+            boundEngine = wanted;
             pending = clean;
-            tts = new TextToSpeech(c.getApplicationContext(), status -> {
-                ttsReady = status == TextToSpeech.SUCCESS;
-                if (ttsReady) {
-                    tts.setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
-                    if (pending != null) say(pending);
-                }
-                pending = null;
-            });
+            final boolean pinned = !Prefs.ttsEngine(app).isEmpty();
+            final int gen = ++ttsGen;
+            tts = wanted == null
+                    ? new TextToSpeech(app, status -> initPhoneTts(app, status, pinned, gen))
+                    : new TextToSpeech(app, status -> initPhoneTts(app, status, pinned, gen), wanted);
         } else if (ttsReady) {
             say(clean);
         } else {
             pending = clean;
         }
+    }
+
+    private static void initPhoneTts(Context app, int status, boolean pinned, int gen) {
+        if (gen != ttsGen) return; // (a newer instance was made meanwhile)
+        ttsReady = status == TextToSpeech.SUCCESS && tts != null;
+        userVoice = null;
+        if (ttsReady) {
+            try {
+                userVoice = tts.getVoice() != null ? tts.getVoice() : tts.getDefaultVoice();
+            } catch (Exception ignored) {
+            }
+            try {
+                tts.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            } catch (Exception ignored) {
+            }
+            String text = pending;
+            pending = null;
+            if (text != null) say(text);
+            return;
+        }
+        String text = pending;
+        pending = null;
+        if (!pinned) return; // (the phone's own default failed too: nothing more to try)
+        // the engine the user pinned can't speak (uninstalled, or its data missing): drop it and read with the phone's
+        // default instead, once this failed instance is out of the way
+        Prefs.setTtsEngine(app, "");
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            if (gen != ttsGen) return;
+            try {
+                if (tts != null) tts.shutdown();
+            } catch (Exception ignored) {
+            }
+            tts = null;
+            ttsReady = false;
+            boundEngine = null;
+            if (text != null) phoneSpeak(app, text);
+        });
+    }
+
+    /** The engine Buddy should speak with: the one pinned in Settings, else the phone's default. */
+    static String wantedEngine(Context c) {
+        String pinned = Prefs.ttsEngine(c);
+        if (pinned != null && !pinned.isEmpty()) {
+            if (engineInstalled(c, pinned)) return pinned;
+            Prefs.setTtsEngine(c, ""); // (uninstalled since it was pinned)
+        }
+        return systemEngine(c);
+    }
+
+    private static boolean engineInstalled(Context c, String pkg) {
+        try {
+            c.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The package of the phone's default TTS engine, or null when it can't be read. */
+    static String systemEngine(Context c) {
+        try {
+            String e = android.provider.Settings.Secure.getString(c.getContentResolver(), "tts_default_synth");
+            return e == null || e.isEmpty() ? null : e;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /** The phone's installed TTS engines, for the voice settings: {package, name}. */
+    static java.util.List<String[]> engines(Context c) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        try {
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentServices(
+                    new android.content.Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0);
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (android.content.pm.ResolveInfo ri : found) {
+                if (ri.serviceInfo == null) continue;
+                String pkg = ri.serviceInfo.packageName;
+                if (pkg != null && seen.add(pkg)) out.add(new String[]{pkg, engineLabel(c, pkg)});
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    /** An installed TTS engine's name for people ("Marmalade TTS"), else its package. */
+    static String engineLabel(Context c, String pkg) {
+        if (pkg == null || pkg.isEmpty()) return "";
+        try {
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            CharSequence name = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
+            if (name != null && name.length() > 0) return name.toString();
+        } catch (Exception ignored) {
+        }
+        return pkg;
     }
 
     /** The user's region for a language ("BR" for pt), or "": from the TTS engine's own voice, then the phone's languages. */
@@ -662,29 +792,47 @@ final class Voice {
         return "";
     }
 
-    /** Speak in the reply's own language: detect it (on a worker thread), then pick a matching voice. */
+    /**
+     * Speak in the reply's own language, keeping the voice the user chose in the phone's text-to-speech settings (a
+     * Marmalade alias, say): only a reply in another language changes the language, and the engine picks its own voice
+     * for it (in the user's region: pt-BR, not pt-PT, issue #84). Buddy never picks a voice itself: that overrode the
+     * user's, which is how Marmalade's own alias/per-app voice was lost.
+     */
     private static void say(String text) {
         final Context c = appCtx;
         new Thread(() -> {
             java.util.Locale loc = c == null ? null : detectLanguage(c, text);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                if (tts == null || !ttsReady) return;
-                if (loc != null && tts.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE) {
-                    // the language comes from the text, the region from the user: the voice set in the phone's
-                    // text-to-speech settings, else the phone's own languages (pt-BR, not pt-PT, for a Brazilian user:
-                    // issue #84). Same region first, then quality
-                    String region = region(loc.getLanguage());
-                    tts.setLanguage(region.isEmpty() ? loc : new java.util.Locale(loc.getLanguage(), region));
-                    android.speech.tts.Voice best = null;
-                    for (android.speech.tts.Voice v : tts.getVoices()) {
-                        if (!v.getLocale().getLanguage().equals(loc.getLanguage())) continue;
-                        if (v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
-                        boolean mine = !region.isEmpty() && region.equalsIgnoreCase(v.getLocale().getCountry());
-                        boolean bestMine = best != null && !region.isEmpty() && region.equalsIgnoreCase(best.getLocale().getCountry());
-                        if (best == null || (mine && !bestMine) || (mine == bestMine && (v.getQuality() > best.getQuality()
-                                || (v.getQuality() == best.getQuality() && v.getLocale().equals(loc))))) best = v;
+                // (listening began while the language was being found, or the engine started: not over the user)
+                if (tts == null || !ttsReady || listening()) return;
+                android.speech.tts.Voice mine = userVoice;
+                if (loc != null && mine != null && mine.getLocale() != null
+                        && mine.getLocale().getLanguage().equals(loc.getLanguage())) {
+                    try { // back in the user's language: the user's own voice again
+                        if (!mine.equals(tts.getVoice())) tts.setVoice(mine);
+                    } catch (Exception ignored) {
                     }
-                    if (best != null) tts.setVoice(best);
+                } else if (loc != null) {
+                    java.util.Locale now = null;
+                    try {
+                        android.speech.tts.Voice v = tts.getVoice();
+                        if (v == null) v = tts.getDefaultVoice();
+                        if (v != null) now = v.getLocale();
+                    } catch (Exception ignored) {
+                    }
+                    if (now == null) {
+                        try {
+                            now = tts.getLanguage();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    // (an engine that doesn't say which language it has is left alone: the user's choice is safer)
+                    boolean same = now == null || now.getLanguage().isEmpty()
+                            || now.getLanguage().equals(loc.getLanguage());
+                    if (!same && tts.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE) {
+                        String region = region(loc.getLanguage());
+                        tts.setLanguage(region.isEmpty() ? loc : new java.util.Locale(loc.getLanguage(), region));
+                    }
                 }
                 tts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(), "buddy-" + System.nanoTime());
             });

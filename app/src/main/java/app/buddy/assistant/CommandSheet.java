@@ -28,7 +28,7 @@ import static app.buddy.assistant.Ui.*;
  * started, never the agent (buddy-run cmdkill checks that).
  */
 final class CommandSheet {
-    private static final long REFRESH_MS = 2000, TICK_MS = 500;
+    private static final long REFRESH_MS = 2000, TICK_MS = 250;
     private static final Pattern ROW = Pattern.compile("^\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s(.*)$");
     private static final Pattern SHELL = Pattern.compile("^(\\S*/)?(ba|z|da|a)?sh\\s.*");
     /**
@@ -61,6 +61,9 @@ final class CommandSheet {
     private Runnable how;
     /** The on-phone engine's line (its seconds change every tick: set in place, not by drawing the sheet again). */
     private android.widget.TextView engineText;
+    /** Or, while its engine says what it does: that drawn (see EngineUi.Panel). */
+    private EngineUi.Panel panel;
+    private final Runnable redraw = this::render;
     /** What a Stop said when it failed (its own words), or null. */
     private String error;
 
@@ -107,12 +110,18 @@ final class CommandSheet {
                 String e = engineLine();
                 if (e != null) engineText.setText(e);
             }
+            if (panel != null) {
+                OnPhone.Progress p = OnPhone.progress(a);
+                if (p != null && !"idle".equals(p.phase)) panel.update(p, OnPhone.runningOn(a));
+            }
         }
         main.postDelayed(this::tick, TICK_MS);
     }
 
     private String shape() {
-        return ses.running + "|" + (ses.running ? ses.cmd : null) + "|" + ses.cmdAt + "|" + procsAt + "|" + (engineLine() != null);
+        OnPhone.Progress p = engineLine() == null ? null : OnPhone.progress(a);
+        return ses.running + "|" + (ses.running ? ses.cmd : null) + "|" + ses.cmdAt + "|" + procsAt + "|" + (engineLine() != null)
+                + "|" + (p != null && !"idle".equals(p.phase) && ("loading".equals(p.phase) || OnPhone.serving(ses.id)));
     }
 
     /** A model on this phone answers this chat: what its engine is doing (null otherwise, or when it isn't running). */
@@ -318,15 +327,28 @@ final class CommandSheet {
     // ------------------------------------------------------------------ view
 
     private void render() {
+        if (panel != null && panel.held()) { // (a redraw now would take the slider from under the finger: after it)
+            body.removeCallbacks(redraw);
+            body.postDelayed(redraw, 300);
+            return;
+        }
         body.removeAllViews();
         drawn = shape();
         how = null;
         engineText = null;
         String engine = engineLine();
+        panel = null;
         if (engine != null) { // the model on this phone: the chat's real work while no command runs
-            body.addView(label(R.string.onphone_work_title), gap(12));
-            engineText = text(a, engine, 14, TEXT);
-            body.addView(engineText, gap(6));
+            OnPhone.Progress p = OnPhone.progress(a);
+            if (p != null && !"idle".equals(p.phase) && ("loading".equals(p.phase) || OnPhone.serving(ses.id))) { // drawn
+                panel = new EngineUi.Panel(a);
+                panel.update(p, OnPhone.runningOn(a));
+                body.addView(panel.view, gap(12));
+            } else {
+                body.addView(label(R.string.onphone_work_title), gap(12));
+                engineText = text(a, engine, 14, TEXT);
+                body.addView(engineText, gap(6));
+            }
         }
         final String cmd = ses.running ? ses.cmd : null;
         long since = cmd == null ? 0 : (SystemClock.elapsedRealtime() - ses.cmdAt) / 1000;

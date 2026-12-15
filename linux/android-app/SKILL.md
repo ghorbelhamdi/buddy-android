@@ -8,34 +8,40 @@ description: Create, build, install and update a small Android app (APK) directl
 Everything runs in Buddy's built-in Linux (Alpine) on the phone. There is no Gradle and no Android Studio. Use plain Java and the Android framework only (no AndroidX, no Kotlin, no external libraries).
 
 The scripts live next to this file. `SKILL_DIR` below means this skill's folder:
-`$HOME/.buddy/work/.claude/skills/android-app`.
+`$HOME/.agents/skills/android-app`.
 
 ## 1. Toolchain (first time only)
 
 Run `bash $SKILL_DIR/setup-toolchain.sh` (downloads about 400 MB the first time; allow up to 10 minutes). It installs OpenJDK 17, `aapt2`, `d8` and `apksigner`, and puts the Android platform at `~/android-sdk/android-36/android.jar`. It is fast when everything already exists, so just run it before the first build in a conversation.
 
-## 2. Project layout
+## 2. A new app
 
-Create one folder per app in `~/.buddy/work/<appname>/`:
+The app gets a folder of its own, `PROJECT` below: a new folder named after the app **inside the folder this chat
+started in** (run `pwd` first if unsure; it is `~/.buddy/work` only when the chat has no folder of its own). Other
+folders there and in `~/.buddy/work` are the user's other chats and apps, also when one has the same name as the app
+asked for: leave them alone unless the user names one to change.
+
+Run `bash $SKILL_DIR/new-app.sh PROJECT "<App name>"`. It makes a complete project that builds as it is:
 
 ```
-AndroidManifest.xml      <manifest package="com.buddyapps.<name>"> … one launcher <activity>
-java/com/buddyapps/<name>/MainActivity.java
-res/values/strings.xml   (optional; you can also build the UI in code)
+AndroidManifest.xml      package com.buddyapps.<appname>, one launcher activity
+java/com/buddyapps/<appname>/MainActivity.java   a text and a button, built in code
 app.properties           versionCode=1  versionName=1.0  minSdk=26
 ```
 
+Then read `MainActivity.java` once and change it into the app the user asked for. That file and this page are all
+you need: do not look into other apps or folders for examples.
+
 Rules that avoid the usual failures:
-- Package names start with `com.buddyapps.` so they never clash with real apps.
-- Put `package="…"` on `<manifest>`, and `android:exported="true"` on the launcher activity.
-- Use `android:theme="@android:style/Theme.DeviceDefault"` (no AppCompat).
-- Build the UI in Java code (LinearLayout, Button, TextView…) unless the user asks otherwise: it avoids XML layout errors.
-- Java 8 syntax is fine (lambdas OK). Don't use `R.layout` unless you created that layout.
-- For an icon, reuse `@android:drawable/sym_def_app_icon` or add `res/drawable/ic_launcher.xml` (a vector).
+- Keep the package name the script chose (it starts with `com.buddyapps.` so it never clashes with a real app).
+- Build the UI in Java code (LinearLayout, Button, TextView, EditText…), as the template does: it avoids XML layout errors.
+- Plain Java and the Android framework only. Java 8 syntax is fine (lambdas OK). Don't use `R.layout` or `R.id` unless you created them under `res/`.
+- More screens or files are optional: most small apps fit in `MainActivity.java`.
+- To change an app that already exists, edit its files in its own folder: don't run the script again.
 
 ## 3. Build
 
-`bash $SKILL_DIR/build-apk.sh ~/.buddy/work/<appname>` produces `~/.buddy/work/<appname>/build/app.apk`.
+`bash $SKILL_DIR/build-apk.sh PROJECT` produces `PROJECT/build/app.apk`.
 If compilation fails, read the error, fix the Java, and build again. Each update must bump `versionCode` in `app.properties`.
 
 ## 4. Install (the user taps the final button)
@@ -43,7 +49,7 @@ If compilation fails, read the error, fix the Java, and build again. Each update
 Android's installer and Play Protect dialogs ignore taps from accessibility apps, so you can open
 the installer but **the user has to tap Install/Update and confirm (often with a fingerprint)**.
 
-1. Call the phone tool `install_apk` with the APK's full path, e.g. `/root/.buddy/work/<appname>/build/app.apk`.
+1. Call the phone tool `install_apk` with the APK's full path, `PROJECT/build/app.apk` written out in full (it starts with `/root/`).
    Buddy opens Android's installer for it.
 2. If it says Buddy isn't allowed to install apps yet, Android's settings page is open: ask the user to turn on
    **Allow from this source** for Buddy, wait for them to say so, then call `install_apk` again. Don't change that

@@ -51,6 +51,10 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "BUDDY_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
+      # Buddy's own engine, which runs Qwen4: in the GitHub APK only
+      - name: Build the Buddy Engine
+        run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" tools/engine_for_gradle.sh
+
       # github: the release here. fdroid: F-Droid builds it from this source too, and ships this signed copy when its
       # own build comes out identical (reproducible builds), so users can switch between the two.
       - name: Build release APKs (GitHub and F-Droid)
@@ -68,8 +72,12 @@ jobs:
           fd=$(find app/build/outputs/apk/fdroid/release -name '*.apk' | head -1)
           # named so nobody picks it by mistake: it doesn't update itself (F-Droid's Binaries line must match this name)
           cp "$fd" "dist/fdroid-check-only-${GITHUB_REF_NAME//\//-}.apk"
-          echo "FDROID_APK=$PWD/dist/fdroid-check-only-${GITHUB_REF_NAME//\//-}.apk" >> "$GITHUB_ENV"
+          FDROID_APK_FILE=$PWD/dist/fdroid-check-only-${GITHUB_REF_NAME//\//-}.apk
+          echo "FDROID_APK=$FDROID_APK_FILE" >> "$GITHUB_ENV"
           ls -l dist
+          # (a release without the engine would be one without Qwen4)
+          unzip -l "dist/buddy-${GITHUB_REF_NAME//\//-}.apk" | grep -q libbuddyengine.so
+          if unzip -l "$FDROID_APK_FILE" | grep -q libbuddyengine.so; then echo "The engine is in F-Droid's APK"; exit 1; fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

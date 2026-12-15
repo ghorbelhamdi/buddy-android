@@ -107,7 +107,7 @@ final class BackgroundPanel extends LinearLayout {
 
     private void size() {
         android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-        int w = dp(a, large ? 150 : 56);
+        int w = dp(a, large ? 150 : 34); // (small: a slim row, so a question under it keeps its buttons on screen)
         picture.setLayoutParams(new LinearLayout.LayoutParams(w, Math.round(w * (m.heightPixels / (float) m.widthPixels))));
     }
 

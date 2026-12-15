@@ -143,6 +143,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         main.postDelayed(() -> CodexRemote.ensure(this), 4000);
         main.postDelayed(updateCheck, 20_000);
         Schedules.serviceStarted(this); // scheduled tasks' alarms, again after an update or a restart
+        WarmUp.start(this); // the on-phone engine reads an agent's saved instructions again after an update
         Events.start(this); // and the events that start them (charger, Wi-Fi, Bluetooth, the day's first unlock)
         HiddenMute.check(this); // apps an earlier Buddy silenced on a hidden screen are heard again
         DebugLock.start(this); // Wireless debugging back on when the phone switches it off
@@ -172,7 +173,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
                 bubble.setLocked(false);
                 bubble.replayFace(); // an animated picture plays once each time the phone is unlocked (issue #68)
             } else if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
-                bubble.setLocked(true);
+                bubble.screenOff();
                 bubble.noticeWaitingCard(); // a card that was on screen when it went dark: its notification now
             } else {
                 boolean locked = getSystemService(KeyguardManager.class).isKeyguardLocked();
@@ -212,7 +213,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
                     if (on) {
                         bubble.setLocked(getSystemService(KeyguardManager.class).isKeyguardLocked());
                     } else {
-                        bubble.setLocked(true);
+                        bubble.screenOff();
                         bubble.noticeWaitingCard();
                     }
                 }
@@ -486,6 +487,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         RemoteSession.stop();
         SshServer.stop();
         CodexRemote.stop();
+        WarmUp.end(this);
         main.removeCallbacks(updateCheck);
         if (server != null) server.stop();
         if (autoPause != null) autoPause.stop();

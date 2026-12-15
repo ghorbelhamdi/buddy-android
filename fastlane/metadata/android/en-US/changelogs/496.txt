@@ -1,0 +1,7 @@
+• New: Qwen4 35B on your phone, offline, on Buddy's own engine. It uses your apps and builds new ones (31 GB download, tested on a Snapdragon 8 Gen 3 with 16 GB)
+• The chat shows its progress, speed and the phone's temperature; you set how warm it may get
+• Replies use the phone's own text-to-speech voice
+• New chat can start with your default agent
+• Auto moves on when a model isn't available
+• Fixes for voice messages, attachments and the lock screen
+• Nepali

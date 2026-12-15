@@ -95,6 +95,7 @@ final class Providers {
     static final String[][] PRESETS = {
             {"DeepSeek", "https://api.deepseek.com/anthropic", "https://api.deepseek.com", ""},
             {"OpenRouter", "https://openrouter.ai/api", "https://openrouter.ai/api/v1", ""}, // (has a Responses API: asked 2026-11-24)
+            {"AI/ML API", "", "https://api.aimlapi.com/v1", ""}, // (has a Responses API: asked 2026-12-14; models: see Relay)
             {"Anthropic", "https://api.anthropic.com", "", ""},
             {"OpenAI", "", "https://api.openai.com/v1", ""},
             // (each address as the service's own docs give it; "chat" where they show no Responses API there)
