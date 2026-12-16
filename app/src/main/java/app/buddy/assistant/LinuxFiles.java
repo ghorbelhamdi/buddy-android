@@ -264,7 +264,7 @@ final class LinuxFiles {
                 dest = FilePlaces.folder(c, null, to); // (a link an agent put there would lead out of the workspace)
             } catch (IOException e) {
                 android.util.Log.w("Buddy", "not keeping " + k + ": " + e.getMessage());
-                return;
+                continue;
             }
             if (!k.renameTo(unique(dest, k.getName()))) android.util.Log.w("Buddy", "couldn't keep " + k);
         }
