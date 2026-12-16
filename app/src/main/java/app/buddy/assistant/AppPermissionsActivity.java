@@ -32,7 +32,7 @@ public class AppPermissionsActivity extends Screen {
     /** An app's modes, for compact (also the chat's Approvals sheet). */
     static String[][] modes(android.content.Context c) {
         return new String[][]{{"trust", c.getString(R.string.perms_mode_trust)}, {"hard", c.getString(R.string.perms_mode_hard)},
-                {"smart", c.getString(R.string.perms_mode_smart)}};
+                {"smart", c.getString(R.string.perms_mode_smart)}, {"chat", c.getString(R.string.perms_mode_chat)}};
     }
 
     private LinearLayout body;

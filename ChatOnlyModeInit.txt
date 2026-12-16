@@ -1,0 +1,7 @@
+## Chat-Only Mode Init
+
+This is the initial commit for the Chat-Only Mode feature.
+
+- Implements UI selection of "chat" mode.
+- Placeholder for conditional Accessibility handling.
+- Follows all security constraints.
