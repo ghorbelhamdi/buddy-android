@@ -170,15 +170,15 @@ final class AutoPause {
         PendingIntent stop = PendingIntent.getBroadcast(svc, 5,
                 new Intent(svc, HiddenNotice.class).setAction(ControlIndicator.ACTION_STOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(svc, ControlIndicator.CHANNEL)
+        Notification.Builder nb = Compat.builder(svc, ControlIndicator.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(svc.getString(R.string.pause_call_ended_title))
                 .setContentText(svc.getString(R.string.pause_call_ended_text))
                 .setContentIntent(resume)
-                .setAutoCancel(true)
-                .addAction(new Notification.Action.Builder(null, svc.getString(R.string.menu_resume), resume).build())
-                .addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build())
-                .build();
+                .setAutoCancel(true);
+        Compat.addAction(nb, svc.getString(R.string.menu_resume), resume);
+        Compat.addAction(nb, svc.getString(R.string.control_stop), stop);
+        Notification n = nb.build();
         try {
             svc.getSystemService(NotificationManager.class).notify(CALL_ENDED_ID, n);
         } catch (SecurityException ignored) { // notifications off: the pill still says how to resume

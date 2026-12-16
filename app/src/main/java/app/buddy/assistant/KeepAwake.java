@@ -104,11 +104,11 @@ final class KeepAwake {
      */
     /** A chat on Auto waits for a free agent (every one at its limit or overloaded): what its note says. */
     static void notifyWaiting(Context c, Sessions.Session ses, String note) {
-        ControlIndicator.channel(c);
+        Compat.ensureChannel(c, ControlIndicator.CHANNEL, c.getString(R.string.control_channel_name), c.getString(R.string.control_channel_description));
         PendingIntent open = PendingIntent.getActivity(c, ses.id.hashCode(), new Intent(c, ChatActivity.class)
                         .putExtra("id", ses.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(c, ControlIndicator.CHANNEL)
+        Notification n = Compat.builder(c, ControlIndicator.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.auto_waiting_card))
                 .setContentText(note)
@@ -130,7 +130,7 @@ final class KeepAwake {
         PendingIntent open = PendingIntent.getActivity(c, ses.id.hashCode(), new Intent(c, ChatActivity.class)
                         .putExtra("id", ses.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(c, ControlIndicator.CHANNEL)
+        Notification n = Compat.builder(c, ControlIndicator.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(title, ses.brainName()))
                 .setContentText(text)

@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 
@@ -88,12 +89,14 @@ final class ControlIndicator {
 
     /** The channel for this and other notices about a task (see KeepAwake): quiet, no sound or vibration. */
     static void channel(android.content.Context c) {
-        NotificationChannel ch = new NotificationChannel(CHANNEL, c.getString(R.string.control_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription(c.getString(R.string.control_channel_description));
-        ch.setSound(null, null);
-        ch.enableVibration(false);
-        c.getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, c.getString(R.string.control_channel_name),
+                    NotificationManager.IMPORTANCE_DEFAULT);
+            ch.setDescription(c.getString(R.string.control_channel_description));
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            c.getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        }
     }
 
     private void notifyChip() {
@@ -108,7 +111,7 @@ final class ControlIndicator {
         Bundle extras = new Bundle();
         // Android 16 Live Update: shows as a chip in the status bar (Notification.EXTRA_REQUEST_PROMOTED_ONGOING)
         extras.putBoolean("android.requestPromotedOngoing", true);
-        Notification.Builder b = new Notification.Builder(svc, CHANNEL)
+        Notification.Builder b = Compat.builder(svc, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(svc.getString(R.string.control_title))
                 .setContentText(svc.getString(R.string.control_text))
@@ -116,8 +119,8 @@ final class ControlIndicator {
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setContentIntent(open)
-                .addExtras(extras)
-                .addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build());
+                .addExtras(extras);
+        Compat.addAction(b, svc.getString(R.string.control_stop), stop);
         if (android.os.Build.VERSION.SDK_INT >= 36) b.setShortCriticalText("Buddy");
         try {
             nm.notify(NOTIFICATION_ID, b.build());

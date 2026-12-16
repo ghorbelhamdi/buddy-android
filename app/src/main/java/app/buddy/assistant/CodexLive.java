@@ -319,16 +319,16 @@ final class CodexLive {
         PendingIntent stop = PendingIntent.getBroadcast(app, NOTIFICATION_ID,
                 new Intent(app, HiddenNotice.class).setAction(ACTION_END),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(app, ControlIndicator.CHANNEL)
+        Notification.Builder nb = Compat.builder(app, ControlIndicator.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(app.getString(R.string.live_notification_title, ses.brainName()))
                 .setContentText(ses.label())
                 .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, app.getString(R.string.live_end), stop).build())
                 .setOngoing(true)
                 .setUsesChronometer(true)
-                .setWhen(System.currentTimeMillis())
-                .build();
+                .setWhen(System.currentTimeMillis());
+        Compat.addAction(nb, app.getString(R.string.live_end), stop);
+        Notification n = nb.build();
         try {
             app.getSystemService(NotificationManager.class).notify(NOTIFICATION_ID, n);
         } catch (SecurityException ignored) { // notifications off: the chat's live bar still shows it

@@ -1,7 +1,6 @@
 package app.buddy.assistant;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -21,27 +20,26 @@ public final class HiddenNotice extends BroadcastReceiver {
     }
 
     static void show(Context c, boolean paused) {
+        Compat.ensureChannel(c, CHANNEL, c.getString(R.string.notice_channel_name), c.getString(R.string.notice_channel_description));
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.notice_channel_name),
-                NotificationManager.IMPORTANCE_LOW));
         PendingIntent showBubble = PendingIntent.getBroadcast(c, 0,
                 new Intent(c, HiddenNotice.class).setAction(ACTION_SHOW),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent openApp = PendingIntent.getActivity(c, 1,
                 new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder nb = new Notification.Builder(c, CHANNEL)
+        Notification.Builder nb = Compat.builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.notice_hidden_title))
                 .setContentText(c.getString(R.string.notice_hidden_text))
                 .setContentIntent(showBubble)
-                .addAction(new Notification.Action.Builder(null, c.getString(R.string.notice_open_chats), openApp).build())
                 .setOngoing(false)
                 .setAutoCancel(true);
+        Compat.addAction(nb, c.getString(R.string.notice_open_chats), openApp);
         if (paused) { // the pill that resumes went with the bubble
-            nb.addAction(new Notification.Action.Builder(null, c.getString(R.string.menu_resume), PendingIntent.getBroadcast(c, 2,
+            Compat.addAction(nb, c.getString(R.string.menu_resume), PendingIntent.getBroadcast(c, 2,
                     new Intent(c, HiddenNotice.class).setAction(ACTION_RESUME),
-                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         }
         Notification n = nb.build();
         try {
