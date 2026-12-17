@@ -1,7 +1,6 @@
 package app.buddy.assistant;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ClipData;
@@ -177,12 +176,11 @@ final class Waiting {
             nm.cancel(TAG, 1);
             return;
         }
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.waiting_channel),
-                NotificationManager.IMPORTANCE_LOW));
+        Compat.ensureChannel(c, CHANNEL, c.getString(R.string.waiting_channel), c.getString(R.string.control_channel_description));
         List<String> names = new ArrayList<>();
         for (Item it : items) if (!names.contains(it.who)) names.add(it.who);
         String text = c.getString(R.string.waiting_banner_text, android.text.TextUtils.join(", ", names));
-        Notification n = new Notification.Builder(c, CHANNEL)
+        Notification n = Compat.builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.waiting_title))
                 .setContentText(text)

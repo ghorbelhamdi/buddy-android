@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "app.buddy.assistant"
-        minSdk = 30
+        minSdk = 24
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
@@ -72,9 +72,16 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
+        // Runs on Android 7.0 (API 24): java.time, java.nio.file and java.util.Base64 are
+        // core-library classes that need desugaring to work below API 26.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     buildFeatures {
         buildConfig = false
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 }

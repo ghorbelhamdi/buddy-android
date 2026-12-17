@@ -2,13 +2,13 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: ["*"] # build every branch push; release-tagged APKs go to GitHub Releases
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write # needed to attach the APK to a GitHub release on tags
+  contents: write # needed to attach the APK to a GitHub release on tags / main
 
 jobs:
   # buddy-run's translation of each agent's output, on recorded runs (linux/test/run.sh); jq comes with the runner
@@ -68,7 +68,8 @@ jobs:
           apk=$(find app/build/outputs/apk/github/release -name '*.apk' | head -1)
           cp "$apk" "dist/buddy-${GITHUB_REF_NAME//\//-}.apk"
           # fixed name too, so releases/latest/download/buddy.apk always gets the newest version
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then cp "$apk" dist/buddy.apk; fi
+          # (also on main, whose prerelease below attaches the same assets; prereleases never become "latest")
+          if [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_REF" == refs/heads/main ]]; then cp "$apk" dist/buddy.apk; fi
           fd=$(find app/build/outputs/apk/fdroid/release -name '*.apk' | head -1)
           # named so nobody picks it by mistake: it doesn't update itself (F-Droid's Binaries line must match this name)
           cp "$fd" "dist/fdroid-check-only-${GITHUB_REF_NAME//\//-}.apk"
@@ -85,32 +86,49 @@ jobs:
           path: dist/*.apk
 
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         # a release made by hand first (with its own notes) just gets the CI-built APKs attached
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
+          # Version tags keep their release; main gets a commit-specific prerelease targeted at this
+          # commit, so its tag always points at the commit that built the APKs (no rolling tag to drift),
+          # and parallel main builds never race on one tag. A prerelease also never becomes "latest",
+          # so releases/latest/download/buddy.apk keeps resolving to the newest version tag.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            release_tag="$GITHUB_REF_NAME"
           else
-            gh release create "$GITHUB_REF_NAME" dist/*.apk --title "Buddy $GITHUB_REF_NAME" --generate-notes
+            release_tag="main-$GITHUB_SHA"
+          fi
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            gh release upload "$release_tag" dist/*.apk --clobber
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            gh release create "$release_tag" dist/*.apk --title "Buddy $release_tag" --generate-notes
+          else
+            gh release create "$release_tag" dist/*.apk --title "Buddy $release_tag" --generate-notes --prerelease --target "$GITHUB_SHA"
           fi
           # which of the APKs to download, at the end of the notes (once)
-          notes=$(gh release view "$GITHUB_REF_NAME" --json body -q .body)
+          notes=$(gh release view "$release_tag" --json body -q .body)
           case "$notes" in
             *"Which file?"*) ;;
             *) printf '%s\n\n%s\n' "$notes" "**Which file?** Download \`buddy.apk\`: it updates itself. Buddy is also on [F-Droid](https://f-droid.org/packages/app.buddy.assistant/), where each version arrives a few days after it is released here. \`fdroid-check-only-$GITHUB_REF_NAME.apk\` is only there for F-Droid's reproducible-build check, and doesn't update itself." \
-                 | gh release edit "$GITHUB_REF_NAME" --notes-file - ;;
+                 | gh release edit "$release_tag" --notes-file - ;;
           esac
 
       # What F-Droid will do: build the fdroid APK again, unsigned, somewhere else, and check it matches the signed one
       # above but for the signature. After publishing, so a mismatch shows up red without holding the release back.
+      # Only meaningful with a signing key: with no BUDDY_KEYSTORE the reference APK above is itself unsigned, and
+      # apksigcopier has no signature block to verify, so it errors with "Missing META-INF/MANIFEST.MF". That's the
+      # normal state on forks and pull requests (secrets aren't available there), where both builds are unsigned and
+      # trivially reproducible. So run it only when the "Decode signing key" step actually produced a key.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: env.BUDDY_KEYSTORE != ''
         with:
           submodules: true
           path: rebuild-check # a second copy at another path, as F-Droid's build machine would have
 
       - name: Check the F-Droid APK is reproducible
+        if: env.BUDDY_KEYSTORE != ''
         run: |
           pip install --quiet apksigcopier
           export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1):$PATH" # apksigner

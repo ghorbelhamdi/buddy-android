@@ -180,6 +180,7 @@ final class Attachments {
 
     /** Plays an animated GIF in iv at the size of its still (from thumb), only while iv is in a window; keeps the still otherwise. */
     static void playGif(Context c, String id, android.widget.ImageView iv, Bitmap still) {
+        if (android.os.Build.VERSION.SDK_INT < 29) return; // no ImageDecoder: the still stays
         File f = file(c, id);
         if (still == null || f == null || !id.toLowerCase(Locale.ROOT).endsWith(".gif")) return;
         final int w = still.getWidth(), h = still.getHeight();
