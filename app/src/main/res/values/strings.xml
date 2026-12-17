@@ -1724,6 +1724,8 @@
     <string name="perms_mode_hard">Hard</string>
     <!-- Approval mode name (see perms_mode_trust), keep it short. Smart = the button rules, then a reviewer AI checks every other tap. -->
     <string name="perms_mode_smart">Smart</string>
+    <!-- Approval mode name (see perms_mode_trust), keep it short. Chat = phone automation disabled, no Accessibility permission needed. -->
+    <string name="perms_mode_chat">Chat</string>
     <!-- Explains the three modes, one per line. Trust, Hard and Smart are the mode names above; Send, Pay, Delete are example button labels. -->
     <string name="perms_modes_intro">Trust: the agent works on its own here, with no approval popups.\nHard: your button rules decide. Send, Pay, Delete… need your OK on a card.\nSmart: the rules, then a separate reviewer AI checks every other tap against your request.\nThe agent can never tap Buddy\'s own bubble, cards or settings.</string>
     <!-- Section title: which AI reviews the taps in apps set to Smart. -->
