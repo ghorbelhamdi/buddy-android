@@ -1405,11 +1405,11 @@ final class Tools {
                         .append(" window").append(root.getPackageName() != null ? " [" + root.getPackageName() + "]" : "")
                         .append(title != null ? " \"" + title + "\"" : "")
                         .append(w.isActive() ? " (active)" : "").append('\n');
-                if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && root.getPackageName() != null
-                        && !svc.getPackageName().contentEquals(root.getPackageName())
-                        && (app == null || w.isActive())) app = root.getPackageName().toString();
+                String pkg = root.getPackageName() == null ? null : root.getPackageName().toString();
+                if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && pkg != null
+                        && !svc.getPackageName().equals(pkg) && (app == null || w.isActive())) app = pkg;
                 covers = coversAbove(windows, w);
-                walk(root, sb, 0);
+                walk(root, sb, 0, PrivacyZones.get(svc, pkg), dm.widthPixels, dm.heightPixels);
                 covers = Collections.emptyList();
             }
             if (keyboard) sb.append("\n(The on-screen keyboard is open.)\n");
@@ -1421,12 +1421,18 @@ final class Tools {
         return sb.toString();
     }
 
-    private void walk(AccessibilityNodeInfo n, StringBuilder sb, int depth) {
-        if (n == null || lastNodes.size() >= MAX_NODES) return;
+    private void walk(AccessibilityNodeInfo n, StringBuilder sb, int depth, PrivacyZones.AppConfig privacy,
+                      int screenWidth, int screenHeight) {
+        if (n == null) return;
+        if (lastNodes.size() >= MAX_NODES) {
+            n.recycle();
+            return;
+        }
         if (!n.isVisibleToUser()) {
             n.recycle();
             return;
         }
+        boolean redacted = PrivacyZones.isNodeRedacted(privacy, n, screenWidth, screenHeight);
         CharSequence text = n.getText();
         CharSequence desc = n.getContentDescription();
         CharSequence error = n.getError(), tooltip = n.getTooltipText(), pane = n.getPaneTitle();
@@ -1439,15 +1445,16 @@ final class Tools {
             Rect r = new Rect();
             n.getBoundsInScreen(r);
             sb.append(indent(depth)).append('[').append(id).append("] ").append(shortClass(n.getClassName()));
-            if (!empty(text)) sb.append(" \"").append(clip(text)).append('"');
-            if (!empty(desc) && (empty(text) || !desc.toString().equals(text.toString())))
+            if (redacted) sb.append(" \"REDACTED\"");
+            else if (!empty(text)) sb.append(" \"").append(clip(text)).append('"');
+            if (!redacted && !empty(desc) && (empty(text) || !desc.toString().equals(text.toString())))
                 sb.append(" desc=\"").append(clip(desc)).append('"');
-            if (n.isEditable() && n.isShowingHintText()) sb.append(" (hint)");
-            else if (n.isEditable() && !empty(n.getHintText())) sb.append(" hint=\"").append(clip(n.getHintText())).append('"');
-            if (!empty(error)) sb.append(" error=\"").append(clip(error)).append('"');
-            if (!empty(n.getStateDescription())) sb.append(" state=\"").append(clip(n.getStateDescription())).append('"');
-            if (!empty(tooltip) && !tooltip.toString().equals(String.valueOf(desc))) sb.append(" tooltip=\"").append(clip(tooltip)).append('"');
-            if (!empty(pane)) sb.append(" pane=\"").append(clip(pane)).append('"');
+            if (!redacted && n.isEditable() && n.isShowingHintText()) sb.append(" (hint)");
+            else if (!redacted && n.isEditable() && !empty(n.getHintText())) sb.append(" hint=\"").append(clip(n.getHintText())).append('"');
+            if (!redacted && !empty(error)) sb.append(" error=\"").append(clip(error)).append('"');
+            if (!redacted && !empty(n.getStateDescription())) sb.append(" state=\"").append(clip(n.getStateDescription())).append('"');
+            if (!redacted && !empty(tooltip) && !tooltip.toString().equals(String.valueOf(desc))) sb.append(" tooltip=\"").append(clip(tooltip)).append('"');
+            if (!redacted && !empty(pane)) sb.append(" pane=\"").append(clip(pane)).append('"');
             sb.append(" @").append(r.centerX()).append(',').append(r.centerY());
             StringBuilder f = new StringBuilder();
             if (n.isClickable()) f.append(" click");
@@ -1471,8 +1478,9 @@ final class Tools {
         }
         int count = n.getChildCount();
         for (int i = 0; i < count; i++) {
-            walk(n.getChild(i), sb, interesting ? depth + 1 : depth);
+            walk(n.getChild(i), sb, interesting ? depth + 1 : depth, privacy, screenWidth, screenHeight);
         }
+        n.recycle();
     }
 
     /** A window lying over the one being read; set while its nodes are walked. */
@@ -2686,7 +2694,7 @@ final class Tools {
             if (svc.bubble() != null) svc.bubble().setStatus(svc.getString(R.string.tools_status_checking_tap));
         });
         Reviewer.Decision d = Reviewer.review(svc, harness, cx == null ? null : cx[1], cx == null ? null : cx[2],
-                what + (app == null ? "" : " in " + app), Reviewer.screen(windows(), target));
+                what + (app == null ? "" : " in " + app), Reviewer.screen(svc, windows(), target));
         if ("allow".equals(d.decision)) return null;
         // the run rule covers the reviewer's "ask" on a routine step: not a risky button, not a password field
         boolean byRule = "ask".equals(d.decision) && target != null && Guard.riskyLabel(target) == null && !target.isPassword()
@@ -3531,7 +3539,7 @@ final class Tools {
             byte[] jpg = Background.frame(svc, screenKey(), 0, 92);
             Bitmap full = jpg == null ? null : android.graphics.BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
             if (full == null) return text("The background screen shows nothing yet. Open an app with open_app first.");
-            return picture(full);
+            return picture(PrivacyZones.redactBitmap(svc, full, windows(), full.getWidth(), full.getHeight()));
         }
         try {
             return screenshotOnce();
@@ -3578,7 +3586,7 @@ final class Tools {
         }
         Bitmap full = shot.get();
         if (full == null) throw new IllegalStateException(error.get() != null ? error.get() : "Screenshot timed out.");
-        return picture(full);
+        return picture(PrivacyZones.redactBitmap(svc, full, windows(), full.getWidth(), full.getHeight()));
     }
 
     /**

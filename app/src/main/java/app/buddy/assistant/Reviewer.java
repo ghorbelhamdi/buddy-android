@@ -140,9 +140,10 @@ final class Reviewer {
      * The screen as text for the reviewer, with the target marked. Separate from read_screen on purpose:
      * that one numbers elements for the agent, and those numbers must not change behind its back.
      */
-    static String screen(List<AccessibilityWindowInfo> windows, AccessibilityNodeInfo target) {
+    static String screen(android.content.Context context, List<AccessibilityWindowInfo> windows, AccessibilityNodeInfo target) {
         Rect t = new Rect();
         if (target != null) target.getBoundsInScreen(t);
+        android.util.DisplayMetrics dm = context.getResources().getDisplayMetrics();
         StringBuilder sb = new StringBuilder();
         int[] count = {0};
         for (AccessibilityWindowInfo w : windows) {
@@ -151,28 +152,38 @@ final class Reviewer {
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null) continue;
             sb.append("## ").append(root.getPackageName()).append(w.isActive() ? " (active)" : "").append('\n');
-            walk(root, sb, t, count, 0);
+            String pkg = root.getPackageName() == null ? null : root.getPackageName().toString();
+            walk(root, sb, t, count, 0, PrivacyZones.get(context, pkg), dm.widthPixels, dm.heightPixels);
         }
         return sb.toString();
     }
 
-    private static void walk(AccessibilityNodeInfo n, StringBuilder sb, Rect target, int[] count, int depth) {
-        if (n == null || count[0] > 150 || !n.isVisibleToUser() || depth > 40) return;
+    private static void walk(AccessibilityNodeInfo n, StringBuilder sb, Rect target, int[] count, int depth,
+                             PrivacyZones.AppConfig privacy, int screenWidth, int screenHeight) {
+        if (n == null) return;
+        if (count[0] > 150 || !n.isVisibleToUser() || depth > 40) {
+            n.recycle();
+            return;
+        }
+        boolean redacted = PrivacyZones.isNodeRedacted(privacy, n, screenWidth, screenHeight);
         CharSequence text = n.getText(), desc = n.getContentDescription();
         boolean has = (text != null && text.length() > 0) || (desc != null && desc.length() > 0);
         if (has || n.isClickable() || n.isEditable()) {
             count[0]++;
             String cls = n.getClassName() == null ? "View" : n.getClassName().toString();
             sb.append(cls.substring(cls.lastIndexOf('.') + 1));
-            if (text != null && text.length() > 0) sb.append(" \"").append(clip(text)).append('"');
-            if (desc != null && desc.length() > 0) sb.append(" desc=\"").append(clip(desc)).append('"');
+            if (redacted) sb.append(" \"REDACTED\"");
+            else if (text != null && text.length() > 0) sb.append(" \"").append(clip(text)).append('"');
+            if (!redacted && desc != null && desc.length() > 0) sb.append(" desc=\"").append(clip(desc)).append('"');
             if (n.isEditable()) sb.append(" (field)");
             Rect r = new Rect();
             n.getBoundsInScreen(r);
             if (!target.isEmpty() && r.equals(target)) sb.append("   <== TARGET");
             sb.append('\n');
         }
-        for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), sb, target, count, depth + 1);
+        for (int i = 0; i < n.getChildCount(); i++)
+            walk(n.getChild(i), sb, target, count, depth + 1, privacy, screenWidth, screenHeight);
+        n.recycle();
     }
 
     private static String clip(CharSequence s) {
