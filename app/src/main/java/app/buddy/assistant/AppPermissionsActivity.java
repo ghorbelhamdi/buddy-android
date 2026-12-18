@@ -86,6 +86,18 @@ public class AppPermissionsActivity extends Screen {
         body.removeAllViews();
         body.addView(text(this, getString(R.string.perms_modes_intro), 13, MUTED), full());
 
+        LinearLayout privacy = row(this);
+        privacy.setGravity(Gravity.CENTER_VERTICAL);
+        privacy.setPaddingRelative(0, dp(this, 12), 0, dp(this, 12));
+        privacy.setBackgroundResource(ripple(this, false));
+        LinearLayout privacyLabels = column(this);
+        privacyLabels.addView(title(this, "Privacy zones", 15));
+        privacyLabels.addView(text(this, "Mask sensitive screen content in specific apps", 12, MUTED));
+        privacy.addView(privacyLabels, weight1());
+        privacy.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
+        privacy.setOnClickListener(v -> startActivity(new Intent(this, PrivacyZonesActivity.class)));
+        body.addView(privacy, gap(12));
+
         body.addView(label(getString(R.string.perms_smart_reviewer)), gap(18));
         // a reviewer that isn't signed in is greyed out
         java.util.Set<String> noReviewer = new java.util.HashSet<>();
