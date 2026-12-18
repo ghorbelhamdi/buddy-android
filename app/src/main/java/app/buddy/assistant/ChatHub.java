@@ -130,6 +130,29 @@ final class ChatHub {
         }
     }
 
+    /**
+     * A new chat's name, the way chat apps name theirs: its first message stands in at once, and the small-jobs model
+     * (Settings → Agents and models → Small jobs use, as for the smart reviewer) gives a short title in the background.
+     * Only while the chat still has its first message's name: a name the user gave it stays. Not for incognito chats,
+     * a team member's or a short message (already a name), nor without Claude Code or Codex signed in.
+     */
+    private void nameLater(Sessions.Session ses, String text) {
+        String first = ses.title;
+        if (ses.incognito || !ses.parent.isEmpty() || text == null || text.trim().length() <= 25) return;
+        if (!first.equals(Sessions.autoTitle(text, null))) return; // (named after an attachment or a file)
+        new Thread(() -> {
+            String harness = Reviewer.harness(app, ses.backend);
+            String t = harness == null ? null : Reviewer.title(app, harness, text.trim());
+            if (t == null) return;
+            main.post(() -> {
+                if (!ses.title.equals(first) || sessions.find(ses.id) != ses) return; // renamed meanwhile, or gone
+                ses.title = t;
+                sessions.save(ses);
+                changed();
+            });
+        }, "chat-title").start();
+    }
+
     /** A chat's name in the list; empty goes back to its first message's. */
     void rename(Sessions.Session ses, String title) {
         String t = title.trim().replace('\n', ' ');
@@ -757,7 +780,9 @@ final class ChatHub {
             ses.interrupted = false;
             ses.archived = false;
             ses.carriedOn = 0;
+            boolean unnamed = ses.title.isEmpty();
             sessions.add(ses, Bubble.Kind.USER, text, hasFiles ? new ArrayList<>(files) : null);
+            if (unnamed) nameLater(ses, text);
             ses.said++;
             SpeechPause.sent(app);
             Sessions.Msg um = ses.messages.get(ses.messages.size() - 1);
@@ -824,7 +849,9 @@ final class ChatHub {
         ses.interrupted = false;
         // the user writing in an archived chat brings it back (not a sub-agent's: its parent's chat lists it)
         if (!scheduled && !rule && !sendingOwn && ses.parent.isEmpty()) ses.archived = false;
+        boolean unnamed = ses.title.isEmpty();
         sessions.add(ses, sendingOwn ? Bubble.Kind.NOTE : Bubble.Kind.USER, text, hasFiles ? new ArrayList<>(files) : null);
+        if (unnamed && !sendingOwn && !rule) nameLater(ses, text);
         if (!sendingOwn) ses.said++; // (a message that starts its agent's run: a helper's turn, see Helpers; not a note or a member's message)
         if (!scheduled && !rule && !sendingOwn) SpeechPause.sent(app);
         Sessions.Msg um = ses.messages.get(ses.messages.size() - 1);
