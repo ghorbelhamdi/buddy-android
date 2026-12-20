@@ -97,12 +97,16 @@ jobs:
 
       # What F-Droid will do: build the fdroid APK again, unsigned, somewhere else, and check it matches the signed one
       # above but for the signature. After publishing, so a mismatch shows up red without holding the release back.
+      # Fork PRs don't get BUDDY_KEYSTORE_BASE64, so FDROID_APK is unsigned there and apksigcopier's verify_apk() on
+      # the first apk would fail ("Missing META-INF/MANIFEST.MF"). Skip the check without a keystore.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ secrets.BUDDY_KEYSTORE_BASE64 != '' }}
         with:
           submodules: true
           path: rebuild-check # a second copy at another path, as F-Droid's build machine would have
 
       - name: Check the F-Droid APK is reproducible
+        if: ${{ secrets.BUDDY_KEYSTORE_BASE64 != '' }}
         run: |
           pip install --quiet apksigcopier
           export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1):$PATH" # apksigner
