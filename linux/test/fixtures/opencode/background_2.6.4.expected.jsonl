@@ -1,0 +1,6 @@
+{"buddy_session":"fixture","message":{"content":[{"id":"a","input":{"background":true,"command":"python3 -m http.server 8080"},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"background":true,"buddy_session":"fixture","failed":false,"id":"a","text":"","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"id":"b","input":{"element":40},"name":"mcp__phone__tap","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":true,"id":"b","text":"Error: Element 40 is from the other screen's read.","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"id":"c","input":{"background":true,"command":"false"},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":true,"id":"c","text":"Failed","type":"buddy_result"}

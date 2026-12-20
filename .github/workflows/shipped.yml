@@ -1,0 +1,25 @@
+name: Shipped
+
+# When a release is published: its pull requests get a thank-you, the "Shipped" label and are closed (tools/shipped.sh)
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  shipped:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: Tell the authors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: bash tools/shipped.sh "$TAG" HEAD

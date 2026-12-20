@@ -81,6 +81,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         @Override
         public void run() {
             if (!Flavor.FDROID) Updates.maybeCheck(BuddyService.this);
+            AgentUpdates.maybeCheck(BuddyService.this); // (the agents' newest versions: a dot on a chat's agent chip)
             main.postDelayed(this, 6 * 3600_000L);
         }
     };
@@ -90,6 +91,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         super.onServiceConnected();
         instance = this;
         Prefs.setAccessWanted(this, true); // the user has it on (see restoreAccess)
+        AssistActivity.syncButtons(this); // (the headset buttons answer only while Buddy is the assistant)
         Theme.load(this);
         orientation = getResources().getConfiguration().orientation;
         Models.set("claude", Prefs.claudeModels(this));
@@ -102,6 +104,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         Models.set("pi", Prefs.piModels(this));
         Models.set("vibe", Prefs.vibeModels(this));
         Models.set("muse", Prefs.museModels(this));
+        Models.set("hermes", Prefs.hermesModels(this));
         new Thread(() -> Attachments.cleanup(this)).start();
         new Thread(() -> { // the services saved in Buddy: the key saved per agent by earlier builds, then fresh model lists
             Providers.migrate(this);
@@ -804,6 +807,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
                 Prefs.setMuseModels(this, um.toString());
                 Models.set("muse", um.toString());
             }
+            org.json.JSONArray hm = event.optJSONArray("hermes_models");
+            if (hm != null && hm.length() > 0) {
+                Prefs.setHermesModels(this, hm.toString());
+                Models.set("hermes", hm.toString());
+            }
             return;
         }
         String t = event.optString("type");
@@ -1110,8 +1118,12 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         });
     }
 
+    /** A status for the calling chat's line (the notify tool, an install's steps), until its next step. */
     void showStatus(final String text) {
-        main.post(() -> bubble.setStatus(text));
+        final String chat = McpServer.CALLER_CHAT.get(); // (asked on the tool's own thread)
+        main.post(() -> {
+            if (bubble != null) bubble.setStatus(text, chat);
+        });
     }
 
     void setBubblePassThrough(final boolean on) {
@@ -1302,6 +1314,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         // from outside Buddy: the card says which computer asks, and Stop on that session denies it
         final String key = Background.outsideCaller();
         final String from = McpServer.CALLER_REMOTE.get();
+        final String run = McpServer.CALLER_RUN.get(); // (a card never outlives the run that asks)
         final boolean phoneOnly = WebDevices.cardShown(text); // (before it shows: a paired browser never sees it)
         main.post(() -> bubble.askConfirm(text, chat, countdown, cb, key, from));
         Triggers.approvalShown(this, chat, text, countdown, true, null);
@@ -1312,8 +1325,9 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             long end = System.currentTimeMillis() + waitMs;
             while (ended == null && !done.await(1, TimeUnit.SECONDS)) {
                 if (stale != null && stale.getAsBoolean()) ended = STALE;
-                else if (System.currentTimeMillis() >= end || gone != null && gone.getAsBoolean()) ended = TIMED_OUT;
+                else if (System.currentTimeMillis() >= end || McpServer.over(run) || gone != null && gone.getAsBoolean()) ended = TIMED_OUT;
             }
+            if (ended == null && McpServer.over(run)) ended = TIMED_OUT; // (answered just as it was stopped)
         } finally {
             if (cardsOpen(chat, -1) == 0) Triggers.approvalDone(this, chat);
         }

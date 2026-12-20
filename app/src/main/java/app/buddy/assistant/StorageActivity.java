@@ -564,7 +564,7 @@ public class StorageActivity extends Screen {
             rows.addView(partRow(a, several ? a.getString(R.string.storage_chat_records)
                             : a.getString(R.string.storage_chat_record, recordAgent(p.recordAgents, ch)),
                     several ? names(p.recordAgents) : p.record > 0 ? null
-                            : a.getString(R.string.storage_chat_record_db, Account.nameOf("opencode")),
+                            : a.getString(R.string.storage_chat_record_db, recordAgent(p.recordAgents, ch)),
                     p.record > 0 ? p.record : -1, null, true, null, null), full());
         }
         if (p.working > 0) rows.addView(partRow(a, a.getString(R.string.storage_chat_working), null, p.working,
@@ -626,7 +626,8 @@ public class StorageActivity extends Screen {
                     c.addView(sw, full());
                 }
                 if (recordRow) {
-                    String what = record > 0 ? size(a, record) : a.getString(R.string.storage_chat_record_db, Account.nameOf("opencode"));
+                    String what = record > 0 ? size(a, record) : a.getString(R.string.storage_chat_record_db,
+                            agents.size() > 1 ? names(agents) : recordAgent(agents, ch));
                     boolean several = agents.size() > 1;
                     LinearLayout sw = switchRow(a, several ? a.getString(R.string.delete_agent_records)
                                     : a.getString(R.string.delete_agent_record, recordAgent(agents, ch)),

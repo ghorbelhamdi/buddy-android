@@ -1,0 +1,8 @@
+{"type":"session.start","data":{"sessionId":"tf-1","selectedModel":"auto"}}
+{"type":"assistant.message","data":{"content":"","toolRequests":[{"toolCallId":"t1","name":"task_complete"}]}}
+{"type":"tool.execution_start","data":{"toolCallId":"t1","toolName":"task_complete","arguments":{"summary":"Done, all good."}}}
+{"type":"tool.execution_complete","data":{"toolCallId":"t1","success":false,"error":{"message":"the reviewer blocked it"}}}
+{"type":"session.task_complete","data":{"summary":"Done, all good.","success":false}}
+{"type":"assistant.message","data":{"content":"I could not finish: the build fails.","toolRequests":[]}}
+{"type":"session.task_complete","data":{"summary":"  I could not finish: the build fails. ","success":true}}
+{"type":"result","exitCode":0}

@@ -1,0 +1,6 @@
+{"buddy_session":"fixture","model":"claude-sonnet-5-5","session_id":"abc","subtype":"init","type":"system"}
+{"buddy_session":"fixture","id":"toolu_w","json":"{\"file_path\": \"/root/w/","name":"Write","type":"buddy_typing"}
+{"buddy_session":"fixture","id":"toolu_w","json":"Main.java\", \"content\": ","name":"Write","type":"buddy_typing"}
+{"buddy_session":"fixture","id":"toolu_w","json":"\"class Main {\\n  String","name":"Write","type":"buddy_typing"}
+{"buddy_session":"fixture","id":"toolu_w","json":" s = \\\"a\\\\tb\\\";\\n}\\n\"}","name":"Write","type":"buddy_typing"}
+{"buddy_session":"fixture","message":{"content":[{"id":"toolu_w","input":{"content":"class Main {\n  String s = \"a\\tb\";\n}\n","file_path":"/root/w/Main.java"},"name":"Write","type":"tool_use"}],"id":"m","role":"assistant"},"parent_tool_use_id":null,"session_id":"abc","type":"assistant"}

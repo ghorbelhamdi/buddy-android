@@ -40,16 +40,18 @@ final class Linux {
         return new File(c.getFilesDir(), "linux/alpine");
     }
 
+    /**
+     * Installed unless its marker is known to be missing: a marker that can't be looked at (a read error, storage
+     * under pressure) is not a missing one, and "not installed" offers Install over a Linux that is there (issue #179).
+     */
     static boolean installed(Context c) {
-        return new File(root(c), "etc/alpine-release").exists();
+        return !java.nio.file.Files.notExists(new File(root(c), "etc/alpine-release").toPath());
     }
 
     /** Downloads, verifies and unpacks Alpine. Safe to call again; it starts over if a previous try didn't finish. */
     static synchronized void install(Context c) throws IOException {
         if (installed(c)) return;
-        File root = root(c);
-        deleteTree(root);
-        root.mkdirs();
+        File root = root(c); // (what is there stays until the new one is unpacked: a failed download loses nothing)
         File tgz = new File(c.getCacheDir(), "alpine.tar.gz");
         download(Mirrors.alpine(c) + ALPINE_PATH, tgz);
         String sum = sha256(tgz);
@@ -58,6 +60,21 @@ final class Linux {
             throw new IOException(c.getString(R.string.linux_download_corrupt, sum));
         }
         File staging = new File(root.getParentFile(), "alpine.partial");
+        // (a try that stopped after the home folder moved, see below: it goes back before the rest is cleared)
+        File moved = new File(staging, "root"), back = new File(root, "root");
+        if (!java.nio.file.Files.notExists(moved.toPath())) { // (there, or not known to be gone: nothing is cleared blind)
+            String[] left = moved.list(), there = back.list();
+            if (left == null || there == null && !java.nio.file.Files.notExists(back.toPath()))
+                throw new IOException(c.getString(R.string.linux_move_failed));
+            if (left.length > 0 && there != null && there.length > 0) {
+                // two homes (something wrote a new one meanwhile): the earlier one is kept aside, next to the Linux
+                if (!moved.renameTo(new File(root.getParentFile(), "alpine.home-kept-" + System.currentTimeMillis())))
+                    throw new IOException(c.getString(R.string.linux_move_failed));
+            } else if (left.length > 0 && (!(back.delete() || !back.exists())
+                    || !(root.isDirectory() || root.mkdirs()) || !moved.renameTo(back))) {
+                throw new IOException(c.getString(R.string.linux_move_failed));
+            }
+        }
         deleteTree(staging);
         staging.mkdirs();
         try (InputStream in = new GZIPInputStream(new BufferedInputStream(new FileInputStream(tgz)))) {
@@ -68,6 +85,11 @@ final class Linux {
         new File(staging, "root").mkdirs();
         new File(staging, "tmp").mkdirs();
         tgz.delete();
+        // The home folder of a Linux that was there moves into the new one: the agents' sign-ins, their settings and
+        // conversations, AGENTS.md. Only the system files around it are replaced (issue #179).
+        File home = new File(root, "root"), fresh = new File(staging, "root");
+        if (!java.nio.file.Files.notExists(home.toPath()) && !(fresh.delete() && home.renameTo(fresh)))
+            throw new IOException(c.getString(R.string.linux_move_failed)); // (moved whole, also when it can't be listed)
         deleteTree(root);
         if (!staging.renameTo(root)) throw new IOException(c.getString(R.string.linux_move_failed));
     }
@@ -105,6 +127,17 @@ final class Linux {
     }
 
     /** Runs a shell command inside Alpine and returns its output (stdout and stderr), with the exit code. */
+    /** Whether a command of this thread was cut off since watchCuts: out of time, or ended by a signal. */
+    private static final ThreadLocal<Boolean> CUT = new ThreadLocal<>();
+
+    static void watchCuts() {
+        CUT.set(false);
+    }
+
+    static boolean cut() {
+        return Boolean.TRUE.equals(CUT.get());
+    }
+
     static String exec(Context c, String shell, int timeoutSec) throws Exception {
         Process p = builder(c, "/bin/sh", "-c", shell).start();
         p.getOutputStream().close();
@@ -124,6 +157,7 @@ final class Linux {
         reader.start();
         boolean done = p.waitFor(timeoutSec, TimeUnit.SECONDS);
         if (!done) killTree(p);
+        if (CUT.get() != null && (!done || p.exitValue() > 128 && p.exitValue() < 160)) CUT.set(true);
         reader.join(2000);
         String text;
         synchronized (out) {

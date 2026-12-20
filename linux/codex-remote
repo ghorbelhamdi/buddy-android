@@ -14,6 +14,10 @@ export RUST_LOG=warn,codex_app_server_transport::transport::remote_control=info 
 # one started by hand would hold the control socket and the same pairing
 pkill -f '[b]in/codex app-server --remote-control' 2>/dev/null && sleep 2
 mkdir -p /root/remote-codex && cd /root/remote-codex || exit 1
+# (an update of Codex cut off as it went in place: the version before it back first, see buddy-update)
+# (not while one runs, nor after one that couldn't be put right)
+[ ! -x /root/bin/buddy-update ] || BUDDY_UPDATE_WAIT=60 /root/bin/buddy-update --recover codex >/dev/null 2>&1 \
+  || { echo "Codex's last update isn't settled yet. Try again in a moment." >&2; exit 1; }
 codex app-server --remote-control --listen unix:// \
   -c 'mcp_servers.phone.url="http://127.0.0.1:8765/mcp"' \
   -c 'mcp_servers.phone.bearer_token_env_var="BUDDY_TOKEN"' \

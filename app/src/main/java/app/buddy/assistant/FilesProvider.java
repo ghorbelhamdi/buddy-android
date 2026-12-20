@@ -27,6 +27,11 @@ public class FilesProvider extends ContentProvider {
         return Uri.parse("content://" + AUTHORITY + "/a/" + id);
     }
 
+    /** A step's kept picture (Work.shot, under files/steps), for the picture viewer and what it shares to. */
+    static Uri stepUri(String shot) {
+        return Uri.parse("content://" + AUTHORITY + "/s/" + Uri.encode(shot));
+    }
+
     static Uri apkUri() {
         return Uri.parse("content://" + AUTHORITY + "/apk/app.apk");
     }
@@ -105,6 +110,14 @@ public class FilesProvider extends ContentProvider {
         if (p.size() == 1 && "capture".equals(p.get(0))) return captureFile(getContext());
         if (p.size() == 2 && "a".equals(p.get(0))) return Attachments.file(getContext(), p.get(1));
         if (p.size() == 2 && "apk".equals(p.get(0))) return apkFile(getContext());
+        if (p.size() == 2 && "s".equals(p.get(0)) && !p.get(1).contains("..")) { // (only inside steps)
+            try {
+                File steps = new File(getContext().getFilesDir(), "steps").getCanonicalFile(), f = new File(steps, p.get(1)).getCanonicalFile();
+                if (f.getPath().startsWith(steps.getPath() + File.separator)) return f;
+            } catch (java.io.IOException ignored) {
+            }
+            return null;
+        }
         if (p.size() == 2 && "share".equals(p.get(0)) && !p.get(1).contains("/") && !p.get(1).startsWith(".")) {
             return new File(new File(getContext().getCacheDir(), "share"), p.get(1));
         }

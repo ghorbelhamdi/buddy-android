@@ -5,4 +5,6 @@
     <!-- the text box's height while it's folded away, and the folding (ManualMic.squash) -->
     <item name="voice_squash" type="id" />
     <item name="voice_squash_anim" type="id" />
+    <!-- the picture a step row's thumbnail is loading (WorkUi.Row, WorkView.loadThumb) -->
+    <item name="thumb_of" type="id" />
 </resources>

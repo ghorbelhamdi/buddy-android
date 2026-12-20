@@ -1,0 +1,5 @@
+{"type":"thread.started","thread_id":"t1"}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"bash -lc 'ls nothing'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"bash -lc 'ls nothing'","aggregated_output":"ls: nothing: No such file or directory\n","exit_code":1,"status":"failed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"file_change","changes":[{"path":"/nowhere/a.txt","kind":"update"},{"path":"/nowhere/b.txt","kind":"add"}],"status":"completed"}}
+{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}

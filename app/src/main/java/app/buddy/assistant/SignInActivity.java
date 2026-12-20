@@ -127,6 +127,7 @@ public class SignInActivity extends Screen implements Account.Listener {
                         : acc.pi() ? R.string.signin_install_sub_pi
                         : acc.vibe() ? R.string.signin_install_sub_vibe
                         : acc.muse() ? R.string.signin_install_sub_muse
+                        : acc.hermes() ? R.string.signin_install_sub_hermes
                         : R.string.signin_install_sub_codex), false);
                 note(Ui.downloadNote(this, getString(acc.claude() ? R.string.signin_install_size_claude
                         : acc.opencode() ? R.string.signin_install_size_opencode
@@ -136,6 +137,7 @@ public class SignInActivity extends Screen implements Account.Listener {
                         : acc.pi() ? R.string.signin_install_size_pi
                         : acc.vibe() ? R.string.signin_install_size_vibe
                         : acc.muse() ? R.string.signin_install_size_muse
+                        : acc.hermes() ? R.string.signin_install_size_hermes
                         : R.string.signin_install_size_codex)));
                 primary(getString(R.string.signin_install, acc.name()), v -> acc.install(this));
                 break;
@@ -144,6 +146,8 @@ public class SignInActivity extends Screen implements Account.Listener {
                         acc.detail, false);
                 spinnerRow();
                 note(getString(R.string.signin_install_wait));
+                // (its steps, its last line and Cancel, as from a chat's agent chip)
+                if (acc.updating) secondary(getString(R.string.agent_update_show), v -> UpdateSheet.show(this, acc.agent));
                 break;
             case SIGNED_OUT:
                 if (acc.opencode()) {
@@ -152,6 +156,10 @@ public class SignInActivity extends Screen implements Account.Listener {
                 }
                 if (acc.pi()) {
                     piProviders(false);
+                    break;
+                }
+                if (acc.hermes()) {
+                    hermesProviders(false);
                     break;
                 }
                 if (acc.vibe()) { // a Mistral account (Vibe's own browser sign-in, which gets a key), or a key pasted here
@@ -203,7 +211,7 @@ public class SignInActivity extends Screen implements Account.Listener {
                 header(R.drawable.ms_shield_person, getString(R.string.signin_approve_title), acc.vibe()
                         ? getString(R.string.signin_approve_vibe) : acc.grok() || acc.opencode()
                         || acc.muse() ? getString(acc.grok() || acc.muse() ? R.string.signin_approve_grok
-                                : R.string.signin_approve_opencode, acc.userCode == null ? "…" : acc.userCode) : getString(acc.claude()
+                                : R.string.signin_approve_opencode, acc.userCode == null ? "…" : acc.userCode) : getString(acc.toClaude()
                         ? R.string.signin_approve_claude : acc.agy() ? R.string.signin_approve_agy : R.string.signin_approve_codex), false);
                 primary(getString(R.string.signin_open_again), v -> {
                     openedUrl = null;
@@ -228,6 +236,10 @@ public class SignInActivity extends Screen implements Account.Listener {
                 }
                 if (acc.pi()) {
                     piProviders(true);
+                    break;
+                }
+                if (acc.hermes()) {
+                    hermesProviders(true);
                     break;
                 }
                 boolean keyOnly = (acc.claude() || "codex".equals(acc.agent)) && acc.apiKey && !acc.planIn;
@@ -360,6 +372,36 @@ public class SignInActivity extends Screen implements Account.Listener {
         if (ready) updateButton();
     }
 
+    /** Hermes, as Pi, has no models of its own: a ChatGPT plan here (a page and its code), an API key or another provider
+     *  in its own setup, which runs in Buddy's terminal, or a service saved in Buddy. */
+    private void hermesProviders(boolean ready) {
+        boolean connected = ready && acc.planIn;
+        header(connected ? R.drawable.ms_check : R.drawable.ms_shield_person,
+                getString(connected ? R.string.signin_hermes_ready : R.string.signin_pi_connect_title),
+                connected ? getString(R.string.signin_pi_connected, acc.plan) : getString(R.string.signin_hermes_connect_text), connected);
+        if (ready && acc.apiKey) note(getString(connected ? R.string.signin_services_also : R.string.signin_api_key_on, acc.name()));
+        versionNote();
+        if (ready) primary(getString(R.string.signin_done), v -> finish());
+        boolean chatgpt = connected && acc.plan.contains("ChatGPT"), claude = connected && acc.plan.contains("Claude");
+        // the page opens here and Buddy comes back by itself (Claude's code is read off its page), or ChatGPT's code for
+        // another device
+        if (!chatgpt) {
+            View.OnClickListener go = v -> acc.startHermesLogin(this, "chatgpt", false);
+            if (ready) secondary(getString(R.string.signin_with_chatgpt), go);
+            else primary(getString(R.string.signin_with_chatgpt), go);
+        }
+        if (!claude) secondary(getString(R.string.signin_with_claude), v -> acc.startHermesLogin(this, "claude", false));
+        if (!chatgpt) secondary(getString(R.string.signin_hermes_chatgpt_code), v -> acc.startHermesLogin(this, "chatgpt", true));
+        if (!ready) secondary(getString(R.string.signin_api_key), v -> startActivity(new Intent(this, AddConnectionActivity.class)
+                .putExtra(AddConnectionActivity.EXTRA_TAB, AddConnectionActivity.KEYS)));
+        secondary(getString(R.string.signin_hermes_other), v ->
+                startActivity(new Intent(this, TerminalActivity.class).putExtra("run", "hermes model")));
+        if (ready) updateButton();
+        if (connected) secondary(getString(R.string.signin_sign_out), v -> confirmSheet(this,
+                getString(R.string.signin_sign_out_title, acc.name()), getString(R.string.signin_hermes_sign_out_text),
+                getString(R.string.signin_sign_out), true, () -> acc.logout(this)));
+    }
+
     private LinearLayout.LayoutParams piGap(int top) {
         LinearLayout.LayoutParams p = full();
         p.topMargin = dp(this, top);
@@ -486,14 +528,26 @@ public class SignInActivity extends Screen implements Account.Listener {
 
     /** The installed version, and what the last update did. */
     private void versionNote() {
-        if (!acc.updateNote.isEmpty()) note(acc.updateNote);
+        if (!acc.updateNote.isEmpty()) {
+            note(acc.updateNote);
+            // (what the update itself printed last, under the plain sentence)
+            if (acc.updateFailed && !acc.updateOutput.isEmpty()) {
+                TextView o = monoText(this, acc.updateOutput, 12, MUTED);
+                o.setTextIsSelectable(true);
+                LinearLayout.LayoutParams p = full();
+                p.topMargin = dp(this, 8);
+                body.addView(o, p);
+            }
+        }
         else if (!acc.version.isEmpty()) note(acc.oldOpencode() ? getString(R.string.signin_version_old_opencode, acc.version)
                 : getString(R.string.signin_version, acc.name(), acc.version));
     }
 
     private void updateButton() {
         secondary(getString(acc.oldOpencode() ? R.string.signin_update_opencode2 : R.string.signin_check_updates),
-                v -> acc.update(this));
+                v -> { // (one agent's update at a time, whichever screen it was asked from: see Account.update)
+                    if (!AgentUpdates.start(this, acc.agent)) Toast.makeText(this, getString(R.string.agent_update_later, acc.name()), Toast.LENGTH_LONG).show();
+                });
     }
 
     /** Sign in on another device: show the link (and Codex's, Grok's or Copilot's code) to use anywhere; nothing opens

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Claude Code's hook after each of its steps, in Buddy's chats (see buddy-run's run_claude): what the user added while
+# it works, from Buddy, as context for its next step (issue #153). The run's address and token come in its
+# environment, never in a file. Buddy keeps the notes until this takes them (the second request, before they are printed); ones it
+# doesn't take come back, for the agent's next step or as the next message. Not a sub-agent's step: the
+# notes are for the agent the user talks to.
+[ -n "${BUDDY_NOTES_URL:-}" ] && [ -n "${BUDDY_NOTES_TOKEN:-}" ] || exit 0
+jq -e 'has("agent_id")' >/dev/null 2>&1 && exit 0
+r=$(curl -s -f -m 5 -H "Authorization: Bearer $BUDDY_NOTES_TOKEN" "$BUDDY_NOTES_URL") || exit 0
+id=$(printf '%s\n' "$r" | head -n 1)
+case "$id" in *[!A-Za-z0-9]*|'') exit 0 ;; esac
+# taken first, then handed over: notes Buddy gave back meanwhile (too late, or the run was stopped) are said nowhere
+out=$(printf '%s' "$r" | tail -n +2 | jq -Rsc '{hookSpecificOutput:{hookEventName:"PostToolUse", additionalContext:.}}') || exit 0
+# (no answer at all, 000: Buddy may have taken them already, so it is asked once more; the same id again changes nothing
+# there. Two tries of 4 s after the 5 s above stay within the hook's 15 s)
+for _ in 1 2; do
+  code=$(curl -s -o /dev/null -w '%{http_code}' -m 4 -d "" -H "Authorization: Bearer $BUDDY_NOTES_TOKEN" "$BUDDY_NOTES_URL?ack=$id" 2>/dev/null)
+  [ "$code" = 000 ] || break
+done
+[ "$code" = 204 ] || exit 0 # (only Buddy's "taken" says they are this hook's to hand over)
+printf '%s\n' "$out"
+exit 0

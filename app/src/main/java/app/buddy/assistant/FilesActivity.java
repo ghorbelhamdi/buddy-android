@@ -156,7 +156,10 @@ public class FilesActivity extends Screen {
         String at = state != null ? state.getString("here") : getIntent().getStringExtra(EXTRA_PATH);
         // from a chat too it opens at the top: the workspace the agent works in, and this chat's two folders under it
         here = state == null && at == null ? null : place(at);
+        // a link to a file (not a link) in these places: it opens too, as Open in its menu would, over its folder
+        FilePlaces.Entry linked = state == null && here != null ? linkedFile(at) : null;
         if (here != null && here.equals(chatDir)) here = null;
+        if (linked != null) open(linked);
         final Context app = getApplicationContext();
         lister.execute(() -> LinuxFiles.sweep(app));
     }
@@ -169,6 +172,16 @@ public class FilesActivity extends Screen {
             if (f.isFile() && f.getParentFile() != null) f = f.getParentFile(); // (a link to a file: its folder)
             if (f.equals(chatDir)) return chatDir;
             return FilePlaces.folder(this, chat, f);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** The regular file a path names, if it is one, else null. */
+    private FilePlaces.Entry linkedFile(String at) {
+        try {
+            FilePlaces.Entry e = FilePlaces.stat(FilePlaces.fromLinux(this, at));
+            return e != null && e.regular ? e : null;
         } catch (IOException e) {
             return null;
         }

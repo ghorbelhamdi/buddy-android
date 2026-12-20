@@ -1,0 +1,4 @@
+{"buddy_session":"fixture","id":"call_w","json":"{\"path\": \"a.txt","name":"Edit","type":"buddy_typing"}
+{"buddy_session":"fixture","id":"call_w","json":"\", \"content\": \"","name":"Edit","type":"buddy_typing"}
+{"buddy_session":"fixture","id":"call_w","json":"one\\ntwo\\n\"}","name":"Edit","type":"buddy_typing"}
+{"buddy_session":"fixture","message":{"content":[{"id":"call_w","input":{"content":"one\ntwo\n","file_path":"a.txt"},"name":"Edit","type":"tool_use"}]},"type":"assistant"}

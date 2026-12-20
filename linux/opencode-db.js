@@ -3,7 +3,8 @@
 // account's tokens), so the file can't go into a backup as it is. Node's own SQLite (node:sqlite) does it: OpenCode
 // installs Node, and nothing has to be downloaded.
 //
-//   node opencode-db.js copy <opencode.db> <copy>    a consistent copy (its write-ahead log included) without them
+//   node opencode-db.js copy <opencode.db> <copy> [<session> ...]
+//       a consistent copy (its write-ahead log included) without them, and without those sessions (incognito chats')
 //   node opencode-db.js restore <backup's db> [<this phone's db>]
 //       the backup's copy without them (a backup from before Buddy took them out still has them), then this phone's
 //       own sign-ins put into it, so a restore keeps this phone's and takes none from the file
@@ -35,6 +36,23 @@ function scrub(db) {
   if (have.includes("kv")) db.prepare("DELETE FROM kv WHERE key LIKE ?").run("opencode-console%");
 }
 
+// Conversations that stay out: each table's rows of them, by whatever it names a session with.
+function without(db, ids) {
+  const marks = ids.map(() => "?").join(", ");
+  const tabs = tables(db, "main");
+  const child = ids.length ? tabs.filter((t) => /^session(_v2)?$/.test(t) && columns(db, "main", t).includes("parent_id")) : [];
+  // (their sub-agents' too)
+  const more = new Set(ids);
+  for (const t of child) for (const r of db.prepare("SELECT id FROM \"" + t + "\" WHERE parent_id IN (" + marks + ")").all(...ids)) more.add(r.id);
+  if (more.size > ids.length) return without(db, [...more]);
+  if (!ids.length) return;
+  for (const t of tabs) {
+    const by = columns(db, "main", t).filter((c) => ["session_id", "child_session_id", "aggregate_id"].includes(c)
+      || (c === "id" && /^session(_v2)?$/.test(t)));
+    for (const c of by) db.prepare("DELETE FROM \"" + t + "\" WHERE \"" + c + "\" IN (" + marks + ")").run(...ids);
+  }
+}
+
 function left(db) {
   const have = tables(db, "main");
   let n = 0;
@@ -42,7 +60,7 @@ function left(db) {
   return n;
 }
 
-const [mode, a, b] = process.argv.slice(2);
+const [mode, a, b, ...sessions] = process.argv.slice(2);
 if (mode === "copy" && a && b) {
   if (fs.existsSync(b)) fs.unlinkSync(b);
   const live = new DatabaseSync(a, { readOnly: true });
@@ -51,6 +69,7 @@ if (mode === "copy" && a && b) {
   const db = new DatabaseSync(b);
   db.exec("PRAGMA journal_mode = DELETE"); // one file, no log beside it
   scrub(db);
+  without(db, sessions);
   db.exec("VACUUM"); // (deleted rows leave their text in free pages otherwise)
   if (left(db) !== 0) throw new Error("sign-ins still in the copy");
   db.close();

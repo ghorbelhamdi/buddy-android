@@ -216,9 +216,7 @@
     <string name="bubble_pill_waiting_approval">في انتظار موافقتك</string>
     <string name="bubble_pill_paused">متوقف مؤقتًا · اضغط هنا للاستئناف</string>
     <string name="bubble_pill_hands_on">%1$s · اضغط هنا للإجابة</string>
-    <string name="bubble_using_phone">يستخدم هاتفك</string>
     <string name="bubble_using_phone_status">يستخدم هاتفك · %1$s</string>
-    <string name="bubble_pill_background">في الخلفية · يمكنك استخدام هاتفك</string>
     <string name="activity_reading">يقرأ الشاشة</string>
     <string name="activity_typing">يكتب</string>
     <string name="activity_scrolling">يمرّر</string>
@@ -257,7 +255,6 @@
     <string name="bubble_nothing_running_chat">لا شيء قيد التشغيل في هذه المحادثة.</string>
     <string name="bubble_allow_mic_tap_mic">اسمح باستخدام الميكروفون في Buddy، ثم انقر على الميكروفون مرة أخرى.</string>
     <string name="bubble_allow_mic_tap_bubble">اسمح باستخدام الميكروفون في Buddy، ثم انقر على الفقاعة مرة أخرى.</string>
-    <string name="bubble_note_added">حسنًا: سيأخذ %1$s ذلك في الاعتبار</string>
     <string name="bubble_copied">تم النسخ</string>
 
     <!-- Voice input, shown in the status pill beside the bubble. -->
@@ -272,28 +269,12 @@
     <string name="bubble_chats_title">المحادثات</string>
     <string name="bubble_model_effort_title">النموذج ومستوى الجهد</string>
 
-    <!-- Strip at the top of the chat panel while the agent works. -->
-    <string name="bubble_working">جارٍ العمل…</string>
-    <string name="bubble_stop">إيقاف</string>
-
     <!-- Composer at the bottom of the chat panel. -->
     <string name="bubble_attach">إرفاق صورة أو ملف</string>
-    <string name="bubble_input_hint">اسأل %1$s…</string>
     <string name="bubble_paste">لصق</string>
     <string name="bubble_send">إرسال</string>
-    <string name="bubble_empty_chat">محادثة جديدة مع %1$s. اطلب مني فعل شيء على هاتفك.</string>
-    <plurals name="bubble_tool_calls">
-        <item quantity="zero">%1$d استدعاء للأدوات</item>
-        <item quantity="one">استدعاء أداة واحد</item>
-        <item quantity="two">استدعاءان للأدوات</item>
-        <item quantity="few">%1$d استدعاءات للأدوات</item>
-        <item quantity="many">%1$d استدعاءً للأدوات</item>
-        <item quantity="other">%1$d استدعاء للأدوات</item>
-    </plurals>
 
     <!-- List of chats in the panel. -->
-    <string name="bubble_chat_row_working">جارٍ العمل…</string>
-    <string name="bubble_chat_row_you">أنت: %1$s</string>
     <string name="bubble_delete_chat">هل تريد حذف هذه المحادثة؟</string>
     <string name="bubble_delete">حذف</string>
 
@@ -324,8 +305,6 @@
     <string name="card_deny">رفض</string>
     <string name="card_change">تغيير</string>
     <string name="card_approve">موافقة</string>
-    <string name="card_skip">تخطي</string>
-    <string name="card_type_own_answer">كتابة إجابتي الخاصة…</string>
     <string name="card_change_hint">ما الذي يجب تغييره؟</string>
     <string name="card_answer_hint">إجابتك…</string>
 
@@ -365,17 +344,11 @@
 
     <string name="chat_options">خيارات المحادثة</string>
     <string name="chat_keep_awake">إبقاء الشاشة مضاءة أثناء العمل</string>
-    <string name="chat_keep_awake_info">للمهام الطويلة: يبقى الهاتف مستيقظًا ما دامت هذه المحادثة تعمل، ويخبرك إشعار بالنتيجة. قفل الهاتف يطفئ الشاشة كالمعتاد.</string>
     <string name="chat_keep_awake_bg_info">للمهام الطويلة: تبقى الشاشة مضاءة ما دامت هذه المحادثة تعمل، ويخبرك إشعار بالنتيجة. على هذا الهاتف تنام الشاشة المخفية مع شاشة الهاتف، لذا تبقى الشاشة مضاءة أيضًا والهاتف مقفل، لمدة تصل إلى 30 دقيقة.</string>
     <string name="chat_allowed">مسموح دون سؤال</string>
     <string name="chat_approvals">الموافقات</string>
-    <string name="chat_approvals_info">كيف تسألك هذه المحادثة قبل أن يتصرف وكيلها. يبقى الاختيار إلى أن تغيّره؛ المحادثات الجديدة تبدأ على «اسأل».</string>
     <string name="chat_approvals_ask">اسأل</string>
-    <string name="chat_approvals_ask_info">كل تطبيق يتبع ما هو محدَّد له في «%1$s».</string>
-    <string name="chat_approvals_strict_info">حتى في التطبيقات المضبوطة على «%1$s»، يسأل Buddy قبل الإرسال أو النشر أو الشراء أو الحذف.</string>
-    <string name="chat_approvals_apps_set">حيث تصرّف الوكيل، مع إعداد كل تطبيق في «%1$s». التغيير هنا يسري على كل الدردشات.</string>
     <string name="chat_approvals_routine">الروتيني مسموح</string>
-    <string name="chat_approvals_routine_info">الخطوات الروتينية تمضي في كل تطبيق دون بطاقة: إرسال رسالة، أو خطوة كان المراجع سيسأل عنها. تُدوَّن كل واحدة في المحادثة. الدفع والشراء والحذف والتثبيت وكلمات المرور وإعدادات الأمان ما زالت تسألك، وكذلك كل شيء في تطبيقات البنوك والدفع والإعدادات ومتاجر التطبيقات.</string>
     <string name="chat_approvals_strict">اسأل دائمًا</string>
     <string name="chat_approvals_apps">التطبيقات في هذه المحادثة</string>
     <string name="chat_approvals_short">كيف تسأل هذه المحادثة قبل أن يتصرف وكيلها · المحادثات الجديدة تبدأ على «اسأل»</string>
@@ -410,7 +383,6 @@
         <item>الشراء</item>
         <item>الحذف</item>
     </string-array>
-    <string name="chat_allowed_info">حتى تنتهي مهمة هذه المحادثة، تمرّ الموافقات الروتينية في هذه التطبيقات تلقائيًا: إرسال رسالة، أو خطوة كان المراجع سيسأل عنها. تظهر كل واحدة في المحادثة. الدفع والشراء والحذف والتثبيت وكلمات المرور وإعدادات الأمان ما زالت تسألك.</string>
     <string name="chat_allowed_kept">محفوظة لجدولة هذه المحادثة: تبقى هذه التطبيقات مسموحًا بها في تشغيلاتها المجدولة، حتى تزيلها أو تزيل الجدولة.</string>
     <string name="chat_allowed_add">إضافة تطبيق</string>
     <string name="chat_allowed_remove">إزالة %1$s</string>
@@ -549,6 +521,8 @@
     <string name="chat_quote">اقتباس</string>
     <string name="chat_quote_remove">إزالة الاقتباس</string>
     <string name="chat_edit">تعديل</string>
+    <string name="chat_take_back">استرجاع</string>
+    <string name="chat_take_back_late">فات الأوان: وصلت الرسالة إلى %1$s</string>
     <string name="chat_fork">تفرّع من هنا</string>
     <string name="chat_fork_title">%1$s · تفرّع</string>
     <string name="chat_forked_from">متفرّعة من «%1$s»</string>
@@ -566,6 +540,7 @@
     <string name="setup_voice_max">أطول تسجيل</string>
     <string name="setup_voice_no_limit">بلا حد</string>
     <string name="chat_copy_whole_reply">نسخ الرد كاملًا</string>
+    <string name="chat_read_reply">قراءة بصوت عالٍ</string>
     <string name="chat_copy_quote">نسخ الاقتباس</string>
     <string name="chat_formula">معادلة: %1$s</string>
     <string name="chat_formula_error">تعذّر عرض هذه المعادلة: %1$s</string>
@@ -582,7 +557,7 @@
     <string name="hub_continuing">جارٍ متابعة جلسة سابقة من %1$s. إذا كانت لا تزال مفتوحة في طرفية، فأغلقها هناك أولًا.</string>
     <string name="hub_still_working_attachments">لا تزال هذه المحادثة قيد العمل. أرسل المرفقات عند انتهائها.</string>
     <string name="hub_service_off">الخدمة %1$s متوقفة (الإعدادات ← الوكلاء والنماذج). شغّلها أو اختر نموذجًا آخر لهذه المحادثة.</string>
-    <string name="hub_accessibility_dead">خدمة إمكانية الوصول في Buddy لا تعمل رغم أنها مفعّلة: أوقف Android تطبيق Buddy ولم يُعد تشغيل الخدمة، فلا يستطيع الوكلاء الوصول إلى الهاتف. أوقف Buddy ثم شغّله في إعدادات Android ← إمكانية الوصول. ولكي لا يتكرر ذلك: اسمح لـ Buddy بالتشغيل التلقائي في إعدادات التطبيقات إن كان هاتفك يتيح ذلك، وامنح الميكروفون «أثناء استخدام التطبيق» لا «هذه المرة فقط».</string>
+    <string name="hub_accessibility_dead">خدمة إمكانية الوصول في Buddy لا تعمل رغم أنها مفعّلة: أوقف Android تطبيق Buddy ولم يُعد تشغيل الخدمة، فلا يستطيع الوكلاء الوصول إلى الهاتف. أوقف Buddy ثم شغّله في إعدادات Android ← إمكانية الوصول. ولكي لا يتكرر ذلك: اسمح لـ Buddy بالتشغيل التلقائي في إعدادات التطبيقات في الهاتف إن وُجدت، وامنح الميكروفون والموقع إذن «أثناء استخدام التطبيق» لا «هذه المرة فقط». بعض الهواتف تغلق التطبيقات أيضًا عند قفل الشاشة أو انخفاض البطارية: ثبّت Buddy في التطبيقات الأخيرة، أو استثنه من التنظيف في إعدادات البطارية أو الأمان في الهاتف.</string>
     <string name="hub_accessibility_off">خدمة إمكانية الوصول في Buddy متوقفة، فلا يستطيع الوكلاء الوصول إلى الهاتف. شغّل Buddy في إعدادات Android ← إمكانية الوصول.</string>
     <string name="voice_mic_while_using">اختر «أثناء استخدام التطبيق»: مع «هذه المرة فقط» يوقف Android تطبيق Buddy بعد دقيقة من مغادرتك له، حتى في منتصف مهمة.</string>
     <string name="hub_thinking">جارٍ التفكير…</string>
@@ -591,9 +566,6 @@
     <string name="hub_no_answer">لم يردّ النموذج. قد يكون مشغولًا: حاول مرة أخرى، أو اختر نموذجًا آخر من أعلى المحادثة.</string>
     <string name="hub_helper_gone">انقطع هذا التشغيل: توقّف المساعد الذي يشغّل الوكيل في لينكس Buddy. أرسل رسالتك مرة أخرى.</string>
     <string name="hub_helper_killed">أنهى Android عمليات الوكيل. بعض الهواتف توقف عمليات التطبيق في الخلفية عندما تكثر، مثلاً مع عدة وكلاء فرعيين. لتركها تعمل: الإعدادات ← النظام ← خيارات المطوّرين ← إيقاف قيود العمليات الفرعية.</string>
-    <string name="hub_model_set">النموذج: %1$s</string>
-    <string name="hub_effort_set">مستوى الجهد: %1$s</string>
-    <string name="hub_effort_default">مستوى الجهد: الافتراضي</string>
     <string name="hub_stopping">جارٍ الإيقاف…</string>
     <string name="hub_stopped">تم الإيقاف.</string>
     <string name="hub_interrupted">أغلق Android تطبيق Buddy بينما كان الوكيل يعمل، فتوقف.</string>
@@ -1021,17 +993,11 @@
 
     <!-- Settings screen: Agent. -->
     <string name="setup_default_brain">الوكيل الافتراضي</string>
-    <string name="setup_default_brain_info">الوكيل الذي يردّ على المحادثات الجديدة من الفقاعة أو زر «محادثة جديدة». يستخدم Claude Code اشتراكك في Claude، وCodex اشتراكك في ChatGPT، وAntigravity حسابك في Google، وGrok حسابك في Grok، وCopilot اشتراكك في GitHub Copilot، وPi الاشتراك أو مفتاح API الذي تربطه به، وOpenCode نماذجه المجانية أو مزوّديك الخاصين. لا يمكن اختيار إلا الوكلاء الذين تم إعدادهم.</string>
     <string name="setup_default_brain_set">ستستخدم المحادثات الجديدة %1$s. ويمكنك الاختيار لكل محادثة باستخدام زر «محادثة جديدة».</string>
     <string name="new_chat_default_agent">استخدام الوكيل الافتراضي تلقائيًا</string>
     <string name="new_chat_default_agent_info">عند تفعيله، يبدأ زر «محادثة جديدة» محادثة مع الوكيل الافتراضي مباشرة. وعند إيقافه، يعرض قائمة اختيار الوكيل.</string>
     <string name="setup_set_up_first">أعِدّ %1$s أولًا.</string>
-    <string name="setup_agent_installing">جارٍ التثبيت…</string>
     <string name="setup_agent_not_installed">غير مثبَّت</string>
-    <string name="setup_agent_ready">جاهز</string>
-    <string name="setup_agent_ready_plan">جاهز · %1$s</string>
-    <string name="setup_agent_signed_in">تم تسجيل الدخول</string>
-    <string name="setup_agent_signed_in_email">تم تسجيل الدخول · %1$s</string>
     <string name="setup_agent_not_signed_in">لم يتم تسجيل الدخول</string>
     <string name="signin_key_only">يعمل عبر خدمة</string>
 
@@ -1055,7 +1021,7 @@
     <string name="setup_assist">عندما يكون Buddy مساعد الهاتف</string>
     <string name="setup_assist_info">اختر Buddy في إعدادات أندرويد ← التطبيقات ← التطبيقات الافتراضية ← تطبيق المساعد الرقمي. بعدها يبدأ Buddy عند الضغط المطوّل على زر التشغيل: «تحدّث» يرسل طلبًا واحدًا، و«صوت مباشر» يبدأ محادثة منطوقة (يحتاج تسجيل الدخول إلى Codex، وإلا يكون «تحدّث»).</string>
     <string name="setup_assist_unlocked">فقط عندما يكون الهاتف مفتوح القفل</string>
-    <string name="setup_assist_unlocked_info">الضغط المطوّل على زر التشغيل لا يفعل شيئًا على شاشة القفل أو في وضع الاستعداد. يظل زر الصوت في سماعة أو سيارة Bluetooth يشغّل Buddy.</string>
+    <string name="setup_assist_unlocked_info">لا يفعل الضغط المطوّل على زر التشغيل شيئًا على شاشة القفل أو في وضع الاستعداد، وكذلك زر الصوت في السماعة أو السيارة. أوقف هذا الخيار لاستخدامها والهاتف مقفل.</string>
     <string name="setup_live_agent">الصوت المباشر يستخدم</string>
     <string name="setup_live_agent_default">الافتراضي</string>
     <string name="setup_live_agent_info">الصوت المباشر من الضغط المطوّل على الفقاعة أو زر التشغيل يبدأ محادثة جديدة مع هذا الوكيل. الافتراضي هو وكيلك الافتراضي (حاليًا %1$s).</string>
@@ -1603,7 +1569,6 @@
         <item quantity="other">فشل %1$d فحص</item>
     </plurals>
     <string name="tools_step_loop">توقّف: كرّر الشيء نفسه %1$d مرات متتالية، ويبدو ذلك حلقة.</string>
-    <string name="chat_step_refused">%1$s (رفضه Buddy، لم يُنفَّذ)</string>
     <!-- Background mode -->
     <string name="background_title">وضع الخلفية</string>
     <string name="background_row">يعمل الوكلاء على شاشة خاصة بهم بينما تستخدم هاتفك</string>
@@ -1626,7 +1591,6 @@
     <string name="background_start_now">البدء الآن</string>
     <string name="background_failed">لم ينجح ذلك: %1$s</string>
     <string name="background_needs_linux">وضع الخلفية يحتاج إلى نظام Linux في Buddy. ثبّت وكيلًا أولًا.</string>
-    <string name="background_needs_dev">فعّل «خيارات المطورين» أولًا: الإعدادات ← لمحة عن الهاتف ← انقر على «رقم الإصدار» 7 مرات.</string>
     <string name="background_needs_service">فعّل خدمة سهولة الاستخدام في Buddy أولًا.</string>
     <string name="background_no_dialog">لم يرَ Buddy مربع حوار الإقران في الوقت المناسب. أعد المحاولة.</string>
     <string name="background_remove">إزالة</string>
@@ -1668,7 +1632,6 @@
     <string name="background_install">تثبيت التطبيقات بدون نافذة Android</string>
     <string name="background_install_info">التطبيق القادم من Linux الخاص بـ Buddy يثبّته المساعد بعد موافقتك على بطاقة Buddy نفسها. لا يُفتح مثبّت Android، فتكون تلك البطاقة هي السؤال الوحيد. تحديثات Buddy نفسه تُثبَّت بالطريقة نفسها بعد أن تنقر على «تحديث». يتطلب أن يكون المساعد قيد التشغيل.</string>
     <string name="tools_card_install">التثبيت على هذا الهاتف، بدون نافذة Android نفسها؟\n\n%1$s</string>
-    <string name="chat_shell_ask_info">لهذه المحادثة فقط: تعرض بطاقة موافقة كل أمر للهاتف أولًا. عند إيقافه لا يبقى شيء بين وكيل مخدوع في هذه المحادثة وهاتفك. وتتبع المحادثات الأخرى الإعدادات ← وضع الخلفية.</string>
     <string name="tools_card_shell">التنفيذ على الهاتف:\n%1$s</string>
     <string name="activity_shell">ينفّذ أمرًا على الهاتف</string>
     <string name="hub_tool_phone_shell">أمر على الهاتف: %1$s</string>
@@ -1709,7 +1672,6 @@
     <string name="skills_exists">توجد مهارة باسم %1$s بالفعل.</string>
     <string name="skills_bad_file">هذه ليست مهارة: يلزم ملف SKILL.md فيه اسم.</string>
     <string name="skills_slash_none">لا توجد مهارة بهذا الاسم. اضغط لإضافة مهارات.</string>
-    <string name="github_row_none">اسمح للوكلاء بالدفع إلى مستودعاتك</string>
     <string name="github_intro">سجّل الدخول إلى GitHub لأدوات Linux: يثبّت Buddy أداتي git وGitHub CLI في نظام Linux الخاص به، ويربطهما بحسابك، ويضبط git على اسمك وبريدك الخاص noreply.</string>
     <string name="github_risk">بعدها يستطيع الوكلاء في المحادثات التي فيها أدوات Linux استنساخ المستودعات وعمل commit وpush بحسابك، وفتح issues وpull requests. وقد طُلب منهم أن يسألوك قبل أي دفع أو نشر.</string>
     <string name="github_sign_in">تسجيل الدخول عبر GitHub</string>
@@ -1741,7 +1703,6 @@
     <string name="chat_incognito">التصفح المتخفي</string>
     <string name="chat_incognito_info">تُحذف هذه المحادثة، مع ما احتفظ به وكيلها منها، عند إعادة تشغيل Buddy.</string>
     <string name="chat_lite">الوضع الخفيف</string>
-    <string name="chat_lite_info">للنماذج الصغيرة: بداية قصيرة مع نحو اثنتي عشرة أداة من أدوات الهاتف، ويحمّل الوكيل المزيد عند الحاجة. يعمل تلقائيًا لنموذج على هذا الهاتف. لا أدوات Linux أثناء تشغيله.</string>
     <string name="api_keys_remove_title">إزالة %1$s؟</string>
     <string name="api_keys_remove">إزالة</string>
     <string name="api_keys_failed">تعذّر عرض نماذج هذه الخدمة بهذا المفتاح: %1$s</string>
@@ -1839,7 +1800,6 @@
     <string name="chat_rename_hint">فارغ: أول رسالة فيها</string>
     <string name="chat_rename_save">حفظ</string>
     <string name="onphone_title">النماذج على هذا الهاتف</string>
-    <string name="onphone_row_none">شغّل نموذجًا على الهاتف نفسه، بلا إنترنت</string>
     <string name="onphone_intro">نزّل نموذجًا وسيشغّله Buddy على الهاتف نفسه: لا يغادر شيء الهاتف، ويعمل دون إنترنت. النماذج الصغيرة تتعامل مع الطلبات البسيطة (البطارية، مؤقّت، نظرة سريعة على تطبيق) وتخطئ في المهام الأطول. اختره من قائمة النماذج في محادثة OpenCode، تحت «على هذا الهاتف»؛ تستخدم هذه المحادثات الوضع الخفيف.</string>
     <string name="onphone_runs_on">يعمل على</string>
     <string name="onphone_dev_auto">تلقائي</string>
@@ -1859,6 +1819,8 @@
     <string name="onphone_work_writing">جارٍ كتابة الإجابة · %1$s</string>
     <string name="engine_title_loading">جارٍ تشغيل النموذج</string>
     <string name="engine_loading_info">قراءة عدة غيغابايت من التخزين</string>
+    <string name="engine_reading_short">يقرأ</string>
+    <string name="engine_writing_short">يكتب</string>
     <string name="engine_title_reading">جارٍ قراءة طلبك</string>
     <string name="engine_title_between">بين الخطوات · آخر الأرقام</string>
     <string name="engine_title_writing">جارٍ كتابة الإجابة</string>
@@ -1966,7 +1928,6 @@
     <string name="hub_still_reading_phone">ما زال يعمل… يحتاج النموذج على هذا الهاتف إلى لحظة، خاصةً للرد الأول.</string>
     <string name="onphone_too_hot">الهاتف ساخن جدًا لتشغيل نموذج الآن. اتركه يبرد بضع دقائق ثم حاول مجددًا.</string>
     <string name="onphone_think">فكّر قبل الرد</string>
-    <string name="onphone_think_info">أبطأ: قد تستغرق كل خطوة 20 ثانية أو أكثر. بدونه تكون النماذج الصغيرة سريعة وتختار الأدوات نفسها في أغلب الأحيان.</string>
     <string name="tools_title">الأدوات</string>
     <string name="tools_row">%1$d من %2$d مفعّلة</string>
     <string name="tools_intro">ما يمكن للوكلاء استخدامه على هاتفك. الأداة المتوقفة لا تُعرض على أي وكيل، ويُرفض أي استدعاء لها. يسري التغيير من الرسالة التالية.</string>
@@ -2270,7 +2231,6 @@
     <string name="cmd_sheet_stop_one">إيقاف</string>
     <string name="cmd_sheet_stop_title">إيقاف هذه العملية؟</string>
     <string name="cmd_sheet_stop_text">تتوقف مع كل ما بدأته. يواصل %1$s العمل ويرى أنها فشلت.</string>
-    <string name="cmd_sheet_done">انتهى هذا الأمر.</string>
     <string name="walk_button">إعداد ما ينقص (%1$d)</string>
     <string name="walk_step">%1$s (%2$d من %3$d): اسمح به، ثم عُد إلى Buddy</string>
     <string name="walk_all_set">كل شيء جاهز</string>
@@ -2702,10 +2662,7 @@
     <string name="team_goal_doer">ينجز العمل</string>
     <string name="team_goal_worker">ينجز الجزء الذي يسلّمه إليه القائد</string>
     <string name="team_goal_own">جزؤه الخاص من المهمة</string>
-    <string name="team_q_structure">كيف يعمل الفريق؟</string>
-    <string name="team_q_structure_info">وكيل هذه المحادثة هو القائد. اختر شكلًا؛ وبعدها تضيف الوكلاء وتزيلهم وتختارهم.</string>
     <string name="team_q_workspace">أين يعمل الأعضاء؟</string>
-    <string name="team_q_workspace_info">للفريق كله. يمكنك أن تطلب من القائد تغييره لاحقًا.</string>
     <string name="team_ws_sep">كلٌّ في مجلده الخاص</string>
     <string name="team_ws_sep_info">مجلدات منفصلة؛ والقائد يجمع النتائج.</string>
     <string name="team_ws_same">الجميع في مجلد المحادثة</string>
@@ -2713,7 +2670,6 @@
     <string name="team_ws_look">البحث عن المعلومات فقط</string>
     <string name="team_ws_look_info">يقرأ الأعضاء ويرفعون تقاريرهم؛ والقائد وحده يغيّر الأشياء.</string>
     <string name="team_q_apps">كيف يتشاركون تطبيقات الهاتف؟</string>
-    <string name="team_q_apps_info">يحصل كل عضو على شاشة مخفية خاصة به، لكن التطبيق لا يُفتح إلا في مكان واحد.</string>
     <string name="team_q_apps_no_background">وضع الخلفية غير مُعدّ على هذا الهاتف، لذا ليست للأعضاء شاشة هاتف: فقط المتصفح في الخلفية وأدوات Linux.</string>
     <string name="team_apps_diff">كلٌّ على تطبيق مختلف</string>
     <string name="team_apps_diff_info">في الوقت نفسه؛ والقائد يمنع وجود عضوين في تطبيق واحد.</string>
@@ -2741,14 +2697,12 @@
     <string name="team_ready">جاهز</string>
     <string name="team_member_working">%1$s: %2$s</string>
     <string name="team_not_signed_in">يعمل %1$s على %2$s، ولم يتم تسجيل الدخول إليه على هذا الهاتف.</string>
-    <string name="team_card_from">%1$s يطلب موافقتك:\n\n%2$s</string>
     <string name="team_card_change">تغيير الفريق؟</string>
     <string name="hub_tool_team_start">جارٍ اقتراح فريق</string>
     <string name="tool_team_start">بدء فريق</string>
     <string name="tool_team_start_info">وكيل المحادثة يفتح إعداد الفريق في Buddy بما طلبته؛ ويبدأ الفريق عندما تضغط «بدء الفريق» هناك</string>
     <string name="team_card_add">إضافة %1$s على %2$s</string>
     <string name="team_card_remove">إزالة %1$s</string>
-    <string name="team_card_rename">إعادة تسمية %1$s إلى %2$s</string>
     <string name="team_note_renamed">%1$s صار اسمه %2$s</string>
     <string name="team_card_on">%1$s على %2$s</string>
     <string name="team_card_structure">طريقة العمل: %1$s</string>
@@ -2758,7 +2712,6 @@
     <string name="team_fact_rules">القواعد: %1$s</string>
     <string name="team_change_hint">غيّره هنا، أو أخبر القائد.</string>
     <string name="team_change_hint_leader">لتغيير الفريق، أخبر القائد.</string>
-    <string name="team_show_shape">%1$s: عرض الفريق بشكله</string>
     <string name="team_member_of">عضو في فريق «%1$s»</string>
     <string name="team_note_on">تم تفعيل الفريق: %1$s مع %2$s</string>
     <string name="team_note_off">تم إيقاف الفريق</string>
@@ -2937,6 +2890,37 @@
     <string name="storage_steps_body">يبقى «عرض الخطوات» لهذه المحادثات فارغًا حتى تشغيلها التالي. المحادثة التي تعمل الآن تحتفظ بصورها.</string>
     <string name="storage_steps_body_one">يبقى «عرض الخطوات» لهذه المحادثة فارغًا حتى تشغيلها التالي.</string>
     <string name="storage_busy">ليس أثناء عمل محادثة أو تثبيت شيء أو تشغيل نسخة احتياطية أو فتح طرفية.</string>
+    <string name="backup_private_changed">توقف النسخ الاحتياطي: تغيّرت المحادثات المتخفية أثناء إنشائه. حاول مرة أخرى بعد قليل.</string>
+    <string name="backup_restore_incognito">احذف محادثاتك المتخفية أولًا: الاستعادة تستبدل المحادثات على هذا الهاتف، ويجب تنظيف محادثاتك المتخفية قبل ذلك.</string>
+    <string name="backup_private_unsafe">توقف النسخ الاحتياطي: لا يمكن استبعاد ملفات محادثة متخفية في %1$s منه بأمان. أعد تسمية ذلك المجلد في الملفات، أو احذف المحادثة، ثم حاول مرة أخرى.</string>
+    <string name="agent_update_dot">%1$s، يتوفر إصدار جديد</string>
+    <string name="agent_update_to">التحديث إلى %1$s</string>
+    <string name="agent_updating">جارٍ تحديث %1$s</string>
+    <string name="agent_updated_new">%1$s %2$s · جديد: %3$s</string>
+    <string name="agent_being_updated">يجري تحديث %1$s. حاول مرة أخرى بعد انتهاء ذلك.</string>
+    <string name="agent_update_later">لا يمكن تحديث %1$s الآن. حاول مرة أخرى عندما لا يكون هناك شيء قيد التشغيل أو التحديث.</string>
+    <string name="agent_update_not_done">ما زال %1$s على الإصدار %2$s: لم ينجح التحديث. حاول مرة أخرى من صفحته في الإعدادات.</string>
+    <string name="agent_updating_chip">%1$s · جارٍ التحديث %2$s</string>
+    <string name="agent_updating_progress">جارٍ تحديث %1$s، عرض التقدم</string>
+    <string name="agent_update_step_install">التثبيت</string>
+    <string name="agent_update_step_check">التحقق</string>
+    <string name="agent_update_step_models">قائمة النماذج</string>
+    <string name="agent_update_cancel">إلغاء التحديث</string>
+    <string name="agent_update_hide">إخفاء</string>
+    <string name="agent_update_show">عرض التقدم</string>
+    <string name="agent_update_stopped">توقف التحديث · يبقى %1$s على %2$s</string>
+    <string name="agent_update_cant_stop">%1$s يحدّث نفسه: لا يمكن إيقاف هذا التحديث في منتصفه.</string>
+    <string name="agent_update_too_late">أوشك على الانتهاء: لم يعد بالإمكان إيقافه.</string>
+    <string name="picture_open_other">فتح في تطبيق آخر</string>
+    <string name="picture_failed">تعذّر عرض هذه الصورة.</string>
+    <string name="agent_update_failed">تعذّر تحديث %1$s.</string>
+    <string name="agent_update_failed_find">تعذّر العثور على أحدث إصدار من %1$s (لا اتصال؟). لم يتغير شيء.</string>
+    <string name="agent_update_failed_install">تعذّر تثبيت %1$s %2$s. يبقى إصدارك الحالي.</string>
+    <string name="agent_update_failed_start">تم تثبيت %1$s %2$s لكنه لم يبدأ. يبقى إصدارك الحالي.</string>
+    <string name="agent_update_failed_back">تم تثبيت %1$s %2$s لكنه لم يبدأ؛ عاد الإصدار القديم.</string>
+    <string name="agent_update_failed_broken">لم يبدأ %1$s %2$s وتعذّرت إعادة الإصدار القديم. أعد تثبيت %1$s من صفحته في الإعدادات.</string>
+    <string name="agent_update_stop_unsure">تم إيقاف التحديث، لكن تعذّر التأكد من الإصدار السابق من %1$s. ابحث عن التحديثات في صفحته في الإعدادات لإصلاحه.</string>
+    <string name="agent_update_output">ما طبعه تحديث %1$s</string>
     <string name="storage_busy_remote">ليس أثناء عمل التحكم عن بُعد أو الإملاء في Claude Code.</string>
     <string name="storage_freed">تم تحرير %1$s</string>
     <string name="storage_failed">تعذّر التفريغ: %1$s</string>
@@ -3040,7 +3024,6 @@
     <string name="signin_title_muse">تسجيل الدخول إلى Muse Code</string>
     <string name="signin_sub_muse">استخدم حسابك في Meta: سيُفتح المتصفح مع رمز؛ أكّده هناك وسيعود Buddy تلقائيًا. أو الصق مفتاح API من Meta.</string>
     <string name="signin_with_meta">تسجيل الدخول باستخدام Meta</string>
-    <string name="signin_key_add">إضافة مفتاح API</string>
     <string name="signin_key_change">استخدام مفتاح آخر</string>
     <string name="signin_remote_muse">على أي جهاز، افتح الرابط أدناه وسجّل الدخول إلى حسابك في Meta وأكّد الرمز. سيُكمل Buddy العملية تلقائيًا.</string>
     <string name="signin_key_title_vibe">مفتاح API من Mistral</string>
@@ -3072,4 +3055,155 @@
     <string name="voice_bar_hold_hint">اضغط مطولًا للتسجيل، وارفع إصبعك للإرسال</string>
     <string name="voice_bar_language">اللغة التي يستمع إليها الميكروفون: %1$s</string>
     <string name="voice_bar_too_long">توقف مؤقتًا بعد %1$d دقيقة. انقر على استئناف للمتابعة.</string>
+    <string name="account_tagline_hermes">يستخدم اشتراكًا أو مفتاح API تربطه به</string>
+    <string name="models_default_hermes">النموذج الافتراضي لـ Hermes</string>
+    <string name="setup_step_signin_hermes">سجّل الدخول باشتراك ChatGPT أو Claude، أو اربط مزوّدًا آخر أو مفتاح API.</string>
+    <string name="setup_step_install_hermes">ينزّل Buddy نظام Linux صغيرًا خاصًا به و%1$s (نحو 150 ميغابايت مع Python).</string>
+    <string name="onboarding_brain_hermes">يستخدم اشتراك ChatGPT أو Claude، أو مفتاح API. يتذكر ما يتعلمه ويصنع مهاراته الخاصة.</string>
+    <string name="onboarding_agent_sign_in_hermes">سجّل الدخول باشتراك ChatGPT أو Claude، أو اربط مزوّدًا آخر أو مفتاح API.</string>
+    <string name="onboarding_agent_download_hermes">يتم تنزيل نحو 150 ميغابايت مرة واحدة (نظام Linux في Buddy وPython وHermes).</string>
+    <string name="signin_install_sub_hermes">يشغّل Hermes داخل Buddy مع مزوّد تربطه به: اشتراك ChatGPT أو Claude، أو مفتاح API.</string>
+    <string name="signin_install_size_hermes">يتم تنزيل نحو 150 ميغابايت مرة واحدة: نظام Linux في Buddy وPython وHermes. ويشغل نحو 450 ميغابايت بعد التثبيت، ويستغرق التثبيت عدة دقائق. استخدم شبكة Wi-Fi إن أمكن.</string>
+    <string name="signin_hermes_ready">Hermes جاهز</string>
+    <string name="signin_hermes_connect_text">ليس لدى Hermes نماذج خاصة به. سجّل الدخول باشتراك ChatGPT أو Claude، أو اربط مفتاح API أو مزوّدًا آخر، وسيستخدمه Hermes.</string>
+    <string name="signin_hermes_other">مزوّد آخر (إعداد Hermes نفسه)</string>
+    <string name="signin_hermes_sign_out_text">يُسجَّل خروج Hermes من كل المزوّدين المرتبطين فيه، وتُزال مفاتيح API الخاصة بهم منه. تبقى ذاكرته ومهاراته ومحادثاته، وكذلك الخدمات المحفوظة في Buddy.</string>
+    <string name="signin_hermes_chatgpt_code">ChatGPT برمز، على أي جهاز</string>
+    <string name="conn_hermes">اشتراكك، في Hermes</string>
+    <string name="conn_hermes_sub">ChatGPT أو Claude أو مزوّد آخر يعمل معه Hermes</string>
+    <string name="work_read">قرأ %1$s</string>
+    <string name="work_searched">بحث عن «%1$s»</string>
+    <string name="work_listing">يتصفح %1$s</string>
+    <string name="work_listed">تصفّح %1$s</string>
+    <string name="work_listing_here">يتصفح المجلد</string>
+    <string name="work_listed_here">تصفّح المجلد</string>
+    <string name="work_changing">يعدّل %1$s</string>
+    <string name="work_changed">عدّل %1$s</string>
+    <string name="work_changed_any">عدّل ملفات</string>
+    <string name="work_writing">يكتب %1$s</string>
+    <string name="work_wrote">كتب %1$s</string>
+    <string name="work_wrote_ran">كتب %1$s وشغّل %2$s</string>
+    <string name="work_writing_command">يكتب أمرًا</string>
+    <string name="work_unfinished">لم يكتمل</string>
+    <string name="work_running">يشغّل %1$s</string>
+    <string name="work_ran">شغّل %1$s</string>
+    <string name="work_ran_any">شغّل أمرًا</string>
+    <string name="work_web_searched">بحث في الويب عن «%1$s»</string>
+    <string name="work_opening">يفتح %1$s</string>
+    <string name="work_opened">فتح %1$s</string>
+    <string name="work_page_read">قرأ الصفحة</string>
+    <string name="work_page_tapped">نقر على الصفحة</string>
+    <string name="work_page_scrolled">مرّر الصفحة</string>
+    <string name="work_looking">ينظر إلى الشاشة</string>
+    <string name="work_looked">نظر إلى الشاشة</string>
+    <string name="work_tapping">ينقر</string>
+    <string name="work_tapped">نقر على «%1$s»</string>
+    <string name="work_tapped_any">نقر على الشاشة</string>
+    <string name="work_pressed_long">ضغط مطوّلًا</string>
+    <string name="work_typed">كتب «%1$s»</string>
+    <string name="work_scrolled">مرّر</string>
+    <string name="work_installing">يثبّت التطبيق</string>
+    <string name="work_installed">ثبّت التطبيق</string>
+    <string name="work_installer">فتح أداة التثبيت</string>
+    <string name="work_now">الآن</string>
+    <string name="work_other_screen">العنصر %1$s على شاشتك. لا يمكن لهذه المحادثة النقر إلا على شاشتها في الخلفية.</string>
+    <string name="work_missing_element">لم يعد العنصر %1$s على الشاشة.</string>
+    <string name="work_protected">أنت وحدك من يمكنه النقر على هذا الجزء من Buddy.</string>
+    <string name="work_app_missing">لا يوجد تطبيق مثبّت بهذا الاسم.</string>
+    <string name="work_background">بدأ في الخلفية</string>
+    <string name="work_repeat">%1$s ×%2$d</string>
+    <string name="work_failed">فشل</string>
+    <string name="work_found_none">لم يُعثر على شيء</string>
+    <plurals name="work_found">
+        <item quantity="zero">%d نتيجة</item>
+        <item quantity="one">نتيجة واحدة</item>
+        <item quantity="two">نتيجتان</item>
+        <item quantity="few">%d نتائج</item>
+        <item quantity="many">%d نتيجة</item>
+        <item quantity="other">%d نتيجة</item>
+    </plurals>
+    <plurals name="work_lines">
+        <item quantity="zero">%d سطر</item>
+        <item quantity="one">سطر واحد</item>
+        <item quantity="two">سطران</item>
+        <item quantity="few">%d أسطر</item>
+        <item quantity="many">%d سطرًا</item>
+        <item quantity="other">%d سطر</item>
+    </plurals>
+    <plurals name="work_added">
+        <item quantity="zero">أُضيف %d سطر</item>
+        <item quantity="one">أُضيف سطر واحد</item>
+        <item quantity="two">أُضيف سطران</item>
+        <item quantity="few">أُضيفت %d أسطر</item>
+        <item quantity="many">أُضيف %d سطرًا</item>
+        <item quantity="other">أُضيف %d سطر</item>
+    </plurals>
+    <string name="work_added_removed">%1$s، وحُذف %2$d</string>
+    <string name="work_secs">%1$d ث</string>
+    <string name="work_mins">%1$d د %2$d ث</string>
+    <string name="work_hours">%1$d س %2$d د</string>
+    <string name="work_hide">إخفاء العمل</string>
+    <string name="work_show">إظهار العمل</string>
+    <string name="work_stop_all">إيقاف الكل</string>
+    <string name="work_waiting_you">ينتظرك</string>
+    <plurals name="work_team_busy">
+        <item quantity="zero">%d يعمل</item>
+        <item quantity="one">واحد يعمل</item>
+        <item quantity="two">اثنان يعملان</item>
+        <item quantity="few">%d يعملون</item>
+        <item quantity="many">%d يعملون</item>
+        <item quantity="other">%d يعملون</item>
+    </plurals>
+    <plurals name="work_team_needs">
+        <item quantity="zero">%d ينتظرك</item>
+        <item quantity="one">واحد ينتظرك</item>
+        <item quantity="two">اثنان ينتظرانك</item>
+        <item quantity="few">%d ينتظرونك</item>
+        <item quantity="many">%d ينتظرونك</item>
+        <item quantity="other">%d ينتظرونك</item>
+    </plurals>
+    <string name="work_done_in">تم في %1$s</string>
+    <string name="work_stopped_after">توقف بعد %1$s</string>
+    <string name="work_failed_after">فشل بعد %1$s</string>
+    <string name="work_every_step">عرض كل خطوة</string>
+    <string name="work_hide_steps">إخفاء الخطوات</string>
+    <plurals name="work_steps">
+        <item quantity="zero">%d خطوة</item>
+        <item quantity="one">خطوة واحدة</item>
+        <item quantity="two">خطوتان</item>
+        <item quantity="few">%d خطوات</item>
+        <item quantity="many">%d خطوة</item>
+        <item quantity="other">%d خطوة</item>
+    </plurals>
+    <string name="work_asked">الطلب</string>
+    <string name="work_came_back">النتيجة</string>
+    <string name="work_took">المدة</string>
+    <string name="work_nothing_back">لم يرجع شيء</string>
+    <string name="work_details_open">التفاصيل ظاهرة</string>
+    <string name="work_details_closed">التفاصيل مخفية</string>
+    <string name="work_getting_screen">جارٍ جلب الشاشة…</string>
+    <string name="work_screen_empty">كانت الشاشة الخلفية فارغة</string>
+    <string name="work_no_picture">لا صورة لهذه الخطوة</string>
+    <string name="work_no_picture_in">%1$s · لا صورة لهذه الخطوة</string>
+    <plurals name="work_all_lines">
+        <item quantity="zero">كل الأسطر (%d)</item>
+        <item quantity="one">كل الأسطر (%d)</item>
+        <item quantity="two">كل الأسطر (%d)</item>
+        <item quantity="few">كل الأسطر (%d)</item>
+        <item quantity="many">كل الأسطر (%d)</item>
+        <item quantity="other">كل الأسطر (%d)</item>
+    </plurals>
+    <string name="work_whole_change">التغيير كاملًا</string>
+    <string name="work_less">عرض أقل</string>
+    <string name="work_follow_full">المتابعة بملء الشاشة</string>
+    <string name="work_full_screen">ملء الشاشة</string>
+    <string name="work_see_big">عرض بحجم كبير</string>
+    <string name="work_looked_yours">نظر إلى شاشتك</string>
+    <string name="work_apps_several">عدة تطبيقات مناسبة: %1$s</string>
+    <string name="web_settings_access">يمكن للأجهزة المقترنة تغيير الإعدادات. يتطلب منح الوكلاء صلاحيات إضافية موافقتك على الهاتف.</string>
+    <string name="web_this_device">هذا الجهاز</string>
+    <string name="web_match_code">تأكّد من تطابق الرمزين قبل الموافقة على الهاتف.</string>
+    <string name="web_on_phone">أكمل هذه الخطوة على الهاتف.</string>
+    <string name="web_confirm_change">هل تسمح بهذا التغيير من %1$s؟</string>
+    <string name="web_unchanged">لم يتم إجراء التغيير.</string>
 </resources>

@@ -56,8 +56,8 @@ final class Providers {
             // an OpenAI-style service is taken to have the Responses API (if not, the agent says so), except the ones
             // known to have none (see chatOnly)
             if ("codex".equals(agent)) return !openai.isEmpty() && !chatOnly();
-            // OpenCode and Pi take either kind of address (the OpenAI-style one when it has both: Chat Completions)
-            return ("opencode".equals(agent) || "pi".equals(agent)) && (!anthropic.isEmpty() || !openai.isEmpty());
+            // OpenCode, Pi and Hermes take either kind of address (the OpenAI-style one when it has both: Chat Completions)
+            return ("opencode".equals(agent) || "pi".equals(agent) || "hermes".equals(agent)) && (!anthropic.isEmpty() || !openai.isEmpty());
         }
 
         /** The models the pickers offer: the ones picked to show, or all. */

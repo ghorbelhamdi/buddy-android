@@ -210,9 +210,7 @@
     <string name="bubble_pill_waiting_approval">Onayınız bekleniyor</string>
     <string name="bubble_pill_paused">Duraklatıldı · devam etmek için buraya dokunun</string>
     <string name="bubble_pill_hands_on">%1$s · yanıtlamak için buraya dokunun</string>
-    <string name="bubble_using_phone">Telefonunuz kullanılıyor</string>
     <string name="bubble_using_phone_status">Telefonunuz kullanılıyor · %1$s</string>
-    <string name="bubble_pill_background">Arka planda · telefonunuzu kullanabilirsiniz</string>
     <string name="activity_reading">Ekranı okuyor</string>
     <string name="activity_typing">Yazıyor</string>
     <string name="activity_scrolling">Kaydırıyor</string>
@@ -251,7 +249,6 @@
     <string name="bubble_nothing_running_chat">Bu sohbette çalışan bir şey yok.</string>
     <string name="bubble_allow_mic_tap_mic">Buddy\'de mikrofona izin verin, ardından mikrofona tekrar dokunun.</string>
     <string name="bubble_allow_mic_tap_bubble">Buddy\'de mikrofona izin verin, ardından baloncuğa tekrar dokunun.</string>
-    <string name="bubble_note_added">Anlaşıldı: %1$s bunu dikkate alacak</string>
     <string name="bubble_copied">Kopyalandı</string>
 
     <!-- Voice input, shown in the status pill beside the bubble. -->
@@ -266,24 +263,12 @@
     <string name="bubble_chats_title">Sohbetler</string>
     <string name="bubble_model_effort_title">Model ve çaba</string>
 
-    <!-- Strip at the top of the chat panel while the agent works. -->
-    <string name="bubble_working">Çalışıyor…</string>
-    <string name="bubble_stop">Durdur</string>
-
     <!-- Composer at the bottom of the chat panel. -->
     <string name="bubble_attach">Fotoğraf veya dosya ekle</string>
-    <string name="bubble_input_hint">%1$s ile sohbet edin…</string>
     <string name="bubble_paste">Yapıştır</string>
     <string name="bubble_send">Gönder</string>
-    <string name="bubble_empty_chat">Yeni %1$s sohbeti. Telefonunuzda bir şey yapmamı isteyin.</string>
-    <plurals name="bubble_tool_calls">
-        <item quantity="one">%1$d araç çağrısı</item>
-        <item quantity="other">%1$d araç çağrısı</item>
-    </plurals>
 
     <!-- List of chats in the panel. -->
-    <string name="bubble_chat_row_working">çalışıyor…</string>
-    <string name="bubble_chat_row_you">Siz: %1$s</string>
     <string name="bubble_delete_chat">Bu sohbet silinsin mi?</string>
     <string name="bubble_delete">Sil</string>
 
@@ -314,8 +299,6 @@
     <string name="card_deny">Reddet</string>
     <string name="card_change">Değiştir</string>
     <string name="card_approve">Onayla</string>
-    <string name="card_skip">Atla</string>
-    <string name="card_type_own_answer">Yanıtı kendim yazayım…</string>
     <string name="card_change_hint">Ne değişmeli?</string>
     <string name="card_answer_hint">Yanıtınız…</string>
 
@@ -355,17 +338,11 @@
 
     <string name="chat_options">Sohbet seçenekleri</string>
     <string name="chat_keep_awake">Çalışırken ekranı açık tut</string>
-    <string name="chat_keep_awake_info">Uzun görevler için: bu sohbet çalıştığı sürece telefon uyumaz ve bir bildirim nasıl gittiğini söyler. Telefonu kilitlemek yine de ekranı kapatır.</string>
     <string name="chat_keep_awake_bg_info">Uzun görevler için: bu sohbet çalışırken ekran açık kalır ve nasıl gittiğini bir bildirim söyler. Bu telefonda gizli ekran telefonun ekranıyla birlikte uyur, bu yüzden telefon kilitliyken de ekran 30 dakikaya kadar açık kalır.</string>
     <string name="chat_allowed">Sormadan izin verilenler</string>
     <string name="chat_approvals">Onaylar</string>
-    <string name="chat_approvals_info">Bu sohbetin, ajanı bir şey yapmadan önce size nasıl sorduğu. Siz değiştirene kadar böyle kalır; yeni sohbetler Sor ile başlar.</string>
     <string name="chat_approvals_ask">Sor</string>
-    <string name="chat_approvals_ask_info">Her uygulama, %1$s bölümünde kendisi için belirleneni izler.</string>
-    <string name="chat_approvals_strict_info">%1$s olarak ayarlı uygulamalarda da Buddy göndermeden, paylaşmadan, satın almadan veya silmeden önce sorar.</string>
-    <string name="chat_approvals_apps_set">Ajanın işlem yaptığı yerler ve her uygulamanın %1$s bölümündeki ayarı. Burada yapılan değişiklik tüm sohbetlerde geçerli olur.</string>
     <string name="chat_approvals_routine">Rutin serbest</string>
-    <string name="chat_approvals_routine_info">Rutin adımlar her uygulamada kart olmadan ilerler: mesaj göndermek veya denetçinin soracağı bir adım. Her biri sohbete not edilir. Ödeme, satın alma, silme, yükleme, parolalar ve güvenlik ayarları yine size sorar; bankacılık ve ödeme uygulamalarındaki, Ayarlar\'daki ve uygulama mağazalarındaki her şey de öyle.</string>
     <string name="chat_approvals_strict">Her zaman sor</string>
     <string name="chat_approvals_apps">Bu sohbetteki uygulamalar</string>
     <string name="chat_approvals_short">Ajan bir şey yapmadan önce bu sohbetin nasıl sorduğu · yeni sohbetler Sor ile başlar</string>
@@ -400,7 +377,6 @@
         <item>Satın alma</item>
         <item>Silme</item>
     </string-array>
-    <string name="chat_allowed_info">Bu sohbetin görevi bitene kadar bu uygulamalardaki rutin onaylar kendiliğinden geçer: mesaj göndermek ya da denetçinin soracağı bir adım. Her biri sohbette görünür. Ödeme, satın alma, silme, yükleme, şifreler ve güvenlik ayarları yine size sorulur.</string>
     <string name="chat_allowed_kept">Bu sohbetin zamanlaması için saklanır: bu uygulamalar, siz onları ya da zamanlamayı kaldırana kadar zamanlanmış çalıştırmalarda izinli kalır.</string>
     <string name="chat_allowed_add">Uygulama ekle</string>
     <string name="chat_allowed_remove">%1$s kaldır</string>
@@ -535,6 +511,8 @@
     <string name="chat_quote">Alıntıla</string>
     <string name="chat_quote_remove">Alıntıyı kaldır</string>
     <string name="chat_edit">Düzenle</string>
+    <string name="chat_take_back">Geri al</string>
+    <string name="chat_take_back_late">Çok geç: %1$s bunu zaten aldı</string>
     <string name="chat_fork">Buradan dallandır</string>
     <string name="chat_fork_title">%1$s · dal</string>
     <string name="chat_forked_from">“%1$s” sohbetinden dallandı</string>
@@ -552,6 +530,7 @@
     <string name="setup_voice_max">En uzun kayıt</string>
     <string name="setup_voice_no_limit">Sınır yok</string>
     <string name="chat_copy_whole_reply">Yanıtın tamamını kopyala</string>
+    <string name="chat_read_reply">Sesli oku</string>
     <string name="chat_copy_quote">Alıntıyı kopyala</string>
     <string name="chat_formula">Formül: %1$s</string>
     <string name="chat_formula_error">Bu formül gösterilemiyor: %1$s</string>
@@ -564,7 +543,7 @@
     <string name="hub_continuing">Daha önceki bir %1$s oturumuna devam ediliyor. Hâlâ bir terminalde açıksa önce orada kapatın.</string>
     <string name="hub_still_working_attachments">Bu sohbet hâlâ çalışıyor. Ekleri iş bitince gönderin.</string>
     <string name="hub_service_off">%1$s kapalı (Ayarlar → Ajanlar ve modeller). Açın veya bu sohbet için başka bir model seçin.</string>
-    <string name="hub_accessibility_dead">Buddy\'nin erişilebilirlik hizmeti açık olduğu hâlde çalışmıyor: Android Buddy\'yi durdurdu ve hizmeti yeniden başlatmadı, bu yüzden ajanlar telefona erişemiyor. Android Ayarlar → Erişilebilirlik\'te Buddy\'yi kapatıp yeniden açın. Tekrar olmaması için: telefonun uygulama ayarlarında varsa Buddy\'nin otomatik başlamasına izin verin ve mikrofona “Yalnızca bu sefer” değil “Uygulama kullanılırken” izni verin.</string>
+    <string name="hub_accessibility_dead">Buddy\'nin erişilebilirlik hizmeti açık olduğu hâlde çalışmıyor: Android Buddy\'yi durdurdu ve hizmeti yeniden başlatmadı, bu yüzden ajanlar telefona ulaşamıyor. Android Ayarlar → Erişilebilirlik\'te Buddy\'yi kapatıp yeniden açın. Bir daha olmaması için: telefonun uygulama ayarlarında varsa Buddy\'nin otomatik başlamasına izin verin ve mikrofon ile konuma \"Yalnızca bu seferlik\" yerine \"Uygulamayı kullanırken\" izni verin. Bazı telefonlar ekran kilitlendiğinde ya da pil azaldığında da uygulamaları kapatır: Buddy\'yi son uygulamalarda kilitleyin ya da telefonun pil veya güvenlik ayarlarında temizlemenin dışında bırakın.</string>
     <string name="hub_accessibility_off">Buddy\'nin erişilebilirlik hizmeti kapalı, bu yüzden ajanlar telefona erişemiyor. Android Ayarlar → Erişilebilirlik\'te Buddy\'yi açın.</string>
     <string name="voice_mic_while_using">“Uygulama kullanılırken” seçeneğini seçin: “Yalnızca bu sefer” ile Android, Buddy\'den çıktıktan bir dakika sonra onu durdurur, bir görevin ortasında bile.</string>
     <string name="hub_thinking">Düşünüyor…</string>
@@ -573,9 +552,6 @@
     <string name="hub_no_answer">Model yanıt vermedi. Meşgul olabilir: tekrar deneyin veya sohbetin üst kısmından başka bir model seçin.</string>
     <string name="hub_helper_gone">Bu çalıştırma yarıda kesildi: Buddy\'nin Linux\'unda ajanı çalıştıran yardımcı durdu. Mesajınızı tekrar gönderin.</string>
     <string name="hub_helper_killed">Android, ajanın işlemlerini sonlandırdı. Bazı telefonlar, sayıları çok olduğunda bir uygulamanın arka plan işlemlerini durdurur, örneğin birkaç alt ajanla. Çalışmalarına izin vermek için: Ayarlar → Sistem → Geliştirici seçenekleri → Alt işlem kısıtlamalarını devre dışı bırak.</string>
-    <string name="hub_model_set">Model: %1$s</string>
-    <string name="hub_effort_set">Çaba: %1$s</string>
-    <string name="hub_effort_default">Çaba: varsayılan</string>
     <string name="hub_stopping">Durduruluyor…</string>
     <string name="hub_stopped">Durduruldu.</string>
     <string name="hub_interrupted">Ajan çalışırken Android Buddy\'yi kapattı, bu yüzden durdu.</string>
@@ -993,18 +969,11 @@
 
     <!-- Settings screen: Agent. -->
     <string name="setup_default_brain">Varsayılan ajan</string>
-    <string name="setup_default_brain_info">Baloncuktan veya Yeni sohbet düğmesiyle başlatılan yeni sohbetleri yanıtlayan ajan. Claude Code Claude planınızı, Codex ChatGPT planınızı, Antigravity Google hesabınızı, Grok Grok hesabınızı, Copilot GitHub Copilot planınızı, Pi ona bağladığınız planı veya API anahtarını, OpenCode ise kendi ücretsiz modellerini veya sizin sağlayıcılarınızı kullanır. Yalnızca kurulmuş ajanlar seçilebilir.</string>
     <string name="setup_default_brain_set">Yeni sohbetlerde %1$s kullanılacak. Yeni sohbet düğmesiyle her sohbet için ayrı seçim yapabilirsiniz.</string>
     <string name="new_chat_default_agent">Varsayılan ajanı otomatik kullan</string>
     <string name="new_chat_default_agent_info">Açıkken Yeni sohbet, varsayılan ajanla bir sohbet başlatır. Kapalıyken ajan seçimi açılır.</string>
     <string name="setup_set_up_first">Önce %1$s kurulumunu yapın.</string>
-    <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
-    <string name="setup_agent_installing">yükleniyor…</string>
     <string name="setup_agent_not_installed">yüklü değil</string>
-    <string name="setup_agent_ready">hazır</string>
-    <string name="setup_agent_ready_plan">hazır · %1$s</string>
-    <string name="setup_agent_signed_in">giriş yapıldı</string>
-    <string name="setup_agent_signed_in_email">giriş yapıldı · %1$s</string>
     <string name="setup_agent_not_signed_in">giriş yapılmadı</string>
     <string name="signin_key_only">Bir hizmetle çalışıyor</string>
 
@@ -1028,7 +997,7 @@
     <string name="setup_assist">Buddy telefonun asistanı olduğunda</string>
     <string name="setup_assist_info">Android Ayarları → Uygulamalar → Varsayılan uygulamalar → Dijital asistan uygulaması\'ndan Buddy\'yi seç. Güç tuşuna uzun basınca Buddy başlar: Konuş tek bir istek gönderir, Canlı ses sesli bir sohbet başlatır (Codex\'te oturum açık olmalı, yoksa Konuş).</string>
     <string name="setup_assist_unlocked">Yalnızca telefonun kilidi açıkken</string>
-    <string name="setup_assist_unlocked_info">Güç düğmesine uzun basmak kilit ekranında veya bekleme modunda hiçbir şey yapmaz. Bluetooth kulaklığın ya da arabanın ses düğmesi Buddy\'yi yine de başlatır.</string>
+    <string name="setup_assist_unlocked_info">Güç düğmesine uzun basmak kilit ekranında veya bekleme modunda hiçbir şey yapmaz, kulaklığın ya da arabanın ses düğmesi de. Telefon kilitliyken kullanmak için bunu kapatın.</string>
     <string name="setup_live_agent">Canlı ses şunu kullanır</string>
     <string name="setup_live_agent_default">Varsayılan</string>
     <string name="setup_live_agent_info">Baloncuğa veya güç tuşuna uzun basarak başlatılan canlı ses bu ajanla yeni bir sohbet açar. Varsayılan, varsayılan ajanındır (şu an %1$s).</string>
@@ -1559,7 +1528,6 @@
         <item quantity="other">%1$d kontrol başarısız</item>
     </plurals>
     <string name="tools_step_loop">Durduruldu: aynı şeyi art arda %1$d kez yaptı, bu bir döngüye benziyor.</string>
-    <string name="chat_step_refused">%1$s (Buddy reddetti, yapılmadı)</string>
     <!-- Background mode -->
     <string name="background_title">Arka plan modu</string>
     <string name="background_row">Siz telefonunuzu kullanırken ajanlar kendi ekranlarında çalışır</string>
@@ -1582,7 +1550,6 @@
     <string name="background_start_now">Şimdi başlat</string>
     <string name="background_failed">Olmadı: %1$s</string>
     <string name="background_needs_linux">Arka plan modu için Buddy\'nin Linux\'u gerekir. Önce bir ajan yükleyin.</string>
-    <string name="background_needs_dev">Önce Geliştirici seçenekleri\'ni açın: Ayarlar → Cihaz hakkında → Derleme numarası\'na 7 kez dokunun.</string>
     <string name="background_needs_service">Önce Buddy\'nin erişilebilirlik hizmetini açın.</string>
     <string name="background_no_dialog">Buddy eşleme penceresini zamanında göremedi. Tekrar deneyin.</string>
     <string name="background_remove">Kaldır</string>
@@ -1624,7 +1591,6 @@
     <string name="background_install">Uygulamaları Android\'in penceresi olmadan yükle</string>
     <string name="background_install_info">Buddy\'nin Linux\'undaki bir uygulamayı, Buddy\'nin kendi kartında evet dediğinizde yardımcı yükler. Android\'in yükleyicisi açılmaz, yani tek soru o karttır. Buddy\'nin kendi güncellemeleri de Güncelle\'ye dokunduktan sonra aynı şekilde yüklenir. Yardımcının çalışıyor olması gerekir.</string>
     <string name="tools_card_install">Bu telefona, Android\'in kendi penceresi olmadan yüklensin mi?\n\n%1$s</string>
-    <string name="chat_shell_ask_info">Yalnızca bu sohbet için: bir onay kartı her telefon komutunu önce gösterir. Kapalıyken, bu sohbette kandırılmış bir ajanla telefonunuz arasında hiçbir şey kalmaz. Diğer sohbetler Ayarlar → Arka plan modu’nu izler.</string>
     <string name="tools_card_shell">Telefonda çalıştır:\n%1$s</string>
     <string name="activity_shell">Telefonda komut çalıştırıyor</string>
     <string name="hub_tool_phone_shell">Telefon komutu: %1$s</string>
@@ -1665,7 +1631,6 @@
     <string name="skills_exists">%1$s adında bir beceri zaten var.</string>
     <string name="skills_bad_file">Bu bir beceri değil: adı olan bir SKILL.md gerekiyor.</string>
     <string name="skills_slash_none">Bu adda beceri yok. Beceri eklemek için dokun.</string>
-    <string name="github_row_none">Ajanların depolarına push yapmasına izin ver</string>
     <string name="github_intro">Linux araçları için GitHub\'a giriş yap: Buddy, Linux\'una git ve GitHub CLI\'ı kurar, onları hesabına bağlar ve git\'i adına ve gizli noreply e-postana göre ayarlar.</string>
     <string name="github_risk">Böylece Linux araçları açık sohbetlerdeki ajanlar hesabınla clone, commit ve push yapabilir, issue ve pull request açabilir. Bir şey push etmeden veya paylaşmadan önce sana sormaları söylenir.</string>
     <string name="github_sign_in">GitHub ile giriş yap</string>
@@ -1697,7 +1662,6 @@
     <string name="chat_incognito">Gizli</string>
     <string name="chat_incognito_info">Bu sohbet, ajanının ondan sakladıklarıyla birlikte Buddy yeniden başladığında silinir.</string>
     <string name="chat_lite">Hafif mod</string>
-    <string name="chat_lite_info">Küçük modeller için: bir düzine telefon aracıyla kısa bir başlangıç, ajan gerektiğinde daha fazlasını yükler. Bu telefondaki bir model için kendiliğinden açılır. Açıkken Linux araçları yok.</string>
     <string name="api_keys_remove_title">%1$s kaldırılsın mı?</string>
     <string name="api_keys_remove">Kaldır</string>
     <string name="api_keys_failed">Bu anahtarla bu hizmetin modelleri listelenemedi: %1$s</string>
@@ -1795,7 +1759,6 @@
     <string name="chat_rename_hint">Boş: ilk mesajı</string>
     <string name="chat_rename_save">Kaydet</string>
     <string name="onphone_title">Bu telefondaki modeller</string>
-    <string name="onphone_row_none">Bir modeli telefonun kendisinde, çevrimdışı çalıştırın</string>
     <string name="onphone_intro">Bir model indirin, Buddy onu telefonun kendisinde çalıştırsın: hiçbir şey telefondan çıkmaz ve internet olmadan çalışır. Küçük modeller basit istekleri halleder (pil, bir zamanlayıcı, bir uygulamaya hızlı bakış) ve uzun görevlerde hata yapar. Bir OpenCode sohbetinin model menüsünde \"Bu telefonda\" altından seçin; bu sohbetler hafif modu kullanır.</string>
     <string name="onphone_runs_on">Çalıştığı yer</string>
     <string name="onphone_dev_auto">Otomatik</string>
@@ -1815,6 +1778,8 @@
     <string name="onphone_work_writing">Yanıt yazılıyor · %1$s</string>
     <string name="engine_title_loading">Model başlatılıyor</string>
     <string name="engine_loading_info">Depolamadan birkaç GB okunuyor</string>
+    <string name="engine_reading_short">Okuyor</string>
+    <string name="engine_writing_short">Yazıyor</string>
     <string name="engine_title_reading">İsteğiniz okunuyor</string>
     <string name="engine_title_between">Adımlar arasında · son değerler</string>
     <string name="engine_title_writing">Yanıt yazılıyor</string>
@@ -1922,7 +1887,6 @@
     <string name="hub_still_reading_phone">Hâlâ çalışıyor… Bu telefondaki model biraz zaman istiyor, özellikle ilk yanıt için.</string>
     <string name="onphone_too_hot">Telefon şu an bir model çalıştırmak için fazla sıcak. Birkaç dakika soğumasını bekleyin, sonra yeniden deneyin.</string>
     <string name="onphone_think">Yanıtlamadan önce düşün</string>
-    <string name="onphone_think_info">Daha yavaş: her adım 20 saniye veya daha uzun sürebilir. Küçük modeller bu olmadan hızlıdır ve çoğu zaman aynı araçları seçer.</string>
     <string name="tools_title">Araçlar</string>
     <string name="tools_row">%2$d araçtan %1$d tanesi açık</string>
     <string name="tools_intro">Ajanların telefonunuzda neleri kullanabileceği. Kapalı bir araç hiçbir ajana sunulmaz ve ona yapılan çağrı reddedilir. Değişiklik bir sonraki mesajdan itibaren geçerli olur.</string>
@@ -2210,7 +2174,6 @@
     <string name="cmd_sheet_stop_one">Durdur</string>
     <string name="cmd_sheet_stop_title">Bu işlem durdurulsun mu?</string>
     <string name="cmd_sheet_stop_text">Başlattıklarıyla birlikte durur. %1$s çalışmaya devam eder ve komutun başarısız olduğunu görür.</string>
-    <string name="cmd_sheet_done">Bu komut bitti.</string>
     <string name="walk_button">Eksikleri ayarla (%1$d)</string>
     <string name="walk_step">%1$s (%2$d/%3$d): izin verin, sonra Buddy\'ye dönün</string>
     <string name="walk_all_set">Her şey hazır</string>
@@ -2614,10 +2577,7 @@
     <string name="team_goal_doer">İşi yapar</string>
     <string name="team_goal_worker">Liderin verdiği parçayı yapar</string>
     <string name="team_goal_own">Görevin kendine düşen parçası</string>
-    <string name="team_q_structure">Takım nasıl çalışsın?</string>
-    <string name="team_q_structure_info">Bu sohbetin ajanı yönetir. Bir yapı seçin; ajanları sonraki adımda ekler, çıkarır ve seçersiniz.</string>
     <string name="team_q_workspace">Üyeler nerede çalışsın?</string>
-    <string name="team_q_workspace_info">Tüm takım için geçerlidir. Daha sonra liderden değiştirmesini isteyebilirsiniz.</string>
     <string name="team_ws_sep">Her biri kendi klasöründe</string>
     <string name="team_ws_sep_info">Ayrı klasörler; lider sonuçları bir araya getirir.</string>
     <string name="team_ws_same">Hepsi sohbetin klasöründe</string>
@@ -2625,7 +2585,6 @@
     <string name="team_ws_look">Yalnızca araştırma</string>
     <string name="team_ws_look_info">Üyeler okur ve rapor verir; yalnızca lider değişiklik yapar.</string>
     <string name="team_q_apps">Telefonun uygulamalarını nasıl paylaşsınlar?</string>
-    <string name="team_q_apps_info">Her üyenin kendi gizli ekranı olur, ancak bir uygulama yalnızca tek bir yerde açık olabilir.</string>
     <string name="team_q_apps_no_background">Bu telefonda arka plan modu kurulu değil, bu yüzden üyelerin telefon ekranı yok: yalnızca arka plan tarayıcısı ve Linux araçları.</string>
     <string name="team_apps_diff">Her biri farklı bir uygulamada</string>
     <string name="team_apps_diff_info">Aynı anda; lider iki üyenin aynı uygulamaya girmesini önler.</string>
@@ -2653,14 +2612,12 @@
     <string name="team_ready">Hazır</string>
     <string name="team_member_working">%1$s: %2$s</string>
     <string name="team_not_signed_in">%1$s, %2$s üzerinde çalışıyor; bu ajana bu telefonda giriş yapılmadı.</string>
-    <string name="team_card_from">%1$s onayınızı istiyor:\n\n%2$s</string>
     <string name="team_card_change">Takım değiştirilsin mi?</string>
     <string name="hub_tool_team_start">Takım öneriliyor</string>
     <string name="tool_team_start">Takım başlatma</string>
     <string name="tool_team_start_info">Sohbetin ajanı, istediklerinizle Buddy\'nin takım kurulumunu açar; orada “Takımı başlat”a dokunduğunuzda takım başlar</string>
     <string name="team_card_add">Ekle: %1$s, %2$s üzerinde</string>
     <string name="team_card_remove">Kaldır: %1$s</string>
-    <string name="team_card_rename">“%1$s” adını “%2$s” yap</string>
     <string name="team_note_renamed">%1$s artık %2$s</string>
     <string name="team_card_on">%1$s, %2$s üzerinde</string>
     <string name="team_card_structure">Nasıl çalışır: %1$s</string>
@@ -2670,7 +2627,6 @@
     <string name="team_fact_rules">Kurallar: %1$s</string>
     <string name="team_change_hint">Buradan değiştirin ya da lidere söyleyin.</string>
     <string name="team_change_hint_leader">Takımı değiştirmek için lidere söyleyin.</string>
-    <string name="team_show_shape">%1$s: takımı yapısıyla göster</string>
     <string name="team_member_of">“%1$s” sohbetinde takım üyesi</string>
     <string name="team_note_on">Takım açık: %1$s, üyeler: %2$s</string>
     <string name="team_note_off">Takım kapalı</string>
@@ -2837,6 +2793,37 @@
     <string name="storage_steps_body">Bu sohbetlerin Adımları gör ekranı bir sonraki çalışmaya kadar boş kalır. Şu anda çalışan bir sohbet kendininkileri tutar.</string>
     <string name="storage_steps_body_one">Bu sohbetin Adımları gör ekranı bir sonraki çalışmaya kadar boş kalır.</string>
     <string name="storage_busy">Bir sohbet çalışırken, bir şey kurulurken, yedekleme sürerken ya da bir terminal açıkken olmaz.</string>
+    <string name="backup_private_changed">Yedekleme durduruldu: yedek alınırken gizli sohbetler değişti. Birazdan yeniden deneyin.</string>
+    <string name="backup_restore_incognito">Önce gizli sohbetlerinizi silin: geri yükleme bu telefondaki sohbetlerin yerini alır ve onlarınki önceden temizlenmelidir.</string>
+    <string name="backup_private_unsafe">Yedekleme durduruldu: %1$s içindeki gizli sohbet dosyaları yedeğin dışında güvenle tutulamıyor. Dosyalar\'da o klasörün adını değiştirin ya da sohbeti silin ve yeniden deneyin.</string>
+    <string name="agent_update_dot">%1$s, yeni bir sürüm çıktı</string>
+    <string name="agent_update_to">%1$s sürümüne güncelle</string>
+    <string name="agent_updating">%1$s güncelleniyor</string>
+    <string name="agent_updated_new">%1$s %2$s · yeni: %3$s</string>
+    <string name="agent_being_updated">%1$s güncelleniyor. Bitince yeniden deneyin.</string>
+    <string name="agent_update_later">%1$s şu anda güncellenemiyor. Hiçbir şey çalışmıyor ya da güncellenmiyorken yeniden deneyin.</string>
+    <string name="agent_update_not_done">%1$s hâlâ %2$s sürümünde: güncelleme tamamlanmadı. Ayarlar\'daki sayfasından yeniden deneyin.</string>
+    <string name="agent_updating_chip">%1$s · güncelleniyor %2$s</string>
+    <string name="agent_updating_progress">%1$s güncelleniyor, ilerlemeyi göster</string>
+    <string name="agent_update_step_install">Yükleniyor</string>
+    <string name="agent_update_step_check">Kontrol ediliyor</string>
+    <string name="agent_update_step_models">Model listesi</string>
+    <string name="agent_update_cancel">Güncellemeyi iptal et</string>
+    <string name="agent_update_hide">Gizle</string>
+    <string name="agent_update_show">İlerlemeyi göster</string>
+    <string name="agent_update_stopped">Güncelleme durduruldu · %1$s %2$s sürümünde kalıyor</string>
+    <string name="agent_update_cant_stop">%1$s kendini güncelliyor: bu güncelleme yarıda durdurulamaz.</string>
+    <string name="agent_update_too_late">Neredeyse bitti: artık durdurulamaz.</string>
+    <string name="picture_open_other">Başka uygulamada aç</string>
+    <string name="picture_failed">Bu resim gösterilemiyor.</string>
+    <string name="agent_update_failed">%1$s güncellenemedi.</string>
+    <string name="agent_update_failed_find">%1$s için en yeni sürüm bulunamadı (bağlantı yok mu?). Hiçbir şey değişmedi.</string>
+    <string name="agent_update_failed_install">%1$s %2$s yüklenemedi. Önceki sürümünüz kalıyor.</string>
+    <string name="agent_update_failed_start">%1$s %2$s yüklendi ama başlamadı. Önceki sürümünüz kalıyor.</string>
+    <string name="agent_update_failed_back">%1$s %2$s yüklendi ama başlamadı; eski sürüm geri geldi.</string>
+    <string name="agent_update_failed_broken">%1$s %2$s başlamadı ve eski sürüm geri getirilemedi. %1$s uygulamasını Ayarlar\'daki sayfasından yeniden yükleyin.</string>
+    <string name="agent_update_stop_unsure">Güncelleme durduruldu ama %1$s için önceki sürüm doğrulanamadı. Onarmak için Ayarlar\'daki sayfasında güncellemeleri denetleyin.</string>
+    <string name="agent_update_output">%1$s güncellemesinin yazdıkları</string>
     <string name="storage_busy_remote">Remote Control ya da Claude Code ile dikte çalışırken olmaz.</string>
     <string name="storage_freed">%1$s boşaltıldı</string>
     <string name="storage_failed">Temizlenemedi: %1$s</string>
@@ -2932,7 +2919,6 @@
     <string name="signin_title_muse">Muse Code\'a giriş yapın</string>
     <string name="signin_sub_muse">Meta hesabınızı kullanın: tarayıcı bir kodla açılır; orada onaylayın, Buddy kendiliğinden geri döner. Ya da bir Meta API anahtarı yapıştırın.</string>
     <string name="signin_with_meta">Meta ile giriş yap</string>
-    <string name="signin_key_add">API anahtarı ekle</string>
     <string name="signin_key_change">Başka bir anahtar kullan</string>
     <string name="signin_remote_muse">Herhangi bir cihazda aşağıdaki bağlantıyı açın, Meta hesabınıza giriş yapın ve kodu onaylayın. Buddy gerisini kendisi tamamlar.</string>
     <string name="signin_key_title_vibe">Mistral API anahtarı</string>
@@ -2964,4 +2950,127 @@
     <string name="voice_bar_hold_hint">Kaydetmek için basılı tut, göndermek için bırak</string>
     <string name="voice_bar_language">Mikrofonun dinlediği dil: %1$s</string>
     <string name="voice_bar_too_long">%1$d dakika sonra duraklatıldı. Sürdürmek için Devam et\'e dokunun.</string>
+    <string name="account_tagline_hermes">Bağladığınız bir plan veya API anahtarını kullanır</string>
+    <string name="models_default_hermes">Hermes\'in varsayılan modeli</string>
+    <string name="setup_step_signin_hermes">ChatGPT veya Claude planınızla giriş yapın ya da başka bir sağlayıcı veya API anahtarı bağlayın.</string>
+    <string name="setup_step_install_hermes">Buddy kendi küçük Linux\'unu ve %1$s\'yi indirir (Python ile yaklaşık 150 MB).</string>
+    <string name="onboarding_brain_hermes">ChatGPT veya Claude planınızı ya da bir API anahtarını kullanır. Öğrendiklerini hatırlar ve kendi becerilerini oluşturur.</string>
+    <string name="onboarding_agent_sign_in_hermes">ChatGPT veya Claude planınızla giriş yapın ya da başka bir sağlayıcı veya API anahtarı bağlayın.</string>
+    <string name="onboarding_agent_download_hermes">Bir kez yaklaşık 150 MB indirir (Buddy\'nin Linux\'u, Python ve Hermes).</string>
+    <string name="signin_install_sub_hermes">Hermes\'i Buddy içinde bağladığınız bir sağlayıcıyla çalıştırır: ChatGPT veya Claude planınız ya da bir API anahtarı.</string>
+    <string name="signin_install_size_hermes">Bir kez yaklaşık 150 MB indirir: Buddy\'nin Linux\'u, Python ve Hermes. Kurulduktan sonra yaklaşık 450 MB yer kaplar ve kurulum birkaç dakika sürer. Mümkünse Wi-Fi kullanın.</string>
+    <string name="signin_hermes_ready">Hermes hazır</string>
+    <string name="signin_hermes_connect_text">Hermes\'in kendi modelleri yok. ChatGPT veya Claude planınızla giriş yapın ya da bir API anahtarı veya başka bir sağlayıcı bağlayın, Hermes onu kullanır.</string>
+    <string name="signin_hermes_other">Başka bir sağlayıcı (Hermes\'in kendi kurulumu)</string>
+    <string name="signin_hermes_sign_out_text">Hermes\'te bağlı tüm sağlayıcılardan çıkış yapılır ve API anahtarları ondan kaldırılır. Belleği, becerileri ve sohbetleri kalır; Buddy\'de kayıtlı hizmetler de.</string>
+    <string name="signin_hermes_chatgpt_code">Herhangi bir cihazda kodla ChatGPT</string>
+    <string name="conn_hermes">Planınız, Hermes\'te</string>
+    <string name="conn_hermes_sub">ChatGPT, Claude veya Hermes\'in çalıştığı başka bir sağlayıcı</string>
+    <string name="work_read">%1$s okundu</string>
+    <string name="work_searched">\"%1$s\" arandı</string>
+    <string name="work_listing">%1$s inceleniyor</string>
+    <string name="work_listed">%1$s incelendi</string>
+    <string name="work_listing_here">Klasör inceleniyor</string>
+    <string name="work_listed_here">Klasör incelendi</string>
+    <string name="work_changing">%1$s değiştiriliyor</string>
+    <string name="work_changed">%1$s değiştirildi</string>
+    <string name="work_changed_any">Dosyalar değiştirildi</string>
+    <string name="work_writing">%1$s yazılıyor</string>
+    <string name="work_wrote">%1$s yazıldı</string>
+    <string name="work_wrote_ran">%1$s yazıldı, %2$s çalıştırıldı</string>
+    <string name="work_writing_command">Komut yazılıyor</string>
+    <string name="work_unfinished">Bitmedi</string>
+    <string name="work_running">%1$s çalıştırılıyor</string>
+    <string name="work_ran">%1$s çalıştırıldı</string>
+    <string name="work_ran_any">Komut çalıştırıldı</string>
+    <string name="work_web_searched">Web\'de \"%1$s\" arandı</string>
+    <string name="work_opening">%1$s açılıyor</string>
+    <string name="work_opened">%1$s açıldı</string>
+    <string name="work_page_read">Sayfa okundu</string>
+    <string name="work_page_tapped">Sayfaya dokunuldu</string>
+    <string name="work_page_scrolled">Sayfa kaydırıldı</string>
+    <string name="work_looking">Ekrana bakıyor</string>
+    <string name="work_looked">Ekrana bakıldı</string>
+    <string name="work_tapping">Dokunuyor</string>
+    <string name="work_tapped">\"%1$s\" öğesine dokunuldu</string>
+    <string name="work_tapped_any">Ekrana dokunuldu</string>
+    <string name="work_pressed_long">Uzun basıldı</string>
+    <string name="work_typed">\"%1$s\" yazıldı</string>
+    <string name="work_scrolled">Kaydırıldı</string>
+    <string name="work_installing">Uygulama yükleniyor</string>
+    <string name="work_installed">Uygulama yüklendi</string>
+    <string name="work_installer">Yükleyici açıldı</string>
+    <string name="work_now">Şimdi</string>
+    <string name="work_other_screen">%1$s numaralı öğe sizin ekranınızda. Bu sohbet yalnızca kendi arka plan ekranına dokunabilir.</string>
+    <string name="work_missing_element">%1$s numaralı öğe artık ekranda değil.</string>
+    <string name="work_protected">Buddy’nin bu bölümüne yalnızca siz dokunabilirsiniz.</string>
+    <string name="work_app_missing">Bu adla eşleşen yüklü bir uygulama yok.</string>
+    <string name="work_background">Arka planda başlatıldı</string>
+    <string name="work_repeat">%1$s ×%2$d</string>
+    <string name="work_failed">Başarısız</string>
+    <string name="work_found_none">Hiçbir şey bulunamadı</string>
+    <plurals name="work_found">
+        <item quantity="one">%d sonuç</item>
+        <item quantity="other">%d sonuç</item>
+    </plurals>
+    <plurals name="work_lines">
+        <item quantity="one">%d satır</item>
+        <item quantity="other">%d satır</item>
+    </plurals>
+    <plurals name="work_added">
+        <item quantity="one">%d satır eklendi</item>
+        <item quantity="other">%d satır eklendi</item>
+    </plurals>
+    <string name="work_added_removed">%1$s, %2$d kaldırıldı</string>
+    <string name="work_secs">%1$d sn</string>
+    <string name="work_mins">%1$d dk %2$d sn</string>
+    <string name="work_hours">%1$d sa %2$d dk</string>
+    <string name="work_hide">Çalışmayı gizle</string>
+    <string name="work_show">Çalışmayı göster</string>
+    <string name="work_stop_all">Tümünü durdur</string>
+    <string name="work_waiting_you">Sizi bekliyor</string>
+    <plurals name="work_team_busy">
+        <item quantity="one">%d çalışıyor</item>
+        <item quantity="other">%d çalışıyor</item>
+    </plurals>
+    <plurals name="work_team_needs">
+        <item quantity="one">%d sizi bekliyor</item>
+        <item quantity="other">%d sizi bekliyor</item>
+    </plurals>
+    <string name="work_done_in">%1$s içinde bitti</string>
+    <string name="work_stopped_after">%1$s sonra durduruldu</string>
+    <string name="work_failed_after">%1$s sonra başarısız oldu</string>
+    <string name="work_every_step">Her adımı gör</string>
+    <string name="work_hide_steps">Adımları gizle</string>
+    <plurals name="work_steps">
+        <item quantity="one">%d adım</item>
+        <item quantity="other">%d adım</item>
+    </plurals>
+    <string name="work_asked">İstenen</string>
+    <string name="work_came_back">Dönen</string>
+    <string name="work_took">Süre</string>
+    <string name="work_nothing_back">Hiçbir şey dönmedi</string>
+    <string name="work_details_open">Ayrıntılar gösteriliyor</string>
+    <string name="work_details_closed">Ayrıntılar gizli</string>
+    <string name="work_getting_screen">Ekran alınıyor…</string>
+    <string name="work_screen_empty">Arka plan ekranı boştu</string>
+    <string name="work_no_picture">Bu adımın görüntüsü yok</string>
+    <string name="work_no_picture_in">%1$s · bu adımın görüntüsü yok</string>
+    <plurals name="work_all_lines">
+        <item quantity="one">%d satırın tamamı</item>
+        <item quantity="other">%d satırın tamamı</item>
+    </plurals>
+    <string name="work_whole_change">Değişikliğin tamamı</string>
+    <string name="work_less">Daha az göster</string>
+    <string name="work_follow_full">Tam ekranda izle</string>
+    <string name="work_full_screen">Tam ekran</string>
+    <string name="work_see_big">Büyük gör</string>
+    <string name="work_looked_yours">Ekranına baktı</string>
+    <string name="work_apps_several">Birkaç uygulama uyuyor: %1$s</string>
+    <string name="web_settings_access">Eşlenen cihazlar ayarları değiştirebilir. Ajanlara daha fazla yetki vermek için telefonda onay vermeniz gerekir.</string>
+    <string name="web_this_device">Bu cihaz</string>
+    <string name="web_match_code">Telefonda onaylamadan önce kodların aynı olduğundan emin olun.</string>
+    <string name="web_on_phone">Bunu telefonda yapın.</string>
+    <string name="web_confirm_change">%1$s üzerinden istenen bu değişikliğe izin verilsin mi?</string>
+    <string name="web_unchanged">Değişiklik uygulanmadı.</string>
 </resources>

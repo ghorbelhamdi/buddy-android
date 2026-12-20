@@ -94,6 +94,8 @@ final class Guard {
      * actions only, never another agent's, least of all a notification rule's run for someone else's message.
      */
     private static String approvedFor, planFor;
+    /** The run the pending approval was given to (McpServer.CALLER_RUN): the chat's next run has to ask again. */
+    private static String approvedRun;
     /** What the pending approval's confirm said: a message whose text is known must be that one (see takeApproval). */
     private static String approvedText;
 
@@ -394,6 +396,7 @@ final class Guard {
         // comes after (see takeApproval). An OK for anything else ("Turn on Bluetooth") covers the tap it was for
         approvedSendOnly = routineText(summary) && saysSend(summary);
         approvedFor = who();
+        approvedRun = McpServer.CALLER_RUN.get();
         approvedText = summary;
         if (auto) return;
         planAt = approvedAt;
@@ -462,7 +465,8 @@ final class Guard {
      */
     static synchronized boolean takeApproval(boolean send, String content, boolean otherRisk) {
         if (otherRisk && approvedSendOnly && approvedAt != 0) return false;
-        if (approvedAt == 0 || !java.util.Objects.equals(approvedFor, who())) return false;
+        if (approvedAt == 0 || !java.util.Objects.equals(approvedFor, who())
+                || !java.util.Objects.equals(approvedRun, McpServer.CALLER_RUN.get())) return false;
         boolean ok = System.currentTimeMillis() - approvedAt < APPROVAL_USE_MS && (send || !approvedAuto)
                 && (content == null || approvedText != null && plain(approvedText).contains(plain(content)));
         approvedAt = 0;

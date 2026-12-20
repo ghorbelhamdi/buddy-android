@@ -205,6 +205,92 @@ final class Attachments {
         }
     }
 
+    /**
+     * A photo thumbnail (rounded) or a file chip; open: a tap. In the thread a picture is sideDp wide and as tall as it
+     * is, up to maxHeightDp, and a chip has the user's colour; in the message box's tray both are smaller, the chip
+     * outlined. A picture that can't be read is a tile that still opens.
+     */
+    static android.view.View view(Context c, String id, boolean inThread, int sideDp, int maxHeightDp, int cornerDp,
+                                  Runnable open) {
+        android.view.View v;
+        if (isImage(id)) {
+            android.widget.ImageView iv = new android.widget.ImageView(c);
+            int side = Ui.dp(c, sideDp);
+            Bitmap b = thumb(c, id, side);
+            if (b != null) iv.setImageBitmap(b);
+            else iv.setBackground(Ui.rounded(c, Ui.CARD2, 14));
+            if (inThread) playGif(c, id, iv, b);
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            iv.setClipToOutline(true);
+            final int radius = Ui.dp(c, cornerDp);
+            iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(android.view.View view, android.graphics.Outline o) {
+                    o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                }
+            });
+            int h = side;
+            if (inThread && b != null && b.getWidth() > 0) h = Math.min(Ui.dp(c, maxHeightDp), side * b.getHeight() / b.getWidth());
+            iv.setLayoutParams(new android.widget.LinearLayout.LayoutParams(side, h));
+            v = iv;
+        } else {
+            android.widget.LinearLayout chip = Ui.row(c);
+            chip.setPaddingRelative(Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
+            chip.setBackground(inThread ? Ui.corners(c, Ui.USER, 16, 16, 6, 16) : Ui.outlined(c, Ui.CARD, 14, Ui.OUTLINE, 1));
+            chip.addView(Ui.icon(c, R.drawable.ms_description, inThread ? Ui.TEXT : Ui.ACCENT_TEXT, 20));
+            android.widget.TextView t = Ui.single(Ui.text(c, name(id), 14, Ui.TEXT));
+            t.setMaxWidth(Ui.dp(c, 200));
+            t.setPaddingRelative(Ui.dp(c, 8), 0, inThread ? 0 : Ui.dp(c, 18), 0);
+            chip.addView(t);
+            chip.setMinimumHeight(Ui.dp(c, inThread ? 0 : 64));
+            v = chip;
+        }
+        v.setOnClickListener(x -> open.run());
+        return v;
+    }
+
+    /** A picture opens in Buddy's own viewer (PictureActivity); another file in the app the user picks for it. */
+    static void open(Context c, String id) {
+        if (isImage(id)) {
+            PictureActivity.open(c, id);
+            return;
+        }
+        Uri u = FilesProvider.attachmentUri(id);
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .setDataAndType(u, c.getContentResolver().getType(u))
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (!(c instanceof android.app.Activity)) i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK); // (the bubble)
+        try {
+            c.startActivity(i);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(c, c.getString(R.string.chat_no_app_for_file, name(id)),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
+     * A link in a reply to a file the agent made (Codex writes sandbox:/mnt/data/…, outside the folders Files shows):
+     * the newest attachment of ses with that file's name, opened as a tap on it would. False: none.
+     */
+    static boolean openNamed(Context c, Sessions.Session ses, String path) {
+        String id = named(ses, path);
+        if (id == null) return false;
+        open(c, id);
+        return true;
+    }
+
+    /** The newest attachment of ses named as the file at path is (null: none). */
+    static String named(Sessions.Session ses, String path) {
+        String want = path.substring(path.lastIndexOf('/') + 1);
+        if (ses == null || want.isEmpty()) return null;
+        for (int i = ses.messages.size() - 1; i >= 0; i--) {
+            java.util.List<String> files = ses.messages.get(i).files;
+            if (files == null) continue;
+            for (String id : files) if (want.equals(name(id))) return id;
+        }
+        return null;
+    }
+
     /** Forget attachments older than 30 days. */
     static void cleanup(Context c) {
         long cutoff = System.currentTimeMillis() - 30L * 24 * 3600 * 1000;

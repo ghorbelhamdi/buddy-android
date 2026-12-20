@@ -1,0 +1,7 @@
+{"buddy_session":"fixture","message":{"content":[{"id":"item_1","input":{"command":"bash -lc 'ls nothing'"},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":true,"id":"item_1","text":"ls: nothing: No such file or directory\n","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"id":"item_2-1","input":{"file_path":"/nowhere/a.txt"},"name":"Edit","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"item_2-1","text":"","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"id":"item_2-2","input":{"file_path":"/nowhere/b.txt"},"name":"Edit","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"item_2-2","text":"","type":"buddy_result"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

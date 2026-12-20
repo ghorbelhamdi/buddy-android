@@ -163,10 +163,12 @@ forget_run() {
   rm -rf "$H/.claude" "$X" "$H/keepme"
 }
 # A record that can't be removed (OpenCode's database busy) is said as it came, in forget-failed-<chat>, with exit 3;
-# the chat's folder goes all the same, and the next one's removals are still made.
+# the next one's removals are still made, and of the chat's folder only the files with the ids stay (the next try finds
+# the record by them).
 forget_fails() {
   local S=$H/.buddy/sessions/forgetbad F=$H/.buddy/forget-failed-forgetbad
-  mkdir -p "$S" "$H/.copilot/session-state/c-bad"
+  mkdir -p "$S/files" "$H/.copilot/session-state/c-bad"
+  echo x > "$S/files/big"
   printf 'ses_bad' > "$S/opencode-session"; printf 'c-bad' > "$S/copilot-session"
   printf '#!%s\necho "Error: database is locked" >&2\nexit 1\n' "$H/bin/bash" > "$H/.local/bin/opencode"
   chmod +x "$H/.local/bin/opencode"
@@ -174,10 +176,10 @@ forget_fails() {
   local code=$? said
   said=$(cat "$F" 2>/dev/null)
   n=$((n + 1))
-  if [ "$code" = 3 ] && [ "$said" = "Error: database is locked" ] && [ ! -d "$S" ] && [ ! -e "$H/.copilot/session-state/c-bad" ]
+  if [ "$code" = 3 ] && [ "$said" = "Error: database is locked" ] && [ -s "$S/opencode-session" ] && [ ! -e "$S/files" ] && [ ! -e "$H/.copilot/session-state/c-bad" ]
   then echo "ok   run forget-failed"
   else echo "FAIL run forget-failed: exit $code, said '$said'"; failed=$((failed + 1)); fi
-  rm -rf "$H/.local/bin/opencode" "$F" "$H/.copilot"
+  rm -rf "$H/.local/bin/opencode" "$F" "$H/.copilot" "$S"
 }
 for t in grep ls touch printf mkdir rm find timeout; do p=$(command -v "$t") && ln -sf "$p" "$H/bin/$t"; done
 forget_run
@@ -278,6 +280,10 @@ rm -rf "$H/.local/bin/opencode" "$H/.local/lib" "$H/oc-log" "$H/oc-calls" "$H/.b
 # OpenCode's database for backups, without its sign-ins (linux/opencode-db.js)
 n=$((n + 1))
 bash ./opencode-db.sh || failed=$((failed + 1))
+
+# linux/buddy-update: an npm agent's update beside the one in use, on a stand-in package (nothing downloaded)
+n=$((n + 1))
+bash ./update.sh || failed=$((failed + 1))
 
 # onphone-get's downloads (Parakeet's libraries and model), with a stand-in curl
 n=$((n + 1))

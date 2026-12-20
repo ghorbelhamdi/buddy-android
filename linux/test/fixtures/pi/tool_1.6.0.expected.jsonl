@@ -1,6 +1,7 @@
 {"buddy_session":"fixture","session_id":"buddy-pitest00test-1795464952","subtype":"init","type":"system"}
 {"buddy_session":"fixture","model":"stub/stub","subtype":"model","type":"system"}
-{"buddy_session":"fixture","message":{"content":[{"input":{"ms":300},"name":"mcp__phone__wait","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"id":"call_stub1","input":{"ms":300},"name":"mcp__phone__wait","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"call_stub1","ms":322,"text":"Waited 300 ms.","type":"buddy_result"}
 {"buddy_session":"fixture","message":{"content":[{"text":"ok","type":"text"}]},"type":"assistant"}
 {"buddy_session":"fixture","model":"stub/stub","subtype":"model","type":"system"}
 {"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

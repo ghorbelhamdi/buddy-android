@@ -18,7 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * One agent (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe or Muse Code) inside Buddy's
+ * One agent (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code or Hermes) inside Buddy's
  * built-in Linux: install it, sign in, check the account. Claude Code's and Antigravity's sign-ins show a one-time
  * code in the browser; Buddy reads it off the screen (accessibility), the clipboard, or a paste box. Codex's sign-in returns to a local address inside
  * Linux by itself; Grok's is a device code the user confirms in the browser, Copilot's one they type on GitHub's page.
@@ -43,16 +43,17 @@ final class Account {
     static final Account COPILOT = new Account("copilot");
     static final Account PI = new Account("pi");
     static final Account VIBE = new Account("vibe");
+    static final Account HERMES = new Account("hermes");
     static final Account MUSE = new Account("muse");
-    static final Account[] ALL = {CLAUDE, CODEX, OPENCODE, AGY, GROK, COPILOT, PI, VIBE, MUSE};
+    static final Account[] ALL = {CLAUDE, CODEX, OPENCODE, AGY, GROK, COPILOT, PI, VIBE, MUSE, HERMES};
 
     static Account of(String agent) {
         return "codex".equals(agent) ? CODEX : "opencode".equals(agent) ? OPENCODE : "agy".equals(agent) ? AGY
                 : "grok".equals(agent) ? GROK : "copilot".equals(agent) ? COPILOT : "pi".equals(agent) ? PI
-                : "vibe".equals(agent) ? VIBE : "muse".equals(agent) ? MUSE : CLAUDE;
+                : "vibe".equals(agent) ? VIBE : "muse".equals(agent) ? MUSE : "hermes".equals(agent) ? HERMES : CLAUDE;
     }
 
-    /** Is this one of Buddy's agents ("claude", "codex", "opencode", "agy", "grok", "copilot", "pi", "vibe" or "muse")? */
+    /** Is this one of Buddy's agents ("claude", "codex", "opencode", "agy", "grok", "copilot", "pi", "vibe", "muse" or "hermes")? */
     static boolean known(String agent) {
         return of(agent).agent.equals(agent);
     }
@@ -68,7 +69,7 @@ final class Account {
     static String cliOf(String agent) {
         return "codex".equals(agent) ? "codex" : "opencode".equals(agent) ? "opencode" : "agy".equals(agent) ? "agy"
                 : "grok".equals(agent) ? "grok" : "copilot".equals(agent) ? "copilot" : "pi".equals(agent) ? "pi"
-                : "vibe".equals(agent) ? "vibe" : "muse".equals(agent) ? "muse" : "claude-code";
+                : "vibe".equals(agent) ? "vibe" : "muse".equals(agent) ? "muse" : "hermes".equals(agent) ? "hermes" : "claude-code";
     }
 
     final String agent;
@@ -97,6 +98,29 @@ final class Account {
     /** Updating rather than installing (same INSTALLING step), and what the last update did, for the screen. */
     volatile boolean updating;
     volatile String updateNote = "";
+    /** The last update failed (updateNote says why). */
+    volatile boolean updateFailed;
+    /** The version the last update answered with, as it ended ("" when it failed). */
+    volatile String updatedTo = "";
+    /**
+     * The update under way, for its progress (UpdateSheet): its step (INSTALL, CHECK; MODELS once its program is done,
+     * while the agent's lists are looked at again), when each began (elapsedRealtime, 0 not yet), the version it brings
+     * once it said so, the one before it, and the last line it printed. Cancel stops it until it puts the new version
+     * in place (switching); some agents' own updaters can't be stopped at all (stoppable false). Stopped: the last one
+     * was stopped, and left the version before it.
+     */
+    static final int INSTALL = 0, CHECK = 1, MODELS = 2;
+    volatile int updateStep;
+    final long[] stepAt = new long[3];
+    volatile long updateEndedAt;
+    volatile String updateTarget = "", updateFrom = "", updateLine = "";
+    /** A failed update's own last lines (updateNote says it in a plain sentence). */
+    volatile String updateOutput = "";
+    volatile boolean stoppable, switching, stopped;
+    private volatile Process updateProc;
+    /** Which update this is (one more each time): Cancel names the one it was pressed for. */
+    volatile int updateGen;
+    private volatile boolean stopAsked;
     /** Signed in with the plan itself (Claude, ChatGPT): what voice, Remote Control and the ChatGPT app need. */
     volatile boolean planIn = true;
     /**
@@ -154,6 +178,25 @@ final class Account {
         return "vibe".equals(agent);
     }
 
+    /** Hermes's sign-in under way: "claude" or "chatgpt" (its page opens here and comes back by itself). */
+    volatile String hermesVia = "chatgpt";
+
+    /** Signs Hermes in to a plan: "claude" or "chatgpt"; code: ChatGPT with a code for any device, not the page here. */
+    void startHermesLogin(Context c, String plan, boolean code) {
+        if (busy() || login != null) return;
+        hermesVia = plan;
+        startLogin(c, code);
+    }
+
+    /** Signing in to Claude: Claude Code's own sign-in, or Hermes's. The page ends with a code to bring back. */
+    boolean toClaude() {
+        return claude() || hermes() && "claude".equals(hermesVia);
+    }
+
+    boolean hermes() {
+        return "hermes".equals(agent);
+    }
+
     boolean muse() {
         return "muse".equals(agent);
     }
@@ -176,7 +219,7 @@ final class Account {
 
     String name() {
         return claude() ? "Claude Code" : opencode() ? "OpenCode" : agy() ? "Antigravity" : grok() ? "Grok"
-                : copilot() ? "Copilot" : pi() ? "Pi" : vibe() ? "Mistral Vibe" : muse() ? "Muse Code" : "Codex";
+                : copilot() ? "Copilot" : pi() ? "Pi" : vibe() ? "Mistral Vibe" : muse() ? "Muse Code" : hermes() ? "Hermes" : "Codex";
     }
 
     /** Pi's names for its providers, as people know them ("anthropic" is their Claude plan or key). */
@@ -252,7 +295,8 @@ final class Account {
         return BuddyApp.str(claude() ? R.string.account_tagline_claude : opencode() ? R.string.account_tagline_opencode
                 : agy() ? R.string.account_tagline_agy : grok() ? R.string.account_tagline_grok
                 : copilot() ? R.string.account_tagline_copilot : pi() ? R.string.account_tagline_pi
-                : vibe() ? R.string.account_tagline_vibe : muse() ? R.string.account_tagline_muse : R.string.account_tagline_codex);
+                : vibe() ? R.string.account_tagline_vibe : muse() ? R.string.account_tagline_muse
+                : hermes() ? R.string.account_tagline_hermes : R.string.account_tagline_codex);
     }
 
     static void addListener(Listener l) {
@@ -279,7 +323,33 @@ final class Account {
 
     /** A check's finding, unless the step was set by something else since the check began (epoch then). */
     private synchronized void settle(long then, Step s, String d) {
-        if (epoch == then) show(s, d);
+        if (epoch != then) return;
+        // A check that was cut off (the system ended it, or it ran out of time) hasn't found the agent signed out or
+        // gone: one that was signed in stays so, and the check is shown as failed (issue #179). Nor has it found the
+        // plan's sign-in gone, when a service saved in Buddy still makes it "signed in": what was saved stays too.
+        if ((Linux.cut() || Boolean.TRUE.equals(ENDED.get())) && app != null && "SIGNED_IN".equals(Prefs.agentState(app, agent))
+                && (s == Step.SIGNED_OUT || s == Step.NEED_INSTALL
+                || s == Step.SIGNED_IN && !planIn && Prefs.agentPlan(app, agent))) {
+            show(Step.ERROR, app.getString(R.string.account_check_failed, name(), "it was interrupted, please try again."));
+            return;
+        }
+        show(s, d);
+    }
+
+    /**
+     * A check's own program was ended by a signal while the shell around it went on (ENDED_MARK in its output, from
+     * IF_ENDED right after the program): the check was cut off, as when its whole command was (Linux.cut). A check's
+     * thread is its own, so nothing sets it back.
+     */
+    private static final ThreadLocal<Boolean> ENDED = new ThreadLocal<>();
+    private static final String ENDED_MARK = "BUDDY_ENDED";
+    private static final String IF_ENDED = "[ $? -lt 129 ] || echo " + ENDED_MARK + "; ";
+
+    /** Linux.exec for a check whose command says IF_ENDED. */
+    private static String look(Context c, String shell, int timeoutSec) throws Exception {
+        String out = Linux.exec(c, shell, timeoutSec);
+        if (out.contains(ENDED_MARK)) ENDED.set(true);
+        return out;
     }
 
     private synchronized boolean moved(long then) {
@@ -288,6 +358,10 @@ final class Account {
 
     private void show(Step s, String d) {
         step = s;
+        // (an update's last step, its lists looked at again, is over once the agent is)
+        if (s != Step.CHECKING && !updating && updateStep == MODELS && updateEndedAt == 0) {
+            updateEndedAt = android.os.SystemClock.elapsedRealtime();
+        }
         detail = d == null ? "" : d;
         Context a = app;
         // remembered, so screens can show progress right away before the next check finishes
@@ -302,6 +376,12 @@ final class Account {
         // screen drew itself again each time (taps went missing while a team worked)
         main.removeCallbacks(tell);
         main.postDelayed(tell, 250);
+    }
+
+    /** The screens look at the agents again (something else about them changed: AgentUpdates). Any thread. */
+    static void changedNow() {
+        main.removeCallbacks(tell);
+        main.post(tell);
     }
 
     private static final Runnable tell = () -> {
@@ -343,18 +423,19 @@ final class Account {
         }
         new Thread(() -> {
             try {
+                Linux.watchCuts();
                 if (!Linux.installed(app)) {
                     settle(then, Step.NEED_INSTALL, "");
                     return;
                 }
                 if (claude()) {
-                    String out = Linux.exec(app, "[ -x /root/.local/bin/claude ] || { echo NOTINSTALLED; exit 0; }; "
-                            + "claude auth status 2>/dev/null; echo; echo VER=$(claude --version 2>/dev/null)", 60);
+                    String out = look(app, "[ -x /root/.local/bin/claude ] || { echo NOTINSTALLED; exit 0; }; "
+                            + "claude auth status 2>/dev/null; " + IF_ENDED + "echo; echo VER=$(claude --version 2>/dev/null)", 60);
                     if (out.contains("NOTINSTALLED")) {
                         settle(then, Step.NEED_INSTALL, "");
                         return;
                     }
-                    version = ver(out);
+                    version = verOr(out);
                     int from = out.indexOf('{'), to = out.lastIndexOf('}');
                     if (from < 0 || to < from) { // no status: a slow phone hit the timeout, or claude failed
                         if (out.contains("[timed out")) throw new Exception("it took too long, please try again.");
@@ -384,7 +465,7 @@ final class Account {
                         goIn = Prefs.opencodeGo(app);
                         opencodeLoaded = true;
                     }
-                    String out = Linux.exec(app, "command -v opencode >/dev/null || { echo NOTINSTALLED; exit 0; }; "
+                    String out = Linux.exec(app, RECOVER + "opencode >/dev/null 2>&1 || { echo UPDATE_NOT_SETTLED; exit 0; }; command -v opencode >/dev/null || { echo NOTINSTALLED; exit 0; }; "
                             + "if readlink -f \"$(command -v opencode)\" | grep -q /@opencode/cli/; then echo OC_V2; "
                             + "if l=$(timeout 45 opencode auth list --standalone --format json 2>/dev/null) && r=$(printf '%s\\n' \"$l\" "
                             + "| jq -r '.[] | [\"OC_ROW\", .id, .name, ([.connections[] | select(.type == \"credential\") | .label] | join(\"; \")), "
@@ -392,6 +473,10 @@ final class Account {
                             + "printf '%s\\n' \"$r\"; fi; "
                             + "else jq -r 'keys | join(\", \")' /root/.local/share/opencode/auth.json 2>/dev/null; fi; echo OC_OK; "
                             + "echo VER=$(timeout 45 opencode --version 2>/dev/null)", 120);
+                    if (out.contains("UPDATE_NOT_SETTLED")) { // (an update of it runs, or one cut off wasn't put right)
+                        unsettled(then);
+                        return;
+                    }
                     if (moved(then)) return; // (a sign-in or sign-out began meanwhile: this says nothing about it)
                     if (out.contains("NOTINSTALLED")) {
                         version = "";
@@ -464,7 +549,7 @@ final class Account {
                     // signed in = its saved Google login (a file: Buddy's Linux has no keyring)
                     String out = Linux.exec(app, "[ -x " + AGY_BIN + " ] || { echo NOTINSTALLED; exit 0; }; "
                             + "[ -s " + AGY_TOKEN + " ] && echo AGY_SIGNED; echo VER=$(" + AGY_BIN + " --version 2>/dev/null)", 60);
-                    version = ver(out);
+                    version = verOr(out);
                     if (out.contains("NOTINSTALLED")) {
                         settle(then, Step.NEED_INSTALL, "");
                     } else if (out.contains("AGY_SIGNED")) {
@@ -502,7 +587,7 @@ final class Account {
                             + "[ -x " + GROK_BIN + " ] || { echo NOTINSTALLED; exit 0; }; "
                             + "[ -s " + GROK_AUTH + " ] && echo GROK_SIGNED=$(jq -r '[.[].email // empty] | first // empty' "
                             + GROK_AUTH + " 2>/dev/null); echo VER=$(" + GROK_BIN + " --version 2>/dev/null)", 60);
-                    version = ver(out);
+                    version = verOr(out);
                     Matcher signed = Pattern.compile("GROK_SIGNED=(\\S*)").matcher(out);
                     if (out.contains("NOTINSTALLED")) {
                         settle(then, Step.NEED_INSTALL, "");
@@ -538,13 +623,17 @@ final class Account {
                     // ready once a provider is connected: a login or key in its auth.json (/login in its own screen), or a
                     // provider of the user's own in its models.json. Those are shown as the plan. Or, as for Claude Code
                     // and Codex, with a service saved in Buddy that it can use: then its chats run on that.
-                    String out = Linux.exec(app, "command -v pi >/dev/null || { echo NOTINSTALLED; exit 0; }; "
+                    String out = Linux.exec(app, RECOVER + "pi >/dev/null 2>&1 || { echo UPDATE_NOT_SETTLED; exit 0; }; command -v pi >/dev/null || { echo NOTINSTALLED; exit 0; }; "
                             + "echo PI_TYPES=$(jq -r 'to_entries[] | \"\\(.key):\\(.value.type // \"\")\"' " + PI_DIR
                             + "/auth.json 2>/dev/null | paste -sd, -); "
                             + "echo PI_PROVIDERS=$({ jq -r 'keys[]' " + PI_DIR + "/auth.json; jq -r '.providers // {} | keys[]' "
                             + PI_DIR + "/models.json; } 2>/dev/null | sort -u | paste -sd, - | sed 's/,/, /g'); "
                             + "echo VER=$(PI_SKIP_VERSION_CHECK=1 pi --version 2>/dev/null)", 60);
-                    version = ver(out);
+                    if (out.contains("UPDATE_NOT_SETTLED")) { // (an update of it runs, or one cut off wasn't put right)
+                        unsettled(then);
+                        return;
+                    }
+                    version = verOr(out);
                     Matcher m = Pattern.compile("PI_PROVIDERS=(.*)").matcher(out);
                     String providers = m.find() ? m.group(1).trim() : "";
                     if (out.contains("NOTINSTALLED")) {
@@ -592,7 +681,7 @@ final class Account {
                             + "grep -qs '^MISTRAL_API_KEY=.' " + VIBE_ENV + " && echo VIBE_SIGNED; "
                             + "grep -qsx '" + VIBE_MARK + "' " + VIBE_ENV + " && echo VIBE_ACCOUNT; "
                             + "echo VER=$(" + VIBE_BIN + " --version 2>/dev/null)", 90);
-                    version = ver(out);
+                    version = verOr(out);
                     if (out.contains("NOTINSTALLED")) {
                         settle(then, Step.NEED_INSTALL, "");
                     } else if (out.contains("VIBE_SIGNED")) {
@@ -624,6 +713,60 @@ final class Account {
                     } else {
                         settle(then, Step.SIGNED_OUT, "");
                     }
+                } else if (hermes()) {
+                    // ready as Pi is: once a provider is connected (a sign-in in its auth.json, or a key in its .env), or
+                    // with a service saved in Buddy that it can use
+                    // (a reader ended by a signal says so past the list, on the command's own output: 3)
+                    String ended = "[ $? -lt 129 ] || echo " + ENDED_MARK + " >&3; ";
+                    String out = look(app, "[ -x " + HERMES_BIN + " ] || { echo NOTINSTALLED; exit 0; }; exec 3>&1; "
+                            + "echo HERMES_PROVIDERS=$({ jq -r '((.credential_pool // {}) | to_entries[] | select(.value | map(select(.source? != \"claude_code\")) | length > 0)"
+                            // (not one borrowed from Claude Code in the terminal: Buddy's chats don't use it)
+                            + " | .key), ((.providers // {}) | keys[])' /root/.hermes/auth.json; " + ended + "/root/bin/buddy-hermes"
+                            + " --buddy-keys; " + ended + "} 2>/dev/null"
+                            + " | sort -u | paste -sd, - | sed 's/,/, /g'); "
+                            + "echo VER=$(" + HERMES_BIN + " --version 2>/dev/null)", 60);
+                    version = verOr(out);
+                    Matcher m = Pattern.compile("HERMES_PROVIDERS=(.*)").matcher(out);
+                    String providers = m.find() ? m.group(1).trim() : "";
+                    if (out.contains("NOTINSTALLED")) {
+                        settle(then, Step.NEED_INSTALL, "");
+                        return;
+                    }
+                    planIn = !providers.isEmpty();
+                    apiKey = !Providers.forAgent(agent).isEmpty();
+                    if (planIn || apiKey) {
+                        email = "";
+                        plan = planIn ? piNames(providers) : keyPlan();
+                        settle(then, Step.SIGNED_IN, "");
+                        if (!planIn) return; // (no models of its own to list)
+                        // the models of the providers connected, as the helper's ping finds them; at most every 10 minutes
+                        long now = System.currentTimeMillis();
+                        if (hermesModelsBusy || now - hermesModelsAt < 600_000) return;
+                        hermesModelsBusy = true;
+                        final int signIn = hermesSignIn;
+                        String list;
+                        try {
+                            list = Linux.exec(app, "timeout 120 " + HERMES_BIN + " --buddy-models /root/.buddy/hermes 2>/dev/null"
+                                    + " | grep '^\\[\\[' > /root/.buddy/hermes-models.$$ && mv /root/.buddy/hermes-models.$$"
+                                    + " /root/.buddy/hermes-models && cat /root/.buddy/hermes-models; rm -f /root/.buddy/hermes-models.$$", 130);
+                        } finally {
+                            hermesModelsBusy = false;
+                        }
+                        Matcher rows = Pattern.compile("(?m)^\\[\\[.*\\]\\]\\s*$").matcher(list);
+                        if (signIn != hermesSignIn) {
+                            // signed out meanwhile: the list is of the providers that are gone, and so is its file,
+                            // which this wrote again after the sign-out removed it
+                            Linux.exec(app, "rm -f /root/.buddy/hermes-models", 20);
+                        } else if (rows.find()) {
+                            hermesModelsAt = now;
+                            Prefs.setHermesModels(app, rows.group().trim());
+                            Models.set("hermes", rows.group().trim());
+                        } else {
+                            hermesModelsAt = now - 540_000; // (it didn't work this time: again in a minute)
+                        }
+                    } else {
+                        settle(then, Step.SIGNED_OUT, "");
+                    }
                 } else if (muse()) {
                     // signed in = a Meta account's sign-in, or a Meta API key, in its auth.json. The account's sign-in
                     // keeps an api_key there too (with mechanism "oauth" and an access_token): those come first
@@ -633,7 +776,7 @@ final class Account {
                             + " else empty end' " + MUSE_AUTH + " 2>/dev/null); "
                             + "echo MUSE_EMAIL=$(jq -r '.providers.meta.user_email // empty' " + MUSE_AUTH + " 2>/dev/null); "
                             + "echo VER=$(MUSE_NO_AUTO_UPDATE=1 " + MUSE_BIN + " --version 2>/dev/null)", 90);
-                    version = ver(out);
+                    version = verOr(out);
                     Matcher signed = Pattern.compile("MUSE_SIGNED=(key|account)").matcher(out);
                     if (out.contains("NOTINSTALLED")) {
                         settle(then, Step.NEED_INSTALL, "");
@@ -673,13 +816,17 @@ final class Account {
                     }
                 } else if (copilot()) {
                     // signed in = its own saved login (with the account name), or the GitHub CLI's, which it uses too
-                    String out = Linux.exec(app, "[ -x " + COPILOT_BIN + " ] || { echo NOTINSTALLED; exit 0; }; "
+                    String out = Linux.exec(app, RECOVER + "copilot >/dev/null 2>&1 || { echo UPDATE_NOT_SETTLED; exit 0; }; [ -x " + COPILOT_BIN + " ] || { echo NOTINSTALLED; exit 0; }; "
                             + "u=$(sed '/^ *\\/\\//d' " + COPILOT_CONFIG + " 2>/dev/null | jq -r 'select((.authTokens // {}) | length > 0)"
                             + " | .lastLoggedInUser.login // .loggedInUsers[0].login // \"?\"' 2>/dev/null); "
                             + "if [ -n \"$u\" ]; then echo COPILOT_SIGNED=$u; elif grep -qs 'oauth_token:' " + GH_HOSTS + "; then "
                             + "echo COPILOT_GH=$(sed -n 's/^ *user: *//p' " + GH_HOSTS + " | head -1); fi; "
                             + "echo VER=$(" + COPILOT_BIN + " --version 2>/dev/null)", 60);
-                    version = ver(out);
+                    if (out.contains("UPDATE_NOT_SETTLED")) { // (an update of it runs, or one cut off wasn't put right)
+                        unsettled(then);
+                        return;
+                    }
+                    version = verOr(out);
                     Matcher own = Pattern.compile("COPILOT_SIGNED=(\\S*)").matcher(out);
                     Matcher gh = Pattern.compile("COPILOT_GH=(\\S*)").matcher(out);
                     if (out.contains("NOTINSTALLED")) {
@@ -719,9 +866,13 @@ final class Account {
                         settle(then, Step.SIGNED_OUT, "");
                     }
                 } else {
-                    String out = Linux.exec(app, "command -v codex >/dev/null || { echo NOTINSTALLED; exit 0; }; "
-                            + "codex login status 2>&1; echo VER=$(codex --version 2>/dev/null)", 60);
-                    version = ver(out);
+                    String out = look(app, RECOVER + "codex >/dev/null 2>&1 || { echo UPDATE_NOT_SETTLED; exit 0; }; command -v codex >/dev/null || { echo NOTINSTALLED; exit 0; }; "
+                            + "codex login status 2>&1; " + IF_ENDED + "echo VER=$(codex --version 2>/dev/null)", 60);
+                    if (out.contains("UPDATE_NOT_SETTLED")) { // (an update of it runs, or one cut off wasn't put right)
+                        unsettled(then);
+                        return;
+                    }
+                    version = verOr(out);
                     String low = out.toLowerCase(Locale.ROOT);
                     if (out.contains("NOTINSTALLED")) {
                         settle(then, Step.NEED_INSTALL, "");
@@ -742,6 +893,17 @@ final class Account {
                 settle(then, Step.ERROR, app.getString(R.string.account_check_failed, name(), e.getMessage()));
             }
         }).start();
+    }
+
+    private static volatile long hermesWarmAt;
+
+    /** A chat of this agent was opened: Hermes takes many seconds to start, so it starts now, and ends by itself after
+     *  five minutes without a message (linux/buddy-hermes.py). */
+    void warm(Context c, String backend) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!hermes() || !agent.equals(backend) || !SetupState.signedIn(c, agent) || now - hermesWarmAt < 60_000) return;
+        hermesWarmAt = now;
+        HermesServer.start(c);
     }
 
     /** Installs Buddy's Linux (4 MB) if needed, then the agent: Claude Code (~230 MB) or Codex. */
@@ -766,9 +928,10 @@ final class Account {
                     set(Step.INSTALLING, app.getString(R.string.account_installing_tools));
                     String o = Linux.exec(app, Linux.apk(240) + "update -q && " + Linux.apk(240) + "add -q bash curl jq libgcc libstdc++ ripgrep git "
                             + "ca-certificates procps coreutils findutils"
-                            + (claude() || agy() || grok() || vibe() || muse() ? "" : " nodejs npm")
+                            + (claude() || agy() || grok() || vibe() || muse() || hermes() ? "" : " nodejs npm")
                             + (agy() ? " util-linux-misc" : "") // script: Antigravity's sign-in needs a terminal
                             + (vibe() ? " python3 zstd" : "") // Vibe's Python side, and zstd for the glibc it runs on
+                            + (hermes() ? " python3" : "")
                             + " && echo TOOLS_OK", 1200);
                     if (!o.contains("TOOLS_OK")) throw new IOException(Linux.lockNote(app, tail(o)));
                 }
@@ -807,6 +970,13 @@ final class Account {
                     String o = Linux.exec(app, "mkdir -p /root/.local/bin && /root/bin/buddy-vibe --buddy-install"
                             + " 2>&1 | tail -8 && ln -sf /root/bin/buddy-vibe " + VIBE_BIN + " && " + VIBE_BIN
                             + " --version && echo AGENT_OK", 2400);
+                    if (!o.contains("AGENT_OK")) throw new IOException(tail(o));
+                } else if (hermes()) {
+                    set(Step.INSTALLING, app.getString(R.string.account_downloading, name()));
+                    // Buddy's script (linux/buddy-hermes): Hermes's release and its packages, in a folder of its own
+                    String o = Linux.exec(app, "mkdir -p /root/.local/bin; o=$(/root/bin/buddy-hermes --buddy-install 2>&1);"
+                            + " r=$?; printf '%s\\n' \"$o\" | tail -8; [ $r = 0 ] && ln -sf /root/bin/buddy-hermes " + HERMES_BIN + " && " + HERMES_BIN
+                            + " --version && echo AGENT_OK", 3600);
                     if (!o.contains("AGENT_OK")) throw new IOException(tail(o));
                 } else if (muse()) {
                     set(Step.INSTALLING, app.getString(R.string.account_downloading, name()));
@@ -875,6 +1045,12 @@ final class Account {
     private static final String VIBE_ENV = "/root/.vibe/.env";
     /** The line buddy-vibe --buddy-sign-in puts above the key it got from the account's sign-in (a pasted key has none). */
     private static final String VIBE_MARK = "# buddy: signed in with a Mistral account";
+    /** Buddy's script (linux/buddy-hermes), linked here once Hermes is installed. */
+    private static final String HERMES_BIN = "/root/.local/bin/hermes";
+    private static volatile boolean hermesModelsBusy;
+    private static volatile long hermesModelsAt;
+    /** Goes up when Hermes is signed out: a list of models made across that is the old providers' (see refresh). */
+    private static volatile int hermesSignIn;
     private static volatile boolean vibeModelsBusy;
     private static volatile long vibeModelsAt;
 
@@ -952,6 +1128,42 @@ final class Account {
             + " if [ -s $f ]; then sed '/^ *\\/\\//d' $f | jq '.storeTokenPlaintext = true' > $f.new && mv $f.new $f;"
             + " else echo '{\"storeTokenPlaintext\": true}' > $f; fi; chmod 600 $f;";
 
+    /**
+     * An npm agent's update cut off as it went in place (the phone restarted midway) is put right before the agent is
+     * looked at: the version before it back (linux/buddy-update; nothing when no update was cut off, or one runs).
+     */
+    private static final String RECOVER = "[ ! -x /root/bin/buddy-update ] || BUDDY_UPDATE_WAIT=5 /root/bin/buddy-update --recover ";
+
+    /**
+     * An update of the agent isn't settled (buddy-update --recover said so): nothing is looked at now, the state stays
+     * as it was (not "not installed": a half-restored agent isn't missing), and the next look tries again.
+     */
+    private void unsettled(long then) {
+        refreshedAt = 0;
+        if (step != Step.CHECKING) return;
+        String was = app == null ? null : Prefs.agentState(app, agent);
+        if (was == null) { // (never looked at: nothing says it is signed in, and nothing is saved from this)
+            settle(then, Step.ERROR, app == null ? "" : app.getString(R.string.account_check_failed, name(), "its update isn't finished, please try again."));
+            return;
+        }
+        // (what was saved with the sign-in stays as it was saved: show saves these again)
+        if ("SIGNED_IN".equals(was)) {
+            planIn = Prefs.agentPlan(app, agent);
+            token = Prefs.agentToken(app, agent);
+        }
+        try {
+            settle(then, Step.valueOf(was), detail);
+        } catch (IllegalArgumentException e) {
+            settle(then, Step.SIGNED_IN, detail);
+        }
+    }
+
+    /** The version the check printed, or the last one known when it printed none (a slow probe that timed out). */
+    private String verOr(String out) {
+        String v = ver(out);
+        return v.isEmpty() ? version : v;
+    }
+
     private static String ver(String out) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("VER=\\D*(\\d+\\.\\d+\\.\\d+)").matcher(out);
         return m.find() ? m.group(1) : "";
@@ -963,76 +1175,273 @@ final class Account {
     }
 
     /** Updates the agent to its latest version; {@link #updateNote} says what happened. */
-    void update(Context c) {
+    /**
+     * Updates it (Check for updates on its page, or Update in a chat's agent menu, AgentUpdates): false when it can't
+     * start now. One agent at a time, whichever screen asked (two npm installs at once got in each other's way), and
+     * not while it is busy itself; OpenCode not while it warms up the model on this phone (that runs through it).
+     */
+    boolean update(Context c) {
         app = c.getApplicationContext();
-        if (busy()) return;
+        synchronized (Account.class) {
+            if (busy() || opencode() && WarmUp.running()) return false;
+            for (Account x : ALL) if (x.updating) return false;
+            synchronized (this) { // (a Cancel meant for an earlier one doesn't reach this one: see stopUpdate)
+                updateGen++;
+                stopAsked = false;
+                updating = true;
+            }
+        }
         final Context app = c.getApplicationContext();
         final String before = version;
         final boolean toV2 = oldOpencode();
-        updating = true;
         updateNote = "";
+        updateFailed = false;
+        updatedTo = "";
+        updateTarget = updateLine = "";
+        updateFrom = before;
+        updateStep = INSTALL;
+        java.util.Arrays.fill(stepAt, 0);
+        stepAt[INSTALL] = android.os.SystemClock.elapsedRealtime();
+        updateEndedAt = 0;
+        // (the npm agents and Hermes are installed beside the one in use: see linux/buddy-update)
+        stoppable = pi() || copilot() || opencode() || hermes() || agent.equals("codex");
+        switching = stopped = timedOut = false; // (stopAsked: above, with the update's number)
+        failCode = updateOutput = "";
+        new java.io.File(Linux.root(app), "tmp/buddy-update-" + agent + ".gate").delete();
         set(Step.INSTALLING, toV2 ? app.getString(R.string.account_downloading, "OpenCode 2")
                 : app.getString(R.string.account_update_checking, name()));
         new Thread(() -> {
-            String o;
+            String o = "";
             try {
+                Helper.sync(app); // (buddy-update and buddy-hermes as this version of Buddy has them)
+                // (an updater's own exit status through the pipe: after a failed one, no version is said, or the old
+                // one answering would read as "up to date")
+                String own = "set -o pipefail; ";
                 if (claude()) {
-                    o = Linux.exec(app, "/root/.local/bin/claude update 2>&1 | tail -3; echo VER=$(/root/.local/bin/claude --version)", 900);
+                    o = runUpdate(app, own + "/root/.local/bin/claude update 2>&1 | tail -3"
+                            + " && { echo BUDDY_STEP check; echo VER=$(/root/.local/bin/claude --version); }", 900);
                 } else if (agy()) {
-                    o = Linux.exec(app, AGY_BIN + " update 2>&1 | tail -3; echo VER=$(" + AGY_BIN + " --version)", 900);
+                    o = runUpdate(app, own + AGY_BIN + " update 2>&1 | tail -3 && { echo BUDDY_STEP check; echo VER=$("
+                            + AGY_BIN + " --version); }", 900);
                 } else if (grok()) {
-                    o = Linux.exec(app, GROK_BIN + " update 2>&1 | tail -3; echo VER=$(" + GROK_BIN + " --version)", 900);
-                } else if (pi()) {
-                    // npm's latest, when it isn't the one installed (Pi's own `pi update` is for its installer's copy)
-                    o = Linux.exec(app, ": >/tmp/npm.log; v=$(npm view " + PI_PACKAGE + " version 2>>/tmp/npm.log);"
-                            + " [ -n \"$v\" ] || { tail -3 /tmp/npm.log; exit 0; };"
-                            + " [ \"$(PI_SKIP_VERSION_CHECK=1 pi --version 2>/dev/null)\" = \"$v\" ]"
-                            + " || npm install -g --ignore-scripts " + PI_PACKAGE + "@$v >>/tmp/npm.log 2>&1;"
-                            + " tail -3 /tmp/npm.log; echo VER=$(PI_SKIP_VERSION_CHECK=1 pi --version)", 1800);
+                    o = runUpdate(app, own + GROK_BIN + " update 2>&1 | tail -3 && { echo BUDDY_STEP check; echo VER=$("
+                            + GROK_BIN + " --version); }", 900);
                 } else if (vibe()) {
                     // Buddy's script brings it to PyPI's newest (Vibe's own updater runs uv, which isn't here)
-                    o = Linux.exec(app, "/root/bin/buddy-vibe --buddy-install 2>&1 | tail -3; echo VER=$(" + VIBE_BIN
-                            + " --version)", 2400);
+                    o = runUpdate(app, own + "/root/bin/buddy-vibe --buddy-install 2>&1 | tail -3"
+                            + " && { echo BUDDY_STEP check; echo VER=$(" + VIBE_BIN + " --version); }", 2400);
+                } else if (hermes()) {
+                    // Buddy's script brings it to the newest release (Hermes's own updater is for its installer's copy)
+                    // (no version when it failed: the one there before stays, and what it said is shown)
+                    o = runUpdate(app, "BUDDY_UPDATE_GATE=/tmp/buddy-update-hermes.gate /root/bin/buddy-hermes --buddy-install 2>&1"
+                            + " && echo VER=$(" + HERMES_BIN + " --version)", 3600);
                 } else if (muse()) {
                     // its launcher's own update, now rather than in the background at its next start
-                    o = Linux.exec(app, "MUSE_SYNC_UPDATE=1 " + MUSE_BIN + " --version </dev/null 2>&1 | tail -3;"
-                            + " echo VER=$(MUSE_NO_AUTO_UPDATE=1 " + MUSE_BIN + " --version)", 2400);
-                } else if (copilot()) {
-                    // npm's latest, when it isn't the one unpacked already; the unpacked one keeps working if this fails
-                    o = Linux.exec(app, ": >/tmp/npm.log; v=$(npm view @github/copilot version 2>>/tmp/npm.log);"
-                            + " [ -n \"$v\" ] || { tail -3 /tmp/npm.log; exit 0; };"
-                            + " if [ ! -f /root/.cache/copilot/pkg/linuxmusl-arm64/$v/.extraction-complete ]; then"
-                            + COPILOT_REMOVE + " npm install -g @github/copilot@$v >>/tmp/npm.log 2>&1;" + COPILOT_UNPACK + " fi;"
-                            + " tail -3 /tmp/npm.log; echo VER=$(" + COPILOT_BIN + " --version)", 1800);
-                } else if (opencode()) {
-                    // Reinstalls only when npm has a newer version (1.x counts: OpenCode 2 is a new npm package that
-                    // keeps 1.x's connected providers). The install removes the old copy first (OC_REMOVE), so it
-                    // downloads into npm's cache before that: a failed download leaves the old one working.
-                    o = Linux.exec(app, ": >/tmp/npm.log; v=$(npm view @opencode/cli version 2>>/tmp/npm.log);"
-                            + " [ -n \"$v\" ] || { tail -3 /tmp/npm.log; exit 0; };"
-                            + " if [ \"$(opencode --version 2>/dev/null | grep -oE '[0-9]+[.][0-9]+[.][0-9]+' | head -1)\" != \"$v\" ]; then"
-                            + " npm cache add @opencode/cli@$v @opencode/cli-linux-arm64-musl@$v >>/tmp/npm.log 2>&1"
-                            + " || { tail -3 /tmp/npm.log; exit 0; };" + OC_REMOVE
-                            + " npm install -g @opencode/cli@$v >>/tmp/npm.log 2>&1; fi;"
-                            + OC_GLIBC + " tail -3 /tmp/npm.log; echo VER=$(opencode --version)", 1800);
+                    o = runUpdate(app, own + "MUSE_SYNC_UPDATE=1 " + MUSE_BIN + " --version </dev/null 2>&1 | tail -3"
+                            + " && { echo BUDDY_STEP check; echo VER=$(MUSE_NO_AUTO_UPDATE=1 " + MUSE_BIN + " --version); }", 2400);
                 } else {
-                    o = Linux.exec(app, "npm install -g @openai/codex@latest >/tmp/npm.log 2>&1; tail -3 /tmp/npm.log;"
-                            + " echo VER=$(codex --version)", 1800);
+                    // npm's newest (Pi's own `pi update` is for its installer's copy; OpenCode 1.x moves to OpenCode 2,
+                    // a new npm package that keeps 1.x's connected providers; Copilot is unpacked to run on Node)
+                    o = runUpdate(app, "/root/bin/buddy-update " + agent + " 2>&1", 1800);
                 }
+                if (stopAsked) throw new Stopped();
                 String after = ver(o);
-                if (after.isEmpty()) throw new IOException(tail(o));
+                if (after.isEmpty() || !o.endsWith("[exit 0]")) throw new IOException();
+                updatedTo = after; // (what it answered just now: kept, should the check after it come back without one)
+                version = after; // (and the agent's version now: a later look that times out keeps it, see verOr)
                 updateNote = after.equals(before) ? app.getString(R.string.account_update_latest, after)
                         : before.isEmpty() ? app.getString(R.string.account_updated, after)
                         : app.getString(R.string.account_updated_from, after, before);
-                if (toV2 && !after.startsWith("2") && !after.matches("[3-9].*")) updateNote = app.getString(
-                        R.string.account_update_opencode2_failed, after);
+                if (toV2 && !after.startsWith("2") && !after.matches("[3-9].*")) {
+                    updateNote = app.getString(R.string.account_update_opencode2_failed, after);
+                    updateFailed = true;
+                }
+            } catch (Stopped e) {
+                // (what it left goes; the version before it stays, and is said so, once that's sure)
+                if (putBack(app)) {
+                    stopped = true;
+                    updateNote = app.getString(R.string.agent_update_stopped, name(), before);
+                } else {
+                    updateFailed = true;
+                    updateNote = app.getString(R.string.agent_update_stop_unsure, name());
+                }
             } catch (Exception e) {
-                updateNote = app.getString(R.string.account_update_failed, e.getMessage());
+                // (cut off for time: what it left goes, as after Cancel)
+                if (timedOut && stoppable) putBack(app);
+                updateFailed = true;
+                updateOutput = o.isEmpty() ? String.valueOf(e.getMessage()) : said(o);
+                updateNote = failNote(app);
             }
+            updateProc = null;
+            stepAt[MODELS] = android.os.SystemClock.elapsedRealtime();
+            updateStep = MODELS;
             updating = false;
+            // (its model list may have changed with it: looked at again now, not up to ten minutes later)
+            agyModelsAt = grokModelsAt = piModelsAt = vibeModelsAt = hermesModelsAt = museModelsAt = copilotModelsAt = 0;
+            Models.lookAgain();
             set(Step.CHECKING, "");
             refresh(app);
+            Models.refresh(app); // (and the lists that come from Buddy's Linux at large: Codex's, OpenCode's)
         }).start();
+        return true;
+    }
+
+    /** Cancel stopped the update (its thread then removes what it left). */
+    private static final class Stopped extends Exception {
+    }
+
+    /** The update ran out of time (and was ended), and how it said it failed (BUDDY_FAIL), if it did. */
+    private volatile boolean timedOut;
+    private volatile String failCode = "";
+
+    /** After an update was stopped: what it left goes, and what it moved comes back. False when that isn't sure. */
+    private boolean putBack(Context app) {
+        try {
+            String r = Linux.exec(app, hermes() ? "/root/bin/buddy-hermes --buddy-cancel 2>&1"
+                    : "/root/bin/buddy-update --cancel " + agent + " 2>&1", 180);
+            return r.trim().endsWith("[exit 0]");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Why the update failed, in a plain sentence (the chat's line, the agent's page): from what the update said it was
+     * (BUDDY_FAIL, see linux/buddy-update), else that it couldn't be updated. Its own last lines are in updateOutput.
+     */
+    private String failNote(Context app) {
+        String to = updateTarget;
+        if ("find".equals(failCode)) return app.getString(R.string.agent_update_failed_find, name());
+        if (to.isEmpty()) return app.getString(R.string.agent_update_failed, name());
+        switch (failCode) {
+            case "install": return app.getString(R.string.agent_update_failed_install, name(), to);
+            case "start": return app.getString(R.string.agent_update_failed_start, name(), to);
+            case "back": return app.getString(R.string.agent_update_failed_back, name(), to);
+            case "broken": return app.getString(R.string.agent_update_failed_broken, name(), to);
+            default: return app.getString(R.string.agent_update_failed, name());
+        }
+    }
+
+    /**
+     * An update's command, run as Linux.exec runs one, and read as it goes for its progress: its steps (BUDDY_STEP),
+     * the version it brings (BUDDY_TO), how it failed (BUDDY_FAIL) and its last line. What it says is kept as it comes:
+     * its version line (VER=) and its last 200 lines (npm's can run to thousands). Cancel (stopUpdate) ends it with
+     * everything it started. Out of time, it is ended unless it is going in place (the switch has the gate folder,
+     * see linux/buddy-update): that isn't cut off halfway, it is waited for.
+     */
+    private String runUpdate(Context app, String shell, int timeoutSec) throws Exception {
+        if (stopAsked) throw new Stopped();
+        final Process p = Linux.builder(app, "/bin/sh", "-c", shell).start();
+        updateProc = p;
+        if (stopAsked) Linux.killTree(p); // (Cancel came as it started)
+        p.getOutputStream().close();
+        final java.util.ArrayDeque<String> tail = new java.util.ArrayDeque<>();
+        final String[] verLine = {""};
+        Thread reader = new Thread(() -> {
+            try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream(),
+                    java.nio.charset.StandardCharsets.UTF_8))) {
+                for (String l; (l = in.readLine()) != null; ) {
+                    synchronized (tail) {
+                        if (l.startsWith("VER=")) verLine[0] = l;
+                        else {
+                            tail.addLast(l.length() > 2000 ? l.substring(0, 2000) : l);
+                            if (tail.size() > 200) tail.removeFirst();
+                        }
+                    }
+                    progress(l);
+                }
+            } catch (IOException ignored) {
+            }
+        });
+        reader.start();
+        boolean done = p.waitFor(timeoutSec, java.util.concurrent.TimeUnit.SECONDS);
+        if (!done && !new java.io.File(Linux.root(app), "tmp/buddy-update-" + agent + ".gate").mkdir()) {
+            done = p.waitFor(600, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        if (!done) {
+            timedOut = true;
+            Linux.killTree(p);
+        }
+        reader.join(2000);
+        synchronized (tail) {
+            return String.join("\n", tail) + "\n" + verLine[0]
+                    + (done ? "\n[exit " + p.exitValue() + "]" : "\n[timed out after " + timeoutSec + "s]");
+        }
+    }
+
+    private void progress(String l) {
+        l = l.trim();
+        if (l.startsWith("BUDDY_STEP ")) {
+            String step = l.substring(11).trim();
+            if (step.equals("check") && updateStep == INSTALL) {
+                stepAt[CHECK] = android.os.SystemClock.elapsedRealtime();
+                updateStep = CHECK;
+            } else if (step.equals("switch")) {
+                switching = true;
+            }
+            changedNow();
+        } else if (l.startsWith("BUDDY_TO ")) {
+            updateTarget = AgentUpdates.numbers(l.substring(9));
+            changedNow();
+        } else if (l.startsWith("BUDDY_FAIL ")) {
+            failCode = l.substring(11).trim();
+        } else if (!l.isEmpty() && !l.startsWith("VER=")) {
+            updateLine = shown(l);
+        }
+    }
+
+    /**
+     * A line of an update's output as the progress shows it: no terminal colours, and no sign-in in a link nor a
+     * token or key after its name (npm prints none, but an agent's own updater might).
+     */
+    static String shown(String l) {
+        l = l.replaceAll("\u001B\\[[0-9;?]*[A-Za-z]", "").replaceAll("[\\p{Cntrl}&&[^\t]]", "")
+                .replaceAll("://[^/\\s@]+@", "://")
+                .replaceAll("(?i)\\b((?:token|api[_-]?key|secret|password|passwd|authorization|bearer)\\b[\"']?\\s*[:=]?\\s*)\\S+", "$1…");
+        return l.length() > 300 ? l.substring(0, 300) : l;
+    }
+
+    /** What an update said last, for its failure: its last lines, not its steps. */
+    private static String said(String o) {
+        StringBuilder b = new StringBuilder();
+        for (String l : o.split("\n")) {
+            if (l.trim().isEmpty() || l.startsWith("BUDDY_") || l.startsWith("[exit ") || l.startsWith("VER=")) continue;
+            b.append(shown(l)).append('\n');
+        }
+        String[] lines = b.toString().trim().split("\n");
+        return tail(String.join("\n", java.util.Arrays.copyOfRange(lines, Math.max(0, lines.length - 3), lines.length)));
+    }
+
+    /** Cancel, off the main thread (it looks through the phone's processes): done hears, on it, whether it stopped. */
+    void stopUpdate(int gen, java.util.function.Consumer<Boolean> done) {
+        new Thread(() -> {
+            boolean ok = stopUpdate(gen);
+            main.post(() -> done.accept(ok));
+        }, "update-stop").start();
+    }
+
+    /** Cancel was pressed: the update is being stopped. */
+    boolean stopping() {
+        return updating && stopAsked;
+    }
+
+    /**
+     * Cancel on the update's progress: false when it can't be stopped (any more). The update's own thread then
+     * removes what it left, and says the version before it stays. The new version going in place can't be stopped
+     * halfway: whichever of the two makes the gate folder first goes ahead (see linux/buddy-update).
+     */
+    synchronized boolean stopUpdate(int gen) {
+        if (gen != updateGen || !updating || !stoppable || switching || stopAsked || app == null) return false;
+        if (!new java.io.File(Linux.root(app), "tmp/buddy-update-" + agent + ".gate").mkdir()) {
+            switching = true;
+            changedNow();
+            return false;
+        }
+        stopAsked = true;
+        Process p = updateProc;
+        if (p != null) Linux.killTree(p);
+        changedNow();
+        return true;
     }
 
     /** Starts the agent's login; the sign-in URL appears in {@link #url} when it's ready. */
@@ -1077,6 +1486,9 @@ final class Account {
                         : opencode() ? Linux.builder(app, "opencode", "auth", "login", "opencode", "--method", "device", "--standalone")
                         : muse() ? Linux.builder(app, "/usr/bin/env", "MUSE_NO_AUTO_UPDATE=1", MUSE_BIN, "login")
                         : vibe() ? Linux.builder(app, "/root/bin/buddy-vibe", "--buddy-sign-in")
+                        // a ChatGPT account, with the same pages as Codex's, or a Claude one, with the same as Claude Code's
+                        : hermes() ? Linux.builder(app, "/root/bin/buddy-hermes", "--buddy-sign-in",
+                                toClaude() ? "claude" : onOtherDevice ? "chatgpt-code" : "chatgpt")
                         : copilot() ? Linux.builder(app, "/bin/sh", "-c", COPILOT_PLAINTEXT + " exec " + COPILOT_BIN
                                 + " login --device-code")
                         : onOtherDevice ? Linux.builder(app, "codex", "login", "--device-auth")
@@ -1098,7 +1510,7 @@ final class Account {
                     } catch (Exception ignored) {
                     }
                 }).start();
-                boolean device = grok() || copilot() || opencode() || muse() || onOtherDevice && !claude() && !agy() && !vibe(); // a device code
+                boolean device = grok() || copilot() || opencode() || muse() || onOtherDevice && !toClaude() && !agy() && !vibe(); // a device code
                 // OpenCode's: only OpenCode's own site, printed after it says the authorization started, and whole
                 // (the whitespace after it: output comes in pieces)
                 Pattern u = Pattern.compile(opencode() ? "(?s)Authorization started.*?(https://(?:[a-z0-9-]+\\.)*opencode\\.ai/\\S*)\\s"
@@ -1167,9 +1579,10 @@ final class Account {
             url = null;
             // (Vibe's link carries the sign-in's own token: not in the error shown)
             final String why = tail(stripAnsi(out.toString()).replaceAll("VIBE_SIGN_IN_URL \\S+\\s*", ""));
-            if (opencode() && exitCode != 0 && !loginCancelled) {
-                // OpenCode is ready whether signed in or not, so a check would only cover this up: its own words,
-                // and the check comes with Try again
+            if (hermes()) hermesModelsAt = 0; // (another provider: its models are asked for now)
+            if ((opencode() || hermes()) && exitCode != 0 && !loginCancelled) {
+                // OpenCode is ready whether signed in or not (and Hermes with another provider), so a check would only
+                // cover this up: its own words, and the check comes with Try again
                 set(Step.ERROR, app.getString(R.string.signin_not_finished, why));
                 return;
             }
@@ -1300,6 +1713,15 @@ final class Account {
             try {
                 if (agy()) Linux.exec(app, "rm -f " + AGY_TOKEN, 60); // agy only signs out from its own screen (/logout)
                 else if (grok()) Linux.exec(app, GROK_BIN + " logout", 60);
+                // (every provider: its sign-ins and its keys in Hermes's .env; what else is there, memory, skills and chats stay)
+                else if (hermes()) {
+                    hermesSignIn++; // (a list of its models being made now isn't kept; nor one begun before this is done)
+                    Linux.exec(app, "/root/bin/buddy-hermes --buddy-sign-out; rm -f /root/.buddy/hermes-models", 60);
+                    hermesSignIn++;
+                    hermesModelsAt = 0;
+                    Prefs.setHermesModels(app, "");
+                    Models.clear("hermes");
+                }
                 // (its own command: the key or the account's tokens go; a META_API_KEY of the user's shell isn't Buddy's)
                 else if (muse()) Linux.exec(app, "MUSE_NO_AUTO_UPDATE=1 " + MUSE_BIN + " logout", 60);
                 // Vibe has no sign-out command for a key: its line in Vibe's .env goes, anything else there stays
@@ -1370,7 +1792,7 @@ final class Account {
             return m.find() ? m.group() : null;
         }
         String s = state;
-        if (!claude() || s == null || s.isEmpty()) return null;
+        if (!toClaude() || s == null || s.isEmpty()) return null;
         Matcher m = Pattern.compile("[A-Za-z0-9_\\-]{16,}#" + Pattern.quote(s)).matcher(text);
         return m.find() ? m.group() : null;
     }
@@ -1383,7 +1805,7 @@ final class Account {
 
     /** Signs in with a code pasted from the browser page (Claude Code, Antigravity). */
     boolean pastesCode() {
-        return claude() || agy();
+        return toClaude() || agy();
     }
 
     boolean waitingForCode() {

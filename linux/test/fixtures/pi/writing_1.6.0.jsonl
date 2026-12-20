@@ -1,0 +1,6 @@
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_start","contentIndex":0,"id":"call_w","toolName":"write"}}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":0,"delta":"{\"path\": \"a.txt"}}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":0,"delta":"\", \"content\": \""}}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_delta","contentIndex":0,"delta":"one\\ntwo\\n\"}"}}
+{"type":"message_update","assistantMessageEvent":{"type":"toolcall_end","contentIndex":0,"toolCall":{"type":"toolCall","id":"call_w","name":"write","arguments":{"path":"a.txt","content":"one\ntwo\n"}}}}
+{"type":"tool_execution_start","toolCallId":"call_w","toolName":"write","args":{"path":"a.txt","content":"one\ntwo\n"}}

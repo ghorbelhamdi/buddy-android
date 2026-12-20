@@ -279,12 +279,8 @@
     <string name="bubble_pill_waiting_approval">Đang chờ bạn đồng ý</string>
     <string name="bubble_pill_paused">Đã tạm dừng · nhấn vào đây để tiếp tục</string>
     <string name="bubble_pill_hands_on">%1$s · nhấn vào đây để trả lời</string>
-    <!-- The agent is operating the phone. Also the chat panel's running strip. -->
-    <string name="bubble_using_phone">Đang dùng điện thoại của bạn</string>
     <!-- %1$s: what the agent is doing right now (its own status text). -->
     <string name="bubble_using_phone_status">Đang dùng điện thoại · %1$s</string>
-    <!-- First line of the pill while the agent works without using the screen (background browser, Linux tools, thinking): the phone is free. -->
-    <string name="bubble_pill_background">Đang chạy nền · bạn vẫn dùng được điện thoại</string>
     <string name="activity_reading">Đang đọc màn hình</string>
     <string name="activity_typing">Đang gõ</string>
     <string name="activity_scrolling">Đang cuộn</string>
@@ -336,8 +332,6 @@
     <string name="bubble_nothing_running_chat">Không có gì đang chạy trong cuộc trò chuyện này.</string>
     <string name="bubble_allow_mic_tap_mic">Cho phép micrô trong Buddy, rồi nhấn lại nút micrô.</string>
     <string name="bubble_allow_mic_tap_bubble">Cho phép micrô trong Buddy, rồi nhấn lại bong bóng.</string>
-    <!-- After dictating an instruction while the agent works. %1$s: the agent's name (Claude Code, Codex, OpenCode, Antigravity or Grok). -->
-    <string name="bubble_note_added">Đã nhận: %1$s sẽ lưu ý điều này</string>
     <!-- A message was copied to the clipboard. -->
     <string name="bubble_copied">Đã sao chép</string>
 
@@ -358,31 +352,16 @@
     <!-- Panel title while picking this chat's model and effort (how hard the agent thinks). -->
     <string name="bubble_model_effort_title">Mô hình &amp; mức suy nghĩ</string>
 
-    <!-- Strip at the top of the chat panel while the agent works. -->
-    <string name="bubble_working">Đang làm…</string>
-    <!-- Verb: stops this chat's task. -->
-    <string name="bubble_stop">Dừng</string>
-
     <!-- Composer at the bottom of the chat panel. -->
     <string name="bubble_attach">Đính kèm ảnh hoặc tệp</string>
-    <!-- Hint in the empty text field. %1$s: the agent's name (Claude Code, Codex, OpenCode, Antigravity or Grok). -->
-    <string name="bubble_input_hint">Hỏi %1$s…</string>
     <!-- Verb: pastes copied text into the field. -->
     <string name="bubble_paste">Dán</string>
     <!-- Verb: sends the message (read by TalkBack). -->
     <string name="bubble_send">Gửi</string>
     <!-- A chat with no messages yet. %1$s: the agent's name (Claude Code, Codex, OpenCode, Antigravity or Grok); "me" is Buddy. -->
-    <string name="bubble_empty_chat">Cuộc trò chuyện %1$s mới. Hãy nhờ tôi làm gì đó trên điện thoại của bạn.</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
-    <plurals name="bubble_tool_calls">
-        <item quantity="other">%1$d lần gọi công cụ</item>
-    </plurals>
 
     <!-- List of chats in the panel. -->
-    <!-- Status of a running chat, under its title. Lowercase. -->
-    <string name="bubble_chat_row_working">đang làm…</string>
-    <!-- Preview of the last message when the user wrote it. %1$s: the message. -->
-    <string name="bubble_chat_row_you">Bạn: %1$s</string>
     <!-- Asked in the chat's row after a long press, next to Cancel and Delete buttons. -->
     <string name="bubble_delete_chat">Xóa cuộc trò chuyện này?</string>
     <!-- Button: deletes the chat. -->
@@ -426,10 +405,6 @@
     <!-- Verb: the user says what the agent should change instead of approving. -->
     <string name="card_change">Sửa</string>
     <string name="card_approve">Đồng ý</string>
-    <!-- Verb: skips the question without answering. -->
-    <string name="card_skip">Bỏ qua</string>
-    <!-- Last button under a question's answers: type an answer instead of picking one. -->
-    <string name="card_type_own_answer">Tự gõ câu trả lời…</string>
     <!-- Hint in the text field after tapping Change. -->
     <string name="card_change_hint">Cần thay đổi gì?</string>
     <!-- Hint in the text field when typing an answer to a question. -->
@@ -500,19 +475,12 @@
     <string name="chat_options">Tùy chọn trò chuyện</string>
     <!-- Switch in Chat options: long-task mode. "it" = the chat's agent. -->
     <string name="chat_keep_awake">Giữ màn hình sáng khi agent làm việc</string>
-    <!-- Under that switch. -->
-    <string name="chat_keep_awake_info">Cho việc dài: điện thoại luôn thức khi cuộc trò chuyện này đang chạy, và một thông báo cho biết kết quả. Khóa điện thoại vẫn tắt màn hình.</string>
     <string name="chat_keep_awake_bg_info">Cho việc dài: màn hình luôn bật khi cuộc trò chuyện này làm việc, và một thông báo cho biết kết quả. Trên điện thoại này màn hình ẩn ngủ cùng màn hình điện thoại, nên màn hình cũng luôn bật khi điện thoại bị khóa, tối đa 30 phút.</string>
     <!-- Section title in Chat options: apps where this chat's routine approvals need no card until its task ends. -->
     <string name="chat_allowed">Cho phép không cần hỏi</string>
     <string name="chat_approvals">Phê duyệt</string>
-    <string name="chat_approvals_info">Cách cuộc trò chuyện này hỏi bạn trước khi tác nhân của nó hành động. Giữ nguyên cho đến khi bạn đổi; cuộc trò chuyện mới bắt đầu ở Hỏi.</string>
     <string name="chat_approvals_ask">Hỏi</string>
-    <string name="chat_approvals_ask_info">Mỗi ứng dụng theo đúng thiết lập của nó trong %1$s.</string>
-    <string name="chat_approvals_strict_info">Cả trong ứng dụng đặt ở %1$s, Buddy vẫn hỏi trước khi gửi, đăng, mua hoặc xóa.</string>
-    <string name="chat_approvals_apps_set">Nơi tác nhân đã hành động, kèm cài đặt của từng ứng dụng trong %1$s. Thay đổi ở đây áp dụng cho mọi cuộc trò chuyện.</string>
     <string name="chat_approvals_routine">Cho phép việc thường lệ</string>
-    <string name="chat_approvals_routine_info">Các bước thường lệ được thực hiện trong mọi ứng dụng mà không cần thẻ: gửi tin nhắn, hoặc bước mà trình kiểm duyệt sẽ hỏi. Mỗi bước đều được ghi trong cuộc trò chuyện. Thanh toán, mua, xóa, cài đặt, mật khẩu và cài đặt bảo mật vẫn hỏi bạn, cũng như mọi thứ trong ứng dụng ngân hàng và thanh toán, Cài đặt và cửa hàng ứng dụng.</string>
     <string name="chat_approvals_strict">Luôn hỏi</string>
     <string name="chat_approvals_apps">Ứng dụng trong cuộc trò chuyện này</string>
     <string name="chat_approvals_short">Cách cuộc trò chuyện này hỏi trước khi agent hành động · cuộc trò chuyện mới bắt đầu ở Hỏi</string>
@@ -547,8 +515,6 @@
         <item>Mua</item>
         <item>Xóa</item>
     </string-array>
-    <!-- Under that title. "The reviewer" = Buddy's smart reviewer (App permissions). -->
-    <string name="chat_allowed_info">Cho đến khi việc của cuộc trò chuyện này kết thúc, các lần duyệt thông thường trong những ứng dụng này sẽ tự được thông qua: gửi tin nhắn, hoặc một bước mà trình kiểm duyệt sẽ hỏi. Mỗi lần đều hiện trong cuộc trò chuyện. Thanh toán, mua, xóa, cài ứng dụng, mật khẩu và cài đặt bảo mật vẫn hỏi bạn.</string>
     <!-- Under that, when the chat has a schedule: the list isn't cleared when a run ends. -->
     <string name="chat_allowed_kept">Được giữ cho lịch của cuộc trò chuyện này: các ứng dụng này vẫn được cho phép trong những lần chạy theo lịch, cho đến khi bạn gỡ chúng hoặc gỡ lịch.</string>
     <!-- Row that opens the app picker. -->
@@ -741,6 +707,8 @@
     <string name="chat_quote">Trích dẫn</string>
     <string name="chat_quote_remove">Xóa trích dẫn</string>
     <string name="chat_edit">Sửa</string>
+    <string name="chat_take_back">Rút lại</string>
+    <string name="chat_take_back_late">Quá muộn: %1$s đã nhận rồi</string>
     <string name="chat_fork">Tách nhánh từ đây</string>
     <string name="chat_fork_title">%1$s · nhánh</string>
     <string name="chat_forked_from">Tách nhánh từ “%1$s”</string>
@@ -758,6 +726,7 @@
     <string name="setup_voice_max">Ghi âm dài nhất</string>
     <string name="setup_voice_no_limit">Không giới hạn</string>
     <string name="chat_copy_whole_reply">Sao chép toàn bộ câu trả lời</string>
+    <string name="chat_read_reply">Đọc to</string>
     <string name="chat_copy_quote">Sao chép trích dẫn</string>
     <string name="chat_formula">Công thức: %1$s</string>
     <string name="chat_formula_error">Không thể hiển thị công thức này: %1$s</string>
@@ -771,7 +740,7 @@
     <string name="hub_continuing">Đang tiếp tục một phiên %1$s trước đó. Nếu phiên đó vẫn mở trong terminal, hãy đóng nó ở đó trước.</string>
     <string name="hub_still_working_attachments">Cuộc trò chuyện này vẫn đang làm việc. Hãy gửi tệp đính kèm khi nó xong.</string>
     <string name="hub_service_off">%1$s đang tắt (Cài đặt → Tác nhân và mô hình). Hãy bật lại, hoặc chọn mô hình khác cho cuộc trò chuyện này.</string>
-    <string name="hub_accessibility_dead">Dịch vụ hỗ trợ tiếp cận của Buddy không chạy dù đang bật: Android đã dừng Buddy và không khởi động lại dịch vụ, nên các tác nhân không dùng được điện thoại. Hãy tắt rồi bật lại Buddy trong Cài đặt Android → Hỗ trợ tiếp cận. Để không lặp lại: cho phép Buddy tự khởi động trong cài đặt ứng dụng của điện thoại nếu có, và cấp micrô “Trong khi dùng ứng dụng”, không phải “Chỉ lần này”.</string>
+    <string name="hub_accessibility_dead">Dịch vụ hỗ trợ tiếp cận của Buddy không chạy dù đã bật: Android đã dừng Buddy và không khởi động lại dịch vụ, nên các tác tử không truy cập được điện thoại. Hãy tắt rồi bật lại Buddy trong Cài đặt Android → Hỗ trợ tiếp cận. Để không xảy ra nữa: cho phép Buddy tự khởi động trong cài đặt ứng dụng của điện thoại, nếu có, và cấp micrô và vị trí \"Trong khi dùng ứng dụng\", không phải \"Chỉ lần này\". Một số điện thoại cũng đóng ứng dụng khi màn hình khóa hoặc pin yếu: hãy khóa Buddy trong ứng dụng gần đây, hoặc loại nó khỏi việc dọn dẹp của điện thoại trong cài đặt pin hoặc bảo mật.</string>
     <string name="hub_accessibility_off">Dịch vụ hỗ trợ tiếp cận của Buddy đang tắt, nên các tác nhân không dùng được điện thoại. Hãy bật Buddy trong Cài đặt Android → Hỗ trợ tiếp cận.</string>
     <string name="voice_mic_while_using">Hãy chọn “Trong khi dùng ứng dụng”: với “Chỉ lần này”, Android dừng Buddy một phút sau khi bạn rời khỏi nó, kể cả giữa chừng một tác vụ.</string>
     <!-- Status right after a message is sent, until the agent's first step. -->
@@ -782,12 +751,6 @@
     <string name="hub_no_answer">Mô hình không trả lời. Có thể nó đang bận: hãy thử lại, hoặc chọn mô hình khác ở đầu cuộc trò chuyện.</string>
     <string name="hub_helper_gone">Lần chạy này đã bị ngắt: trình trợ giúp chạy tác nhân trong Linux của Buddy đã dừng. Hãy gửi lại tin nhắn của bạn.</string>
     <string name="hub_helper_killed">Android đã kết thúc các tiến trình của tác nhân. Một số điện thoại dừng tiến trình nền của ứng dụng khi có quá nhiều, ví dụ với nhiều tác nhân phụ. Để chúng tiếp tục chạy: Cài đặt → Hệ thống → Tùy chọn cho nhà phát triển → Tắt các hạn chế đối với tiến trình con.</string>
-    <!-- After picking a model for the chat. %1$s = model name. -->
-    <string name="hub_model_set">Mô hình: %1$s</string>
-    <!-- After picking an effort level. %1$s = the level as the agent names it, not translated (low, medium, high…). -->
-    <string name="hub_effort_set">Mức suy nghĩ: %1$s</string>
-    <!-- After picking Auto effort: the agent's default effort. -->
-    <string name="hub_effort_default">Mức suy nghĩ: mặc định</string>
     <!-- Status after the user taps Stop. -->
     <string name="hub_stopping">Đang dừng…</string>
     <!-- Note after the task was stopped. -->
@@ -1352,23 +1315,13 @@
     <!-- Settings screen: Agent. -->
     <!-- Which AI agent answers new chats. -->
     <string name="setup_default_brain">Agent mặc định</string>
-    <!-- "New chat" is the name of a button in Buddy. -->
-    <string name="setup_default_brain_info">Agent trả lời các cuộc trò chuyện mới từ bong bóng hoặc nút Trò chuyện mới. Claude Code dùng gói Claude của bạn, Codex dùng gói ChatGPT, Antigravity dùng tài khoản Google, Grok dùng tài khoản Grok, Copilot dùng gói GitHub Copilot, Pi dùng gói hoặc khóa API bạn kết nối với nó, OpenCode dùng mô hình miễn phí hoặc nhà cung cấp riêng của bạn. Chỉ chọn được những agent đã thiết lập.</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">Các cuộc trò chuyện mới sẽ dùng %1$s. Bạn có thể chọn cho từng cuộc trò chuyện bằng nút Trò chuyện mới.</string>
     <string name="new_chat_default_agent">Tự động dùng agent mặc định</string>
     <string name="new_chat_default_agent_info">Khi bật, Trò chuyện mới sẽ mở ngay với agent mặc định. Khi tắt, danh sách agent hiện ra để bạn chọn.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Hãy thiết lập %1$s trước.</string>
-    <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
-    <string name="setup_agent_installing">đang cài…</string>
     <string name="setup_agent_not_installed">chưa cài</string>
-    <string name="setup_agent_ready">sẵn sàng</string>
-    <!-- %1$s = the agent's plan or models. -->
-    <string name="setup_agent_ready_plan">sẵn sàng · %1$s</string>
-    <string name="setup_agent_signed_in">đã đăng nhập</string>
-    <!-- %1$s = the account's email address. -->
-    <string name="setup_agent_signed_in_email">đã đăng nhập · %1$s</string>
     <string name="setup_agent_not_signed_in">chưa đăng nhập</string>
     <string name="signin_key_only">Đang chạy bằng một dịch vụ</string>
 
@@ -1393,7 +1346,7 @@
     <string name="setup_assist">Khi Buddy là trợ lý của điện thoại</string>
     <string name="setup_assist_info">Chọn Buddy trong Cài đặt Android → Ứng dụng → Ứng dụng mặc định → Ứng dụng trợ lý kỹ thuật số. Nhấn giữ nút nguồn sẽ mở Buddy: Nói gửi một yêu cầu, Giọng nói trực tiếp bắt đầu cuộc trò chuyện bằng giọng (cần đăng nhập Codex; nếu không thì là Nói).</string>
     <string name="setup_assist_unlocked">Chỉ khi điện thoại đã mở khóa</string>
-    <string name="setup_assist_unlocked_info">Nhấn giữ nút nguồn sẽ không làm gì trên màn hình khóa hoặc khi máy đang ở chế độ chờ. Nút giọng nói của tai nghe hoặc xe Bluetooth vẫn mở Buddy.</string>
+    <string name="setup_assist_unlocked_info">Nhấn giữ nút nguồn không làm gì trên màn hình khóa hoặc khi chờ, nút giọng nói của tai nghe hay ô tô cũng vậy. Hãy tắt mục này để dùng chúng khi điện thoại bị khóa.</string>
     <string name="setup_live_agent">Giọng nói trực tiếp dùng</string>
     <string name="setup_live_agent_default">Mặc định</string>
     <string name="setup_live_agent_info">Giọng nói trực tiếp khi giữ bong bóng hoặc nút nguồn sẽ mở cuộc trò chuyện mới với tác tử này. Mặc định là tác tử mặc định của bạn (hiện là %1$s).</string>
@@ -2132,7 +2085,6 @@
         <item quantity="other">%1$d mục kiểm tra không đạt</item>
     </plurals>
     <string name="tools_step_loop">Đã dừng: nó làm cùng một việc %1$d lần liên tiếp, có vẻ như bị lặp.</string>
-    <string name="chat_step_refused">%1$s (Buddy đã từ chối, chưa làm)</string>
     <!-- Background mode -->
     <string name="background_title">Chế độ nền</string>
     <string name="background_row">Agent làm việc trên màn hình riêng trong khi bạn dùng điện thoại</string>
@@ -2155,7 +2107,6 @@
     <string name="background_start_now">Khởi động ngay</string>
     <string name="background_failed">Không thành công: %1$s</string>
     <string name="background_needs_linux">Chế độ nền cần Linux của Buddy. Hãy cài một agent trước.</string>
-    <string name="background_needs_dev">Hãy bật Tuỳ chọn cho nhà phát triển trước: Cài đặt → Giới thiệu về thiết bị → nhấn Số bản dựng 7 lần.</string>
     <string name="background_needs_service">Hãy bật dịch vụ hỗ trợ tiếp cận của Buddy trước.</string>
     <string name="background_no_dialog">Buddy không kịp thấy hộp thoại ghép nối. Hãy thử lại.</string>
     <string name="background_remove">Gỡ</string>
@@ -2197,7 +2148,6 @@
     <string name="background_install">Cài ứng dụng không cần hộp thoại của Android</string>
     <string name="background_install_info">Ứng dụng từ Linux của Buddy được trình trợ giúp cài khi bạn đồng ý trên thẻ của chính Buddy. Trình cài đặt của Android không mở, nên thẻ đó là câu hỏi duy nhất. Bản cập nhật của chính Buddy cũng được cài theo cách này sau khi bạn nhấn Cập nhật. Trình trợ giúp phải đang chạy.</string>
     <string name="tools_card_install">Cài trên điện thoại này, không cần hộp thoại của chính Android?\n\n%1$s</string>
-    <string name="chat_shell_ask_info">Chỉ cho cuộc trò chuyện này: một thẻ phê duyệt hiện từng lệnh điện thoại trước. Khi tắt, không còn gì ngăn một tác tử bị lừa trong cuộc trò chuyện này với điện thoại của bạn. Các cuộc khác theo Cài đặt → Chế độ nền.</string>
     <string name="tools_card_shell">Chạy trên điện thoại:\n%1$s</string>
     <string name="activity_shell">Đang chạy lệnh trên điện thoại</string>
     <string name="hub_tool_phone_shell">Lệnh trên điện thoại: %1$s</string>
@@ -2301,7 +2251,6 @@
     <string name="skills_exists">Đã có kỹ năng tên là %1$s.</string>
     <string name="skills_bad_file">Đó không phải là kỹ năng: cần có tệp SKILL.md kèm tên.</string>
     <string name="skills_slash_none">Không có kỹ năng nào tên như vậy. Nhấn để thêm kỹ năng.</string>
-    <string name="github_row_none">Cho agent đẩy code lên kho của bạn</string>
     <string name="github_intro">Đăng nhập GitHub cho công cụ Linux: Buddy cài git và GitHub CLI trong Linux của nó, đăng nhập chúng vào tài khoản của bạn, và đặt git theo tên và email noreply riêng tư của bạn.</string>
     <string name="github_risk">Khi đó, agent trong các cuộc trò chuyện có công cụ Linux có thể clone, commit và push bằng tài khoản của bạn, cũng như mở issue và pull request. Agent được dặn phải hỏi bạn trước mọi thứ chúng push hoặc đăng.</string>
     <string name="github_sign_in">Đăng nhập bằng GitHub</string>
@@ -2333,7 +2282,6 @@
     <string name="chat_incognito">Ẩn danh</string>
     <string name="chat_incognito_info">Cuộc trò chuyện này, cùng những gì agent lưu về nó, sẽ bị xóa khi Buddy khởi động lại.</string>
     <string name="chat_lite">Chế độ nhẹ</string>
-    <string name="chat_lite_info">Cho mô hình nhỏ: khởi đầu ngắn với khoảng chục công cụ điện thoại, tác tử tải thêm khi cần. Tự bật cho mô hình trên điện thoại này. Không có công cụ Linux khi bật.</string>
     <string name="models_context">ngữ cảnh %1$s</string>
     <string name="models_chip_context">ngữ cảnh %1$d%%</string>
     <string name="chat_context">Ngữ cảnh</string>
@@ -2368,7 +2316,6 @@
     <string name="chat_rename_hint">Để trống: tin nhắn đầu tiên</string>
     <string name="chat_rename_save">Lưu</string>
     <string name="onphone_title">Mô hình trên điện thoại này</string>
-    <string name="onphone_row_none">Chạy mô hình ngay trên điện thoại, không cần mạng</string>
     <string name="onphone_intro">Tải một mô hình về và Buddy chạy nó ngay trên điện thoại: không gì rời khỏi điện thoại và hoạt động không cần internet. Mô hình nhỏ làm được các yêu cầu đơn giản (pin, hẹn giờ, xem nhanh một ứng dụng) và hay sai ở việc dài hơn. Chọn nó trong menu mô hình của một cuộc trò chuyện OpenCode, mục \"Trên điện thoại này\"; các cuộc trò chuyện đó dùng chế độ nhẹ.</string>
     <string name="onphone_runs_on">Chạy trên</string>
     <string name="onphone_dev_auto">Tự động</string>
@@ -2388,6 +2335,8 @@
     <string name="onphone_work_writing">Đang viết câu trả lời · %1$s</string>
     <string name="engine_title_loading">Đang khởi động mô hình</string>
     <string name="engine_loading_info">Cần đọc vài GB từ bộ nhớ lưu trữ</string>
+    <string name="engine_reading_short">Đang đọc</string>
+    <string name="engine_writing_short">Đang viết</string>
     <string name="engine_title_reading">Đang đọc yêu cầu của bạn</string>
     <string name="engine_title_between">Giữa các bước · số liệu gần nhất</string>
     <string name="engine_title_writing">Đang viết câu trả lời</string>
@@ -2495,7 +2444,6 @@
     <string name="hub_still_reading_phone">Vẫn đang làm… Mô hình trên điện thoại này cần một chút thời gian, nhất là cho câu trả lời đầu tiên.</string>
     <string name="onphone_too_hot">Điện thoại đang quá nóng để chạy mô hình. Hãy để nguội vài phút rồi thử lại.</string>
     <string name="onphone_think">Suy nghĩ trước khi trả lời</string>
-    <string name="onphone_think_info">Chậm hơn: mỗi bước có thể mất 20 giây trở lên. Không bật, mô hình nhỏ vẫn nhanh và hầu như chọn cùng công cụ.</string>
     <string name="tools_title">Công cụ</string>
     <string name="tools_row">Bật %1$d/%2$d</string>
     <string name="tools_intro">Những gì agent có thể dùng trên điện thoại của bạn. Công cụ đã tắt không được đưa cho agent nào, và lệnh gọi đến nó bị từ chối. Thay đổi có hiệu lực từ tin nhắn tiếp theo.</string>
@@ -2779,7 +2727,6 @@
     <string name="cmd_sheet_stop_one">Dừng</string>
     <string name="cmd_sheet_stop_title">Dừng tiến trình này?</string>
     <string name="cmd_sheet_stop_text">Nó dừng cùng những gì nó đã khởi chạy. %1$s vẫn tiếp tục làm việc và thấy lệnh bị lỗi.</string>
-    <string name="cmd_sheet_done">Lệnh này đã kết thúc.</string>
     <string name="walk_button">Thiết lập phần còn thiếu (%1$d)</string>
     <string name="walk_step">%1$s (%2$d/%3$d): cho phép, rồi quay lại Buddy</string>
     <string name="walk_all_set">Đã xong hết</string>
@@ -3176,10 +3123,7 @@
     <string name="team_goal_doer">Làm việc</string>
     <string name="team_goal_worker">Làm phần trưởng nhóm giao</string>
     <string name="team_goal_own">Phần việc riêng của mình</string>
-    <string name="team_q_structure">Nhóm nên làm việc thế nào?</string>
-    <string name="team_q_structure_info">Agent của cuộc trò chuyện này dẫn dắt. Chọn một kiểu; tiếp theo bạn thêm, gỡ và chọn agent.</string>
     <string name="team_q_workspace">Các thành viên làm việc ở đâu?</string>
-    <string name="team_q_workspace_info">Áp dụng cho cả nhóm. Sau này bạn có thể bảo trưởng nhóm đổi.</string>
     <string name="team_ws_sep">Mỗi thành viên một thư mục riêng</string>
     <string name="team_ws_sep_info">Thư mục tách riêng; trưởng nhóm gom kết quả lại.</string>
     <string name="team_ws_same">Tất cả trong thư mục của cuộc trò chuyện</string>
@@ -3187,7 +3131,6 @@
     <string name="team_ws_look">Chỉ tra cứu</string>
     <string name="team_ws_look_info">Thành viên đọc và báo cáo; chỉ trưởng nhóm thay đổi.</string>
     <string name="team_q_apps">Họ dùng chung ứng dụng trên điện thoại thế nào?</string>
-    <string name="team_q_apps_info">Mỗi thành viên có một màn hình ẩn riêng, nhưng một ứng dụng chỉ mở được ở một nơi.</string>
     <string name="team_q_apps_no_background">Chế độ nền chưa được thiết lập trên điện thoại này, nên thành viên không có màn hình điện thoại: chỉ có trình duyệt nền và công cụ Linux.</string>
     <string name="team_apps_diff">Mỗi thành viên một ứng dụng khác nhau</string>
     <string name="team_apps_diff_info">Cùng lúc; trưởng nhóm không để hai thành viên vào cùng một ứng dụng.</string>
@@ -3215,14 +3158,12 @@
     <string name="team_ready">Sẵn sàng</string>
     <string name="team_member_working">%1$s: %2$s</string>
     <string name="team_not_signed_in">%1$s chạy trên %2$s, nhưng agent này chưa đăng nhập trên điện thoại này.</string>
-    <string name="team_card_from">%1$s xin bạn đồng ý:\n\n%2$s</string>
     <string name="team_card_change">Thay đổi nhóm?</string>
     <string name="hub_tool_team_start">Đang đề xuất một nhóm</string>
     <string name="tool_team_start">Bắt đầu một nhóm</string>
     <string name="tool_team_start_info">Agent của cuộc trò chuyện mở phần thiết lập nhóm của Buddy với những gì bạn yêu cầu; nhóm bắt đầu khi bạn chạm “Bắt đầu nhóm” ở đó</string>
     <string name="team_card_add">Thêm %1$s trên %2$s</string>
     <string name="team_card_remove">Gỡ %1$s</string>
-    <string name="team_card_rename">Đổi tên %1$s thành %2$s</string>
     <string name="team_note_renamed">%1$s giờ là %2$s</string>
     <string name="team_card_on">%1$s trên %2$s</string>
     <string name="team_card_structure">Cách làm việc: %1$s</string>
@@ -3232,7 +3173,6 @@
     <string name="team_fact_rules">Quy tắc: %1$s</string>
     <string name="team_change_hint">Đổi ở đây, hoặc bảo trưởng nhóm.</string>
     <string name="team_change_hint_leader">Để thay đổi nhóm, hãy nói với trưởng nhóm.</string>
-    <string name="team_show_shape">%1$s: hiện nhóm theo sơ đồ</string>
     <string name="team_member_of">Thành viên nhóm trong “%1$s”</string>
     <string name="team_note_on">Đã bật nhóm: %1$s với %2$s</string>
     <string name="team_note_off">Đã tắt nhóm</string>
@@ -3396,6 +3336,37 @@
     <string name="storage_steps_body">Xem các bước của các cuộc trò chuyện này sẽ trống đến lần chạy tiếp theo. Cuộc trò chuyện đang làm việc giữ lại ảnh của nó.</string>
     <string name="storage_steps_body_one">Xem các bước của cuộc trò chuyện này sẽ trống đến lần chạy tiếp theo.</string>
     <string name="storage_busy">Không làm khi một cuộc trò chuyện đang chạy, đang cài đặt gì đó, đang sao lưu hoặc terminal đang mở.</string>
+    <string name="backup_private_changed">Đã dừng sao lưu: các chat ẩn danh đã thay đổi trong lúc tạo bản sao lưu. Hãy thử lại sau giây lát.</string>
+    <string name="backup_restore_incognito">Hãy xóa các chat ẩn danh trước: khôi phục sẽ thay thế các chat trên điện thoại này, và chat ẩn danh phải được dọn dẹp trước.</string>
+    <string name="backup_private_unsafe">Đã dừng sao lưu: không thể loại trừ an toàn các tệp của chat ẩn danh tại %1$s. Hãy đổi tên thư mục đó trong Tệp, hoặc xóa chat, rồi thử lại.</string>
+    <string name="agent_update_dot">%1$s, đã có phiên bản mới</string>
+    <string name="agent_update_to">Cập nhật lên %1$s</string>
+    <string name="agent_updating">Đang cập nhật %1$s</string>
+    <string name="agent_updated_new">%1$s %2$s · mới: %3$s</string>
+    <string name="agent_being_updated">Đang cập nhật %1$s. Hãy thử lại khi xong.</string>
+    <string name="agent_update_later">Không thể cập nhật %1$s lúc này. Hãy thử lại khi không có gì đang chạy hoặc đang cập nhật.</string>
+    <string name="agent_update_not_done">%1$s vẫn ở %2$s: cập nhật chưa thành công. Hãy thử lại từ trang của nó trong Cài đặt.</string>
+    <string name="agent_updating_chip">%1$s · đang cập nhật %2$s</string>
+    <string name="agent_updating_progress">%1$s đang cập nhật, xem tiến trình</string>
+    <string name="agent_update_step_install">Đang cài đặt</string>
+    <string name="agent_update_step_check">Đang kiểm tra</string>
+    <string name="agent_update_step_models">Danh sách mô hình</string>
+    <string name="agent_update_cancel">Hủy cập nhật</string>
+    <string name="agent_update_hide">Ẩn</string>
+    <string name="agent_update_show">Xem tiến trình</string>
+    <string name="agent_update_stopped">Đã dừng cập nhật · %1$s vẫn ở %2$s</string>
+    <string name="agent_update_cant_stop">%1$s tự cập nhật: không thể dừng bản cập nhật này giữa chừng.</string>
+    <string name="agent_update_too_late">Sắp xong: giờ không thể dừng nữa.</string>
+    <string name="picture_open_other">Mở bằng ứng dụng khác</string>
+    <string name="picture_failed">Không thể hiển thị ảnh này.</string>
+    <string name="agent_update_failed">Không thể cập nhật %1$s.</string>
+    <string name="agent_update_failed_find">Không tìm thấy phiên bản mới nhất của %1$s (không có kết nối?). Không có gì thay đổi.</string>
+    <string name="agent_update_failed_install">Không thể cài đặt %1$s %2$s. Phiên bản bạn đang có vẫn giữ nguyên.</string>
+    <string name="agent_update_failed_start">%1$s %2$s đã được cài nhưng không khởi động. Phiên bản bạn đang có vẫn giữ nguyên.</string>
+    <string name="agent_update_failed_back">%1$s %2$s đã được cài nhưng không khởi động; phiên bản cũ đã được khôi phục.</string>
+    <string name="agent_update_failed_broken">%1$s %2$s không khởi động và không thể khôi phục phiên bản cũ. Hãy cài lại %1$s từ trang của nó trong Cài đặt.</string>
+    <string name="agent_update_stop_unsure">Đã dừng cập nhật nhưng không xác nhận được phiên bản trước của %1$s. Hãy kiểm tra cập nhật trên trang của nó trong Cài đặt để sửa.</string>
+    <string name="agent_update_output">Nội dung bản cập nhật %1$s đã in ra</string>
     <string name="storage_busy_remote">Không làm khi Remote Control hoặc tính năng đọc chính tả của Claude Code đang chạy.</string>
     <string name="storage_freed">Đã giải phóng %1$s</string>
     <string name="storage_failed">Không dọn được: %1$s</string>
@@ -3489,7 +3460,6 @@
     <string name="signin_title_muse">Đăng nhập Muse Code</string>
     <string name="signin_sub_muse">Dùng tài khoản Meta: trình duyệt sẽ mở kèm một mã; xác nhận ở đó và Buddy sẽ tự quay lại. Hoặc dán khóa API Meta.</string>
     <string name="signin_with_meta">Đăng nhập bằng Meta</string>
-    <string name="signin_key_add">Thêm khóa API</string>
     <string name="signin_key_change">Dùng khóa khác</string>
     <string name="signin_remote_muse">Trên bất kỳ thiết bị nào, mở liên kết bên dưới, đăng nhập tài khoản Meta và xác nhận mã. Buddy sẽ tự hoàn tất.</string>
     <string name="signin_key_title_vibe">Khóa API Mistral</string>
@@ -3521,4 +3491,120 @@
     <string name="voice_bar_hold_hint">Giữ để ghi âm, thả ra để gửi</string>
     <string name="voice_bar_language">Ngôn ngữ micrô nghe: %1$s</string>
     <string name="voice_bar_too_long">Đã tạm dừng sau %1$d phút. Nhấn Tiếp tục để đọc tiếp.</string>
+    <string name="account_tagline_hermes">Dùng gói hoặc khóa API bạn kết nối</string>
+    <string name="models_default_hermes">Mô hình mặc định của Hermes</string>
+    <string name="setup_step_signin_hermes">Đăng nhập bằng gói ChatGPT hoặc Claude của bạn, hoặc kết nối nhà cung cấp khác hay khóa API.</string>
+    <string name="setup_step_install_hermes">Buddy tải về Linux nhỏ của riêng mình và %1$s (khoảng 150 MB cùng Python).</string>
+    <string name="onboarding_brain_hermes">Dùng gói ChatGPT hoặc Claude của bạn, hoặc khóa API. Nó ghi nhớ những gì học được và tự tạo kỹ năng riêng.</string>
+    <string name="onboarding_agent_sign_in_hermes">Đăng nhập bằng gói ChatGPT hoặc Claude của bạn, hoặc kết nối nhà cung cấp khác hay khóa API.</string>
+    <string name="onboarding_agent_download_hermes">Tải về khoảng 150 MB một lần (Linux của Buddy, Python và Hermes).</string>
+    <string name="signin_install_sub_hermes">Chạy Hermes bên trong Buddy với nhà cung cấp bạn kết nối: gói ChatGPT hoặc Claude của bạn, hoặc khóa API.</string>
+    <string name="signin_install_size_hermes">Tải về khoảng 150 MB một lần: Linux của Buddy, Python và Hermes. Sau khi cài đặt sẽ chiếm khoảng 450 MB, và việc cài đặt mất vài phút. Hãy dùng Wi-Fi nếu được.</string>
+    <string name="signin_hermes_ready">Hermes đã sẵn sàng</string>
+    <string name="signin_hermes_connect_text">Hermes không có mô hình riêng. Đăng nhập bằng gói ChatGPT hoặc Claude của bạn, hoặc kết nối khóa API hay nhà cung cấp khác, và Hermes sẽ dùng nó.</string>
+    <string name="signin_hermes_other">Nhà cung cấp khác (thiết lập riêng của Hermes)</string>
+    <string name="signin_hermes_sign_out_text">Hermes được đăng xuất khỏi mọi nhà cung cấp đã kết nối trong nó, và khóa API của chúng bị xóa khỏi nó. Bộ nhớ, kỹ năng và các chat của nó vẫn còn, cũng như các dịch vụ đã lưu trong Buddy.</string>
+    <string name="signin_hermes_chatgpt_code">ChatGPT bằng mã, trên bất kỳ thiết bị nào</string>
+    <string name="conn_hermes">Gói của bạn, trong Hermes</string>
+    <string name="conn_hermes_sub">ChatGPT, Claude hoặc nhà cung cấp khác mà Hermes hỗ trợ</string>
+    <string name="work_read">Đã đọc %1$s</string>
+    <string name="work_searched">Đã tìm \"%1$s\"</string>
+    <string name="work_listing">Đang xem %1$s</string>
+    <string name="work_listed">Đã xem %1$s</string>
+    <string name="work_listing_here">Đang xem thư mục</string>
+    <string name="work_listed_here">Đã xem thư mục</string>
+    <string name="work_changing">Đang sửa %1$s</string>
+    <string name="work_changed">Đã sửa %1$s</string>
+    <string name="work_changed_any">Đã sửa tệp</string>
+    <string name="work_writing">Đang viết %1$s</string>
+    <string name="work_wrote">Đã viết %1$s</string>
+    <string name="work_wrote_ran">Đã viết %1$s, đã chạy %2$s</string>
+    <string name="work_writing_command">Đang viết lệnh</string>
+    <string name="work_unfinished">Chưa xong</string>
+    <string name="work_running">Đang chạy %1$s</string>
+    <string name="work_ran">Đã chạy %1$s</string>
+    <string name="work_ran_any">Đã chạy một lệnh</string>
+    <string name="work_web_searched">Đã tìm \"%1$s\" trên web</string>
+    <string name="work_opening">Đang mở %1$s</string>
+    <string name="work_opened">Đã mở %1$s</string>
+    <string name="work_page_read">Đã đọc trang</string>
+    <string name="work_page_tapped">Đã chạm vào trang</string>
+    <string name="work_page_scrolled">Đã cuộn trang</string>
+    <string name="work_looking">Đang xem màn hình</string>
+    <string name="work_looked">Đã xem màn hình</string>
+    <string name="work_tapping">Đang chạm</string>
+    <string name="work_tapped">Đã chạm \"%1$s\"</string>
+    <string name="work_tapped_any">Đã chạm màn hình</string>
+    <string name="work_pressed_long">Đã nhấn giữ</string>
+    <string name="work_typed">Đã nhập \"%1$s\"</string>
+    <string name="work_scrolled">Đã cuộn</string>
+    <string name="work_installing">Đang cài ứng dụng</string>
+    <string name="work_installed">Đã cài ứng dụng</string>
+    <string name="work_installer">Đã mở trình cài đặt</string>
+    <string name="work_now">Bây giờ</string>
+    <string name="work_other_screen">Phần tử %1$s nằm trên màn hình của bạn. Cuộc trò chuyện này chỉ có thể chạm trên màn hình nền riêng.</string>
+    <string name="work_missing_element">Phần tử %1$s không còn trên màn hình.</string>
+    <string name="work_protected">Chỉ bạn mới có thể chạm vào phần này của Buddy.</string>
+    <string name="work_app_missing">Không có ứng dụng đã cài đặt nào khớp với tên đó.</string>
+    <string name="work_background">Đã khởi chạy trong nền</string>
+    <string name="work_repeat">%1$s ×%2$d</string>
+    <string name="work_failed">Thất bại</string>
+    <string name="work_found_none">Không tìm thấy gì</string>
+    <plurals name="work_found">
+        <item quantity="other">%d kết quả</item>
+    </plurals>
+    <plurals name="work_lines">
+        <item quantity="other">%d dòng</item>
+    </plurals>
+    <plurals name="work_added">
+        <item quantity="other">Thêm %d dòng</item>
+    </plurals>
+    <string name="work_added_removed">%1$s, xóa %2$d</string>
+    <string name="work_secs">%1$d giây</string>
+    <string name="work_mins">%1$d phút %2$d giây</string>
+    <string name="work_hours">%1$d giờ %2$d phút</string>
+    <string name="work_hide">Ẩn phần làm việc</string>
+    <string name="work_show">Hiện phần làm việc</string>
+    <string name="work_stop_all">Dừng tất cả</string>
+    <string name="work_waiting_you">Đang chờ bạn</string>
+    <plurals name="work_team_busy">
+        <item quantity="other">%d đang làm việc</item>
+    </plurals>
+    <plurals name="work_team_needs">
+        <item quantity="other">%d cần bạn</item>
+    </plurals>
+    <string name="work_done_in">Xong sau %1$s</string>
+    <string name="work_stopped_after">Đã dừng sau %1$s</string>
+    <string name="work_failed_after">Thất bại sau %1$s</string>
+    <string name="work_every_step">Xem từng bước</string>
+    <string name="work_hide_steps">Ẩn các bước</string>
+    <plurals name="work_steps">
+        <item quantity="other">%d bước</item>
+    </plurals>
+    <string name="work_asked">Đã hỏi</string>
+    <string name="work_came_back">Kết quả</string>
+    <string name="work_took">Mất</string>
+    <string name="work_nothing_back">Không có kết quả</string>
+    <string name="work_details_open">Đang hiện chi tiết</string>
+    <string name="work_details_closed">Đã ẩn chi tiết</string>
+    <string name="work_getting_screen">Đang lấy màn hình…</string>
+    <string name="work_screen_empty">Màn hình nền trống</string>
+    <string name="work_no_picture">Không có ảnh của bước này</string>
+    <string name="work_no_picture_in">%1$s · không có ảnh của bước này</string>
+    <plurals name="work_all_lines">
+        <item quantity="other">Tất cả %d dòng</item>
+    </plurals>
+    <string name="work_whole_change">Toàn bộ thay đổi</string>
+    <string name="work_less">Thu gọn</string>
+    <string name="work_follow_full">Theo dõi toàn màn hình</string>
+    <string name="work_full_screen">Toàn màn hình</string>
+    <string name="work_see_big">Xem lớn</string>
+    <string name="work_looked_yours">Đã xem màn hình của bạn</string>
+    <string name="work_apps_several">Có nhiều ứng dụng phù hợp: %1$s</string>
+    <string name="web_settings_access">Thiết bị đã ghép đôi có thể thay đổi chế độ cài đặt. Bạn cần phê duyệt trên điện thoại để cấp thêm quyền cho tác nhân.</string>
+    <string name="web_this_device">Thiết bị này</string>
+    <string name="web_match_code">Kiểm tra xem hai mã có khớp nhau không trước khi phê duyệt trên điện thoại.</string>
+    <string name="web_on_phone">Hãy thực hiện trên điện thoại.</string>
+    <string name="web_confirm_change">Cho phép thay đổi này từ %1$s?</string>
+    <string name="web_unchanged">Thay đổi chưa được áp dụng.</string>
 </resources>

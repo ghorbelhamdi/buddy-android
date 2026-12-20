@@ -289,6 +289,9 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
                 : getString(R.string.signin_with_meta), muse, "muse");
         planRow(g, getString(R.string.conn_pi), pi ? getString(R.string.conn_pi_connected, Account.PI.planLabel())
                 : getString(R.string.conn_pi_sub), pi, "pi");
+        boolean hermes = SetupState.ownModels(this, "hermes");
+        planRow(g, getString(R.string.conn_hermes), hermes ? getString(R.string.conn_pi_connected, Account.HERMES.planLabel())
+                : getString(R.string.conn_hermes_sub), hermes, "hermes");
         foot(getString(R.string.conn_add_foot));
     }
 

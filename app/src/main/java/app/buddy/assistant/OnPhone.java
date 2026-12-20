@@ -544,7 +544,7 @@ final class OnPhone {
     private static boolean mustStop(Context c) {
         android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
         if (pm == null) return false;
-        boolean pauses = ownEngine && proc != null && proc.isAlive();
+        boolean pauses = ownEngine && alive();
         return pm.getCurrentThermalStatus() >= (pauses ? android.os.PowerManager.THERMAL_STATUS_CRITICAL
                 : android.os.PowerManager.THERMAL_STATUS_SEVERE);
     }
@@ -564,7 +564,13 @@ final class OnPhone {
 
     // ------------------------------------------------------------------ the engine
 
-    private static Process proc;
+    private static volatile Process proc;
+
+    /** The engine runs. For readers outside ENGINE_LOCK (the screens' polls): proc read once, stop() empties it meanwhile. */
+    private static boolean alive() {
+        Process p = proc;
+        return p != null && p.isAlive();
+    }
     private static volatile String running = "";
     private static volatile long lastUsed;
     /** Requests going through the relay now: the engine isn't idle while one is answered. */
@@ -614,6 +620,12 @@ final class OnPhone {
     /** The chats whose requests are with the engine, the one it answers first (it takes one at a time; the others wait). */
     private static final java.util.List<String> SERVING = new ArrayList<>();
     private static final ThreadLocal<String> MINE = new ThreadLocal<>();
+
+    /** This chat's model runs on this phone. */
+    static boolean chat(Sessions.Session s) {
+        Providers.P p = Providers.of(Models.effective(s));
+        return p != null && ID.equals(p.id);
+    }
 
     /** The engine's progress is this chat's: its request is the one being answered (or none is told apart). */
     static boolean serving(String chat) {
@@ -953,6 +965,11 @@ final class OnPhone {
     private static volatile String loading, loadingOn;
     private static volatile long loadingSince;
 
+    /** workLine for a chat's own line: a model loading (every chat waits for it), or this chat's request being answered. */
+    static String workLine(Context c, String chat) {
+        return loading != null || serving(chat) ? workLine(c) : null;
+    }
+
     /**
      * What the engine is doing for the request it's answering, in words for the chat's line and the Running now sheet:
      * loading the model, reading the request (from its log: "prompt processing, n_tokens = 2048, progress = 0.44,
@@ -965,7 +982,7 @@ final class OnPhone {
         if (name != null) {
             return c.getString(R.string.onphone_work_loading, name, chip(c, loadingOn), Rules.Rule.duration(c, (int) ((now - loadingSince) / 1000)));
         }
-        if (proc == null || !proc.isAlive() || inFlight.get() == 0) return null;
+        if (!alive() || inFlight.get() == 0) return null;
         String live = liveLine(c);
         if (live != null) return live;
         File log = engineLog != null ? engineLog : new File(c.getCacheDir(), "onphone.log");
@@ -1074,7 +1091,7 @@ final class OnPhone {
             p.seconds = (now - loadingSince) / 1000.0;
             return p;
         }
-        if (proc == null || !proc.isAlive()) return null;
+        if (!alive()) return null;
         File f = new File(dir(c), BuddyEngine.STATUS);
         if (!ownEngine || !f.isFile()) return p; // (another engine runs: the file is left from the Buddy Engine's last run)
         String[] w = tailText(f, 256).trim().split("\\s+");
@@ -1313,7 +1330,7 @@ final class OnPhone {
      */
     static String warmUp(Context c, boolean dev) {
         if (busy()) return "busy";
-        if (proc != null && proc.isAlive() && !BuddyEngine.ID.equals(running)) return "another model is loaded"; // left alone
+        if (alive() && !BuddyEngine.ID.equals(running)) return "another model is loaded"; // left alone
         String err = ensure(c, BuddyEngine.ID);
         if (err != null) return err;
         HttpURLConnection con = null;
@@ -1342,7 +1359,7 @@ final class OnPhone {
 
     /** Ends a warm-up the engine runs by itself (warmUp): it stops within a step. */
     static void warmStop(Context c) {
-        if (!ownEngine || proc == null || !proc.isAlive()) return; // (not up yet: whoever has the port isn't told the key)
+        if (!ownEngine || !alive()) return; // (not up yet: whoever has the port isn't told the key)
         HttpURLConnection con = null;
         try {
             con = (HttpURLConnection) new URL("http://127.0.0.1:" + PORT + "/buddy/warm/stop").openConnection();
@@ -1405,7 +1422,7 @@ final class OnPhone {
     static long movedAt(Context c) {
         long now = android.os.SystemClock.elapsedRealtime();
         if (loading != null) return now;
-        if (proc == null || !proc.isAlive()) return 0;
+        if (!alive()) return 0;
         File log = engineLog != null ? engineLog : new File(c.getCacheDir(), "onphone.log");
         long age = System.currentTimeMillis() - log.lastModified();
         return age < 0 ? now : now - age;
@@ -1421,7 +1438,7 @@ final class OnPhone {
 
     /** The chip the engine runs on now, in words ("the CPU"), or null when it isn't running. */
     static String runningOn(Context c) {
-        if (proc == null || !proc.isAlive() || running.isEmpty()) return null;
+        if (!alive() || running.isEmpty()) return null;
         Model m = model(running);
         return c.getString(R.string.onphone_work_running, m == null ? running : m.name, chip(c, ranOn(c)));
     }

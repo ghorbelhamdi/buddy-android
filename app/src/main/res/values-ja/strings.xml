@@ -203,9 +203,7 @@
     <string name="bubble_pill_waiting_approval">承認を待っています</string>
     <string name="bubble_pill_paused">一時停止中 · ここをタップして再開</string>
     <string name="bubble_pill_hands_on">%1$s · ここをタップして回答</string>
-    <string name="bubble_using_phone">スマートフォンを操作中</string>
     <string name="bubble_using_phone_status">スマートフォンを操作中 · %1$s</string>
-    <string name="bubble_pill_background">バックグラウンドで実行中 · スマホを使えます</string>
     <string name="activity_reading">画面を読み取り中</string>
     <string name="activity_typing">入力中</string>
     <string name="activity_scrolling">スクロール中</string>
@@ -244,7 +242,6 @@
     <string name="bubble_nothing_running_chat">このチャットで実行中のタスクはありません。</string>
     <string name="bubble_allow_mic_tap_mic">Buddy でマイクを許可してから、もう一度マイクをタップしてください。</string>
     <string name="bubble_allow_mic_tap_bubble">Buddy でマイクを許可してから、もう一度バブルをタップしてください。</string>
-    <string name="bubble_note_added">了解しました：%1$s が指示を反映します</string>
     <string name="bubble_copied">コピーしました</string>
 
     <!-- Voice input, shown in the status pill beside the bubble. -->
@@ -259,23 +256,12 @@
     <string name="bubble_chats_title">チャット</string>
     <string name="bubble_model_effort_title">モデルと思考レベル</string>
 
-    <!-- Strip at the top of the chat panel while the agent works. -->
-    <string name="bubble_working">実行中…</string>
-    <string name="bubble_stop">停止</string>
-
     <!-- Composer at the bottom of the chat panel. -->
     <string name="bubble_attach">写真やファイルを添付</string>
-    <string name="bubble_input_hint">%1$s に依頼…</string>
     <string name="bubble_paste">貼り付け</string>
     <string name="bubble_send">送信</string>
-    <string name="bubble_empty_chat">新しい %1$s チャットです。スマートフォンでしてほしいことを頼んでください。</string>
-    <plurals name="bubble_tool_calls">
-        <item quantity="other">ツール呼び出し %1$d 件</item>
-    </plurals>
 
     <!-- List of chats in the panel. -->
-    <string name="bubble_chat_row_working">実行中…</string>
-    <string name="bubble_chat_row_you">あなた：%1$s</string>
     <string name="bubble_delete_chat">このチャットを削除しますか？</string>
     <string name="bubble_delete">削除</string>
 
@@ -306,8 +292,6 @@
     <string name="card_deny">拒否</string>
     <string name="card_change">変更</string>
     <string name="card_approve">承認</string>
-    <string name="card_skip">スキップ</string>
-    <string name="card_type_own_answer">自分で回答を入力…</string>
     <string name="card_change_hint">何を変更しますか？</string>
     <string name="card_answer_hint">回答を入力…</string>
 
@@ -347,17 +331,11 @@
 
     <string name="chat_options">チャットのオプション</string>
     <string name="chat_keep_awake">作業中は画面をオンのままにする</string>
-    <string name="chat_keep_awake_info">長い作業向け：このチャットが作業している間はスリープせず、終わると結果を通知でお知らせします。スマホをロックすれば画面は通常どおり消えます。</string>
     <string name="chat_keep_awake_bg_info">長いタスク向け: このチャットが作業している間は画面が点いたままになり、結果は通知でお知らせします。このスマートフォンでは隠し画面が本体の画面と一緒にスリープするため、ロック中も最長30分間、画面が点いたままになります。</string>
     <string name="chat_allowed">確認なしで許可</string>
     <string name="chat_approvals">承認</string>
-    <string name="chat_approvals_info">このチャットのエージェントが操作する前に、どのように確認するかを決めます。変更するまでそのままで、新しいチャットは「確認する」から始まります。</string>
     <string name="chat_approvals_ask">確認する</string>
-    <string name="chat_approvals_ask_info">各アプリは「%1$s」の設定に従います。</string>
-    <string name="chat_approvals_strict_info">「%1$s」に設定したアプリでも、送信、投稿、購入、削除の前に Buddy が確認します。</string>
-    <string name="chat_approvals_apps_set">エージェントが操作したアプリと、「%1$s」での各アプリの設定です。ここでの変更はすべてのチャットに適用されます。</string>
     <string name="chat_approvals_routine">定型操作を許可</string>
-    <string name="chat_approvals_routine_info">定型的な操作は、どのアプリでもカードなしで進みます。メッセージの送信や、レビュー担当が確認を求めるような操作が対象です。それぞれチャットに記録されます。支払い、購入、削除、インストール、パスワード、セキュリティ設定は引き続き確認し、銀行・決済アプリ、設定、アプリストア内の操作もすべて確認します。</string>
     <string name="chat_approvals_strict">常に確認する</string>
     <string name="chat_approvals_apps">このチャットのアプリ</string>
     <string name="chat_approvals_short">エージェントが操作する前の確認方法 · 新しいチャットは「確認する」で始まります</string>
@@ -392,7 +370,6 @@
         <item>購入</item>
         <item>削除</item>
     </string-array>
-    <string name="chat_allowed_info">このチャットの作業が終わるまで、これらのアプリでの定型的な承認は自動で進みます（メッセージの送信や、レビュー担当が確認を求める手順など）。それぞれチャットに表示されます。支払い、購入、削除、インストール、パスワード、セキュリティ設定は引き続き確認します。</string>
     <string name="chat_allowed_kept">このチャットのスケジュール用に保持：これらのアプリは、削除するかスケジュールを削除するまで、スケジュール実行でも許可されたままです。</string>
     <string name="chat_allowed_add">アプリを追加</string>
     <string name="chat_allowed_remove">%1$sを削除</string>
@@ -526,6 +503,8 @@
     <string name="chat_quote">引用</string>
     <string name="chat_quote_remove">引用を削除</string>
     <string name="chat_edit">編集</string>
+    <string name="chat_take_back">取り消す</string>
+    <string name="chat_take_back_late">間に合いませんでした：%1$s はもう受け取っています</string>
     <string name="chat_fork">ここから分岐</string>
     <string name="chat_fork_title">%1$s · 分岐</string>
     <string name="chat_forked_from">「%1$s」から分岐</string>
@@ -543,6 +522,7 @@
     <string name="setup_voice_max">最長の録音</string>
     <string name="setup_voice_no_limit">制限なし</string>
     <string name="chat_copy_whole_reply">返信全体をコピー</string>
+    <string name="chat_read_reply">読み上げ</string>
     <string name="chat_copy_quote">引用をコピー</string>
     <string name="chat_formula">数式: %1$s</string>
     <string name="chat_formula_error">この数式は表示できません: %1$s</string>
@@ -554,7 +534,7 @@
     <string name="hub_continuing">以前の %1$s セッションを続けます。ターミナルでまだ開いている場合は、先にそちらで閉じてください。</string>
     <string name="hub_still_working_attachments">このチャットはまだ実行中です。完了してから添付ファイルを送信してください。</string>
     <string name="hub_service_off">%1$s はオフになっています（設定 → エージェントとモデル）。オンにするか、このチャットで別のモデルを選んでください。</string>
-    <string name="hub_accessibility_dead">Buddy のユーザー補助サービスはオンなのに動いていません。Android が Buddy を停止し、サービスを再開しなかったため、エージェントがスマホを操作できません。Android の設定 → ユーザー補助 で Buddy をオフにしてからオンにしてください。再発を防ぐには、スマホのアプリ設定に自動起動の設定があれば Buddy に許可し、マイクは「この時のみ」ではなく「アプリの使用中のみ」にしてください。</string>
+    <string name="hub_accessibility_dead">Buddy のユーザー補助サービスがオンなのに動いていません。Android が Buddy を停止し、サービスを再開しなかったため、エージェントがスマホを操作できません。Android の設定 → ユーザー補助 で Buddy をオフにしてからオンに戻してください。再発を防ぐには、スマホのアプリ設定に自動起動があれば Buddy に許可し、マイクと位置情報には「今回のみ」ではなく「アプリの使用中のみ」を選んでください。画面のロック時や電池残量が少ないときにアプリを閉じるスマホもあります。最近使ったアプリで Buddy をロックするか、スマホの電池やセキュリティの設定でクリーンアップの対象から外してください。</string>
     <string name="hub_accessibility_off">Buddy のユーザー補助サービスがオフのため、エージェントがスマホを操作できません。Android の設定 → ユーザー補助 で Buddy をオンにしてください。</string>
     <string name="voice_mic_while_using">「アプリの使用中のみ」を選んでください。「この時のみ」だと、Buddy を離れて 1 分後に Android が Buddy を停止します。タスクの途中でもです。</string>
     <string name="hub_thinking">考え中…</string>
@@ -563,9 +543,6 @@
     <string name="hub_no_answer">モデルから応答がありませんでした。混み合っている可能性があります。もう一度試すか、チャット上部で別のモデルを選んでください。</string>
     <string name="hub_helper_gone">この実行は途中で止まりました。Buddy の Linux でエージェントを動かすヘルパーが停止しました。メッセージをもう一度送ってください。</string>
     <string name="hub_helper_killed">Android がエージェントのプロセスを終了しました。一部のスマートフォンは、アプリのバックグラウンド プロセスが多くなると停止します(複数のサブエージェントを使うときなど)。動かし続けるには: 設定 → システム → 開発者向けオプション → 子プロセスの制限を無効にする。</string>
-    <string name="hub_model_set">モデル：%1$s</string>
-    <string name="hub_effort_set">思考レベル：%1$s</string>
-    <string name="hub_effort_default">思考レベル：デフォルト</string>
     <string name="hub_stopping">停止中…</string>
     <string name="hub_stopped">停止しました。</string>
     <string name="hub_interrupted">エージェントの作業中に Android が Buddy を閉じたため、停止しました。</string>
@@ -980,18 +957,11 @@
 
     <!-- Settings screen: Agent. -->
     <string name="setup_default_brain">デフォルトのエージェント</string>
-    <string name="setup_default_brain_info">バブルや「新しいチャット」ボタンから始めたチャットに応答するエージェントです。Claude Code は Claude のプラン、Codex は ChatGPT のプラン、Antigravity は Google アカウント、Grok は Grok アカウント、Copilot は GitHub Copilot のプラン、Pi は接続したプランまたは API キー、OpenCode は無料モデルまたはお使いのプロバイダーを使用します。選べるのは設定済みのエージェントのみです。</string>
     <string name="setup_default_brain_set">新しいチャットでは %1$s を使用します。「新しいチャット」ボタンからチャットごとに選ぶこともできます。</string>
     <string name="new_chat_default_agent">デフォルトのエージェントを自動で使う</string>
     <string name="new_chat_default_agent_info">オンにすると、「新しいチャット」をタップしたときにデフォルトのエージェントでチャットが始まります。オフにすると、エージェントの選択画面が表示されます。</string>
     <string name="setup_set_up_first">先に %1$s を設定してください。</string>
-    <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
-    <string name="setup_agent_installing">インストール中…</string>
     <string name="setup_agent_not_installed">未インストール</string>
-    <string name="setup_agent_ready">準備完了</string>
-    <string name="setup_agent_ready_plan">準備完了 · %1$s</string>
-    <string name="setup_agent_signed_in">ログイン済み</string>
-    <string name="setup_agent_signed_in_email">ログイン済み · %1$s</string>
     <string name="setup_agent_not_signed_in">未ログイン</string>
     <string name="signin_key_only">サービスで動作中</string>
 
@@ -1015,7 +985,7 @@
     <string name="setup_assist">Buddyをスマホのアシスタントにしたとき</string>
     <string name="setup_assist_info">Androidの設定 → アプリ → デフォルトのアプリ → デジタルアシスタントアプリでBuddyを選びます。電源ボタンを長押しするとBuddyが起動します：話すは依頼を1回送信、ライブ音声は音声での会話を開始します（Codexへのログインが必要。ない場合は話す）。</string>
     <string name="setup_assist_unlocked">ロック解除中のみ</string>
-    <string name="setup_assist_unlocked_info">ロック画面やスタンバイ中は、電源ボタンを長押ししても何も起こりません。 Bluetooth ヘッドセットや車の音声ボタンでは引き続き Buddy が起動します。</string>
+    <string name="setup_assist_unlocked_info">ロック画面やスタンバイ中は、電源ボタンの長押しでも、ヘッドセットや車の音声ボタンでも何も起きません。ロック中にも使うにはオフにしてください。</string>
     <string name="setup_live_agent">ライブ音声で使うエージェント</string>
     <string name="setup_live_agent_default">デフォルト</string>
     <string name="setup_live_agent_info">バブルや電源ボタンの長押しから始めるライブ音声は、このエージェントで新しいチャットを開きます。デフォルトは既定のエージェント（現在は%1$s）です。</string>
@@ -1543,7 +1513,6 @@
         <item quantity="other">%1$d 件のチェックで問題があります</item>
     </plurals>
     <string name="tools_step_loop">止めました：同じ操作を %1$d 回続けて行っており、ループしているようです。</string>
-    <string name="chat_step_refused">%1$s（Buddy が拒否、未実行）</string>
     <!-- Background mode -->
     <string name="background_title">バックグラウンド モード</string>
     <string name="background_row">スマートフォンを使っている間、エージェントは専用の画面で作業します</string>
@@ -1566,7 +1535,6 @@
     <string name="background_start_now">今すぐ起動</string>
     <string name="background_failed">うまくいきませんでした：%1$s</string>
     <string name="background_needs_linux">バックグラウンド モードには Buddy の Linux が必要です。先にエージェントをインストールしてください。</string>
-    <string name="background_needs_dev">先に「開発者向けオプション」をオンにしてください：「設定」→「デバイス情報」→「ビルド番号」を 7 回タップします。</string>
     <string name="background_needs_service">先に Buddy のユーザー補助サービスをオンにしてください。</string>
     <string name="background_no_dialog">Buddy がペア設定のダイアログを時間内に見つけられませんでした。もう一度お試しください。</string>
     <string name="background_remove">解除</string>
@@ -1608,7 +1576,6 @@
     <string name="background_install">Android のダイアログなしでアプリをインストール</string>
     <string name="background_install_info">Buddy の Linux にあるアプリは、Buddy 自身のカードで「はい」と答えるとヘルパーがインストールします。Android のインストーラーは開かないので、そのカードが唯一の確認です。Buddy 自身のアップデートも、「更新」をタップした後に同じ方法でインストールされます。ヘルパーが動いている必要があります。</string>
     <string name="tools_card_install">Android 自身のダイアログなしで、このスマートフォンにインストールしますか?\n\n%1$s</string>
-    <string name="chat_shell_ask_info">このチャットだけ：承認カードで電話コマンドを1つずつ先に表示します。オフにすると、このチャットでだまされたエージェントと電話の間を遮るものがなくなります。他のチャットは 設定 → バックグラウンドモード に従います。</string>
     <string name="tools_card_shell">スマートフォンで実行：\n%1$s</string>
     <string name="activity_shell">スマートフォンでコマンドを実行中</string>
     <string name="hub_tool_phone_shell">スマートフォンのコマンド：%1$s</string>
@@ -1649,7 +1616,6 @@
     <string name="skills_exists">%1$s という名前のスキルはすでにあります。</string>
     <string name="skills_bad_file">スキルではありません。名前の入った SKILL.md が必要です。</string>
     <string name="skills_slash_none">その名前のスキルはありません。タップしてスキルを追加できます。</string>
-    <string name="github_row_none">エージェントがリポジトリに push できるようにする</string>
     <string name="github_intro">Linux ツール用に GitHub にログインします。Buddy は自分の Linux に git と GitHub CLI をインストールし、あなたのアカウントでログインさせ、git にあなたの名前と非公開の noreply メールを設定します。</string>
     <string name="github_risk">これで Linux ツールのあるチャットのエージェントが、あなたのアカウントで clone、commit、push をしたり、issue や pull request を作成したりできます。push や投稿の前には必ずあなたに確認するよう指示されています。</string>
     <string name="github_sign_in">GitHub でログイン</string>
@@ -1681,7 +1647,6 @@
     <string name="chat_incognito">シークレット</string>
     <string name="chat_incognito_info">このチャットは、エージェントが残した内容とともに、Buddy の再起動時に削除されます。</string>
     <string name="chat_lite">ライトモード</string>
-    <string name="chat_lite_info">小さなモデル向け：電話ツール十数個で短く始め、必要なときにエージェントが追加で読み込みます。このスマホのモデルでは自動でオン。オンの間は Linux ツールは使えません。</string>
     <string name="api_keys_remove_title">%1$s を削除しますか?</string>
     <string name="api_keys_remove">削除</string>
     <string name="api_keys_failed">このキーでサービスのモデル一覧を取得できませんでした: %1$s</string>
@@ -1779,7 +1744,6 @@
     <string name="chat_rename_hint">空欄: 最初のメッセージ</string>
     <string name="chat_rename_save">保存</string>
     <string name="onphone_title">このスマホのモデル</string>
-    <string name="onphone_row_none">スマホ本体でオフラインのモデルを動かす</string>
     <string name="onphone_intro">モデルをダウンロードすると、Buddy がスマホ本体で動かします。データはスマホの外に出ず、インターネットなしでも動きます。小さなモデルは簡単な依頼（バッテリー、タイマー、アプリをちょっと確認）をこなせますが、長い作業では間違えます。OpenCode チャットのモデルメニューの「このスマホ」から選んでください。そのチャットはライトモードになります。</string>
     <string name="onphone_runs_on">実行先</string>
     <string name="onphone_dev_auto">自動</string>
@@ -1799,6 +1763,8 @@
     <string name="onphone_work_writing">回答を書いています · %1$s</string>
     <string name="engine_title_loading">モデルを起動中</string>
     <string name="engine_loading_info">ストレージから数 GB を読み込みます</string>
+    <string name="engine_reading_short">読込中</string>
+    <string name="engine_writing_short">書込中</string>
     <string name="engine_title_reading">リクエストを読み込み中</string>
     <string name="engine_title_between">ステップの合間 · 直近の数値</string>
     <string name="engine_title_writing">回答を書いています</string>
@@ -1906,7 +1872,6 @@
     <string name="hub_still_reading_phone">処理中… このスマホのモデルは、特に最初の返答に少し時間がかかります。</string>
     <string name="onphone_too_hot">スマホが熱すぎるため、今はモデルを動かせません。数分冷ましてから、もう一度試してください。</string>
     <string name="onphone_think">答える前に考える</string>
-    <string name="onphone_think_info">遅くなります：1 ステップに 20 秒以上かかることがあります。オフでも小さなモデルは速く、ほとんど同じツールを選びます。</string>
     <string name="tools_title">ツール</string>
     <string name="tools_row">%2$d 個中 %1$d 個がオン</string>
     <string name="tools_intro">エージェントがスマートフォンで使えるツールです。オフのツールはどのエージェントにも提供されず、呼び出しても拒否されます。変更は次のメッセージから反映されます。</string>
@@ -2190,7 +2155,6 @@
     <string name="cmd_sheet_stop_one">停止</string>
     <string name="cmd_sheet_stop_title">このプロセスを停止しますか？</string>
     <string name="cmd_sheet_stop_text">このプロセスが起動したものも一緒に停止します。%1$s は作業を続け、コマンドが失敗したことを確認します。</string>
-    <string name="cmd_sheet_done">このコマンドは終了しました。</string>
     <string name="walk_button">足りない設定を行う（%1$d）</string>
     <string name="walk_step">%1$s（%2$d/%3$d）: 許可してから Buddy に戻ってください</string>
     <string name="walk_all_set">設定完了</string>
@@ -2587,10 +2551,7 @@
     <string name="team_goal_doer">作業を行います</string>
     <string name="team_goal_worker">リーダーから任された部分を行います</string>
     <string name="team_goal_own">タスクのうち自分の担当部分</string>
-    <string name="team_q_structure">チームはどう動きますか？</string>
-    <string name="team_q_structure_info">このチャットのエージェントがリーダーです。形を選んでください。エージェントの追加、削除、選択は次で行います。</string>
     <string name="team_q_workspace">メンバーはどこで作業しますか？</string>
-    <string name="team_q_workspace_info">チーム全体の設定です。あとでリーダーに頼んで変更できます。</string>
     <string name="team_ws_sep">それぞれ自分のフォルダで</string>
     <string name="team_ws_sep_info">フォルダを分けます。リーダーが結果をまとめます。</string>
     <string name="team_ws_same">全員がチャットのフォルダで</string>
@@ -2598,7 +2559,6 @@
     <string name="team_ws_look">調べるだけ</string>
     <string name="team_ws_look_info">メンバーは読んで報告するだけで、変更するのはリーダーだけです。</string>
     <string name="team_q_apps">スマートフォンのアプリをどう共有しますか？</string>
-    <string name="team_q_apps_info">メンバーごとに専用の隠れた画面がありますが、1 つのアプリを開けるのは 1 か所だけです。</string>
     <string name="team_q_apps_no_background">このスマートフォンではバックグラウンド モードが設定されていないため、メンバーはスマートフォンの画面を使えません。使えるのはバックグラウンドブラウザと Linux ツールだけです。</string>
     <string name="team_apps_diff">それぞれ別のアプリで</string>
     <string name="team_apps_diff_info">同時に動きます。リーダーが、2 人のメンバーが同じアプリを使わないようにします。</string>
@@ -2626,14 +2586,12 @@
     <string name="team_ready">準備完了</string>
     <string name="team_member_working">%1$s: %2$s</string>
     <string name="team_not_signed_in">%1$s は %2$s で動きますが、このスマートフォンではログインしていません。</string>
-    <string name="team_card_from">%1$s が承認を求めています:\n\n%2$s</string>
     <string name="team_card_change">チームを変更しますか？</string>
     <string name="hub_tool_team_start">チームを提案中</string>
     <string name="tool_team_start">チームを開始</string>
     <string name="tool_team_start_info">チャットのエージェントが、頼んだ内容で Buddy のチーム設定を開きます。そこで「チームを開始」をタップすると開始します</string>
     <string name="team_card_add">%1$s を追加（%2$s）</string>
     <string name="team_card_remove">%1$s を削除</string>
-    <string name="team_card_rename">%1$s の名前を %2$s に変更</string>
     <string name="team_note_renamed">%1$s は %2$s になりました</string>
     <string name="team_card_on">%1$s（%2$s）</string>
     <string name="team_card_structure">進め方: %1$s</string>
@@ -2643,7 +2601,6 @@
     <string name="team_fact_rules">ルール: %1$s</string>
     <string name="team_change_hint">ここで変更するか、リーダーに伝えてください。</string>
     <string name="team_change_hint_leader">チームを変更するには、リーダーに伝えてください。</string>
-    <string name="team_show_shape">%1$s: チームの形を表示</string>
     <string name="team_member_of">「%1$s」のチームメンバー</string>
     <string name="team_note_on">チームをオンにしました: %1$s、メンバー: %2$s</string>
     <string name="team_note_off">チームをオフにしました</string>
@@ -2807,6 +2764,37 @@
     <string name="storage_steps_body">これらのチャットの「ステップを見る」は次の実行まで空になります。作業中のチャットの分は残ります。</string>
     <string name="storage_steps_body_one">このチャットの「ステップを見る」は次の実行まで空になります。</string>
     <string name="storage_busy">チャットの作業中、インストール中、バックアップ中、ターミナルを開いている間はできません。</string>
+    <string name="backup_private_changed">バックアップを停止しました：作成中にシークレットチャットが変わりました。少ししてからもう一度お試しください。</string>
+    <string name="backup_restore_incognito">先にシークレットチャットを削除してください：復元はこのスマホのチャットを置き換えるため、その前に片付ける必要があります。</string>
+    <string name="backup_private_unsafe">バックアップを停止しました：%1$s にあるシークレットチャットのファイルを安全に除外できません。ファイルでそのフォルダの名前を変えるか、チャットを削除してから、もう一度お試しください。</string>
+    <string name="agent_update_dot">%1$s、新しいバージョンがあります</string>
+    <string name="agent_update_to">%1$s に更新</string>
+    <string name="agent_updating">%1$s を更新中</string>
+    <string name="agent_updated_new">%1$s %2$s · 新着：%3$s</string>
+    <string name="agent_being_updated">%1$s を更新しています。終わってからもう一度お試しください。</string>
+    <string name="agent_update_later">今は %1$s を更新できません。実行中や更新中のものがないときにもう一度お試しください。</string>
+    <string name="agent_update_not_done">%1$s はまだ %2$s のままです。更新できませんでした。設定のページからもう一度お試しください。</string>
+    <string name="agent_updating_chip">%1$s · 更新中 %2$s</string>
+    <string name="agent_updating_progress">%1$s を更新中、進行状況を表示</string>
+    <string name="agent_update_step_install">インストール</string>
+    <string name="agent_update_step_check">確認</string>
+    <string name="agent_update_step_models">モデル一覧</string>
+    <string name="agent_update_cancel">更新をキャンセル</string>
+    <string name="agent_update_hide">閉じる</string>
+    <string name="agent_update_show">進行状況を表示</string>
+    <string name="agent_update_stopped">更新を中止しました · %1$s は %2$s のままです</string>
+    <string name="agent_update_cant_stop">%1$s は自分で更新するため、この更新は途中で止められません。</string>
+    <string name="agent_update_too_late">まもなく完了: もう止められません。</string>
+    <string name="picture_open_other">別のアプリで開く</string>
+    <string name="picture_failed">この画像は表示できません。</string>
+    <string name="agent_update_failed">%1$s を更新できませんでした。</string>
+    <string name="agent_update_failed_find">%1$s の最新バージョンが見つかりませんでした (接続がない?)。何も変わっていません。</string>
+    <string name="agent_update_failed_install">%1$s %2$s をインストールできませんでした。今のバージョンのままです。</string>
+    <string name="agent_update_failed_start">%1$s %2$s はインストールされましたが起動しませんでした。今のバージョンのままです。</string>
+    <string name="agent_update_failed_back">%1$s %2$s はインストールされましたが起動しませんでした。古いバージョンに戻しました。</string>
+    <string name="agent_update_failed_broken">%1$s %2$s は起動せず、古いバージョンにも戻せませんでした。設定の %1$s のページから再インストールしてください。</string>
+    <string name="agent_update_stop_unsure">更新は止めましたが、%1$s の以前のバージョンを確認できませんでした。設定のページでアップデートを確認して修復してください。</string>
+    <string name="agent_update_output">%1$s の更新の出力</string>
     <string name="storage_busy_remote">リモートコントロールまたは Claude Code の音声入力の実行中はできません。</string>
     <string name="storage_freed">%1$s を空けました</string>
     <string name="storage_failed">空にできませんでした: %1$s</string>
@@ -2900,7 +2888,6 @@
     <string name="signin_title_muse">Muse Code にログイン</string>
     <string name="signin_sub_muse">Meta アカウントを使います。ブラウザがコード付きで開くので、そこで確認してください。自動的に Buddy に戻ります。または Meta の API キーを貼り付けてください。</string>
     <string name="signin_with_meta">Meta でログイン</string>
-    <string name="signin_key_add">API キーを追加</string>
     <string name="signin_key_change">別のキーを使う</string>
     <string name="signin_remote_muse">任意のデバイスで下のリンクを開き、Meta アカウントにログインしてコードを確認してください。あとは Buddy が自動的に完了します。</string>
     <string name="signin_key_title_vibe">Mistral の API キー</string>
@@ -2932,4 +2919,120 @@
     <string name="voice_bar_hold_hint">長押しで録音、離して送信</string>
     <string name="voice_bar_language">マイクが聞き取る言語：%1$s</string>
     <string name="voice_bar_too_long">%1$d 分で一時停止しました。続けるには「再開」をタップしてください。</string>
+    <string name="account_tagline_hermes">接続したプランまたは API キーを使用</string>
+    <string name="models_default_hermes">Hermes のデフォルトのモデル</string>
+    <string name="setup_step_signin_hermes">ChatGPT または Claude のプランでサインインするか、別のプロバイダや API キーを接続します。</string>
+    <string name="setup_step_install_hermes">Buddy が専用の小さな Linux と %1$s をダウンロードします（Python を含めて約 150 MB）。</string>
+    <string name="onboarding_brain_hermes">ChatGPT または Claude のプラン、または API キーを使います。学んだことを覚え、自分でスキルを作ります。</string>
+    <string name="onboarding_agent_sign_in_hermes">ChatGPT または Claude のプランでサインインするか、別のプロバイダや API キーを接続します。</string>
+    <string name="onboarding_agent_download_hermes">初回のみ約 150 MB をダウンロードします（Buddy の Linux、Python、Hermes）。</string>
+    <string name="signin_install_sub_hermes">接続したプロバイダで Hermes を Buddy 内で実行します：ChatGPT または Claude のプラン、または API キー。</string>
+    <string name="signin_install_size_hermes">Buddy の Linux、Python、Hermes を初回のみダウンロードします（約 150 MB）。インストール後は約 450 MB を使用し、インストールには数分かかります。できれば Wi-Fi を使用してください。</string>
+    <string name="signin_hermes_ready">Hermes の準備ができました</string>
+    <string name="signin_hermes_connect_text">Hermes には独自のモデルがありません。ChatGPT または Claude のプランでサインインするか、API キーや別のプロバイダを接続すると、Hermes がそれを使います。</string>
+    <string name="signin_hermes_other">別のプロバイダ（Hermes 自身の設定）</string>
+    <string name="signin_hermes_sign_out_text">Hermes で接続しているすべてのプロバイダからサインアウトし、それらの API キーを Hermes から削除します。メモリ、スキル、チャットは残り、Buddy に保存したサービスもそのままです。</string>
+    <string name="signin_hermes_chatgpt_code">コードで ChatGPT（どのデバイスでも）</string>
+    <string name="conn_hermes">あなたのプラン（Hermes で）</string>
+    <string name="conn_hermes_sub">ChatGPT、Claude、または Hermes が対応する他のプロバイダ</string>
+    <string name="work_read">%1$s を読みました</string>
+    <string name="work_searched">「%1$s」を検索しました</string>
+    <string name="work_listing">%1$s を確認中</string>
+    <string name="work_listed">%1$s を確認しました</string>
+    <string name="work_listing_here">フォルダを確認中</string>
+    <string name="work_listed_here">フォルダを確認しました</string>
+    <string name="work_changing">%1$s を変更中</string>
+    <string name="work_changed">%1$s を変更しました</string>
+    <string name="work_changed_any">ファイルを変更しました</string>
+    <string name="work_writing">%1$s を書き込み中</string>
+    <string name="work_wrote">%1$s を書き込みました</string>
+    <string name="work_wrote_ran">%1$s を書き込み、%2$s を実行しました</string>
+    <string name="work_writing_command">コマンドを書き込み中</string>
+    <string name="work_unfinished">未完了</string>
+    <string name="work_running">%1$s を実行中</string>
+    <string name="work_ran">%1$s を実行しました</string>
+    <string name="work_ran_any">コマンドを実行しました</string>
+    <string name="work_web_searched">ウェブで「%1$s」を検索しました</string>
+    <string name="work_opening">%1$s を開いています</string>
+    <string name="work_opened">%1$s を開きました</string>
+    <string name="work_page_read">ページを読みました</string>
+    <string name="work_page_tapped">ページをタップしました</string>
+    <string name="work_page_scrolled">ページをスクロールしました</string>
+    <string name="work_looking">画面を確認中</string>
+    <string name="work_looked">画面を確認しました</string>
+    <string name="work_tapping">タップ中</string>
+    <string name="work_tapped">「%1$s」をタップしました</string>
+    <string name="work_tapped_any">画面をタップしました</string>
+    <string name="work_pressed_long">長押ししました</string>
+    <string name="work_typed">「%1$s」と入力しました</string>
+    <string name="work_scrolled">スクロールしました</string>
+    <string name="work_installing">アプリをインストール中</string>
+    <string name="work_installed">アプリをインストールしました</string>
+    <string name="work_installer">インストーラを開きました</string>
+    <string name="work_now">現在</string>
+    <string name="work_other_screen">要素 %1$s はあなたの画面にあります。このチャットは専用のバックグラウンド画面でのみタップできます。</string>
+    <string name="work_missing_element">要素 %1$s はもう画面にありません。</string>
+    <string name="work_protected">Buddy のこの部分はあなたしかタップできません。</string>
+    <string name="work_app_missing">その名前に一致するアプリはインストールされていません。</string>
+    <string name="work_background">バックグラウンドで起動しました</string>
+    <string name="work_repeat">%1$s ×%2$d</string>
+    <string name="work_failed">失敗</string>
+    <string name="work_found_none">見つかりませんでした</string>
+    <plurals name="work_found">
+        <item quantity="other">%d 件の結果</item>
+    </plurals>
+    <plurals name="work_lines">
+        <item quantity="other">%d 行</item>
+    </plurals>
+    <plurals name="work_added">
+        <item quantity="other">%d 行追加</item>
+    </plurals>
+    <string name="work_added_removed">%1$s、%2$d 行削除</string>
+    <string name="work_secs">%1$d 秒</string>
+    <string name="work_mins">%1$d 分 %2$d 秒</string>
+    <string name="work_hours">%1$d 時間 %2$d 分</string>
+    <string name="work_hide">作業を隠す</string>
+    <string name="work_show">作業を表示</string>
+    <string name="work_stop_all">すべて停止</string>
+    <string name="work_waiting_you">あなたの操作待ち</string>
+    <plurals name="work_team_busy">
+        <item quantity="other">%d 人が作業中</item>
+    </plurals>
+    <plurals name="work_team_needs">
+        <item quantity="other">%d 人があなたを待っています</item>
+    </plurals>
+    <string name="work_done_in">%1$s で完了</string>
+    <string name="work_stopped_after">%1$s で停止</string>
+    <string name="work_failed_after">%1$s で失敗</string>
+    <string name="work_every_step">すべてのステップを見る</string>
+    <string name="work_hide_steps">ステップを隠す</string>
+    <plurals name="work_steps">
+        <item quantity="other">%d ステップ</item>
+    </plurals>
+    <string name="work_asked">依頼</string>
+    <string name="work_came_back">結果</string>
+    <string name="work_took">所要時間</string>
+    <string name="work_nothing_back">結果はありません</string>
+    <string name="work_details_open">詳細を表示中</string>
+    <string name="work_details_closed">詳細を非表示</string>
+    <string name="work_getting_screen">画面を取得中…</string>
+    <string name="work_screen_empty">バックグラウンド画面は空でした</string>
+    <string name="work_no_picture">このステップの画像はありません</string>
+    <string name="work_no_picture_in">%1$s · このステップの画像はありません</string>
+    <plurals name="work_all_lines">
+        <item quantity="other">全 %d 行</item>
+    </plurals>
+    <string name="work_whole_change">変更の全体</string>
+    <string name="work_less">少なく表示</string>
+    <string name="work_follow_full">全画面で追う</string>
+    <string name="work_full_screen">全画面</string>
+    <string name="work_see_big">大きく見る</string>
+    <string name="work_looked_yours">あなたの画面を見ました</string>
+    <string name="work_apps_several">複数のアプリが該当します: %1$s</string>
+    <string name="web_settings_access">ペア設定したデバイスから設定を変更できます。エージェントに権限を追加するには、スマートフォンでの承認が必要です。</string>
+    <string name="web_this_device">このデバイス</string>
+    <string name="web_match_code">両方のコードが一致することを確認してから、スマートフォンで承認してください。</string>
+    <string name="web_on_phone">スマートフォンで操作してください。</string>
+    <string name="web_confirm_change">%1$s からのこの変更を許可しますか？</string>
+    <string name="web_unchanged">変更は適用されませんでした。</string>
 </resources>

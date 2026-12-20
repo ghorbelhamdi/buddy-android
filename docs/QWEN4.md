@@ -35,7 +35,7 @@ The very first app you build needs the internet once, to fetch the build tools.
 
 ## What to expect
 
-On the phone above, it reads 41 tokens a second on average (50 at best) and writes 9 (13 at best). Each step of a task is a bit of reading and a bit of writing, so a step takes from a few seconds to half a minute. Turning on airplane mode took about two minutes, and building, installing and testing a small app about five.
+On the phone above, it reads about 55 tokens a second (58 at best) and writes 9 (13 at best). Each step of a task is a bit of reading and a bit of writing, so a step takes from a few seconds to half a minute. Turning on airplane mode took about two minutes, and building, installing and testing a small app about five.
 
 - It reads text only. It can work with a picture or a video through tools such as ffmpeg, but can't see what's in it.
 - It makes more mistakes than the big cloud models, above all in long tasks.

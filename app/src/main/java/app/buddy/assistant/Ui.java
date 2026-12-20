@@ -115,6 +115,54 @@ final class Ui {
         return tag;
     }
 
+    /** A small "Scheduled" over a message Buddy sent at the chat's scheduled time (see Schedules). */
+    static LinearLayout scheduledTag(Context c) {
+        LinearLayout tag = row(c);
+        tag.setGravity(Gravity.CENTER_VERTICAL);
+        tag.addView(icon(c, R.drawable.ms_schedule, MUTED, 14));
+        TextView tt = monoText(c, c.getString(R.string.schedule_marker), 11, MUTED);
+        tt.setPaddingRelative(dp(c, 4), 0, 0, 0);
+        tag.addView(tt);
+        return tag;
+    }
+
+    /** "edited", small under a message the user edited (issue #44). */
+    static TextView editedMark(Context c) {
+        TextView ed = monoText(c, c.getString(R.string.chat_edited), 11, MUTED);
+        ed.setPaddingRelative(0, dp(c, 3), dp(c, 6), 0);
+        return ed;
+    }
+
+    /**
+     * A sent message's file in Linux tools: its name and where it is, as an attachment's chip looks. openFolder: a tap,
+     * with the folder it is in.
+     */
+    static View linuxFileChip(Context c, String path, java.util.function.Consumer<String> openFolder) {
+        LinearLayout chip = row(c);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPaddingRelative(dp(c, 10), dp(c, 8), dp(c, 12), dp(c, 8));
+        chip.setBackground(corners(c, USER, 16, 16, 6, 16));
+        chip.addView(icon(c, R.drawable.ms_terminal, TEXT, 20));
+        LinearLayout tx = column(c);
+        tx.setPaddingRelative(dp(c, 8), 0, 0, 0);
+        TextView name = single(text(c, path.substring(path.lastIndexOf('/') + 1), 14, TEXT));
+        name.setMaxWidth(dp(c, 220));
+        tx.addView(name);
+        tx.addView(single(text(c, c.getString(R.string.chat_attach_in_linux), 12, TEXT2)));
+        chip.addView(tx);
+        chip.setOnClickListener(v -> openFolder.accept(path.substring(0, Math.max(1, path.lastIndexOf('/'))))); // its folder
+        return chip;
+    }
+
+    /** Where a small mark over a user's message goes (Scheduled, who it went to): at its end, close to it. */
+    static LinearLayout.LayoutParams overMessage(Context c) {
+        LinearLayout.LayoutParams p = wrap();
+        p.gravity = Gravity.END;
+        p.topMargin = dp(c, 12);
+        p.bottomMargin = -dp(c, 8);
+        return p;
+    }
+
     static TextView single(TextView t) {
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
@@ -370,9 +418,10 @@ final class Ui {
     }
 
     /** Each agent's own color (as text on BG/CARD): Claude Code clay, Codex blue, OpenCode green, Antigravity violet,
-     *  Grok grey, Copilot teal, Pi amber, Mistral Vibe orange, Muse Code blue. */
+     *  Grok grey, Copilot teal, Pi amber, Mistral Vibe orange, Muse Code blue, Hermes gold. */
     static int agentColor(String backend) {
         if ("vibe".equals(backend)) return DARK ? 0xFFFF9D66 : 0xFFB8470A;
+        if ("hermes".equals(backend)) return DARK ? 0xFFFFD75E : 0xFF7A5C00;
         if ("muse".equals(backend)) return DARK ? 0xFF8DB8FF : 0xFF1F5FD1;
         if ("codex".equals(backend)) return DARK ? 0xFF9DB3FF : 0xFF3C5FCC;
         if ("opencode".equals(backend)) return DARK ? 0xFF7FD6A7 : 0xFF23855A;
@@ -384,11 +433,12 @@ final class Ui {
     }
 
     /** 40×40 tile with "CC" (Claude Code), "CX" (Codex), "OC" (OpenCode), "AG" (Antigravity), "GK" (Grok), "CP"
-     *  (Copilot), "PI" (Pi), "MV" (Mistral Vibe) or "MU" (Muse Code), in the agent's color. */
+     *  (Copilot), "PI" (Pi), "MV" (Mistral Vibe), "MU" (Muse Code) or "HE" (Hermes), in the agent's color. */
     static TextView agentTile(Context c, String backend) {
         TextView t = text(c, "codex".equals(backend) ? "CX" : "opencode".equals(backend) ? "OC"
                 : "agy".equals(backend) ? "AG" : "grok".equals(backend) ? "GK" : "copilot".equals(backend) ? "CP"
-                : "pi".equals(backend) ? "PI" : "vibe".equals(backend) ? "MV" : "muse".equals(backend) ? "MU" : "CC",
+                : "pi".equals(backend) ? "PI" : "vibe".equals(backend) ? "MV" : "muse".equals(backend) ? "MU"
+                : "hermes".equals(backend) ? "HE" : "CC",
                 13, agentColor(backend));
         t.setTypeface(sans(c, 700));
         t.setGravity(Gravity.CENTER);
@@ -1077,10 +1127,11 @@ final class Ui {
     /**
      * A markdown link, [text](https://…); one level of parentheses in the address too (Wikipedia's have them). Or to a
      * file in Buddy's Linux, [answers](/root/.buddy/work/…/answers.md): its text, which opens Files where it is.
-     * Antigravity writes those as file:///root/…: the same (before, the whole link showed as typed).
+     * Antigravity writes those as file:///root/…, and Codex as sandbox:/mnt/data/… (ChatGPT's habit, a real folder in
+     * Buddy's Linux too): the same (before, the whole link showed as typed).
      */
     private static final java.util.regex.Pattern MD_LINK = java.util.regex.Pattern.compile(
-            "\\[([^\\[\\]\\n]+)\\]\\((https?://[^\\s()]*(?:\\([^\\s()]*\\)[^\\s()]*)*|(?:file://)?~?/[^\\s()]+)\\)");
+            "\\[([^\\[\\]\\n]+)\\]\\((https?://[^\\s()]*(?:\\([^\\s()]*\\)[^\\s()]*)*|(?:file://|sandbox:)?~?/[^\\s()]+)\\)");
 
     /**
      * Endings of file names that are also internet domains (answers.md, setup.py, run.sh, a.zip): Android's link
@@ -1304,6 +1355,172 @@ final class Ui {
         return box;
     }
 
+    /**
+     * The row under a reply, tagged "acts" (hidden while its run works, and on words that fold: see Turns). A small
+     * icon copies all of it, as the agent wrote it: a selection can't reach past a table, and nothing else copies a
+     * whole reply. Then read it aloud, and quote it into the message box or fork the chat from here when given (null:
+     * not shown). copied: after the copy, to say so.
+     */
+    static LinearLayout replyActions(Context c, String text, Runnable copied, Runnable quote, Runnable fork) {
+        LinearLayout acts = row(c);
+        acts.setTag("acts");
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34));
+        cp.setMarginStart(-dp(c, 5)); // the icon itself in line with the text
+        acts.addView(replyAction(c, R.drawable.ms_content_copy, R.string.chat_copy_whole_reply, x -> {
+            c.getSystemService(android.content.ClipboardManager.class)
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Buddy", text));
+            copied.run();
+        }), cp);
+        // read this reply aloud (issue #124), in the voice set in Settings; a tap while it is read stops it
+        acts.addView(replyAction(c, R.drawable.ms_volume_up, R.string.chat_read_reply, x -> Voice.toggle(c, text)),
+                new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+        // (issue #44: the reply's own text may be selectable, so these are buttons rather than a long press)
+        if (quote != null) {
+            acts.addView(replyAction(c, R.drawable.ms_format_quote, R.string.chat_quote, x -> quote.run()),
+                    new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+        }
+        if (fork != null) {
+            acts.addView(replyAction(c, R.drawable.ms_call_split, R.string.chat_fork, x -> fork.run()),
+                    new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+        }
+        return acts;
+    }
+
+    private static ImageButton replyAction(Context c, int icon, int label, View.OnClickListener onClick) {
+        ImageButton b = new ImageButton(c);
+        b.setImageResource(icon);
+        b.setImageTintList(ColorStateList.valueOf(MUTED));
+        b.setContentDescription(c.getString(label));
+        b.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        b.setPadding(dp(c, 9), dp(c, 9), dp(c, 9), dp(c, 9)); // a 16dp icon in a 34dp target
+        b.setBackgroundResource(ripple(c, true));
+        b.setOnClickListener(onClick);
+        return b;
+    }
+
+    /**
+     * A message box's quote: the message quoted waits above the text, in a box of its own with an X, until sent or
+     * taken away. view: that box (gone while there's none), for the screen to put over its text field.
+     */
+    static final class Quoting {
+        final LinearLayout view;
+        private final TextView line;
+        private String quote;
+
+        Quoting(Context c) {
+            view = row(c);
+            view.setGravity(Gravity.CENTER_VERTICAL);
+            view.setVisibility(View.GONE);
+            line = quoteLine(c, view, "", CARD2);
+            ImageButton unquote = iconButton(c, R.drawable.ms_close, c.getString(R.string.chat_quote_remove), MUTED);
+            unquote.setOnClickListener(x -> set(null));
+            view.addView(unquote, new LinearLayout.LayoutParams(dp(c, 36), dp(c, 36)));
+        }
+
+        /** The message quoted into the box (null: none). */
+        void set(String q) {
+            quote = q;
+            line.setText(q == null ? "" : q);
+            view.setVisibility(q == null ? View.GONE : View.VISIBLE);
+        }
+
+        /** The message quoted (null: none). */
+        String get() {
+            return quote;
+        }
+
+        /** What's typed as it is sent: under the quote, if there is one (see quoted). */
+        String around(String typed) {
+            return quoted(quote, typed);
+        }
+    }
+
+    /**
+     * The user's message in its bubble; one that starts with a quote shows it in a box at the top. maxWidth: its
+     * widest (0: as wide as its place lets it); then: before a link opens; links: makes its links tappable.
+     */
+    static View userBubble(Context c, String text, int maxWidth, Runnable then, java.util.function.Consumer<TextView> links) {
+        String[] q = splitQuote(text);
+        TextView tv = text(c, q != null ? q[1] : text, 15, TEXT);
+        tv.setText(markdown(q != null ? q[1] : text, then)); // Markdown shows as such too (issue #21)
+        links.accept(tv);
+        MathRender.track(tv); // and formulas (issue #110)
+        if (q == null) {
+            if (maxWidth > 0) tv.setMaxWidth(maxWidth);
+            tv.setBackground(corners(c, USER, 20, 20, 6, 20));
+            tv.setPaddingRelative(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 10));
+            return tv;
+        }
+        LinearLayout b = column(c);
+        b.setBackground(corners(c, USER, 20, 20, 6, 20));
+        b.setPaddingRelative(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 10));
+        TextView qt = quoteLine(c, b, q[0], 0x33000000);
+        if (maxWidth > 0) {
+            qt.setMaxWidth(maxWidth - dp(c, 40));
+            tv.setMaxWidth(maxWidth - dp(c, 16));
+        }
+        tv.setPaddingRelative(dp(c, 6), dp(c, 8), dp(c, 6), 0);
+        if (!q[1].isEmpty()) b.addView(tv, wrap());
+        b.setLongClickable(true); // (so it gets the touches its long press and swipe need)
+        return b;
+    }
+
+    /** A quote's look: an accent bar and the quoted text, muted, in a rounded box of color bg; added to parent. */
+    static TextView quoteLine(Context c, LinearLayout parent, String q, int bg) {
+        LinearLayout box = row(c);
+        box.setBackground(rounded(c, bg, 10));
+        View bar = new View(c);
+        bar.setBackground(rounded(c, ACCENT, 2));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(c, 3), LinearLayout.LayoutParams.MATCH_PARENT);
+        bp.setMargins(dp(c, 6), dp(c, 6), 0, dp(c, 6));
+        box.addView(bar, bp);
+        TextView t = text(c, q, 13, MUTED);
+        t.setMaxLines(4);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPaddingRelative(dp(c, 8), dp(c, 6), dp(c, 10), dp(c, 6));
+        // in the composer's row it takes the room beside the X; in a bubble, which is as wide as what it holds, its
+        // text's own width (a share of "the rest" would be nothing there)
+        boolean inRow = parent.getOrientation() == LinearLayout.HORIZONTAL;
+        box.addView(t, inRow ? weight1() : wrap());
+        parent.addView(box, inRow ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1) : wrap());
+        return t;
+    }
+
+    /** A message that starts with a quote ("> " lines, then a blank line): {the quote, the rest}; else null. */
+    static String[] splitQuote(String text) {
+        if (text == null || !text.startsWith(">")) return null;
+        String[] lines = text.split("\n", -1);
+        StringBuilder q = new StringBuilder();
+        int i = 0;
+        for (; i < lines.length && lines[i].startsWith(">"); i++) {
+            String l = lines[i].substring(1);
+            q.append(l.startsWith(" ") ? l.substring(1) : l).append('\n');
+        }
+        StringBuilder rest = new StringBuilder();
+        for (int j = i; j < lines.length; j++) rest.append(lines[j]).append(j < lines.length - 1 ? "\n" : "");
+        return new String[]{q.toString().trim(), rest.toString().trim()};
+    }
+
+    /**
+     * What quoting a message puts in the box: what it said itself (not a quote it starts with), at most 800
+     * characters; null: nothing to quote.
+     */
+    static String quoteOf(String text) {
+        String[] own = splitQuote(text);
+        String q = (own != null ? own[1] : text).trim();
+        if (q.isEmpty()) return null;
+        if (q.length() > 800) q = q.substring(0, 800).trim() + "…";
+        return q;
+    }
+
+    /** A message with a quote, as sent: the quote as Markdown ("> " lines), a blank line, then typed. q null: typed. */
+    static String quoted(String q, String typed) {
+        if (q == null) return typed; // (as Markdown, so the agent can tell what's quoted from what's asked)
+        StringBuilder b = new StringBuilder();
+        for (String line : q.split("\n")) b.append("> ").append(line).append('\n');
+        return b.append('\n').append(typed).toString();
+    }
+
     private static void textPart(java.util.List<String[]> parts, StringBuilder cur) {
         String t = cur.toString().replaceAll("^(\\s*\n)+", "").replaceAll("\\s+$", "");
         cur.setLength(0);
@@ -1499,7 +1716,8 @@ final class Ui {
                 out.append(alt.isEmpty() ? m.group(3).substring(m.group(3).lastIndexOf('/') + 1) : alt);
             } else if (m.group(5) != null) {
                 out.append(m.group(4));
-                String to = m.group(5).startsWith("file://") ? m.group(5).substring(7) : m.group(5);
+                String to = m.group(5).startsWith("file://") ? m.group(5).substring(7)
+                        : m.group(5).startsWith("sandbox:") ? m.group(5).substring(8) : m.group(5);
                 set(out, new LinkSpan(to, then), a);
             } else if (m.group(6) != null || m.group(7) != null) {
                 inline(out, m.group(6) != null ? m.group(6) : m.group(7), then, plain);
@@ -1624,8 +1842,14 @@ final class Ui {
         @Override
         public void onClick(android.view.View v) {
             if (then != null) then.run();
-            if (url.startsWith("/") || url.startsWith("~/")) { // in Buddy's Linux: Files, at it (a file: at its folder)
+            if (url.startsWith("/") || url.startsWith("~/")) { // in Buddy's Linux: Files, at it (a file: opened, over its folder)
                 String p = url.startsWith("~/") ? "/root" + url.substring(1) : url;
+                // (a file this chat got as an attachment: that, in the picture viewer or its app, not Files' top)
+                if (v.getContext() instanceof ChatActivity && ((ChatActivity) v.getContext()).openFileNamed(p)) return;
+                if (v.getContext() instanceof BuddyService) { // (the bubble's: the chat it shows)
+                    Bubble b = ((BuddyService) v.getContext()).bubble();
+                    if (b != null && b.openFileNamed(p)) return;
+                }
                 v.getContext().startActivity(new android.content.Intent(v.getContext(), FilesActivity.class)
                         .putExtra(FilesActivity.EXTRA_PATH, p).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                 return;

@@ -895,8 +895,10 @@ final class Browser {
             call("Page.startScreencast", new JSONObject().put("format", "jpeg").put("quality", 55)
                     .put("maxWidth", WIDTH * 2).put("maxHeight", HEIGHT * 2).put("everyNthFrame", 1), s, 10_000);
             // the screencast only sends a frame when the page changes: show what's there now
+            List<Frames> now = viewers.get(key);
+            List<Frames> to = now == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(now);
             byte[] jpg = screenshot(key);
-            deliver(key, BitmapFactory.decodeByteArray(jpg, 0, jpg.length));
+            deliver(key, to, BitmapFactory.decodeByteArray(jpg, 0, jpg.length));
             changed();
         } catch (Exception e) {
             android.util.Log.w("BuddyBrowser", "screencast", e);
@@ -914,17 +916,25 @@ final class Browser {
             lastFrame = SystemClock.elapsedRealtime();
             send("Page.screencastFrameAck", jsonOrNull("sessionId", frameId), session);
         }, wait, TimeUnit.MILLISECONDS);
+        // (to those watching as it came, and still watching once it is decoded: a viewer that began meanwhile, a step's
+        // panel bound since, gets the next frame, not this one)
+        final Map<String, List<Frames>> to = new java.util.HashMap<>();
+        for (Map.Entry<String, String> e : casting.entrySet()) {
+            List<Frames> l = e.getValue().equals(session) ? viewers.get(e.getKey()) : null;
+            if (l != null && !l.isEmpty()) to.put(e.getKey(), new java.util.ArrayList<>(l));
+        }
+        if (to.isEmpty()) return;
         work.execute(() -> {
             byte[] jpg = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
             Bitmap b = BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
-            for (Map.Entry<String, String> e : casting.entrySet()) if (e.getValue().equals(session)) deliver(e.getKey(), b);
+            for (Map.Entry<String, List<Frames>> e : to.entrySet()) deliver(e.getKey(), e.getValue(), b);
         });
     }
 
-    private static void deliver(String key, Bitmap b) {
+    private static void deliver(String key, List<Frames> to, Bitmap b) {
         List<Frames> l = viewers.get(key);
         if (b == null || l == null) return;
-        for (Frames f : l) f.onFrame(b, WIDTH, HEIGHT);
+        for (Frames f : to) if (l.contains(f)) f.onFrame(b, WIDTH, HEIGHT);
     }
 
     private static JSONObject jsonOrNull(String k, Object v) {

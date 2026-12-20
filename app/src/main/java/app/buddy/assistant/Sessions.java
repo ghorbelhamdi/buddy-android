@@ -27,7 +27,7 @@ final class Sessions {
 
     static final class Msg {
         final Bubble.Kind kind;
-        final String text;
+        String text;
         /** Attachment ids (see Attachments); empty for most messages. */
         final List<String> files;
         /** Files in the chat's Linux tools this message is about (their paths there): chips, like attachments. */
@@ -56,8 +56,13 @@ final class Sessions {
         boolean direct;
         /** A member's answer the leader has had: from the team tool while it waited, or in its next turn's digest. */
         boolean heard;
-        /** Not saved: Buddy's own line that started a turn of the leader (Team.carryOn): a turn begins here, as at a user's message. */
+        /** Buddy's own line that started a turn of the leader (Team.carryOn): a turn begins here, as at a user's message. Saved. */
         boolean turn;
+        /**
+         * A message the user added while the agent worked, and the line under it that says so: the user can take it back
+         * until the agent has it (see ChatHub.takeBack). Not saved: the notes themselves aren't either.
+         */
+        transient Msg noteLine;
 
         /**
          * Can be edited and asked again (issue #44): the user's own message, to the chat's agent alone (in a team chat, a
@@ -72,6 +77,11 @@ final class Sessions {
          * as not done. Saved.
          */
         boolean notDone;
+        /** A step of the agent's work: what it is and what came of it (see Work); null: its text alone. Saved. */
+        Work work;
+        /** On a run's last step: how long the run took (0: not known) and how it ended ("", "stopped", "failed"). Saved. */
+        long ranMs;
+        String ranEnd = "";
         /** When it was added (elapsedRealtime; not saved): a failed call finds its own step by it (ChatHub.stepFailed). */
         long madeAt = android.os.SystemClock.elapsedRealtime();
 
@@ -176,7 +186,10 @@ final class Sessions {
         boolean ownFolder;
         /** A new chat that gets a folder of its own with its first message (before that it has no name to give it). */
         boolean wantsOwn;
-        /** The copy Buddy keeps of a chat as it was before a message was edited: it doesn't hold the chat's folder. */
+        /**
+         * The copy Buddy keeps of a chat as it was before a message was edited: it doesn't hold the chat's folder. Only
+         * while untouched: brought back from the archive, pinned or written in, it is a chat like any (ChatHub).
+         */
         boolean editCopy;
         /** The own folder Buddy once made for this chat ("" when none): going back to "its own folder" returns there. */
         String madeFolder = "";
@@ -275,17 +288,37 @@ final class Sessions {
         volatile boolean phoneStep;
         /** The user skipped its agent in this run (Auto: the message goes on to the next route). Not saved. */
         volatile boolean autoSkip;
-        /**
-         * Phone actions that failed before their agent reported them (OpenCode reports a call once it's done): the
-         * step's text and when (elapsedRealtime), marked when it comes. Main thread; not saved.
-         */
+        /** Steps begun whose end hasn't come, and the latest ones with their details in memory (see ChatHub.addStep). */
+        final List<Work> open = new ArrayList<>(), recent = new ArrayList<>();
+        /** Calls of Buddy's tools that ended before their agent reported them (ChatHub.stepSeen). */
+        final List<ChatHub.Seen> seenSoon = new ArrayList<>();
+        /** What the model writes now for a step, by the step's id (see ChatHub.typing). */
+        final java.util.Map<String, StringBuilder> typing = new java.util.HashMap<>();
+        /** When the run began (elapsedRealtime). */
+        long runFrom;
+        /** Phone actions that failed before the agent reported them: step text, elapsedRealtime and reason. */
         final java.util.List<Object[]> failedSoon = new java.util.ArrayList<>();
         String status = "";
         String lastReply = "";
         long lastEventAt;
         int runId;
+        /** How many times messages left the chat while it is open (ChatHub): its screen then draws it again. Main thread. */
+        transient int removals;
         /** What the user added while this chat was working, not yet passed to the agent (guarded by itself). */
         final List<String> notes = new ArrayList<>();
+        /** The message in the chat each of notes is (null: one of Buddy's own), for Take back. Guarded by notes. */
+        final List<Msg> noteMsgs = new ArrayList<>();
+        /**
+         * Notes on their way to Claude Code's hook between steps (ChatHub.handNotes): its id, the notes and their
+         * messages, until the hook says they were handed over; back into notes if it doesn't. Guarded by notes.
+         */
+        transient String handId;
+        transient List<String> handNotes;
+        transient List<Msg> handMsgs;
+        /** Why Buddy is stopping this run itself (its agent stopped answering, ChatHub.giveUp), or null. */
+        transient String gaveUp;
+        /** The last hand-over the hook took (notesHanded): taking it again is the same answer. */
+        transient String handedId;
         /** Notes the agent never got because the user stopped it: put back into the message box (main thread). */
         String unsent;
         /**
@@ -537,7 +570,8 @@ final class Sessions {
         // keep most recently used first
         all.remove(s);
         all.add(0, s);
-        save(s);
+        if (kind == Bubble.Kind.STEP) saveSoon(s);
+        else save(s);
     }
 
     /** A thinking step's most, as saved: a chat keeps up to MAX_MESSAGES, and a model can think for pages. */
@@ -566,6 +600,28 @@ final class Sessions {
     void save() {
         for (Session s : new ArrayList<>(all)) write(s);
         saveOrder();
+    }
+
+    /** Chats with something to save that can wait a moment (main thread); the latest state of each still to be written. */
+    private final java.util.Set<Session> soon = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
+    private final java.util.Map<String, String> waiting = new java.util.concurrent.ConcurrentHashMap<>();
+    private final android.os.Handler later = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final long SOON_MS = 1000;
+
+    /**
+     * Saves this chat within a second: for what comes with every step (its result, its picture). A run's steps come
+     * quickly, and each save writes the whole chat; its end saves at once (see save).
+     */
+    void saveSoon(Session s) {
+        if (soon.isEmpty()) later.postDelayed(() -> {
+            List<Session> l;
+            synchronized (soon) {
+                l = new ArrayList<>(soon);
+                soon.clear();
+            }
+            for (Session x : l) if (all.contains(x)) write(x);
+        }, SOON_MS);
+        soon.add(s);
     }
 
     /** Saves this chat (when it changed) and the list's order: what changing one chat needs. */
@@ -597,20 +653,23 @@ final class Sessions {
      * chat), the file is written by the writer thread through a temporary file, so a cut-off write loses nothing.
      */
     private synchronized void write(Session s) {
+        soon.remove(s);
         if (frozen) return;
-        final String json;
+        final String made;
         try {
-            json = toJson(s).toString();
+            made = toJson(s).toString();
         } catch (Exception e) {
             return; // kept in memory; the next save tries again
         }
-        long fp = fingerprint(json);
+        long fp = fingerprint(made);
         Long had = written.get(s.id);
         if (had != null && had == fp) return;
         written.put(s.id, fp);
         final String id = s.id;
+        if (waiting.put(id, made) != null) return; // (an older state of it waits for its turn: this one goes instead)
         writer.execute(() -> {
-            if (frozen) return;
+            String json = waiting.remove(id);
+            if (frozen || json == null) return;
             java.io.File f = file(id), tmp = new java.io.File(dir, id + ".json.tmp");
             try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) {
                 o.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -651,6 +710,10 @@ final class Sessions {
             if (m.cut) mo.put("ct", true);
             if (m.edited) mo.put("e", true);
             if (m.notDone) mo.put("nd", true);
+            if (m.turn) mo.put("tn", true);
+            // (an incognito chat's steps are their line alone: what they read and changed stays in memory)
+            if (m.work != null && !s.incognito) mo.put("w", m.work.toJson());
+            if (m.ranMs > 0) mo.put("rm", m.ranMs).put("ro", m.ranEnd);
             if (!m.to.isEmpty()) mo.put("to", m.to).put("tl", m.toLeader);
             if (!m.fromName.isEmpty()) mo.put("from", m.from).put("fn", m.fromName).put("fo", m.fromOn).put("col", m.color).put("dir", m.direct);
             if (!m.quote.isEmpty()) mo.put("q", m.quote).put("qf", m.quoteFrom);
@@ -798,6 +861,10 @@ final class Sessions {
             msg.cut = m.optBoolean("ct");
             msg.edited = m.optBoolean("e");
             msg.notDone = m.optBoolean("nd");
+            msg.turn = m.optBoolean("tn");
+            if (m.optJSONObject("w") != null) msg.work = Work.fromJson(m.optJSONObject("w"));
+            msg.ranMs = m.optLong("rm");
+            msg.ranEnd = m.optString("ro");
             msg.to = m.optString("to");
             msg.toLeader = m.optBoolean("tl", true);
             msg.from = m.optString("from");
@@ -811,6 +878,24 @@ final class Sessions {
             if (m.has("th")) { // (a thinking step; chats from before thinking showed have none)
                 msg.thought = msg.thoughtWhole = m.optString("th");
                 msg.thoughtMs = m.optLong("tms");
+            }
+            // Older versions saved waiting and stopping as tools. Keep the time on the last real step.
+            if (msg.kind == Bubble.Kind.STEP && msg.work == null && msg.thought == null
+                    && (msg.text.equals(app.getString(R.string.hub_still_reading_phone))
+                    || msg.text.equals(app.getString(R.string.hub_still_reading_local))
+                    || msg.text.equals(app.getString(R.string.hub_still_waiting))
+                    || msg.text.equals(app.getString(R.string.hub_stopped)))) {
+                if (s.teamAt > s.messages.size()) s.teamAt--;
+                if (s.autoMsgAt > s.messages.size()) s.autoMsgAt--;
+                if (msg.ranMs > 0) for (int i = s.messages.size() - 1; i >= 0; i--) {
+                    Msg before = s.messages.get(i);
+                    if (before.kind == Bubble.Kind.USER || before.ranMs > 0) break;
+                    if (before.kind != Bubble.Kind.STEP) continue;
+                    before.ranMs = msg.ranMs;
+                    before.ranEnd = msg.ranEnd;
+                    break;
+                }
+                continue;
             }
             s.messages.add(msg);
         }

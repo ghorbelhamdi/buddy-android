@@ -203,9 +203,7 @@
     <string name="bubble_pill_waiting_approval">승인을 기다리고 있어요</string>
     <string name="bubble_pill_paused">일시중지됨 · 여기를 탭해 재개하세요</string>
     <string name="bubble_pill_hands_on">%1$s · 여기를 탭해 답하세요</string>
-    <string name="bubble_using_phone">휴대전화 사용 중</string>
     <string name="bubble_using_phone_status">휴대전화 사용 중 · %1$s</string>
-    <string name="bubble_pill_background">백그라운드에서 작업 중 · 휴대전화를 사용해도 됩니다</string>
     <string name="activity_reading">화면 읽는 중</string>
     <string name="activity_typing">입력 중</string>
     <string name="activity_scrolling">스크롤 중</string>
@@ -244,7 +242,6 @@
     <string name="bubble_nothing_running_chat">이 채팅에서 실행 중인 작업이 없어요.</string>
     <string name="bubble_allow_mic_tap_mic">Buddy에서 마이크를 허용한 다음 마이크를 다시 탭하세요.</string>
     <string name="bubble_allow_mic_tap_bubble">Buddy에서 마이크를 허용한 다음 버블을 다시 탭하세요.</string>
-    <string name="bubble_note_added">알겠어요. %1$s가 참고할 거예요</string>
     <string name="bubble_copied">복사했어요</string>
 
     <!-- Voice input, shown in the status pill beside the bubble. -->
@@ -259,23 +256,12 @@
     <string name="bubble_chats_title">채팅</string>
     <string name="bubble_model_effort_title">모델 및 추론 강도</string>
 
-    <!-- Strip at the top of the chat panel while the agent works. -->
-    <string name="bubble_working">작업 중…</string>
-    <string name="bubble_stop">중지</string>
-
     <!-- Composer at the bottom of the chat panel. -->
     <string name="bubble_attach">사진 또는 파일 첨부</string>
-    <string name="bubble_input_hint">%1$s에게 요청…</string>
     <string name="bubble_paste">붙여넣기</string>
     <string name="bubble_send">보내기</string>
-    <string name="bubble_empty_chat">새 %1$s 채팅이에요. 휴대전화에서 할 일을 부탁해 보세요.</string>
-    <plurals name="bubble_tool_calls">
-        <item quantity="other">도구 호출 %1$d회</item>
-    </plurals>
 
     <!-- List of chats in the panel. -->
-    <string name="bubble_chat_row_working">작업 중…</string>
-    <string name="bubble_chat_row_you">나: %1$s</string>
     <string name="bubble_delete_chat">이 채팅을 삭제할까요?</string>
     <string name="bubble_delete">삭제</string>
 
@@ -306,8 +292,6 @@
     <string name="card_deny">거부</string>
     <string name="card_change">변경</string>
     <string name="card_approve">승인</string>
-    <string name="card_skip">건너뛰기</string>
-    <string name="card_type_own_answer">직접 답변 입력…</string>
     <string name="card_change_hint">무엇을 바꿀까요?</string>
     <string name="card_answer_hint">답변 입력…</string>
 
@@ -347,17 +331,11 @@
 
     <string name="chat_options">채팅 옵션</string>
     <string name="chat_keep_awake">작업 중에는 화면 켜 두기</string>
-    <string name="chat_keep_awake_info">긴 작업용: 이 채팅이 작업하는 동안 휴대폰이 잠들지 않고, 끝나면 결과를 알림으로 알려 줘요. 휴대폰을 잠그면 화면은 그대로 꺼져요.</string>
     <string name="chat_keep_awake_bg_info">긴 작업용: 이 채팅이 작업하는 동안 화면이 켜져 있고, 결과는 알림으로 알려 줍니다. 이 휴대전화에서는 숨겨진 화면이 휴대전화 화면과 함께 꺼지므로, 잠금 상태에서도 최대 30분 동안 화면이 켜져 있습니다.</string>
     <string name="chat_allowed">묻지 않고 허용</string>
     <string name="chat_approvals">승인</string>
-    <string name="chat_approvals_info">에이전트가 행동하기 전에 이 채팅이 어떻게 물어볼지 정합니다. 바꿀 때까지 유지되며, 새 채팅은 \'묻기\'로 시작합니다.</string>
     <string name="chat_approvals_ask">묻기</string>
-    <string name="chat_approvals_ask_info">각 앱은 %1$s에서 정한 대로 따릅니다.</string>
-    <string name="chat_approvals_strict_info">\'%1$s\'(으)로 설정한 앱에서도 Buddy가 보내기, 게시, 구매, 삭제 전에 물어봅니다.</string>
-    <string name="chat_approvals_apps_set">에이전트가 작업한 앱과 %1$s의 앱별 설정입니다. 여기서 바꾸면 모든 채팅에 적용됩니다.</string>
     <string name="chat_approvals_routine">일상 작업 허용</string>
-    <string name="chat_approvals_routine_info">일상적인 단계는 모든 앱에서 카드 없이 진행됩니다. 메시지 보내기, 또는 검토자가 물어볼 만한 단계가 해당됩니다. 각 단계는 채팅에 기록됩니다. 결제, 구매, 삭제, 설치, 비밀번호, 보안 설정은 계속 물어보며, 은행·결제 앱, 설정, 앱 스토어 안의 모든 것도 마찬가지입니다.</string>
     <string name="chat_approvals_strict">항상 묻기</string>
     <string name="chat_approvals_apps">이 채팅의 앱</string>
     <string name="chat_approvals_short">에이전트가 행동하기 전에 묻는 방식 · 새 채팅은 \'묻기\'로 시작</string>
@@ -392,7 +370,6 @@
         <item>구매</item>
         <item>삭제</item>
     </string-array>
-    <string name="chat_allowed_info">이 채팅의 작업이 끝날 때까지 이 앱들의 일상적인 승인은 자동으로 진행돼요: 메시지 보내기나 검토자가 물어볼 만한 단계 같은 것이요. 하나하나 채팅에 표시돼요. 결제, 구매, 삭제, 설치, 비밀번호, 보안 설정은 계속 물어봐요.</string>
     <string name="chat_allowed_kept">이 채팅의 예약용으로 유지돼요: 이 앱들은 직접 삭제하거나 예약을 삭제할 때까지 예약된 실행에서도 계속 허용돼요.</string>
     <string name="chat_allowed_add">앱 추가</string>
     <string name="chat_allowed_remove">%1$s 삭제</string>
@@ -526,6 +503,8 @@
     <string name="chat_quote">인용</string>
     <string name="chat_quote_remove">인용 삭제</string>
     <string name="chat_edit">수정</string>
+    <string name="chat_take_back">취소하기</string>
+    <string name="chat_take_back_late">너무 늦었어요: %1$s이(가) 이미 받았어요</string>
     <string name="chat_fork">여기서 분기</string>
     <string name="chat_fork_title">%1$s · 분기</string>
     <string name="chat_forked_from">“%1$s”에서 분기</string>
@@ -543,6 +522,7 @@
     <string name="setup_voice_max">최장 녹음</string>
     <string name="setup_voice_no_limit">제한 없음</string>
     <string name="chat_copy_whole_reply">답변 전체 복사</string>
+    <string name="chat_read_reply">소리 내어 읽기</string>
     <string name="chat_copy_quote">인용 복사</string>
     <string name="chat_formula">수식: %1$s</string>
     <string name="chat_formula_error">이 수식을 표시할 수 없습니다: %1$s</string>
@@ -554,7 +534,7 @@
     <string name="hub_continuing">이전 %1$s 세션을 이어서 진행해요. 터미널에서 아직 열려 있다면 먼저 거기서 닫으세요.</string>
     <string name="hub_still_working_attachments">이 채팅은 아직 작업 중이에요. 끝난 뒤에 첨부 파일을 보내세요.</string>
     <string name="hub_service_off">%1$s이(가) 꺼져 있습니다(설정 → 에이전트와 모델). 켜거나 이 채팅에 다른 모델을 선택하세요.</string>
-    <string name="hub_accessibility_dead">Buddy의 접근성 서비스가 켜져 있지만 실행되고 있지 않습니다. Android가 Buddy를 종료하고 서비스를 다시 시작하지 않아 에이전트가 휴대폰에 접근할 수 없습니다. Android 설정 → 접근성에서 Buddy를 껐다가 다시 켜세요. 다시 생기지 않게 하려면 휴대폰 앱 설정에 자동 실행 항목이 있으면 Buddy를 허용하고, 마이크는 “이번만 허용”이 아닌 “앱 사용 중에만 허용”으로 주세요.</string>
+    <string name="hub_accessibility_dead">Buddy의 접근성 서비스가 켜져 있지만 실행되고 있지 않아요. Android가 Buddy를 중지하고 서비스를 다시 시작하지 않아 에이전트가 휴대전화에 접근할 수 없어요. Android 설정 → 접근성에서 Buddy를 껐다가 다시 켜세요. 다시 일어나지 않게 하려면: 휴대전화의 앱 설정에 자동 실행이 있다면 Buddy에 허용하고, 마이크와 위치에는 \'이번만 허용\'이 아니라 \'앱 사용 중에만 허용\'을 주세요. 일부 휴대전화는 화면이 잠기거나 배터리가 부족할 때도 앱을 닫아요. 최근 앱에서 Buddy를 잠그거나, 휴대전화의 배터리 또는 보안 설정에서 정리 대상에서 빼 주세요.</string>
     <string name="hub_accessibility_off">Buddy의 접근성 서비스가 꺼져 있어 에이전트가 휴대폰에 접근할 수 없습니다. Android 설정 → 접근성에서 Buddy를 켜세요.</string>
     <string name="voice_mic_while_using">“앱 사용 중에만 허용”을 선택하세요. “이번만 허용”이면 Buddy를 떠나고 1분 뒤 Android가 Buddy를 종료합니다. 작업 중이어도 마찬가지입니다.</string>
     <string name="hub_thinking">생각하는 중…</string>
@@ -563,9 +543,6 @@
     <string name="hub_no_answer">모델이 답하지 않았어요. 바쁠 수 있으니 다시 시도하거나 채팅 상단에서 다른 모델을 고르세요.</string>
     <string name="hub_helper_gone">이 실행이 중단되었어요. Buddy의 Linux에서 에이전트를 실행하는 헬퍼가 멈췄습니다. 메시지를 다시 보내 주세요.</string>
     <string name="hub_helper_killed">Android가 에이전트의 프로세스를 종료했습니다. 일부 휴대전화는 앱의 백그라운드 프로세스가 많아지면 중지합니다(예: 하위 에이전트가 여럿일 때). 계속 실행하려면: 설정 → 시스템 → 개발자 옵션 → 하위 프로세스 제한 사용 중지.</string>
-    <string name="hub_model_set">모델: %1$s</string>
-    <string name="hub_effort_set">추론 강도: %1$s</string>
-    <string name="hub_effort_default">추론 강도: 기본값</string>
     <string name="hub_stopping">중지하는 중…</string>
     <string name="hub_stopped">중지했어요.</string>
     <string name="hub_interrupted">에이전트가 작업하는 중에 Android가 Buddy를 닫아 중단되었습니다.</string>
@@ -980,18 +957,11 @@
 
     <!-- Settings screen: Agent. -->
     <string name="setup_default_brain">기본 에이전트</string>
-    <string name="setup_default_brain_info">버블이나 ‘새 채팅’ 버튼으로 시작한 채팅에 답할 에이전트예요. Claude Code는 Claude 플랜을, Codex는 ChatGPT 플랜을, Antigravity는 Google 계정을, Grok은 Grok 계정을, Copilot은 GitHub Copilot 플랜을, Pi는 연결한 플랜이나 API 키를, OpenCode는 무료 모델이나 원하는 제공업체를 사용해요. 설정을 마친 에이전트만 고를 수 있어요.</string>
     <string name="setup_default_brain_set">이제 새 채팅에서 %1$s를 사용해요. ‘새 채팅’ 버튼으로 채팅마다 고를 수도 있어요.</string>
     <string name="new_chat_default_agent">기본 에이전트 자동 사용</string>
     <string name="new_chat_default_agent_info">켜면 ‘새 채팅’이 기본 에이전트로 바로 시작돼요. 끄면 에이전트 선택 화면이 나와요.</string>
     <string name="setup_set_up_first">먼저 %1$s를 설정하세요.</string>
-    <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
-    <string name="setup_agent_installing">설치 중…</string>
     <string name="setup_agent_not_installed">설치 안 됨</string>
-    <string name="setup_agent_ready">준비됨</string>
-    <string name="setup_agent_ready_plan">준비됨 · %1$s</string>
-    <string name="setup_agent_signed_in">로그인됨</string>
-    <string name="setup_agent_signed_in_email">로그인됨 · %1$s</string>
     <string name="setup_agent_not_signed_in">로그인 안 됨</string>
     <string name="signin_key_only">서비스로 실행 중</string>
 
@@ -1015,7 +985,7 @@
     <string name="setup_assist">Buddy를 휴대폰 어시스턴트로 쓸 때</string>
     <string name="setup_assist_info">Android 설정 → 애플리케이션 → 기본 앱 → 디지털 어시스턴트 앱에서 Buddy를 고르세요. 그러면 전원 버튼을 길게 누를 때 Buddy가 시작돼요: 말하기는 요청 하나를 보내고, 라이브 음성은 말로 하는 대화를 시작해요(Codex 로그인 필요, 아니면 말하기).</string>
     <string name="setup_assist_unlocked">휴대폰 잠금이 풀려 있을 때만</string>
-    <string name="setup_assist_unlocked_info">잠금 화면이나 대기 상태에서는 전원 버튼을 길게 눌러도 아무 일도 일어나지 않습니다. 블루투스 헤드셋이나 차량의 음성 버튼으로는 여전히 Buddy가 시작됩니다.</string>
+    <string name="setup_assist_unlocked_info">잠금 화면이나 대기 중에는 전원 버튼을 길게 눌러도, 헤드셋이나 차량의 음성 버튼을 눌러도 아무 일도 일어나지 않아요. 잠금 상태에서도 쓰려면 끄세요.</string>
     <string name="setup_live_agent">라이브 음성에 쓸 에이전트</string>
     <string name="setup_live_agent_default">기본</string>
     <string name="setup_live_agent_info">버블이나 전원 버튼을 길게 눌러 시작하는 라이브 음성은 이 에이전트로 새 채팅을 열어요. 기본은 기본 에이전트(지금은 %1$s)예요.</string>
@@ -1542,7 +1512,6 @@
         <item quantity="other">%1$d개 항목에 문제가 있어요</item>
     </plurals>
     <string name="tools_step_loop">멈췄어요: 같은 동작을 연속 %1$d번 해서 반복에 빠진 것 같아요.</string>
-    <string name="chat_step_refused">%1$s (Buddy가 거부함, 실행 안 됨)</string>
     <!-- Background mode -->
     <string name="background_title">백그라운드 모드</string>
     <string name="background_row">휴대전화를 쓰는 동안 에이전트는 전용 화면에서 작업해요</string>
@@ -1565,7 +1534,6 @@
     <string name="background_start_now">지금 시작</string>
     <string name="background_failed">실패했어요: %1$s</string>
     <string name="background_needs_linux">백그라운드 모드에는 Buddy의 Linux가 필요해요. 먼저 에이전트를 설치하세요.</string>
-    <string name="background_needs_dev">먼저 ‘개발자 옵션’을 켜세요: 설정 → 휴대전화 정보 → ‘빌드 번호’를 7번 탭하세요.</string>
     <string name="background_needs_service">먼저 Buddy 접근성 서비스를 켜세요.</string>
     <string name="background_no_dialog">Buddy가 제시간에 페어링 대화상자를 찾지 못했어요. 다시 시도하세요.</string>
     <string name="background_remove">해제</string>
@@ -1607,7 +1575,6 @@
     <string name="background_install">Android 대화상자 없이 앱 설치</string>
     <string name="background_install_info">Buddy의 Linux에 있는 앱은 Buddy의 카드에서 예라고 답하면 도우미가 설치합니다. Android 설치 프로그램이 열리지 않으므로 그 카드가 유일한 확인입니다. Buddy 자체 업데이트도 업데이트를 탭한 뒤 같은 방식으로 설치됩니다. 도우미가 실행 중이어야 합니다.</string>
     <string name="tools_card_install">Android 자체 대화상자 없이 이 휴대전화에 설치할까요?\n\n%1$s</string>
-    <string name="chat_shell_ask_info">이 채팅에만 적용: 승인 카드가 각 휴대폰 명령을 먼저 보여줍니다. 끄면 이 채팅에서 속은 에이전트와 휴대폰 사이를 막는 것이 없습니다. 다른 채팅은 설정 → 백그라운드 모드를 따릅니다.</string>
     <string name="tools_card_shell">휴대전화에서 실행:\n%1$s</string>
     <string name="activity_shell">휴대전화 명령어 실행 중</string>
     <string name="hub_tool_phone_shell">휴대전화 명령어: %1$s</string>
@@ -1648,7 +1615,6 @@
     <string name="skills_exists">%1$s라는 스킬이 이미 있어요.</string>
     <string name="skills_bad_file">스킬이 아니에요. 이름이 있는 SKILL.md가 필요해요.</string>
     <string name="skills_slash_none">그런 이름의 스킬이 없어요. 탭해서 스킬을 추가하세요.</string>
-    <string name="github_row_none">에이전트가 내 저장소에 push할 수 있게 하기</string>
     <string name="github_intro">Linux 도구용으로 GitHub에 로그인하세요. Buddy가 자체 Linux에 git과 GitHub CLI를 설치하고, 내 계정으로 로그인시키고, git에 내 이름과 비공개 noreply 이메일을 설정해요.</string>
     <string name="github_risk">그러면 Linux 도구가 있는 채팅의 에이전트가 내 계정으로 clone, commit, push를 하고 issue와 pull request를 열 수 있어요. push하거나 게시하기 전에는 먼저 물어보도록 지시받아요.</string>
     <string name="github_sign_in">GitHub로 로그인</string>
@@ -1680,7 +1646,6 @@
     <string name="chat_incognito">시크릿</string>
     <string name="chat_incognito_info">이 채팅은 Buddy가 다시 시작될 때 에이전트가 기억한 내용과 함께 삭제돼요.</string>
     <string name="chat_lite">라이트 모드</string>
-    <string name="chat_lite_info">작은 모델용: 휴대폰 도구 십여 개로 짧게 시작하고, 필요할 때 에이전트가 더 불러옵니다. 이 휴대폰의 모델에서는 자동으로 켜집니다. 켜져 있는 동안 Linux 도구는 없습니다.</string>
     <string name="api_keys_remove_title">%1$s을(를) 삭제할까요?</string>
     <string name="api_keys_remove">삭제</string>
     <string name="api_keys_failed">이 키로 서비스의 모델 목록을 가져오지 못했습니다: %1$s</string>
@@ -1778,7 +1743,6 @@
     <string name="chat_rename_hint">비워 두면: 첫 메시지</string>
     <string name="chat_rename_save">저장</string>
     <string name="onphone_title">이 휴대폰의 모델</string>
-    <string name="onphone_row_none">휴대폰에서 바로, 오프라인으로 모델 실행</string>
     <string name="onphone_intro">모델을 내려받으면 Buddy가 휴대폰에서 바로 실행합니다. 휴대폰 밖으로 나가는 것이 없고 인터넷 없이도 동작합니다. 작은 모델은 간단한 요청(배터리, 타이머, 앱 잠깐 확인)은 처리하지만 긴 작업에서는 실수합니다. OpenCode 채팅의 모델 메뉴에서 \'이 휴대폰\'에 있는 것을 고르세요. 그 채팅은 라이트 모드를 씁니다.</string>
     <string name="onphone_runs_on">실행 위치</string>
     <string name="onphone_dev_auto">자동</string>
@@ -1798,6 +1762,8 @@
     <string name="onphone_work_writing">답변을 쓰는 중 · %1$s</string>
     <string name="engine_title_loading">모델 시작 중</string>
     <string name="engine_loading_info">저장공간에서 몇 GB를 읽어 옵니다</string>
+    <string name="engine_reading_short">읽는 중</string>
+    <string name="engine_writing_short">작성 중</string>
     <string name="engine_title_reading">요청을 읽는 중</string>
     <string name="engine_title_between">단계 사이 · 마지막 수치</string>
     <string name="engine_title_writing">답변을 쓰는 중</string>
@@ -1905,7 +1871,6 @@
     <string name="hub_still_reading_phone">아직 작업 중… 이 휴대폰의 모델은 특히 첫 답변에 시간이 조금 걸립니다.</string>
     <string name="onphone_too_hot">휴대폰이 너무 뜨거워서 지금은 모델을 실행할 수 없습니다. 몇 분 식힌 뒤 다시 시도하세요.</string>
     <string name="onphone_think">답하기 전에 생각하기</string>
-    <string name="onphone_think_info">느려집니다: 단계마다 20초 이상 걸릴 수 있습니다. 끄면 작은 모델도 빠르고 대부분 같은 도구를 고릅니다.</string>
     <string name="tools_title">도구</string>
     <string name="tools_row">%2$d개 중 %1$d개 켜짐</string>
     <string name="tools_intro">에이전트가 휴대전화에서 쓸 수 있는 도구예요. 꺼진 도구는 어떤 에이전트에게도 제공되지 않고, 호출해도 거부돼요. 변경 사항은 다음 메시지부터 적용돼요.</string>
@@ -2189,7 +2154,6 @@
     <string name="cmd_sheet_stop_one">중지</string>
     <string name="cmd_sheet_stop_title">이 프로세스를 중지할까요?</string>
     <string name="cmd_sheet_stop_text">이 프로세스가 시작한 것들도 함께 중지돼요. %1$s은(는) 계속 작업하면서 명령어가 실패한 것을 보게 돼요.</string>
-    <string name="cmd_sheet_done">이 명령어는 끝났어요.</string>
     <string name="walk_button">빠진 설정 하기(%1$d)</string>
     <string name="walk_step">%1$s(%2$d/%3$d): 허용한 다음 Buddy로 돌아오세요</string>
     <string name="walk_all_set">모두 완료</string>
@@ -2586,10 +2550,7 @@
     <string name="team_goal_doer">작업을 해요</string>
     <string name="team_goal_worker">리더가 맡긴 부분을 해요</string>
     <string name="team_goal_own">작업 중 자기가 맡은 부분</string>
-    <string name="team_q_structure">팀이 어떻게 일할까요?</string>
-    <string name="team_q_structure_info">이 채팅의 에이전트가 리더예요. 형태를 고르세요. 에이전트 추가, 삭제, 선택은 다음에 해요.</string>
     <string name="team_q_workspace">멤버는 어디에서 작업하나요?</string>
-    <string name="team_q_workspace_info">팀 전체에 적용돼요. 나중에 리더에게 바꿔 달라고 할 수 있어요.</string>
     <string name="team_ws_sep">각자 자기 폴더에서</string>
     <string name="team_ws_sep_info">폴더를 따로 써요. 리더가 결과를 모아요.</string>
     <string name="team_ws_same">모두 채팅 폴더에서</string>
@@ -2597,7 +2558,6 @@
     <string name="team_ws_look">찾아보기만</string>
     <string name="team_ws_look_info">멤버는 읽고 보고만 하고, 변경은 리더만 해요.</string>
     <string name="team_q_apps">휴대전화의 앱을 어떻게 나눠 쓸까요?</string>
-    <string name="team_q_apps_info">멤버마다 전용 숨은 화면이 있지만, 앱 하나는 한 곳에서만 열 수 있어요.</string>
     <string name="team_q_apps_no_background">이 휴대전화에는 백그라운드 모드가 설정되어 있지 않아서 멤버는 휴대전화 화면을 쓸 수 없어요. 백그라운드 브라우저와 Linux 도구만 써요.</string>
     <string name="team_apps_diff">각자 다른 앱에서</string>
     <string name="team_apps_diff_info">동시에 일해요. 리더가 두 멤버가 같은 앱을 쓰지 않게 해요.</string>
@@ -2625,14 +2585,12 @@
     <string name="team_ready">준비됨</string>
     <string name="team_member_working">%1$s: %2$s</string>
     <string name="team_not_signed_in">%1$s 멤버는 %2$s에서 동작하는데, 이 휴대전화에서는 로그인되어 있지 않아요.</string>
-    <string name="team_card_from">%1$s 승인 요청:\n\n%2$s</string>
     <string name="team_card_change">팀을 변경할까요?</string>
     <string name="hub_tool_team_start">팀 제안 중</string>
     <string name="tool_team_start">팀 시작</string>
     <string name="tool_team_start_info">채팅의 에이전트가 요청한 내용으로 Buddy의 팀 설정을 열어요. 거기서 “팀 시작”을 탭하면 팀이 시작돼요</string>
     <string name="team_card_add">%1$s 추가 (%2$s)</string>
     <string name="team_card_remove">%1$s 삭제</string>
-    <string name="team_card_rename">“%1$s” 이름을 “%2$s”(으)로 변경</string>
     <string name="team_note_renamed">%1$s 이름이 %2$s(으)로 바뀌었습니다</string>
     <string name="team_card_on">%1$s (%2$s)</string>
     <string name="team_card_structure">작동 방식: %1$s</string>
@@ -2642,7 +2600,6 @@
     <string name="team_fact_rules">규칙: %1$s</string>
     <string name="team_change_hint">여기서 바꾸거나 리더에게 말하세요.</string>
     <string name="team_change_hint_leader">팀을 바꾸려면 리더에게 말하세요.</string>
-    <string name="team_show_shape">%1$s: 팀 형태 보기</string>
     <string name="team_member_of">“%1$s”의 팀원</string>
     <string name="team_note_on">팀 켜짐: %1$s, 멤버: %2$s</string>
     <string name="team_note_off">팀 꺼짐</string>
@@ -2806,6 +2763,37 @@
     <string name="storage_steps_body">이 채팅들의 단계 보기는 다음 실행 전까지 비어 있어요. 작업 중인 채팅은 자기 것을 유지해요.</string>
     <string name="storage_steps_body_one">이 채팅의 단계 보기는 다음 실행 전까지 비어 있어요.</string>
     <string name="storage_busy">채팅이 작업 중이거나 설치 중이거나 백업 중이거나 터미널이 열려 있으면 할 수 없어요.</string>
+    <string name="backup_private_changed">백업을 멈췄어요: 백업하는 동안 시크릿 채팅이 바뀌었어요. 잠시 후 다시 시도하세요.</string>
+    <string name="backup_restore_incognito">먼저 시크릿 채팅을 삭제하세요: 복원하면 이 휴대전화의 채팅이 바뀌므로, 그 전에 시크릿 채팅을 정리해야 해요.</string>
+    <string name="backup_private_unsafe">백업을 멈췄어요: %1$s에 있는 시크릿 채팅의 파일을 백업에서 안전하게 뺄 수 없어요. 파일에서 그 폴더 이름을 바꾸거나 채팅을 삭제한 뒤 다시 시도하세요.</string>
+    <string name="agent_update_dot">%1$s, 새 버전이 나왔어요</string>
+    <string name="agent_update_to">%1$s(으)로 업데이트</string>
+    <string name="agent_updating">%1$s 업데이트 중</string>
+    <string name="agent_updated_new">%1$s %2$s · 새 모델: %3$s</string>
+    <string name="agent_being_updated">%1$s을(를) 업데이트하는 중이에요. 끝나면 다시 시도하세요.</string>
+    <string name="agent_update_later">지금은 %1$s을(를) 업데이트할 수 없어요. 실행 중이거나 업데이트 중인 것이 없을 때 다시 시도하세요.</string>
+    <string name="agent_update_not_done">%1$s은(는) 아직 %2$s이에요: 업데이트가 되지 않았어요. 설정의 해당 페이지에서 다시 시도하세요.</string>
+    <string name="agent_updating_chip">%1$s · 업데이트 중 %2$s</string>
+    <string name="agent_updating_progress">%1$s 업데이트 중, 진행 상황 보기</string>
+    <string name="agent_update_step_install">설치</string>
+    <string name="agent_update_step_check">확인</string>
+    <string name="agent_update_step_models">모델 목록</string>
+    <string name="agent_update_cancel">업데이트 취소</string>
+    <string name="agent_update_hide">숨기기</string>
+    <string name="agent_update_show">진행 상황 보기</string>
+    <string name="agent_update_stopped">업데이트 중지됨 · %1$s은(는) %2$s 유지</string>
+    <string name="agent_update_cant_stop">%1$s은(는) 스스로 업데이트하므로 이 업데이트는 중간에 멈출 수 없습니다.</string>
+    <string name="agent_update_too_late">거의 끝났습니다: 이제는 멈출 수 없습니다.</string>
+    <string name="picture_open_other">다른 앱에서 열기</string>
+    <string name="picture_failed">이 사진을 표시할 수 없습니다.</string>
+    <string name="agent_update_failed">%1$s을(를) 업데이트할 수 없습니다.</string>
+    <string name="agent_update_failed_find">%1$s의 최신 버전을 찾을 수 없습니다(연결 없음?). 아무것도 바뀌지 않았습니다.</string>
+    <string name="agent_update_failed_install">%1$s %2$s을(를) 설치할 수 없습니다. 기존 버전이 유지됩니다.</string>
+    <string name="agent_update_failed_start">%1$s %2$s이(가) 설치됐지만 시작되지 않았습니다. 기존 버전이 유지됩니다.</string>
+    <string name="agent_update_failed_back">%1$s %2$s이(가) 설치됐지만 시작되지 않아 이전 버전으로 되돌렸습니다.</string>
+    <string name="agent_update_failed_broken">%1$s %2$s이(가) 시작되지 않았고 이전 버전도 되돌릴 수 없었습니다. 설정의 %1$s 페이지에서 다시 설치하세요.</string>
+    <string name="agent_update_stop_unsure">업데이트를 중지했지만 %1$s의 이전 버전을 확인할 수 없습니다. 설정의 해당 페이지에서 업데이트 확인을 눌러 복구하세요.</string>
+    <string name="agent_update_output">%1$s 업데이트 출력</string>
     <string name="storage_busy_remote">원격 제어나 Claude Code 받아쓰기가 실행 중이면 할 수 없어요.</string>
     <string name="storage_freed">%1$s 확보함</string>
     <string name="storage_failed">비우지 못했어요: %1$s</string>
@@ -2899,7 +2887,6 @@
     <string name="signin_title_muse">Muse Code에 로그인</string>
     <string name="signin_sub_muse">Meta 계정을 사용하세요. 브라우저가 코드와 함께 열리면 거기서 확인하세요. Buddy로 자동으로 돌아와요. 또는 Meta API 키를 붙여 넣으세요.</string>
     <string name="signin_with_meta">Meta로 로그인</string>
-    <string name="signin_key_add">API 키 추가</string>
     <string name="signin_key_change">다른 키 사용</string>
     <string name="signin_remote_muse">아무 기기에서나 아래 링크를 열고 Meta 계정에 로그인한 다음 코드를 확인하세요. 나머지는 Buddy가 알아서 마무리해요.</string>
     <string name="signin_key_title_vibe">Mistral API 키</string>
@@ -2931,4 +2918,120 @@
     <string name="voice_bar_hold_hint">길게 눌러 녹음, 손을 떼면 전송</string>
     <string name="voice_bar_language">마이크가 듣는 언어: %1$s</string>
     <string name="voice_bar_too_long">%1$d분이 지나 일시정지했어요. 이어서 하려면 다시 시작을 탭하세요.</string>
+    <string name="account_tagline_hermes">연결한 요금제 또는 API 키 사용</string>
+    <string name="models_default_hermes">Hermes 기본 모델</string>
+    <string name="setup_step_signin_hermes">ChatGPT 또는 Claude 요금제로 로그인하거나, 다른 제공업체나 API 키를 연결하세요.</string>
+    <string name="setup_step_install_hermes">Buddy가 자체 소형 Linux와 %1$s을(를) 다운로드해요(Python 포함 약 150MB).</string>
+    <string name="onboarding_brain_hermes">ChatGPT 또는 Claude 요금제나 API 키를 사용해요. 배운 것을 기억하고 스스로 스킬을 만들어요.</string>
+    <string name="onboarding_agent_sign_in_hermes">ChatGPT 또는 Claude 요금제로 로그인하거나, 다른 제공업체나 API 키를 연결하세요.</string>
+    <string name="onboarding_agent_download_hermes">약 150MB를 한 번만 다운로드해요(Buddy의 Linux, Python, Hermes).</string>
+    <string name="signin_install_sub_hermes">연결한 제공업체로 Buddy 안에서 Hermes를 실행해요: ChatGPT 또는 Claude 요금제, 또는 API 키.</string>
+    <string name="signin_install_size_hermes">약 150MB를 한 번만 다운로드해요: Buddy의 Linux, Python, Hermes. 설치하면 약 450MB를 차지하고, 설치에는 몇 분이 걸려요. 가능하면 Wi-Fi를 사용하세요.</string>
+    <string name="signin_hermes_ready">Hermes 준비 완료</string>
+    <string name="signin_hermes_connect_text">Hermes에는 자체 모델이 없어요. ChatGPT 또는 Claude 요금제로 로그인하거나, API 키나 다른 제공업체를 연결하면 Hermes가 그것을 사용해요.</string>
+    <string name="signin_hermes_other">다른 제공업체(Hermes 자체 설정)</string>
+    <string name="signin_hermes_sign_out_text">Hermes에 연결된 모든 제공업체에서 로그아웃하고, 그 API 키를 Hermes에서 삭제해요. 메모리, 스킬, 채팅은 남고, Buddy에 저장한 서비스도 그대로예요.</string>
+    <string name="signin_hermes_chatgpt_code">코드로 ChatGPT, 어떤 기기에서든</string>
+    <string name="conn_hermes">내 요금제, Hermes에서</string>
+    <string name="conn_hermes_sub">ChatGPT, Claude 또는 Hermes가 지원하는 다른 제공업체</string>
+    <string name="work_read">%1$s 읽음</string>
+    <string name="work_searched">\"%1$s\" 검색함</string>
+    <string name="work_listing">%1$s 살펴보는 중</string>
+    <string name="work_listed">%1$s 살펴봄</string>
+    <string name="work_listing_here">폴더 살펴보는 중</string>
+    <string name="work_listed_here">폴더 살펴봄</string>
+    <string name="work_changing">%1$s 변경 중</string>
+    <string name="work_changed">%1$s 변경함</string>
+    <string name="work_changed_any">파일 변경함</string>
+    <string name="work_writing">%1$s 작성 중</string>
+    <string name="work_wrote">%1$s 작성함</string>
+    <string name="work_wrote_ran">%1$s 작성, %2$s 실행함</string>
+    <string name="work_writing_command">명령 작성 중</string>
+    <string name="work_unfinished">완료되지 않음</string>
+    <string name="work_running">%1$s 실행 중</string>
+    <string name="work_ran">%1$s 실행함</string>
+    <string name="work_ran_any">명령 실행함</string>
+    <string name="work_web_searched">웹에서 \"%1$s\" 검색함</string>
+    <string name="work_opening">%1$s 여는 중</string>
+    <string name="work_opened">%1$s 열었음</string>
+    <string name="work_page_read">페이지 읽음</string>
+    <string name="work_page_tapped">페이지 탭함</string>
+    <string name="work_page_scrolled">페이지 스크롤함</string>
+    <string name="work_looking">화면 보는 중</string>
+    <string name="work_looked">화면 봄</string>
+    <string name="work_tapping">탭하는 중</string>
+    <string name="work_tapped">\"%1$s\" 탭함</string>
+    <string name="work_tapped_any">화면 탭함</string>
+    <string name="work_pressed_long">길게 누름</string>
+    <string name="work_typed">\"%1$s\" 입력함</string>
+    <string name="work_scrolled">스크롤함</string>
+    <string name="work_installing">앱 설치 중</string>
+    <string name="work_installed">앱 설치함</string>
+    <string name="work_installer">설치 프로그램 열었음</string>
+    <string name="work_now">지금</string>
+    <string name="work_other_screen">요소 %1$s은(는) 내 화면에 있습니다. 이 채팅은 자체 백그라운드 화면에서만 탭할 수 있습니다.</string>
+    <string name="work_missing_element">요소 %1$s이(가) 더 이상 화면에 없습니다.</string>
+    <string name="work_protected">Buddy의 이 부분은 사용자만 탭할 수 있습니다.</string>
+    <string name="work_app_missing">해당 이름과 일치하는 설치된 앱이 없습니다.</string>
+    <string name="work_background">백그라운드에서 시작됨</string>
+    <string name="work_repeat">%1$s ×%2$d</string>
+    <string name="work_failed">실패</string>
+    <string name="work_found_none">찾은 항목 없음</string>
+    <plurals name="work_found">
+        <item quantity="other">결과 %d개</item>
+    </plurals>
+    <plurals name="work_lines">
+        <item quantity="other">%d줄</item>
+    </plurals>
+    <plurals name="work_added">
+        <item quantity="other">%d줄 추가</item>
+    </plurals>
+    <string name="work_added_removed">%1$s, %2$d줄 삭제</string>
+    <string name="work_secs">%1$d초</string>
+    <string name="work_mins">%1$d분 %2$d초</string>
+    <string name="work_hours">%1$d시간 %2$d분</string>
+    <string name="work_hide">작업 숨기기</string>
+    <string name="work_show">작업 보기</string>
+    <string name="work_stop_all">모두 중지</string>
+    <string name="work_waiting_you">나를 기다리는 중</string>
+    <plurals name="work_team_busy">
+        <item quantity="other">%d명 작업 중</item>
+    </plurals>
+    <plurals name="work_team_needs">
+        <item quantity="other">%d명이 나를 기다림</item>
+    </plurals>
+    <string name="work_done_in">%1$s 만에 완료</string>
+    <string name="work_stopped_after">%1$s 후 중지됨</string>
+    <string name="work_failed_after">%1$s 후 실패</string>
+    <string name="work_every_step">모든 단계 보기</string>
+    <string name="work_hide_steps">단계 숨기기</string>
+    <plurals name="work_steps">
+        <item quantity="other">%d단계</item>
+    </plurals>
+    <string name="work_asked">요청</string>
+    <string name="work_came_back">결과</string>
+    <string name="work_took">걸린 시간</string>
+    <string name="work_nothing_back">돌아온 내용 없음</string>
+    <string name="work_details_open">세부정보 표시됨</string>
+    <string name="work_details_closed">세부정보 숨김</string>
+    <string name="work_getting_screen">화면을 가져오는 중…</string>
+    <string name="work_screen_empty">백그라운드 화면이 비어 있었습니다</string>
+    <string name="work_no_picture">이 단계의 사진이 없습니다</string>
+    <string name="work_no_picture_in">%1$s · 이 단계의 사진이 없습니다</string>
+    <plurals name="work_all_lines">
+        <item quantity="other">전체 %d줄</item>
+    </plurals>
+    <string name="work_whole_change">변경 전체</string>
+    <string name="work_less">간단히 보기</string>
+    <string name="work_follow_full">전체 화면으로 보기</string>
+    <string name="work_full_screen">전체 화면</string>
+    <string name="work_see_big">크게 보기</string>
+    <string name="work_looked_yours">내 화면을 봄</string>
+    <string name="work_apps_several">여러 앱이 해당돼요: %1$s</string>
+    <string name="web_settings_access">페어링한 기기에서 설정을 변경할 수 있어요. 에이전트에게 더 많은 권한을 주려면 휴대전화에서 승인해야 해요.</string>
+    <string name="web_this_device">이 기기</string>
+    <string name="web_match_code">두 코드가 일치하는지 확인한 후 휴대전화에서 승인하세요.</string>
+    <string name="web_on_phone">휴대전화에서 진행하세요.</string>
+    <string name="web_confirm_change">%1$s에서 요청한 변경을 허용할까요?</string>
+    <string name="web_unchanged">변경 사항이 적용되지 않았습니다.</string>
 </resources>

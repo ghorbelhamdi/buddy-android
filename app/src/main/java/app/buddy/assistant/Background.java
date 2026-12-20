@@ -1782,7 +1782,7 @@ final class Background {
                     // twice, and a second look that finds nothing must not undo the first), or this setup is over
                     final String[][] read = {null};
                     final boolean[] over = {false};
-                    String a = svc.askQuestion(svc.getString(R.string.background_type_code),
+                    String a = WebDevices.questionOnPhone(svc, svc.getString(R.string.background_type_code),
                             java.util.Collections.singletonList(svc.getString(R.string.background_no_code)), true, () -> {
                                 if (read[0] == null && !over[0]) {
                                     if (step != Step.WAITING || attempt != mine) over[0] = true;

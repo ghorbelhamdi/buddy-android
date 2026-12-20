@@ -545,6 +545,8 @@ final class CodexLive {
         if (err != null) {
             log("to chat failed: " + err);
             awaiting = false;
+            // (what was said isn't lost: it waits in the chat's message box, as typed words would)
+            s.unsent = s.unsent == null || s.unsent.isEmpty() ? words : s.unsent + "\n" + words;
             ChatHub.get(app).note(s, Bubble.Kind.ERROR, err);
             tell(AGENT + "That didn't start: " + err);
         }

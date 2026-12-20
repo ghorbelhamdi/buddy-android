@@ -1,0 +1,7 @@
+{"buddy_session":"fixture","model":"","session_id":"tc-1","subtype":"init","type":"system"}
+{"buddy_session":"fixture","message":{"content":[{"id":"t1","input":{"command":"ls"},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"t1","text":"app","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"text":"Built the app: it is in app/build.","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"t2","text":"ok","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"text":"Said already.","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

@@ -1,0 +1,6 @@
+{"type":"tool_execution_start","toolCallId":"c1","toolName":"edit","args":{"path":"a.txt","edits":[{"oldText":"one\ntwo","newText":"one\n2"}]}}
+{"type":"tool_execution_end","toolCallId":"c1","toolName":"edit","result":{"content":[{"type":"text","text":"Edited a.txt"}],"details":{"diff":" 1 one\n-2 two\n+2 2"}},"isError":false,"durationMs":12}
+{"type":"tool_execution_start","toolCallId":"c2","toolName":"bash","args":{"command":"make"}}
+{"type":"tool_execution_update","toolCallId":"c2","toolName":"bash","partialResult":{"content":[{"type":"text","text":"building"}],"details":{}}}
+{"type":"tool_execution_end","toolCallId":"c2","toolName":"bash","result":{"content":[{"type":"text","text":"building\nerror: no rule"}],"details":{}},"isError":true,"durationMs":2100}
+{"type":"agent_settled"}

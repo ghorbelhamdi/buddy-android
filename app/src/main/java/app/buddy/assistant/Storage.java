@@ -37,6 +37,8 @@ final class Storage {
             {"vibe", "root/.vibe", "root/.local/share/buddy-vibe"},
             // Muse Code's launcher and binary (Account.MUSE_DIR), its sessions and its settings
             {"muse", "root/.local/share/muse-code", "root/.local/share/muse", "root/.config/muse"},
+            // Hermes and its packages (linux/buddy-hermes), its own folder, and the one of Buddy's chats
+            {"hermes", "root/.hermes", "root/.local/share/buddy-hermes", "root/.buddy/hermes"},
     };
 
     /** The download caches Clear empties (inside Linux's root). */
@@ -188,7 +190,7 @@ final class Storage {
         long incoming, linuxAttachments, attachments, steps, record, working, messages, team;
         /** Its team's and helpers' bytes that sit in shared rows (their steps, records and workspace folders). */
         long teamShared;
-        /** OpenCode keeps its records in a database: not measured per chat. */
+        /** OpenCode and Hermes keep their records in a database: not measured per chat. */
         boolean recordInDb;
         /** The agents whose records record and recordInDb stand for (its earlier agents too). */
         final java.util.Set<String> recordAgents = new java.util.LinkedHashSet<>();
@@ -267,9 +269,32 @@ final class Storage {
                 for (File d : days) k += size(new File(d, m), stop);
             }
             n += found(agents, "muse", k);
+            // Grok's folder per session under the folder of where it ran; Antigravity's database per conversation, with
+            // its notes (brain): as buddy-run's forget removes them
+            k = 0;
+            for (String g : ids(ses, "grok-session", "[A-Za-z0-9-]{8,}")) {
+                File[] places = new File(root, "root/.grok/sessions").listFiles();
+                if (places != null) for (File p : places) {
+                    FilePlaces.Entry e = FilePlaces.stat(p);
+                    if (e != null && e.dir) k += size(new File(p, g), stop);
+                }
+            }
+            n += found(agents, "grok", k);
+            k = 0;
+            for (String a : ids(ses, "agy-conversation", "[A-Za-z0-9-]{8,}")) {
+                for (String x : new String[]{".db", ".db-shm", ".db-wal"})
+                    k += size(new File(root, "root/.gemini/antigravity-cli/conversations/" + a + x), stop);
+                k += size(new File(root, "root/.gemini/antigravity-cli/brain/" + a), stop);
+            }
+            n += found(agents, "agy", k);
             if (!ids(ses, "opencode-session", "[A-Za-z0-9_-]+").isEmpty()) {
                 if (inDb != null) inDb[0] = true;
                 if (agents != null) agents.add("opencode");
+            }
+            // (its file names the tools and the model too, beside the session's id)
+            if (!ids(ses, "hermes-session", "[A-Za-z0-9_-]{8,}").isEmpty()) {
+                if (inDb != null) inDb[0] = true;
+                if (agents != null) agents.add("hermes");
             }
             return n;
         }
@@ -357,6 +382,36 @@ final class Storage {
     }
 
     /** The ids in sessions/<id>/<name> and <name>.old, each one checked as the helper checks it. */
+    /**
+     * As ids, all of them whatever the files' size (read a line at a time), for what must be complete: a backup's
+     * exclusions. null when a file is there but can't be read through.
+     */
+    static List<String> allIds(File ses, String name, String valid) {
+        List<String> l = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String n : new String[]{name, name + ".old"}) {
+            File f = new File(ses, n);
+            FilePlaces.Entry e;
+            try {
+                e = new FilePlaces.Entry(f, android.system.Os.lstat(f.getPath()));
+            } catch (android.system.ErrnoException x) {
+                if (x.errno == android.system.OsConstants.ENOENT) continue; // (none)
+                return null; // (there, perhaps, but it can't be looked at: never taken for none)
+            } catch (RuntimeException x) {
+                return null;
+            }
+            if (!e.regular) return null; // (a link or a folder in its place: not read, not trusted)
+            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new java.io.FileInputStream(f), java.nio.charset.StandardCharsets.UTF_8))) {
+                for (String line; (line = r.readLine()) != null; )
+                    for (String id : line.trim().split("\\s+")) if (id.matches(valid) && seen.add(id)) l.add(id);
+            } catch (Exception x) {
+                return null;
+            }
+        }
+        return l;
+    }
+
     static List<String> ids(File ses, String name, String valid) {
         List<String> l = new ArrayList<>();
         for (String n : new String[]{name, name + ".old"}) {

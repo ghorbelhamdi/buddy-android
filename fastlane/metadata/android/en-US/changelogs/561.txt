@@ -1,0 +1,8 @@
+• New agent: Hermes Agent
+• Steps open under the message, with each command and its result; pictures open in Buddy's viewer
+• The bubble shows a chat like the main screen
+• Add an instruction while Claude Code works; read replies aloud
+• The web page follows the app and has Settings
+• Agents' updates show their progress
+• Reinstalling Buddy's Linux keeps your sign-ins and data
+• The Chats list no longer freezes with many chats

@@ -256,7 +256,13 @@ final class CodexDictation {
         threadId = null;
         appContext = c.getApplicationContext();
         // Buddy's phone tools are only given to chats (on their command line), never here; no app connectors either
-        Linux.exec(c, "mkdir -p " + DIR, 30);
+        // (not while Codex is being updated, nor after an update of it that couldn't be put right: see buddy-update)
+        // (only on its word that it is: a look that ran out of time says nothing)
+        String settled = Linux.exec(c, "mkdir -p " + DIR + "; { [ ! -x /root/bin/buddy-update ] || BUDDY_UPDATE_WAIT=30"
+                + " /root/bin/buddy-update --recover codex >/dev/null 2>&1; } && echo UPDATE_SETTLED", 60);
+        if (AgentUpdates.updating("codex") || !settled.contains("UPDATE_SETTLED")) {
+            throw new Exception(c.getString(R.string.agent_being_updated, "Codex"));
+        }
         Process p = Linux.builder(c, "/bin/sh", "-c", "cd " + DIR + " && exec codex app-server -c features.apps=false 2>" + DIR + "/server.log").start();
         server = p;
         toServer = p.getOutputStream();

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run by the Buddy app inside its built-in Linux (Alpine, through proot).
-#   buddy-run <token> ask <session> <claude|codex|opencode|agy|grok|copilot|pi|vibe|muse> <dev:0|1|rule|play> <message> [model] [attachment-ids]
+#   buddy-run <token> ask <session> <claude|codex|opencode|agy|grok|copilot|pi|vibe|muse|hermes> <dev:0|1|rule|play> <message> [model] [attachment-ids]
 #             [effort] [fresh] [lite] [folder]
 #     (folder: the chat's project folder, a path inside the workspace; none = the workspace itself)
 #     (rule: a notification rule's run, working for someone else's message: no shell, files or web tools;
@@ -12,7 +12,7 @@
 #   buddy-run <token> prune <id,id,...>    remove the folders of chats not in the list
 #   buddy-run <token> ping                 answer the app's setup check
 #   buddy-run <token> procs                list running Claude Code / Codex / OpenCode / Antigravity / Grok / Copilot / Pi /
-#                                          Mistral Vibe / Muse Code processes (buddy_procs)
+#                                          Mistral Vibe / Muse Code / Hermes processes (buddy_procs)
 #   buddy-run <token> kill <pid>           stop a running Claude Code / Codex process and its children
 #   buddy-run <token> cmdprocs <session>   the processes under that chat's agent, on stdout ("agent <pid>", then ps rows)
 #   buddy-run <token> cmdkill <session> <pid>   stop one of them and what it started (never the agent itself)
@@ -20,7 +20,7 @@
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # Every event sent to the bubble carries "buddy_session" so the app can route it.
-HELPER_VERSION=50
+HELPER_VERSION=67
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -39,6 +39,8 @@ post() { # post one JSON event to the bubble
 # Tests (linux/test/run.sh, the runs): events go to a file instead of the app.
 [ -n "${BUDDY_TEST_EVENTS:-}" ] && post() { cat >> "$BUDDY_TEST_EVENTS"; echo >> "$BUDDY_TEST_EVENTS"; }
 have() { command -v "$1" >/dev/null 2>&1; }
+# npm_settled <agent> [seconds]: no update of it runs, and none was left half done (see buddy-update --recover)
+npm_settled() { [ ! -x "$HOME/bin/buddy-update" ] || BUDDY_UPDATE_WAIT=${2:-0} "$HOME/bin/buddy-update" --recover "$1" >/dev/null 2>&1; }
 valid_sid() { [[ "$1" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; }
 # OpenCode 2 (npm @opencode/cli) rather than 1.x (opencode-ai)? 2 needs --standalone, or it leaves a background service
 oc2() { [[ "$(readlink -f "$(command -v opencode)" 2>/dev/null)" == */@opencode/cli/* ]]; }
@@ -99,6 +101,16 @@ MUSE=$HOME/.local/bin/muse
 muse_signed() {
   jq -e '(.providers.meta // {}) | ((.api_key // "") != "" or (.access_token // "") != "")' \
     "$HOME/.config/muse/auth.json" >/dev/null 2>&1
+}
+
+# Hermes as Buddy installs it (linux/buddy-hermes)
+HERMES=$HOME/.local/bin/hermes
+# Signed in = a provider of its own (an account's sign-in in its auth.json, or an API key in its .env), or a service
+# saved in Buddy, as for Pi
+hermes_signed() {
+  # (one Hermes borrowed from Claude Code in the terminal isn't its own: Buddy's chats don't use it)
+  jq -e '((.credential_pool // {}) | to_entries | any(.value | map(select(.source? != "claude_code")) | length > 0)) or ((.providers // {}) | length > 0)' \
+    "$HOME/.hermes/auth.json" >/dev/null 2>&1 || [ -n "$("$HERMES" --buddy-keys 2>/dev/null)" ]
 }
 
 # A sign-in an agent refreshed during a run (its link in the chat's folder became a file with the new token) goes back
@@ -162,7 +174,7 @@ descendants() { # print a pid and all its descendants
 }
 
 
-# Is this pid an agent process (the real claude / codex / opencode / agy / grok / copilot / pi / vibe / muse program)?
+# Is this pid an agent process (the real claude / codex / opencode / agy / grok / copilot / pi / vibe / muse / hermes program)?
 agent_of() {
   local cmd arg
   cmd=$(tr '\0' ' ' < "/proc/$1/cmdline" 2>/dev/null) || return 1
@@ -175,6 +187,12 @@ agent_of() {
     */ld-linux-aarch64.so.1\ --argv0) case "$cmd" in */vibe/_bin/vibe-rs*) echo vibe; return 0 ;; esac ;;
   esac
   case "${cmd%% *}" in */muse-bin-*) echo muse; return 0 ;; esac
+  # Hermes: Buddy's program that runs a chat's message, or Hermes itself in the terminal (not the background process
+  # they share, which ends by itself)
+  case "$cmd" in
+    */buddy-hermes/env/bin/python*\ -I\ */buddy-hermes.py\ --buddy-run*) echo hermes; return 0 ;;
+    */buddy-hermes/env/bin/python*\ */buddy-hermes/env/bin/hermes*) echo hermes; return 0 ;;
+  esac
   case "${cmd%% *}" in
     */claude/versions/*) echo claude ;;
     */codex-linux-*/*|*/bin/codex) echo codex ;;
@@ -197,11 +215,29 @@ subtree() {
     END { walk(r, 0) }'
 }
 
+# A chat's run, from its pid file: "<pid> <tag>" (an older helper's has the pid alone). run_rec <file> reads it in one
+# go into RP (the pid) and RT (the tag, "" for an older helper's); it fails without a pid. The file is only ever put in
+# place whole (pid_publish: written beside it, then renamed), so a read never sees half of one.
+run_rec() {
+  RP="" RT=""
+  local x=""
+  [ -f "$1" ] && read -r RP RT x < "$1" 2>/dev/null && [[ "$RP" =~ ^[0-9]+$ ]] && [ -z "$x" ] || { RP="" RT=""; return 1; }
+}
+run_pid() { run_rec "$1" && echo "$RP"; }
+pid_publish() { # pid_publish <chat folder> <pid> <tag>
+  local t="$1/pid.new.$$"
+  printf '%s %s\n' "$2" "$3" > "$t" && mv -f "$t" "$1/pid"
+}
+# One chat's pid file is looked at and changed by one at a time (pid_lock <chat folder> … pid_unlock): a run's start
+# (is one still going? then this one's), its end (still mine? then it goes), and a stop or a reap (that run's? then it
+# ends, and its file goes).
+pid_lock() { exec 8>"$1/pid.lock" && timeout 5 flock -x 8; }
+pid_unlock() { exec 8>&-; }
+
 # The chat's agent program (claude, codex…) in its running request, or nothing: the first one under the run.
 chat_agent() {
   local r p
-  r=$(cat "$D/sessions/$1/pid" 2>/dev/null)
-  [[ "$r" =~ ^[0-9]+$ ]] || return 1
+  r=$(run_pid "$D/sessions/$1/pid") || return 1
   for p in $(subtree "$r" | cut -d' ' -f1); do
     agent_of "$p" >/dev/null && { echo "$p"; return 0; }
   done
@@ -212,7 +248,7 @@ case "$CMD" in
   ping) # setup check: proves RUN_COMMAND, the helper and the callback all work
     agents=$({ have claude && echo claude; have codex && echo codex; have opencode && echo opencode; have agy && echo agy
       have grok && echo grok; [ -x "$COPILOT" ] && echo copilot; have pi && echo pi; [ -x "$VIBE" ] && echo vibe
-      [ -x "$MUSE" ] && echo muse; } | paste -sd, -)
+      [ -x "$MUSE" ] && echo muse; [ -x "$HERMES" ] && echo hermes; } | paste -sd, -)
     # signed in = the agent's saved login exists (OpenCode works without one: its free models)
     # (or Claude Code's API key in its settings' env; Codex keeps an API key in auth.json too)
     # (or a service saved in Buddy that the agent can use: $D/providers, without the keys)
@@ -221,7 +257,7 @@ case "$CMD" in
       have opencode && echo opencode; [ -s "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ] && echo agy
       [ -s "$HOME/.grok/auth.json" ] && echo grok; [ -x "$COPILOT" ] && copilot_signed && echo copilot
       have pi && { pi_signed || pi_service; } && echo pi; [ -x "$VIBE" ] && vibe_signed && echo vibe
-      [ -x "$MUSE" ] && muse_signed && echo muse; } | paste -sd, -)
+      [ -x "$MUSE" ] && muse_signed && echo muse; [ -x "$HERMES" ] && { hermes_signed || pi_service; } && echo hermes; } | paste -sd, -)
     # Claude Code's own model list (what its /model shows), asked from Claude Code itself over its control protocol:
     # about 3 s, sends no message. Rows [id, name, effort levels]; the "default" row tells which model its default is.
     # On failure the last good list is kept.
@@ -241,7 +277,8 @@ case "$CMD" in
     cm=$(jq -c '[.models[] | select(.visibility == "list") | [.slug, .display_name, ([.supported_reasoning_levels[]?.effort] | join(","))]]' "$HOME/.codex/models_cache.json" 2>/dev/null)
     # OpenCode's model list (a second or two; a background refresh got killed when the helper exited, so the list
     # never updated and new free models didn't show). On failure the last good list is kept.
-    have opencode && timeout 30 opencode models $(oc2 && echo --standalone) >"$D/opencode-models.new" 2>/dev/null \
+    # (not while it is being updated: the same for Copilot's and Pi's below)
+    have opencode && npm_settled opencode && timeout 30 opencode models $(oc2 && echo --standalone) >"$D/opencode-models.new" 2>/dev/null \
       && [ -s "$D/opencode-models.new" ] && mv "$D/opencode-models.new" "$D/opencode-models"
     # Antigravity's models ("id<TAB>name" lines; the list depends on the account's plan)
     if have agy && [ -s "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ]; then
@@ -258,13 +295,13 @@ case "$CMD" in
     om=$(jq -Rsc 'split("\n") | map(select(test("^[A-Za-z0-9._-]+/\\S+$"))) | map([., (split("/") | .[1:] | join("/"))])' "$D/opencode-models" 2>/dev/null)
     # Copilot's: the model ids its settings accept (`copilot help config`), the same for every plan; a model the
     # plan doesn't have fails with Copilot's own message
-    if [ -x "$COPILOT" ]; then
+    if [ -x "$COPILOT" ] && npm_settled copilot; then
       timeout 30 "$COPILOT" help config 2>/dev/null | copilot_models >"$D/copilot-models.new" && [ -s "$D/copilot-models.new" ] \
         && mv "$D/copilot-models.new" "$D/copilot-models"
     fi
     pm=$(jq -Rsc 'split("\n") | map(select(length > 0) | [., .])' "$D/copilot-models" 2>/dev/null)
     # Pi's: the models of the providers connected (`pi --list-models`: "provider  model  context …" rows)
-    if have pi && pi_signed; then
+    if have pi && pi_signed && npm_settled pi; then
       PI_SKIP_VERSION_CHECK=1 timeout 30 pi --list-models 2>/dev/null | pi_models >"$D/pi-models.new" && [ -s "$D/pi-models.new" ] \
         && mv "$D/pi-models.new" "$D/pi-models"
     fi
@@ -281,10 +318,18 @@ case "$CMD" in
         && grep -qE '^[A-Za-z0-9._-]+$' "$D/muse-models.new" && mv "$D/muse-models.new" "$D/muse-models"
     fi
     um=$(jq -Rsc 'split("\n") | map(select(test("^[A-Za-z0-9._-]+$")) | [., ., "low,medium,high,xhigh,max"])' "$D/muse-models" 2>/dev/null)
+    # Hermes's: those of the providers it's signed in to
+    if [ -x "$HERMES" ] && hermes_signed; then
+      # (a file of its own: the app may be listing them too)
+      timeout 90 "$HERMES" --buddy-models "$D/hermes" 2>/dev/null >"$D/hermes-models.$$" \
+        && jq -e 'length > 0' "$D/hermes-models.$$" >/dev/null 2>&1 && mv "$D/hermes-models.$$" "$D/hermes-models"
+      rm -f "$D/hermes-models.$$"
+    fi
+    hm=$(jq -c 'select(type == "array")' "$D/hermes-models" 2>/dev/null)
     jq -cn --arg s "${agents:-none}" --arg g "${signed:-none}" --argjson v "$HELPER_VERSION" --argjson cm "${cm:-[]}" \
       --argjson om "${om:-[]}" --argjson am "${am:-[]}" --argjson gm "${gm:-[]}" --argjson pm "${pm:-[]}" --argjson im "${im:-[]}" --argjson lm "${lm:-[]}" --arg ld "${ld:-}" \
-      --argjson vm "${vm:-[]}" --argjson um "${um:-[]}" \
-      '{type:"buddy_pong",text:$s,signed:$g,helper:$v,claude_models:$lm,claude_default:$ld,codex_models:$cm,opencode_models:$om,agy_models:$am,grok_models:$gm,copilot_models:$pm,pi_models:$im,vibe_models:$vm,muse_models:$um}' | post
+      --argjson vm "${vm:-[]}" --argjson um "${um:-[]}" --argjson hm "${hm:-[]}" \
+      '{type:"buddy_pong",text:$s,signed:$g,helper:$v,claude_models:$lm,claude_default:$ld,codex_models:$cm,opencode_models:$om,agy_models:$am,grok_models:$gm,copilot_models:$pm,pi_models:$im,vibe_models:$vm,muse_models:$um,hermes_models:$hm}' | post
     exit 0 ;;
   procs)
     # map every process started by a Buddy chat to that chat
@@ -292,10 +337,11 @@ case "$CMD" in
     for f in "$D"/sessions/*/pid; do
       [ -f "$f" ] || continue
       sid=$(basename "$(dirname "$f")")
-      for q in $(descendants "$(cat "$f")"); do owner[$q]=$sid; done
+      r=$(run_pid "$f") || continue
+      for q in $(descendants "$r"); do owner[$q]=$sid; done
     done
     {
-      for p in $(pgrep -f '^claude( |$)|^codex( |$)|^opencode( |$)|^agy( |$)|claude/versions/|codex-linux-|/bin/codex|opencode-ai/|@opencode/cli|/bin/opencode|antigravity-cli/bin/|/bin/agy|^grok( |$)|/bin/grok|grok-linux-|/copilot/pkg/|^pi( |$)|/bin/pi( |$)|pi-coding-agent/|/vibe/_bin/vibe-rs|/muse-bin-' 2>/dev/null); do
+      for p in $(pgrep -f '^claude( |$)|^codex( |$)|^opencode( |$)|^agy( |$)|claude/versions/|codex-linux-|/bin/codex|opencode-ai/|@opencode/cli|/bin/opencode|antigravity-cli/bin/|/bin/agy|^grok( |$)|/bin/grok|grok-linux-|/copilot/pkg/|^pi( |$)|/bin/pi( |$)|pi-coding-agent/|/vibe/_bin/vibe-rs|/muse-bin-|/buddy-hermes/env/bin/' 2>/dev/null); do
         a=$(agent_of "$p") || continue
         [ "$p" = "$$" ] && continue
         cwd=$(readlink "/proc/$p/cwd" 2>/dev/null)
@@ -406,29 +452,36 @@ case "$CMD" in
     else printf '%s' "$AID" > "$D/sessions/$SID/claude-session"; fi
     exit 0 ;;
   stop)
+    # (with the run's tag, the 4th argument: only that run, not one that began since the stop was asked for)
     SID=${3:-}; valid_sid "$SID" || exit 2
     P=$D/sessions/$SID/pid
-    if [ -f "$P" ]; then
-      R=$(cat "$P")
+    [ -d "$D/sessions/$SID" ] || exit 0
+    pid_lock "$D/sessions/$SID" || exit 1
+    if run_rec "$P"; then
+      [ -n "${4:-}" ] && [ -n "$RT" ] && [ "$4" != "$RT" ] && exit 0 # (an older helper's run has no tag)
       rm -f "$P"
+      pid_unlock # (never held across telling the app or waiting for the run to end)
       jq -cn --arg s "$SID" '{type:"buddy_stopped",buddy_session:$s}' | post
-      [[ "$R" =~ ^[0-9]+$ ]] && end_run "$R"
+      end_run "$RP"
     fi
     exit 0 ;;
   reap)
     # the app saw this chat's helper die without a word: what is left of its run goes, quietly
     SID=${3:-}; valid_sid "$SID" || exit 2
     P=$D/sessions/$SID/pid
-    if [ -f "$P" ]; then
-      R=$(cat "$P")
+    [ -d "$D/sessions/$SID" ] || exit 0
+    pid_lock "$D/sessions/$SID" || exit 1
+    if run_rec "$P"; then
+      [ -n "${4:-}" ] && [ -n "$RT" ] && [ "$4" != "$RT" ] && exit 0 # (an older helper's run has no tag)
       rm -f "$P"
-      [[ "$R" =~ ^[0-9]+$ ]] && end_run "$R"
+      pid_unlock
+      end_run "$RP"
     fi
     exit 0 ;;
   delete)
     SID=${3:-}; valid_sid "$SID" || exit 2
     S=$D/sessions/$SID
-    [ -f "$S/pid" ] && kill_tree "$(cat "$S/pid")"
+    R=$(run_pid "$S/pid") && kill_tree "$R"
     # forget (an incognito chat, or the user's tick on the delete sheet): the agents own records of the conversation go
     # too. What couldn't be removed is said as it came, in $D/forget-failed-<session> (the app shows it), and the exit
     # is 3; nothing is tried again.
@@ -459,6 +512,18 @@ case "$CMD" in
         [[ "$p" =~ ^[A-Za-z0-9-]+$ ]] || continue
         out=$(rm -rf -- "$HOME/.copilot/session-state/$p" 2>&1); not_removed "$out" $?
       done
+      # Grok's: a folder per session under the folder of where it ran; Antigravity's: a database per conversation, its
+      # lock and its notes (brain)
+      for p in $({ cat "$S/grok-session" 2>/dev/null; echo; cat "$S/grok-session.old" 2>/dev/null; }); do
+        [[ "$p" =~ ^[A-Za-z0-9-]{8,}$ ]] || continue
+        out=$(rm -rf -- "$HOME"/.grok/sessions/*/"$p" 2>&1); not_removed "$out" $?
+      done
+      for p in $({ cat "$S/agy-conversation" 2>/dev/null; echo; cat "$S/agy-conversation.old" 2>/dev/null; }); do
+        [[ "$p" =~ ^[A-Za-z0-9-]{8,}$ ]] || continue
+        g=$HOME/.gemini/antigravity-cli
+        out=$(rm -rf -- "$g/conversations/$p.db" "$g/conversations/$p.db-shm" "$g/conversations/$p.db-wal" \
+          "$g/presence/$p.lock" "$g/brain/$p" 2>&1); not_removed "$out" $?
+      done
       for p in $({ cat "$S/pi-session" 2>/dev/null; echo; cat "$S/pi-session.old" 2>/dev/null; }); do
         [[ "$p" =~ ^[A-Za-z0-9._-]+$ ]] || continue
         out=$(rm -f "$HOME"/.pi/agent/sessions/*/*_"$p".jsonl 2>&1); not_removed "$out" $?
@@ -474,16 +539,35 @@ case "$CMD" in
         [[ "$p" =~ ^[A-Za-z0-9-]{8,}$ ]] || continue
         out=$(rm -rf -- "$HOME"/.local/share/muse/sessions/*/*/*/"$p" 2>&1); not_removed "$out" $?
       done
+      # Hermes's are in the database of Buddy's settings folder for it (a line of hermes-session is "<tools> <id>")
+      for p in $({ cat "$S/hermes-session" 2>/dev/null | cut -d' ' -f2; echo; cat "$S/hermes-session.old" 2>/dev/null; }); do
+        [[ "$p" =~ ^[A-Za-z0-9_-]{8,}$ ]] || continue
+        # (no Hermes to remove it with: not removed, said so, the id kept for a later try)
+        [ -x "$HERMES" ] || { not_removed "Hermes isn't installed: its conversation $p wasn't removed" 1; continue; }
+        out=$(HERMES_HOME=$D/hermes timeout 60 "$HERMES" sessions delete --yes "$p" 2>&1 </dev/null); r=$?
+        # (gone already; only when it says so of the session: "not found" is also how a shell names a missing program)
+        case "$r:$out" in 12[467]:*) ;; *[Ss]ession*"not found"*|*"$p"*"not found"*|*"not found"*"$p"*|*"No session"*) r=0 ;; esac
+        not_removed "$out" "$r"
+      done
       for o in $({ cat "$S/opencode-session" 2>/dev/null; echo; cat "$S/opencode-session.old" 2>/dev/null; }); do
-        [[ "$o" =~ ^[A-Za-z0-9_-]+$ ]] && have opencode || continue
+        [[ "$o" =~ ^[A-Za-z0-9_-]+$ ]] || continue
+        have opencode || { not_removed "OpenCode isn't installed: its conversation $o wasn't removed" 1; continue; }
         out=$(timeout 30 opencode session delete $(oc2 && echo --standalone) "$o" 2>&1); r=$?
         case $r in 124 | 143) out="${out:+$out
 }opencode session delete $o: timed out after 30 s" ;; esac
+        # (gone already: an earlier try removed it, measured "Session not found: <id>" with exit 1 on OpenCode 2.6)
+        case "$out" in *"Session not found"*) r=0 ;; esac
         not_removed "${out:-opencode session delete $o: exit $r}" "$r"
       done
     fi
-    rm -rf "${S:?}"
-    [ -s "$F" ] && exit 3
+    # (a record that couldn't be removed keeps the files with the ids it is found by, and only those: a backup leaves
+    # it out by them, and the next try for an incognito chat finds it again; the chat's files and the rest go)
+    if [ -s "$F" ]; then
+      find -P "${S:?}" -mindepth 1 -maxdepth 1 ! -name '*-session' ! -name '*-session.old' ! -name 'codex-thread' \
+        ! -name 'codex-thread.old' ! -name 'agy-conversation' ! -name 'agy-conversation.old' -exec rm -rf {} + 2>/dev/null
+      exit 3
+    fi
+    out=$(rm -rf "${S:?}" 2>&1) || { printf '%s\n' "${out:-$S was not removed}" >>"$F"; exit 3; }
     exit 0 ;;
   prune)
     # The folders of chats Buddy no longer has (dropped before 2.2.26, when Buddy kept 20 chats, or lost): the chats
@@ -495,14 +579,14 @@ case "$CMD" in
       n=$(basename "$d")
       [[ "$n" =~ ^[0-9a-f]{12}$ ]] || continue
       case ",$KEEP," in *",$n,"*) continue ;; esac
-      [ -f "$d/pid" ] && kill -0 "$(cat "$d/pid")" 2>/dev/null && continue
+      r=$(run_pid "$d/pid") && kill -0 "$r" 2>/dev/null && continue
       [ -n "$(find "$d" -maxdepth 0 -mmin -60)" ] && continue
       rm -rf "${d:?}"
     done
     exit 0 ;;
   ask) SID=${3:-}; BACKEND=${4:-claude}; DEV=${5:-0}; MSG=${6:-}; MODEL=${7:-}; FILES=${8:-}; EFFORT=${9:-}
     [[ "$EFFORT" =~ ^[a-z]{1,16}$ ]] || EFFORT="" # the agent's own level names, whatever they are
-    FRESH=${10:-}; LITE=0; [ "${11:-}" = lite ] && LITE=1; FOLDER=${12:-} ;;
+    FRESH=${10:-}; LITE=0; [ "${11:-}" = lite ] && LITE=1; FOLDER=${12:-}; INCOGNITO=${13:-} ;;
   *) echo "usage: buddy-run <token> ask|stop|reap|delete|prune|ping|cmdprocs|cmdkill ..." >&2; exit 2 ;;
 esac
 
@@ -560,8 +644,52 @@ drop_empty_own() {
 quiet_end() { jq -cn --arg text "$1" --arg s "$SID" '{type:"buddy_error",text:$text,quiet:true,buddy_session:$s}' | post; }
 event() { jq -cn --arg type "$1" --arg text "${2:-}" --arg s "$SID" '{type:$type,text:$text,buddy_session:$s}' | post; }
 tag() { jq -c --arg s "$SID" '. + {buddy_session:$s}' 2>/dev/null; }
+# What a step came to, for the chat's live window (see Work.java): {type:"buddy_result", id, text, failed, ms, diff},
+# id being its tool_use's. Long output keeps its start and its end. live: more of it comes (the step still runs).
+# Claude Code's own tool_result lines go on as they are, and the app reads them itself.
+WORK='def clip: if length > 12000 then .[:3000] + "\n…\n" + .[-9000:] else . end;
+  def said: if type == "string" then . elif type == "array" then map(said) | map(select(. != "")) | join("\n")
+    elif type == "object" then (if (.text | type) == "string" then .text elif .content != null then (.content | said) else "" end)
+    else "" end;
+  def res($id; $text; $failed; $ms): {type:"buddy_result", id:$id, text:($text | said | clip), failed:$failed}
+    + (if ($ms | type) == "number" then {ms:($ms | round)} else {} end);
+  def withdiff($d): if ($d | type) == "string" and $d != "" then . + {diff:($d | clip)} else . end;
+  def lines($sign): rtrimstr("\n") | split("\n") | map($sign + .) | join("\n");
+  def edit($in; $path): {file_path:$path}
+    + ({old_string:($in.old_string // $in.old_str // $in.oldText), new_string:($in.new_string // $in.new_str // $in.newText),
+        content:($in.content // $in.file_text), diff:($in.patch // $in.diff)} | with_entries(select((.value | type) == "string") | .value |= clip))
+    # (a long file comes cut: how many lines it has)
+    + (($in.content // $in.file_text) | if type == "string" and length > 12000 then {lines:(rtrimstr("\n") | split("\n") | length)} else {} end)
+    + (if ($in.edits | type) == "array" then {diff:([$in.edits[]? | "@@\n" + ([((.oldText // .old_string // "") | lines("-")),
+        ((.newText // .new_string // "") | lines("+"))] | map(select(. != "")) | join("\n"))] | join("\n") | clip)} else {} end);
+'
 
-if [ -f "$S/pid" ] && kill -0 "$(cat "$S/pid")" 2>/dev/null; then
+# A file or a command while the model still writes it, so the chat shows it grow instead of "Thinking…": agents that send
+# a step's input in pieces (Claude Code, Copilot, Pi) have those joined here, and they go on about once a second, as
+# {type:"buddy_typing", id, name, json}: json is the next part of the input's JSON, as the model wrote it. The step
+# itself comes whole after, with the same id.
+TY="" TY_AT=0 TY_ID="" TY_NAME="" TY_HOW=""
+typed() { # typed <the agent's line> <jq: {id, name, json} out of the lines so far>
+  TY+="$1"$'\n' TY_HOW=$2
+  [ "${EPOCHSECONDS:-0}" = "$TY_AT" ] && [ -z "${BUDDY_TEST_STREAM:-}" ] && return
+  TY_AT=${EPOCHSECONDS:-0}
+  typed_now
+}
+# What has come since: also when the step itself is next, so nothing of it is told after it has begun.
+typed_now() {
+  [ -n "$TY" ] || return 0
+  printf '%s' "$TY" | jq -sc --arg s "$SID" --arg id "$TY_ID" --arg name "$TY_NAME" \
+    "$TY_HOW"' | select((.json // "") != "") | {type:"buddy_typing"} + . + {buddy_session:$s}' 2>/dev/null \
+    | while IFS= read -r ev; do printf '%s' "$ev" | post; done
+  TY=""
+}
+
+# (from here to its pid file in place, alone: see pid_lock)
+RUNTAG=$(printf '%s' "$TOKEN" | sha256sum | cut -c1-16)
+# (a lock that can't be had is no run still going: not Helper.BUSY, so this helper's end ends the chat's "working")
+pid_lock "$S" || { event buddy_error "This session is busy. Try again in a moment."; exit 1; }
+if run_rec "$S/pid" && kill -0 "$RP" 2>/dev/null; then
+  pid_unlock
   event buddy_error "This session is still working. Tap Stop first, or start another session."
   exit 75 # (Helper.BUSY: the run that is still going ends the chat's "working", this helper's end doesn't)
 fi
@@ -574,12 +702,14 @@ if [ "${FRESH:-}" = fresh ]; then
     claude) cat "$S/claude-session" >> "$S/claude-session.old" 2>/dev/null; echo >> "$S/claude-session.old"; rm -f "$S/claude-session" ;;
     codex) cat "$S/codex-thread" >> "$S/codex-thread.old" 2>/dev/null; echo >> "$S/codex-thread.old"; rm -f "$S/codex-thread" ;;
     opencode) cat "$S/opencode-session" >> "$S/opencode-session.old" 2>/dev/null; echo >> "$S/opencode-session.old"; rm -f "$S/opencode-session" ;;
-    agy) rm -f "$S/agy-conversation" "$S/agy-conversation.new" ;;
-    grok) rm -f "$S/grok-session" ;;
+    agy) cat "$S/agy-conversation" >> "$S/agy-conversation.old" 2>/dev/null; echo >> "$S/agy-conversation.old"
+      rm -f "$S/agy-conversation" "$S/agy-conversation.new" ;;
+    grok) cat "$S/grok-session" >> "$S/grok-session.old" 2>/dev/null; echo >> "$S/grok-session.old"; rm -f "$S/grok-session" ;;
     copilot) cat "$S/copilot-session" >> "$S/copilot-session.old" 2>/dev/null; echo >> "$S/copilot-session.old"; rm -f "$S/copilot-session" ;;
     pi) cat "$S/pi-session" >> "$S/pi-session.old" 2>/dev/null; echo >> "$S/pi-session.old"; rm -f "$S/pi-session" ;;
     vibe|muse) cat "$S/$BACKEND-session" >> "$S/$BACKEND-session.old" 2>/dev/null; echo >> "$S/$BACKEND-session.old"
       rm -f "$S/$BACKEND-session" ;;
+    hermes) cut -s -d' ' -f2 "$S/hermes-session" >> "$S/hermes-session.old" 2>/dev/null; rm -f "$S/hermes-session" ;;
   esac
 fi
 # Lite (a small model, see Lite.java): every run is an OpenCode conversation of its own (an on-phone model given the
@@ -593,8 +723,23 @@ fi
 # From here this run says buddy_done however it ends: at its end, on an early exit, or stopped from outside (then the
 # agent and what it started are stopped first). Only a kill -9 of this script says nothing: the app notices that.
 RUN=""
-trap 'drop_empty_own; event buddy_done' EXIT
-trap '[ -n "$RUN" ] && kill_tree "$RUN"; rm -f "$S/pid"; exit 1' TERM INT HUP
+# (its pid file goes with it however it ends, while it is this run's: a later run's is that run's; a stop that holds the
+# file now removes it itself)
+PID_GONE=""
+own_pid_gone() {
+  [ -n "$PID_GONE" ] && return 0
+  PID_GONE=1
+  ( exec 8>"$S/pid.lock" && timeout 1 flock -x 8 || exit 0
+    run_rec "$S/pid" && [ "$RT" = "$RUNTAG" ] && rm -f "$S/pid" ) 2>/dev/null
+  return 0
+}
+trap 'drop_empty_own; own_pid_gone; event buddy_done' EXIT
+trap '[ -n "$RUN" ] && kill_tree "$RUN"; own_pid_gone; exit 1' TERM INT HUP
+# This run is the chat's from here on, while it gets ready too (fetching attachments, before its agent starts): a Stop
+# then ends it, and its agent never starts. Its tag (from its token, which stays out of the file) lets a stop that was
+# asked for an earlier run leave this one alone.
+pid_publish "$S" "$$" "$RUNTAG"
+pid_unlock
 
 if [ -n "$SVC" ] && [ ! -s "$D/providers/$SVC.json" ]; then
   event buddy_error "This chat's model is from a service that is no longer in Buddy. Pick another model."
@@ -629,15 +774,15 @@ SYSTEM=$(cat "$D/system-prompt.md" 2>/dev/null)
 # message that writes a line like the mark doesn't know it
 UPD=""
 [ -s "$S/update-code" ] && UPD=$(tr -cd 'a-f0-9' < "$S/update-code" | cut -c1-12)
-# Codex, Antigravity, Mistral Vibe and Muse Code get these instructions with a conversation's first message only. One
+# Codex, Antigravity, Mistral Vibe, Muse Code and Hermes get these instructions with a conversation's first message only. One
 # that goes on was told the code of then: none before Buddy 2.6.1 or in a thread taken over from outside, another
 # phone's after a backup was restored. That is the code Buddy has to mark with, so it goes back into update-code, which
 # Buddy reads for each mark.
 case "$BACKEND" in
-  codex|agy|vibe|muse)
+  codex|agy|vibe|muse|hermes)
     conv=$S/codex-thread
     [ "$BACKEND" = agy ] && conv=$S/agy-conversation
-    [ "$BACKEND" = vibe ] || [ "$BACKEND" = muse ] && conv=$S/$BACKEND-session
+    case "$BACKEND" in vibe|muse|hermes) conv=$S/$BACKEND-session ;; esac
     if [ -s "$conv" ]; then
       UPD=""
       [ -s "$S/update-code.told" ] && UPD=$(tr -cd 'a-f0-9' < "$S/update-code.told" | cut -c1-12)
@@ -649,11 +794,11 @@ esac
 [ -n "$UPD" ] && SYSTEM=${SYSTEM//\[BUDDY_USER_UPDATE\]/[BUDDY_USER_UPDATE $UPD]}
 # In a project folder, Codex, Antigravity and Copilot no longer read the workspace's AGENTS.md by themselves (measured
 # in a plain folder and in a git one; Claude Code, OpenCode and Pi still do, Grok never did): it comes with Buddy's
-# instructions, so the user's own lines in it (#61) hold in every project. Mistral Vibe and Muse Code too: they read the
-# rules of the folder they start in.
+# instructions, so the user's own lines in it (#61) hold in every project. Mistral Vibe, Muse Code and Hermes too: they
+# read the rules of the folder they start in.
 if [ "$CWD" != "$W" ] && [ -s "$W/AGENTS.md" ]; then
   case "$BACKEND" in
-    codex|agy|copilot|vibe|muse) SYSTEM="$SYSTEM
+    codex|agy|copilot|vibe|muse|hermes) SYSTEM="$SYSTEM
 
 The workspace's instructions ($W/AGENTS.md; \"this folder\" in them is $W), which hold in this project too:
 $(head -c 32768 "$W/AGENTS.md")" ;;
@@ -669,10 +814,9 @@ BROWSER=0
 [ "$BROWSER" = 1 ] && SYSTEM="$SYSTEM
 
 $(cat "$D/browser-prompt.md" 2>/dev/null)"
+DEVNOTE=""
 if [ "$DEV" = 1 ]; then
-  SYSTEM="$SYSTEM
-
-Linux tools are ON in this chat: you may run shell commands and create or edit files. $(if [ "$CWD" = "$W" ]; then
+  DEVNOTE="Linux tools are ON in this chat: you may run shell commands and create or edit files. $(if [ "$CWD" = "$W" ]; then
   echo "Work inside $W (one folder per project)."
 elif [ "$OWN" = 1 ]; then
   echo "This chat has a folder of its own, $CWD: you start there, and what it makes stays inside it (one folder per app or project in it). The user's other projects are in $W: when they name one, work on it there and say so."
@@ -680,23 +824,51 @@ else
   echo "This chat belongs to the project in $CWD: you start there, and its work stays inside it. $W is the workspace it is in (one folder per project)."
 fi)
 $(if [ "$CWD" = "$W" ]; then
-  echo "Before building an Android app, read the android-app skill (Claude Code) or AGENTS.md (Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code) in $W and follow it."
+  echo "Before building an Android app, read the android-app skill (Claude Code) or AGENTS.md (Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code, Hermes) in $W and follow it."
 elif [ "$OWN" = 1 ]; then
   echo "Before building an Android app, read $HOME/.agents/skills/android-app/SKILL.md and follow it; a new app's folder (the skill's PROJECT) is $CWD/<appname>."
 else # (from a project folder not every agent lists the workspace's skill: measured, Claude Code and Copilot in a git one)
   echo "Before building an Android app, read $HOME/.agents/skills/android-app/SKILL.md and follow it; this chat's app folder (the skill's PROJECT) is $CWD."
 fi)
 Files the user sends for Linux tools arrive in $S/incoming (the message gives the path; they can be gigabytes). unzip and tar are installed; 7z needs apk add 7zip first."
+  SYSTEM="$SYSTEM
+
+$DEVNOTE"
   # Settings, GitHub: git and gh are signed in to the user account
   [ -s "$HOME/.config/gh/hosts.yml" ] && SYSTEM="$SYSTEM
 git and the GitHub CLI (gh) are signed in to the user's GitHub account: you can clone, commit, push and open pull requests.
 Pushing, creating a repository, and opening an issue or pull request are outward-facing: call confirm first with what you will do."
 elif [ "$DEV" = 0 ]; then
+  DEVNOTE="Linux tools are off in this chat: no shell commands or file edits. If the user asks for something that needs them
+(building an app, running commands), tell them to turn on Linux tools with the chip under this chat's title, then ask again."
   SYSTEM="$SYSTEM
 
-Linux tools are off in this chat: no shell commands or file edits. If the user asks for something that needs them
-(building an app, running commands), tell them to turn on Linux tools with the chip under this chat's title, then ask again."
+$DEVNOTE"
 fi
+# Codex, Antigravity, Mistral Vibe, Muse Code and Hermes have Buddy's instructions from a conversation's first message
+# only (above), so Linux tools turned on or off since then are told with the message: else the agent goes by what it
+# was told first (issue #173: one kept saying Linux tools were off after the user had turned them on). A conversation
+# from before this was kept is told once. What each agent was told is kept per agent (a chat can go from one to another
+# and back), and only once its run went through (dev-told-<agent>, written at the end): one that failed is told again.
+DEV_TELL=""
+rm -f "$S/dev-told" # (2.9.x's, one for all agents)
+case "$BACKEND" in
+  codex|agy|vibe|muse|hermes)
+    if [ -n "$DEVNOTE" ]; then
+      DEV_TELL=1
+      [ -s "$conv" ] && [ "$(cat "$S/dev-told-$BACKEND" 2>/dev/null)" != "$DEV" ] && MSG="[Buddy: Linux tools were \
+changed in this chat since this conversation started. $DEVNOTE]
+
+$MSG"
+    fi ;;
+esac
+
+# An npm agent's update cut off as it went in place (the phone restarted midway): the version before it comes back
+# first (linux/buddy-update; nothing when none was cut off). Not settled (one still runs, or putting back failed): no run.
+case "$BACKEND" in
+  codex|pi|copilot|opencode) npm_settled "$BACKEND" 60 || { event buddy_error "This agent's last update isn't settled yet. \
+Try again in a moment; if this stays, check for updates on its page in Buddy's Settings."; exit 0; } ;;
+esac
 
 # The android-app skill moved to ~/.agents/skills (2.9.0): the copy Buddy kept in the workspace's .claude folder goes,
 # its three files by name (a skill there of the same name would win over the new one in Claude Code), then the
@@ -764,8 +936,15 @@ run_claude() {
   # its thinking shows in the chat, folded (see stream_claude): the pieces of each message as they come
   # (--include-partial-messages), and thinking with its words in (showThinkingSummaries: without it Claude Code asks
   # for the thinking without them, and its blocks come empty)
+  # What the user adds while it works reaches it after any of its steps, not only a phone step's result (issue #153):
+  # Buddy's hook (linux/buddy-claude-notes, its own steps only) asks for it with the run's address and token, which it
+  # gets from the environment below. Only when the hook is there; a file of 2.9.x's that held the token goes.
+  rm -f "$S/claude-notes"
+  local settings='{"showThinkingSummaries":true}'
+  [ -x "$HOME/bin/buddy-claude-notes" ] && settings=$(jq -cn --arg cmd "$HOME/bin/buddy-claude-notes" '{showThinkingSummaries:true,
+    hooks:{PostToolUse:[{matcher:"*", hooks:[{type:"command", command:$cmd, timeout:15}]}]}}')
   local args=(-p "$MSG" --output-format stream-json --verbose --include-partial-messages
-    --settings '{"showThinkingSummaries":true}'
+    --settings "$settings"
     --mcp-config "$mcp" --strict-mcp-config
     --allowedTools "${tools[@]}" "${deny[@]}"
     --append-system-prompt "$SYSTEM")
@@ -783,14 +962,14 @@ run_claude() {
     win=$(svc_window)
     [ -n "$win" ] && keyenv+=(CLAUDE_CODE_MAX_CONTEXT_TOKENS="$win")
   fi
-  cd "$CWD" && "${keyenv[@]}" claude "${args[@]}" 2>"$S/last-error.log"
+  cd "$CWD" && BUDDY_NOTES_URL="$URL/notes" BUDDY_NOTES_TOKEN="$TOKEN" "${keyenv[@]}" claude "${args[@]}" 2>"$S/last-error.log"
 }
 
 # Its thinking blocks go on as they are (the chat shows them folded). Of the pieces each message comes in
 # (stream_event), only the thinking's go on, so a thinking step grows live; the rest comes again whole in its message,
 # and is dropped here without jq (an answer comes in hundreds of pieces), as are its counts of thinking tokens, which
 # the chat doesn't use (dozens a run). (Its lines start with their type, as measured on 2.1.340; one that doesn't and
-# is a piece is taken as one too.)
+# is a piece is taken as one too.) The pieces of a file or a command it writes go on too, about once a second (typed).
 stream_claude() {
   while IFS= read -r line; do
     [ -z "$line" ] && continue
@@ -801,6 +980,17 @@ stream_claude() {
         select(.event.delta.type? == "thinking_delta" and ((.event.delta.thinking // "") != ""))
         | {type, event:{type:"content_block_delta", delta:{type:"thinking_delta", thinking:.event.delta.thinking}},
            parent_tool_use_id, buddy_session:$s}' 2>/dev/null | while IFS= read -r ev; do printf '%s' "$ev" | post; done
+      # what it writes, as it writes it (its own only: a sub-agent's pieces have a parent_tool_use_id)
+      if [[ $line == *'"input_json_delta"'* ]]; then
+        [ -n "$TY_ID" ] && typed "$line" '{id:$id, name:$name, json:(map(select(.parent_tool_use_id == null) | .event.delta.partial_json? // "") | join(""))}'
+      elif [[ $line == *'"content_block_start"'* ]]; then
+        TY="" TY_ID="" TY_NAME=""
+        [[ $line == *'"tool_use"'* ]] && IFS=$'\t' read -r TY_ID TY_NAME < <(printf '%s' "$line" | jq -r '
+          select(.parent_tool_use_id == null) | .event.content_block | select(.type == "tool_use"
+            and (.name | IN("Write", "Edit", "MultiEdit", "NotebookEdit", "Bash"))) | [.id, .name] | @tsv' 2>/dev/null)
+      elif [[ $line == *'"content_block_stop"'* ]]; then
+        TY="" TY_ID=""
+      fi
       continue
     fi
     printf '%s' "$line" | tag | post
@@ -864,6 +1054,46 @@ run_codex() {
   fi
 }
 
+# The files a Codex patch changed, each as an edit with what changed in it. Codex names the files only, so the change is
+# against the file as it was at its last one in this chat (a copy kept in the chat's session folder), else as its
+# project's last commit has it; a file without either (not in git, seen for the first time) shows its name alone. So
+# does one outside the chat's folder (by its real place: a link can point anywhere), a large one, and a change that
+# wasn't made.
+codex_changes() {
+  local kind path id n=0 was now=$S/codex-files f real root known
+  root=$(cd "$CWD" 2>/dev/null && pwd -P)
+  [ "$(printf '%s' "$1" | jq -r '.type' 2>/dev/null)" = item.completed ] || return 0
+  mkdir -p "$now"
+  printf '%s' "$1" | jq -r '.item as $i | $i.changes[]? | [$i.id, ($i.status // ""), (.kind | if type == "object" then .type else . end) // "", .path] | @tsv' 2>/dev/null \
+    | while IFS=$'\t' read -r id status kind path; do
+      [ -n "$path" ] || continue
+      n=$((n + 1))
+      case $path in /*) ;; *) path=$CWD/$path ;; esac
+      f=$now/$(printf '%s' "$path" | md5sum | cut -c1-32)
+      was=$f.was
+      rm -f "$was"
+      known=0
+      real=$(cd "$(dirname "$path")" 2>/dev/null && pwd -P)/$(basename "$path")
+      if [ "$status" = completed ] && [ -n "$root" ] && [[ $real == "$root"/* ]] && [ ! -L "$path" ]; then
+        if [ -f "$f" ]; then mv -f "$f" "$was"
+        elif [ "$kind" = add ]; then : > "$was"
+        elif [ "$(git -C "$(dirname "$path")" cat-file -s "HEAD:./$(basename "$path")" 2>/dev/null || echo 400000)" -lt 400000 ]; then
+          git -C "$(dirname "$path")" show "HEAD:./$(basename "$path")" > "$was" 2>/dev/null || rm -f "$was"
+        fi
+        if [ ! -e "$path" ]; then known=1 # (taken away: all of it goes)
+        elif [ -f "$path" ] && [ "$(wc -c < "$path")" -lt 400000 ] && cp "$path" "$f"; then known=1; fi
+      fi
+      { if [ "$known" = 1 ] && [ -f "$was" ]; then diff -U 3 "$was" "$([ -f "$f" ] && echo "$f" || echo /dev/null)" 2>/dev/null | tail -n +3; fi; } \
+        | jq -Rsc --arg s "$SID" --arg id "$id-$n" --arg p "$path" --arg status "$status" "$WORK"'
+          . as $d | {type:"assistant", message:{content:[{type:"tool_use", id:$id, name:"Edit", input:{file_path:$p}}]}},
+            (res($id; ""; $status == "failed"; null) | withdiff($d)) | . + {buddy_session:$s}' 2>/dev/null \
+        | while IFS= read -r ev; do printf '%s' "$ev" | post; done
+      rm -f "$was"
+    done
+  # (the latest 100 are enough to show the next change by)
+  ls -t "$now" 2>/dev/null | tail -n +101 | while IFS= read -r f; do rm -f "$now/$f"; done
+}
+
 # Translate Codex's JSONL events into the Claude Code stream format the bubble understands.
 stream_codex() {
   local pics_since="$S/codex-pictures-since"
@@ -897,16 +1127,25 @@ stream_codex() {
         | select(length > 0)
         | {type:"rate_limit_event", rate_limit_info:{unifiedWindows:from_entries}, buddy_session:$s}' 2>/dev/null | post
     fi
-    printf '%s' "$line" | jq -c --arg s "$SID" '
+    if [[ $line == *'"file_change"'* && $(printf '%s' "$line" | jq -r '.item.type // empty' 2>/dev/null) == file_change ]]; then
+      codex_changes "$line"
+      continue
+    fi
+    printf '%s' "$line" | jq -c --arg s "$SID" "$WORK"'
       (if .type == "item.started" and .item.type == "mcp_tool_call" then
-        {type:"assistant", message:{content:[{type:"tool_use",
+        {type:"assistant", message:{content:[{type:"tool_use", id:.item.id,
           name:("mcp__" + (.item.server // "phone") + "__" + (.item.tool // "")),
           input:(.item.arguments // {})}]}}
       elif .type == "item.started" and .item.type == "command_execution" then
-        {type:"assistant", message:{content:[{type:"tool_use", name:"Bash",
+        {type:"assistant", message:{content:[{type:"tool_use", id:.item.id, name:"Bash",
           input:{command:(.item.command // "")}}]}}
-      elif .type == "item.completed" and .item.type == "file_change" then
-        {type:"assistant", message:{content:[{type:"tool_use", name:"Edit", input:{}}]}}
+      elif .type == "item.completed" and .item.type == "mcp_tool_call" then
+        res(.item.id; (.item.error.message // .item.result); (.item.status == "failed" or .item.error != null); null)
+      elif .type == "item.completed" and .item.type == "command_execution" then
+        res(.item.id; (.item.aggregated_output // ""); ((.item.exit_code // 0) != 0 or (.item.status | IN("failed", "declined"))); null)
+      elif .type == "item.completed" and .item.type == "web_search" then
+        {type:"assistant", message:{content:[{type:"tool_use", id:.item.id, name:"WebSearch", input:{query:(.item.query // "")}}]}},
+        res(.item.id; ""; false; null)
       elif .type == "item.completed" and .item.type == "agent_message" then
         {type:"assistant", message:{content:[{type:"text", text:(.item.text // "")}]}}
       # its reasoning (a summary of it), whole once done: the chat shows it folded, as thinking
@@ -1090,17 +1329,29 @@ stream_opencode() {
           printf '%s' "$pending" | post_thinking
           pending=""
         fi
-        printf '%s' "$line" | jq -c --arg s "$SID" '
-          (if .type == "tool_use" and .part.tool == "invalid" then empty   # a mistyped tool name; the model retries
-          elif .type == "tool_use" and .part.tool == "execute" then empty  # OpenCode 2 code tool (the phone is not in it)
+        printf '%s' "$line" | jq -c --arg s "$SID" "$WORK"'
+          (.part.tool // .part.name // "") as $t
+          | (if .type == "tool_use" and $t == "invalid" then empty   # a mistyped tool name; the model retries
+          elif .type == "tool_use" and $t == "execute" then empty  # OpenCode 2 code tool (the phone is not in it)
           elif .type == "tool_use" then
-            (.part.tool // "") as $t
-            | {type:"assistant", message:{content:[{type:"tool_use",
+            .part.state as $st | (.part.id // .part.partID // .part.callID // "") as $id | ($st.input // {}) as $in
+            | ($st.error | if type == "object" then .message // .data.message else . end) as $error
+            | ($error // $st.output // $st.content // "") as $out
+            | ($st.metadata.exit | tonumber? // 0) as $exit
+            | {type:"assistant", message:{content:[{type:"tool_use", id:$id,
                 name:(if ($t | startswith("phone_")) then "mcp__phone__" + ($t | ltrimstr("phone_"))
                       elif ($t == "bash" or $t == "shell") then "Bash" elif ($t == "edit" or $t == "write" or $t == "patch") then "Edit"
                       elif $t == "read" then "Read" else $t end),
-                input:((.part.state.input // {}) + (if ($t == "phone_confirm" or $t == "phone_ask")
-                  then {_answer:(.part.state.output // "")} else {} end))}]}}
+                input:((if ($t | IN("edit", "write", "patch")) then edit($in; ($in.filePath // $in.file_path // $in.path // ""))
+                    + {old_string:$in.oldString, new_string:$in.newString} | with_entries(select(.value != null))
+                  elif $t == "read" then $in + {file_path:($in.filePath // $in.file_path // $in.path // "")} else $in end) + (if ($t == "phone_confirm" or $t == "phone_ask")
+                  then {_answer:($out | said)} else {} end))}]}},
+              # A shell handed off to the background has no exit code yet. Leave out the instructions about polling.
+              (res($id; $out; ($st.status == "error" or $exit != 0);
+                  (if $st.time.end and $st.time.start then $st.time.end - $st.time.start else null end)) | withdiff($st.metadata.diff)
+                | if ($t == "shell" or $t == "bash") and $st.status == "completed" and (.failed | not)
+                      and ($st.metadata.status == "running" or (.text | startswith("Command moved to the background (shell ID:")))
+                  then . + {background:true, text:""} else . end)
           else
             {type:"result", subtype:"error", is_error:true,
              result:("OpenCode: " + (.error.data.message // .error.message // .error.name // .error.type // "error"))}
@@ -1237,6 +1488,12 @@ agy_name() {
 # isn't in the output (1.4.7: only counted, in a step's usage.thinking_tokens), so none is shown.
 # agy ends its turn when a permission is refused (no one to ask), often without a word. Then, unless this is the
 # last try ($1 = last), the result isn't shown and $S/agy-denied says what was refused, for one nudge.
+agy_result() { # how a step of Antigravity's ended: its output and time
+  printf '%s' "$1" | jq -c --arg s "$SID" "$WORK"'.step_update as $u
+    | res("agy-\($u.step_index)"; ($u.tool_info.output // ""); false; (($u.duration_seconds // null) | if . then . * 1000 else null end))
+    | . + {buddy_session:$s}' 2>/dev/null | post
+}
+
 stream_agy() {
   local line typ idx state ev t denied="" said=""
   declare -A text=() shown=()
@@ -1279,10 +1536,16 @@ stream_agy() {
                 denied=$t
                 jq -cn --arg t "Not allowed in this chat: $t" --arg s "$SID" '{type:"buddy_step", text:$t, buddy_session:$s}' | post
               fi
+              [ -n "${shown[$idx]:-}" ] && printf '%s' "$line" | jq -c --arg s "$SID" "$WORK"'.step_update as $u
+                | res("agy-\($u.step_index)"; ($u.tool_info.error.message // ""); true; (($u.duration_seconds // null) | if . then . * 1000 else null end))
+                | . + {buddy_session:$s}' 2>/dev/null | post
               continue
             fi
-            [ -n "${shown[$idx]:-}" ] && continue
-            ev=$(printf '%s' "$line" | jq -c --arg s "$SID" '
+            if [ -n "${shown[$idx]:-}" ]; then
+              [ "$state" = DONE ] && agy_result "$line"
+              continue
+            fi
+            ev=$(printf '%s' "$line" | jq -c --arg s "$SID" "$WORK"'
               .step_update as $u | ($u.tool_info // {}) as $i | ($i.parameters // {}) as $p
               | ($u.tool_name // $i.name // "") as $t
               | select($t != "")
@@ -1290,7 +1553,7 @@ stream_agy() {
                   "ask_custom_permission"])) | not)
               | select(($t == "read_file" or $t == "view_file") and (($p.Path // "") | test("/antigravity-cli/(mcp|brain)/")) | not)
               | (($p.Arguments // {}) | if type == "string" then (fromjson? // {}) else . end) as $args
-              | {type:"assistant", message:{content:[{type:"tool_use",
+              | {type:"assistant", message:{content:[{type:"tool_use", id:"agy-\($u.step_index)",
                   name:(if $t == "call_mcp_tool" then "mcp__" + ($p.ServerName // "phone") + "__" + ($p.ToolName // "")
                         elif $t == "run_command" or $t == "send_command_input" then "Bash"
                         elif ($t | test("^(write_to_file|replace_file_content|multi_replace_file_content|sed_file|notebook_edit)$")) then "Edit"
@@ -1300,9 +1563,12 @@ stream_agy() {
                          else ({command:($p.CommandLine // $p.Command // null),
                                 file_path:($p.Path // $p.TargetFile // $p.AbsolutePath // $p.FilePath // null),
                                 query:($p.Query // null), url:($p.Url // $p.URL // null)}
-                               | with_entries(select(.value != null and (.value | type) == "string"))) end)}]},
+                               | with_entries(select(.value != null and (.value | type) == "string")))
+                           + (if ($p.ReplacementContent // $p.CodeContent) != null then
+                               edit({old_string:$p.TargetContent, new_string:$p.ReplacementContent, content:$p.CodeContent};
+                                 ($p.TargetFile // $p.Path // $p.AbsolutePath // "")) else {} end) end)}]},
                 buddy_session:$s}' 2>/dev/null)
-            [ -n "$ev" ] && { printf '%s' "$ev" | post; shown[$idx]=1; }
+            [ -n "$ev" ] && { printf '%s' "$ev" | post; shown[$idx]=1; [ "$state" = DONE ] && agy_result "$line"; }
             ;;
         esac ;;
       result)
@@ -1434,25 +1700,32 @@ stream_grok() {
         printf '%s' "$line" | jq -r 'select(.is_error) | (.errors // []) | join("; ") | if . == "" then "the request failed" else . end' \
           2>/dev/null > "$S/grok-error" ;;
     esac
-    printf '%s' "$line" | jq -c --arg s "$SID" --arg denied "$t" '
+    printf '%s' "$line" | jq -c --arg s "$SID" --arg denied "$t" "$WORK"'
       (if .type == "system" then {type, subtype, session_id, model}
       elif .type == "assistant" then
         .message.content |= [.[] | select(.type == "text" or (.type == "tool_use" and .name != "search_tool")
             or (.type == "thinking" and ((.thinking // "") | test("\\S"))))
           | if .type == "text" then . elif .type == "thinking" then {type, thinking} else
-              (.input // {}) as $in | .name as $t
-              | if $t == "use_tool" then
+              (.input // {}) as $in | .name as $t | (.id // "") as $id
+              | (if $t == "use_tool" then
                   {type, name:("mcp__" + ($in.tool_name // "")),
                    input:(($in.tool_input // {}) | if type == "string" then (fromjson? // {}) else . end)}
                 elif ($t | test("^[A-Za-z_][A-Za-z0-9_-]*__")) then {type, name:("mcp__" + $t), input:$in}
                 elif $t == "run_terminal_command" or $t == "run_terminal_cmd" then {type, name:"Bash", input:{command:($in.command // "")}}
-                elif $t == "write" or $t == "search_replace" then {type, name:"Edit", input:{file_path:($in.file_path // $in.target_file // "")}}
+                elif $t == "write" or $t == "search_replace" then {type, name:"Edit", input:edit($in; ($in.file_path // $in.target_file // ""))}
                 elif $t == "read_file" then {type, name:"Read", input:{file_path:($in.target_file // $in.file_path // $in.path // "")}}
                 elif $t == "web_search" then {type, name:"WebSearch", input:{query:($in.query // "")}}
                 elif $t == "web_fetch" then {type, name:"WebFetch", input:{url:($in.url // "")}}
-                else {type, name:$t, input:$in} end
+                else {type, name:$t, input:$in} end) + {id:$id}
             end]
         | select(.message.content | length > 0) | {type, message:{content:.message.content}}
+      # its results are JSON of its own around the output
+      elif .type == "user" then .message.content[]? | select(.type == "tool_result")
+        | select((.content | said | (fromjson? // {}) | if type == "object" then .type else "" end) != "SearchTool")
+        | ((.content | said) as $c | ($c | fromjson? // $c) | if type == "object" then
+            (.output | if type == "object" then (.OkayOutput // .ErrorOutput // .stdout // .output // .) else . end) // .content // . else . end
+          | if type == "object" then (said | if . == "" then "" else . end) else . end) as $text
+        | res(.tool_use_id; $text; (.is_error // false); null)
       elif .type == "result" and .is_error then
         {type, subtype, is_error, result:(if $denied != "" and .errors == ["cancelled"] then "Grok stopped after this chat refused: " + $denied
           else "Grok: " + ((.errors // []) | join("; ") | if . == "" then "the request failed" else . end) end)}
@@ -1518,14 +1791,21 @@ run_copilot() {
 # isn't shown. Its reasoning shows folded: live from its pieces (assistant.reasoning_delta), then whole from the
 # message's reasoningText (assistant.reasoning comes after the message, and is left out). A model that keeps its
 # reasoning to itself (GPT's comes encrypted) sends none. A step the chat refused (headless Copilot can't ask) ends with error code "denied": said under the
-# steps. session.error is the run's failure, in Copilot's words.
+# steps. session.error is the run's failure, in Copilot's words. A model may end with its task_complete tool, whose
+# summary Copilot shows as its last words (also as session.task_complete): they come as its answer once the tool went
+# through (not when it failed), once, unless its last message said the same (issue #173: a run of steps with no answer).
 stream_copilot() {
-  local line typ id
+  local line typ id t last="" said="" done_id="" done_text=""
   declare -A tools=()
   rm -f "$S/copilot-error"
   while IFS= read -r line; do
     [ -z "$line" ] && continue
     [ "$line" = "$AGENT_END" ] && break
+    if [[ $line == '{"type":"assistant.tool_call_delta"'* ]]; then # (a word or two each: joined, not kept)
+      [[ $line =~ \"toolName\":\"(bash|create|edit|str_replace_editor)\" ]] && typed "$line" 'group_by(.data.toolCallId)[]
+        | {id:.[0].data.toolCallId, name:(if .[0].data.toolName == "bash" then "Bash" else "Edit" end), json:(map(.data.inputDelta // "") | join(""))}'
+      continue
+    fi
     printf '%s\n' "$line" >> "$S/copilot-last.jsonl"   # the run's raw events stay, for checking how Copilot reports them
     typ=$(printf '%s' "$line" | jq -r '.type // empty' 2>/dev/null)
     case "$typ" in
@@ -1533,6 +1813,7 @@ stream_copilot() {
         id=$(printf '%s' "$line" | jq -r '.data.sessionId // empty' 2>/dev/null)
         [ -n "$id" ] && printf '%s' "$id" > "$S/copilot-session" ;;
       tool.execution_start)
+        typed_now
         id=$(printf '%s' "$line" | jq -r '.data.toolCallId // empty' 2>/dev/null)
         # what it was, for a refusal: "read /etc/hosts", "git push", "tap"
         [ -n "$id" ] && tools[$id]=$(printf '%s' "$line" | jq -r '.data | (.arguments // {}) as $in
@@ -1543,12 +1824,30 @@ stream_copilot() {
           id=$(printf '%s' "$line" | jq -r '.data.toolCallId // empty' 2>/dev/null)
           jq -cn --arg t "Not allowed in this chat: ${tools[$id]:-a step}" --arg s "$SID" \
             '{type:"buddy_step", text:$t, buddy_session:$s}' | post
-        fi
-        continue ;;
+        fi ;;
       session.error)
         printf '%s' "$line" | jq -r '.data.message // "the request failed"' 2>/dev/null > "$S/copilot-error" ;;
+      assistant.message)
+        t=$(printf '%s' "$line" | jq -r '.data.content // empty | gsub("^\\s+|\\s+$"; "")' 2>/dev/null)
+        [ -n "$t" ] && last=$t && said="" ;;
     esac
-    printf '%s' "$line" | jq -c --arg s "$SID" --arg failed "$([ -s "$S/copilot-error" ] && echo 1)" '
+    # task_complete's summary: kept when the tool starts, said once it went through; session.task_complete says it too
+    t=""
+    if [[ $typ == tool.execution_start && $line == *'"toolName":"task_complete"'* ]]; then
+      done_id=$(printf '%s' "$line" | jq -r '.data.toolCallId // empty' 2>/dev/null)
+      done_text=$(printf '%s' "$line" | jq -r '.data.arguments.summary // empty | gsub("^\\s+|\\s+$"; "")' 2>/dev/null)
+    elif [[ $typ == tool.execution_complete ]] && [ -n "$done_id" ] \
+        && [ "$(printf '%s' "$line" | jq -r '.data.toolCallId // empty' 2>/dev/null)" = "$done_id" ]; then
+      [ "$(printf '%s' "$line" | jq -r '.data.success' 2>/dev/null)" != false ] && t=$done_text
+      done_id="" done_text=""
+    elif [[ $typ == session.task_complete ]]; then
+      t=$(printf '%s' "$line" | jq -r 'select(.data.success != false) | .data.summary // empty | gsub("^\\s+|\\s+$"; "")' 2>/dev/null)
+    fi
+    if [ -n "$t" ] && [ "$t" != "$last" ] && [ "$t" != "$said" ]; then
+      said=$t
+      jq -cn --arg t "$t" --arg s "$SID" '{type:"assistant", message:{content:[{type:"text", text:$t}]}, buddy_session:$s}' | post
+    fi
+    printf '%s' "$line" | jq -c --arg s "$SID" --arg failed "$([ -s "$S/copilot-error" ] && echo 1)" "$WORK"'
       .data as $d
       | (if .type == "session.start" or .type == "session.resume" then {type:"system", subtype:"init",
           model:(($d.selectedModel // "") | if . == "auto" then "" else . end)}
@@ -1564,18 +1863,23 @@ stream_copilot() {
         {type:"stream_event", event:{type:"content_block_delta", delta:{type:"thinking_delta", thinking:$d.deltaContent}}}
       elif .type == "tool.execution_start" then
         ($d.arguments // {}) as $in | ($d.toolName // "") as $t
-        | if ($d.mcpServerName // "") != "" then {type:"assistant", message:{content:[{type:"tool_use",
+        | if ($d.mcpServerName // "") != "" then {type:"assistant", message:{content:[{type:"tool_use", id:$d.toolCallId,
               name:("mcp__" + $d.mcpServerName + "__" + ($d.mcpToolName // "")), input:$in}]}}
           elif $t | IN("read_bash", "write_bash", "stop_bash", "list_bash", "report_intent", "sql", "session_store_sql",
               "fetch_copilot_cli_documentation", "task_complete", "update_todo") then empty
-          else {type:"assistant", message:{content:[{type:"tool_use",
+          else {type:"assistant", message:{content:[{type:"tool_use", id:$d.toolCallId,
               name:({bash:"Bash", view:"Read", create:"Edit", edit:"Edit", str_replace_editor:"Edit", apply_patch:"Edit",
                      web_fetch:"WebFetch", web_search:"WebSearch", grep:"Grep", glob:"Glob", skill:"Skill",
                      task:"Task"}[$t] // $t),
               input:(if $t == "bash" then {command:($in.command // "")}
-                     elif $t | IN("view", "create", "edit", "str_replace_editor") then {file_path:($in.path // "")}
+                     elif $t | IN("create", "edit", "str_replace_editor") then edit($in; ($in.path // ""))
+                     elif $t == "view" then {file_path:($in.path // "")}
                      elif $t == "web_fetch" then {url:($in.url // "")} else $in end)}]}}
           end
+      # (detailedContent of an edit is its diff)
+      elif .type == "tool.execution_complete" then
+        res($d.toolCallId; ($d.error.message // $d.result); ($d.success == false); null)
+        | withdiff($d.result.detailedContent | if type == "string" and test("(^|\n)@@ ") then . else "" end)
       elif .type == "session.error" then {type:"result", subtype:"error", is_error:true,
         result:("Copilot: " + ($d.message // "the request failed"))}
       # its last word: a failed run already said why (session.error) or leaves it to its exit status and stderr
@@ -1626,12 +1930,18 @@ run_pi() {
                   maxTokens: ([.value.window / 4, 16384] | min | floor)} else {} end)
               + (if .value.image == true then {input: ["text", "image"]} else {} end)]})})}' \
       "$D/providers/$SVC.json" > "$h/models.json" || return 1
-    # a model on the user's own computer can read for many minutes before its first word: 15, as Buddy waits
-    if [ "$(jq -r '.local // false' "$D/providers/$SVC.json" 2>/dev/null)" = true ]; then
+    # A local model can take 15 minutes to answer. A service that has refused a request for its length in characters
+    # (Relay noted it) keeps doing so, whatever the model's window: less is kept when Pi compacts, which leaves room for
+    # the tools.
+    local short=0
+    [ -e "$D/short-requests/$SVC" ] && short=1
+    if [ "$short" = 1 ] || jq -e '.local' "$D/providers/$SVC.json" >/dev/null; then
       own=$(jq -c 'select(type == "object")' "$g/settings.json" 2>/dev/null)
       [ -n "$own" ] || own='{}'
       rm -f "$h/settings.json"
-      jq -n --argjson own "$own" '$own + {httpIdleTimeoutMs: 900000}' > "$h/settings.json"
+      jq --argjson own "$own" --argjson short "$short" '(if .local then $own + {httpIdleTimeoutMs: 900000} else $own end)
+        | if $short == 1 then .compaction.keepRecentTokens = ([.compaction.keepRecentTokens // 4096, 4096] | min)
+          else . end' "$D/providers/$SVC.json" > "$h/settings.json" || return 1
     fi
   fi
   jq -n --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --argjson x "$EXTRA" \
@@ -1684,13 +1994,29 @@ run_pi() {
 stream_pi() {
   local line typ settled=""
   rm -f "$S/pi-error"
+  local live=0 at
   while IFS= read -r line; do
     [ -z "$line" ] && continue
     [ "$line" = "$AGENT_END" ] && break
+    if [[ $line == '{"type":"message_update"'* && $line == *'"type":"toolcall_'* ]]; then # (joined, not kept)
+      if [[ $line == *'"type":"toolcall_delta"'* ]]; then
+        [ -n "$TY_ID" ] && typed "$line" '{id:$id, name:$name, json:(map(.assistantMessageEvent.delta // "") | join(""))}'
+      else
+        TY="" TY_ID="" TY_NAME=""
+        [[ $line == *'"type":"toolcall_start"'* ]] && IFS=$'\t' read -r TY_ID TY_NAME < <(printf '%s' "$line" | jq -r '
+          .assistantMessageEvent | ({bash:"Bash", edit:"Edit", write:"Edit"}[.toolName // ""]) as $n | select($n != null)
+          | [.id, $n] | @tsv' 2>/dev/null)
+      fi
+      continue
+    fi
     printf '%s\n' "$line" >> "$S/pi-last.jsonl"   # the run's raw events stay, for checking how Pi reports them
     typ=$(printf '%s' "$line" | jq -r '.type // empty' 2>/dev/null)
     case "$typ" in
-      session|message_end|tool_execution_start|agent_settled) ;;
+      session|message_end|tool_execution_start|tool_execution_end|agent_settled) ;;
+      tool_execution_update) # (a command's output so far, whole each time: about once a second is enough)
+        at=${EPOCHSECONDS:-0}
+        [ "$at" = "$live" ] && continue
+        live=$at ;;
       message_update) [[ $line == *'"thinking_delta"'* ]] || continue ;;
       *) continue ;;
     esac
@@ -1701,7 +2027,7 @@ stream_pi() {
       esac
     fi
     [ "$typ" = agent_settled ] && settled=1
-    printf '%s' "$line" | jq -c --arg s "$SID" --arg error "$(cat "$S/pi-error" 2>/dev/null)" '
+    printf '%s' "$line" | jq -c --arg s "$SID" --arg error "$(cat "$S/pi-error" 2>/dev/null)" "$WORK"'
       (if .type == "session" then {type:"system", subtype:"init", session_id:.id}
       elif .type == "message_end" and .message.role == "assistant" then .message as $m
         | (select($m.stopReason != "error")
@@ -1717,10 +2043,14 @@ stream_pi() {
         | {type:"stream_event", event:{type:"content_block_delta", delta:{type:"thinking_delta", thinking:.delta}}}
       elif .type == "tool_execution_start" then (.args // {}) as $in | (.toolName // "") as $t
         | select($t != "codemode" and $t != "tool_search")
-        | {type:"assistant", message:{content:[{type:"tool_use",
+        | {type:"assistant", message:{content:[{type:"tool_use", id:.toolCallId,
             name:({bash:"Bash", read:"Read", edit:"Edit", write:"Edit", grep:"Grep", find:"Glob", ls:"Glob"}[$t] // $t),
             input:(if $t == "bash" then {command:($in.command // "")}
-                   elif $t | IN("read", "edit", "write") then {file_path:($in.path // "")} else $in end)}]}}
+                   elif $t | IN("edit", "write") then edit($in; ($in.path // ""))
+                   elif $t == "read" then {file_path:($in.path // "")} else $in end)}]}}
+      elif .type == "tool_execution_update" then res(.toolCallId; .partialResult; false; null) | select(.text != "") | . + {live:true}
+      elif .type == "tool_execution_end" then 
+        (.result.details.diff? // "") as $diff | res(.toolCallId; .result; (.isError // false); .durationMs) | withdiff($diff)
       elif .type == "agent_settled" and $error != "" then {type:"result", subtype:"error", is_error:true, result:("Pi: " + $error)}
       elif .type == "agent_settled" and (.aborted | not) then {type:"result", subtype:"success", result:""}
       else empty end) | . + {buddy_session:$s}' 2>/dev/null | while IFS= read -r ev; do printf '%s' "$ev" | post; done
@@ -1816,15 +2146,15 @@ stream_vibe() {
         jq -cn --arg s "$SID" --arg id "$sid" '{type:"system", subtype:"init", session_id:$id, buddy_session:$s}' | post
       fi
     fi
-    printf '%s' "$line" | jq -c --arg s "$SID" '
+    printf '%s' "$line" | jq -c --arg s "$SID" "$WORK"'
       (if .type == "message" and .role == "assistant" then
         [.content[]? | select(.type == "text" and ((.text // "") | test("\\S"))) | {type:"text", text}]
         | select(length > 0) | {type:"assistant", message:{content:.}}
       elif .type == "reasoning" and ((.text // "") | test("\\S")) then
         {type:"assistant", message:{content:[{type:"thinking", thinking:.text}]}}
       elif .type == "effect" and ((.detail.toolName // "") | test("^(search_tool_functions|wait|file_system[.]wait|todo)$") | not) then
-        (.detail.toolName // "") as $t | (.detail.input // {}) as $in | ($t | split(".") | last) as $f
-        | {type:"assistant", message:{content:[{type:"tool_use",
+        (.detail.toolName // "") as $t | (.detail.input // {}) as $in | ($t | split(".") | last) as $f | .state.error as $e
+        | {type:"assistant", message:{content:[{type:"tool_use", id:.id,
             name:(if ($t | test("^mcp_[A-Za-z0-9_-]+[.]")) then "mcp__" + ($t | ltrimstr("mcp_") | sub("[.]"; "__"))
                   elif $f == "bash" then "Bash" elif $f == "read_file" then "Read"
                   elif ($f | IN("write_file", "edit", "search_replace")) then "Edit" elif $f == "grep" then "Grep"
@@ -1832,10 +2162,12 @@ stream_vibe() {
                   elif ($t | startswith("connector_web_search.")) then "WebFetch"
                   elif $f == "task" then "Task" elif $f == "skill" then "Skill" else $t end),
             input:(if $f == "bash" then {command:($in.command // "")}
-                   elif ($f | IN("read_file", "write_file", "edit", "search_replace")) then {file_path:($in.path // $in.file_path // "")}
+                   elif $f == "read_file" then {file_path:($in.path // $in.file_path // "")}
+                   elif ($f | IN("write_file", "edit", "search_replace")) then edit($in; ($in.path // $in.file_path // ""))
                    elif $t == "connector_web_search.web_search" then {query:($in.query // "")}
                    elif ($t | startswith("connector_web_search.")) then {url:($in.url // "")}
                    elif ($in | type) == "object" then $in else {} end)}]}},
+          res(.id; (.state.outputText // "" | if . == "" then ($e.message // "") else . end); (.state.error != null or .state.display.success == false); .state.durationMs),
           (select((.state.error.code // "") == "tool_denied") | {type:"buddy_step", text:("Not allowed in this chat: " + $t)})
       else empty end) | . + {buddy_session:$s}' 2>/dev/null | while IFS= read -r ev; do printf '%s' "$ev" | post; done
   done
@@ -1938,11 +2270,11 @@ stream_muse() {
         [ -n "$id" ] && kinds[$id]=$kind
         case "$kind" in
           tool.*)
-            jq -cn --arg t "${kind#tool.}" --arg s "$SID" '($t | split(".") | last) as $f
+            jq -cn --arg t "${kind#tool.}" --arg id "$id" --arg s "$SID" '($t | split(".") | last) as $f
               | select(($f | IN("write_todos", "report_progress", "get_goal", "create_goal", "update_goal", "read_memory",
                   "add_memory", "edit_memory", "work_status", "work_list", "work_stop", "snooze_reminder", "read_skill",
                   "bash_input", "monitor")) | not)
-              | {type:"assistant", message:{content:[{type:"tool_use",
+              | {type:"assistant", message:{content:[{type:"tool_use", id:$id,
                   name:(if ($t | startswith("mcp__")) then $t else {bash:"Bash", read_file:"Read", write_file:"Edit",
                     edit_file:"Edit", search:"Grep", web_fetch:"WebFetch", web_search:"WebSearch"}[$f] // $f end),
                   input:{}}]}, buddy_session:$s}' | post ;;
@@ -1950,6 +2282,9 @@ stream_muse() {
       task.lifecycle.completed|task.lifecycle.failed)
         # a model's turn ended: what it wrote in it
         id=$(printf '%s' "$line" | jq -r '.payload.event.task_id // empty' 2>/dev/null)
+        # (its records don't have a step's output, only that it ended)
+        [[ "${kinds[$id]:-}" == tool.* ]] && jq -cn --arg id "$id" --arg s "$SID" --argjson f "$([ "$typ" = task.lifecycle.failed ] && echo true || echo false)" \
+          '{type:"buddy_result", id:$id, text:"", failed:$f, buddy_session:$s}' | post
         if [ "${kinds[$id]:-}" = model.meta.response ] && [[ "$text" =~ [^[:space:]] ]]; then
           jq -cn --arg t "$text" --arg s "$SID" '{type:"assistant", message:{content:[{type:"text", text:($t | sub("^\\s+"; "") | sub("\\s+$"; ""))}]}, buddy_session:$s}' | post
           said=1
@@ -1972,6 +2307,56 @@ stream_muse() {
             '{type:"result", subtype:"error", is_error:true, result:("Muse Code: " + $e), buddy_session:$s}' | post
         fi ;;
     esac
+  done
+}
+
+# ------------------------------------------------------------------- Hermes
+# Hermes Agent (Nous Research), run by linux/buddy-hermes.py, which says how: this writes the message's job for it.
+# Buddy's chats share one settings folder ($D/hermes), and with it one background process of Hermes. A model of a
+# service saved in Buddy: that service as a provider of Hermes, "buddy-<service>", which is Buddy's relay (by way of
+# buddy-hermes.py, which adds the run's token).
+run_hermes() {
+  local mode=chat prov='{}' model=${MODEL:-} note=""
+  case "$DEV" in 1) mode=dev ;; rule) mode=rule ;; esac
+  # (every service with a model, so a chat on another one doesn't rewrite the settings the chats share. Their lists can
+  # be longer than one argument may be: they go to jq as a file)
+  prov=$(for f in "$D"/providers/*.json; do
+      [ -s "$f" ] && [ "${f##*/}" != onphone.json ] || continue
+      jq -c --arg id "$(basename "$f" .json)" --arg url "$URL/llm/$(basename "$f" .json)" \
+        --arg m "$([ "$(basename "$f" .json)" = "$SVC" ] && printf %s "$SVCM")" '
+        ((.models // {}) | if $m != "" and (has($m) | not) then . + {($m): {name: $m}} else . end) as $models
+        | {("buddy-" + $id): ({name: (.name // $id), api_key: "buddy"}
+            + (if (.openai // "") != "" then {api: ($url + "/o")} else {api: ($url + "/a"), transport: "anthropic_messages"} end)
+            + {models: ($models | with_entries(.value = (if (.value.window // 0) > 0 then {context_length: .value.window} else {} end)))})}' "$f" 2>/dev/null
+    done | jq -cs 'add // {}')
+  [ -n "$prov" ] || prov='{}'
+  # (Buddy lists its models as "provider/model"; Hermes writes "provider:model")
+  [ -n "$model" ] && model="${model%%/*}:${model#*/}"
+  [ -n "$SVC" ] && model="custom:buddy-$SVC:$SVCM"
+  [ "$DEV" = 1 ] || note=$'\n\nShell commands and file edits are not available in this chat; don\'t try them.'
+  ( umask 077
+    jq -n --arg chat "$SID" --arg buddy "$URL" --arg mode "$mode" --arg home "$D/hermes" --arg cwd "$CWD" --arg s "$S" --arg url "$URL/mcp?chat=$SID" \
+      --arg base "$URL/mcpx/" --argjson x "$EXTRA" --arg text "$MSG" --arg first "$SYSTEM$note" --arg model "$model" \
+      --arg effort "${EFFORT:-}" --arg private "${INCOGNITO:-}" --slurpfile prov <(printf '%s' "$prov") \
+      --slurpfile files <(printf '%s\n' "${ATT[@]}" | jq -Rnc '[inputs | select(. != "")]') '
+      {chat:$chat, buddy:$buddy, mode:$mode, home:$home, cwd:$cwd, session:($s + "/hermes-session"), error:($s + "/hermes-error"), log:($s + "/last-error.log"),
+       servers:([{name:"phone", url:$url}] + ($x | map({name, url:($base + .name)}))),
+       text:$text, first:$first, model:$model, effort:$effort, incognito:($private != ""), providers:$prov[0],
+       files:$files[0], images:$ARGS.positional}' \
+      --args "${IMGS[@]}" > "$S/hermes-job.json" ) || return 1
+  cd "$CWD" && BUDDY_TOKEN=$TOKEN "$HERMES" --buddy-run "$S/hermes-job.json" </dev/null 2>>"$S/last-error.log"
+  local status=$?
+  rm -f "$S/hermes-job.json"
+  return $status
+}
+
+# (buddy-hermes.py writes Claude Code stream lines already)
+stream_hermes() {
+  local line
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    [ "$line" = "$AGENT_END" ] && break
+    printf '%s' "$line" | tag | post
   done
 }
 
@@ -2015,7 +2400,7 @@ fi
       lower=$(agy_lower "$busy")
       if [ -z "$lower" ] || [ ! -s "$S/agy-conversation" ]; then
         event buddy_error "Antigravity: HTTP 503: No capacity available for model $busy on the server"
-        status=0
+        status=0 FAILED_SAID=1
         break
       fi
       jq -cn --arg t "Antigravity: $(agy_name "$busy") had no capacity, carrying on with $(agy_name "$lower")" --arg s "$SID" \
@@ -2041,7 +2426,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     fi
     # a failed turn (quota reached, …) is already in the chat from its result; agy also exits non-zero and prints
     # the same error with raw JSON, which would show it twice
-    [ -s "$S/agy-error" ] && status=0
+    [ -s "$S/agy-error" ] && { status=0; FAILED_SAID=1; }
     name=Antigravity
   elif [ "$BACKEND" = grok ]; then
     if ! have grok; then event buddy_error "Grok isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
@@ -2054,7 +2439,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     fi
     # a failed turn (not signed in, …) is already in the chat from its result; grok also exits non-zero and prints
     # the same error, which would show it twice
-    [ -s "$S/grok-error" ] && status=0
+    [ -s "$S/grok-error" ] && { status=0; FAILED_SAID=1; }
     name=Grok
   elif [ "$BACKEND" = copilot ]; then
     if [ ! -x "$COPILOT" ]; then event buddy_error "Copilot isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
@@ -2068,7 +2453,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
       status=${PIPESTATUS[0]}
     fi
     # a failed turn is already in the chat from its session.error; Copilot also exits non-zero
-    [ -s "$S/copilot-error" ] && status=0
+    [ -s "$S/copilot-error" ] && { status=0; FAILED_SAID=1; }
     name=Copilot
   elif [ "$BACKEND" = pi ]; then
     if ! have pi; then event buddy_error "Pi isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
@@ -2076,7 +2461,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     ended run_pi | stream_pi
     status=${PIPESTATUS[0]}
     # a failed turn is already in the chat from its message; Pi may also exit non-zero
-    [ -s "$S/pi-error" ] && status=0
+    [ -s "$S/pi-error" ] && { status=0; FAILED_SAID=1; }
     name=Pi
   elif [ "$BACKEND" = vibe ]; then
     if [ ! -x "$VIBE" ]; then event buddy_error "Mistral Vibe isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
@@ -2100,8 +2485,16 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     ended run_muse | stream_muse
     status=${PIPESTATUS[0]}
     # a failed turn is already in the chat from run.terminal.failed; Muse also exits non-zero and prints the same reason
-    [ -s "$S/muse-error" ] && status=0
+    [ -s "$S/muse-error" ] && { status=0; FAILED_SAID=1; }
     name="Muse Code"
+  elif [ "$BACKEND" = hermes ]; then
+    if [ ! -x "$HERMES" ]; then event buddy_error "Hermes isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    rm -f "$S/hermes-error"; : > "$S/last-error.log"
+    ended run_hermes | stream_hermes
+    status=${PIPESTATUS[0]}
+    # a failed turn is already in the chat from its result
+    [ -s "$S/hermes-error" ] && { status=0; FAILED_SAID=1; }
+    name=Hermes
   elif [ "$BACKEND" = codex ]; then
     if ! have codex; then event buddy_error "Codex isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
     ended run_codex | stream_codex
@@ -2123,6 +2516,9 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     fi
     name="Claude Code"
   fi
+  # the agent has its message, and with it what it was told of Linux tools (see DEV_TELL): only when the run went
+  # through, not one whose failure was already said (its status is 0 then, so nothing is said twice)
+  [ -n "$DEV_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$DEV" > "$S/dev-told-$BACKEND"
   if [ "$status" -ne 0 ] && [ "$status" -ne 143 ] && [ -s "$S/last-error.log" ]; then
     # the agent's own words: all of them, unless it wrote pages (then the end, and a mark that there was more)
     more=""; [ "$(wc -c < "$S/last-error.log")" -gt 4000 ] && more="… "
@@ -2135,7 +2531,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
   fi
 ) &
 RUN=$!
-echo "$RUN" > "$S/pid"
+pid_lock "$S" && { run_rec "$S/pid" && [ "$RT" = "$RUNTAG" ] && pid_publish "$S" "$RUN" "$RUNTAG"; pid_unlock; }
 wait "$RUN" 2>/dev/null
-rm -f "$S/pid"
+own_pid_gone
 exit 0 # (buddy_done: the EXIT trap)

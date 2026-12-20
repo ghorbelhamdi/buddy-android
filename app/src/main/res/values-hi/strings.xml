@@ -204,9 +204,7 @@
     <string name="bubble_pill_waiting_approval">आपकी मंज़ूरी का इंतज़ार है</string>
     <string name="bubble_pill_paused">पॉज़ है · फिर शुरू करने के लिए यहां टैप करें</string>
     <string name="bubble_pill_hands_on">%1$s · जवाब देने के लिए यहां टैप करें</string>
-    <string name="bubble_using_phone">आपका फ़ोन इस्तेमाल कर रहा है</string>
     <string name="bubble_using_phone_status">आपका फ़ोन इस्तेमाल कर रहा है · %1$s</string>
-    <string name="bubble_pill_background">बैकग्राउंड में · आप अपना फ़ोन इस्तेमाल कर सकते हैं</string>
     <string name="activity_reading">स्क्रीन पढ़ रहा है</string>
     <string name="activity_typing">टाइप कर रहा है</string>
     <string name="activity_scrolling">स्क्रॉल कर रहा है</string>
@@ -245,7 +243,6 @@
     <string name="bubble_nothing_running_chat">इस चैट में अभी कुछ नहीं चल रहा है.</string>
     <string name="bubble_allow_mic_tap_mic">Buddy में माइक्रोफ़ोन की अनुमति दें, फिर माइक पर दोबारा टैप करें.</string>
     <string name="bubble_allow_mic_tap_bubble">Buddy में माइक्रोफ़ोन की अनुमति दें, फिर बबल पर दोबारा टैप करें.</string>
-    <string name="bubble_note_added">समझ गया: %1$s इसका ध्यान रखेगा</string>
     <string name="bubble_copied">कॉपी किया गया</string>
 
     <!-- Voice input, shown in the status pill beside the bubble. -->
@@ -260,24 +257,12 @@
     <string name="bubble_chats_title">चैट</string>
     <string name="bubble_model_effort_title">मॉडल और प्रयास</string>
 
-    <!-- Strip at the top of the chat panel while the agent works. -->
-    <string name="bubble_working">काम जारी है…</string>
-    <string name="bubble_stop">रोकें</string>
-
     <!-- Composer at the bottom of the chat panel. -->
     <string name="bubble_attach">फ़ोटो या फ़ाइल अटैच करें</string>
-    <string name="bubble_input_hint">%1$s से पूछें…</string>
     <string name="bubble_paste">चिपकाएं</string>
     <string name="bubble_send">भेजें</string>
-    <string name="bubble_empty_chat">नई %1$s चैट. अपने फ़ोन पर कोई भी काम करवाने के लिए मुझसे कहें.</string>
-    <plurals name="bubble_tool_calls">
-        <item quantity="one">%1$d टूल कॉल</item>
-        <item quantity="other">%1$d टूल कॉल</item>
-    </plurals>
 
     <!-- List of chats in the panel. -->
-    <string name="bubble_chat_row_working">काम जारी है…</string>
-    <string name="bubble_chat_row_you">आप: %1$s</string>
     <string name="bubble_delete_chat">यह चैट मिटाएं?</string>
     <string name="bubble_delete">मिटाएं</string>
 
@@ -308,8 +293,6 @@
     <string name="card_deny">मना करें</string>
     <string name="card_change">बदलें</string>
     <string name="card_approve">मंज़ूर करें</string>
-    <string name="card_skip">छोड़ें</string>
-    <string name="card_type_own_answer">अपना जवाब लिखें…</string>
     <string name="card_change_hint">क्या बदलना है?</string>
     <string name="card_answer_hint">आपका जवाब…</string>
 
@@ -349,17 +332,11 @@
 
     <string name="chat_options">चैट के विकल्प</string>
     <string name="chat_keep_awake">काम करते समय स्क्रीन चालू रखें</string>
-    <string name="chat_keep_awake_info">लंबे कामों के लिए: जब तक यह चैट काम करती है, फ़ोन जागा रहता है, और एक सूचना बताती है कि काम कैसा रहा. फ़ोन लॉक करने पर स्क्रीन फिर भी बंद हो जाती है.</string>
     <string name="chat_keep_awake_bg_info">लंबे कामों के लिए: जब तक यह चैट काम करती है, स्क्रीन चालू रहती है, और एक सूचना बताती है कि काम कैसा रहा। इस फ़ोन पर छिपी स्क्रीन फ़ोन की स्क्रीन के साथ सो जाती है, इसलिए फ़ोन लॉक होने पर भी स्क्रीन चालू रहती है, अधिकतम 30 मिनट तक।</string>
     <string name="chat_allowed">बिना पूछे इजाज़त</string>
     <string name="chat_approvals">स्वीकृतियाँ</string>
-    <string name="chat_approvals_info">यह चैट अपने एजेंट के कुछ करने से पहले आपसे कैसे पूछती है. जब तक आप न बदलें, यही रहता है; नई चैट «पूछें» से शुरू होती हैं.</string>
     <string name="chat_approvals_ask">पूछें</string>
-    <string name="chat_approvals_ask_info">हर ऐप वही मानता है जो %1$s में उसके लिए तय है.</string>
-    <string name="chat_approvals_strict_info">«%1$s» पर रखे ऐप में भी Buddy भेजने, पोस्ट करने, ख़रीदने या हटाने से पहले पूछता है.</string>
-    <string name="chat_approvals_apps_set">जहाँ एजेंट ने काम किया, और %1$s में हर ऐप की सेटिंग. यहाँ किया गया बदलाव हर चैट पर लागू होता है.</string>
     <string name="chat_approvals_routine">रोज़मर्रा की अनुमति</string>
-    <string name="chat_approvals_routine_info">रोज़मर्रा के कदम हर ऐप में बिना कार्ड के आगे बढ़ते हैं: संदेश भेजना, या ऐसा कदम जिस पर समीक्षक पूछता. हर एक चैट में दर्ज होता है. भुगतान, ख़रीदारी, हटाना, इंस्टॉल करना, पासवर्ड और सुरक्षा सेटिंग अब भी आपसे पूछती हैं, और बैंकिंग व पेमेंट ऐप, सेटिंग्स और ऐप स्टोर में सब कुछ भी.</string>
     <string name="chat_approvals_strict">हमेशा पूछें</string>
     <string name="chat_approvals_apps">इस चैट के ऐप</string>
     <string name="chat_approvals_short">एजेंट के कुछ करने से पहले यह चैट कैसे पूछती है · नई चैट “पूछें” से शुरू होती हैं</string>
@@ -394,7 +371,6 @@
         <item>ख़रीदना</item>
         <item>हटाना</item>
     </string-array>
-    <string name="chat_allowed_info">जब तक इस चैट का काम खत्म नहीं होता, इन ऐप्स में रोज़मर्रा की मंज़ूरियां अपने आप हो जाती हैं: मैसेज भेजना, या ऐसा कदम जिस पर समीक्षक पूछता. हर एक चैट में दिखती है. भुगतान, खरीदारी, हटाना, इंस्टॉल करना, पासवर्ड और सुरक्षा सेटिंग अब भी आपसे पूछेंगे.</string>
     <string name="chat_allowed_kept">इस चैट के शेड्यूल के लिए रखे गए: ये ऐप्स इसके शेड्यूल किए गए कामों के लिए अनुमत रहते हैं, जब तक आप इन्हें या शेड्यूल को हटा नहीं देते.</string>
     <string name="chat_allowed_add">ऐप जोड़ें</string>
     <string name="chat_allowed_remove">%1$s हटाएं</string>
@@ -529,6 +505,8 @@
     <string name="chat_quote">उद्धृत करें</string>
     <string name="chat_quote_remove">उद्धरण हटाएं</string>
     <string name="chat_edit">संपादित करें</string>
+    <string name="chat_take_back">वापस लें</string>
+    <string name="chat_take_back_late">देर हो गई: %1$s को यह मिल चुका है</string>
     <string name="chat_fork">यहाँ से शाखा बनाएँ</string>
     <string name="chat_fork_title">%1$s · शाखा</string>
     <string name="chat_forked_from">“%1$s” से शाखा</string>
@@ -546,6 +524,7 @@
     <string name="setup_voice_max">सबसे लंबी रिकॉर्डिंग</string>
     <string name="setup_voice_no_limit">कोई सीमा नहीं</string>
     <string name="chat_copy_whole_reply">पूरा जवाब कॉपी करें</string>
+    <string name="chat_read_reply">पढ़कर सुनाएँ</string>
     <string name="chat_copy_quote">उद्धरण कॉपी करें</string>
     <string name="chat_formula">सूत्र: %1$s</string>
     <string name="chat_formula_error">यह सूत्र नहीं दिखाया जा सकता: %1$s</string>
@@ -558,7 +537,7 @@
     <string name="hub_continuing">पिछला %1$s सेशन जारी रखा जा रहा है. अगर यह अब भी किसी टर्मिनल में खुला है, तो पहले उसे वहां बंद करें.</string>
     <string name="hub_still_working_attachments">यह चैट अभी काम कर रही है. काम पूरा होने पर अटैचमेंट भेजें.</string>
     <string name="hub_service_off">%1$s बंद है (सेटिंग → एजेंट और मॉडल)। इसे चालू करें, या इस चैट के लिए कोई दूसरा मॉडल चुनें।</string>
-    <string name="hub_accessibility_dead">Buddy की सुलभता सेवा चालू होने के बावजूद नहीं चल रही: Android ने Buddy को बंद किया और सेवा को फिर से शुरू नहीं किया, इसलिए एजेंट फ़ोन तक नहीं पहुँच सकते. Android की सेटिंग → सुलभता में Buddy को बंद करके फिर चालू करें. ताकि यह दोबारा न हो: अगर आपके फ़ोन में यह सेटिंग है तो ऐप सेटिंग में Buddy को अपने-आप शुरू होने दें, और माइक्रोफ़ोन को “ऐप इस्तेमाल करते समय” दें, “सिर्फ़ इस बार” नहीं.</string>
+    <string name="hub_accessibility_dead">Buddy की सुलभता सेवा चालू होने के बावजूद नहीं चल रही: Android ने Buddy को बंद किया और सेवा को फिर से शुरू नहीं किया, इसलिए एजेंट फ़ोन तक नहीं पहुँच सकते. Android की सेटिंग → सुलभता में Buddy को बंद करके फिर चालू करें. ताकि यह दोबारा न हो: अगर फ़ोन की ऐप सेटिंग में ऑटो-स्टार्ट है तो Buddy को इसकी अनुमति दें, और माइक्रोफ़ोन और जगह की अनुमति के लिए \"सिर्फ़ इस बार\" नहीं, \"ऐप इस्तेमाल करते समय\" चुनें. कुछ फ़ोन स्क्रीन लॉक होने या बैटरी कम होने पर भी ऐप बंद कर देते हैं: हाल के ऐप में Buddy को लॉक करें, या फ़ोन की बैटरी या सुरक्षा सेटिंग में उसे सफ़ाई से बाहर रखें.</string>
     <string name="hub_accessibility_off">Buddy की सुलभता सेवा बंद है, इसलिए एजेंट फ़ोन तक नहीं पहुँच सकते. Android की सेटिंग → सुलभता में Buddy चालू करें.</string>
     <string name="voice_mic_while_using">“ऐप इस्तेमाल करते समय” चुनें: “सिर्फ़ इस बार” के साथ, Android आपके Buddy छोड़ने के एक मिनट बाद उसे बंद कर देता है, काम के बीच में भी.</string>
     <string name="hub_thinking">सोच रहा है…</string>
@@ -567,9 +546,6 @@
     <string name="hub_no_answer">मॉडल ने जवाब नहीं दिया. हो सकता है वह व्यस्त हो: फिर से कोशिश करें या चैट में सबसे ऊपर से कोई दूसरा मॉडल चुनें.</string>
     <string name="hub_helper_gone">यह रन बीच में रुक गया: Buddy के Linux में एजेंट चलाने वाला हेल्पर बंद हो गया. अपना संदेश फिर से भेजें.</string>
     <string name="hub_helper_killed">Android ने एजेंट की प्रोसेस बंद कर दीं। कुछ फ़ोन किसी ऐप की बैकग्राउंड प्रोसेस तब रोक देते हैं जब वे बहुत हों, जैसे कई सब-एजेंट के साथ। उन्हें चलने देने के लिए: सेटिंग → सिस्टम → डेवलपर के लिए सेटिंग → चाइल्ड प्रोसेस की पाबंदियां बंद करें।</string>
-    <string name="hub_model_set">मॉडल: %1$s</string>
-    <string name="hub_effort_set">प्रयास: %1$s</string>
-    <string name="hub_effort_default">प्रयास: डिफ़ॉल्ट</string>
     <string name="hub_stopping">रोका जा रहा है…</string>
     <string name="hub_stopped">रोक दिया गया.</string>
     <string name="hub_interrupted">एजेंट के काम करते समय Android ने Buddy बंद कर दिया, इसलिए वह रुक गया।</string>
@@ -985,17 +961,11 @@
 
     <!-- Settings screen: Agent. -->
     <string name="setup_default_brain">डिफ़ॉल्ट एजेंट</string>
-    <string name="setup_default_brain_info">बबल या “नई चैट” बटन से शुरू होने वाली नई चैट के जवाब कौन देगा. Claude Code आपका Claude प्लान इस्तेमाल करता है, Codex आपका ChatGPT प्लान, Antigravity आपका Google खाता, Grok आपका Grok खाता, Copilot आपका GitHub Copilot प्लान, Pi उससे जोड़ा गया प्लान या API कुंजी, और OpenCode अपने मुफ़्त मॉडल या आपके अपने प्रोवाइडर. सिर्फ़ सेट अप किए गए एजेंट ही चुने जा सकते हैं.</string>
     <string name="setup_default_brain_set">नई चैट में %1$s इस्तेमाल होगा. आप “नई चैट” बटन से हर चैट के लिए अलग एजेंट चुन सकते हैं.</string>
     <string name="new_chat_default_agent">डिफ़ॉल्ट एजेंट अपने-आप इस्तेमाल करें</string>
     <string name="new_chat_default_agent_info">चालू होने पर “नई चैट” सीधे डिफ़ॉल्ट एजेंट के साथ चैट शुरू करती है. बंद होने पर पहले एजेंट चुनने को कहती है.</string>
     <string name="setup_set_up_first">पहले %1$s सेट अप करें.</string>
-    <string name="setup_agent_installing">इंस्टॉल हो रहा है…</string>
     <string name="setup_agent_not_installed">इंस्टॉल नहीं है</string>
-    <string name="setup_agent_ready">तैयार</string>
-    <string name="setup_agent_ready_plan">तैयार · %1$s</string>
-    <string name="setup_agent_signed_in">साइन इन है</string>
-    <string name="setup_agent_signed_in_email">साइन इन है · %1$s</string>
     <string name="setup_agent_not_signed_in">साइन इन नहीं है</string>
     <string name="signin_key_only">एक सेवा पर चल रहा है</string>
 
@@ -1019,7 +989,7 @@
     <string name="setup_assist">जब Buddy फ़ोन का असिस्टेंट हो</string>
     <string name="setup_assist_info">Android की सेटिंग → ऐप्स → डिफ़ॉल्ट ऐप्स → डिजिटल असिस्टेंट ऐप में Buddy चुनें। फिर पावर बटन देर तक दबाने पर Buddy शुरू होगा: बोलें एक अनुरोध भेजता है, लाइव आवाज़ बोलकर बातचीत शुरू करता है (इसके लिए Codex में साइन इन चाहिए, वरना बोलें)।</string>
     <string name="setup_assist_unlocked">सिर्फ़ तब जब फ़ोन अनलॉक हो</string>
-    <string name="setup_assist_unlocked_info">लॉक स्क्रीन पर या स्टैंडबाय में पावर बटन देर तक दबाने से कुछ नहीं होता। Bluetooth हेडसेट या कार का वॉइस बटन फिर भी Buddy शुरू करता है।</string>
+    <string name="setup_assist_unlocked_info">लॉक स्क्रीन या स्टैंडबाय में पावर बटन देर तक दबाने से कुछ नहीं होता, और हेडसेट या कार के वॉइस बटन से भी नहीं. फ़ोन लॉक होने पर इन्हें इस्तेमाल करने के लिए इसे बंद करें.</string>
     <string name="setup_live_agent">लाइव आवाज़ इस्तेमाल करती है</string>
     <string name="setup_live_agent_default">डिफ़ॉल्ट</string>
     <string name="setup_live_agent_info">बबल या पावर बटन दबाकर रखने से शुरू हुई लाइव आवाज़ इस एजेंट के साथ नई चैट शुरू करती है। डिफ़ॉल्ट आपका डिफ़ॉल्ट एजेंट है (अभी %1$s)।</string>
@@ -1551,7 +1521,6 @@
         <item quantity="other">%1$d जाँचें विफल</item>
     </plurals>
     <string name="tools_step_loop">रोक दिया गया: उसने एक ही काम लगातार %1$d बार किया, जो लूप जैसा लगता है।</string>
-    <string name="chat_step_refused">%1$s (Buddy ने मना किया, नहीं हुआ)</string>
     <!-- Background mode -->
     <string name="background_title">बैकग्राउंड मोड</string>
     <string name="background_row">एजेंट अपनी अलग स्क्रीन पर काम करते हैं और आप अपना फ़ोन इस्तेमाल करते रहते हैं</string>
@@ -1574,7 +1543,6 @@
     <string name="background_start_now">अभी शुरू करें</string>
     <string name="background_failed">यह नहीं हो सका: %1$s</string>
     <string name="background_needs_linux">बैकग्राउंड मोड के लिए Buddy का Linux चाहिए. पहले कोई एजेंट इंस्टॉल करें.</string>
-    <string name="background_needs_dev">पहले “डेवलपर के लिए सेटिंग और टूल” चालू करें: सेटिंग → फ़ोन के बारे में जानकारी → “बिल्ड नंबर” पर 7 बार टैप करें.</string>
     <string name="background_needs_service">पहले Buddy की सुलभता सेवा चालू करें.</string>
     <string name="background_no_dialog">Buddy को पेयरिंग डायलॉग समय पर नहीं दिखा. फिर से कोशिश करें.</string>
     <string name="background_remove">हटाएं</string>
@@ -1616,7 +1584,6 @@
     <string name="background_install">Android के डायलॉग के बिना ऐप इंस्टॉल करें</string>
     <string name="background_install_info">Buddy के Linux का ऐप हेल्पर तब इंस्टॉल करता है जब आप Buddy के अपने कार्ड पर हाँ कहते हैं। Android का इंस्टॉलर नहीं खुलता, इसलिए वही कार्ड अकेला सवाल है। Buddy के अपने अपडेट भी, अपडेट पर टैप करने के बाद, इसी तरह इंस्टॉल होते हैं। हेल्पर चालू होना चाहिए।</string>
     <string name="tools_card_install">इस फ़ोन पर इंस्टॉल करें, Android के अपने डायलॉग के बिना?\n\n%1$s</string>
-    <string name="chat_shell_ask_info">सिर्फ़ इस चैट के लिए: हर फ़ोन कमांड पहले एक अनुमति कार्ड पर दिखती है। बंद होने पर इस चैट के किसी बहकाए गए एजेंट और आपके फ़ोन के बीच कुछ नहीं रहता। बाकी चैट सेटिंग्स → बैकग्राउंड मोड के हिसाब से चलती हैं।</string>
     <string name="tools_card_shell">फ़ोन पर चलाना:\n%1$s</string>
     <string name="activity_shell">फ़ोन पर कमांड चला रहा है</string>
     <string name="hub_tool_phone_shell">फ़ोन कमांड: %1$s</string>
@@ -1657,7 +1624,6 @@
     <string name="skills_exists">%1$s नाम की स्किल पहले से है।</string>
     <string name="skills_bad_file">यह स्किल नहीं है: इसके लिए नाम वाली SKILL.md चाहिए।</string>
     <string name="skills_slash_none">इस नाम की कोई स्किल नहीं। स्किल जोड़ने के लिए टैप करें।</string>
-    <string name="github_row_none">एजेंट को अपनी रिपॉज़िटरी में push करने दें</string>
     <string name="github_intro">Linux टूल के लिए GitHub में साइन इन करें: Buddy अपने Linux में git और GitHub CLI इंस्टॉल करता है, उन्हें आपके खाते से साइन इन करता है, और git में आपका नाम और निजी noreply ईमेल सेट करता है।</string>
     <string name="github_risk">इसके बाद Linux टूल वाली चैट के एजेंट आपके खाते से clone, commit और push कर सकते हैं, और issues व pull requests खोल सकते हैं। उन्हें कहा गया है कि कुछ भी push या पोस्ट करने से पहले आपसे पूछें।</string>
     <string name="github_sign_in">GitHub से साइन इन करें</string>
@@ -1689,7 +1655,6 @@
     <string name="chat_incognito">इनकॉग्निटो</string>
     <string name="chat_incognito_info">Buddy के रीस्टार्ट होने पर यह चैट हट जाती है, उसके एजेंट ने इसका जो हिस्सा रखा था उसके साथ।</string>
     <string name="chat_lite">लाइट मोड</string>
-    <string name="chat_lite_info">छोटे मॉडलों के लिए: दर्जन भर फ़ोन टूल के साथ छोटी शुरुआत, ज़रूरत होने पर एजेंट और टूल लोड करता है। इस फ़ोन पर चल रहे मॉडल के लिए अपने-आप चालू। चालू रहने पर Linux टूल नहीं।</string>
     <string name="api_keys_remove_title">%1$s हटाएँ?</string>
     <string name="api_keys_remove">हटाएँ</string>
     <string name="api_keys_failed">इस कुंजी से इस सेवा के मॉडल नहीं मिल सके: %1$s</string>
@@ -1787,7 +1752,6 @@
     <string name="chat_rename_hint">खाली: इसका पहला संदेश</string>
     <string name="chat_rename_save">सहेजें</string>
     <string name="onphone_title">इस फ़ोन पर मॉडल</string>
-    <string name="onphone_row_none">फ़ोन पर ही, ऑफ़लाइन मॉडल चलाएँ</string>
     <string name="onphone_intro">मॉडल डाउनलोड करें और Buddy उसे फ़ोन पर ही चलाएगा: फ़ोन से कुछ बाहर नहीं जाता और यह इंटरनेट के बिना काम करता है। छोटे मॉडल आसान अनुरोध संभाल लेते हैं (बैटरी, टाइमर, किसी ऐप पर झटपट नज़र) और लंबे कामों में गलतियाँ करते हैं। किसी OpenCode चैट के मॉडल मेनू में \"इस फ़ोन पर\" के नीचे से चुनें; ऐसी चैट लाइट मोड इस्तेमाल करती हैं।</string>
     <string name="onphone_runs_on">कहाँ चलता है</string>
     <string name="onphone_dev_auto">ऑटो</string>
@@ -1807,6 +1771,8 @@
     <string name="onphone_work_writing">जवाब लिखा जा रहा है · %1$s</string>
     <string name="engine_title_loading">मॉडल शुरू हो रहा है</string>
     <string name="engine_loading_info">स्टोरेज से कुछ GB पढ़े जा रहे हैं</string>
+    <string name="engine_reading_short">पढ़ रहा है</string>
+    <string name="engine_writing_short">लिख रहा है</string>
     <string name="engine_title_reading">आपका अनुरोध पढ़ा जा रहा है</string>
     <string name="engine_title_between">कदमों के बीच · पिछले आँकड़े</string>
     <string name="engine_title_writing">जवाब लिखा जा रहा है</string>
@@ -1914,7 +1880,6 @@
     <string name="hub_still_reading_phone">अभी काम चल रहा है… इस फ़ोन पर मॉडल को थोड़ा समय लगता है, खासकर पहले जवाब के लिए।</string>
     <string name="onphone_too_hot">फ़ोन अभी मॉडल चलाने के लिए बहुत गर्म है। कुछ मिनट ठंडा होने दें, फिर दोबारा कोशिश करें।</string>
     <string name="onphone_think">जवाब से पहले सोचें</string>
-    <string name="onphone_think_info">धीमा: हर कदम में 20 सेकंड या उससे ज़्यादा लग सकते हैं। इसके बिना छोटे मॉडल तेज़ रहते हैं और ज़्यादातर वही टूल चुनते हैं।</string>
     <string name="tools_title">टूल</string>
     <string name="tools_row">%2$d में से %1$d चालू</string>
     <string name="tools_intro">एजेंट आपके फ़ोन पर क्या इस्तेमाल कर सकते हैं. बंद टूल किसी एजेंट को नहीं दिया जाता, और उसे इस्तेमाल करने की कोशिश ठुकरा दी जाती है. बदलाव अगले मैसेज से लागू होता है.</string>
@@ -2202,7 +2167,6 @@
     <string name="cmd_sheet_stop_one">रोकें</string>
     <string name="cmd_sheet_stop_title">यह प्रोसेस रोकें?</string>
     <string name="cmd_sheet_stop_text">इसके साथ वह सब भी रुक जाता है जो इसने शुरू किया। %1$s काम करता रहता है और देखता है कि यह विफल हुआ।</string>
-    <string name="cmd_sheet_done">यह कमांड पूरी हो गई है।</string>
     <string name="walk_button">जो बाकी है उसे सेट करें (%1$d)</string>
     <string name="walk_step">%1$s (%3$d में से %2$d): इसकी अनुमति दें, फिर Buddy पर वापस आएं</string>
     <string name="walk_all_set">सब तैयार है</string>
@@ -2606,10 +2570,7 @@
     <string name="team_goal_doer">काम करता है</string>
     <string name="team_goal_worker">लीडर का दिया हुआ हिस्सा करता है</string>
     <string name="team_goal_own">काम का अपना हिस्सा</string>
-    <string name="team_q_structure">टीम कैसे काम करे?</string>
-    <string name="team_q_structure_info">इस चैट का एजेंट अगुवाई करता है। एक ढाँचा चुनें; इसके बाद आप एजेंट जोड़ते, हटाते और चुनते हैं।</string>
     <string name="team_q_workspace">सदस्य कहाँ काम करें?</string>
-    <string name="team_q_workspace_info">पूरी टीम के लिए। आप बाद में लीडर से इसे बदलने को कह सकते हैं।</string>
     <string name="team_ws_sep">हर एक अपने फ़ोल्डर में</string>
     <string name="team_ws_sep_info">अलग-अलग फ़ोल्डर; लीडर नतीजों को एक साथ लाता है।</string>
     <string name="team_ws_same">सब चैट के फ़ोल्डर में</string>
@@ -2617,7 +2578,6 @@
     <string name="team_ws_look">सिर्फ़ जानकारी देखना</string>
     <string name="team_ws_look_info">सदस्य पढ़ते और रिपोर्ट करते हैं; बदलाव सिर्फ़ लीडर करता है।</string>
     <string name="team_q_apps">वे फ़ोन के ऐप कैसे साझा करें?</string>
-    <string name="team_q_apps_info">हर सदस्य को अपनी छिपी स्क्रीन मिलती है, लेकिन एक ऐप एक ही जगह खुला रह सकता है।</string>
     <string name="team_q_apps_no_background">इस फ़ोन पर बैकग्राउंड मोड सेट अप नहीं है, इसलिए सदस्यों के पास फ़ोन की स्क्रीन नहीं है: सिर्फ़ बैकग्राउंड ब्राउज़र और Linux टूल।</string>
     <string name="team_apps_diff">हर एक अलग ऐप पर</string>
     <string name="team_apps_diff_info">एक साथ; लीडर दो सदस्यों को एक ही ऐप में नहीं जाने देता।</string>
@@ -2645,14 +2605,12 @@
     <string name="team_ready">तैयार</string>
     <string name="team_member_working">%1$s: %2$s</string>
     <string name="team_not_signed_in">%1$s %2$s पर काम करता है, जिसमें इस फ़ोन पर साइन इन नहीं है।</string>
-    <string name="team_card_from">%1$s आपकी मंज़ूरी चाहता है:\n\n%2$s</string>
     <string name="team_card_change">टीम बदलें?</string>
     <string name="hub_tool_team_start">टीम का प्रस्ताव दे रहा है</string>
     <string name="tool_team_start">टीम शुरू करें</string>
     <string name="tool_team_start_info">चैट का एजेंट आपकी माँगी बातों के साथ Buddy का टीम सेटअप खोलता है; वहाँ “टीम शुरू करें” पर टैप करने पर टीम शुरू होती है</string>
     <string name="team_card_add">%1$s को %2$s पर जोड़ें</string>
     <string name="team_card_remove">%1$s को हटाएं</string>
-    <string name="team_card_rename">%1$s का नाम बदलकर %2$s करें</string>
     <string name="team_note_renamed">%1$s अब %2$s है</string>
     <string name="team_card_on">%1$s, %2$s पर</string>
     <string name="team_card_structure">काम का तरीका: %1$s</string>
@@ -2662,7 +2620,6 @@
     <string name="team_fact_rules">नियम: %1$s</string>
     <string name="team_change_hint">यहाँ बदलें, या लीडर को बताएँ।</string>
     <string name="team_change_hint_leader">टीम बदलने के लिए लीडर से कहें।</string>
-    <string name="team_show_shape">%1$s: टीम को उसके ढाँचे में दिखाएँ</string>
     <string name="team_member_of">“%1$s” में टीम सदस्य</string>
     <string name="team_note_on">टीम चालू: %1$s, सदस्य: %2$s</string>
     <string name="team_note_off">टीम बंद</string>
@@ -2829,6 +2786,37 @@
     <string name="storage_steps_body">इन चैट का चरण देखें अगले रन तक खाली रहेगा. जो चैट अभी काम कर रही है, वह अपनी रखती है.</string>
     <string name="storage_steps_body_one">इस चैट का चरण देखें अगले रन तक खाली रहेगा.</string>
     <string name="storage_busy">जब कोई चैट काम कर रही हो, कुछ इंस्टॉल हो रहा हो, बैकअप चल रहा हो या टर्मिनल खुला हो, तब नहीं.</string>
+    <string name="backup_private_changed">बैकअप रोक दिया गया: इसके बनते समय इनकॉग्निटो चैट बदल गईं. थोड़ी देर में फिर कोशिश करें.</string>
+    <string name="backup_restore_incognito">पहले अपनी इनकॉग्निटो चैट हटाएँ: रीस्टोर इस फ़ोन की चैट की जगह ले लेता है, और उनकी सफ़ाई पहले होनी चाहिए.</string>
+    <string name="backup_private_unsafe">बैकअप रोक दिया गया: %1$s में किसी इनकॉग्निटो चैट की फ़ाइलें सुरक्षित रूप से बाहर नहीं रखी जा सकतीं. फ़ाइलें में उस फ़ोल्डर का नाम बदलें, या चैट हटाएँ, और फिर कोशिश करें.</string>
+    <string name="agent_update_dot">%1$s, नया वर्शन आया है</string>
+    <string name="agent_update_to">%1$s पर अपडेट करें</string>
+    <string name="agent_updating">%1$s अपडेट हो रहा है</string>
+    <string name="agent_updated_new">%1$s %2$s · नया: %3$s</string>
+    <string name="agent_being_updated">%1$s अपडेट हो रहा है. पूरा होने के बाद फिर कोशिश करें.</string>
+    <string name="agent_update_later">%1$s अभी अपडेट नहीं हो सकता. जब कुछ चल न रहा हो या अपडेट न हो रहा हो, तब फिर कोशिश करें.</string>
+    <string name="agent_update_not_done">%1$s अब भी %2$s पर है: अपडेट नहीं हो पाया. सेटिंग में इसके पेज से फिर कोशिश करें.</string>
+    <string name="agent_updating_chip">%1$s · अपडेट हो रहा है %2$s</string>
+    <string name="agent_updating_progress">%1$s अपडेट हो रहा है, प्रगति दिखाएँ</string>
+    <string name="agent_update_step_install">इंस्टॉल हो रहा है</string>
+    <string name="agent_update_step_check">जाँच</string>
+    <string name="agent_update_step_models">मॉडल सूची</string>
+    <string name="agent_update_cancel">अपडेट रद्द करें</string>
+    <string name="agent_update_hide">छिपाएँ</string>
+    <string name="agent_update_show">प्रगति दिखाएँ</string>
+    <string name="agent_update_stopped">अपडेट रोका गया · %1$s %2$s पर ही रहेगा</string>
+    <string name="agent_update_cant_stop">%1$s खुद अपडेट होता है: यह अपडेट बीच में रोका नहीं जा सकता।</string>
+    <string name="agent_update_too_late">लगभग हो गया: अब इसे रोका नहीं जा सकता।</string>
+    <string name="picture_open_other">दूसरे ऐप में खोलें</string>
+    <string name="picture_failed">यह तस्वीर दिखाई नहीं जा सकती।</string>
+    <string name="agent_update_failed">%1$s अपडेट नहीं हो सका।</string>
+    <string name="agent_update_failed_find">%1$s का नया वर्ज़न नहीं मिला (कनेक्शन नहीं?)। कुछ नहीं बदला।</string>
+    <string name="agent_update_failed_install">%1$s %2$s इंस्टॉल नहीं हो सका। आपका पुराना वर्ज़न बना रहेगा।</string>
+    <string name="agent_update_failed_start">%1$s %2$s इंस्टॉल हुआ, पर शुरू नहीं हुआ। आपका पुराना वर्ज़न बना रहेगा।</string>
+    <string name="agent_update_failed_back">%1$s %2$s इंस्टॉल हुआ, पर शुरू नहीं हुआ; पुराना वर्ज़न वापस आ गया।</string>
+    <string name="agent_update_failed_broken">%1$s %2$s शुरू नहीं हुआ, और पुराना वर्ज़न वापस नहीं लाया जा सका। सेटिंग्स में %1$s के पेज से इसे फिर से इंस्टॉल करें।</string>
+    <string name="agent_update_stop_unsure">अपडेट रोक दिया गया, पर %1$s के पिछले वर्ज़न की पुष्टि नहीं हो सकी। ठीक करने के लिए सेटिंग्स में उसके पेज पर अपडेट जाँचें।</string>
+    <string name="agent_update_output">%1$s अपडेट ने क्या दिखाया</string>
     <string name="storage_busy_remote">जब रिमोट कंट्रोल या Claude Code से बोलकर लिखना चल रहा हो, तब नहीं.</string>
     <string name="storage_freed">%1$s खाली हुआ</string>
     <string name="storage_failed">खाली नहीं हो सका: %1$s</string>
@@ -2924,7 +2912,6 @@
     <string name="signin_title_muse">Muse Code में साइन इन करें</string>
     <string name="signin_sub_muse">अपना Meta खाता इस्तेमाल करें: ब्राउज़र एक कोड के साथ खुलेगा; वहां पुष्टि करें और Buddy अपने-आप वापस आ जाएगा. या Meta API कुंजी चिपकाएं.</string>
     <string name="signin_with_meta">Meta से साइन इन करें</string>
-    <string name="signin_key_add">API कुंजी जोड़ें</string>
     <string name="signin_key_change">दूसरी कुंजी इस्तेमाल करें</string>
     <string name="signin_remote_muse">किसी भी डिवाइस पर नीचे दिया लिंक खोलें, अपने Meta खाते में साइन इन करें और कोड की पुष्टि करें. Buddy बाकी काम अपने-आप कर देगा.</string>
     <string name="signin_key_title_vibe">Mistral API कुंजी</string>
@@ -2956,4 +2943,127 @@
     <string name="voice_bar_hold_hint">रिकॉर्ड करने के लिए दबाए रखें, भेजने के लिए छोड़ें</string>
     <string name="voice_bar_language">माइक इस भाषा को सुनता है: %1$s</string>
     <string name="voice_bar_too_long">%1$d मिनट बाद रोका गया. जारी रखने के लिए फिर शुरू करें पर टैप करें.</string>
+    <string name="account_tagline_hermes">आपका जोड़ा गया प्लान या API कुंजी इस्तेमाल करता है</string>
+    <string name="models_default_hermes">Hermes का डिफ़ॉल्ट मॉडल</string>
+    <string name="setup_step_signin_hermes">अपने ChatGPT या Claude प्लान से साइन इन करें, या कोई दूसरा प्रोवाइडर या API कुंजी जोड़ें.</string>
+    <string name="setup_step_install_hermes">Buddy अपना छोटा Linux और %1$s डाउनलोड करता है (Python के साथ करीब 150 एमबी).</string>
+    <string name="onboarding_brain_hermes">आपका ChatGPT या Claude प्लान, या API कुंजी इस्तेमाल करता है. जो सीखता है उसे याद रखता है और अपनी स्किल खुद बनाता है.</string>
+    <string name="onboarding_agent_sign_in_hermes">अपने ChatGPT या Claude प्लान से साइन इन करें, या कोई दूसरा प्रोवाइडर या API कुंजी जोड़ें.</string>
+    <string name="onboarding_agent_download_hermes">एक बार करीब 150 एमबी डाउनलोड होगा (Buddy का Linux, Python और Hermes).</string>
+    <string name="signin_install_sub_hermes">आपके जोड़े गए प्रोवाइडर के साथ Buddy के अंदर Hermes चलाता है: आपका ChatGPT या Claude प्लान, या API कुंजी.</string>
+    <string name="signin_install_size_hermes">एक बार करीब 150 एमबी डाउनलोड होगा: Buddy का Linux, Python और Hermes. इंस्टॉल होने के बाद यह करीब 450 एमबी जगह लेता है, और इंस्टॉल में कुछ मिनट लगते हैं. हो सके तो वाई-फ़ाई इस्तेमाल करें.</string>
+    <string name="signin_hermes_ready">Hermes तैयार है</string>
+    <string name="signin_hermes_connect_text">Hermes के अपने मॉडल नहीं हैं. अपने ChatGPT या Claude प्लान से साइन इन करें, या API कुंजी या कोई दूसरा प्रोवाइडर जोड़ें, और Hermes उसे इस्तेमाल करेगा.</string>
+    <string name="signin_hermes_other">कोई दूसरा प्रोवाइडर (Hermes की अपनी सेटिंग)</string>
+    <string name="signin_hermes_sign_out_text">Hermes उसमें जुड़े हर प्रोवाइडर से साइन आउट हो जाता है, और उनकी API कुंजियाँ उससे हटा दी जाती हैं. उसकी मेमोरी, स्किल और चैट रहती हैं, और Buddy में सेव की गई सेवाएँ भी.</string>
+    <string name="signin_hermes_chatgpt_code">कोड से ChatGPT, किसी भी डिवाइस पर</string>
+    <string name="conn_hermes">आपका प्लान, Hermes में</string>
+    <string name="conn_hermes_sub">ChatGPT, Claude या कोई दूसरा प्रोवाइडर जिसके साथ Hermes काम करता है</string>
+    <string name="work_read">%1$s पढ़ी</string>
+    <string name="work_searched">\"%1$s\" खोजा</string>
+    <string name="work_listing">%1$s देख रहा है</string>
+    <string name="work_listed">%1$s देखा</string>
+    <string name="work_listing_here">फ़ोल्डर देख रहा है</string>
+    <string name="work_listed_here">फ़ोल्डर देखा</string>
+    <string name="work_changing">%1$s बदल रहा है</string>
+    <string name="work_changed">%1$s बदली</string>
+    <string name="work_changed_any">फ़ाइलें बदलीं</string>
+    <string name="work_writing">%1$s लिख रहा है</string>
+    <string name="work_wrote">%1$s लिखी</string>
+    <string name="work_wrote_ran">%1$s लिखी, %2$s चलाया</string>
+    <string name="work_writing_command">कमांड लिख रहा है</string>
+    <string name="work_unfinished">पूरा नहीं हुआ</string>
+    <string name="work_running">%1$s चला रहा है</string>
+    <string name="work_ran">%1$s चलाया</string>
+    <string name="work_ran_any">एक कमांड चलाई</string>
+    <string name="work_web_searched">वेब पर \"%1$s\" खोजा</string>
+    <string name="work_opening">%1$s खोल रहा है</string>
+    <string name="work_opened">%1$s खोला</string>
+    <string name="work_page_read">पेज पढ़ा</string>
+    <string name="work_page_tapped">पेज पर टैप किया</string>
+    <string name="work_page_scrolled">पेज स्क्रॉल किया</string>
+    <string name="work_looking">स्क्रीन देख रहा है</string>
+    <string name="work_looked">स्क्रीन देखी</string>
+    <string name="work_tapping">टैप कर रहा है</string>
+    <string name="work_tapped">\"%1$s\" पर टैप किया</string>
+    <string name="work_tapped_any">स्क्रीन पर टैप किया</string>
+    <string name="work_pressed_long">देर तक दबाया</string>
+    <string name="work_typed">\"%1$s\" टाइप किया</string>
+    <string name="work_scrolled">स्क्रॉल किया</string>
+    <string name="work_installing">ऐप इंस्टॉल कर रहा है</string>
+    <string name="work_installed">ऐप इंस्टॉल किया</string>
+    <string name="work_installer">इंस्टॉलर खोला</string>
+    <string name="work_now">अभी</string>
+    <string name="work_other_screen">एलिमेंट %1$s आपकी स्क्रीन पर है। यह चैट सिर्फ़ अपनी बैकग्राउंड स्क्रीन पर टैप कर सकती है।</string>
+    <string name="work_missing_element">एलिमेंट %1$s अब स्क्रीन पर नहीं है।</string>
+    <string name="work_protected">Buddy के इस हिस्से पर सिर्फ़ आप टैप कर सकते हैं।</string>
+    <string name="work_app_missing">इस नाम का कोई ऐप इंस्टॉल नहीं है।</string>
+    <string name="work_background">बैकग्राउंड में शुरू हुआ</string>
+    <string name="work_repeat">%1$s ×%2$d</string>
+    <string name="work_failed">नहीं हो सका</string>
+    <string name="work_found_none">कुछ नहीं मिला</string>
+    <plurals name="work_found">
+        <item quantity="one">%d नतीजा</item>
+        <item quantity="other">%d नतीजे</item>
+    </plurals>
+    <plurals name="work_lines">
+        <item quantity="one">%d लाइन</item>
+        <item quantity="other">%d लाइनें</item>
+    </plurals>
+    <plurals name="work_added">
+        <item quantity="one">%d लाइन जोड़ी</item>
+        <item quantity="other">%d लाइनें जोड़ीं</item>
+    </plurals>
+    <string name="work_added_removed">%1$s, %2$d हटाईं</string>
+    <string name="work_secs">%1$d से.</string>
+    <string name="work_mins">%1$d मि. %2$d से.</string>
+    <string name="work_hours">%1$d घं. %2$d मि.</string>
+    <string name="work_hide">काम छिपाएँ</string>
+    <string name="work_show">काम दिखाएँ</string>
+    <string name="work_stop_all">सब रोकें</string>
+    <string name="work_waiting_you">आपका इंतज़ार</string>
+    <plurals name="work_team_busy">
+        <item quantity="one">%d काम कर रहा है</item>
+        <item quantity="other">%d काम कर रहे हैं</item>
+    </plurals>
+    <plurals name="work_team_needs">
+        <item quantity="one">%d को आपकी ज़रूरत है</item>
+        <item quantity="other">%d को आपकी ज़रूरत है</item>
+    </plurals>
+    <string name="work_done_in">%1$s में पूरा</string>
+    <string name="work_stopped_after">%1$s बाद रोका गया</string>
+    <string name="work_failed_after">%1$s बाद नहीं हो सका</string>
+    <string name="work_every_step">हर चरण देखें</string>
+    <string name="work_hide_steps">चरण छिपाएँ</string>
+    <plurals name="work_steps">
+        <item quantity="one">%d चरण</item>
+        <item quantity="other">%d चरण</item>
+    </plurals>
+    <string name="work_asked">पूछा</string>
+    <string name="work_came_back">जवाब आया</string>
+    <string name="work_took">समय लगा</string>
+    <string name="work_nothing_back">कुछ वापस नहीं आया</string>
+    <string name="work_details_open">विवरण दिख रहा है</string>
+    <string name="work_details_closed">विवरण छिपा है</string>
+    <string name="work_getting_screen">स्क्रीन ली जा रही है…</string>
+    <string name="work_screen_empty">बैकग्राउंड स्क्रीन खाली थी</string>
+    <string name="work_no_picture">इस चरण की कोई तस्वीर नहीं</string>
+    <string name="work_no_picture_in">%1$s · इस चरण की कोई तस्वीर नहीं</string>
+    <plurals name="work_all_lines">
+        <item quantity="one">सभी %d पंक्ति</item>
+        <item quantity="other">सभी %d पंक्तियाँ</item>
+    </plurals>
+    <string name="work_whole_change">पूरा बदलाव</string>
+    <string name="work_less">कम दिखाएँ</string>
+    <string name="work_follow_full">पूरी स्क्रीन पर देखें</string>
+    <string name="work_full_screen">पूरी स्क्रीन</string>
+    <string name="work_see_big">बड़ा देखें</string>
+    <string name="work_looked_yours">आपकी स्क्रीन देखी</string>
+    <string name="work_apps_several">कई ऐप मेल खाते हैं: %1$s</string>
+    <string name="web_settings_access">जोड़े गए डिवाइस सेटिंग बदल सकते हैं। एजेंट को ज़्यादा अनुमतियाँ देने के लिए फ़ोन पर आपकी मंज़ूरी ज़रूरी है।</string>
+    <string name="web_this_device">यह डिवाइस</string>
+    <string name="web_match_code">फ़ोन पर मंज़ूरी देने से पहले दोनों कोड मिलाएँ।</string>
+    <string name="web_on_phone">यह काम फ़ोन पर करें।</string>
+    <string name="web_confirm_change">क्या %1$s से इस बदलाव की अनुमति दें?</string>
+    <string name="web_unchanged">बदलाव नहीं हुआ।</string>
 </resources>

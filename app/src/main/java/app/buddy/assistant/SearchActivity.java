@@ -99,7 +99,7 @@ public class SearchActivity extends Screen {
     }
 
     /** A chat that matches: where (its title, or the message that has the words), and how many of its messages do. */
-    private static final class Hit {
+    static final class Hit {
         Sessions.Session chat;
         String text = "";
         boolean mine;
@@ -108,18 +108,9 @@ public class SearchActivity extends Screen {
         int at = -1;
     }
 
-    private void render() {
-        String q = field.getText().toString().trim();
-        clear.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
-        results.removeAllViews();
-        if (q.isEmpty()) {
-            results.addView(note(getString(R.string.search_info)), full());
-            return;
-        }
-        Locale loc = Ui.locale(this);
-        String needle = q.toLowerCase(loc);
+    static List<Hit> matches(ChatHub hub, String needle, Locale loc) {
         List<Hit> hits = new ArrayList<>();
-        for (Sessions.Session s : ChatHub.get(this).sessions.all) {
+        for (Sessions.Session s : hub.sessions.all) {
             if (s.messages.isEmpty() || s.incognito) continue;
             Hit h = new Hit();
             h.chat = s;
@@ -137,6 +128,20 @@ public class SearchActivity extends Screen {
             if (inTitle || h.count > 0) hits.add(h);
         }
         java.util.Collections.sort(hits, (a, b) -> Long.compare(b.chat.updated, a.chat.updated));
+        return hits;
+    }
+
+    private void render() {
+        String q = field.getText().toString().trim();
+        clear.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+        results.removeAllViews();
+        if (q.isEmpty()) {
+            results.addView(note(getString(R.string.search_info)), full());
+            return;
+        }
+        Locale loc = Ui.locale(this);
+        String needle = q.toLowerCase(loc);
+        List<Hit> hits = matches(ChatHub.get(this), needle, loc);
         if (hits.isEmpty()) {
             results.addView(note(getString(R.string.search_none, q)), full());
             return;
@@ -185,7 +190,7 @@ public class SearchActivity extends Screen {
     }
 
     /** The part of a message around the words: some of what comes before, and what follows. */
-    private static String around(String text, String needle, Locale loc) {
+    static String around(String text, String needle, Locale loc) {
         int at = text.toLowerCase(loc).indexOf(needle);
         if (at < 0) return text.length() > 240 ? text.substring(0, 240) + "…" : text;
         int from = Math.max(0, at - 60), to = Math.min(text.length(), at + needle.length() + 180);

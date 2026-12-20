@@ -213,6 +213,60 @@ final class Relay {
         return key == null || key.trim().length() < 4 ? text : text.replace(key.trim(), "•••");
     }
 
+    /** What a limit on a whole request names: not one of its fields ("messages[0].name", "tools.0.description"). */
+    private static final java.util.regex.Pattern WHOLE = java.util.regex.Pattern.compile(
+            "(?i)(?<![\\w.\\[\\]])(?:messages|prompt|input|context|conversation|request|payload)(?![\\w\\[]|\\.\\w)");
+    private static final java.util.regex.Pattern CHARACTERS = java.util.regex.Pattern.compile("(?i)([0-9][0-9,_]*)[ -]*characters?\\b");
+    /** A limit below this many characters is a name's or a description's: no service takes requests that short. */
+    private static final long WHOLE_MIN = 8000;
+
+    /** Does this error say that the request as a whole is longer than the service takes, in characters? */
+    private static boolean tooLong(String message) {
+        if (!java.util.regex.Pattern.compile(
+                "(?i)\\b(?:characters?[ -]+limit|limit of [0-9,]+ characters?|(?:maximum|max) (?:of )?[0-9,]+ characters?)\\b")
+                .matcher(message).find() || !WHOLE.matcher(message).find()) return false;
+        java.util.regex.Matcher n = CHARACTERS.matcher(message);
+        boolean number = false;
+        while (n.find()) {
+            number = true;
+            String digits = n.group(1).replaceAll("[,_]", "");
+            if (digits.length() > 9 || Long.parseLong(digits) >= WHOLE_MIN) return true;
+        }
+        return !number;
+    }
+
+    /** This service takes requests up to a number of characters only: Pi keeps less of a chat there (buddy-run). */
+    private static void shortRequests(Context c, String service) {
+        java.io.File f = new java.io.File(Linux.root(c), "root/.buddy/short-requests/" + service);
+        if (f.exists()) return;
+        try {
+            Linux.write(f, "");
+        } catch (Exception ignored) { // (the next refusal notes it)
+        }
+    }
+
+    // Pi recognises a context overflow and compacts the session before retrying once (#134).
+    static String overflowHint(int code, String body) {
+        if (code != 400 && code != 413) return body;
+        String suffix = " (context window exceeded)";
+        String trimmed = body.trim();
+        try {
+            org.json.JSONObject root = trimmed.startsWith("{") ? new org.json.JSONObject(trimmed) : null;
+            org.json.JSONObject error = root == null ? null : root.optJSONObject("error");
+            if (error == null) error = root;
+            String field = error != null && !error.has("message") ? "error" : "message";
+            if (error != null && !(error.opt(field) instanceof String)) return body;
+            String message = error == null ? body : error.getString(field);
+            if (message.endsWith(suffix) || !tooLong(message)) return body;
+            if (error != null && error.optString("param").matches(".*[.\\[].*")) return body; // (one field's limit)
+            if (error == null) return trimmed.startsWith("[") || trimmed.startsWith("\"") ? body : body + suffix;
+            error.put(field, message + suffix);
+            return root.toString();
+        } catch (org.json.JSONException ignored) {
+            return body;
+        }
+    }
+
     private static String read(InputStream in) throws Exception {
         return read(in, 4 << 20);
     }
@@ -446,7 +500,9 @@ final class Relay {
         // as it arrives: replies stream token by token
         try (InputStream in = code >= 400 ? con.getErrorStream() : con.getInputStream()) {
             if (in != null && code >= 400) { // an error may quote the key back, and the agent must never see it
-                byte[] said = hideKey(read(in), key).getBytes(StandardCharsets.UTF_8);
+                String plain = hideKey(read(in), key), hinted = overflowHint(code, plain);
+                if (!hinted.equals(plain)) shortRequests(c, p.id);
+                byte[] said = hinted.getBytes(StandardCharsets.UTF_8);
                 if (said.length > 0) {
                     out.write((Integer.toHexString(said.length) + "\r\n").getBytes(StandardCharsets.US_ASCII));
                     out.write(said);

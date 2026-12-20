@@ -1,6 +1,7 @@
 package app.buddy.assistant;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -118,7 +119,9 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         super.onResume();
         if (isFinishing()) return;
         Prefs.setLeftChat(this, null); // the list is what the user sees now: Buddy's icon opens it next time (#133)
+        AssistActivity.syncButtons(this); // (back from Android's settings, maybe with Buddy as the assistant now)
         shown = true;
+        leaving = false;
         bubbleFollows();
         hub.addListener(this);
         Waiting.listener = waitingChanged;
@@ -133,6 +136,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         Account.COPILOT.refreshIfStale(this);
         Account.PI.refreshIfStale(this);
         Account.VIBE.refreshIfStale(this);
+        Account.HERMES.refreshIfStale(this);
         Account.MUSE.refreshIfStale(this);
     }
 
@@ -160,8 +164,23 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
 
     @Override
     public void onChatsChanged() {
-        render();
+        if (leaving || renderQueued) return; // (opening a chat: the list isn't seen again before onResume draws it)
+        renderQueued = true;
+        // a run changes the chats many times a second: the list is drawn at most every 300 ms
+        list.postDelayed(renderLater, Math.max(0, lastRender + 300 - android.os.SystemClock.uptimeMillis()));
     }
+
+    /** A chat being opened: no drawing of the list until it shows again. */
+    private boolean leaving;
+    private boolean renderQueued;
+    private long lastRender;
+    private final Runnable renderLater = () -> {
+        renderQueued = false;
+        if (!leaving && !isFinishing()) render();
+    };
+    /** Each chat's row as last drawn, with what it showed: drawn again only when that changes. */
+    private final java.util.Map<String, Object[]> rowCache = new java.util.HashMap<>();
+    private final java.util.Set<String> rowsUsed = new java.util.HashSet<>();
 
     @Override
     public void onMessage(Sessions.Session ses, Sessions.Msg msg) {
@@ -197,6 +216,19 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     }
 
     private void render() {
+        rowsUsed.clear();
+        try {
+            draw();
+        } finally {
+            // (the rows of chats this drawing didn't show go, an empty list's too: a deleted chat was held by its row)
+            rowCache.keySet().retainAll(rowsUsed);
+        }
+    }
+
+    private void draw() {
+        lastRender = android.os.SystemClock.uptimeMillis();
+        list.removeCallbacks(renderLater);
+        renderQueued = false;
         list.removeAllViews();
         navSlot.removeAllViews();
         navSlot.addView(bottomNav(this, NAV_CHATS, hub.runningCount()));
@@ -308,18 +340,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             list.addView(g, inset(this));
         }
 
-        List<Sessions.Session> working = new ArrayList<>(), pinned = new ArrayList<>(), recent = new ArrayList<>();
-        for (Sessions.Session ses : hub.sessions.all) {
-            if (!ses.parent.isEmpty()) continue; // a helper: its parent's chat lists it
-            if (ses.running) working.add(ses);
-            else if (ses.messages.isEmpty()) continue; // hide untouched new chats
-            else if (ses.archived) continue; // in the archived list above
-            else if (ses.pinned) pinned.add(ses);
-            else recent.add(ses);
-        }
-        java.util.Collections.sort(pinned, (a, b) -> Long.compare(b.updated, a.updated));
-        java.util.Collections.sort(recent, (a, b) -> Long.compare(b.updated, a.updated));
-        if (bubble != null) java.util.Collections.sort(working, (a, b) -> Boolean.compare(bubble.waitingIn(b), bubble.waitingIn(a)));
+        ChatLists lists = new ChatLists(hub.sessions, bubble);
+        List<Sessions.Session> working = lists.working, pinned = lists.pinned, recent = lists.recent;
         if (!working.isEmpty()) {
             list.addView(sectionHeader(getString(R.string.main_section_working), working.size()));
             list.addView(chatGroup(working), inset(this));
@@ -406,73 +428,27 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     }
 
     private View chatRow(final Sessions.Session ses) {
+        Bubble b = BuddyService.get() == null ? null : BuddyService.get().bubble();
+        String sig = System.identityHashCode(ses) + "|" + ses.label() + "|" + ses.pinned + ses.archived + (ses.schedule != null)
+                + ses.unread + ses.running + "|" + ses.updated + "|" + ago(ses.updated) + "|" + ses.backend + "|"
+                + Models.shownModel(ses) + "|" + ses.status + "|" + (b != null && b.waitingIn(ses)) + "|" + ses.messages.size();
+        rowsUsed.add(ses.id);
+        Object[] had = rowCache.get(ses.id);
+        if (had != null && sig.equals(had[0])) {
+            View v = (View) had[1];
+            if (v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v);
+            return v;
+        }
+        View made = makeChatRow(ses);
+        rowCache.put(ses.id, new Object[]{sig, made});
+        return made;
+    }
+
+    private View makeChatRow(final Sessions.Session ses) {
         LinearLayout r = listRow(this);
         r.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
         r.addView(agentTile(this, ses.backend));
-        LinearLayout col = column(this);
-        col.setPaddingRelative(dp(this, 14), 0, 0, 0);
-
-        LinearLayout first = row(this);
-        first.addView(single(title(this, ses.label(), 15)), weight1());
-        if (ses.pinned && !ses.archived) {
-            android.widget.ImageView pin = icon(this, R.drawable.ms_push_pin, MUTED, 14);
-            pin.setContentDescription(getString(R.string.chat_pinned_marker));
-            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(this, 14), dp(this, 14));
-            pp.setMarginStart(dp(this, 8));
-            first.addView(pin, pp);
-        }
-        if (ses.schedule != null) { // a scheduled task
-            android.widget.ImageView clock = icon(this, R.drawable.ms_schedule, MUTED, 14);
-            clock.setContentDescription(getString(R.string.schedule_marker));
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(this, 14), dp(this, 14));
-            cp.setMarginStart(dp(this, 8));
-            first.addView(clock, cp);
-        }
-        TextView time = monoText(this, ago(ses.updated), 12, MUTED);
-        time.setPaddingRelative(dp(this, 8), 0, 0, 0);
-        first.addView(time);
-        if (ses.unread) {
-            View d = dot(this, ACCENT, 8);
-            ((LinearLayout.LayoutParams) d.getLayoutParams()).setMarginStart(dp(this, 6));
-            first.addView(d);
-        }
-        col.addView(first, full());
-
-        TextView meta = single(text(this, "", 12, MUTED));
-        android.text.SpannableStringBuilder mb = new android.text.SpannableStringBuilder(Account.nameOf(ses.backend) + " · ");
-        int ms = mb.length();
-        mb.append(Models.shownModel(ses).toLowerCase(Ui.locale(this)));
-        mb.setSpan(new android.text.style.TypefaceSpan(mono(this, 400)), ms, mb.length(), 0);
-        meta.setText(mb);
-        meta.setPaddingRelative(0, dp(this, 2), 0, 0);
-        col.addView(meta);
-        if (ses.running) {
-            Bubble b = BuddyService.get() == null ? null : BuddyService.get().bubble();
-            TextView s = single(monoText(this, b != null && b.waitingIn(ses) ? getString(R.string.main_chat_waiting)
-                    : ses.status.isEmpty() ? getString(R.string.main_chat_working) : ses.status, 12, ACCENT_TEXT));
-            s.setPaddingRelative(0, dp(this, 4), 0, dp(this, 6));
-            col.addView(s);
-            col.addView(thinBar(this));
-        } else {
-            String last = "";
-            for (int i = ses.messages.size() - 1; i >= 0; i--) {
-                Sessions.Msg m = ses.messages.get(i);
-                if ((m.kind == Bubble.Kind.BUDDY || m.kind == Bubble.Kind.USER) && !m.preview().isEmpty()) {
-                    String preview = Ui.linkText(m.preview()).replace('\n', ' ');
-                    last = m.kind == Bubble.Kind.USER ? getString(R.string.main_chat_last_you, preview) : preview;
-                    break;
-                }
-            }
-            if (!last.isEmpty()) {
-                TextView l = text(this, last, 14, TEXT2);
-                l.setLineSpacing(0, 1.1f);
-                l.setMaxLines(2);
-                l.setEllipsize(TextUtils.TruncateAt.END);
-                l.setPaddingRelative(0, dp(this, 4), 0, 0);
-                col.addView(l);
-            }
-        }
-        r.addView(col, weight1());
+        r.addView(chatColumn(this, ses, BuddyService.get() == null ? null : BuddyService.get().bubble()), weight1());
         r.setOnClickListener(v -> open(ses));
         r.setOnLongClickListener(v -> {
             chatMenu(ses);
@@ -737,6 +713,98 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         d[0].show();
     }
 
+    /**
+     * The Chats tab's chats, also the bubble's list: working ones (archived too, the ones a card waits in first), then
+     * pinned, then recent, both newest first. Helpers and untouched new chats stay out, archived ones that rest too.
+     */
+    static final class ChatLists {
+        final List<Sessions.Session> working = new ArrayList<>(), pinned = new ArrayList<>(), recent = new ArrayList<>();
+
+        ChatLists(Sessions sessions, Bubble bubble) {
+            for (Sessions.Session ses : sessions.all) {
+                if (!ses.parent.isEmpty()) continue; // a helper: its parent's chat lists it
+                if (ses.running) working.add(ses);
+                else if (ses.messages.isEmpty()) continue; // hide untouched new chats
+                else if (ses.archived) continue; // in the archived list
+                else if (ses.pinned) pinned.add(ses);
+                else recent.add(ses);
+            }
+            java.util.Collections.sort(pinned, (a, b) -> Long.compare(b.updated, a.updated));
+            java.util.Collections.sort(recent, (a, b) -> Long.compare(b.updated, a.updated));
+            if (bubble != null) java.util.Collections.sort(working, (a, b) -> Boolean.compare(bubble.waitingIn(b), bubble.waitingIn(a)));
+        }
+    }
+
+    /**
+     * A chat's row next to its agent tile, the same in the Chats tab and the bubble's list: title, pin, clock, time and
+     * unread dot; agent · model; what it does now, or its last message.
+     */
+    static LinearLayout chatColumn(Context c, Sessions.Session ses, Bubble b) {
+        LinearLayout col = column(c);
+        col.setPaddingRelative(dp(c, 14), 0, 0, 0);
+
+        LinearLayout first = row(c);
+        first.addView(single(title(c, ses.label(), 15)), weight1());
+        if (ses.pinned && !ses.archived) {
+            android.widget.ImageView pin = icon(c, R.drawable.ms_push_pin, MUTED, 14);
+            pin.setContentDescription(c.getString(R.string.chat_pinned_marker));
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(c, 14), dp(c, 14));
+            pp.setMarginStart(dp(c, 8));
+            first.addView(pin, pp);
+        }
+        if (ses.schedule != null) { // a scheduled task
+            android.widget.ImageView clock = icon(c, R.drawable.ms_schedule, MUTED, 14);
+            clock.setContentDescription(c.getString(R.string.schedule_marker));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(c, 14), dp(c, 14));
+            cp.setMarginStart(dp(c, 8));
+            first.addView(clock, cp);
+        }
+        TextView time = monoText(c, ago(ses.updated), 12, MUTED);
+        time.setPaddingRelative(dp(c, 8), 0, 0, 0);
+        first.addView(time);
+        if (ses.unread) {
+            View d = dot(c, ACCENT, 8);
+            ((LinearLayout.LayoutParams) d.getLayoutParams()).setMarginStart(dp(c, 6));
+            first.addView(d);
+        }
+        col.addView(first, full());
+
+        TextView meta = single(text(c, "", 12, MUTED));
+        android.text.SpannableStringBuilder mb = new android.text.SpannableStringBuilder(Account.nameOf(ses.backend) + " · ");
+        int ms = mb.length();
+        mb.append(Models.shownModel(ses).toLowerCase(Ui.locale(c)));
+        mb.setSpan(new android.text.style.TypefaceSpan(mono(c, 400)), ms, mb.length(), 0);
+        meta.setText(mb);
+        meta.setPaddingRelative(0, dp(c, 2), 0, 0);
+        col.addView(meta);
+        if (ses.running) {
+            TextView s = single(monoText(c, b != null && b.waitingIn(ses) ? c.getString(R.string.main_chat_waiting)
+                    : ses.status.isEmpty() ? c.getString(R.string.main_chat_working) : ses.status, 12, ACCENT_TEXT));
+            s.setPaddingRelative(0, dp(c, 4), 0, dp(c, 6));
+            col.addView(s);
+            col.addView(thinBar(c));
+        } else {
+            String last = "";
+            for (int i = ses.messages.size() - 1; i >= 0; i--) {
+                Sessions.Msg m = ses.messages.get(i);
+                if ((m.kind == Bubble.Kind.BUDDY || m.kind == Bubble.Kind.USER) && !m.preview().isEmpty()) {
+                    String preview = Ui.linkText(m.preview()).replace('\n', ' ');
+                    last = m.kind == Bubble.Kind.USER ? c.getString(R.string.main_chat_last_you, preview) : preview;
+                    break;
+                }
+            }
+            if (!last.isEmpty()) {
+                TextView l = text(c, last, 14, TEXT2);
+                l.setLineSpacing(0, 1.1f);
+                l.setMaxLines(2);
+                l.setEllipsize(TextUtils.TruncateAt.END);
+                l.setPaddingRelative(0, dp(c, 4), 0, 0);
+                col.addView(l);
+            }
+        }
+        return col;
+    }
+
     static String ago(long t) {
         long s = Math.max(0, (System.currentTimeMillis() - t) / 1000);
         if (s < 60) return BuddyApp.str(R.string.main_ago_now);
@@ -750,6 +818,9 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     }
 
     private void open(Sessions.Session ses) {
+        leaving = true; // (select changes the chats: the list would be drawn again for nothing)
+        list.removeCallbacks(renderLater);
+        renderQueued = false;
         hub.select(ses);
         startActivity(new Intent(this, ChatActivity.class).putExtra("id", ses.id));
     }

@@ -104,7 +104,7 @@ final class WebDevices {
     }
 
     /** The paired device this key belongs to, or null. */
-    private static Device device(Context c, String token) {
+    static Device device(Context c, String token) {
         if (token == null || !token.startsWith("wd-")) return null;
         byte[] shown = hash(token).getBytes(StandardCharsets.UTF_8);
         Device found = null;
@@ -146,6 +146,10 @@ final class WebDevices {
     }
 
     /** The card waiting in the bubble is not for a paired browser: the phone's only, or an incognito chat's. */
+    static boolean privateCard(BuddyService svc) {
+        return !phoneOnly.isEmpty() || onMain(() -> svc.bubble() != null && hidden(svc.bubble())) != Boolean.FALSE;
+    }
+
     private static boolean hidden(Bubble b) {
         String text = b.pendingConfirmText();
         if (text == null) return false;
@@ -163,6 +167,19 @@ final class WebDevices {
             return svc.askConfirm(text, canAuto);
         } finally {
             NEXT_PHONE_ONLY.remove();
+        }
+    }
+
+    /** Setup questions also stay on the phone, including while queued behind another card. */
+    static String questionOnPhone(BuddyService svc, String text, List<String> options, boolean handsOn,
+                                  java.util.function.Supplier<String> done) throws InterruptedException {
+        phoneOnly.merge(text, 1, Integer::sum);
+        changed();
+        try {
+            return svc.askQuestion(text, options, handsOn, done);
+        } finally {
+            // A timed-out question is removed on the main thread.
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cardGone(text));
         }
     }
 
@@ -219,7 +236,8 @@ final class WebDevices {
         if (!pairing.compareAndSet(false, true)) return null;
         try {
             String answer = askOnPhone(svc, c.getString(R.string.web_card_pair, n,
-                    shownCode.substring(0, 3) + " " + shownCode.substring(3), from.getHostAddress()));
+                    shownCode.substring(0, 3) + " " + shownCode.substring(3), from.getHostAddress())
+                    + "\n\n" + c.getString(R.string.web_settings_access));
             if (!answer.startsWith("APPROVED")) return null;
             java.util.function.BooleanSupplier gone = McpServer.CALLER_GONE.get();
             if (gone != null && gone.getAsBoolean()) return null; // it stopped waiting: no key nobody receives
@@ -403,10 +421,98 @@ final class WebDevices {
                 if (!on(c) || device(c, key) == null) return error(401, "unauthorized");
                 return json(st);
             }
-            case "/web/chat": return json(chat(c, param(query, "id")));
+            case "/web/settings": {
+                try {
+                    if ("GET".equals(method)) {
+                        JSONObject data = WebSettings.read(c, param(query, "section"));
+                        return on(c) && device(c, key) != null ? json(data) : error(401, "unauthorized");
+                    }
+                    if (!"POST".equals(method)) return error(405, "POST");
+                    return json(WebSettings.write(c, new JSONObject(new String(body, StandardCharsets.UTF_8)), d, key));
+                } catch (Exception ignored) {
+                    return json(WebSettings.failed(c)); // no service errors or credentials in replies
+                }
+            }
+            case "/web/activity": {
+                Sessions.Session s = shownOrMember(c, param(query, "id"));
+                JSONObject a = onMain(() -> s == null || s.incognito ? null : WebTurns.activity(c, s));
+                return a == null ? error(404, "unknown") : json(a);
+            }
+            case "/web/step":
+            case "/web/step-picture": {
+                Sessions.Session s = shownOrMember(c, param(query, "id"));
+                Sessions.Msg m = onMain(() -> {
+                    int i = Integer.parseInt(param(query, "index"));
+                    if (s == null || s.incognito || i < 0 || i >= s.messages.size()) return null;
+                    Sessions.Msg x = s.messages.get(i);
+                    // (rows move when a message is taken back: the page says which step it means, by its stamp)
+                    String made = param(query, "at");
+                    if (made != null && !made.equals(Long.toString(x.madeAt))) return null;
+                    return x.kind == Bubble.Kind.STEP && x.thought == null ? x : null;
+                });
+                if (m == null) return error(404, "unknown");
+                if (path.endsWith("picture")) {
+                    byte[] b = WebTurns.picture(c, s.id, m.work);
+                    if (b == null || !on(c) || device(c, key) == null || !Prefs.webScreens(c)) return error(404, "unknown");
+                    return bytes("image/jpeg", b);
+                }
+                return json(WebTurns.detail(c, m));
+            }
+            case "/web/take-back":
+            case "/web/next": {
+                if (!"POST".equals(method)) return error(405, "POST");
+                JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                JSONObject result = onMain(() -> {
+                    ChatHub hub = ChatHub.get(c);
+                    Sessions.Session s = hub.sessions.find(in.getString("chat"));
+                    if (s == null || s.incognito || !s.parent.isEmpty() || !s.running) return null;
+                    if (path.endsWith("next")) {
+                        if (!WorkLine.showsNext(s, null)) return null;
+                        hub.skip(s);
+                        return new JSONObject();
+                    }
+                    int i = in.getInt("index");
+                    Sessions.Msg m = i < 0 || i >= s.messages.size() ? null : s.messages.get(i);
+                    if (m == null || !Long.toString(m.madeAt).equals(in.getString("at")) || !m.text.equals(in.getString("text"))
+                            || !hub.notePending(s, m) || !hub.takeBack(s, m))
+                        return new JSONObject().put("error", c.getString(R.string.chat_take_back_late, s.brainName()));
+                    return new JSONObject().put("text", m.text);
+                });
+                return result == null ? error(409, c.getString(R.string.web_unchanged)) : json(result);
+            }
+            case "/web/search": {
+                if (!"POST".equals(method)) return error(405, "POST");
+                String q = new JSONObject(new String(body, StandardCharsets.UTF_8)).getString("query").trim();
+                if (q.isEmpty() || q.length() > 500) return error(400, c.getString(R.string.search_hint));
+                JSONObject found = onMain(() -> {
+                    java.util.Locale loc = Ui.locale(c);
+                    String needle = q.toLowerCase(loc);
+                    JSONArray hits = new JSONArray();
+                    for (SearchActivity.Hit h : SearchActivity.matches(ChatHub.get(c), needle, loc)) {
+                        if (h.chat.incognito || !h.chat.parent.isEmpty()) continue;
+                        hits.put(new JSONObject().put("id", h.chat.id).put("index", h.at).put("count", h.count)
+                                .put("preview", SearchActivity.around(h.text, needle, loc)));
+                    }
+                    return new JSONObject().put("hits", hits);
+                });
+                return found == null ? error(409, c.getString(R.string.web_unchanged)) : json(found);
+            }
+            case "/web/chat": return json(chat(c, param(query, "id"), param(query, "before")));
             case "/web/send": {
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
-                return json(send(c, in.isNull("chat") ? null : in.optString("chat"), in.optString("text"), in)); // (JSON null: a new chat)
+                boolean fresh = in.isNull("chat");
+                boolean linux = fresh && in.optBoolean("dev") && !Prefs.devMode(c);
+                boolean hidden = fresh && in.optBoolean("background") && !Prefs.backgroundDefault(c);
+                boolean shared = fresh && !in.isNull("folder");
+                if (shared && !in.getString("folder").isEmpty()
+                        && (in.getString("folder").contains("/") || !FilePlaces.offeredProject(in.getString("folder"))))
+                    return json(WebSettings.failed(c));
+                String chat = c.getString(R.string.main_new_chat);
+                if (shared) chat += "\n" + c.getString(R.string.chat_project) + " · " + (in.getString("folder").isEmpty()
+                        ? c.getString(R.string.files_projects) : in.getString("folder"));
+                if ((linux || hidden || shared) && !access(c, d, key, chat, linux, hidden))
+                    return json(WebSettings.failed(c));
+                return json(send(c, fresh ? null : in.optString("chat"), in.optString("text"), in, linux, hidden));
             }
             case "/web/answer": {
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
@@ -480,11 +586,11 @@ final class WebDevices {
             case "/web/plans": return json(WebPlaces.plans(c));
             case "/web/schedule": {
                 String[] next = new String[1];
-                String why = WebPlaces.setPlan(c, new JSONObject(new String(body, StandardCharsets.UTF_8)), next);
+                String why = WebPlaces.setPlan(c, new JSONObject(new String(body, StandardCharsets.UTF_8)), next, d, key);
                 return json(why == null ? new JSONObject().put("next", next[0]) : new JSONObject().put("error", why));
             }
             case "/web/plan": {
-                String why = WebPlaces.plan(c, new JSONObject(new String(body, StandardCharsets.UTF_8)));
+                String why = WebPlaces.plan(c, new JSONObject(new String(body, StandardCharsets.UTF_8)), d, key);
                 return json(why == null ? new JSONObject() : new JSONObject().put("error", why));
             }
             case "/web/routine": {
@@ -524,6 +630,8 @@ final class WebDevices {
                 String why = WebPlaces.hiddenWhy(c, which);
                 if (why != null) return new Reply(423, "application/json", new JSONObject().put("error", why).toString());
                 byte[] b = "phone".equals(which) ? WebPlaces.phone(w) : Background.frame(c, which, w, 72);
+                if (!on(c) || device(c, key) == null || WebPlaces.hiddenWhy(c, which) != null)
+                    return error(423, c.getString(R.string.web_on_phone));
                 return b == null ? new Reply(404, "application/json", new JSONObject().put("error", "nothing to show yet").toString())
                         : bytes("image/jpeg", b);
             }
@@ -531,8 +639,44 @@ final class WebDevices {
                 JSONObject f = fresh(c, param(query, "agent"));
                 return json(f == null ? new JSONObject().put("error", "Buddy didn't answer") : f);
             }
-            case "/web/set": return json(set(c, new JSONObject(new String(body, StandardCharsets.UTF_8))));
-            case "/web/team": return json(team(c, new JSONObject(new String(body, StandardCharsets.UTF_8))));
+            case "/web/set": {
+                JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                if (in.has("approvals")) {
+                    Sessions.Session s = shownChat(c, in.optString("chat"));
+                    String mode = in.getString("approvals");
+                    if (s == null || !java.util.Arrays.asList("", "strict", "routine").contains(mode)) return error(400, "unknown");
+                    String old = s.approvals;
+                    boolean ask = WebPolicy.weaker(old, mode, "strict", "", "routine");
+                    if (ask && !confirm(c, d, key, c.getString(R.string.chat_approvals) + " · " + Ui.approvalsName(c, mode)
+                            + "\n" + s.label())) return error(403, c.getString(R.string.web_unchanged));
+                    Boolean ok = onMain(() -> {
+                        ChatHub hub = ChatHub.get(c);
+                        if (hub.sessions.find(s.id) != s || s.incognito || !hub.approvalsEditable(s) || !s.approvals.equals(old)) return false;
+                        hub.setApprovals(s, mode);
+                        return true;
+                    });
+                    return ok == Boolean.TRUE ? json(new JSONObject()) : error(409, c.getString(R.string.web_unchanged));
+                }
+                if (in.optBoolean("dev") || in.optBoolean("background")) {
+                    Sessions.Session s = shownChat(c, in.optString("chat"));
+                    if (s == null || !access(c, d, key, s.label(), in.optBoolean("dev"), in.optBoolean("background")))
+                        return json(WebSettings.failed(c));
+                }
+                return json(set(c, in));
+            }
+            case "/web/team": {
+                JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                String act = in.optString("action");
+                if (!"dismiss".equals(act) && !"off".equals(act) && Background.setUp(c)) {
+                    // members with their own hidden screens, in a chat that works on the phone's screen: asked there first
+                    JSONObject team = in.optJSONObject("team");
+                    Sessions.Session s = shownChat(c, in.optString("chat"));
+                    if (s != null && !s.background && !Team.NONE.equals(team == null ? "" : team.optString("apps"))
+                            && !access(c, d, key, c.getString(R.string.team_start) + " · " + s.label(), false, true))
+                        return json(WebSettings.failed(c));
+                }
+                return json(team(c, in));
+            }
             case "/web/team-preset": { // a structure's members to start from, on the agents signed in (as the phone's setup)
                 Sessions.Session s = shownChat(c, param(query, "chat"));
                 if (s == null) return json(new JSONObject().put("error", "no such chat"));
@@ -552,12 +696,23 @@ final class WebDevices {
             }
             case "/web/delete": { // the page asked "Delete this chat?" first; a working chat is stopped on the phone before
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                boolean folder = in.optBoolean("folder"), forget = in.optBoolean("forget");
+                if (folder || forget) { // more than the chat goes, for good: the phone says yes to that (checked again below)
+                    Sessions.Session s = shownChat(c, in.optString("chat"));
+                    if (s == null) return json(new JSONObject().put("error", "no such chat"));
+                    if (!confirm(c, d, key, c.getString(R.string.main_delete_title) + "\n" + s.label()
+                            + (folder ? "\n" + c.getString(R.string.delete_own_folder) + " · " + in.optString("expected") : "")
+                            + (forget ? "\n" + c.getString(R.string.delete_agent_records) : "")))
+                        return json(new JSONObject().put("error", c.getString(R.string.web_unchanged)));
+                }
                 String said = onMain(() -> {
                     ChatHub hub = ChatHub.get(c);
                     Sessions.Session s = hub.sessions.find(in.optString("chat"));
                     if (s == null || s.incognito || !s.parent.isEmpty()) return "no such chat";
                     if (s.running) return "the chat is working: stop it first";
-                    hub.delete(s);
+                    if (folder && (!s.folder.equals(in.optString("expected")) || hub.ownFolderOf(s) == null))
+                        return c.getString(R.string.web_unchanged);
+                    hub.delete(s, folder, forget);
                     return "";
                 });
                 return json(said == null || !said.isEmpty() ? new JSONObject().put("error", said == null ? "Buddy didn't answer" : said) : new JSONObject());
@@ -598,7 +753,7 @@ final class WebDevices {
     /**
      * What the page's pickers offer for a chat: its agent and the others signed in, the models and efforts that agent
      * has, its name and pin, Linux tools and background mode. Approvals, apps allowed without asking, the project
-     * folder, schedules and deleting stay on the phone.
+     * folder, schedules and deleting have their own controls.
      */
     private static JSONObject options(Context c, String id) throws Exception {
         JSONObject out = onMain(() -> {
@@ -606,14 +761,40 @@ final class WebDevices {
             if (s == null || s.incognito || !s.parent.isEmpty()) return null;
             JSONArray agents = new JSONArray(), models = new JSONArray(), efforts = new JSONArray();
             for (Account a : Account.ALL) {
-                if (a.agent.equals(s.backend) || SetupState.signedIn(c, a.agent)) agents.put(new JSONObject().put("id", a.agent).put("name", a.name()));
+                if (a.agent.equals(s.backend) || SetupState.signedIn(c, a.agent))
+                    agents.put(new JSONObject().put("id", a.agent).put("name", a.name())
+                            .put("version", a.agent.equals(s.backend) ? a.version : ""));
             }
+            String hint = Models.defaultHint(s);
             for (String[] m : Models.options(s.backend, true)) {
-                models.put(m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0]).put("name", m[1]));
+                models.put(m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0])
+                        .put("name", m[1]).put("detail", Models.detail(s.backend, m[0], hint)));
             }
             String[][] e = Models.efforts(s);
             if (e != null) for (String[] l : e) efforts.put(new JSONObject().put("id", l[0]).put("name", l[1]));
-            return new JSONObject().put("agent", s.backend).put("agents", agents).put("model", s.model).put("models", models)
+            JSONObject o = new JSONObject();
+            int pct = Models.contextPercent(s);
+            if (pct >= 0) o.put("percent", pct).put("used", c.getString(R.string.chat_context_used,
+                    Models.tokens(s.ctxUsed), Models.tokens(s.ctxWindow), pct))
+                    .put("help", c.getString(R.string.chat_context_help, s.brainName()));
+            if (Auto.eligible(c, s)) {
+                o.put("auto", s.auto);
+                if (s.auto) {
+                    List<AutoPlan.Route> routes = Auto.routes(c, s);
+                    Map<String, AutoPlan.Mark> marks = Auto.marks(c);
+                    JSONArray groups = new JSONArray();
+                    for (String g : Auto.order(c)) {
+                        boolean ready = false;
+                        for (AutoPlan.Route r : routes) ready |= r.group.equals(g) && r.ready;
+                        groups.put(new JSONObject().put("id", g).put("ready", ready).put("on", ready && !s.autoOff.contains(g))
+                                .put("name", Auto.groupName(c, g, routes)).put("state", Auto.state(c, g, routes, marks)));
+                    }
+                    o.put("groups", groups);
+                }
+            }
+            boolean busy = Team.working(ChatHub.get(c), s);
+            return o.put("working", busy).put("picked", busy && !s.nextAgent.isEmpty() ? s.nextAgent : s.backend)
+                    .put("agent", s.backend).put("agents", agents).put("model", s.model).put("models", models)
                     .put("effort", s.effort).put("efforts", efforts).put("title", s.label()).put("pinned", s.pinned).put("archived", s.archived)
                     .put("running", s.running).put("dev", s.dev).put("folder", s.folder)
                     .put("background", s.background).put("canBackground", Prefs.backgroundPaired(c)).put("linux", Linux.installed(c));
@@ -632,14 +813,14 @@ final class WebDevices {
             String agent = null;
             for (Account a : Account.ALL) {
                 if (!SetupState.signedIn(c, a.agent)) continue;
-                agents.put(new JSONObject().put("id", a.agent).put("name", a.name()).put("def", a.agent.equals(def)));
+                agents.put(new JSONObject().put("id", a.agent).put("name", a.name()).put("about", a.tagline()).put("def", a.agent.equals(def)));
                 if (a.agent.equals(picked) || (agent == null && a.agent.equals(def))) agent = a.agent;
             }
             if (agent == null && agents.length() > 0) agent = agents.getJSONObject(0).getString("id");
             if (agent != null) for (String[] m : Models.options(agent, true)) {
                 models.put(m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0]).put("name", m[1]));
             }
-            return new JSONObject().put("agents", agents).put("agent", agent == null ? "" : agent).put("models", models)
+            return new JSONObject().put("auto", Auto.firstAgent(c) != null).put("agents", agents).put("agent", agent == null ? "" : agent).put("models", models)
                     .put("dev", Prefs.devMode(c)).put("linux", Linux.installed(c))
                     .put("background", Prefs.backgroundPaired(c) && Prefs.backgroundDefault(c)).put("canBackground", Prefs.backgroundPaired(c));
         });
@@ -651,13 +832,33 @@ final class WebDevices {
             ChatHub hub = ChatHub.get(c);
             Sessions.Session s = hub.sessions.find(in.optString("chat"));
             if (s == null || s.incognito || !s.parent.isEmpty()) return "no such chat";
-            if (in.has("agent")) {
+            if (in.has("auto")) {
+                if (!Auto.eligible(c, s)) return c.getString(R.string.web_unchanged);
+                if (in.getBoolean("auto") && !Auto.anyReady(c)) return c.getString(R.string.auto_none_set_up);
+                hub.setAuto(s, in.getBoolean("auto"));
+            } else if (in.has("group")) {
+                String g = in.getString("group");
+                List<String> order = Auto.order(c);
+                int i = order.indexOf(g);
+                if (i < 0 || !Auto.applies(c, s)) return c.getString(R.string.web_unchanged);
+                if (in.has("move")) {
+                    int delta = in.getInt("move");
+                    if ((delta != 1 && delta != -1) || i + delta < 0 || i + delta >= order.size())
+                        return c.getString(R.string.web_unchanged);
+                    java.util.Collections.swap(order, i, i + delta);
+                    hub.setAutoOrder(order);
+                } else {
+                    boolean ready = false;
+                    for (AutoPlan.Route r : Auto.routes(c, s)) ready |= r.group.equals(g) && r.ready;
+                    if (!ready) return c.getString(R.string.web_unchanged);
+                    hub.setAutoRoute(s, g, in.getBoolean("on"));
+                }
+            } else if (in.has("agent")) {
                 String a = in.optString("agent");
-                if (s.running) return "the chat is working: switch its agent when it's done";
-                boolean known = false;
+                boolean known = a.equals(s.backend);
                 for (Account acc : Account.ALL) known |= acc.agent.equals(a) && SetupState.signedIn(c, a);
                 if (!known) return "that agent isn't signed in on the phone";
-                hub.switchAgent(s, a);
+                hub.pickAgent(s, a);
             } else if (in.has("model")) {
                 String m = in.optString("model");
                 boolean offered = m.isEmpty();
@@ -759,20 +960,32 @@ final class WebDevices {
             JSONArray chats = new JSONArray();
             for (Sessions.Session s : new ArrayList<>(hub.sessions.all)) {
                 if (!s.parent.isEmpty() || s.incognito || (s.messages.isEmpty() && !s.running)) continue;
-                Sessions.Msg last = s.messages.isEmpty() ? null : s.messages.get(s.messages.size() - 1);
+                String preview = "";
+                for (int i = s.messages.size() - 1; i >= 0; i--) {
+                    Sessions.Msg m = s.messages.get(i);
+                    if (m.kind != Bubble.Kind.USER && m.kind != Bubble.Kind.BUDDY || m.preview().isEmpty()) continue;
+                    preview = Ui.linkText(m.preview()).replace('\n', ' ');
+                    if (m.kind == Bubble.Kind.USER) preview = c.getString(R.string.main_chat_last_you, preview);
+                    break;
+                }
                 chats.put(new JSONObject().put("id", s.id).put("title", s.label()).put("agent", Account.cliOf(s.backend))
                         .put("running", s.running).put("waiting", bubble != null && bubble.waitingIn(s))
+                        .put("model", Models.shownModel(s)).put("scheduled", s.schedule != null).put("status", s.running ? s.status : "")
+                        .put("ago", MainActivity.ago(s.updated))
                         .put("pinned", s.pinned).put("archived", s.archived).put("unread", s.unread).put("updated", s.updated)
-                        .put("preview", last == null ? "" : ChatHub.clip(last.preview().replace('\n', ' '), 120)));
+                        .put("preview", ChatHub.clip(preview, 160)));
             }
-            JSONObject o = new JSONObject().put("v", ver).put("chats", chats);
+            JSONObject o = new JSONObject().put("v", ver).put("chats", chats).put("palette", WebSettings.palette(c));
             if (bubble != null && hidden(bubble)) {
                 o.put("phoneCard", true); // the page says one waits on the phone, without what it says
             } else if (bubble != null && bubble.pendingConfirmText() != null) {
                 Sessions.Session cs = bubble.pendingChat();
                 java.util.List<String> opts = bubble.pendingOptions();
+                long[] timer = bubble.countdown();
                 o.put("card", new JSONObject().put("chat", cs == null ? JSONObject.NULL : cs.id)
                         .put("text", bubble.pendingConfirmText())
+                        .put("remaining", Math.max(0L, timer[0] - android.os.SystemClock.elapsedRealtime()))
+                        .put("duration", timer[1])
                         .put("options", opts == null ? JSONObject.NULL : new JSONArray(opts)));
             }
             return o;
@@ -782,7 +995,7 @@ final class WebDevices {
 
     private static final int MAX_MESSAGES = 300;
 
-    private static JSONObject chat(Context c, String id) throws Exception {
+    private static JSONObject chat(Context c, String id, String before) throws Exception {
         JSONObject out = onMain(() -> {
             Sessions.Session s = id == null ? null : ChatHub.get(c).sessions.find(id);
             // an incognito chat stays on the phone; a sub-agent's chat isn't on the page's list either (a team's
@@ -791,14 +1004,15 @@ final class WebDevices {
             Sessions.Session lead = s.parent.isEmpty() ? null : memberParent(c, s);
             JSONArray msgs = new JSONArray();
             List<Sessions.Msg> all = s.messages;
-            int first = Math.max(0, all.size() - MAX_MESSAGES);
-            for (int i = first; i < all.size(); i++) {
+            int end = before == null ? all.size() : Math.min(all.size(), Math.max(0, Integer.parseInt(before)));
+            int first = WebPolicy.pageStart(end, MAX_MESSAGES, i -> all.get(i).kind == Bubble.Kind.USER || all.get(i).turn);
+            for (int i = first; i < end; i++) {
                 Sessions.Msg m = all.get(i);
-                if (m.thought != null) continue; // (the agent's thinking shows on the phone, folded; the page has no such row)
                 // (the text alone: the page shows the files as files, not as the "📎 name" line the label adds)
                 JSONObject o = new JSONObject().put("k", m.kind.name().toLowerCase(java.util.Locale.ROOT))
                         .put("t", m.files.isEmpty() && m.linux.isEmpty() ? m.label() : m.text)
-                        .put("i", i); // its place in the chat: Edit and Fork go by it (thoughts left out above shift the rest)
+                        .put("i", i).put("stamp", Long.toString(m.madeAt));
+                if (ChatHub.get(c).notePending(s, m)) o.put("pending", Long.toString(m.madeAt));
                 if (m.scheduled) o.put("s", true); // (sent by a schedule: the page folds its long text)
                 if (!m.files.isEmpty()) {
                     JSONArray f = new JSONArray();
@@ -816,6 +1030,7 @@ final class WebDevices {
                 }
                 msgs.put(o);
             }
+            WebTurns.rows(c, s, first, msgs);
             JSONObject team = null;
             String busy = "";
             // (a member's own chat shows its team's strip too: the team's chat's, with the leader's state)
@@ -861,6 +1076,9 @@ final class WebDevices {
                     .put("model", Models.chip(s)).put("dev", s.dev).put("background", s.background).put("archived", s.archived)
                     .put("canBackground", Prefs.backgroundPaired(c)).put("linux", Linux.installed(c))
                     .put("screen", Prefs.webScreens(c) && Background.displayOf(s.id) != android.view.Display.DEFAULT_DISPLAY)
+                    .put("activity", WebTurns.activity(c, s)).put("hint", ChatActivity.inputHint(c, s))
+                    .put("approvals", ChatHub.get(c).approvalsEditable(s) ? s.approvals : null)
+                    .put("nextStamp", end < all.size() ? Long.toString(all.get(end).madeAt) : null)
                     .put("first", first).put("messages", msgs).put("team", team0 == null ? JSONObject.NULL : team0).put("busy", busy0)
                     .put("memberOf", lead == null ? JSONObject.NULL : new JSONObject().put("id", lead.id).put("title", lead.label()));
         });
@@ -904,7 +1122,8 @@ final class WebDevices {
     }
 
     /** A message from the page: into its chat, or a new chat with the default agent. */
-    private static JSONObject send(Context c, String id, String text, JSONObject in) throws Exception {
+    private static JSONObject send(Context c, String id, String text, JSONObject in,
+                                   boolean linuxApproved, boolean hiddenApproved) throws Exception {
         // files sent with it: attachments uploaded first (their ids), and files put in the chat's Linux tools (paths)
         java.util.List<String> files = new java.util.ArrayList<>(), linux = new java.util.ArrayList<>();
         for (String f : WebPlaces.list(in.optJSONArray("files"))) {
@@ -922,15 +1141,27 @@ final class WebDevices {
             }
             Sessions.Session s;
             if (id == null) { // a new chat, as the page's New chat screen set it up (else as the phone starts one)
-                String agent = in.optString("agent", Prefs.backend(c));
+                if (in.optBoolean("dev") && !Prefs.devMode(c) && !linuxApproved
+                        || in.optBoolean("background") && !Prefs.backgroundDefault(c) && !hiddenApproved)
+                    return c.getString(R.string.web_unchanged);
+                boolean auto = in.optBoolean("auto");
+                String agent = auto ? Auto.firstAgent(c) : in.optString("agent", Prefs.backend(c));
+                if (agent == null || !Account.known(agent)) return c.getString(R.string.web_unchanged);
+                String folder = in.isNull("folder") ? null : in.getString("folder");
+                if (folder != null && !folder.isEmpty()) {
+                    if (folder.contains("/") || !FilePlaces.offeredProject(folder)) return c.getString(R.string.files_outside);
+                    FilePlaces.folder(c, null, FilePlaces.project(c, folder));
+                }
                 if (!SetupState.signedIn(c, agent)) return "that agent isn't signed in on the phone";
                 String model = in.optString("model");
                 boolean offered = model.isEmpty();
                 for (String[] o : Models.options(agent, true)) offered |= model.equals(o[0]);
                 if (!offered) return "that model isn't one this agent has";
                 s = hub.create(agent, false, in.has("dev") ? in.optBoolean("dev") && Linux.installed(c) : Prefs.devMode(c));
+                if (auto) hub.setAuto(s, true);
+                if (folder != null) hub.setFolder(s, folder);
                 if (in.has("background")) s.background = in.optBoolean("background") && Prefs.backgroundPaired(c);
-                if (!model.isEmpty()) hub.setModel(s, model);
+                if (!auto && !model.isEmpty()) hub.setModel(s, model);
             } else s = hub.sessions.find(id);
             Sessions.Session lead = s == null || s.parent.isEmpty() ? null : memberParent(c, s);
             if (lead != null) { // a team's member's own chat: as a message ticked for it in the team's chat
@@ -949,7 +1180,6 @@ final class WebDevices {
             if (s == null || s.incognito || !s.parent.isEmpty()) return "no such chat";
             if (!linux.isEmpty() && Lite.on(s)) return "this chat runs on a model on the phone, which has no Linux tools for files";
             // (a team chat takes a message while its leader works: as a note to it, and to the members ticked)
-            if (s.running && s.team == null) return "the chat is still working: wait for it, or stop it on the phone";
             chat[0] = s.id;
             for (String p : linux) { // only what is in this chat's own places, as the app's chips are
                 java.io.File real = FilePlaces.fromLinux(c, p).getCanonicalFile();
@@ -973,7 +1203,8 @@ final class WebDevices {
             Bubble b = svc == null ? null : svc.bubble();
             if (b == null || b.pendingConfirmText() == null || !b.pendingConfirmText().equals(shown)
                     || hidden(b)) return "that card isn't waiting any more";
-            if (in.has("option")) b.pickFromApp(in.getString("option"));
+            if (in.optBoolean("stopCountdown")) b.stopCountdown();
+            else if (in.has("option")) b.pickFromApp(in.getString("option"));
             else if (in.has("change")) b.changeFromApp(in.getString("change"));
             else b.answerFromApp(in.optBoolean("approve"));
             return "";
@@ -983,19 +1214,135 @@ final class WebDevices {
         return o;
     }
 
+    private static boolean access(Context c, Device d, String key, String chat, boolean linux, boolean background)
+            throws InterruptedException {
+        return confirm(c, d, key, (linux ? c.getString(R.string.chat_linux_tools_title) + "\n" : "")
+                + (background ? c.getString(R.string.chat_background) + "\n" : "") + chat);
+    }
+
+    static boolean confirm(Context c, Device d, String key, String what) throws InterruptedException {
+        BuddyService svc = BuddyService.get();
+        return svc != null && askOnPhone(svc, c.getString(R.string.web_confirm_change, d.name) + "\n\n" + what).startsWith("APPROVED")
+                && on(c) && device(c, key) != null;
+    }
+
     private static volatile String pageCache;
+    private static final int[] LABELS = {
+            R.string.agents_new_chats, R.string.api_keys_anthropic_hint, R.string.api_keys_choose_search,
+            R.string.api_keys_key_hint, R.string.api_keys_key_keep_hint, R.string.api_keys_key_optional_hint,
+            R.string.api_keys_local_info, R.string.api_keys_name_hint, R.string.api_keys_openai_hint, R.string.api_keys_save,
+            R.string.auto_move_down, R.string.auto_move_up, R.string.auto_name, R.string.auto_new_chat_sub,
+            R.string.auto_row_help, R.string.auto_sheet_footer, R.string.auto_sheet_title, R.string.auto_skip,
+            R.string.background_mute, R.string.background_mute_info, R.string.background_ready, R.string.background_setup,
+            R.string.background_shell_info, R.string.background_shell_switch, R.string.background_title, R.string.backup_row,
+            R.string.backup_title, R.string.bubble_close, android.R.string.cancel, R.string.card_countdown,
+            R.string.chat_agent_help, R.string.chat_agent_help_busy, R.string.chat_allowed, R.string.chat_allowed_short,
+            R.string.chat_answer_hint, R.string.chat_approvals, R.string.chat_approvals_ask, R.string.chat_approvals_ask_sum,
+            R.string.chat_approvals_routine, R.string.chat_approvals_routine_sum, R.string.chat_approvals_short,
+            R.string.chat_approvals_strict, R.string.chat_approvals_strict_sum, R.string.chat_approve,
+            R.string.chat_attach_description, R.string.chat_attach_files_linux_sub, R.string.chat_back,
+            R.string.chat_background, R.string.chat_background_short, R.string.chat_card_needs_ok,
+            R.string.chat_card_question, R.string.chat_change, R.string.chat_change_hint, R.string.chat_context,
+            R.string.chat_context_compact, R.string.chat_copy, R.string.chat_deny, R.string.chat_earlier,
+            R.string.chat_earlier_load, R.string.chat_edit, R.string.chat_edit_info, R.string.chat_edit_send,
+            R.string.chat_edit_title, R.string.chat_effort, R.string.chat_effort_help, R.string.chat_fork,
+            R.string.chat_group_chat, R.string.chat_input_hint, R.string.chat_input_hint_running, R.string.chat_linux_tools,
+            R.string.chat_linux_tools_info, R.string.chat_linux_tools_turn_on, R.string.chat_menu_archive,
+            R.string.chat_menu_pin, R.string.chat_menu_rename, R.string.chat_menu_unarchive, R.string.chat_menu_unpin,
+            R.string.chat_model, R.string.chat_model_search, R.string.chat_model_subtitle, R.string.chat_model_title,
+            R.string.chat_options, R.string.chat_own_folder, R.string.chat_quote, R.string.chat_quote_remove,
+            R.string.chat_read_reply, R.string.chat_rename_title, R.string.chat_send, R.string.chat_skip, R.string.chat_stop,
+            R.string.chat_take_back, R.string.chat_team, R.string.chat_type_own_answer, R.string.cmd_sheet_ended,
+            R.string.cmd_sheet_no_command, R.string.cmd_sheet_none, R.string.cmd_sheet_output_note,
+            R.string.cmd_sheet_proc_line, R.string.cmd_sheet_proc_line_idle, R.string.cmd_sheet_running_for,
+            R.string.cmd_sheet_title, R.string.computers_add, R.string.computers_added, R.string.computers_check_add,
+            R.string.computers_copy_key, R.string.computers_host, R.string.computers_intro, R.string.computers_key_info,
+            R.string.computers_key_making, R.string.computers_name_default, R.string.computers_need_linux,
+            R.string.computers_port, R.string.computers_remove_text, R.string.computers_title, R.string.computers_user,
+            R.string.conn_status_signed_in, R.string.delete_agent_record_info, R.string.delete_agent_records,
+            R.string.delete_own_folder, R.string.engine_loading_info, R.string.engine_phone, R.string.engine_speed,
+            R.string.engine_time_left, R.string.event_bt_on_named, R.string.event_charger_on, R.string.event_wifi_on,
+            R.string.files_all_chats, R.string.files_attachments, R.string.files_copy_path, R.string.files_create,
+            R.string.files_delete_title, R.string.files_empty, R.string.files_incoming, R.string.files_intro,
+            R.string.files_link, R.string.files_mention, R.string.files_menu, R.string.files_name_hint,
+            R.string.files_new_folder, R.string.files_open, R.string.files_project_make, R.string.files_project_set,
+            R.string.files_project_text, R.string.files_project_title, R.string.files_project_yes, R.string.files_projects,
+            R.string.files_show_hidden, R.string.files_this_chat, R.string.files_title, R.string.files_upload,
+            R.string.go_key_hint, R.string.later_cancel, R.string.main_archived_title, R.string.main_card_other_session,
+            R.string.main_chat_waiting, R.string.main_chat_working, R.string.main_delete_action, R.string.main_delete_title,
+            R.string.main_empty_title, R.string.main_new_chat, R.string.main_new_chat_default, R.string.main_section_pinned,
+            R.string.main_section_recent, R.string.main_section_working, R.string.mcp_key_hint, R.string.mcp_key_info,
+            R.string.mcp_name_hint, R.string.mcp_row_none, R.string.mcp_title, R.string.mcp_url_hint, R.string.menu_hide,
+            R.string.menu_open_chat, R.string.models_default, R.string.monitor_loading, R.string.monitor_refresh,
+            R.string.monitor_running_now, R.string.new_chat_works_in, R.string.onphone_download, R.string.onphone_downloaded,
+            R.string.perms_add_hint, R.string.perms_all_apps, R.string.perms_apps, R.string.perms_mode_trust,
+            R.string.perms_title, R.string.prefs_accent_ocean, R.string.prefs_theme_dark, R.string.prefs_theme_light,
+            R.string.routines_delete_text, R.string.routines_delete_title, R.string.routines_none, R.string.routines_run,
+            R.string.routines_title, R.string.rules_agent, R.string.rules_app, R.string.rules_approval,
+            R.string.rules_approval_ask, R.string.rules_approval_ask_info, R.string.rules_approval_countdown,
+            R.string.rules_approval_countdown_info, R.string.rules_approval_now, R.string.rules_approval_now_info,
+            R.string.rules_from, R.string.rules_from_hint, R.string.rules_instruction, R.string.rules_instruction_hint,
+            R.string.rules_limit, R.string.rules_limit_off, R.string.rules_model_default, R.string.rules_pick_app,
+            R.string.rules_save, R.string.rules_seconds, R.string.rules_tag_off, R.string.rules_words,
+            R.string.rules_words_hint, R.string.schedule_add_time, R.string.schedule_at_times, R.string.schedule_bt_allow,
+            R.string.schedule_cap, R.string.schedule_cap_info, R.string.schedule_daily, R.string.schedule_days,
+            R.string.schedule_events, R.string.schedule_events_info, R.string.schedule_inexact, R.string.schedule_info,
+            R.string.schedule_message, R.string.schedule_message_hint, R.string.schedule_quiet, R.string.schedule_remove,
+            R.string.schedule_remove_time, R.string.schedule_save, R.string.schedule_set, R.string.schedule_time,
+            R.string.schedule_title, R.string.schedule_wake, R.string.schedule_wake_info, R.string.schedule_weekdays,
+            R.string.schedule_wifi_any, R.string.schedule_wifi_location, R.string.schedule_wifi_named_note,
+            R.string.schedules_none, R.string.schedules_pause, R.string.schedules_paused, R.string.schedules_reminder,
+            R.string.schedules_resume, R.string.schedules_run_now, R.string.schedules_title, R.string.search_archived,
+            R.string.search_found, R.string.search_none, R.string.search_title, R.string.settings_about,
+            R.string.settings_about_sub, R.string.settings_agents, R.string.settings_agents_sub,
+            R.string.settings_appearance_sub, R.string.settings_background, R.string.settings_background_sub,
+            R.string.settings_bubble, R.string.settings_bubble_sub, R.string.settings_safety, R.string.settings_safety_sub,
+            R.string.settings_tools, R.string.settings_tools_sub, R.string.settings_voice_sub, R.string.setup_accent,
+            R.string.setup_agents_tap, R.string.setup_agents_tap_info, R.string.setup_app_permissions,
+            R.string.setup_app_permissions_info, R.string.setup_appearance, R.string.setup_bubble_hide_in_app,
+            R.string.setup_bubble_hide_in_app_info, R.string.setup_chat_bubble, R.string.setup_chat_bubble_info,
+            R.string.setup_mirror_custom_alpine, R.string.setup_mirror_custom_npm, R.string.setup_open_guide,
+            R.string.setup_remove, R.string.setup_rules, R.string.setup_rules_info, R.string.setup_settings_subtitle,
+            R.string.setup_settings_title, R.string.setup_step_name_a11y, R.string.setup_step_name_background,
+            R.string.setup_step_name_install, R.string.setup_step_signin_title, R.string.setup_step_try_title,
+            R.string.setup_theme_mode, R.string.setup_voice, R.string.setup_voice_phone, R.string.signin_done,
+            R.string.skills_desc_hint, R.string.skills_instructions_hint, R.string.skills_name_hint,
+            R.string.skills_row_none, R.string.skills_title, R.string.storage_row, R.string.storage_show_all,
+            R.string.storage_title, R.string.team_add, R.string.team_apps_diff, R.string.team_apps_diff_info,
+            R.string.team_apps_none, R.string.team_apps_none_info, R.string.team_apps_turn, R.string.team_apps_turn_info,
+            R.string.team_back_to_team, R.string.team_change_hint_leader, R.string.team_check, R.string.team_check_info,
+            R.string.team_doer_n, R.string.team_doers, R.string.team_doers_info, R.string.team_everyone,
+            R.string.team_fact_handoff, R.string.team_fact_rules, R.string.team_from_message, R.string.team_lead,
+            R.string.team_lead_info, R.string.team_leader, R.string.team_member_of, R.string.team_off_info,
+            R.string.team_off_title, R.string.team_off_yes, R.string.team_open_chat_of, R.string.team_open_panel,
+            R.string.team_pipe, R.string.team_pipe_info, R.string.team_q_apps, R.string.team_q_apps_no_background,
+            R.string.team_q_workspace, R.string.team_ready, R.string.team_sec_members, R.string.team_sec_shape,
+            R.string.team_send_to, R.string.team_setup_title, R.string.team_show_all, R.string.team_start,
+            R.string.team_step_n, R.string.team_tab_screens, R.string.team_then_asks, R.string.team_this_chat,
+            R.string.team_to, R.string.team_to_n, R.string.team_waiting, R.string.team_worker_n, R.string.team_ws_look,
+            R.string.team_ws_look_info, R.string.team_ws_same, R.string.team_ws_same_info, R.string.team_ws_sep,
+            R.string.team_ws_sep_info, R.string.tools_chat_intro, R.string.tools_chat_title, R.string.tools_intro,
+            R.string.tools_title, R.string.ui_nav_chats, R.string.ui_nav_settings, R.string.voice_bar_to_end,
+            R.string.waiting_title, R.string.web_device_seen, R.string.web_devices_title, R.string.web_match_code,
+            R.string.web_on_phone, R.string.web_pair_how, R.string.web_remove_text, R.string.web_remove_title,
+            R.string.web_row, R.string.web_screens_info, R.string.web_screens_switch, R.string.web_settings_access,
+            R.string.web_this_device, R.string.web_title, R.string.web_unchanged, R.string.work_full_screen,
+            R.string.work_less
+    };
 
     private static String page(Context c) throws Exception {
         String p = pageCache;
-        if (p != null) return p;
-        try (InputStream in = c.getAssets().open("web/index.html")) {
+        if (p == null) try (InputStream in = c.getAssets().open("web/index.html")) {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] buf = new byte[16384];
             int n;
             while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
             pageCache = p = b.toString("UTF-8");
         }
-        return p;
+        JSONObject words = new JSONObject().put("lang", Ui.locale(c).toLanguageTag())
+                .put("rtl", c.getResources().getConfiguration().getLayoutDirection() == android.view.View.LAYOUT_DIRECTION_RTL);
+        for (int id : LABELS) words.put(c.getResources().getResourceEntryName(id), c.getString(id));
+        return p.replace("/*phone*/null", words.toString().replace("<", "\\u003c"));
     }
 
     /** The address to open on the other device, or null when Tailscale isn't up. */

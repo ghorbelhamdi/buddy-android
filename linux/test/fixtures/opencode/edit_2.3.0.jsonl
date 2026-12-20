@@ -1,0 +1,4 @@
+{"type":"step_start","sessionID":"s1","part":{"type":"step-start"}}
+{"type":"tool_use","sessionID":"s1","part":{"id":"p1","type":"tool","tool":"edit","state":{"status":"completed","input":{"filePath":"/w/a.txt","oldString":"two","newString":"2"},"output":"Edit applied successfully.","metadata":{"diff":"@@ -1,2 +1,2 @@\n one\n-two\n+2"},"time":{"start":100,"end":140}}}}
+{"type":"tool_use","sessionID":"s1","part":{"id":"p2","type":"tool","tool":"bash","state":{"status":"completed","input":{"command":"false"},"output":"","metadata":{"exit":1},"time":{"start":200,"end":260}}}}
+{"type":"step_finish","sessionID":"s1","part":{"type":"step-finish","reason":"stop"}}

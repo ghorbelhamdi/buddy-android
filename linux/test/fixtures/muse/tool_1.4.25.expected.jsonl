@@ -1,6 +1,8 @@
 {"buddy_session":"fixture","session_id":"01a238b0-fcb9-7b80-a8e7-c5368cedd789","subtype":"init","type":"system"}
 {"buddy_session":"fixture","model":"muse-spark-1.3-contributor","subtype":"model","type":"system"}
-{"buddy_session":"fixture","message":{"content":[{"input":{},"name":"mcp__phone__read_screen","type":"tool_use"}]},"type":"assistant"}
-{"buddy_session":"fixture","message":{"content":[{"input":{},"name":"mcp__phone__tap","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"id":"01a238b1-20b1-7241-b366-069e38b4d935","input":{},"name":"mcp__phone__read_screen","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"01a238b1-20b1-7241-b366-069e38b4d935","text":"","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"id":"01a238b1-2efb-7441-ad25-a32280a9c64f","input":{},"name":"mcp__phone__tap","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"01a238b1-2efb-7441-ad25-a32280a9c64f","text":"","type":"buddy_result"}
 {"buddy_session":"fixture","message":{"content":[{"text":"Battery is at 81%.","type":"text"}]},"type":"assistant"}
 {"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

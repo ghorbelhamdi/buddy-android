@@ -84,6 +84,16 @@ final class BuddyEngine {
             // the shape of each request (token counts, tool names; no text): the Preload card reads it (OnPhone.preloaded)
             pb.environment().put("BUDDY_PROMPT_LOG", new File(first.getParentFile().getParentFile(), "engine-prompts.log").getAbsolutePath());
             pb.environment().put("BUDDY_ERROR_LOG", new File(first.getParentFile().getParentFile(), "engine-errors.log").getAbsolutePath());
+            // The engine's faster paths, off in the engine itself: a prompt read in tiles and blocks with the CPU side
+            // ahead of the GPU (a long prompt reads about half as fast without them), the speed shown over 8 seconds,
+            // and tool calls kept as the model wrote them, so the next request goes on from the kept conversation.
+            pb.environment().put("BUDDY_PROMPT_TILE", "32");
+            pb.environment().put("BUDDY_DELTA_BLOCK", "8");
+            pb.environment().put("BUDDY_ATTN_VEC", "1");
+            pb.environment().put("BUDDY_Q5_PAIRS", "1");
+            pb.environment().put("BUDDY_PROMPT_CPU", "1");
+            pb.environment().put("BUDDY_WRITE_WINDOW", "8");
+            pb.environment().put("BUDDY_KEEP_TOOLS", "1");
             return pb;
         }
         if (!npu && !"gpu".equals(target) && !"cpu".equals(target)) throw new IllegalArgumentException("Unsupported device.");

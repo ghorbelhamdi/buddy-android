@@ -216,24 +216,41 @@ public class RulesActivity extends Screen {
         return row;
     }
 
+    static final int[][] EXAMPLES = {{R.string.rules_example_reply, R.string.rules_example_reply_text},
+                {R.string.rules_example_summary, R.string.rules_example_summary_text},
+                {R.string.rules_example_calendar, R.string.rules_example_calendar_text}};
+
+    static String checker(android.content.Context c, String agent) {
+        String h = Reviewer.harness(c, agent);
+        if (h == null) return c.getString(R.string.tools_card_no_reviewer);
+        String m = Prefs.reviewerModel(c, h);
+        String name = "claude".equals(h) && m.isEmpty() ? "Haiku" : Models.label(h, m);
+        return c.getString(R.string.rules_checker, Account.nameOf(h) + " · " + name);
+    }
+
+    static String logLine(android.content.Context c, String kind, String d) {
+        String line;
+        switch (kind) {
+            case "replied": line = c.getString(R.string.rules_log_replied, d); break;
+            case "limit": line = c.getString(R.string.rules_log_limit); break; // before 2.2.3, a limit dropped the run
+            case "held": line = c.getString(R.string.rules_log_held, d); break;
+            case "waiting": line = c.getString(R.string.rules_log_waiting, d); break;
+            case "full": line = c.getString(R.string.rules_log_full); break;
+            case "hidden": line = c.getString(R.string.rules_log_hidden); break;
+            case "busy": line = c.getString(R.string.rules_log_busy); break; // before 2.2.4, a long wait dropped the run
+            case "error": line = c.getString(R.string.rules_log_error, d); break;
+            default: line = d.isEmpty() ? c.getString(R.string.rules_log_done_empty) : d;
+        }
+        return line;
+    }
+
     private View logRow(JSONObject e) {
         LinearLayout col = column(this);
         String when = android.text.format.DateUtils.formatSameDayTime(e.optLong("at"), System.currentTimeMillis(),
                 java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).toString();
         col.addView(single(monoText(this, when + " · " + e.optString("who") + " · " + e.optString("app"), 12, MUTED)));
         String d = e.optString("detail");
-        String line;
-        switch (e.optString("kind")) {
-            case "replied": line = getString(R.string.rules_log_replied, d); break;
-            case "limit": line = getString(R.string.rules_log_limit); break; // before 2.2.3, a limit dropped the run
-            case "held": line = getString(R.string.rules_log_held, d); break;
-            case "waiting": line = getString(R.string.rules_log_waiting, d); break;
-            case "full": line = getString(R.string.rules_log_full); break;
-            case "hidden": line = getString(R.string.rules_log_hidden); break;
-            case "busy": line = getString(R.string.rules_log_busy); break; // before 2.2.4, a long wait dropped the run
-            case "error": line = getString(R.string.rules_log_error, d); break;
-            default: line = d.isEmpty() ? getString(R.string.rules_log_done_empty) : d;
-        }
+        String line = logLine(this, e.optString("kind"), d);
         TextView t = text(this, line, 14, TEXT);
         t.setMaxLines(3);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -276,11 +293,8 @@ public class RulesActivity extends Screen {
         instruction = field(draft.instruction, getString(R.string.rules_instruction_hint), true, s -> draft.instruction = s);
         body.addView(instruction, gap(8));
         // examples to start from: a tap puts one in the box
-        int[][] ex = {{R.string.rules_example_reply, R.string.rules_example_reply_text},
-                {R.string.rules_example_summary, R.string.rules_example_summary_text},
-                {R.string.rules_example_calendar, R.string.rules_example_calendar_text}};
         HorizontalChips chips = new HorizontalChips();
-        for (int[] e : ex) {
+        for (int[] e : EXAMPLES) {
             TextView c = text(this, getString(e[0]), 13, TEXT);
             c.setPaddingRelative(dp(this, 10), dp(this, 6), dp(this, 10), dp(this, 6));
             c.setBackground(outlined(this, 0x00000000, 10, OUTLINE, 1));
@@ -395,11 +409,7 @@ public class RulesActivity extends Screen {
         box.addView(text(this, getString(draft.countdown() ? R.string.rules_approval_countdown_info
                 : draft.now() ? R.string.rules_approval_now_info : R.string.rules_approval_ask_info), 12, MUTED), gap(8));
         if (draft.countdown() || draft.now()) { // which second AI checks the replies, and where to change it
-            String harness = Reviewer.harness(this, draft.backend);
-            String who = harness == null ? null : Account.nameOf(harness) + " · " + ("claude".equals(harness)
-                    && Prefs.reviewerModel(this, harness).isEmpty() ? "Haiku" : Models.label(harness, Prefs.reviewerModel(this, harness)));
-            TextView checker = text(this, who == null ? getString(R.string.tools_card_no_reviewer) : getString(R.string.rules_checker, who),
-                    12, ACCENT_TEXT);
+            TextView checker = text(this, checker(this, draft.backend), 12, ACCENT_TEXT);
             checker.setPaddingRelative(0, dp(this, 6), 0, dp(this, 6));
             checker.setOnClickListener(v -> startActivity(new Intent(this, AppPermissionsActivity.class)));
             box.addView(checker, gap(2));

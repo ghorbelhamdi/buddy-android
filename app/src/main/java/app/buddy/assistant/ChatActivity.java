@@ -90,6 +90,20 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             e.apply();
         }
 
+        /**
+         * A chat went incognito or back: a draft saved before comes off the disk now (in memory it stays), and one
+         * kept in memory only is saved again. Its team's members and helpers changed with it: every draft is looked at.
+         */
+        void resave() {
+            android.content.SharedPreferences p = sp();
+            ChatHub hub = ChatHub.get(BuddyApp.context());
+            for (String id : map.keySet()) {
+                Sessions.Session s = hub.sessions.find(id);
+                if (s != null && s.incognito == p.contains(id)) dirty.add(id);
+            }
+            flush();
+        }
+
         /** A chat deleted (or an incognito one gone at start-up): its draft too, from memory and disk. */
         static void drop(String id) {
             KEPT.remove(id);
@@ -107,7 +121,20 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private LinearLayout stripRow;
     private EngineUi.ChatCard engineCard;
     private ScrollView scroll;
-    private TextView title, chipText, stripText;
+    /** The slim line under the top bar while the agent works (WorkLine). */
+    private WorkLine window;
+    /**
+     * The chat's one live picture (the phone's hidden screen, the page in the browser): into the running step's panel
+     * when it is open, or the step on the whole screen; nowhere else (see liveTick).
+     */
+    private WorkPane livePane;
+    /** The step on the whole screen (WorkUi.Full), or null: the live picture is its own meanwhile. */
+    private WorkUi.Full stepFull;
+    /** The running step the live picture was last for: when another runs, this one's self-opened panel closes. */
+    private Sessions.Msg lastLive;
+    /** The hidden screen's sheet from a tap on a running step's picture (it shows the screen live), or null. */
+    private android.app.Dialog takeOverSheet;
+    private TextView title, chipText;
     private Button skipBtn;
     private UsageGauge usage;
     /** Whose numbers were last asked for here, and whether the chat was working at the last look (see refresh). */
@@ -116,6 +143,27 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /** The Linux tools chip beside the model chip. */
     private LinearLayout linux;
     private LinearLayout agentChip;
+    /** The agent chip's parts: its name, its ▾, and the ring it shows while its agent updates (see paintAgentChip). */
+    private TextView agentName;
+    private View agentMore;
+    private UpdateSheet.Ring agentRing;
+    private int chipFill = CARD;
+    /** Each second while the chat's agent updates: the chip's time and ring. */
+    private final Runnable updateTick = () -> {
+        if (isFinishing()) return;
+        paintUpdateLine(); // (once the chip has shown the version a while, the line takes over)
+        paintAgentChip();
+    };
+    /** Under the top bar while the chat's agent is updated from it, then how it went (see AgentUpdates). */
+    private LinearLayout updateLine;
+    private String updateDrawn = "", lineFor = "";
+    /** The agents changed (one was updated, a newer version found): the chip's dot and the update's line again. */
+    private final Account.Listener agentsChanged = () -> {
+        if (isFinishing()) return;
+        AgentUpdates.check(this);
+        paintUpdateLine();
+        refresh();
+    };
     /** The empty-chat hint, while the chat has no messages. */
     private TextView hint;
     private Button mic;
@@ -137,9 +185,6 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private LinearLayout interruptedBox, autoBox;
     private EditText input;
     private int maxBubble;
-    private ToolLog log; // the tool-call group being appended to, if the last message was a step
-    /** Thinking still going in a tool-call group left behind (a team member's answer came after it): kept drawn. */
-    private final java.util.List<ThoughtRow> liveThoughts = new java.util.ArrayList<>();
     private final java.util.List<String> pending = new java.util.ArrayList<>(); // attachments for the next message
     /** Each chat's screen now: a file still being copied when the phone turned goes to the new one (issue #148). */
     private static final java.util.Map<String, ChatActivity> SCREENS = new java.util.HashMap<>();
@@ -157,7 +202,6 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private final Runnable sendingTick = this::paintSending;
     /** The line's own refresh while the agent works: it says when the agent is waiting for its model's answer. */
     private final Runnable stripTick = this::tickStrip;
-    private static final long STRIP_TICK_MS = 5000, LIVE_TICK_MS = 250, QUIET_MS = 30_000, SKIP_MS = 60_000;
     /** The background browser's live card, while this chat has a tab there. */
     private BrowserPanel browser;
     private BackgroundPanel backgroundPanel;
@@ -198,9 +242,25 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         // this chat's agent, by name: a tap hands the chat to another signed-in one (only the user does; issue #32)
         agentChip = protect(chip(this, ses.brainName()));
         agentChip.setPaddingRelative(dp(this, 7), dp(this, 3), dp(this, 3), dp(this, 3));
+        agentName = (TextView) agentChip.getChildAt(0);
+        agentMore = agentChip.getChildAt(1);
         // a name, not a model id: in the title's own font, which is also narrower ("Claude Code" then fits whole)
-        ((TextView) agentChip.getChildAt(0)).setTypeface(sans(this, 500));
-        agentChip.setOnClickListener(v -> chooseAgent());
+        agentName.setTypeface(sans(this, 500));
+        agentRing = new UpdateSheet.Ring(this);
+        agentRing.setVisibility(View.GONE);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(this, 14), dp(this, 14));
+        rp.setMarginEnd(dp(this, 6));
+        agentChip.addView(agentRing, 0, rp);
+        // (a touch area of 44 dp, though it looks no taller than the other chips: its pill is drawn inset)
+        agentChip.setMinimumHeight(dp(this, 44));
+        agentChip.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) paintChipPill();
+        });
+        agentChip.setOnClickListener(v -> {
+            // while its agent updates, the chip is the update's: its progress, and Cancel
+            if (ses.parent.isEmpty() && UpdateSheet.underWay(Account.of(ses.backend))) UpdateSheet.show(this, ses.backend);
+            else chooseAgent();
+        });
         // short of room (a long name, large text, the usage gauge), the name is what gets cut: the weight makes this
         // chip the one that shrinks, so the two icon chips after it stay whole
         LinearLayout.LayoutParams acp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -256,64 +316,46 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         top.addView(speaker);
         root.addView(top, full());
         root.addView(divider(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 1)));
+        updateLine = row(this);
+        updateLine.setGravity(Gravity.CENTER_VERTICAL);
+        updateLine.setMinimumHeight(dp(this, 48));
+        updateLine.setPaddingRelative(dp(this, 16), dp(this, 4), dp(this, 6), dp(this, 4));
+        updateLine.setVisibility(View.GONE);
+        root.addView(updateLine, full());
         // how this chat asks before the agent's actions, always in sight; only the user changes it (not for a
         // sub-agent, which only looks things up, nor a notification rule's chat, which has its own stricter rules)
         approvals = protect(approvalsLine(this));
         approvals.setOnClickListener(v -> approvalsSheet());
         root.addView(approvals, full());
 
-        // running strip
-        // (a column: its one line, or in its place the card of a model on this phone at work, see paintEngineCard)
-        strip = column(this);
-        strip.setBackground(rounded(this, CARD, 12));
-        stripRow = row(this);
-        stripRow.setPaddingRelative(dp(this, 12), dp(this, 6), dp(this, 6), dp(this, 6));
-        ProgressBar sp = spinner(this, 16);
-        stripRow.addView(sp);
-        stripText = single(monoText(this, "", 12, ACCENT_TEXT));
-        stripText.setPaddingRelative(dp(this, 10), 0, dp(this, 8), 0);
-        stripRow.addView(stripText, weight1());
-        // (says the line opens something: a tap on it shows what runs now, which nothing else on it gave away)
-        ImageView more = icon(this, R.drawable.ms_expand_more, MUTED, 22);
-        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(this, 22), dp(this, 22));
-        mp.setMarginEnd(dp(this, 8));
-        stripRow.addView(more, mp);
-        Button stop = button(this, getString(R.string.chat_stop), false);
-        stop.setTextColor(ERR);
-        stop.setBackground(rounded(this, ERR_SOFT, 10));
-        stop.setMinHeight(dp(this, 34));
-        stop.setMinimumHeight(dp(this, 34));
-        stop.setPaddingRelative(dp(this, 14), 0, dp(this, 14), 0);
-        stop.setOnClickListener(v -> hub.stop(ses));
-        // Auto: an agent waiting long for its model's answer can be skipped, the next one carries on (see stripLine)
-        skipBtn = button(this, getString(R.string.auto_skip), false);
-        skipBtn.setTextColor(ACCENT_TEXT);
-        skipBtn.setBackground(rounded(this, ACCENT_SOFT, 10));
-        skipBtn.setMinHeight(dp(this, 34));
-        skipBtn.setMinimumHeight(dp(this, 34));
-        skipBtn.setPaddingRelative(dp(this, 14), 0, dp(this, 14), 0);
-        skipBtn.setContentDescription(getString(R.string.auto_skip_desc));
-        skipBtn.setVisibility(View.GONE);
+        // the slim line under the top bar while the agent works (WorkLine): what goes on, for how long, Stop; what it
+        // does is in the chat, each step under its own row
+        window = new WorkLine(this, hub, ses, new WorkLine.Host() {
+            @Override
+            public void command() {
+                commandSheet();
+            }
+
+            @Override
+            public void member(Sessions.Session h) {
+                openInTeam(ChatActivity.this, ses, ses, h);
+            }
+
+            @Override
+            public void tick() {
+                liveTick();
+            }
+        });
+        livePane = new WorkPane(hub, ses.id, new WorkView(this, false), null);
+        strip = window.view;
+        stripRow = window.head;
+        skipBtn = window.skip;
         skipBtn.setOnClickListener(v -> {
             skipBtn.setVisibility(View.GONE);
             hub.skip(ses);
         });
-        LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 34));
-        kp.setMarginEnd(dp(this, 6));
-        stripRow.addView(skipBtn, kp);
-        stripRow.addView(stop, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 34)));
-        strip.addView(stripRow, full());
-        engineCard = new EngineUi.ChatCard(this, () -> hub.stop(ses));
-        engineCard.view.setVisibility(View.GONE);
-        strip.addView(engineCard.view, full());
-        // a tap on the line itself: what the agent is doing now, the command it runs and its processes (issue #81)
-        strip.setForeground(getDrawable(ripple(this, false)));
-        strip.setOnClickListener(v -> commandSheet());
-        strip.setContentDescription(getString(R.string.cmd_sheet_title));
-        LinearLayout.LayoutParams stp = full();
-        stp.leftMargin = stp.rightMargin = dp(this, 12);
-        stp.topMargin = dp(this, 8);
-        root.addView(strip, stp);
+        engineCard = window.engine;
+        root.addView(strip, full());
         // the chat's team (see Team): its members side by side, each with its state; a tap opens a member's own chat
         // one bar: the shape, then each one's mark and state in a word; a tap opens the team panel (TeamUi.view)
         teamChips = row(this);
@@ -360,6 +402,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             if (up == keyboardUp) return;
             keyboardUp = up;
             foldHelpers();
+            paintWindow();
         });
 
         browser = new BrowserPanel(this, ses.id, false);
@@ -383,18 +426,9 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         root.addView(withJumpToEnd(this, scroll, this::scrollToEnd), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
         // a notification rule's chat: "Check again" has the agent look at the conversation now (see Triggers.recheck)
-        recheck = button(this, getString(R.string.rules_recheck), false);
-        recheck.setMinHeight(dp(this, 40));
-        recheck.setMinimumHeight(dp(this, 40));
+        recheck = ChatCards.recheck(this, ses);
         recheck.setVisibility(View.GONE);
-        recheck.setOnClickListener(v -> {
-            String err = Triggers.recheck(this, ses);
-            if (err != null) android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show();
-        });
-        LinearLayout.LayoutParams rcp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40));
-        rcp.gravity = Gravity.CENTER_HORIZONTAL;
-        rcp.bottomMargin = dp(this, 8);
-        root.addView(recheck, rcp);
+        root.addView(recheck, ChatCards.recheckParams(this));
 
         // inline approval card (when an agent asks for an OK)
         approval = protect(column(this)); // the inline approval card: only the user answers it
@@ -533,16 +567,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
         // a quoted message waits above the text, in a box of its own, until sent or taken away
-        quoteBox = row(this);
-        quoteBox.setGravity(Gravity.CENTER_VERTICAL);
-        quoteBox.setVisibility(View.GONE);
-        quoteText = quoteLine(quoteBox, "", CARD2);
-        ImageButton unquote = iconButton(this, R.drawable.ms_close, getString(R.string.chat_quote_remove), MUTED);
-        unquote.setOnClickListener(x -> setQuote(null));
-        quoteBox.addView(unquote, new LinearLayout.LayoutParams(dp(this, 36), dp(this, 36)));
+        quoting = new Ui.Quoting(this);
         LinearLayout.LayoutParams qbp = full();
         qbp.setMargins(dp(this, 8), dp(this, 6), dp(this, 6), 0);
-        pill.addView(quoteBox, qbp);
+        pill.addView(quoting.view, qbp);
         pill.addView(input, full());
         live = iconButton(this, R.drawable.ms_graphic_eq, getString(R.string.live_option), MUTED);
         live.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
@@ -679,10 +707,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         }
         showAll();
         String draft = getIntent().getStringExtra("draft");
-        if (draft != null && state == null) {
-            input.setText(draft);
-            input.setSelection(draft.length());
-        } else if (state == null) { // The box as it was when this chat was left (back)
+        if (draft == null && state == null) { // The box as it was when this chat was left (back)
             String kept = KEPT.get(ses.id);
             if (kept != null) {
                 kept = kept.replace(" " + ManualMic.DOTS, "").replace(ManualMic.DOTS, "");
@@ -707,9 +732,29 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 else KEPT.put(keptId, s.toString());
             }
         });
+        // The bubble clears its box on handoff. Keep its words even if the user goes back without editing (#153).
+        // What was left unsent in this chat stays too, before them (words shared from another app replaced it).
+        if (draft != null && state == null) {
+            String kept = KEPT.get(ses.id);
+            if (kept != null) kept = kept.replace(" " + ManualMic.DOTS, "").replace(ManualMic.DOTS, "").trim();
+            // (the same hand-off again is what was kept, begun with it or with it after a break; words that only
+            // happen to be inside the older ones are new: "send it" after "don't send it" was dropped)
+            if (kept != null && !kept.isEmpty() && !draft.contains(kept))
+                draft = kept.startsWith(draft.trim()) || kept.contains("\n\n" + draft.trim()) ? kept : kept + "\n\n" + draft;
+            input.setText(draft);
+            input.setSelection(draft.length());
+        }
         // made again by Android (a foldable opened or closed, the phone turned, a new text size): what was being
         // typed is put back, as the box is built in code and Android doesn't keep its text by itself (issue #130)
         String typed = state == null ? null : state.getString("typed");
+        if (state != null) { // (words added to its draft meanwhile, a refused dictated note (keepUnsent): kept too)
+            String kept = KEPT.get(ses.id);
+            kept = kept == null ? "" : kept.replace(" " + ManualMic.DOTS, "").replace(ManualMic.DOTS, "");
+            String box = typed == null ? "" : typed.replace(" " + ManualMic.DOTS, "").replace(ManualMic.DOTS, "");
+            if (!kept.trim().isEmpty() && !box.contains(kept)) {
+                typed = kept.contains(box) ? kept : box.trim().isEmpty() ? kept : box + "\n" + kept;
+            }
+        }
         if (typed != null && !typed.isEmpty()) {
             typed = typed.replace(" " + ManualMic.DOTS, "").replace(ManualMic.DOTS, "");
             input.setText(typed);
@@ -723,7 +768,19 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         }
         // from the bubble's attach button, or images pasted there (already copied into Buddy's storage)
         if (state == null && getIntent().getBooleanExtra("attach", false)) input.post(this::attachSheet);
+        // from the bubble's Full screen on a step: that step on the whole screen, wherever it is in the chat
+        int step = state == null ? getIntent().getIntExtra("step", -1) : -1;
+        if (step >= 0 && step < ses.messages.size()) {
+            final Sessions.Msg stepMsg = ses.messages.get(step);
+            input.post(() -> {
+                if (!isFinishing() && !isDestroyed()) rowHost.full(stepMsg);
+            });
+        }
         if (state == null && getIntent().getBooleanExtra("approvals", false)) input.post(this::approvalsSheet);
+        // from the bubble's Linux tools chip: turning them on is this sheet (off is done there at once)
+        if (state == null && getIntent().getBooleanExtra("linux", false)) input.post(() -> {
+            if (!ses.dev) switchLinuxTools();
+        });
         if (state == null && getIntent().getBooleanExtra("background", false)) {
             bgConnectOnOpen = true; // from the bubble's dot: connect right away when it isn't
             input.postDelayed(this::backgroundSheet, 250);
@@ -739,9 +796,9 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     /** The chat's messages from scratch. */
     private void showAll() {
+        removalsShown = ses.removals;
         messages.removeAllViews();
-        log = null;
-        liveThoughts.clear();
+        turns.clear();
         round = null;
         hint = null;
         if (ses.messages.isEmpty()) {
@@ -752,54 +809,25 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         }
         // the latest ones; a long chat's earlier ones come a page at a time (drawing thousands at once is slow)
         int from = Math.max(0, ses.messages.size() - shownBack);
-        if (from > 0) {
-            TextView earlier = text(this, getString(R.string.chat_earlier), 14, ACCENT_TEXT);
-            earlier.setTypeface(sans(this, 600));
-            earlier.setGravity(Gravity.CENTER);
-            earlier.setPaddingRelative(dp(this, 16), dp(this, 12), dp(this, 16), dp(this, 12));
-            earlier.setBackgroundResource(ripple(this, false));
-            earlier.setOnClickListener(v -> {
-                final int height = messages.getHeight(), y = scroll.getScrollY();
-                shownBack += Sessions.PAGE;
-                showAll();
-                // stay on the message that was at the top: the earlier ones grow above it
-                messages.post(() -> scroll.scrollTo(0, y + messages.getHeight() - height));
-            });
-            messages.addView(earlier, full());
-        }
-        if (from == 0 && ses.cut && !ChatHub.canRestore(ses)) {
-            // its start is gone (a chat keeps its latest messages) and this agent keeps no record to bring it back from
-            TextView gone = text(this, getString(R.string.chat_earlier_gone, Sessions.MAX_MESSAGES), 13, MUTED);
-            gone.setGravity(Gravity.CENTER);
-            gone.setPaddingRelative(dp(this, 16), dp(this, 12), dp(this, 16), dp(this, 12));
-            messages.addView(gone, full());
-        }
-        if (from == 0 && ChatHub.canRestore(ses)) {
-            // its start was dropped by the old limit on a chat's length: the agent's own record still has it
-            final TextView load = text(this, getString(R.string.chat_earlier_load), 14, ACCENT_TEXT);
-            load.setTypeface(sans(this, 600));
-            load.setGravity(Gravity.CENTER);
-            load.setPaddingRelative(dp(this, 16), dp(this, 12), dp(this, 16), dp(this, 12));
-            load.setBackgroundResource(ripple(this, false));
-            load.setOnClickListener(v -> {
-                load.setEnabled(false);
-                load.setTextColor(MUTED);
-                hub.restoreEarlier(ses, n -> {
-                    if (isFinishing()) return;
-                    if (n == 0) android.widget.Toast.makeText(this, R.string.chat_earlier_none, android.widget.Toast.LENGTH_SHORT).show();
-                    shownBack = Math.max(shownBack, Sessions.PAGE); // the newest page stays; the rest comes with "Show earlier"
-                    showAll();
-                    scrollToEnd();
-                });
-            });
-            messages.addView(load, full());
-        }
+        earlierRows(this, hub, ses, from, messages, () -> {
+            final int height = messages.getHeight(), y = scroll.getScrollY();
+            shownBack += Sessions.PAGE;
+            showAll();
+            // stay on the message that was at the top: the earlier ones grow above it
+            messages.post(() -> scroll.scrollTo(0, y + messages.getHeight() - height));
+        }, n -> {
+            if (isFinishing()) return;
+            if (n == 0) android.widget.Toast.makeText(this, R.string.chat_earlier_none, android.widget.Toast.LENGTH_SHORT).show();
+            shownBack = Math.max(shownBack, Sessions.PAGE); // the newest page stays; the rest comes with "Show earlier"
+            showAll();
+            scrollToEnd();
+        });
         foundView = null;
         for (Sessions.Msg m : new java.util.ArrayList<>(ses.messages.subList(from, ses.messages.size()))) {
             show(m);
             if (m == found && messages.getChildCount() > 0) foundView = messages.getChildAt(messages.getChildCount() - 1);
         }
-        if (log != null && !ses.running) log.finish();
+        if (!ses.running) turns.endStreams();
         lastShown = lastMsg();
     }
 
@@ -834,13 +862,64 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /** How far back the chat is shown: this many of its latest messages (more with each "Show earlier messages"). */
     private int shownBack = Sessions.PAGE;
 
-    /** The empty-chat hint mentions Linux tools when the chat has them. */
     private String hintText() {
-        return getString(ses.dev ? R.string.chat_empty_hint_dev : R.string.chat_empty_hint, ses.brainName());
+        return emptyHint(this, ses);
+    }
+
+    /** The empty-chat hint mentions Linux tools when the chat has them. */
+    static String emptyHint(android.content.Context c, Sessions.Session ses) {
+        return c.getString(ses.dev ? R.string.chat_empty_hint_dev : R.string.chat_empty_hint, ses.brainName());
+    }
+
+    /**
+     * The rows over a chat's messages shown from its from-th: "Show earlier messages" while there are more (more: the
+     * page before drawn over them); at its start, that the rest is gone, or "Load earlier messages" while its agent's
+     * record still has it (loaded: how many came back, see ChatHub.restoreEarlier). Returns the first row, or null.
+     */
+    static TextView earlierRows(android.content.Context c, ChatHub hub, Sessions.Session ses, int from, LinearLayout into,
+                                Runnable more, java.util.function.IntConsumer loaded) {
+        if (from > 0) {
+            TextView earlier = earlierRow(c, R.string.chat_earlier);
+            earlier.setOnClickListener(v -> more.run());
+            into.addView(earlier, full());
+            return earlier;
+        }
+        if (ses.cut && !ChatHub.canRestore(ses)) {
+            // its start is gone (a chat keeps its latest messages) and this agent keeps no record to bring it back from
+            TextView gone = text(c, c.getString(R.string.chat_earlier_gone, Sessions.MAX_MESSAGES), 13, MUTED);
+            gone.setGravity(Gravity.CENTER);
+            gone.setPaddingRelative(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
+            into.addView(gone, full());
+            return gone;
+        }
+        if (ChatHub.canRestore(ses)) {
+            // its start was dropped by the old limit on a chat's length: the agent's own record still has it
+            final TextView load = earlierRow(c, R.string.chat_earlier_load);
+            load.setOnClickListener(v -> {
+                load.setEnabled(false);
+                load.setTextColor(MUTED);
+                hub.restoreEarlier(ses, loaded);
+            });
+            into.addView(load, full());
+            return load;
+        }
+        return null;
+    }
+
+    /** "Show earlier messages" (or load them): a row in the accent over a chat's messages. */
+    static TextView earlierRow(android.content.Context c, int words) {
+        TextView t = text(c, c.getString(words), 14, ACCENT_TEXT);
+        t.setTypeface(sans(c, 600));
+        t.setGravity(Gravity.CENTER);
+        t.setPaddingRelative(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
+        t.setBackgroundResource(ripple(c, false));
+        return t;
     }
 
     /** The last message shown here: if the chat moved on while this screen was hidden, it's redrawn on return. */
     private Sessions.Msg lastShown;
+    /** The chat's removals when it was last drawn (see Session.removals). */
+    private int removalsShown;
 
     private Sessions.Msg lastMsg() {
         return ses.messages.isEmpty() ? null : ses.messages.get(ses.messages.size() - 1);
@@ -848,9 +927,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     @Override
     protected void onResume() {
+        if (stepFull != null) stepFull.resume();
         super.onResume();
         if (ses == null || isFinishing()) return;
         hub.addListener(this);
+        Account.addListener(agentsChanged);
+        Account.of(ses.backend).refreshIfStale(this); // (its version, for the dot: cheap when it was looked at lately)
+        AgentUpdates.check(this);
+        paintUpdateLine();
         resumed = true;
         usageAsked = null; // (the usage numbers are read again when a chat opens)
         Providers.refresh(this); // fresh model lists before the picker opens (a local server's every time)
@@ -860,6 +944,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         hub.setOnScreen(ses, hasWindowFocus());
         hub.select(ses);
         Voice.prepare(this); // so the mic is quick
+        Account.HERMES.warm(this, ses.backend); // (it takes a while to start)
         CodexLive.addUi(liveUi);
         boolean canLive = CodexLive.available(this, ses);
         live.setVisibility(canLive && !manualMic.active() ? View.VISIBLE : View.GONE); // (not while the mic records)
@@ -884,6 +969,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     @Override
     protected void onDestroy() {
+        if (stepFull != null) stepFull.close();
+        if (livePane != null) livePane.detach();
         // This screen's mic: with its bar up (paused, its words maybe still coming) it waits for this chat's next
         // screen without this one's views; otherwise it goes. (Not if a newer screen of the chat has it already.)
         if (ses != null && micHost != null && manualMic.host() == micHost && MICS.get(ses.id) == manualMic) {
@@ -991,6 +1078,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     @Override
     protected void onPause() {
+        Account.removeListener(agentsChanged);
         KEPT.flush(); // (the box's text on disk now: the app may be closed from here)
         if (helpersBox != null) helpersBox.removeCallbacks(helperTick);
         if (strip != null) strip.removeCallbacks(stripTick);
@@ -1021,12 +1109,13 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         Browser.removeListener(this);
         if (browser != null) browser.setShown(false);
         if (backgroundPanel != null) backgroundPanel.setShown(false);
+        if (window != null) window.setShown(false);
+        if (stepFull != null) stepFull.pause();
+        if (takeOverSheet != null) takeOverSheet.dismiss(); // (its picture is fetched each second while it shows)
+        if (livePane != null) livePane.close(); // (it keeps its last picture: nothing jumps when the chat is back)
         if (Waiting.listener == waitingChanged) Waiting.listener = null;
         super.onPause();
     }
-
-    /** How many lines of a long step the chat shows until it's tapped. */
-    private static final int STEP_LINES = 4;
 
     /** The open "what is it doing" sheet (see CommandSheet), or null. */
     private Dialog commandSheet;
@@ -1036,26 +1125,23 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         commandSheet = CommandSheet.show(this, ses);
     }
 
-    /** The chat's step line for that command, as ChatHub adds it. */
-    private static String commandStep(String cmd) {
-        try {
-            return ChatHub.describeTool("Bash", new org.json.JSONObject().put("command", cmd), true);
-        } catch (org.json.JSONException e) {
-            return null;
-        }
-    }
-
     private View divider() {
         View v = new View(this);
         v.setBackgroundColor(LINE);
         return v;
     }
 
+    /** What the send button was last drawn as (null: not yet), so a keystroke that changes nothing redraws nothing. */
+    private Boolean sendHas;
+
     private void paintSend() {
         boolean has = (input.getText().toString().trim().length() > 0 || !pending.isEmpty() || !pendingLinux.isEmpty())
                 && !manualMic.active(); // Recording, no Send by the mic (it would move under the thumb)
-        send.setBackground(oval(has ? ACCENT : CARD2));
-        send.setImageTintList(ColorStateList.valueOf(has ? ManualMic.symbol() : MUTED));
+        if (sendHas == null || sendHas != has) {
+            sendHas = has;
+            send.setBackground(oval(has ? ACCENT : CARD2));
+            send.setImageTintList(ColorStateList.valueOf(has ? ManualMic.symbol() : MUTED));
+        }
         // With nothing to send, only the mic; with something (typed, attached), Send beside it, and the mic stays (a
         // dictation goes after the text, with the attachments). Recording, Send keeps its place unseen: nothing moves
         send.setVisibility(has ? View.VISIBLE : manualMic.active() && send.getVisibility() != View.GONE ? View.INVISIBLE : View.GONE);
@@ -1104,30 +1190,17 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private void send() {
         String text = input.getText().toString().trim();
         if (text.isEmpty() && pending.isEmpty() && pendingLinux.isEmpty()) return;
-        if (quoted != null) { // as Markdown, so the agent can tell what's quoted from what's asked
-            StringBuilder b = new StringBuilder();
-            for (String line : quoted.split("\n")) b.append("> ").append(line).append('\n');
-            text = b.append('\n').append(text).toString();
-        }
+        text = quoting.around(text); // (under the quote, if there is one)
         sentAt = android.os.SystemClock.uptimeMillis(); // (its message shows, wherever the user was reading)
         // (files in Linux tools stay chips on the message; the agent gets their paths with it)
-        String err;
-        Sessions.Session lead = ses.member.isEmpty() ? null : hub.sessions.find(ses.parent);
-        Team.Member me = lead == null || lead.team == null ? null : lead.team.byId(ses.member);
-        if (me != null) { // a member's own chat: as a message ticked for it in the team's chat
-            // (files in Linux tools: chips on the message, their paths to its agent, as sendTeam gives them)
-            err = Team.tell(hub, lead, me, null, text, new java.util.ArrayList<>(pending), new java.util.ArrayList<>(pendingLinux));
-        } else if (ses.team != null && ses.parent.isEmpty()) {
-            err = hub.sendTeam(ses, text, pending, new java.util.ArrayList<>(pendingLinux), new java.util.ArrayList<>(sendTo));
-        } else {
-            err = hub.send(ses, text, pending, new java.util.ArrayList<>(pendingLinux));
-        }
+        // (a member's own chat: as a message ticked for it in the team's chat; a team's chat: to the ones ticked)
+        String err = hub.sendFromUser(ses, text, pending, new java.util.ArrayList<>(pendingLinux), new java.util.ArrayList<>(sendTo));
         if (err != null) {
             Toast.makeText(this, err, Toast.LENGTH_LONG).show();
             return;
         }
         input.setText("");
-        setQuote(null);
+        quoting.set(null);
         pending.clear();
         pendingLinux.clear();
         renderTray();
@@ -1138,6 +1211,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (hub.sessions.find(ses.id) == null) {
             finish();
             return;
+        }
+        if (!ses.backend.equals(lineFor)) { // (its agent changed: a switch that waited, Auto, another screen)
+            lineFor = ses.backend;
+            paintUpdateLine();
+        }
+        if (ses.removals != removalsShown) { // messages left the chat (a note taken back, a step that never came)
+            removalsShown = ses.removals;
+            showAll();
         }
         refresh();
     }
@@ -1194,6 +1275,137 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         });
     }
 
+    /**
+     * The chat's agent chip, only where there is a choice (another signed-in agent) and not in a sub-agent's chat. A dot
+     * when a newer version of the agent is out (its menu has the update); the chip is then there with no other agent to
+     * pick too. While the agent updates, the chip is the update's: a ring filling as it goes, "<agent> · updating
+     * 0:07", and a tap shows its progress (UpdateSheet); once done, the version it came to for a few seconds, then the
+     * line under the top bar says what came with it (paintUpdateLine).
+     */
+    private void paintAgentChip() {
+        if (agentChip == null) return;
+        getWindow().getDecorView().removeCallbacks(updateTick);
+        Account acc = Account.of(ses.backend);
+        boolean own = ses.parent.isEmpty();
+        boolean busy = own && UpdateSheet.underWay(acc);
+        boolean done = own && !busy && AgentUpdates.justDone(ses.backend);
+        boolean newer = own && !busy && !done && AgentUpdates.newer(this, ses.backend) && !AgentUpdates.showing(ses.backend);
+        agentChip.setVisibility(own && (agents().size() > 1 || newer || busy || done) ? View.VISIBLE : View.GONE);
+        int fill = busy ? ACCENT_SOFT : done ? Theme.withAlpha(OK, 0x24) : CARD;
+        if (fill != chipFill) {
+            chipFill = fill;
+            paintChipPill();
+        }
+        agentRing.setVisibility(busy ? View.VISIBLE : View.GONE);
+        agentMore.setVisibility(busy || done ? View.GONE : View.VISIBLE);
+        agentName.setTextColor(busy ? ACCENT_TEXT : TEXT2);
+        if (busy) {
+            agentRing.set(UpdateSheet.progress(acc));
+            agentName.setText(getString(R.string.agent_updating_chip, acc.name(), UpdateSheet.elapsed(acc)));
+            agentChip.setContentDescription(getString(R.string.agent_updating_progress, acc.name()));
+            if (resumed) getWindow().getDecorView().postDelayed(updateTick, 1000);
+        } else if (done) {
+            agentName.setText(getString(R.string.agent_updated, acc.name(), AgentUpdates.version));
+            agentChip.setContentDescription(null);
+            getWindow().getDecorView().postDelayed(updateTick, AgentUpdates.doneLeft() + 50); // (then the line)
+        } else {
+            agentName.setText(ses.brainName());
+            agentChip.setContentDescription(newer ? getString(R.string.agent_update_dot, ses.brainName()) : null);
+        }
+        agentChip.setForeground(newer ? updateDot() : null);
+    }
+
+    /** The agent chip's pill, as tall as its text with room around it, centred in the chip's 44 dp. */
+    private void paintChipPill() {
+        int h = agentChip.getHeight(), pill = agentName.getHeight() + dp(this, 8);
+        int in = h > pill ? (h - pill) / 2 : 0;
+        agentChip.setBackground(new android.graphics.drawable.InsetDrawable(rounded(this, chipFill, 14), 0, in, 0, in));
+        if (agentChip.getForeground() != null) agentChip.setForeground(updateDot()); // (at the pill's corner)
+    }
+
+    /** A small accent dot at the chip's top end. */
+    private android.graphics.drawable.Drawable updateDot() {
+        android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
+        dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        dot.setColor(ACCENT);
+        dot.setStroke(dp(this, 2), BG);
+        dot.setSize(dp(this, 10), dp(this, 10));
+        android.graphics.drawable.LayerDrawable l = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{dot});
+        l.setLayerGravity(0, Gravity.TOP | Gravity.END);
+        l.setLayerSize(0, dp(this, 10), dp(this, 10));
+        int pill = agentName.getHeight() + dp(this, 8);
+        l.setLayerInsetTop(0, Math.max(0, (agentChip.getHeight() - pill) / 2 - dp(this, 2)));
+        return l;
+    }
+
+    private boolean agentAtWork(String agent) {
+        return AgentUpdates.atWork(this, agent);
+    }
+
+    /**
+     * The line under the top bar once this agent's update is over (while it runs, the agent chip shows it): the
+     * version it came to, with the models its list gained (after the chip showed the version a few seconds); or why
+     * it failed; or that it was stopped, and the version that stayed. With a × that closes it.
+     */
+    private void paintUpdateLine() {
+        if (updateLine == null) return;
+        String a = ses.backend;
+        if (!AgentUpdates.showing(a) || !AgentUpdates.over || AgentUpdates.justDone(a) || !ses.parent.isEmpty()) {
+            updateLine.setVisibility(View.GONE);
+            updateDrawn = "";
+            return;
+        }
+        String name = Account.nameOf(a);
+        java.util.List<String> fresh = !AgentUpdates.failed && !AgentUpdates.stopped ? AgentUpdates.newModels() : new java.util.ArrayList<>();
+        String key = AgentUpdates.failed + "|" + AgentUpdates.stopped + "|" + AgentUpdates.version + "|" + fresh;
+        if (key.equals(updateDrawn) && updateLine.getVisibility() == View.VISIBLE) return;
+        updateDrawn = key;
+        updateLine.removeAllViews();
+        updateLine.setOnClickListener(null);
+        updateLine.setClickable(false);
+        updateLine.setVisibility(View.VISIBLE);
+        int ink;
+        String text;
+        if (AgentUpdates.stopped) {
+            updateLine.setBackgroundColor(CARD2); // (no icon: nothing changed)
+            text = AgentUpdates.why;
+            ink = TEXT;
+        } else if (AgentUpdates.failed) {
+            updateLine.setBackgroundColor(ERR_SOFT);
+            updateLine.addView(icon(this, R.drawable.ms_error, ERR, 18));
+            text = AgentUpdates.why;
+            ink = TEXT;
+            // (a plain sentence here; a tap shows what the update itself printed last)
+            final String said = Account.of(a).updateOutput;
+            if (!said.isEmpty()) updateLine.setOnClickListener(v -> messageSheet(this,
+                    getString(R.string.agent_update_output, name), said, null, false, null));
+        } else {
+            updateLine.setBackgroundColor(Theme.withAlpha(OK, 0x24));
+            updateLine.addView(icon(this, R.drawable.ms_check, OK, 18));
+            text = fresh.isEmpty() ? getString(R.string.agent_updated, name, AgentUpdates.version)
+                    : getString(R.string.agent_updated_new, name, AgentUpdates.version, android.text.TextUtils.join(", ", fresh));
+            ink = TEXT;
+        }
+        TextView t = text(this, text, 14, ink);
+        t.setMaxLines(3);
+        t.setPaddingRelative(dp(this, 10), 0, dp(this, 4), 0);
+        updateLine.addView(t, weight1());
+        {
+            ImageButton x = iconButton(this, R.drawable.ms_close, getString(R.string.bubble_close), MUTED);
+            x.setOnClickListener(v -> {
+                AgentUpdates.close();
+                paintUpdateLine();
+                refresh();
+            });
+            updateLine.addView(x, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
+            // (a model list may only come with the agent's next look: the line takes it in when it does)
+            if (!AgentUpdates.failed && !AgentUpdates.stopped && fresh.isEmpty() && !AgentUpdates.modelsAsked) {
+                AgentUpdates.modelsAsked = true;
+                Models.refresh(this, this::paintUpdateLine);
+            }
+        }
+    }
+
     /** The agents this chat could run on: its own and every other signed-in one. */
     private java.util.List<String[]> agents() {
         java.util.List<String[]> agents = new java.util.ArrayList<>();
@@ -1226,18 +1438,43 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             TextView t = title(this, a[1], 15);
             t.setPaddingRelative(dp(this, 14), 0, 0, 0);
             r.addView(t, weight1());
+            boolean own = a[0].equals(ses.backend);
+            String have = own ? Account.of(a[0]).version : "";
+            if (!have.isEmpty()) r.addView(text(this, have, 12, MUTED)); // (the chat's agent: its version)
             r.setOnClickListener(v -> {
                 d[0].dismiss();
-                // (it may have started or ended while the sheet was open: what holds now decides)
-                if (Team.working(hub, ses)) hub.switchLater(ses, a[0], null);
-                else {
-                    hub.switchLater(ses, ses.backend, null); // (a pick that still waited is replaced by this one)
-                    hub.switchAgent(ses, a[0]);
-                }
+                hub.pickAgent(ses, a[0]);
                 showAll(); // a switch straight back takes its notice line away again
+                paintUpdateLine(); // (the update line is the chat's agent's)
                 refresh();
             });
             c.addView(r, full());
+            // under the chat's own agent: its update, when a newer version is out (not while it works on something)
+            if (own && AgentUpdates.newer(this, a[0]) && !AgentUpdates.showing(a[0]) && !agentAtWork(a[0])) {
+                LinearLayout u = row(this);
+                u.setGravity(Gravity.CENTER_VERTICAL);
+                u.setMinimumHeight(dp(this, 48));
+                u.setPaddingRelative(dp(this, 12), 0, dp(this, 12), 0);
+                u.setBackground(rounded(this, ACCENT_SOFT, 12));
+                u.setForeground(getDrawable(ripple(this, false)));
+                u.addView(icon(this, R.drawable.ms_arrow_upward, ACCENT_TEXT, 18));
+                TextView ut = text(this, getString(R.string.agent_update_to, AgentUpdates.latest(this, a[0])), 14, ACCENT_TEXT);
+                ut.setPaddingRelative(dp(this, 10), 0, 0, 0);
+                u.addView(ut, weight1());
+                u.setOnClickListener(v -> {
+                    d[0].dismiss();
+                    // (as things are at the tap: a run begun since the sheet opened, another update under way)
+                    if (agentAtWork(a[0]) || !AgentUpdates.start(this, a[0])) {
+                        Toast.makeText(this, getString(R.string.agent_update_later, Account.nameOf(a[0])), Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    paintUpdateLine();
+                    refresh();
+                });
+                LinearLayout.LayoutParams up = full();
+                up.bottomMargin = dp(this, 6);
+                c.addView(u, up);
+            }
         }
         d[0] = bottomSheet(this, c);
         d[0].show();
@@ -1523,20 +1760,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /** A chat on Auto waiting for a free agent: when Auto last tried, and Stop waiting. */
     private void renderAutoWait() {
         autoBox.removeAllViews();
-        if (ses.autoWaitAt == 0 || ses.running || !Auto.applies(this, ses)) return;
-        LinearLayout card = column(this);
-        card.setBackground(rounded(this, CARD, 14));
-        card.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 10));
-        String said = getString(R.string.auto_waiting_card);
-        if (ses.autoTriedAt > 0) said += " " + getString(R.string.auto_last_tried,
-                android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(ses.autoTriedAt)));
-        card.addView(text(this, said, 14, TEXT));
-        Button stop = button(this, getString(R.string.auto_stop_waiting), false);
-        stop.setOnClickListener(v -> hub.stopWaiting(ses));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 44));
-        sp.topMargin = dp(this, 10);
-        card.addView(stop, sp);
-        autoBox.addView(card, full());
+        View card = ChatCards.autoWait(this, hub, ses);
+        if (card != null) autoBox.addView(card, full());
     }
 
     // ------------------------------------------------------ the chat's team
@@ -1560,12 +1785,6 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private TeamUi.Shown teamSheet;
     /** Who the next message goes to in a chat with a team: Team.LEADER and members' ids. */
     private final java.util.Set<String> sendTo = new java.util.LinkedHashSet<>(java.util.Collections.singleton(Team.LEADER));
-
-    /** The first of the team's members that works now, or null. */
-    private Sessions.Session workingMember() {
-        for (Sessions.Session h : Team.all(hub, ses.id)) if (h.running) return h;
-        return null;
-    }
 
     /** Chat options → Team, turned on: Buddy asks how the team works, then the chat's agent asks the rest. */
     private void teamSetup() {
@@ -1664,6 +1883,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             hub.add(ses, Bubble.Kind.NOTE, getString(R.string.team_note_changed, getString(Team.structureName(team2.structure)), team2.names()));
             if (ses.running) synchronized (ses.notes) { // (the leader at work: told at its next phone step)
                 ses.notes.add("[The user changed the team just now. " + Team.brief(team2, ses).trim() + "]");
+                ses.noteMsgs.add(null);
             }
             hub.changed();
         });
@@ -1762,7 +1982,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             View gap = new View(this);
             teamChips.addView(gap, new LinearLayout.LayoutParams(dp(this, 6), 1));
             StringBuilder said = new StringBuilder();
-            String word = getString(owner.running ? (waits ? R.string.team_waiting : R.string.helper_working) : R.string.team_ready);
+            String word = TeamUi.leaderWord(this, owner, waits);
             // a tap on one opens its own chat (the leader's: back to the team's chat); the shape and the arrow, and the
             // one whose chat this is, open the team panel
             View leadItem = TeamUi.barItem(this, Team.LEADER, getString(R.string.team_leader), Team.leaderColor(this), word, owner.running, owner == ses);
@@ -1950,9 +2170,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             if (c == null) continue;
             boolean failed = "failed".equals(h.outcome), stopped = "stopped".equals(h.outcome);
             c.dot.setBackground(oval(h.running ? ACCENT : failed ? ERR : stopped ? MUTED : OK));
-            // (a word, as the strip has: a command is too long for a card)
-            c.state.setText(h.running ? getString(R.string.helper_working)
-                    : getString(failed ? R.string.helper_failed : stopped ? R.string.helper_stopped : R.string.helper_done));
+            c.state.setText(TeamUi.helperWord(this, h));
         }
         HelperCard mine = helperCards.get(ses.id);
         if (mine != null) {
@@ -2705,7 +2923,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             }
         }
         addToGroup(this, gChat, iconSwitchRow(this, R.drawable.bd_incognito, chat, getString(R.string.chat_incognito),
-                getString(R.string.chat_incognito_info), ses.incognito, on -> hub.setIncognito(ses, on)), 62);
+                getString(R.string.chat_incognito_info), ses.incognito, on -> {
+                    hub.setIncognito(ses, on);
+                    KEPT.resave(); // (a draft already on disk goes with the switch, not at its next change)
+                }), 62);
         if (ses.parent.isEmpty() && Linux.installed(this) && (linuxFiles() || LinuxFiles.dir(this, ses.id).isDirectory())) {
             LinearLayout files = column(this); // (its rows keep their own look, set in from the group's sides)
             files.setPaddingRelative(dp(this, 10), 0, dp(this, 10), 0);
@@ -3396,7 +3617,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         return r;
     }
 
-    /** Pick an app for "Allowed without asking": launchable apps, without those it never covers (Guard.allowable). */
+    /**
+     * Pick an app for "Allowed without asking": launchable apps, without those it never covers (Guard.allowable); the
+     * ones picked last come first (issue #151: they are picked again in each task, as the list ends with the task).
+     */
     private void pickAllowedApp(Runnable done) {
         LinearLayout c = protect(column(this));
         c.addView(title(this, getString(R.string.rules_pick_app), 18));
@@ -3438,6 +3662,9 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 r.setOnClickListener(v -> {
                     d.dismiss();
                     hub.setAllowed(ses, a[0], true);
+                    // (not from an incognito chat, or a member or helper of one: it leaves nothing behind)
+                    Sessions.Session top = ses.parent.isEmpty() ? ses : hub.sessions.find(ses.parent);
+                    if (!ses.incognito && (top == null || !top.incognito)) Prefs.addRecentAllowed(this, a[0]);
                     done.run();
                 });
                 list.addView(r, full());
@@ -3469,7 +3696,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 out.add(new String[]{pkg, String.valueOf(ri.loadLabel(pm))});
                 ics.put(pkg, ri.loadIcon(pm));
             }
-            out.sort((x, y) -> x[1].compareToIgnoreCase(y[1]));
+            java.util.List<String> recent = Prefs.recentAllowed(this);
+            out.sort((x, y) -> {
+                int rx = recent.indexOf(x[0]), ry = recent.indexOf(y[0]);
+                if (rx >= 0 || ry >= 0) return rx < 0 ? 1 : ry < 0 ? -1 : rx - ry;
+                return x[1].compareToIgnoreCase(y[1]);
+            });
             runOnUiThread(() -> {
                 if (isFinishing() || !d.isShowing()) return;
                 apps.addAll(out);
@@ -3706,103 +3938,69 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         input.setHint(getString(R.string.chat_input_hint, hintName()));
     }
 
-    /**
-     * Who the message box says gets the next message: the chat's agent, or in a chat on Auto the agent Auto would send
-     * it to now (as its chip says). It said "Ask Antigravity…" under "Auto · GitHub Copilot" once Antigravity was unticked.
-     */
-    /**
-     * What the line above the chat says. A team member at work; or, when the agent has sent nothing for a while and
-     * runs no shell command, no phone step and no card for the user is waiting, that it waits for its model's answer
-     * and for how long (its last step, still shown otherwise, was over long ago: seen with Grok's servers being slow).
-     */
-    private String stripLine(Sessions.Session busy) {
-        if (busy != null) return getString(R.string.team_member_working, busy.title, busy.status.isEmpty() ? getString(R.string.chat_working) : busy.status);
-        // a model on this phone: what its engine is doing (loading, reading the request, writing), not just a wait
-        String engine = onPhoneChat() && ses.cmd == null && !ses.phoneStep ? OnPhone.workLine(this) : null;
-        if (engine != null) return engine;
-        long quiet = waitingModel();
-        if (quiet >= QUIET_MS)
-            return getString(R.string.chat_waiting_model, ses.brainName(), Rules.Rule.duration(this, (int) (quiet / 1000)));
-        return ses.status.isEmpty() ? getString(R.string.chat_working) : ses.status;
-    }
-
-    /** Thinking rows left in a finished group still grow, then fold (see liveThoughts). */
-    private void syncLiveThoughts() {
-        for (java.util.Iterator<ThoughtRow> it = liveThoughts.iterator(); it.hasNext(); ) {
-            ThoughtRow th = it.next();
-            th.sync();
-            if (!th.msg.thinking) it.remove();
-        }
-    }
-
     /** This chat's model runs on this phone. */
     private boolean onPhoneChat() {
-        Providers.P p = Providers.of(Models.effective(ses));
-        return p != null && OnPhone.ID.equals(p.id);
+        return OnPhone.chat(ses);
     }
 
-    /** How long the chat's agent has been waiting for its model's answer (ms), or 0 when it isn't. */
-    private long waitingModel() {
-        if (!ses.running || ses.streamAt <= 0 || ses.cmd != null || ses.phoneStep) return 0;
-        BuddyService svc = BuddyService.get();
-        if (svc != null && svc.bubble() != null && svc.bubble().pendingChat() == ses) return 0; // (a card waits for the user)
-        return Math.max(0, android.os.SystemClock.elapsedRealtime() - ses.streamAt);
-    }
-
-    /** Next shows in a chat set to Auto once its agent has waited a minute for its model (not a team's leader). */
+    /** Next shows in a chat set to Auto once its agent has waited a minute for its model (see WorkLine.showsNext). */
     private void paintSkip(Sessions.Session busy) {
-        boolean show = busy == null && ses.autoRun && !ses.autoSkip && ses.team == null && waitingModel() >= SKIP_MS;
-        skipBtn.setVisibility(show ? View.VISIBLE : View.GONE);
+        skipBtn.setVisibility(WorkLine.showsNext(ses, busy) ? View.VISIBLE : View.GONE);
     }
 
     /**
      * A model on this phone at work for this chat (loading, reading the request, writing): its card in place of the
      * strip's line, with the same Stop. The line stays for everything else, and while Next shows (see paintSkip).
      */
-    /** The engine card showed this run's progress: it stays through the run's tool steps (see paintEngineCard). */
-    private boolean engineShown;
-
     private void paintEngineCard(Sessions.Session busy) {
-        boolean mine = busy == null && ses.running && onPhoneChat();
-        OnPhone.Progress p = mine ? OnPhone.progress(this) : null;
-        // (its own request's progress: while another chat's is answered, this one waits and keeps its line)
-        // (by what the engine itself says it does, not by the chat's last step: after a phone step the engine reads
-        // the step's result, a screen of 800 tokens on a warm phone took over two minutes, and the card stood dimmed
-        // on its old numbers as if nothing ran)
-        boolean live = p != null && OnPhone.busy()
-                && !"idle".equals(p.phase) && !"preparing".equals(p.phase)
-                && ("loading".equals(p.phase) || OnPhone.serving(ses.id)) && skipBtn.getVisibility() != View.VISIBLE;
-        // Between the model's turns (a tool runs, a card waits) the card stays with its last numbers, dimmed, under the
-        // step's own line: it went away at every tool call and came back at the next answer, a card that flickered
-        // through a task of ten steps.
-        // (not while a card waits for the user: the dimmed card, the background picture and the question together were
-        // taller than the screen, and the question's buttons were below its edge until the picture was closed)
         boolean asking = approval.getVisibility() == View.VISIBLE && approval.getChildCount() > 0;
-        // (Buddy's engine only: another one tells nothing after it has loaded, and its card would stand there all run)
-        boolean kept = !live && engineShown && p != null && !asking && OnPhone.ownRuns();
-        if (live) engineCard.update(p);
-        engineCard.waiting(kept);
-        engineShown = live || kept || (asking && engineShown);
-        engineCard.view.setVisibility(live || kept ? View.VISIBLE : View.GONE);
+        boolean live = engineCard.paint(ses, busy, skipBtn.getVisibility() == View.VISIBLE, asking);
         stripRow.setVisibility(live ? View.GONE : View.VISIBLE);
+    }
+
+    /** The slim line over the chat, as the run is now (see WorkLine). */
+    private void paintWindow() {
+        if (window == null) return;
+        Sessions.Session busy = WorkLine.busyMember(hub, ses);
+        // (what goes on, and how long it has worked unless the line says a wait of its own or the engine's work)
+        window.refresh(ses.running || busy != null, WorkLine.line(this, ses, busy), WorkLine.timed(ses, busy));
+        // its page and its hidden screen are in its running step while it works (paused in the page by the user: the
+        // page's own card stays, with its Continue)
+        BuddyService svc = BuddyService.get();
+        boolean paused = svc != null && svc.pausedForBrowser();
+        if (ses.running && !paused && browser != null) browser.setVisibility(View.GONE);
+        // (and once it's done its card has the picture: a tap on it, then on the window, has Show on my screen)
+        if ((ses.running || turns.pictured()) && backgroundPanel != null) backgroundPanel.setVisibility(View.GONE);
     }
 
     private void tickStrip() {
         if (!resumed || !ses.running) return;
-        String line = stripLine(null);
-        if (!line.contentEquals(stripText.getText())) stripText.setText(line);
         paintSkip(null);
         paintEngineCard(null);
+        paintWindow();
         // a model on this phone at work: its live progress and speed, a few times a second
-        strip.postDelayed(stripTick, onPhoneChat() && OnPhone.busy() ? LIVE_TICK_MS : STRIP_TICK_MS);
+        strip.postDelayed(stripTick, WorkLine.tickMs(ses));
     }
 
-    private String hintName() {
-        if (!ses.running && Auto.applies(this, ses)) {
-            AutoPlan.Route r = AutoPlan.next(Auto.routes(this, ses), Auto.marks(this), new java.util.HashSet<>(), System.currentTimeMillis());
+    /**
+     * Who the message box says gets the next message: the chat's agent, or in a chat on Auto the agent Auto would send
+     * it to now (as its chip says). It said "Ask Antigravity…" under "Auto · GitHub Copilot" once Antigravity was unticked.
+     */
+    static String hintName(android.content.Context c, Sessions.Session ses) {
+        if (!ses.running && Auto.applies(c, ses)) {
+            AutoPlan.Route r = AutoPlan.next(Auto.routes(c, ses), Auto.marks(c), new java.util.HashSet<>(), System.currentTimeMillis());
             if (r != null) return r.name;
         }
         return ses.brainName();
+    }
+
+    /** The message box's hint (the bubble's too): who gets the next message, or that it goes to the run at work. */
+    static String inputHint(android.content.Context c, Sessions.Session ses) {
+        return ses.running ? c.getString(R.string.chat_input_hint_running) : c.getString(R.string.chat_input_hint, hintName(c, ses));
+    }
+
+    private String hintName() {
+        return hintName(this, ses);
     }
 
     @Override
@@ -3813,67 +4011,31 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (code == ASK_EVENTS && eventsPaint != null) eventsPaint.run(); // the network's name, the paired devices
     }
 
-    /** One line per scheduled message: when, what, and Cancel. */
+    /** Android closed Buddy mid-run: Dismiss or Continue. */
     private void renderInterrupted() {
         interruptedBox.removeAllViews();
-        if (!ses.interrupted || ses.running) return;
-        LinearLayout card = column(this);
-        card.setBackground(rounded(this, CARD, 14));
-        card.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 10));
-        card.addView(text(this, getString(R.string.chat_interrupted, ses.brainName()), 14, TEXT));
-        LinearLayout btns = row(this);
-        btns.setPaddingRelative(0, dp(this, 10), 0, 0);
-        Button dismiss = button(this, getString(R.string.chat_interrupted_dismiss), false);
-        dismiss.setOnClickListener(v -> hub.dismissInterrupted(ses));
-        Button go = button(this, getString(R.string.chat_interrupted_continue), true);
-        go.setOnClickListener(v -> {
-            String err = hub.resume(ses);
-            if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show();
-        });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(this, 44), 1);
-        btns.addView(dismiss, bp);
-        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(0, dp(this, 44), 1);
-        gp.setMarginStart(dp(this, 8));
-        btns.addView(go, gp);
-        card.addView(btns, full());
-        interruptedBox.addView(card, full());
+        View card = ChatCards.interrupted(this, hub, ses);
+        if (card != null) interruptedBox.addView(card, full());
     }
 
+    /** One line per scheduled message: when, what (a tap: all of it), and Cancel. */
     private void renderLater() {
         laterList.removeAllViews();
-        for (Schedules.Later l : ses.later) {
-            LinearLayout r = row(this);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setBackground(rounded(this, CARD, 14));
-            r.setPaddingRelative(dp(this, 12), 0, dp(this, 2), 0);
-            r.addView(icon(this, R.drawable.ms_schedule, ACCENT_TEXT, 18));
-            TextView t = text(this, getString(R.string.later_item, Schedules.when(this, l.at), l.text.replace('\n', ' ')), 13, TEXT);
-            t.setSingleLine(true);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            t.setPaddingRelative(dp(this, 8), 0, dp(this, 4), 0);
-            t.setOnClickListener(v -> messageSheet(this, getString(R.string.later_title, Schedules.when(this, l.at)), l.text,
-                    getString(R.string.later_cancel), true, () -> Schedules.cancelLater(this, ses, l.id)));
-            r.addView(t, weight1());
-            ImageButton x = iconButton(this, R.drawable.ms_close, getString(R.string.later_cancel), MUTED);
-            x.setOnClickListener(v -> Schedules.cancelLater(this, ses, l.id));
-            r.addView(x, new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
-            LinearLayout.LayoutParams rp = full();
-            rp.bottomMargin = dp(this, 6);
-            laterList.addView(r, rp);
-        }
+        ChatCards.later(this, ses, laterList, l -> messageSheet(this, getString(R.string.later_title, Schedules.when(this, l.at)),
+                l.text, getString(R.string.later_cancel), true, () -> Schedules.cancelLater(this, ses, l.id)));
     }
 
     private void refresh() {
-        if (backgroundPanel != null) backgroundPanel.setShown(resumed);
+        if (backgroundPanel != null) backgroundPanel.setShown(resumed && !ses.running && !turns.pictured());
+        window.setShown(resumed);
         if (recheck != null) recheck.setVisibility(Triggers.canRecheck(this, ses) ? View.VISIBLE : View.GONE);
         boolean speak = Prefs.speakReplies(this);
         speaker.setImageResource(speak ? R.drawable.ms_volume_up : R.drawable.ms_volume_off);
         speaker.setImageTintList(ColorStateList.valueOf(speak ? ACCENT : MUTED));
         title.setText(ses.label());
         chipText.setText(Models.chip(ses));
-        if (agentChip != null) { // only where there is a choice: another signed-in agent, and not a sub-agent's chat
-            ((TextView) agentChip.getChildAt(0)).setText(ses.brainName());
-            agentChip.setVisibility(ses.parent.isEmpty() && agents().size() > 1 ? View.VISIBLE : View.GONE);
+        paintAgentChip();
+        if (agentChip != null) {
             agentChip.setAlpha(1f); // (a tap while it works: the pick waits for the run's end, see chooseAgent)
             // beside the agent's name there is no room for "Linux tools" in words (less still with the usage gauge):
             // the chip is then its icon alone, shaped like the background chip next to it
@@ -3915,27 +4077,42 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         options.setImageTintList(ColorStateList.valueOf(ses.awake || ses.schedule != null || !ses.allowed.isEmpty() ? ACCENT : MUTED));
         if (hint != null) hint.setText(hintText());
         // (a team's members can work while the chat's own agent doesn't: the line and its Stop are theirs then)
-        Sessions.Session busy = ses.running || ses.team == null || !ses.parent.isEmpty() ? null : workingMember();
-        strip.setVisibility(ses.running || busy != null ? View.VISIBLE : View.GONE);
-        input.setHint(ses.running ? getString(R.string.chat_input_hint_running) : getString(R.string.chat_input_hint, hintName()));
-        stripText.setText(stripLine(busy));
+        Sessions.Session busy = WorkLine.busyMember(hub, ses);
+        input.setHint(inputHint(this, ses));
         paintSkip(busy);
         paintEngineCard(busy);
         strip.removeCallbacks(stripTick);
-        if (resumed && ses.running && busy == null) strip.postDelayed(stripTick, onPhoneChat() && OnPhone.busy() ? LIVE_TICK_MS : STRIP_TICK_MS);
-        if (log != null) {
-            log.sync();
-            if (ses.running) log.setLive(true);
-            else log.finish();
-        }
-        syncLiveThoughts();
+        if (resumed && ses.running && busy == null) strip.postDelayed(stripTick, WorkLine.tickMs(ses));
+        if (ses.running) turns.syncLive();
+        else turns.endStreams();
+        liveTick(); // (the run's live panel: under its running step, or away once the run is over)
+        if (stepFull != null) stepFull.check();
+        turns.syncOpen();
         renderApproval();
+        paintWindow();
         renderLater();
         renderInterrupted();
         renderAutoWait();
         onBrowserChanged();
         paintLive();
         if (resumed) restoreUnsent(ses);
+    }
+
+    /**
+     * Words that couldn't be sent (a dictated note refused while its agent updates, ChatHub.addNote): into the chat's
+     * message box if its screen is there, else into the box's draft, kept as any draft is (only in memory for an
+     * incognito chat). Main thread.
+     */
+    static void keepUnsent(Sessions.Session ses, String text) {
+        ChatActivity a = SCREENS.get(ses.id);
+        if (a != null && !a.isFinishing() && a.input != null) {
+            String now = a.input.getText().toString();
+            a.input.setText(now.trim().isEmpty() ? text : now + "\n" + text);
+            a.input.setSelection(a.input.length());
+            return;
+        }
+        String kept = KEPT.get(ses.id);
+        KEPT.put(ses.id, kept == null || kept.trim().isEmpty() ? text : kept + "\n" + text);
     }
 
     /** Notes the user added before pressing Stop go back into the message box, to send or delete. */
@@ -3953,6 +4130,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     public void onBrowserChanged() {
         if (browser == null) return;
         boolean on = Browser.available(this) && Browser.running() && Browser.hasTab(ses.id);
+        BuddyService svc = BuddyService.get();
+        if (ses.running && !(svc != null && svc.pausedForBrowser())) on = false; // (the window has its page then)
         browser.setVisibility(on ? View.VISIBLE : View.GONE);
         browser.setShown(on && resumed);
         if (on) browser.refresh();
@@ -4175,31 +4354,20 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
      * in a frame of its colour, under its name, with the message it answers.
      */
     private void show(Sessions.Msg m) {
-        boolean framed = !m.fromName.isEmpty() && (m.kind == Bubble.Kind.BUDDY || m.kind == Bubble.Kind.ERROR);
+        boolean framed = TeamUi.framed(m);
         // a member's plain answer may join a round (see fold); anything else ends the round
         boolean foldable = framed && m.kind == Bubble.Kind.BUDDY && !m.from.isEmpty() && !m.direct && m.files.isEmpty()
                 && m.linux.isEmpty() && ses.member.isEmpty();
         if (!foldable) round = null;
-        if ((framed || (m.kind == Bubble.Kind.USER && !m.to.isEmpty())) && log != null) {
-            log.finish();
-            log = null;
-        }
-        if (m.kind == Bubble.Kind.USER && !m.to.isEmpty()) {
-            TextView to = monoText(this, "→ " + m.to, 11, MUTED);
-            LinearLayout.LayoutParams tp = wrap();
-            tp.gravity = Gravity.END;
-            tp.topMargin = dp(this, 12);
-            tp.bottomMargin = -dp(this, 8); // close to its message
-            messages.addView(to, tp);
-        }
+        if (m.kind == Bubble.Kind.USER || m.turn) turns.endTurn();
+        if (framed) turns.gap();
+        if (m.kind == Bubble.Kind.USER && !m.to.isEmpty()) messages.addView(TeamUi.toLine(this, m.to), overMessage(this));
         int before = messages.getChildCount();
         showPlain(m);
         if (!framed || messages.getChildCount() <= before) return;
         java.util.List<View> made = new java.util.ArrayList<>();
         for (int i = before; i < messages.getChildCount(); i++) made.add(messages.getChildAt(i));
-        int color = m.from.isEmpty() ? Team.leaderColor(this) : Team.color(this, m.color);
-        LinearLayout f = TeamUi.frame(this, m.fromName, m.fromOn, color,
-                m.quoteFrom.isEmpty() ? getString(R.string.team_you) : m.quoteFrom, m.quote);
+        LinearLayout f = TeamUi.frameFor(this, m);
         for (View v : made) {
             messages.removeView(v);
             LinearLayout.LayoutParams p = full();
@@ -4228,6 +4396,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         final Round rd = round;
         rd.msgs.add(m);
         rd.frames.add(frame);
+        if (found != null && rd.msgs.contains(found)) roundsOpen.add(rd.msgs.get(0)); // (Search's message: in sight)
         if (rd.msgs.size() < 2 || roundsOpen.contains(rd.msgs.get(0))) return;
         int at = rd.card != null ? messages.indexOfChild(rd.card) : messages.indexOfChild(rd.frames.get(0));
         if (rd.card != null) messages.removeView(rd.card);
@@ -4246,28 +4415,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     }
 
     private void showPlain(Sessions.Msg m) {
-        if (m.scheduled) { // sent by Buddy at the chat's scheduled time: a small "Scheduled" over it
-            if (log != null) {
-                log.finish();
-                log = null;
-            }
-            LinearLayout tag = row(this);
-            tag.setGravity(Gravity.CENTER_VERTICAL);
-            tag.addView(icon(this, R.drawable.ms_schedule, MUTED, 14));
-            TextView tt = monoText(this, getString(R.string.schedule_marker), 11, MUTED);
-            tt.setPaddingRelative(dp(this, 4), 0, 0, 0);
-            tag.addView(tt);
-            LinearLayout.LayoutParams tp = wrap();
-            tp.gravity = Gravity.END;
-            tp.topMargin = dp(this, 12);
-            tp.bottomMargin = -dp(this, 8); // close to its message
-            messages.addView(tag, tp);
-        }
+        if (m.scheduled) messages.addView(scheduledTag(this), overMessage(this)); // sent by Buddy at the chat's scheduled time
         if (m.kind == Bubble.Kind.USER && (!m.files.isEmpty() || !m.linux.isEmpty())) {
-            if (log != null) {
-                log.finish();
-                log = null;
-            }
             LinearLayout col = column(this);
             col.setGravity(Gravity.END);
             for (String id : m.files) {
@@ -4282,12 +4431,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 LinearLayout.LayoutParams fp = wrap();
                 fp.gravity = Gravity.END;
                 fp.bottomMargin = dp(this, 4);
-                View lv = linuxFileChip(path);
+                View lv = linuxFileChip(this, path, this::openFiles);
                 if (m.text.isEmpty() && m.files.isEmpty()) messageMenuOnLongPress(lv, m);
                 col.addView(lv, fp);
             }
             if (!m.text.isEmpty()) {
-                View tv = userBubble(m.text);
+                View tv = Ui.userBubble(this, m.text, maxBubble, null, ChatActivity::links);
                 swipeToQuote(tv, m.text);
                 messageMenuOnLongPress(tv, m);
                 LinearLayout.LayoutParams tp = wrap();
@@ -4297,14 +4446,18 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             if (m.edited) { // marked under it, as one without files
                 LinearLayout.LayoutParams ep = wrap();
                 ep.gravity = Gravity.END;
-                col.addView(editedMark(), ep);
+                col.addView(editedMark(this), ep);
             }
             LinearLayout.LayoutParams p = full();
             p.topMargin = dp(this, 12);
             messages.addView(col, p);
             return;
         }
+        int from = messages.getChildCount();
         if (!m.text.isEmpty() || m.files.isEmpty()) show(m.kind, m.text, m);
+        // (its words between steps fold with them, if short: not a team's framed ones)
+        if (m.kind == Bubble.Kind.BUDDY && m.fromName.isEmpty() && messages.getChildCount() == from + 1)
+            turns.turn(m).said(m, messages.getChildAt(from));
         if (m.kind == Bubble.Kind.BUDDY) { // pictures the reply names (see ChatHub.pictures), under it
             for (String id : m.files) {
                 LinearLayout.LayoutParams fp = wrap();
@@ -4313,24 +4466,6 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 messages.addView(attachmentView(id, true), fp);
             }
         }
-    }
-
-    /** A sent message's file in Linux tools: its name and where it is, as an attachment's chip looks. */
-    private View linuxFileChip(final String path) {
-        LinearLayout chip = row(this);
-        chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPaddingRelative(dp(this, 10), dp(this, 8), dp(this, 12), dp(this, 8));
-        chip.setBackground(corners(this, USER, 16, 16, 6, 16));
-        chip.addView(icon(this, R.drawable.ms_terminal, TEXT, 20));
-        LinearLayout tx = column(this);
-        tx.setPaddingRelative(dp(this, 8), 0, 0, 0);
-        TextView name = single(text(this, path.substring(path.lastIndexOf('/') + 1), 14, TEXT));
-        name.setMaxWidth(dp(this, 220));
-        tx.addView(name);
-        tx.addView(single(text(this, getString(R.string.chat_attach_in_linux), 12, TEXT2)));
-        chip.addView(tx);
-        chip.setOnClickListener(v -> openFiles(path.substring(0, Math.max(1, path.lastIndexOf('/'))))); // its folder
-        return chip;
     }
 
     // --------------------------------------------------------- attachments
@@ -4569,78 +4704,37 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     /** A photo thumbnail (rounded) or a file chip; tapping opens it in another app. */
     private View attachmentView(final String id, boolean inThread) {
-        View v;
-        if (Attachments.isImage(id)) {
-            ImageView iv = new ImageView(this);
-            int side = dp(this, inThread ? 180 : 64);
-            android.graphics.Bitmap b = Attachments.thumb(this, id, side);
-            if (b != null) iv.setImageBitmap(b);
-            else iv.setBackground(rounded(this, CARD2, 14));
-            if (inThread) Attachments.playGif(this, id, iv, b);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iv.setClipToOutline(true);
-            iv.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, android.graphics.Outline o) {
-                    o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(ChatActivity.this, inThread ? 18 : 14));
-                }
-            });
-            int h = side;
-            if (inThread && b != null && b.getWidth() > 0) h = Math.min(dp(this, 240), side * b.getHeight() / b.getWidth());
-            iv.setLayoutParams(new LinearLayout.LayoutParams(side, h));
-            v = iv;
-        } else {
-            LinearLayout chip = row(this);
-            chip.setPaddingRelative(dp(this, 10), dp(this, 8), dp(this, 12), dp(this, 8));
-            chip.setBackground(inThread ? corners(this, USER, 16, 16, 6, 16) : outlined(this, CARD, 14, OUTLINE, 1));
-            chip.addView(icon(this, R.drawable.ms_description, inThread ? TEXT : ACCENT_TEXT, 20));
-            TextView t = single(text(this, Attachments.name(id), 14, TEXT));
-            t.setMaxWidth(dp(this, 200));
-            t.setPaddingRelative(dp(this, 8), 0, inThread ? 0 : dp(this, 18), 0);
-            chip.addView(t);
-            chip.setMinimumHeight(dp(this, inThread ? 0 : 64));
-            v = chip;
-        }
-        v.setOnClickListener(x -> openAttachment(id));
-        return v;
+        return inThread ? Attachments.view(this, id, true, 180, 240, 18, () -> openAttachment(id))
+                : Attachments.view(this, id, false, 64, 64, 14, () -> openAttachment(id));
     }
 
+    /**
+     * A link in a reply to a file the agent made (Codex writes sandbox:/mnt/data/…, outside the folders Files shows):
+     * the newest attachment of this chat with that file's name, opened as a tap on it would. False: none.
+     */
+    boolean openFileNamed(String path) {
+        return Attachments.openNamed(this, ses, path);
+    }
+
+    /** A picture opens in Buddy's own viewer (PictureActivity); another file in the app the user picks for it. */
     private void openAttachment(String id) {
-        android.net.Uri u = FilesProvider.attachmentUri(id);
-        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW)
-                .setDataAndType(u, getContentResolver().getType(u))
-                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try {
-            startActivity(i);
-        } catch (Exception e) {
-            Toast.makeText(this, getString(R.string.chat_no_app_for_file, Attachments.name(id)), Toast.LENGTH_SHORT).show();
-        }
+        Attachments.open(this, id);
     }
 
     /** m: the message drawn, for its long press and marks (null: none, e.g. a line added live). */
     private void show(Bubble.Kind kind, final String text, final Sessions.Msg m) {
         if (kind == Bubble.Kind.STEP) {
-            if (log == null) {
-                log = new ToolLog();
-                LinearLayout.LayoutParams lp = full();
-                lp.topMargin = dp(this, 12);
-                messages.addView(log.view, lp);
-            }
-            log.add(text, m);
-            log.setLive(ses.running);
+            if (m != null) turns.turn(m).step(m);
             return;
         }
-        if (log != null) {
-            log.finish();
-            log = null;
-        }
+        turns.gap();
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         p.topMargin = dp(this, 12);
         View v;
         switch (kind) {
             case USER: {
-                View tv = userBubble(text);
+                View tv = Ui.userBubble(this, text, maxBubble, null, ChatActivity::links);
                 swipeToQuote(tv, text);
                 if (m != null) {
                     messageMenuOnLongPress(tv, m); // copy, quote, edit, fork (issue #44)
@@ -4652,7 +4746,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                     LinearLayout col = column(this);
                     col.setGravity(Gravity.END);
                     col.addView(tv, wrap());
-                    col.addView(editedMark(), wrap());
+                    col.addView(editedMark(this), wrap());
                     v = col;
                     break;
                 }
@@ -4689,36 +4783,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                     }
                     v = col;
                 }
-                // a small icon under the reply copies all of it, as the agent wrote it: a selection can't reach
-                // past a table, and nothing else copies a whole reply here
+                // under it: copy all of it, read it aloud, quote it, fork the chat from here (Ui.replyActions)
                 LinearLayout whole = column(this);
                 whole.addView(v, full());
-                android.widget.ImageButton copy = new android.widget.ImageButton(this);
-                copy.setImageResource(R.drawable.ms_content_copy);
-                copy.setImageTintList(android.content.res.ColorStateList.valueOf(MUTED));
-                copy.setContentDescription(getString(R.string.chat_copy_whole_reply));
-                copy.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                copy.setPadding(dp(this, 9), dp(this, 9), dp(this, 9), dp(this, 9)); // a 16dp icon in a 34dp target
-                copy.setBackgroundResource(Ui.ripple(this, true));
-                copy.setOnClickListener(x -> {
-                    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy", text));
-                    Toast.makeText(this, R.string.chat_copied, Toast.LENGTH_SHORT).show();
-                });
-                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(this, 34), dp(this, 34));
-                cp.setMarginStart(-dp(this, 5)); // the icon itself in line with the text
-                LinearLayout acts = row(this);
-                acts.addView(copy, cp);
-                // and quote it into the message box, or fork the chat from here (issue #44); the reply's own text
-                // is selectable, so these are buttons rather than a long press
                 final Sessions.Msg reply = m;
                 swipeToQuote(v, text);
-                acts.addView(replyAction(R.drawable.ms_format_quote, R.string.chat_quote, x -> quote(text)),
-                        new LinearLayout.LayoutParams(dp(this, 34), dp(this, 34)));
-                if (reply != null && ses.parent.isEmpty()) {
-                    acts.addView(replyAction(R.drawable.ms_call_split, R.string.chat_fork, x -> fork(reply)),
-                            new LinearLayout.LayoutParams(dp(this, 34), dp(this, 34)));
-                }
-                whole.addView(acts, wrap());
+                whole.addView(Ui.replyActions(this, text,
+                        () -> Toast.makeText(this, R.string.chat_copied, Toast.LENGTH_SHORT).show(), () -> quote(text),
+                        reply != null && ses.parent.isEmpty() ? () -> fork(reply) : null), wrap());
                 v = whole;
                 p.width = LinearLayout.LayoutParams.MATCH_PARENT;
                 p.topMargin = dp(this, 14);
@@ -4747,31 +4819,6 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     }
 
     /** A reply's text (or the text between its tables): Markdown, selectable, links tappable. */
-    /** The user's message in its bubble; one that starts with a quote shows it in a box at the top. */
-    private View userBubble(String text) {
-        String[] q = splitQuote(text);
-        TextView tv = text(this, q != null ? q[1] : text, 15, TEXT);
-        tv.setText(Ui.markdown(q != null ? q[1] : text, null)); // Markdown shows as such too (issue #21)
-        links(tv);
-        MathRender.track(tv); // and formulas (issue #110)
-        if (q == null) {
-            tv.setMaxWidth(maxBubble);
-            tv.setBackground(corners(this, USER, 20, 20, 6, 20));
-            tv.setPaddingRelative(dp(this, 14), dp(this, 10), dp(this, 14), dp(this, 10));
-            return tv;
-        }
-        LinearLayout b = column(this);
-        b.setBackground(corners(this, USER, 20, 20, 6, 20));
-        b.setPaddingRelative(dp(this, 8), dp(this, 8), dp(this, 8), dp(this, 10));
-        TextView qt = quoteLine(b, q[0], 0x33000000);
-        qt.setMaxWidth(maxBubble - dp(this, 40));
-        tv.setMaxWidth(maxBubble - dp(this, 16));
-        tv.setPaddingRelative(dp(this, 6), dp(this, 8), dp(this, 6), 0);
-        if (!q[1].isEmpty()) b.addView(tv, wrap());
-        b.setLongClickable(true); // (so it gets the touches its long press and swipe need)
-        return b;
-    }
-
     private TextView replyText(String text) {
         TextView tv = text(this, text, 15, TEXT);
         tv.setTextIsSelectable(true);
@@ -4793,34 +4840,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (tv.getText() instanceof android.text.Spannable) Ui.dropFileLinks((android.text.Spannable) tv.getText());
     }
 
-    private android.widget.ImageButton replyAction(int icon, int label, View.OnClickListener onClick) {
-        android.widget.ImageButton b = new android.widget.ImageButton(this);
-        b.setImageResource(icon);
-        b.setImageTintList(android.content.res.ColorStateList.valueOf(MUTED));
-        b.setContentDescription(getString(label));
-        b.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        b.setPadding(dp(this, 9), dp(this, 9), dp(this, 9), dp(this, 9));
-        b.setBackgroundResource(Ui.ripple(this, true));
-        b.setOnClickListener(onClick);
-        return b;
-    }
-
     /** A long press on the user's own message: Copy, Quote, Edit, Fork from here (issue #44). */
     private void messageMenuOnLongPress(View v, final Sessions.Msg m) {
         v.setOnLongClickListener(x -> {
             LinearLayout c = column(this);
             final Dialog[] d = new Dialog[1];
-            java.util.List<Object[]> items = new java.util.ArrayList<>();
-            if (!m.text.isEmpty()) { // (files only: nothing to copy or quote)
-                items.add(new Object[]{R.drawable.ms_content_copy, R.string.chat_copy, (Runnable) () -> {
-                    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy", m.text));
-                    Toast.makeText(this, R.string.chat_copied, Toast.LENGTH_SHORT).show();
-                }});
-                items.add(new Object[]{R.drawable.ms_format_quote, R.string.chat_quote, (Runnable) () -> quote(m.text)});
-            }
-            boolean own = ses.parent.isEmpty() && ses.messages.contains(m);
-            if (own && !Team.working(hub, ses) && m.editable()) items.add(new Object[]{R.drawable.ms_edit, R.string.chat_edit, (Runnable) () -> editMessage(m, v)});
-            if (own) items.add(new Object[]{R.drawable.ms_call_split, R.string.chat_fork, (Runnable) () -> fork(m)});
+            java.util.List<Object[]> items = messageItems(this, hub, ses, m, input,
+                    () -> Toast.makeText(this, R.string.chat_copied, Toast.LENGTH_SHORT).show(), () -> quote(m.text),
+                    () -> editMessage(m, v), () -> fork(m));
             for (Object[] it : items) {
                 LinearLayout r = row(this);
                 r.setGravity(Gravity.CENTER_VERTICAL);
@@ -4842,65 +4869,50 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         });
     }
 
+    /**
+     * What a long press on the user's message offers, {icon, label, action}: this screen shows them in a sheet, the
+     * bubble in a row under the message. Copy and Quote when it has words, Edit and Fork on the chat's own message
+     * (left out when null), and first Take back while the agent hasn't had it yet: its words go back into the
+     * message box, box. copied: after the copy, to say so.
+     */
+    static java.util.List<Object[]> messageItems(android.content.Context c, ChatHub hub, Sessions.Session ses,
+            Sessions.Msg m, EditText box, Runnable copied, Runnable quote, Runnable edit, Runnable fork) {
+        java.util.List<Object[]> items = new java.util.ArrayList<>();
+        if (!m.text.isEmpty()) { // (files only: nothing to copy or quote)
+            items.add(new Object[]{R.drawable.ms_content_copy, R.string.chat_copy, (Runnable) () -> {
+                c.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy", m.text));
+                copied.run();
+            }});
+            if (quote != null) items.add(new Object[]{R.drawable.ms_format_quote, R.string.chat_quote, quote});
+        }
+        boolean own = ses.parent.isEmpty() && ses.messages.contains(m);
+        if (own && edit != null && !Team.working(hub, ses) && m.editable()) items.add(new Object[]{R.drawable.ms_edit, R.string.chat_edit, edit});
+        if (own && fork != null) items.add(new Object[]{R.drawable.ms_call_split, R.string.chat_fork, fork});
+        // a message added while the agent works, not yet passed on: back into the message box
+        if (own && hub.notePending(ses, m)) items.add(0, new Object[]{R.drawable.ms_undo, R.string.chat_take_back, (Runnable) () -> {
+            if (!hub.takeBack(ses, m)) {
+                Toast.makeText(c, c.getString(R.string.chat_take_back_late, ses.brainName()), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            // (the chat draws itself again on the removal: see onChatsChanged)
+            String typed = box.getText().toString();
+            box.setText(typed.trim().isEmpty() ? m.text : typed + "\n" + m.text);
+            box.setSelection(box.getText().length());
+        }});
+        return items;
+    }
+
     /** Quote: the text goes into the message box as a Markdown quote, before what's typed there. */
     private void quote(String text) {
-        String[] own = splitQuote(text); // a message that quoted another: what it said itself
-        String q = (own != null ? own[1] : text).trim();
-        if (q.isEmpty()) return;
-        if (q.length() > 800) q = q.substring(0, 800).trim() + "…";
-        setQuote(q);
+        String q = quoteOf(text); // (a message that quoted another: what it said itself)
+        if (q == null) return;
+        quoting.set(q);
         input.requestFocus();
         input.setSelection(input.getText().length());
         getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(input, 0);
     }
 
-    private String quoted;
-    private LinearLayout quoteBox;
-    private TextView quoteText;
-
-    /** The message quoted into the box (null: none). */
-    private void setQuote(String q) {
-        quoted = q;
-        if (quoteBox == null) return;
-        quoteText.setText(q == null ? "" : q);
-        quoteBox.setVisibility(q == null ? View.GONE : View.VISIBLE);
-    }
-
-    /** A quote's look: an accent bar and the quoted text, muted, in a rounded box of color bg; added to parent. */
-    private TextView quoteLine(LinearLayout parent, String q, int bg) {
-        LinearLayout box = row(this);
-        box.setBackground(rounded(this, bg, 10));
-        View bar = new View(this);
-        bar.setBackground(rounded(this, ACCENT, 2));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(this, 3), LinearLayout.LayoutParams.MATCH_PARENT);
-        bp.setMargins(dp(this, 6), dp(this, 6), 0, dp(this, 6));
-        box.addView(bar, bp);
-        TextView t = text(this, q, 13, MUTED);
-        t.setMaxLines(4);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setPaddingRelative(dp(this, 8), dp(this, 6), dp(this, 10), dp(this, 6));
-        // in the composer's row it takes the room beside the X; in a bubble, which is as wide as what it holds, its
-        // text's own width (a share of "the rest" would be nothing there)
-        boolean inRow = parent.getOrientation() == LinearLayout.HORIZONTAL;
-        box.addView(t, inRow ? weight1() : wrap());
-        parent.addView(box, inRow ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1) : wrap());
-        return t;
-    }
-
-    /** A message that starts with a quote ("> " lines, then a blank line): {the quote, the rest}; else null. */
-    static String[] splitQuote(String text) {
-        if (text == null || !text.startsWith(">")) return null;
-        String[] lines = text.split("\n", -1);
-        StringBuilder q = new StringBuilder();
-        int i = 0;
-        for (; i < lines.length && lines[i].startsWith(">"); i++) {
-            String l = lines[i].substring(1);
-            q.append(l.startsWith(" ") ? l.substring(1) : l).append('\n');
-        }
-        StringBuilder rest = new StringBuilder();
-        for (int j = i; j < lines.length; j++) rest.append(lines[j]).append(j < lines.length - 1 ? "\n" : "");
-        return new String[]{q.toString().trim(), rest.toString().trim()};
-    }
+    private Ui.Quoting quoting;
 
     /** A sideways swipe on a message quotes it, as in messengers: it follows the finger a little, then springs back. */
     private void swipeToQuote(final View v, final String text) {
@@ -4956,13 +4968,6 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         Toast.makeText(this, R.string.chat_forked, Toast.LENGTH_SHORT).show();
         startActivity(new android.content.Intent(this, ChatActivity.class).putExtra("id", f.id));
         finish();
-    }
-
-    /** "edited", small under a message the user edited (issue #44). */
-    private TextView editedMark() {
-        TextView ed = monoText(this, getString(R.string.chat_edited), 11, MUTED);
-        ed.setPaddingRelative(0, dp(this, 3), dp(this, 6), 0);
-        return ed;
     }
 
     /** Edit: the user changes their message, and the agent answers again from there. */
@@ -5044,8 +5049,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     }
 
     private void copyOnLongPress(View v, String text) {
+        copyOnLongPress(v, () -> text);
+    }
+
+    private void copyOnLongPress(View v, java.util.function.Supplier<String> text) {
         v.setOnLongClickListener(x -> {
-            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy", text));
+            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy", text.get()));
             Toast.makeText(this, R.string.chat_copied, Toast.LENGTH_SHORT).show();
             return true;
         });
@@ -5057,200 +5066,175 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         scroll.post(() -> scroll.scrollTo(0, scroll.getChildCount() > 0 ? scroll.getChildAt(0).getHeight() : 0));
     }
 
-    /** Consecutive tool steps, grouped into one collapsible log. */
-    private final class ToolLog {
-        final LinearLayout view = column(ChatActivity.this);
-        final LinearLayout rows = column(ChatActivity.this);
-        final TextView count;
-        final ImageView chevron;
-        int n;
-        boolean open, live, userToggled;
-        View lastMark;
-        /** Each row's message, mark and text, for a step found not done after it was drawn (see sync). */
-        final java.util.List<Object[]> drawn = new java.util.ArrayList<>();
-        /** The agent's thinking among the steps (not counted as tool calls). */
-        final java.util.List<ThoughtRow> thoughts = new java.util.ArrayList<>();
-        /** The header's mark: a spinner while the run works, a check once it's done (as each step's). */
-        final FrameLayout headMark = new FrameLayout(ChatActivity.this);
+    // ------------------------------------------------------------------ a turn: the agent's steps and words
 
-        ToolLog() {
-            view.setBackground(rounded(ChatActivity.this, CARD, 16));
-            view.setClipToOutline(true);
-            LinearLayout head = row(ChatActivity.this);
-            head.setBackgroundResource(ripple(ChatActivity.this, false));
-            head.setPaddingRelative(dp(ChatActivity.this, 14), dp(ChatActivity.this, 10), dp(ChatActivity.this, 10), dp(ChatActivity.this, 10));
-            head.addView(headMark, new LinearLayout.LayoutParams(dp(ChatActivity.this, 16), dp(ChatActivity.this, 16)));
-            paintHead();
-            count = text(ChatActivity.this, "", 13, MUTED);
-            count.setPaddingRelative(dp(ChatActivity.this, 8), 0, 0, 0);
-            head.addView(count, weight1());
-            // "View steps": what each action did, with a picture of the screen after it (see StepLog)
-            TextView steps = text(ChatActivity.this, getString(R.string.steps_view), 13, ACCENT_TEXT);
-            steps.setTypeface(sans(ChatActivity.this, 600));
-            steps.setPaddingRelative(dp(ChatActivity.this, 8), dp(ChatActivity.this, 2), dp(ChatActivity.this, 8), dp(ChatActivity.this, 2));
-            steps.setOnClickListener(v -> startActivity(new android.content.Intent(ChatActivity.this, StepsActivity.class)
-                    .putExtra("id", ses.id)));
-            if (!ses.incognito) head.addView(steps);
-            chevron = icon(ChatActivity.this, R.drawable.ms_expand_more, MUTED, 18);
-            head.addView(chevron);
-            head.setOnClickListener(v -> {
-                userToggled = true;
-                setOpen(!open);
-                // thinking alone: the tap that opens the log opens its thinking too (its header already said it)
-                if (n == 0) for (ThoughtRow th : thoughts) th.setOpen(open);
+    /** The agent's steps and words since each of the user's messages, as they come and once folded (see Turns). */
+    private final Turns turns = new Turns(this, new Turns.Host() {
+        @Override
+        public LinearLayout messages() {
+            return messages;
+        }
+
+        @Override
+        public Sessions.Session ses() {
+            return ses;
+        }
+
+        @Override
+        public WorkUi.Host rows() {
+            return rowHost;
+        }
+
+        @Override
+        public Sessions.Msg found() {
+            return found;
+        }
+
+        @Override
+        public void longPress(View v, java.util.function.Supplier<String> text) {
+            copyOnLongPress(v, text);
+        }
+
+        @Override
+        public void copied() {
+            Toast.makeText(ChatActivity.this, R.string.chat_copied, Toast.LENGTH_SHORT).show();
+        }
+
+        @Override
+        public void oldSteps() {
+            startActivity(new android.content.Intent(ChatActivity.this, StepsActivity.class).putExtra("id", ses.id));
+        }
+    });
+
+    // ------------------------------------------------------------------ steps opened under themselves
+
+    /** The message of the run's running step, or null. */
+    private Sessions.Msg liveMsg() {
+        if (!ses.running || ses.open.isEmpty()) return null;
+        Work w = ses.open.get(ses.open.size() - 1);
+        for (int i = ses.messages.size() - 1; i >= 0; i--) if (ses.messages.get(i).work == w) return ses.messages.get(i);
+        return null;
+    }
+
+    private final WorkUi.Host rowHost = new WorkUi.Host() {
+        @Override
+        public void full(Sessions.Msg m) {
+            if (m.work == null || stepFull != null) return;
+            getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(), 0);
+            livePane.detach(); // (the step's panel lets go of it: the whole screen has it now)
+            final WorkUi.Full[] f = new WorkUi.Full[1];
+            f[0] = stepFull = new WorkUi.Full(ChatActivity.this, m, livePane, this, () -> {
+                if (stepFull == f[0]) stepFull = null;
+                liveTick();
             });
-            view.addView(head, full());
-            rows.setPaddingRelative(dp(ChatActivity.this, 14), 0, dp(ChatActivity.this, 14), dp(ChatActivity.this, 12));
-            view.addView(rows, full());
-            setOpen(false);
         }
 
-        void add(String raw, Sessions.Msg msg) {
-            if (msg != null && msg.thought != null) { // the agent's thinking: its own row, not a tool call
-                if (lastMark != null) swapToCheck(lastMark); // (the step before it is done)
-                lastMark = null;
-                ThoughtRow th = new ThoughtRow(ChatActivity.this, msg,
-                        () -> Toast.makeText(ChatActivity.this, R.string.chat_copied, Toast.LENGTH_SHORT).show());
-                thoughts.add(th);
-                rows.addView(th.view, full());
-                paintCount();
+        @Override
+        public void opened(WorkUi.Row r) {
+            liveTick();
+        }
+
+        @Override
+        public void livePicture(Sessions.Msg m) {
+            Work w = m.work;
+            if (w == null) return;
+            if (w.kind == Work.WEB) { // the page, to use (as the work window's picture did)
+                startActivity(new android.content.Intent(ChatActivity.this, BrowserActivity.class).putExtra("key", ses.id));
                 return;
             }
-            n++;
-            paintCount();
-            if (lastMark != null) swapToCheck(lastMark);
-            // a step Buddy refused (ChatHub.REFUSED): a muted cross, never a check mark or a spinner
-            final boolean refused = msg != null && msg.notDone;
-            final String step = raw;
-            String s = step.trim();
-            if (s.startsWith("✓ ")) s = s.substring(2); // the row gets its own check mark
-            int cut = -1;
-            for (int i = 0; i < s.length(); i++) {
-                char ch = s.charAt(i);
-                if (ch == ' ' || ch == ':' || ch == '(') {
-                    cut = i;
-                    break;
-                }
-            }
-            String name = cut > 0 ? s.substring(0, cut) : s, arg = cut > 0 ? s.substring(cut) : "";
-            LinearLayout r = row(ChatActivity.this);
-            r.setGravity(Gravity.TOP);
-            r.setPaddingRelative(0, dp(ChatActivity.this, 4), 0, dp(ChatActivity.this, 4));
-            FrameLayout mark = new FrameLayout(ChatActivity.this);
-            r.addView(mark, new LinearLayout.LayoutParams(dp(ChatActivity.this, 16), dp(ChatActivity.this, 16)));
-            TextView t = monoText(ChatActivity.this, "", 12, MUTED);
-            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(name);
-            sb.setSpan(new android.text.style.ForegroundColorSpan(TEXT), 0, name.length(), 0);
-            sb.append(arg);
-            t.setText(sb); // whole: what was typed, sent or run is read here
-            t.setPaddingRelative(dp(ChatActivity.this, 8), 0, 0, 0);
-            // a long one (a script, a file written in a command) would fill the screen: its first lines, and all of
-            // it on a tap (a long press copies it whole either way)
-            final boolean longStep = step.length() > 280 || step.split("\n", STEP_LINES + 2).length > STEP_LINES;
-            if (longStep) {
-                t.setMaxLines(STEP_LINES);
-                t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            }
-            r.addView(t, weight1());
-            copyOnLongPress(r, step);
-            // the command the agent is running now: a tap shows what it's doing (issue #81)
-            final String cmd = ses.running ? ses.cmd : null;
-            final boolean isCommand = cmd != null && step.equals(commandStep(cmd));
-            if (isCommand || longStep) {
-                r.setBackgroundResource(ripple(ChatActivity.this, false));
-                r.setOnClickListener(v -> {
-                    if (isCommand && ses.running && cmd.equals(ses.cmd)) commandSheet();
-                    else if (longStep) t.setMaxLines(t.getMaxLines() == STEP_LINES ? Integer.MAX_VALUE : STEP_LINES);
-                    else Toast.makeText(ChatActivity.this, R.string.cmd_sheet_done, Toast.LENGTH_SHORT).show();
-                });
-            }
-            rows.addView(r, full());
-            if (msg != null) drawn.add(new Object[]{msg, mark, t, r, step});
-            if (refused) {
-                markNotDone(mark, t, r, step);
+            if (Background.displayOf(ses.id) == android.view.Display.DEFAULT_DISPLAY) {
+                full(m);
                 return;
             }
-            lastMark = mark;
-            paintLast();
+            // the app on the chat's hidden screen, bigger, with Show on my screen
+            LinearLayout box = column(ChatActivity.this);
+            box.addView(Ui.title(ChatActivity.this, getString(R.string.helper_this_chat), 18));
+            final BackgroundPanel p = new BackgroundPanel(ChatActivity.this, ses);
+            p.always();
+            LinearLayout.LayoutParams bp = Ui.full();
+            bp.topMargin = dp(ChatActivity.this, 10);
+            box.addView(p, bp);
+            android.app.Dialog d = bottomSheet(ChatActivity.this, box);
+            d.setOnDismissListener(x -> {
+                p.setShown(false);
+                if (takeOverSheet == d) takeOverSheet = null;
+            });
+            takeOverSheet = d;
+            p.setShown(true);
+            d.show();
         }
 
-        /** A step that wasn't done (refused by Buddy, or failed): a muted cross, never a check mark or a spinner. */
-        private void markNotDone(FrameLayout mark, TextView t, View r, String step) {
-            mark.removeAllViews();
-            mark.setTag("notDone");
-            mark.addView(icon(ChatActivity.this, R.drawable.ms_close, MUTED, 16),
-                    new FrameLayout.LayoutParams(dp(ChatActivity.this, 16), dp(ChatActivity.this, 16)));
-            t.setAlpha(0.6f);
-            r.setContentDescription(getString(R.string.chat_step_refused, step));
-            if (lastMark == mark) lastMark = null;
+        @Override
+        public void toggled() {
+            following = false; // (the row the user touched stays where it is)
         }
 
-        /**
-         * Steps found not done since they were drawn (an agent that reports a call before it runs), and its thinking
-         * as it grows and folds.
-         */
-        void sync() {
-            for (Object[] d : drawn) {
-                Sessions.Msg msg = (Sessions.Msg) d[0];
-                FrameLayout mark = (FrameLayout) d[1];
-                if (msg.notDone && !"notDone".equals(mark.getTag())) markNotDone(mark, (TextView) d[2], (View) d[3], (String) d[4]);
+        @Override
+        public void liveToggle() {
+            liveClosed = !liveClosed;
+            liveTick();
+        }
+
+        @Override
+        public boolean liveShown() {
+            return !liveClosed;
+        }
+    };
+
+    /** The run's one live panel (WorkUi.Live): made with the chat, under its running step while it runs. */
+    private WorkUi.Live livePanel;
+    /** The user closed the live panel (a tap on the running step's row): it stays closed for this run. */
+    private boolean liveClosed;
+    private long liveRun = -1;
+
+    private WorkUi.Live live() {
+        if (livePanel == null) livePanel = new WorkUi.Live(this, () -> {
+            Sessions.Msg m = liveMsg();
+            if (m != null && WorkUi.Row.livePicture(m.work)) rowHost.livePicture(m);
+            else if (m != null) rowHost.full(m);
+        }, () -> {
+            Sessions.Msg m = liveMsg();
+            if (m != null) rowHost.full(m);
+        });
+        return livePanel;
+    }
+
+    /**
+     * The live panel belongs only to its running step. A finished step opens its own saved details.
+     */
+    private void liveTick() {
+        if (stepFull != null) return; // (the step on the whole screen has the live picture)
+        WorkUi.Live l = live();
+        Sessions.Msg m = liveMsg();
+        WorkUi.Row r = m == null ? null : turns.rowOf(m);
+        if (r == null) {
+            if (l.view.getParent() != null) {
+                livePane.detach();
+                l.reset();
             }
-            for (ThoughtRow th : thoughts) th.sync();
-            paintCount();
+            if (!ses.running) liveRun = -1;
+            return;
         }
-
-        /** "3 tool calls"; a log of thinking alone says what its thinking says ("Thought for 12 s"). */
-        private void paintCount() {
-            count.setText(n == 0 && !thoughts.isEmpty() ? ThoughtRow.label(ChatActivity.this, thoughts.get(thoughts.size() - 1).msg)
-                    : getResources().getQuantityString(R.plurals.chat_tool_calls, n, n));
+        if (ses.runFrom != liveRun) { // a new run: its panel opens again
+            liveRun = ses.runFrom;
+            liveClosed = false;
         }
-
-        private void swapToCheck(View mark) {
-            if ("notDone".equals(mark.getTag())) return;
-            FrameLayout f = (FrameLayout) mark;
-            f.removeAllViews();
-            ImageView ok = icon(ChatActivity.this, R.drawable.ms_check, OK, 16);
-            f.addView(ok, new FrameLayout.LayoutParams(dp(ChatActivity.this, 16), dp(ChatActivity.this, 16)));
+        if (l.view.getParent() != r.view) {
+            livePane.detach();
+            l.reset();
+            l.under(r);
         }
-
-        private void paintLast() {
-            if (lastMark == null) return;
-            FrameLayout f = (FrameLayout) lastMark;
-            f.removeAllViews();
-            if (live) {
-                ProgressBar p = spinner(ChatActivity.this, 14);
-                f.addView(p, new FrameLayout.LayoutParams(dp(ChatActivity.this, 14), dp(ChatActivity.this, 14), Gravity.CENTER));
-            } else {
-                swapToCheck(lastMark);
-            }
+        l.view.setVisibility(liveClosed ? View.GONE : View.VISIBLE);
+        if (!resumed || liveClosed || l.view.getParent() == null) {
+            livePane.close();
+            return;
         }
-
-        private void paintHead() {
-            headMark.removeAllViews();
-            View v = live ? spinner(ChatActivity.this, 14) : icon(ChatActivity.this, R.drawable.ms_check, OK, 16);
-            int sz = dp(ChatActivity.this, live ? 14 : 16);
-            headMark.addView(v, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
-        }
-
-        void setLive(boolean on) {
-            if (live == on) return;
-            live = on;
-            paintLast();
-            paintHead();
-            if (!userToggled) setOpen(on);
-        }
-
-        void finish() {
-            setLive(false);
-            if (!userToggled) setOpen(false);
-            sync(); // (its thinking folded as the answer came: drawn so before the log is left behind)
-            for (ThoughtRow th : thoughts) if (th.msg.thinking && !liveThoughts.contains(th)) liveThoughts.add(th);
-        }
-
-        void setOpen(boolean o) {
-            open = o;
-            rows.setVisibility(o ? View.VISIBLE : View.GONE);
-            chevron.setImageResource(o ? R.drawable.ms_expand_less : R.drawable.ms_expand_more);
-        }
+        livePane.into(l.work);
+        livePane.lookAt(m.work);
+        // (a picture is on its way only where there is one to take: the chat's hidden screen, its page in the browser)
+        Work w = m.work;
+        boolean comes = WorkUi.Row.livePicture(w) && (w.kind == Work.WEB ? Browser.running() && Browser.hasTab(Browser.key(ses.id))
+                : Background.displayOf(ses.id) != android.view.Display.DEFAULT_DISPLAY);
+        l.paint(livePane.any, comes);
     }
 }

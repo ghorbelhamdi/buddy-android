@@ -69,8 +69,11 @@ final class Reviewer {
         // the reviewer runs on Claude Code or Codex (an OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe or Muse Code chat uses Claude's)
         if (!"codex".equals(r)) r = "claude";
         // Codex reviews through the ChatGPT session (its plan); Claude Code with its plan or a service saved in Buddy
-        if (!("codex".equals(r) ? SetupState.planSignedIn(c, r) : SetupState.signedIn(c, r))) r = "claude".equals(r) ? "codex" : "claude";
-        return SetupState.signedIn(c, r) ? r : null;
+        // (nor one being updated: the other one then, or none, and the user's own approval card)
+        if (!("codex".equals(r) ? SetupState.planSignedIn(c, r) : SetupState.signedIn(c, r)) || AgentUpdates.updating(r)) {
+            r = "claude".equals(r) ? "codex" : "claude";
+        }
+        return SetupState.signedIn(c, r) && !AgentUpdates.updating(r) ? r : null;
     }
 
     static Decision review(Context c, String harness, String request, String note, String action, String screen) {
@@ -96,6 +99,10 @@ final class Reviewer {
 
     private static Decision decide(Context c, String harness, String system, String prompt) {
         String name = "codex".equals(harness) ? "Codex" : "Claude";
+        // (it may have begun updating since it was picked: the user decides on the card then)
+        if (AgentUpdates.updating(harness)) {
+            return new Decision("ask", c.getString(R.string.agent_being_updated, Account.nameOf(harness)), name);
+        }
         try {
             String out = "codex".equals(harness) ? CodexDictation.review(c, system, prompt, TIMEOUT_MS) : claude(c, system, prompt);
             int a = out.indexOf('{'), b = out.lastIndexOf('}');

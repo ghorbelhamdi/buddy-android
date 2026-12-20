@@ -1,6 +1,8 @@
 {"buddy_session":"fixture","session_id":"48504dc4-e46b-0031-d492-2b743a132366","subtype":"init","type":"system"}
 {"buddy_session":"fixture","message":{"content":[{"thinking":"The user wants me to use the phone read_screen tool once, then tap element 3, then report battery level. Let me discover the mcp_phone tools.","type":"thinking"}]},"type":"assistant"}
 {"buddy_session":"fixture","message":{"content":[{"text":"I'll start by finding the phone tools.","type":"text"}]},"type":"assistant"}
-{"buddy_session":"fixture","message":{"content":[{"input":{},"name":"mcp__phone__read_screen","type":"tool_use"}]},"type":"assistant"}
-{"buddy_session":"fixture","message":{"content":[{"input":{"element":3},"name":"mcp__phone__tap","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"id":"effect-86265806-0da3-5f20-8ff0-fd4ff67c3517","input":{},"name":"mcp__phone__read_screen","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"effect-86265806-0da3-5f20-8ff0-fd4ff67c3517","ms":0,"text":"Screen: Settings app. [1] Wi-Fi  [2] Bluetooth  [3] Battery 81%","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"id":"effect-00c5744c-a7a6-55bd-8e14-602f82712050","input":{"element":3},"name":"mcp__phone__tap","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"effect-00c5744c-a7a6-55bd-8e14-602f82712050","ms":0,"text":"tapped","type":"buddy_result"}
 {"buddy_session":"fixture","message":{"content":[{"text":"The battery level is 81%.","type":"text"}]},"type":"assistant"}

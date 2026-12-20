@@ -67,7 +67,9 @@ final class Auto {
         for (String[] m : free) {
             String id = m[0].substring(m[0].indexOf('/') + 1);
             String name = m[1] == null || m[1].isEmpty() || m[1].equals(m[0]) || m[1].equals(id) ? Models.readable(id) : m[1];
-            out.add(new AutoPlan.Route("opencode:" + m[0], "opencode", "opencode", m[0], "OpenCode · " + name, true, false));
+            // (an agent being updated isn't ready meanwhile: Auto goes on to another, AgentUpdates)
+            out.add(new AutoPlan.Route("opencode:" + m[0], "opencode", "opencode", m[0], "OpenCode · " + name,
+                    !AgentUpdates.updating("opencode"), false));
         }
         if (free.isEmpty()) out.add(new AutoPlan.Route("opencode", "opencode", "opencode", "", "OpenCode", false, false));
         // the agents' own free plans (their own models: a service can't be their default)
@@ -83,7 +85,7 @@ final class Auto {
             if (agent == null) continue;
             any = true;
             out.add(new AutoPlan.Route("openrouter:" + p.id, "openrouter", agent, Providers.ref(p, model),
-                    p.name + " · " + model.replaceAll(":free$", ""), true, true));
+                    p.name + " · " + model.replaceAll(":free$", ""), !AgentUpdates.updating(agent), true));
         }
         if (!any) out.add(new AutoPlan.Route("openrouter", "openrouter", "opencode", "", "OpenRouter", false, true));
         if (ses != null) for (AutoPlan.Route r : out) r.on = !ses.autoOff.contains(r.group);
@@ -93,7 +95,7 @@ final class Auto {
     }
 
     private static AutoPlan.Route agent(Context c, String agent, String name) {
-        return new AutoPlan.Route(agent, agent, agent, "", name, SetupState.signedIn(c, agent), false);
+        return new AutoPlan.Route(agent, agent, agent, "", name, SetupState.signedIn(c, agent) && !AgentUpdates.updating(agent), false);
     }
 
     /**

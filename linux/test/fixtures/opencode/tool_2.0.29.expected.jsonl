@@ -1,3 +1,4 @@
-{"buddy_session":"fixture","message":{"content":[{"input":{"seconds":"1"},"name":"mcp__phone__wait","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"id":"call_de60482ffb8d4b5396a31a22","input":{"seconds":"1"},"name":"mcp__phone__wait","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":true,"id":"call_de60482ffb8d4b5396a31a22","ms":71,"text":"No tool named \"phone_wait\" is currently available. Please use a tool from the available tool list.","type":"buddy_result"}
 {"buddy_session":"fixture","message":{"content":[{"text":"done","type":"text"}]},"type":"assistant"}
 {"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

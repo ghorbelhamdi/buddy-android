@@ -42,6 +42,8 @@ public class AppPermissionsActivity extends Screen {
     private static final class App {
         String pkg, label;
         Drawable icon;
+        /** Buddy itself: listed only while "Let agents tap Buddy's screens" is on, and never set by "All apps". */
+        boolean self;
     }
 
     @Override
@@ -148,9 +150,11 @@ public class AppPermissionsActivity extends Screen {
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
             String pkg = ri.activityInfo.packageName;
-            if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
+            boolean self = pkg.equals(getPackageName());
+            if ((self && !Prefs.agentsTapBuddy(this)) || !seen.add(pkg)) continue;
             App a = new App();
             a.pkg = pkg;
+            a.self = self;
             a.label = String.valueOf(ri.loadLabel(pm));
             a.icon = ri.loadIcon(pm);
             out.add(a);
@@ -169,13 +173,13 @@ public class AppPermissionsActivity extends Screen {
         TextView reset = text(this, getString(R.string.perms_reset_suggested), 12, ACCENT_TEXT);
         reset.setPaddingRelative(0, dp(this, 4), 0, dp(this, 4));
         reset.setOnClickListener(v -> {
-            for (App a : apps) Prefs.setAppSafety(this, a.pkg, null);
+            for (App a : apps) if (!a.self) Prefs.setAppSafety(this, a.pkg, null);
             renderApps();
         });
         at.addView(reset);
         all.addView(at, weight1());
         all.addView(compact(this, modes(this), commonMode(apps), m -> {
-            for (App a : apps) Prefs.setAppSafety(this, a.pkg, m);
+            for (App a : apps) if (!a.self) Prefs.setAppSafety(this, a.pkg, m);
             renderApps();
         }));
         list.addView(all, full());
@@ -228,6 +232,7 @@ public class AppPermissionsActivity extends Screen {
     private String commonMode(List<App> apps) {
         String m = null;
         for (App a : apps) {
+            if (a.self) continue;
             String x = Prefs.appSafety(this, a.pkg);
             if (x == null) return "";
             if (m == null) m = x;

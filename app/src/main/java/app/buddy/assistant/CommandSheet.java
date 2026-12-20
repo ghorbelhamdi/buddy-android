@@ -126,8 +126,7 @@ final class CommandSheet {
 
     /** A model on this phone answers this chat: what its engine is doing (null otherwise, or when it isn't running). */
     private String engineLine() {
-        Providers.P p = Providers.of(Models.effective(ses));
-        if (p == null || !OnPhone.ID.equals(p.id) || !ses.running) return null;
+        if (!OnPhone.chat(ses) || !ses.running) return null;
         String on = OnPhone.runningOn(a), work = OnPhone.workLine(a);
         if (on == null && work == null) return null;
         return on == null ? work : work == null ? on : on + "\n" + work;

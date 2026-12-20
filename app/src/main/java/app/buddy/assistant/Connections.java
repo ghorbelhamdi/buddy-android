@@ -30,7 +30,7 @@ final class Connections {
     }
 
     /** The agents that can use a service (Providers.P.fits). */
-    static final String[] AGENTS = {"claude", "codex", "opencode", "pi"};
+    static final String[] AGENTS = {"claude", "codex", "opencode", "pi", "hermes"};
 
     private static final List<Listener> listeners = new ArrayList<>();
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -204,11 +204,12 @@ final class Connections {
         changed();
     }
 
-    /** Claude Code, Codex and Pi count as signed in with a service they can use: their state changes with the list. */
+    /** Claude Code, Codex, Pi and Hermes count as signed in with a service they can use: their state changes with the list. */
     static void refreshAgents(Context c) {
         Account.CLAUDE.refresh(c);
         Account.CODEX.refresh(c);
         Account.PI.refresh(c);
+        Account.HERMES.refresh(c);
         ChatHub.get(c).changed();
     }
 

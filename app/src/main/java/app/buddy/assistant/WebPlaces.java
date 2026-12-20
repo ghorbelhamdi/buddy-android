@@ -45,15 +45,15 @@ final class WebPlaces {
 
     /** The folders the page may list for a chat (null: none): the workspace, and the chat's two. */
     static JSONObject places(Context c, Sessions.Session s) throws Exception {
-        JSONArray a = new JSONArray().put(new JSONObject().put("name", "Workspace").put("path", FilePlaces.WORK)
-                .put("about", "Where the agents work, one folder per project"));
+        JSONArray a = new JSONArray().put(new JSONObject().put("name", c.getString(R.string.files_projects)).put("path", FilePlaces.WORK)
+                .put("about", c.getString(R.string.files_projects_info)));
         if (s != null) {
-            if (!s.folder.isEmpty()) a.put(0, new JSONObject().put("name", s.folder).put("path", FilePlaces.WORK + "/" + s.folder)
-                    .put("about", "This chat’s project folder"));
-            a.put(new JSONObject().put("name", "Sent to Linux tools").put("path", FilePlaces.linuxPath(c, FilePlaces.incoming(c, s.id)))
-                    .put("about", "Files sent to this chat’s Linux tools, of any size"));
-            a.put(new JSONObject().put("name", "Attachments").put("path", FilePlaces.linuxPath(c, FilePlaces.attachments(c, s.id)))
-                    .put("about", "Copies of what was attached in this chat"));
+            if (!s.folder.isEmpty()) a.put(new JSONObject().put("name", s.folder).put("path", FilePlaces.WORK + "/" + s.folder)
+                    .put("about", c.getString(R.string.files_project_info)));
+            a.put(new JSONObject().put("name", c.getString(R.string.files_incoming)).put("path", FilePlaces.linuxPath(c, FilePlaces.incoming(c, s.id)))
+                    .put("about", c.getString(R.string.files_incoming_info)));
+            a.put(new JSONObject().put("name", c.getString(R.string.files_attachments)).put("path", FilePlaces.linuxPath(c, FilePlaces.attachments(c, s.id)))
+                    .put("about", c.getString(R.string.files_attachments_info)));
         }
         return new JSONObject().put("places", a);
     }
@@ -79,7 +79,7 @@ final class WebPlaces {
         JSONArray a = new JSONArray();
         for (int i = 0; i < Math.min(es.size(), 3000); i++) {
             FilePlaces.Entry e = es.get(i);
-            a.put(new JSONObject().put("name", e.name).put("dir", e.dir).put("link", e.link).put("size", e.size)
+            a.put(new JSONObject().put("name", e.name).put("dir", e.dir).put("project", e.dir && !e.link && FilePlaces.offeredProject(e.name)).put("link", e.link).put("size", e.size)
                     .put("time", e.time).put("to", e.linkTo == null ? "" : e.linkTo));
         }
         return new JSONObject().put("path", FilePlaces.linuxPath(c, dir)).put("entries", a).put("more", Math.max(0, es.size() - 3000))
@@ -287,19 +287,27 @@ final class WebPlaces {
 
     static JSONObject plans(Context c) throws Exception {
         JSONObject out = WebDevices.onMain(() -> {
-            JSONArray sch = new JSONArray();
+            JSONArray sch = new JSONArray(), later = new JSONArray(), events = new JSONArray();
+            for (String k : Events.ALL) events.put(new JSONObject().put("id", k).put("label", Events.label(c, new Schedules.Plan(), k)));
             long now = System.currentTimeMillis();
             for (Sessions.Session s : new ArrayList<>(ChatHub.get(c).sessions.all)) {
                 Schedules.Plan p = s.schedule;
-                if (p == null || s.incognito || !s.parent.isEmpty()) continue;
-                String when = p.timed ? "Next: " + Schedules.when(c, p.next(now)) : "";
-                if (!p.events.isEmpty()) when += (when.isEmpty() ? "" : " · ") + "On: " + Events.summary(c, p);
+                if (s.incognito || !s.parent.isEmpty()) continue;
+                for (Schedules.Later l : s.later) later.put(l.toJson().put("chat", s.id).put("title", s.label())
+                        .put("when", Schedules.when(c, l.at)));
+                if (p == null) continue;
+                String when = p.timed ? c.getString(R.string.schedule_next, Schedules.when(c, p.next(now))) : "";
+                if (!p.events.isEmpty()) when += (when.isEmpty() ? "" : " · ") + c.getString(R.string.schedule_on_events, Events.summary(c, p));
                 sch.put(new JSONObject().put("chat", s.id).put("title", s.label()).put("text", p.text).put("when", when)
                         .put("paused", p.paused).put("running", s.running).put("timed", p.timed)
                         .put("minutes", new JSONArray(p.minutes)).put("days", p.days).put("quiet", p.quiet)
-                        .put("events", !p.events.isEmpty()).put("wake", p.wake));
+                        .put("events", !p.events.isEmpty()).put("wake", p.wake).put("triggers", new JSONArray(p.events))
+                        .put("wifi", p.wifi).put("btName", p.btName).put("cap", p.cap)
+                        .put("today", p.events.isEmpty() ? "" : c.getString(R.string.schedule_events_today, Events.runsToday(c, s.id), p.cap)));
             }
-            return new JSONObject().put("schedules", sch);
+            return new JSONObject().put("schedules", sch).put("later", later).put("events", events)
+                    .put("exact", Schedules.exact(c)).put("location", Events.locationAllowed(c)).put("bluetooth", Events.bluetoothAllowed(c))
+                    .put("min", Events.CAP_MIN).put("max", Events.CAP_MAX).put("cap", Events.CAP_DEFAULT);
         });
         if (out == null) out = new JSONObject().put("schedules", new JSONArray());
         JSONArray rs = new JSONArray();
@@ -307,66 +315,86 @@ final class WebPlaces {
             JSONArray steps = r.optJSONArray("steps");
             List<String> blanks = steps == null ? new ArrayList<>() : Routines.blanks(steps);
             rs.put(new JSONObject().put("name", r.optString("name")).put("about", r.optString("about"))
+                    .put("summary", RoutinesActivity.summary(c, r, blanks)).put("detail", RoutinesActivity.stepsText(c, r, true))
                     .put("steps", steps == null ? 0 : steps.length()).put("blanks", new JSONArray(blanks)));
         }
         return out.put("routines", rs);
     }
 
-    /**
-     * A chat's schedule set from the page: its message, times and days, and "only tell me when there's news". What
-     * else it has (waking the phone, events) stays as the app set it: waking can take away a lock screen, and is set
-     * on the phone. Null when done, else why not; ok[0] says when it runs next.
-     */
-    static String setPlan(Context c, JSONObject in, String[] ok) throws Exception {
-        String text = in.optString("text").trim();
-        if (text.isEmpty()) return "Write the message it sends.";
-        if (text.length() > 8000) return "The message is too long.";
-        JSONArray ms = in.optJSONArray("minutes");
-        java.util.TreeSet<Integer> times = new java.util.TreeSet<>();
-        if (ms != null) for (int i = 0; i < ms.length() && times.size() < 24; i++) {
-            int m = ms.optInt(i, -1);
-            if (m >= 0 && m < 24 * 60) times.add(m);
-        }
-        int days = in.optInt("days", Schedules.Plan.EVERY_DAY) & Schedules.Plan.EVERY_DAY;
-        if (times.isEmpty()) return "Add a time.";
-        if (days == 0) return "Pick at least one day.";
-        String r = WebDevices.onMain(() -> {
-            ChatHub hub = ChatHub.get(c);
-            Sessions.Session s = hub.sessions.find(in.optString("chat"));
-            if (s == null || s.incognito || !s.parent.isEmpty()) return "no such chat";
-            Schedules.Plan p = s.schedule != null ? s.schedule.copy() : new Schedules.Plan();
-            p.text = text;
-            p.minutes = new int[times.size()];
-            int k = 0;
-            for (int m : times) p.minutes[k++] = m;
-            p.days = days;
-            p.timed = true;
-            p.quiet = in.optBoolean("quiet", p.quiet);
-            hub.setSchedule(s, p);
-            ok[0] = "Next: " + Schedules.when(c, p.next(System.currentTimeMillis()));
-            return "";
-        });
-        return r == null ? "Buddy didn't answer" : r.isEmpty() ? null : r;
+    private static String prompt(Context c, Sessions.Session s, Schedules.Plan p) {
+        return c.getString(R.string.schedule_title) + " · " + s.label() + "\n" + p.summary(c)
+                + (p.events.isEmpty() ? "" : "\n" + c.getString(R.string.schedule_cap) + " · " + p.cap)
+                + (p.wake ? "\n" + c.getString(R.string.schedule_wake_info) : "")
+                // (a quiet run can end without a notification: the card says so)
+                + (p.quiet ? "\n" + c.getString(R.string.schedule_quiet) + "\n" + c.getString(R.string.schedule_quiet_info) : "")
+                + "\n\n" + p.text;
     }
 
-    /** Run now, pause, resume or delete a chat's schedule. Null when done, else why not. */
-    static String plan(Context c, JSONObject in) throws Exception {
-        String r = WebDevices.onMain(() -> {
+    /** A new trigger, a different task or permission to wake needs the phone. */
+    static String setPlan(Context c, JSONObject in, String[] ok, WebDevices.Device device, String key) throws Exception {
+        String id = in.getString("chat"), error = c.getString(R.string.web_unchanged);
+        Sessions.Session s = WebDevices.onMain(() -> ChatHub.get(c).sessions.find(id));
+        if (s == null || s.incognito || !s.parent.isEmpty()) return error;
+        Schedules.Plan old = WebDevices.onMain(() -> s.schedule == null ? new Schedules.Plan() : s.schedule.copy());
+        if (old == null) return error;
+        boolean fresh = old.text.isEmpty();
+        JSONObject fields = old.toJson();
+        for (String k : new String[]{"text", "minutes", "days", "quiet", "timed", "wake", "wifi", "cap"})
+            if (in.has(k)) fields.put(k, in.get(k));
+        if (in.has("triggers")) fields.put("events", in.getJSONArray("triggers"));
+        if (!in.has("timed")) fields.put("timed", true);
+        if (fields.getString("text").trim().isEmpty()) return c.getString(R.string.schedule_no_message);
+        if (fields.getBoolean("timed") && fields.getInt("days") == 0) return c.getString(R.string.schedule_no_days);
+        JSONArray minutes = fields.getJSONArray("minutes");
+        if (minutes.length() == 0 || minutes.length() > 24) return c.getString(R.string.schedule_need_start);
+        for (int i = 0; i < minutes.length(); i++)
+            if (minutes.getInt(i) < 0 || minutes.getInt(i) >= 1440) return error;
+        Schedules.Plan p = Schedules.Plan.of(fields);
+        if (p == null) return c.getString(R.string.schedule_need_start);
+        if (p.text.length() > 8000 || p.wifi.length() > 128) return error;
+        boolean ask = fresh || !old.text.equals(p.text) || p.wake && !old.wake || p.quiet && !old.quiet
+                || !old.events.containsAll(p.events) || !p.events.isEmpty() && p.cap > old.cap
+                || p.events.contains(Events.WIFI_ON) && !old.wifi.equals(p.wifi)
+                || p.timed && (!old.timed || WebPolicy.moreTimes(old.days, old.minutes, p.days, p.minutes));
+        if (ask && !WebDevices.confirm(c, device, key, prompt(c, s, p))) return error;
+        Boolean saved = WebDevices.onMain(() -> {
             ChatHub hub = ChatHub.get(c);
-            Sessions.Session s = hub.sessions.find(in.optString("chat"));
-            if (s == null || s.incognito || !s.parent.isEmpty() || s.schedule == null) return "that schedule isn’t there any more";
-            switch (in.optString("op")) {
+            if (hub.sessions.find(id) != s || s.incognito || !s.parent.isEmpty()
+                    || (fresh ? s.schedule != null : s.schedule == null || !s.schedule.toJson().toString().equals(old.toJson().toString())))
+                return false;
+            hub.setSchedule(s, p);
+            ok[0] = p.timed ? c.getString(R.string.schedule_next, Schedules.when(c, p.next(System.currentTimeMillis()))) : p.summary(c);
+            return true;
+        });
+        return saved == Boolean.TRUE ? null : error;
+    }
+
+    static String plan(Context c, JSONObject in, WebDevices.Device device, String key) throws Exception {
+        String id = in.getString("chat"), op = in.getString("op"), error = c.getString(R.string.web_unchanged);
+        Sessions.Session s = WebDevices.onMain(() -> ChatHub.get(c).sessions.find(id));
+        if (s == null || s.incognito || !s.parent.isEmpty()) return error;
+        Schedules.Plan plan = s.schedule;
+        if ("resume".equals(op) && (plan == null || !WebDevices.confirm(c, device, key, prompt(c, s, plan)))) return error;
+        Boolean done = WebDevices.onMain(() -> {
+            ChatHub hub = ChatHub.get(c);
+            if (hub.sessions.find(id) != s || s.incognito || !s.parent.isEmpty()) return false;
+            if ("cancel".equals(op)) {
+                Schedules.cancelLater(c, s, in.getString("id"));
+                return true;
+            }
+            if (plan == null || s.schedule != plan) return false;
+            switch (op) {
                 case "run":
-                    if (s.running) return "the chat is working: it runs when it’s done";
+                    if (s.running) return false;
                     Schedules.runNow(c, s);
-                    return "";
-                case "pause": Schedules.setPaused(c, s, true); return "";
-                case "resume": Schedules.setPaused(c, s, false); return "";
-                case "delete": hub.setSchedule(s, null); return "";
-                default: return "unknown";
+                    return true;
+                case "pause": Schedules.setPaused(c, s, true); return true;
+                case "resume": Schedules.setPaused(c, s, false); return true;
+                case "delete": hub.setSchedule(s, null); return true;
+                default: return false;
             }
         });
-        return r == null ? "Buddy didn't answer" : r.isEmpty() ? null : r;
+        return done == Boolean.TRUE ? null : error;
     }
 
     /** A routine runs on the phone as from the Routines screen (its cards and checks as always); how it went is a notification there. */
@@ -418,18 +446,21 @@ final class WebPlaces {
         }
     }
 
-    /** Why a screen isn't shown now (a money app is in front of it), or null. */
+    /** Keep setup, sign-in and phone-only cards out of live pictures too. */
     static String hiddenWhy(Context c, String which) {
         BuddyService svc = BuddyService.get();
-        if (svc == null) return "Buddy’s accessibility isn’t on on the phone.";
+        if (svc == null) return c.getString(R.string.routines_need_access);
         String pkg = "phone".equals(which) ? svc.foregroundPkg() : Background.appOn(svc, which);
-        return pkg != null && Guard.moneyApp(c, pkg) ? "A money app is in front: that screen is only shown on the phone." : null;
+        if (pkg == null || pkg.isEmpty() || pkg.equals(c.getPackageName()) || !Prefs.webScreens(c)
+                || WebDevices.privateCard(svc)) return c.getString(R.string.web_on_phone);
+        return Guard.moneyApp(c, pkg) ? "A money app is in front: that screen is only shown on the phone." : null;
     }
 
     private static final Object shotLock = new Object();
     private static long shotAt;
     private static byte[] lastShot;
     private static int lastWidth;
+    private static String lastPackage;
 
     /**
      * A picture of the phone's own screen, as JPEG at most width px wide. Android lets an app take about one a second:
@@ -440,6 +471,9 @@ final class WebPlaces {
         BuddyService svc = BuddyService.get();
         if (svc == null) return null;
         synchronized (shotLock) {
+            String pkg = svc.foregroundPkg();
+            if (pkg == null || hiddenWhy(svc, "phone") != null) return null;
+            if (!pkg.equals(lastPackage)) lastShot = null;
             long now = android.os.SystemClock.elapsedRealtime();
             if (lastShot != null && now - shotAt < 1200 && lastWidth == width) return lastShot;
             CountDownLatch done = new CountDownLatch(1);
@@ -475,6 +509,8 @@ final class WebPlaces {
             small.compress(Bitmap.CompressFormat.JPEG, 72, jpg);
             if (small != full) small.recycle(); // (at once, as in Tools.picture)
             full.recycle();
+            if (!pkg.equals(svc.foregroundPkg()) || hiddenWhy(svc, "phone") != null) return null;
+            lastPackage = pkg;
             lastShot = jpg.toByteArray();
             lastWidth = width;
             shotAt = android.os.SystemClock.elapsedRealtime();

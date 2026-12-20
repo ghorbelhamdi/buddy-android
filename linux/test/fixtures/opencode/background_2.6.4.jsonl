@@ -1,0 +1,3 @@
+{"type":"tool_use","part":{"id":"a","name":"shell","state":{"status":"completed","input":{"command":"python3 -m http.server 8080","background":true},"metadata":{"status":"running"},"content":[{"type":"text","text":"Command moved to the background (shell ID: test)."},{"type":"text","text":"You will be notified automatically."}]}}}
+{"type":"tool_use","part":{"id":"b","name":"phone_tap","state":{"status":"error","input":{"element":40},"error":{"type":"tool.execution","message":"Error: Element 40 is from the other screen's read."}}}}
+{"type":"tool_use","part":{"id":"c","tool":"shell","state":{"status":"completed","input":{"command":"false","background":true},"metadata":{"exit":1},"output":"Failed"}}}

@@ -58,6 +58,7 @@ public class BackupActivity extends Screen {
         status = text(this, "", 14, TEXT);
         status.setVisibility(View.GONE);
         body.addView(status, gap(16));
+        if (state == null && getIntent().getBooleanExtra("pick", false)) restore.performClick();
     }
 
     @Override

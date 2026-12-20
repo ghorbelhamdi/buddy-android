@@ -123,11 +123,11 @@ public class RoutinesActivity extends Screen {
         boolean agent = svc != null && svc.controlActive();
         String title = getString(R.string.routines_agent_title, name), run = getString(R.string.routines_run);
         if (changed) { // the steps it would do now, before anything runs
-            String text = getString(R.string.routines_changed) + "\n\n" + stepsText(r)
+            String text = getString(R.string.routines_changed) + "\n\n" + stepsText(this, r, false)
                     + (agent ? "\n\n" + getString(R.string.routines_agent_text) : "");
             confirmSheet(this, title, text, run, false, true, go);
         } else if (!blanks.isEmpty()) blanksSheet(name, blanks, agent); // (protected too; with the agent's note)
-        else confirmSheet(this, title, agent ? getString(R.string.routines_agent_text) : stepsText(r), run, false, true, go);
+        else confirmSheet(this, title, agent ? getString(R.string.routines_agent_text) : stepsText(this, r, false), run, false, true, go);
     }
 
     @Override
@@ -169,15 +169,8 @@ public class RoutinesActivity extends Screen {
         card.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 10));
         card.addView(single(title(this, name, 15)), full());
         if (!r.optString("about").isEmpty()) card.addView(text(this, r.optString("about"), 13, MUTED), gap(2));
-        StringBuilder meta = new StringBuilder(getResources().getQuantityString(R.plurals.routines_steps,
-                steps == null ? 0 : steps.length(), steps == null ? 0 : steps.length()));
-        if (!blanks.isEmpty()) meta.append(" · ").append(getString(R.string.routines_blanks, android.text.TextUtils.join(", ", blanks)));
-        if (r.optLong("ran") > 0) {
-            meta.append(" · ").append(getString(R.string.routines_last_run, android.text.format.DateUtils
-                    .getRelativeTimeSpanString(r.optLong("ran"), System.currentTimeMillis(), 60000)));
-            if (r.optInt("stopped") > 0) meta.append(" · ").append(getString(R.string.routines_stopped_at, r.optInt("stopped")));
-        }
-        card.addView(text(this, meta.toString(), 13, ACCENT_TEXT), gap(8));
+        String meta = summary(this, r, blanks);
+        card.addView(text(this, meta, 13, ACCENT_TEXT), gap(8));
         card.setOnClickListener(v -> stepsSheet(r));
         LinearLayout btns = row(this);
         String running = Routines.RUNNING.get();
@@ -209,45 +202,58 @@ public class RoutinesActivity extends Screen {
     private void stepsSheet(JSONObject r) {
         LinearLayout c = column(this);
         c.addView(title(this, r.optString("name"), 18));
-        TextView list = text(this, stepsText(r), 14, TEXT);
+        TextView list = text(this, stepsText(this, r, false), 14, TEXT);
         list.setTextIsSelectable(true);
         c.addView(list, gap(12));
         bottomSheet(this, protect(c)).show();
     }
 
+    static String summary(Context c, JSONObject r, List<String> blanks) {
+        JSONArray steps = r.optJSONArray("steps");
+        StringBuilder meta = new StringBuilder(c.getResources().getQuantityString(R.plurals.routines_steps,
+                steps == null ? 0 : steps.length(), steps == null ? 0 : steps.length()));
+        if (!blanks.isEmpty()) meta.append(" · ").append(c.getString(R.string.routines_blanks, android.text.TextUtils.join(", ", blanks)));
+        if (r.optLong("ran") > 0) {
+            meta.append(" · ").append(c.getString(R.string.routines_last_run, android.text.format.DateUtils
+                    .getRelativeTimeSpanString(r.optLong("ran"), System.currentTimeMillis(), 60000)));
+            if (r.optInt("stopped") > 0) meta.append(" · ").append(c.getString(R.string.routines_stopped_at, r.optInt("stopped")));
+        }
+        return meta.toString();
+    }
+
     /** Its steps, one numbered line each. */
-    private String stepsText(JSONObject r) {
+    static String stepsText(Context c, JSONObject r, boolean web) {
         JSONArray steps = r.optJSONArray("steps");
         StringBuilder b = new StringBuilder();
         for (int i = 0; steps != null && i < steps.length(); i++) {
             JSONObject st = steps.optJSONObject(i);
             if (st == null) continue;
-            b.append(i + 1).append(". ").append(describe(st)).append('\n');
+            b.append(i + 1).append(". ").append(describe(c, st, web)).append('\n');
         }
         return b.toString().trim();
     }
 
-    private String describe(JSONObject st) {
+    private static String describe(Context c, JSONObject st, boolean web) {
         String text = st.optString("text"), what = !text.isEmpty() ? "“" + text + "”" : !st.optString("id").isEmpty()
                 ? st.optString("id").replaceFirst(".*/", "") : st.has("x") ? st.optInt("x") + ", " + st.optInt("y") : "";
         switch (st.optString("action")) {
-            case "open_app": return getString(R.string.routines_step_open, label(st.optString("app")));
-            case "open_url": return getString(R.string.routines_step_open, st.optString("url"));
-            case "tap": return getString(R.string.routines_step_tap, what);
-            case "long_press": return getString(R.string.routines_step_hold, what);
-            case "type": return getString(R.string.routines_step_type, text,
+            case "open_app": return c.getString(R.string.routines_step_open, label(c, st.optString("app")));
+            case "open_url": return c.getString(R.string.routines_step_open, web ? "…" : st.optString("url"));
+            case "tap": return c.getString(R.string.routines_step_tap, what);
+            case "long_press": return c.getString(R.string.routines_step_hold, what);
+            case "type": return c.getString(R.string.routines_step_type, text,
                     st.optString("target").isEmpty() ? "" : " → “" + st.optString("target") + "”");
-            case "scroll": return getString(R.string.routines_step_scroll);
-            case "swipe": return getString(R.string.routines_step_swipe);
-            case "press": return getString("back".equals(st.optString("button")) ? R.string.routines_step_back : R.string.routines_step_press);
-            case "find": return getString(R.string.routines_step_find, text);
-            default: return getString(R.string.routines_step_wait);
+            case "scroll": return c.getString(R.string.routines_step_scroll);
+            case "swipe": return c.getString(R.string.routines_step_swipe);
+            case "press": return c.getString("back".equals(st.optString("button")) ? R.string.routines_step_back : R.string.routines_step_press);
+            case "find": return c.getString(R.string.routines_step_find, text);
+            default: return c.getString(R.string.routines_step_wait);
         }
     }
 
-    private String label(String pkg) {
+    private static String label(Context c, String pkg) {
         try {
-            return String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0)));
+            return String.valueOf(c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0)));
         } catch (Exception e) {
             return pkg;
         }

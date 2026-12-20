@@ -38,7 +38,7 @@ import static app.buddy.assistant.Ui.*;
 public class CheckActivity extends Screen {
     private static final String ISSUES = "https://github.com/ghorbelhamdi/buddy-android/issues/new?template=bug_report.yml";
     /** About what an agent, node and Alpine's packages need to install or update. */
-    private static final long SPACE_NEEDED = 1024L * 1024 * 1024;
+    static final long SPACE_NEEDED = 1024L * 1024 * 1024;
 
     /** One check's result: ok, a sentence, and the fix (null: none). */
     private static final class Result {
@@ -296,8 +296,7 @@ public class CheckActivity extends Screen {
             r.add(new Result(getString(R.string.check_linux), ok, ok ? getString(R.string.check_linux_ok,
                     (System.currentTimeMillis() - t0) / 1000.0) : getString(R.string.check_linux_bad, clip(out.trim(), 200)),
                     null, null));
-            int want = helperVersion(null), have = helperVersion(new File(Linux.root(this), "root/bin/buddy-run"));
-            boolean current = want > 0 && want == have;
+            boolean current = helperCurrent(this);
             r.add(new Result(getString(R.string.check_helper), current, current ? null : getString(R.string.check_helper_bad),
                     getString(R.string.check_fix), () -> new Thread(() -> {
                 try {
@@ -321,7 +320,7 @@ public class CheckActivity extends Screen {
                     getString(R.string.check_fix), () -> startActivity(new Intent(this, BackgroundActivity.class))));
         }
 
-        boolean server = svc != null && health();
+        boolean server = svc != null && health(this);
         r.add(new Result(getString(R.string.check_server), server, server ? null : getString(R.string.check_server_bad, McpServer.PORT),
                 getString(R.string.check_open_settings), () -> Ui.openAccessibilitySettings(this)));
 
@@ -354,12 +353,12 @@ public class CheckActivity extends Screen {
     }
 
     /** The phone tools server answers with this install's token. */
-    private boolean health() {
+    static boolean health(android.content.Context c) {
         try {
             HttpURLConnection con = (HttpURLConnection) new URL("http://127.0.0.1:" + McpServer.PORT + "/health").openConnection();
             con.setConnectTimeout(3000);
             con.setReadTimeout(3000);
-            con.setRequestProperty("Authorization", "Bearer " + Prefs.token(this));
+            con.setRequestProperty("Authorization", "Bearer " + Prefs.token(c));
             int code = con.getResponseCode();
             con.disconnect();
             return code == 200;
@@ -369,8 +368,13 @@ public class CheckActivity extends Screen {
     }
 
     /** HELPER_VERSION in the helper copied into Linux (f), or in the app's own copy (null); 0 if not found. */
-    private int helperVersion(File f) {
-        try (BufferedReader in = f == null ? new BufferedReader(new InputStreamReader(getAssets().open("linux/buddy-run")))
+    static boolean helperCurrent(android.content.Context c) {
+        int want = helperVersion(c, null);
+        return want > 0 && want == helperVersion(c, new File(Linux.root(c), "root/bin/buddy-run"));
+    }
+
+    private static int helperVersion(android.content.Context c, File f) {
+        try (BufferedReader in = f == null ? new BufferedReader(new InputStreamReader(c.getAssets().open("linux/buddy-run")))
                 : new BufferedReader(new FileReader(f))) {
             for (int i = 0; i < 40; i++) {
                 String l = in.readLine();
@@ -382,7 +386,7 @@ public class CheckActivity extends Screen {
         return 0;
     }
 
-    private static String agentHost(String agent) {
+    static String agentHost(String agent) {
         switch (agent) {
             case "codex": return "chatgpt.com";
             case "opencode": return "opencode.ai";
@@ -392,6 +396,7 @@ public class CheckActivity extends Screen {
             case "pi": return "pi.dev"; // (its models come from the provider the user connected)
             case "vibe": return "api.mistral.ai";
             case "muse": return "api.meta.ai";
+            case "hermes": return "chatgpt.com"; // (or the provider the user connected)
             default: return "api.anthropic.com";
         }
     }

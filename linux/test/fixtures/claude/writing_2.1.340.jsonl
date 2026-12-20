@@ -1,0 +1,12 @@
+{"type":"system","subtype":"init","session_id":"abc","model":"claude-sonnet-5-5"}
+{"type":"stream_event","event":{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_w","name":"Write","input":{}}},"session_id":"abc","parent_tool_use_id":null,"uuid":"u"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"file_path\": \"/root/w/"}},"session_id":"abc","parent_tool_use_id":null,"uuid":"u"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"Main.java\", \"content\": "}},"session_id":"abc","parent_tool_use_id":null,"uuid":"u"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"\"class Main {\\n  String"}},"session_id":"abc","parent_tool_use_id":null,"uuid":"u"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":" s = \\\"a\\\\tb\\\";\\n}\\n\"}"}},"session_id":"abc","parent_tool_use_id":null,"uuid":"u"}
+{"type":"assistant","message":{"id":"m","role":"assistant","content":[{"type":"tool_use","id":"toolu_w","name":"Write","input":{"file_path":"/root/w/Main.java","content":"class Main {\n  String s = \"a\\tb\";\n}\n"}}]},"parent_tool_use_id":null,"session_id":"abc"}
+{"type":"stream_event","event":{"type":"content_block_stop","index":0},"session_id":"abc","parent_tool_use_id":null,"uuid":"u"}
+{"type":"stream_event","event":{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_s","name":"Write","input":{}}},"session_id":"abc","parent_tool_use_id":"toolu_task","uuid":"u"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"file_path\":\"/sub\""}},"session_id":"abc","parent_tool_use_id":"toolu_task","uuid":"u"}
+{"type":"stream_event","event":{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_r","name":"Read","input":{}}},"session_id":"abc","parent_tool_use_id":null,"uuid":"u"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"file_path\":\"/x\"}"}},"session_id":"abc","parent_tool_use_id":null,"uuid":"u"}

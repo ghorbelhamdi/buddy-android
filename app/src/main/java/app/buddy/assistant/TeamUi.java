@@ -390,8 +390,7 @@ final class TeamUi {
                 }, () -> shown.refresh.run());
             } else {
             String on = Account.nameOf(ses.backend) + (ses.model == null || ses.model.isEmpty() ? "" : " · " + Models.label(ses.backend, ses.model));
-            String leadState = ses.running ? a.getString(Team.waits(hub, ses) ? R.string.team_waiting : R.string.helper_working)
-                    : a.getString(R.string.team_ready);
+            String leadState = leaderWord(a, ses, Team.waits(hub, ses));
             View lead = info(a, Team.LEADER, a.getString(R.string.team_leader), Team.leaderColor(a), on, a.getString(R.string.team_this_chat),
                     null, leadState, ses.running, true, here == ses, null, here == ses ? () -> shown.dialog.dismiss() : () -> {
                         shown.dialog.dismiss();
@@ -474,9 +473,19 @@ final class TeamUi {
     /** What a member does now, as its chip and its card say it. */
     static String state(Context c, Sessions.Session h) {
         if (h == null || h.messages.isEmpty()) return c.getString(R.string.team_ready);
+        return helperWord(c, h);
+    }
+
+    /** What a sub-agent (or a member at work) does now, in a word, as its card says it. */
+    static String helperWord(Context c, Sessions.Session h) {
         if (h.running) return c.getString(R.string.helper_working); // (not its command: the strip has no room for it)
         return c.getString("failed".equals(h.outcome) ? R.string.helper_failed : "stopped".equals(h.outcome) ? R.string.helper_stopped
                 : R.string.helper_done);
+    }
+
+    /** The leader's word on the team's bar; waits: it waits in a team call for one of its members (Team.waits). */
+    static String leaderWord(Context c, Sessions.Session owner, boolean waits) {
+        return c.getString(owner.running ? (waits ? R.string.team_waiting : R.string.helper_working) : R.string.team_ready);
     }
 
     private static void fact(Context c, LinearLayout box, String s) {
@@ -740,7 +749,10 @@ final class TeamUi {
         TextView ml = text(a, a.getString(R.string.chat_model), 11, MUTED);
         ml.setPaddingRelative(0, dp(a, 6), 0, 0);
         card.addView(ml);
-        card.addView(picker(a, Models.label(agent, model), Models.options(agent, true), onModel), full());
+        // the models in the chat's own model sheet, with its search (issue #147: a service can list hundreds)
+        View mp = picker(a, Models.label(agent, model), new ArrayList<>(), onModel);
+        mp.setOnClickListener(v -> Ui.modelSheet(a, agent, model, Models.defaultHint(agent), onModel::picked));
+        card.addView(mp, full());
         return card;
     }
 
@@ -1030,6 +1042,24 @@ final class TeamUi {
         r.addView(w);
         r.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         return r;
+    }
+
+    /** What the leader or a member said (a reply or an error under its name): drawn in its frame. */
+    static boolean framed(Sessions.Msg m) {
+        return !m.fromName.isEmpty() && (m.kind == Bubble.Kind.BUDDY || m.kind == Bubble.Kind.ERROR);
+    }
+
+    /** The frame for m, in the leader's or its member's colour (null: m isn't framed). */
+    static LinearLayout frameFor(Context c, Sessions.Msg m) {
+        if (!framed(m)) return null;
+        int color = m.from.isEmpty() ? Team.leaderColor(c) : Team.color(c, m.color);
+        return frame(c, m.fromName, m.fromOn, color,
+                m.quoteFrom.isEmpty() ? c.getString(R.string.team_you) : m.quoteFrom, m.quote);
+    }
+
+    /** "→ Name" over a user's message: who in the team it went to. */
+    static TextView toLine(Context c, String to) {
+        return monoText(c, "→ " + to, 11, MUTED);
     }
 
     /**

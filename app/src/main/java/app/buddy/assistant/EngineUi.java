@@ -9,6 +9,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -28,14 +29,14 @@ final class EngineUi {
     private EngineUi() {
     }
 
-    private static String num(double v, int decimals) {
+    static String num(double v, int decimals) {
         java.text.NumberFormat f = java.text.NumberFormat.getNumberInstance();
         f.setMinimumFractionDigits(decimals);
         f.setMaximumFractionDigits(decimals);
         return f.format(v);
     }
 
-    private static String whole(long v) {
+    static String whole(long v) {
         return java.text.NumberFormat.getIntegerInstance().format(v);
     }
 
@@ -269,19 +270,55 @@ final class EngineUi {
 
     // ------------------------------------------------------------------ the chat's card
 
+    /** The chats where the user opened the full engine card (in the chat and in the bubble alike). */
+    private static final java.util.Set<String> EXPANDED = new java.util.HashSet<>();
+
+    /** The engine card is folded to its line in this chat. */
+    static boolean folded(String chat) {
+        return !EXPANDED.contains(chat);
+    }
+
+    /** The user folds or opens the engine card of this chat. */
+    static void toggle(String chat) {
+        if (!EXPANDED.remove(chat)) EXPANDED.add(chat);
+    }
+
     /**
-     * In the chat, in place of the running line while a model on this phone loads, reads or writes. Compact, so the
-     * steps and a waiting question keep their room: a ring with the share read (or the speed while writing) beside
-     * the title and Stop; while reading the request's bar and its legend; while writing the speed's line; then three
-     * small tiles (speed or the saved share, time left, the phone's temperature). (A "Loaded, Reading, Writing" row
-     * stood on top: it went back and forth with every step and said nothing the title doesn't.)
+     * In the chat (and in the bubble's panel), in place of the running line while a model on this phone loads, reads
+     * or writes. Compact, so the steps and a waiting question keep their room: a ring with the share read (or the
+     * speed while writing) beside the title and Stop; while reading the request's bar and its legend; while writing
+     * the speed's line; then three small tiles (speed or the saved share, time left, the phone's temperature). (A
+     * "Loaded, Reading, Writing" row stood on top: it went back and forth with every step and said nothing the title
+     * doesn't.)
      */
+    static final class Status {
+        final boolean warm;
+        final String note, line;
+
+        Status(Context c, OnPhone.Progress p) {
+            boolean loading = "loading".equals(p.phase), reading = !loading && !"writing".equals(p.phase);
+            warm = !Double.isNaN(p.skin) && p.skin >= p.limit - 6;
+            note = p.cooling ? c.getString(R.string.engine_note_cooling) : warm ? c.getString(R.string.engine_note_warm) : "";
+            // The slim line uses the ring for progress, leaving room for the rate and heat in both phases.
+            String phase = c.getString(p.cooling ? R.string.onphone_work_cooling : loading ? R.string.engine_title_loading
+                    : reading ? R.string.engine_reading_short : R.string.engine_writing_short);
+            String rate = !loading && !p.cooling && p.tps > 0 ? " · " + num(p.tps, 1) + " " + c.getString(R.string.engine_unit_tps) : "";
+            String temp = Double.isNaN(p.skin) ? "" : " · " + num(p.skin, 1) + " °C";
+            line = phase + rate + temp;
+        }
+    }
+
     static final class ChatCard {
         final LinearLayout view;
         private final Context c;
-        private final TextView title, under, lead, note;
+        private final TextView title, under, lead, note, summary;
+        private final LinearLayout names;
+        private final FrameLayout rf;
         private final Ring ring;
         private final View stopBtn;
+        private final ImageButton foldBtn;
+        /** All under its first line: away while the user has folded the card (see folded). */
+        private final LinearLayout rest;
         private final SegBar bar;
         private final LinearLayout legend, tiles;
         private final TextView[] legendText = new TextView[3];
@@ -289,15 +326,20 @@ final class EngineUi {
         private final Tile speed, time, phone;
         private final Heat heat;
         private final SegBar reusedBar;
+        /** The chat it was last painted for, and whether it showed that run's progress (it stays through the steps). */
+        private String chat;
+        private boolean shown;
+        /** As it was last folded (see fold): null before. */
+        private Boolean foldedDrawn;
 
-        ChatCard(Context c, Runnable stop) {
+        ChatCard(Context c, Runnable stop, Runnable fold) {
             this.c = c;
             view = column(c);
             view.setPaddingRelative(dp(c, 12), dp(c, 12), dp(c, 12), dp(c, 12));
 
             LinearLayout head = row(c);
             head.setGravity(Gravity.CENTER_VERTICAL);
-            FrameLayout rf = new FrameLayout(c);
+            rf = new FrameLayout(c);
             ring = new Ring(c).thin(5);
             rf.addView(ring, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             lead = single(text(c, "", 13, TEXT));
@@ -307,13 +349,18 @@ final class EngineUi {
             LinearLayout.LayoutParams rp0 = new LinearLayout.LayoutParams(dp(c, 48), dp(c, 48));
             rp0.setMarginEnd(dp(c, 12));
             head.addView(rf, rp0);
-            LinearLayout names = column(c);
+            summary = text(c, "", 12, TEXT);
+            head.addView(summary, weight1());
+            names = column(c);
             title = text(c, "", 15, TEXT);
             title.setTypeface(sans(c, 600));
             names.addView(title);
             under = text(c, "", 12, MUTED);
             names.addView(under);
             head.addView(names, weight1());
+            foldBtn = iconButton(c, R.drawable.ms_expand_less, c.getString(R.string.work_hide), TEXT2);
+            foldBtn.setOnClickListener(v -> fold.run());
+            head.addView(foldBtn, new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)));
             Button sb = button(c, c.getString(R.string.chat_stop), false);
             sb.setTextColor(ERR);
             sb.setBackground(rounded(c, ERR_SOFT, 12));
@@ -323,11 +370,13 @@ final class EngineUi {
             head.addView(sb, sp0);
             stopBtn = sb;
             view.addView(head, full());
+            rest = column(c);
+            view.addView(rest, full());
 
             bar = new SegBar(c);
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 8));
             bp.topMargin = dp(c, 10);
-            view.addView(bar, bp);
+            rest.addView(bar, bp);
             legend = row(c);
             int[] dots = {Theme.withAlpha(ACCENT, 0x73), ACCENT, MUTED};
             for (int i = 0; i < 3; i++) {
@@ -337,12 +386,12 @@ final class EngineUi {
                 lp.setMarginEnd(dp(c, 12));
                 legend.addView(legendText[i], lp);
             }
-            view.addView(legend, gap(c, 6));
+            rest.addView(legend, gap(c, 6));
 
             wide = new Spark(c, true);
             LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 32));
             wp.topMargin = dp(c, 8);
-            view.addView(wide, wp);
+            rest.addView(wide, wp);
 
             tiles = row(c);
             tiles.setGravity(Gravity.TOP);
@@ -364,10 +413,73 @@ final class EngineUi {
                 if (i > 0) tp.setMarginStart(dp(c, 8));
                 tiles.addView(all[i].view, tp);
             }
-            view.addView(tiles, gap(c, 10));
+            rest.addView(tiles, gap(c, 10));
 
             note = text(c, "", 12, AMBER);
-            view.addView(note, gap(c, 8));
+            rest.addView(note, gap(c, 8));
+        }
+
+        void fold(boolean on) {
+            foldedDrawn = on;
+            int edge = dp(c, on ? 2 : 12);
+            view.setPaddingRelative(dp(c, 12), edge, dp(c, 12), edge);
+            LinearLayout.LayoutParams size = (LinearLayout.LayoutParams) rf.getLayoutParams();
+            size.width = size.height = dp(c, on ? 22 : 48);
+            size.setMarginEnd(dp(c, on ? 8 : 12));
+            rf.setLayoutParams(size);
+            ring.thin(on ? 3 : 5);
+            lead.setVisibility(on ? View.GONE : View.VISIBLE);
+            names.setVisibility(on ? View.GONE : View.VISIBLE);
+            summary.setVisibility(on ? View.VISIBLE : View.GONE);
+            rest.setVisibility(on ? View.GONE : View.VISIBLE);
+            foldBtn.setImageResource(on ? R.drawable.ms_expand_more : R.drawable.ms_expand_less);
+            foldBtn.setContentDescription(c.getString(on ? R.string.work_show : R.string.work_hide));
+        }
+
+        /** paint reads the engine's progress for the chat: its own run on a model on this phone. */
+        static boolean live(Sessions.Session ses, OnPhone.Progress p, boolean next) {
+            return p != null && OnPhone.busy()
+                    && !"idle".equals(p.phase) && !"preparing".equals(p.phase)
+                    && ("loading".equals(p.phase) || OnPhone.serving(ses.id)) && !next;
+        }
+
+        static boolean reads(Sessions.Session ses, Sessions.Session busy) {
+            return busy == null && ses.running && OnPhone.chat(ses);
+        }
+
+        /**
+         * A model on this phone at work for this chat (loading, reading the request, writing): the card is live, in
+         * place of the running line's words, with the same Stop. busy: the team's member at work (its line stays);
+         * next: Auto's Next shows (the line stays); asking: a card waits for the user in the chat. Says if it is live.
+         */
+        boolean paint(Sessions.Session ses, Sessions.Session busy, boolean next, boolean asking) {
+            if (!ses.id.equals(chat)) { // (another chat shown in the same place: its own fold, and nothing kept)
+                chat = ses.id;
+                shown = false;
+            }
+            boolean mine = reads(ses, busy);
+            OnPhone.Progress p = mine ? OnPhone.progress(c) : null;
+            // (its own request's progress: while another chat's is answered, this one waits and keeps its line)
+            // (by what the engine itself says it does, not by the chat's last step: after a phone step the engine
+            // reads the step's result, a screen of 800 tokens on a warm phone took over two minutes, and the card
+            // stood dimmed on its old numbers as if nothing ran)
+            boolean live = live(ses, p, next);
+            // Between the model's turns (a tool runs, a card waits) the card stays with its last numbers, dimmed,
+            // under the step's own line: it went away at every tool call and came back at the next answer, a card
+            // that flickered through a task of ten steps.
+            // (not while a card waits for the user: the dimmed card, the background picture and the question together
+            // were taller than the screen, and the question's buttons were below its edge until the picture was closed)
+            // (Buddy's engine only: another one tells nothing after it has loaded, and its card would stand there all
+            // run)
+            boolean kept = !live && shown && p != null && !asking && OnPhone.ownRuns();
+            waiting(kept);
+            if (live) update(p);
+            shown = live || kept || (asking && shown);
+            boolean folded = folded(ses.id);
+            if (foldedDrawn == null || foldedDrawn != folded) fold(folded); // (folded or opened in the other place)
+            // Between requests the slim working line already says what is happening and has Stop.
+            view.setVisibility(live || kept && !folded ? View.VISIBLE : View.GONE);
+            return live;
         }
 
         /** Between the model's turns: the last numbers stay, dimmed, under a title that says so. */
@@ -376,6 +488,7 @@ final class EngineUi {
             view.setAlpha(on ? 0.55f : 1f);
             // (the step's own line above has the Stop then: two Stop buttons stood in the card)
             stopBtn.setVisibility(on ? View.GONE : View.VISIBLE);
+            // (its fold stays: it is the only one, the chat's slim line has none)
             if (on) note.setVisibility(View.GONE);
         }
 
@@ -438,8 +551,12 @@ final class EngineUi {
                     heat.set(p.skin, p.limit);
                 }
             }
-            boolean warm = !Double.isNaN(p.skin) && p.skin >= p.limit - 6;
-            String n = p.cooling ? c.getString(R.string.engine_note_cooling) : warm ? c.getString(R.string.engine_note_warm) : "";
+            Status status = new Status(c, p);
+            boolean warm = status.warm;
+            String n = status.note;
+            summary.setText(status.line);
+            summary.setTextColor(warm || p.cooling ? AMBER : TEXT);
+            summary.setContentDescription(summary.getText() + (reading ? ", " + lead.getText() : "") + (n.isEmpty() ? "" : ", " + n));
             note.setText(n);
             note.setVisibility(n.isEmpty() || view.getAlpha() < 1f ? View.GONE : View.VISIBLE);
         }

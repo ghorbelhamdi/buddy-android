@@ -12,6 +12,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -65,7 +66,28 @@ final class Backup {
             "bg_shared_power", // (how this phone's hidden screens are powered)
             "bg_mute_repaired", // (this phone's apps an older Buddy left silent have been mended: HiddenMute.repair)
             // what this phone's OpenCode is signed in to, and the models that brings (its sign-ins stay this phone's)
-            "opencode_account", "opencode_go", "opencode_models", "opencode_free_only"));
+            "opencode_account", "opencode_go", "opencode_models", "opencode_free_only",
+            // incognito chats' leftovers still being removed (their ids and folder names: PrivateLeft)
+            "private_left"));
+
+    /** Never in a backup's settings: this phone's own (OWN, with each paired computer's key in tailnet_devices). */
+    static boolean ownKey(String k) {
+        return OWN.contains(k) || k.startsWith("agent_default_");
+    }
+
+    /** A settings file without this phone's own keys (ownKey), whatever their type. */
+    static String withoutOwn(String xml) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "\\s*<(string|set)\\s+name=\"([^\"]+)\"[^>]*?(?:/>|>.*?</\\1>)|\\s*<(boolean|int|long|float)\\s+name=\"([^\"]+)\"[^>]*/>",
+                java.util.regex.Pattern.DOTALL).matcher(xml);
+        StringBuffer b = new StringBuffer();
+        while (m.find()) {
+            String k = m.group(2) != null ? m.group(2) : m.group(4);
+            m.appendReplacement(b, ownKey(k) ? "" : java.util.regex.Matcher.quoteReplacement(m.group()));
+        }
+        m.appendTail(b);
+        return b.toString();
+    }
     /**
      * Settings a backup can't loosen: on restore this phone's own values stay. A backup is a file from outside, and
      * one made to harm (or just made on a phone set up differently) shouldn't switch on phone commands, Linux tools
@@ -98,6 +120,78 @@ final class Backup {
         }
     }
 
+    /**
+     * tar's argument that leaves out exactly this path (relative to /), whatever its name: the pattern's own special
+     * characters escaped, then quoted for the shell. A path that can't be named safely stops the backup: an incognito
+     * chat's files must never go into one because their name was odd.
+     */
+    static String exclude(String path) throws Exception {
+        boolean bad = path.isEmpty() || path.startsWith("/") || path.indexOf('\0') >= 0;
+        for (String part : path.split("/", -1)) bad |= part.isEmpty() || part.equals("..") || part.equals(".");
+        if (bad) throw new Exception(BuddyApp.str(R.string.backup_private_unsafe, path));
+        String pattern = path.replaceAll("([\\\\*?\\[\\]])", "\\\\$1");
+        return "--exclude='" + pattern.replace("'", "'\\''") + "' ";
+    }
+
+    /**
+     * What a backup must leave out, as one text: the incognito chats (and their members), their folders, attachments
+     * and agents' records, and what deleted ones left (PrivateLeft). Read from the chats on the main thread.
+     */
+    private static String privateNow(Context c) throws Exception {
+        final StringBuilder b = new StringBuilder();
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            try {
+                java.util.List<Sessions.Session> chats = new java.util.ArrayList<>(ChatHub.get(c).sessions.all);
+                java.util.List<String> rows = new java.util.ArrayList<>();
+                for (Sessions.Session s : chats) {
+                    boolean hidden = s.incognito;
+                    for (Sessions.Session p : chats) hidden |= p.incognito && p.id.equals(s.parent);
+                    if (!hidden) continue;
+                    StringBuilder r = new StringBuilder(s.id).append('|').append(s.folder).append('|').append(s.madeFolder)
+                            .append('|').append(s.ownFolder);
+                    for (Sessions.Msg m : s.messages) for (String f : m.files) r.append(',').append(f);
+                    rows.add(r.toString());
+                }
+                for (PrivateLeft.Entry e : PrivateLeft.all(c)) rows.add("left|" + e.id + "|" + e.folders);
+                java.util.Collections.sort(rows);
+                for (String r : rows) b.append(r).append('\n');
+            } finally {
+                done.countDown();
+            }
+        });
+        if (!done.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new Exception(c.getString(R.string.backup_private_changed));
+        StringBuilder ids = new StringBuilder(b);
+        for (String line : b.toString().split("\n")) { // (and the ids its agents' records are found by: a new conversation)
+            String id = line.startsWith("left|") ? line.substring(5).split("\\|")[0] : line.split("\\|")[0];
+            if (id.isEmpty()) continue;
+            File ses = new File(Linux.root(c), "root/.buddy/sessions/" + id);
+            for (String n : new String[]{"claude-session", "codex-thread", "copilot-session", "pi-session", "vibe-session",
+                    "muse-session", "grok-session", "agy-conversation", "opencode-session", "hermes-session"})
+                ids.append(id).append(':').append(n).append('=').append(Storage.allIds(ses, n, ".+")).append('\n');
+        }
+        return ids.toString();
+    }
+
+    /**
+     * A private chat's folder in Linux left out, and its agents' own records of it: files and folders named by the
+     * conversation's id (OpenCode's in its database, cleaned by id).
+     */
+    private static void records(Context c, String chat, StringBuilder without, StringBuilder ocWithout) throws Exception {
+        without.append(exclude("root/.buddy/sessions/" + chat));
+        File ses = new File(Linux.root(c), "root/.buddy/sessions/" + chat);
+        // (every id, however long the list: a Lite chat adds one each turn; one that can't be read stops the backup)
+        for (String n : new String[]{"claude-session", "codex-thread", "copilot-session", "pi-session", "vibe-session",
+                "muse-session", "grok-session", "agy-conversation"}) {
+            List<String> l = Storage.allIds(ses, n, "[A-Za-z0-9._-]{8,}");
+            if (l == null) throw new Exception(c.getString(R.string.backup_private_unsafe, "root/.buddy/sessions/" + chat + "/" + n));
+            for (String id : l) without.append("--exclude='*").append(id).append("*' ");
+        }
+        List<String> oc = Storage.allIds(ses, "opencode-session", "[A-Za-z0-9_-]{8,}");
+        if (oc == null) throw new Exception(c.getString(R.string.backup_private_unsafe, "root/.buddy/sessions/" + chat + "/opencode-session"));
+        for (String id : oc) ocWithout.append(' ').append(id);
+    }
+
     private static String make(Context c) throws Exception {
         String name = "buddy-backup-" + new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(new Date()) + ".zip";
         File tmp = new File(c.getCacheDir(), "backup.zip");
@@ -105,6 +199,38 @@ final class Backup {
         linux.delete();
         ocLinux.delete();
         opencodeLeftOut = false;
+        // an incognito chat isn't in a backup: neither its file, nor what was attached to it, nor its folder in Linux.
+        // What is private is looked at again at the end: one made or used meanwhile stops the backup (privateNow)
+        final String privateAtStart = privateNow(c);
+        java.util.Set<String> private_ = new java.util.HashSet<>();
+        StringBuilder without = new StringBuilder(), ocWithout = new StringBuilder();
+        java.util.List<Sessions.Session> chats = new java.util.ArrayList<>(ChatHub.get(c).sessions.all);
+        // what goes in of Buddy's own files: the saved files of the chats in it, and only what those chats show
+        java.util.List<String> chatFiles = new java.util.ArrayList<>();
+        java.util.Set<String> shown = new java.util.HashSet<>();
+        for (Sessions.Session s : chats) {
+            boolean hidden = s.incognito;
+            for (Sessions.Session p : chats) hidden |= p.incognito && p.id.equals(s.parent); // (its team and its helpers)
+            if (!hidden) {
+                chatFiles.add(s.id + ".json"); // (its attachments: from its saved file, below)
+                continue;
+            }
+            private_.add(s.id + ".json");
+            for (Sessions.Msg m : new java.util.ArrayList<>(s.messages)) private_.addAll(m.files);
+            records(c, s.id, without, ocWithout);
+            // (a helper's or a look-up member's own folder, Helpers.folder: named by its id, in no chat's folder)
+            without.append(exclude("root/.buddy/work/sub-agents/" + s.id));
+            // (its name keeps letters of any language, FilePlaces.ownName, and Files can rename it to anything)
+            if (s.ownFolder && !s.folder.isEmpty()) without.append(exclude("root/.buddy/work/" + s.folder));
+            // (and the folder it made for itself, when it moved to a project since: that one is its own still)
+            if (!s.madeFolder.isEmpty() && !s.madeFolder.equals(s.folder)) without.append(exclude("root/.buddy/work/" + s.madeFolder));
+        }
+        // what deleted incognito chats left in Linux, until its removal is confirmed (PrivateLeft)
+        for (PrivateLeft.Entry e : PrivateLeft.all(c)) {
+            records(c, e.id, without, ocWithout); // (its folder is kept until its records are gone: their ids are in it)
+            without.append(exclude("root/.buddy/work/sub-agents/" + e.id)); // (a deleted helper's, while it goes)
+            for (String f : e.folders) without.append(exclude("root/.buddy/work/" + f));
+        }
         if (Linux.installed(c)) {
             String out = Linux.exec(c, "cd / && rm -f /tmp/buddy-backup.tar.gz; p=$(ls -d " + TAR_PARTS + " 2>/dev/null); "
                     + "[ -z \"$p\" ] || tar czf /tmp/buddy-backup.tar.gz --exclude=node_modules --exclude=build "
@@ -114,9 +240,15 @@ final class Backup {
                     // Pi's folder of a chat: made again at every run, and its models.json can be a copy of the
                     // user's own, keys included
                     + "--exclude='root/.buddy/sessions/*/pi-home' "
+                    // the files Codex changed, as they were (for showing the next change): copies, any file's
+                    + "--exclude='root/.buddy/sessions/*/codex-files' " + without
                     // Vibe's and Muse Code's folders of a chat, made again at every run: links to their sign-ins, or
                     // the sign-in itself when one was refreshed during a run
                     + "--exclude='root/.buddy/sessions/*/vibe-home' --exclude='root/.buddy/sessions/*/muse-config' "
+                    // Antigravity's and Grok's alike, Copilot's (a run's token in its settings), and the hook file of
+                    // 2.9.x's that held Claude Code's run token
+                    + "--exclude='root/.buddy/sessions/*/agy-home' --exclude='root/.buddy/sessions/*/grok-home' "
+                    + "--exclude='root/.buddy/sessions/*/copilot' --exclude='root/.buddy/sessions/*/claude-notes' "
                     + "$p 2>&1 && echo DONE", 1800);
             File made = new File(Linux.root(c), "tmp/buddy-backup.tar.gz");
             if (!out.contains("DONE")) throw new Exception(out);
@@ -129,7 +261,7 @@ final class Backup {
             writeScript(c);
             String oc = Linux.exec(c, "o=/tmp/buddy-oc; rm -rf $o /tmp/buddy-oc.tar.gz; if [ -f /" + OC_DB + " ]; then "
                     + "mkdir -p $o/" + OC_DB.substring(0, OC_DB.lastIndexOf('/')) + " && r=$(node --no-warnings " + OC_SCRIPT
-                    + " copy /" + OC_DB + " $o/" + OC_DB + " 2>&1) && [ \"$(printf '%s\\n' \"$r\" | tail -1)\" = OK ] "
+                    + " copy /" + OC_DB + " $o/" + OC_DB + ocWithout + " 2>&1) && [ \"$(printf '%s\\n' \"$r\" | tail -1)\" = OK ] "
                     + "&& (cd $o && tar czf /tmp/buddy-oc.tar.gz " + OC_DB + ") && echo OC_DONE || { echo OC_LEFT_OUT; printf '%s\\n' \"$r\"; }; "
                     + "fi; rm -rf $o", 1800);
             File ocMade = new File(Linux.root(c), "tmp/buddy-oc.tar.gz");
@@ -149,15 +281,37 @@ final class Backup {
                 File f = new File(prefsDir, p + ".xml");
                 if (!f.isFile()) continue;
                 String xml = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8");
-                // services and their choices only make sense with their keys, which stay on this phone
-                // nor the tokens and this phone's pairing (see OWN)
-                if (p.equals("buddy")) xml = xml.replaceAll("\\s*<string name=\"(token|bg_token|bg_why|providers|opencode_models|agent_default_[a-z]+)\">[^<]*</string>", "")
-                        .replaceAll("\\s*<(boolean|int|long) name=\"(bg_paired|bg_adb_port|bg_restart_boot|bg_restart_tries|a11y_wanted|a11y_restored_at|bg_why_at|bg_why_pair|bg_shared_power|opencode_account|opencode_go|opencode_free_only)\"[^>]*/>", "");
+                // services and their choices only make sense with their keys, which stay on this phone, nor the tokens,
+                // the paired computers' keys and this phone's pairing: the one list the restore keeps out too (OWN)
+                if (p.equals("buddy")) xml = withoutOwn(xml);
                 z.putNextEntry(new ZipEntry("prefs/" + p + ".xml"));
                 z.write(xml.getBytes("UTF-8"));
             }
-            addTree(z, new File(c.getFilesDir(), "chats"), "files/chats/");
-            addTree(z, new File(c.getFilesDir(), "attachments"), "files/attachments/");
+            // (a chat's file as saved, never one half written, ".tmp", nor what was taken out of a message before it went;
+            // read once, and its attachments taken from those very bytes: a message saved meanwhile brings its own)
+            for (String n : chatFiles) {
+                File f = new File(new File(c.getFilesDir(), "chats"), n);
+                if (!f.isFile() || private_.contains(n)) continue;
+                byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
+                try {
+                    org.json.JSONArray ms = new org.json.JSONObject(new String(bytes, "UTF-8")).optJSONArray("messages");
+                    for (int i = 0; ms != null && i < ms.length(); i++) {
+                        org.json.JSONArray fs = ms.getJSONObject(i).optJSONArray("f");
+                        for (int k = 0; fs != null && k < fs.length(); k++) shown.add(fs.getString(k));
+                    }
+                } catch (org.json.JSONException e) {
+                    continue; // (not a whole chat file: left out)
+                }
+                z.putNextEntry(new ZipEntry("files/chats/" + n));
+                z.write(bytes);
+                z.closeEntry();
+            }
+            for (String n : shown) {
+                // (one a private fork shows too is this chat's still: it goes in, or the restored chat lacks it)
+                if (n.contains("/") || n.contains("..")) continue;
+                File f = new File(Attachments.dir(c), n);
+                if (f.isFile()) addFile(z, f, "files/attachments/" + n);
+            }
             File face = new File(c.getFilesDir(), "face.png");
             if (face.isFile()) addFile(z, face, "files/face.png");
             File anim = new File(c.getFilesDir(), "face.anim"); // an animated face, as picked (issue #68)
@@ -169,6 +323,12 @@ final class Backup {
         } finally {
             linux.delete();
             ocLinux.delete();
+        }
+        // something became private while the backup was made (an incognito chat begun or used, a chat switched to it):
+        // it may be in the backup, which goes
+        if (!privateAtStart.equals(privateNow(c))) {
+            tmp.delete();
+            throw new Exception(c.getString(R.string.backup_private_changed));
         }
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
@@ -189,6 +349,10 @@ final class Backup {
      * Its Linux part needs Buddy's Linux set up first: false when it was skipped for that.
      */
     static boolean restore(Context c, Uri uri) throws Exception {
+        // the backup's chats take the place of this phone's: an incognito chat would go without its own clean-up (its
+        // folder and its agents' records left behind, then in the next backup). Closed first, it cleans up after itself
+        for (Sessions.Session s : new java.util.ArrayList<>(ChatHub.get(c).sessions.all))
+            if (s.incognito) throw new IllegalArgumentException(c.getString(R.string.backup_restore_incognito));
         runs.incrementAndGet();
         try {
             return restoreNow(c, uri);
@@ -404,7 +568,7 @@ final class Backup {
 
     /** A setting that is never taken from a backup: this phone's own value stays (or none). */
     private static boolean stays(String k) {
-        return OWN.contains(k) || SAFETY.contains(k) || k.startsWith("agent_default_")
+        return ownKey(k) || SAFETY.contains(k)
                 // where Buddy's Linux downloads from, where an agent's requests go, and who reviews its steps
                 || k.startsWith("mirror") || k.startsWith("api_base_") || k.startsWith("reviewer")
                 // which phone tools agents get (Settings → Tools and connections → Tools)
@@ -467,11 +631,12 @@ final class Backup {
         }
     }
 
-    private static void addTree(ZipOutputStream z, File dir, String prefix) throws Exception {
+    private static void addTree(ZipOutputStream z, File dir, String prefix, java.util.Set<String> without) throws Exception {
         File[] fs = dir.listFiles();
         if (fs == null) return;
         for (File f : fs) {
-            if (f.isDirectory()) addTree(z, f, prefix + f.getName() + "/");
+            if (without.contains(f.getName())) continue;
+            if (f.isDirectory()) addTree(z, f, prefix + f.getName() + "/", without);
             else addFile(z, f, prefix + f.getName());
         }
     }

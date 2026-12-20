@@ -1,6 +1,7 @@
 {"buddy_session":"fixture","session_id":"buddy-c1-1795474253","subtype":"init","type":"system"}
 {"buddy_session":"fixture","model":"buddy-test/m1","subtype":"model","type":"system"}
-{"buddy_session":"fixture","message":{"content":[{"input":{},"name":"mcp__phone__get_time","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"id":"call_1","input":{},"name":"mcp__phone__get_time","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"call_1","ms":5,"text":"It is 12:34.","type":"buddy_result"}
 {"buddy_session":"fixture","message":{"content":[{"text":"The time is 12:34.","type":"text"}]},"type":"assistant"}
 {"buddy_session":"fixture","model":"buddy-test/m1","subtype":"model","type":"system"}
 {"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

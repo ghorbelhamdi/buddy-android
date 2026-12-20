@@ -22,7 +22,11 @@ final class Helper {
             {"linux/codex-remote", "/root/bin/codex-remote", "700"}, // the Codex session (CodexRemote)
             {"linux/buddy-browser", "/root/bin/buddy-browser", "700"}, // the background browser (Browser)
             {"linux/buddy-copilot", "/root/bin/buddy-copilot", "755"}, // runs Copilot on Node (linked by Account.install)
+            {"linux/buddy-claude-notes", "/root/bin/buddy-claude-notes", "755"}, // the user's notes to Claude Code between steps
             {"linux/buddy-vibe", "/root/bin/buddy-vibe", "755"}, // installs and runs Mistral Vibe (linked by Account.install)
+            {"linux/buddy-hermes", "/root/bin/buddy-hermes", "755"}, // installs and runs Hermes (linked by Account.install)
+            {"linux/buddy-hermes.py", "/root/bin/buddy-hermes.py", "644"},
+            {"linux/buddy-update", "/root/bin/buddy-update", "700"}, // updates an npm agent beside the one in use (Account.update)
             {"linux/profile.sh", "/etc/profile.d/buddy.sh", "644"},
             {"linux/arecord", "/usr/local/bin/arecord", "755"},
             {"linux/asound-cards", "/etc/buddy/asound-cards", "644"},
@@ -96,6 +100,7 @@ final class Helper {
             try {
                 sync(app);
                 writePermissions(app);
+                if (args.length > 2 && "ask".equals(args[0]) && "hermes".equals(args[2])) HermesServer.start(app);
                 p = Linux.builder(app, cmd).start();
                 p.getOutputStream().close();
                 // the helper reports through the local server; its own output is only kept for debugging
@@ -115,6 +120,8 @@ final class Helper {
                 android.util.Log.w("Buddy", "helper failed", e);
             } finally {
                 // only a helper that has really ended (or never started) is reported as gone
+                // (refused first: revoke forgets which token was the chat's before this one)
+                if (p != null && !p.isAlive() && p.exitValue() == BUSY) McpServer.refused(chat, runToken);
                 if (p == null || !p.isAlive()) McpServer.revoke(runToken);
                 if (gone != null && (p == null || !p.isAlive())) gone.accept(p == null ? -1 : p.exitValue());
             }

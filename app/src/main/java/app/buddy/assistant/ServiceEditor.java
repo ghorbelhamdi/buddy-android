@@ -303,12 +303,12 @@ final class ServiceEditor {
     }
 
     /** https anywhere; plain http only on this phone or the user's own network (Providers.isLocal). */
-    private static boolean addressOk(String b) {
+    static boolean addressOk(String b) {
         return b.isEmpty() || b.startsWith("https://") || b.startsWith("http://") && Providers.isLocal(b);
     }
 
     /** Every address given is on this phone or the user's network: a key is optional (local servers don't use one). */
-    private static boolean localOnly(String an, String oa) {
+    static boolean localOnly(String an, String oa) {
         return !(an + oa).isEmpty() && (an.isEmpty() || Providers.isLocal(an)) && (oa.isEmpty() || Providers.isLocal(oa));
     }
 

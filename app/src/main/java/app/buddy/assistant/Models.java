@@ -84,6 +84,19 @@ final class Models {
 
     private static long refreshedAt;
 
+    /** An agent's own list as it came, unsorted: {id, name}, without the Default entry. Empty when none came. */
+    static java.util.List<String[]> listed(String backend) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        String[][] m = live.get(key(backend));
+        if (m != null) for (int i = 1; i < m.length; i++) if (m[i] != null && m[i][0] != null && !m[i][0].isEmpty()) out.add(m[i]);
+        return out;
+    }
+
+    /** The agents' lists are asked for again at the next look (an agent was updated: its list may have changed). */
+    static void lookAgain() {
+        refreshedAt = 0;
+    }
+
     /** Re-reads the agents' model lists (new free OpenCode models appear often) when the picker opens, at most every
      *  10 minutes; the helper's answer updates the lists. The services' lists too. */
     static void refresh(android.content.Context c) {
@@ -105,6 +118,7 @@ final class Models {
     private static String key(String backend) {
         return "codex".equals(backend) || "opencode".equals(backend) || "agy".equals(backend) || "grok".equals(backend)
                 || "copilot".equals(backend) || "pi".equals(backend) || "vibe".equals(backend) || "muse".equals(backend)
+                || "hermes".equals(backend)
                 ? backend : "claude";
     }
 
@@ -145,9 +159,10 @@ final class Models {
         java.util.List<String[]> out = new java.util.ArrayList<>();
         String[][] own = forBackend(backend);
         // (Claude Code, Codex and Pi can be there for the services alone: then they have no models of their own)
-        boolean plan = !("claude".equals(backend) || "codex".equals(backend) || "pi".equals(backend))
+        boolean plan = !("claude".equals(backend) || "codex".equals(backend) || "pi".equals(backend)
+                || "hermes".equals(backend))
                 || SetupState.ownModels(BuddyApp.context(), backend);
-        boolean byProvider = "pi".equals(backend) || "opencode".equals(backend);
+        boolean byProvider = "pi".equals(backend) || "hermes".equals(backend) || "opencode".equals(backend);
         java.util.List<Providers.P> svcs = services ? Providers.forAgent(backend) : new java.util.ArrayList<>();
         // the agent's own models under the sign-in they come from, where services' models follow (Pi's and OpenCode's
         // under each of theirs, below)
@@ -248,7 +263,8 @@ final class Models {
     private static double version(String name) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)(?:\\.(\\d+))?").matcher(name);
         if (!m.find()) return -1;
-        return Integer.parseInt(m.group(1)) * 1000 + (m.group(2) == null ? 0 : Integer.parseInt(m.group(2)));
+        // (as numbers that can't overflow: a provider's model may be named "foo-3000000000")
+        return Double.parseDouble(m.group(1)) * 1000 + (m.group(2) == null ? 0 : Double.parseDouble(m.group(2)));
     }
 
     /** The account an agent's own models come with, as people know it. */
@@ -279,13 +295,13 @@ final class Models {
     }
 
     /**
-     * Pi with no provider of its own is there for the services alone and has no default to fall back on: its chats on
+     * Pi (and Hermes) with no provider of its own is there for the services alone and has no default to fall back on: its chats on
      * Default use the first service it can, rather than start with no model at all. "" for Pi with a provider, and
      * for the other agents: Claude Code and Codex without a plan can still have a key of their own, which their own
      * default runs on.
      */
     private static String serviceOnly(String backend) {
-        if (!"pi".equals(backend)) return "";
+        if (!"pi".equals(backend) && !"hermes".equals(backend)) return "";
         android.content.Context c = BuddyApp.context();
         if (!SetupState.signedIn(c, backend) || SetupState.ownModels(c, backend)) return "";
         java.util.List<Providers.P> can = Providers.forAgent(backend);
@@ -337,6 +353,11 @@ final class Models {
         return m;
     }
 
+    /** The agent is signed out: the models it listed go. */
+    static void clear(String backend) {
+        live.remove(key(backend));
+    }
+
     /** An agent's model list as it reported it: JSON [[id, name, efforts?], …]. An empty or broken one changes nothing. */
     static void set(String backend, String json) {
         try {
@@ -348,7 +369,9 @@ final class Models {
                 org.json.JSONArray e = a.getJSONArray(i);
                 m[i + 1] = new String[]{e.getString(0), e.getString(1), e.optString(2, "")};
             }
-            live.put(key(backend), m);
+            String[][] was = live.put(key(backend), m);
+            // (a list that changed is told: a chat's picker and the line after an update show it at once)
+            if (was == null || !java.util.Arrays.deepEquals(was, m)) Account.changedNow();
         } catch (Exception ignored) {
         }
     }
@@ -484,6 +507,7 @@ final class Models {
         if ("copilot".equals(backend)) return BuddyApp.str(R.string.models_default_copilot);
         if ("pi".equals(backend)) return BuddyApp.str(R.string.models_default_pi);
         if ("vibe".equals(backend)) return BuddyApp.str(R.string.models_default_vibe);
+        if ("hermes".equals(backend)) return BuddyApp.str(R.string.models_default_hermes);
         // (a Muse Code chat on Default runs on muse-spark-1.3 while Muse lists it: see run_muse in buddy-run)
         if ("muse".equals(backend)) return has(backend, MUSE_DEFAULT)
                 ? BuddyApp.str(R.string.models_default_now, readable(MUSE_DEFAULT))

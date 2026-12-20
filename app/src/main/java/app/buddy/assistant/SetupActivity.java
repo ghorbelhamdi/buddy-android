@@ -103,6 +103,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     @Override
     protected void onResume() {
         super.onResume();
+        AssistActivity.syncButtons(this); // (back from picking the assistant app in Android's settings)
         if (isFinishing()) return;
         Account.addListener(this);
         if (GitHub.login == null && Linux.installed(this)) GitHub.refresh(this); // for the GitHub row, next time it's drawn
@@ -119,6 +120,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         Account.COPILOT.refreshIfStale(this);
         Account.PI.refreshIfStale(this);
         Account.VIBE.refreshIfStale(this);
+        Account.HERMES.refreshIfStale(this);
         Account.MUSE.refreshIfStale(this);
         render();
     }
@@ -361,6 +363,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 : getString(acc.claude() ? R.string.setup_step_signin_claude : acc.grok() ? R.string.setup_step_signin_grok
                 : acc.copilot() ? R.string.setup_step_signin_copilot : acc.pi() ? R.string.setup_step_signin_pi
                 : acc.vibe() ? R.string.setup_step_signin_vibe : acc.muse() ? R.string.setup_step_signin_muse
+                : acc.hermes() ? R.string.setup_step_signin_hermes
                 : R.string.setup_step_signin_codex);
         // Claude Code, Codex and Pi also run on a service saved in Buddy
         // a saved one this agent can't use: say so, and offer the agent that can
@@ -377,7 +380,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             }
             signText += "\n\n" + getString(R.string.setup_step_signin_key_mismatch, acc.name(),
                     android.text.TextUtils.join(", ", keys), android.text.TextUtils.join(", ", fit));
-        } else if (!signed && (acc.claude() || "codex".equals(backend) || acc.pi())) {
+        } else if (!signed && (acc.claude() || "codex".equals(backend) || acc.pi() || acc.hermes())) {
             signText += "\n\n" + getString(R.string.setup_step_signin_api_key);
         }
         // the default agent isn't signed in, but others are: making one of them the default is enough
@@ -413,6 +416,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 ? R.string.setup_step_install_opencode : acc.grok() ? R.string.setup_step_install_grok
                 : acc.copilot() ? R.string.setup_step_install_copilot : acc.pi() ? R.string.setup_step_install_pi
                 : acc.vibe() ? R.string.setup_step_install_vibe : acc.muse() ? R.string.setup_step_install_muse
+                : acc.hermes() ? R.string.setup_step_install_hermes
                 : R.string.setup_step_install_codex, acc.name()));
         boolean offerOther = !installed && misfit != null && !keyAgents.isEmpty() && acc.step != Account.Step.INSTALLING;
         if (offerOther) {
@@ -634,8 +638,19 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             case "copilot": return getString(R.string.agents_on_copilot);
             case "vibe": return getString(SetupState.planSignedIn(this, agent) ? R.string.agents_on_mistral : R.string.agents_on_vibe);
             case "muse": return getString(SetupState.planSignedIn(this, agent) ? R.string.agents_on_muse : R.string.agents_on_muse_key);
-            default: return a.plan.isEmpty() ? "" : getString(R.string.agents_on, a.planLabel()); // OpenCode, Pi
+            default: return a.plan.isEmpty() ? "" : getString(R.string.agents_on, a.planLabel()); // OpenCode, Pi, Hermes
         }
+    }
+
+    static Providers.P reviewerService(android.content.Context c, String h) {
+        // Claude Code without its plan runs on a service, and Buddy maps every model it names, Haiku too, to that
+        // service's model (Providers.claudeEnv): that's the one it really uses, and picking another changes nothing
+        Providers.P svc = null;
+        if ("claude".equals(h) && !SetupState.ownModels(c, h)) {
+            svc = Providers.of(Models.agentDefault("claude"));
+            if (svc == null && !Providers.forAgent("claude").isEmpty()) svc = Providers.forAgent("claude").get(0);
+        }
+        return svc;
     }
 
     /** "Small jobs use Haiku": the model the smart reviewer runs on, for chats of the default agent (Reviewer.harness). */
@@ -653,13 +668,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             return r;
         }
         String m = Prefs.reviewerModel(this, h);
-        // Claude Code without its plan runs on a service, and Buddy maps every model it names, Haiku too, to that
-        // service's model (Providers.claudeEnv): that's the one it really uses, and picking another changes nothing
-        Providers.P svc = null;
-        if ("claude".equals(h) && !SetupState.ownModels(this, h)) {
-            svc = Providers.of(Models.agentDefault("claude"));
-            if (svc == null && !Providers.forAgent("claude").isEmpty()) svc = Providers.forAgent("claude").get(0);
-        }
+        Providers.P svc = reviewerService(this, h);
         String shown = svc != null ? Models.label(h, Providers.ref(svc, svc.defaultModel()))
                 : !m.isEmpty() ? Models.label(h, m) : "claude".equals(h) ? "Haiku" : getString(R.string.agents_small_codex);
         t.addView(title(this, getString(R.string.agents_small, shown), 15));
@@ -776,6 +785,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                         : getString(R.string.agents_cost_subscription)));
             }
         }
+        if (SetupState.ownModels(this, "hermes")) out.add(plan("hermes", Account.HERMES.planLabel(), signedIn, ""));
         for (Providers.P p : Providers.all()) {
             if (OnPhone.ID.equals(p.id)) continue; // (below, by model)
             // every service the same way, a key online or a server of your own: who runs it, its state (or what's
@@ -1318,7 +1328,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         addCard(rcc);
 
         // chats from the Termux days: their conversations stayed in Termux, so agents can't continue them
-        final java.util.List<Sessions.Session> old = termuxChats();
+        final java.util.List<Sessions.Session> old = termuxChats(this);
         if (!old.isEmpty()) {
             LinearLayout oc = card();
             LinearLayout r = listRow(this);
@@ -1583,7 +1593,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         help.setOnClickListener(v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(
-                        "https://github.com/ghorbelhamdi/buddy-android/blob/main/docs/GUIDE.md")));
+                        GUIDE_URL)));
             } catch (Exception ignored) {
             }
         });
@@ -2271,16 +2281,21 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             return;
         }
         if (Parakeet.busy || OnPhonePanel.busy != null) return;
+        beginParakeet(this);
+        render();
+    }
+
+    static void beginParakeet(android.content.Context c) {
+        if (Parakeet.busy || OnPhonePanel.busy != null) return;
         Parakeet.busy = true;
         Parakeet.failed = null;
         Parakeet.cancelled = false;
-        final android.content.Context app = getApplicationContext();
+        final android.content.Context app = c.getApplicationContext();
         new Thread(() -> {
             String err = Parakeet.download(app);
             if (err != null && !Parakeet.downloaded(app) && !Parakeet.cancelled) Parakeet.failed = err;
             Parakeet.busy = false;
         }, "parakeet-download").start();
-        render();
     }
 
     // ---------------------------------------------------------------- helpers
@@ -2430,22 +2445,24 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 + " && ssh -o StrictHostKeyChecking=accept-new buddy true";
     }
 
-    private java.util.List<Sessions.Session> termuxChats() {
+    static java.util.List<Sessions.Session> termuxChats(android.content.Context c) {
         java.util.List<Sessions.Session> out = new java.util.ArrayList<>();
-        if (!Linux.installed(this)) return out;
-        java.io.File dir = new java.io.File(Linux.root(this), "root/.buddy/sessions");
-        for (Sessions.Session s : ChatHub.get(this).sessions.all) {
+        if (!Linux.installed(c)) return out;
+        java.io.File dir = new java.io.File(Linux.root(c), "root/.buddy/sessions");
+        for (Sessions.Session s : ChatHub.get(c).sessions.all) {
             if (!s.messages.isEmpty() && !s.running && !new java.io.File(dir, s.id).isDirectory()) out.add(s);
         }
         return out;
     }
 
     /** The bundled components (third_party/ in the repo, packed into the APK) and their licence texts. */
-    private void licences() {
+    static final String GUIDE_URL = Updates.REPO + "/blob/main/docs/GUIDE.md";
+
+    static String licenceText(android.content.Context c) {
         StringBuilder sb = new StringBuilder();
         for (String f : new String[]{"README.md", "proot-LICENSE.txt", "talloc-LICENSE.txt", "libandroid-shmem-LICENSE.txt",
                 "jlatexmath-LICENSE.txt", "sherpa-onnx-LICENSE.txt"}) {
-            try (java.io.InputStream in = getAssets().open("third_party/" + f)) {
+            try (java.io.InputStream in = c.getAssets().open("third_party/" + f)) {
                 java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
                 byte[] buf = new byte[8192];
                 int n;
@@ -2455,8 +2472,12 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             } catch (Exception ignored) {
             }
         }
+        return sb.toString();
+    }
+
+    private void licences() {
         ScrollView sv = new ScrollView(this);
-        TextView t = monoText(this, sb.toString(), 11, TEXT);
+        TextView t = monoText(this, licenceText(this), 11, TEXT);
         t.setTextIsSelectable(true);
         sv.addView(t);
         LinearLayout c = column(this);

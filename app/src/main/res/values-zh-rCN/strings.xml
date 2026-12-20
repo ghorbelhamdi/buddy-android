@@ -275,11 +275,8 @@
     <string name="bubble_pill_waiting_approval">等待你批准</string>
     <string name="bubble_pill_paused">已暂停 · 点按此处继续</string>
     <string name="bubble_pill_hands_on">%1$s · 点按此处回答</string>
-    <!-- The agent is operating the phone. Also the chat panel's running strip. -->
-    <string name="bubble_using_phone">正在操作你的手机</string>
     <!-- %1$s: what the agent is doing right now (its own status text). -->
     <string name="bubble_using_phone_status">正在操作你的手机 · %1$s</string>
-    <string name="bubble_pill_background">在后台运行 · 你可以使用手机</string>
     <string name="activity_reading">正在读取屏幕</string>
     <string name="activity_typing">正在输入</string>
     <string name="activity_scrolling">正在滚动</string>
@@ -331,8 +328,6 @@
     <string name="bubble_nothing_running_chat">此对话中没有正在运行的任务。</string>
     <string name="bubble_allow_mic_tap_mic">请在 Buddy 中允许使用麦克风，然后再次点按麦克风。</string>
     <string name="bubble_allow_mic_tap_bubble">请在 Buddy 中允许使用麦克风，然后再次点按气泡。</string>
-    <!-- After dictating an instruction while the agent works. %1$s: the agent's name (Claude Code, Codex or OpenCode). -->
-    <string name="bubble_note_added">收到，%1$s 会参考这条指令</string>
     <!-- A message was copied to the clipboard. -->
     <string name="bubble_copied">已复制</string>
 
@@ -353,31 +348,16 @@
     <!-- Panel title while picking this chat's model and effort (how hard the agent thinks). -->
     <string name="bubble_model_effort_title">模型与思考强度</string>
 
-    <!-- Strip at the top of the chat panel while the agent works. -->
-    <string name="bubble_working">正在处理…</string>
-    <!-- Verb: stops this chat's task. -->
-    <string name="bubble_stop">停止</string>
-
     <!-- Composer at the bottom of the chat panel. -->
     <string name="bubble_attach">添加照片或文件</string>
-    <!-- Hint in the empty text field. %1$s: the agent's name (Claude Code, Codex or OpenCode). -->
-    <string name="bubble_input_hint">问问 %1$s…</string>
     <!-- Verb: pastes copied text into the field. -->
     <string name="bubble_paste">粘贴</string>
     <!-- Verb: sends the message (read by TalkBack). -->
     <string name="bubble_send">发送</string>
     <!-- A chat with no messages yet. %1$s: the agent's name (Claude Code, Codex or OpenCode); "me" is Buddy. -->
-    <string name="bubble_empty_chat">新的 %1$s 对话。告诉我你想在手机上做什么。</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
-    <plurals name="bubble_tool_calls">
-        <item quantity="other">%1$d 次工具调用</item>
-    </plurals>
 
     <!-- List of chats in the panel. -->
-    <!-- Status of a running chat, under its title. Lowercase. -->
-    <string name="bubble_chat_row_working">处理中…</string>
-    <!-- Preview of the last message when the user wrote it. %1$s: the message. -->
-    <string name="bubble_chat_row_you">你：%1$s</string>
     <!-- Asked in the chat's row after a long press, next to Cancel and Delete buttons. -->
     <string name="bubble_delete_chat">删除此对话？</string>
     <!-- Button: deletes the chat. -->
@@ -421,10 +401,6 @@
     <!-- Verb: the user says what the agent should change instead of approving. -->
     <string name="card_change">修改</string>
     <string name="card_approve">批准</string>
-    <!-- Verb: skips the question without answering. -->
-    <string name="card_skip">跳过</string>
-    <!-- Last button under a question's answers: type an answer instead of picking one. -->
-    <string name="card_type_own_answer">自己输入答案…</string>
     <!-- Hint in the text field after tapping Change. -->
     <string name="card_change_hint">需要修改什么？</string>
     <!-- Hint in the text field when typing an answer to a question. -->
@@ -482,17 +458,11 @@
 
     <string name="chat_options">对话选项</string>
     <string name="chat_keep_awake">工作时保持屏幕常亮</string>
-    <string name="chat_keep_awake_info">适合长任务：这个对话工作期间手机不会休眠，结束后会用通知告诉你结果。锁定手机仍会关闭屏幕。</string>
     <string name="chat_keep_awake_bg_info">适合长任务:这个对话工作时屏幕保持亮起,结束后会有通知告诉你结果。在这部手机上,隐藏屏幕会随手机屏幕一起休眠,所以手机锁定时屏幕也会保持亮起,最长 30 分钟。</string>
     <string name="chat_allowed">无需询问即可允许</string>
     <string name="chat_approvals">批准</string>
-    <string name="chat_approvals_info">此对话在智能体操作前如何向你确认。在你更改之前一直有效；新对话从“询问”开始。</string>
     <string name="chat_approvals_ask">询问</string>
-    <string name="chat_approvals_ask_info">每个应用按“%1$s”中的设置执行。</string>
-    <string name="chat_approvals_strict_info">即使在设为“%1$s”的应用中，Buddy 也会在发送、发布、购买或删除前询问。</string>
-    <string name="chat_approvals_apps_set">智能体操作过的应用，以及各应用在“%1$s”中的设置。在这里更改会对所有对话生效。</string>
     <string name="chat_approvals_routine">允许常规操作</string>
-    <string name="chat_approvals_routine_info">常规步骤在所有应用中直接进行，不弹卡片：发送消息，或审核者会询问的步骤。每一步都会记录在对话中。付款、购买、删除、安装、密码和安全设置仍会询问你，银行和支付应用、设置及应用商店中的一切操作也是如此。</string>
     <string name="chat_approvals_strict">始终询问</string>
     <string name="chat_approvals_apps">此对话中的应用</string>
     <string name="chat_approvals_short">智能体操作前如何向你确认 · 新对话从“询问”开始</string>
@@ -527,7 +497,6 @@
         <item>购买</item>
         <item>删除</item>
     </string-array>
-    <string name="chat_allowed_info">在这个对话的任务结束前，这些应用里的常规批准会自动通过：发送消息，或审核者会询问的步骤。每一次都会显示在对话中。付款、购买、删除、安装、密码和安全设置仍会询问你。</string>
     <string name="chat_allowed_kept">为这个对话的定时任务保留：在你移除这些应用或移除定时之前，它们在定时运行中一直被允许。</string>
     <string name="chat_allowed_add">添加应用</string>
     <string name="chat_allowed_remove">移除 %1$s</string>
@@ -690,6 +659,8 @@
     <string name="chat_quote">引用</string>
     <string name="chat_quote_remove">移除引用</string>
     <string name="chat_edit">编辑</string>
+    <string name="chat_take_back">撤回</string>
+    <string name="chat_take_back_late">来不及了：%1$s 已经收到</string>
     <string name="chat_fork">从这里分支</string>
     <string name="chat_fork_title">%1$s · 分支</string>
     <string name="chat_forked_from">从“%1$s”分支</string>
@@ -707,6 +678,7 @@
     <string name="setup_voice_max">最长录音</string>
     <string name="setup_voice_no_limit">不限</string>
     <string name="chat_copy_whole_reply">复制整条回复</string>
+    <string name="chat_read_reply">朗读</string>
     <string name="chat_copy_quote">复制引用</string>
     <string name="chat_formula">公式：%1$s</string>
     <string name="chat_formula_error">无法显示此公式：%1$s</string>
@@ -720,7 +692,7 @@
     <string name="hub_continuing">正在继续之前的 %1$s 会话。如果它仍在终端中打开，请先在那里关闭。</string>
     <string name="hub_still_working_attachments">此对话仍在处理中。请等它完成后再发送附件。</string>
     <string name="hub_service_off">%1$s 已关闭（设置 → 智能体与模型）。请开启它，或为此对话选择其他模型。</string>
-    <string name="hub_accessibility_dead">Buddy 的无障碍服务虽已开启，但没有运行：Android 停止了 Buddy，且没有重新启动该服务，所以智能体无法操作手机。请在 Android 设置 → 无障碍 中关闭再重新开启 Buddy。为避免再次发生：如果手机的应用设置里有自启动选项，请允许 Buddy 自启动；麦克风权限请选“仅在使用该应用时允许”，而不是“仅限这一次”。</string>
+    <string name="hub_accessibility_dead">Buddy 的无障碍服务虽已开启，但没有运行：Android 停止了 Buddy，且没有重新启动该服务，所以智能体无法操作手机。请在 Android 设置 → 无障碍 中关闭再重新开启 Buddy。为避免再次发生：如果手机的应用设置里有自启动选项，请允许 Buddy 自启动；麦克风和位置权限请选“仅在使用该应用时允许”，而不是“仅限这一次”。有些手机还会在锁屏或电量低时关闭应用：请在最近任务中锁定 Buddy，或在手机的电池或安全设置中把它从清理中排除。</string>
     <string name="hub_accessibility_off">Buddy 的无障碍服务已关闭，所以智能体无法操作手机。请在 Android 设置 → 无障碍 中开启 Buddy。</string>
     <string name="voice_mic_while_using">请选择“仅在使用该应用时允许”：选“仅限这一次”的话，你离开 Buddy 一分钟后 Android 就会停止它，即使任务正在进行。</string>
     <!-- Status right after a message is sent, until the agent's first step. -->
@@ -731,12 +703,6 @@
     <string name="hub_no_answer">模型没有回复，可能正忙。请重试，或在对话顶部选择其他模型。</string>
     <string name="hub_helper_gone">本次运行被中断：在 Buddy 的 Linux 中运行智能体的助手已停止。请重新发送消息。</string>
     <string name="hub_helper_killed">Android 结束了智能体的进程。有些手机会在应用的后台进程过多时将其停止，例如同时运行多个子智能体。要让它们继续运行：设置 → 系统 → 开发者选项 → 停用子进程限制。</string>
-    <!-- After picking a model for the chat. %1$s = model name. -->
-    <string name="hub_model_set">模型：%1$s</string>
-    <!-- After picking an effort level. %1$s = the level as the agent names it, not translated (low, medium, high…). -->
-    <string name="hub_effort_set">思考强度：%1$s</string>
-    <!-- After picking Auto effort: the agent's default effort. -->
-    <string name="hub_effort_default">思考强度：默认</string>
     <!-- Status after the user taps Stop. -->
     <string name="hub_stopping">正在停止…</string>
     <!-- Note after the task was stopped. -->
@@ -1288,23 +1254,13 @@
     <!-- Settings screen: Agent. -->
     <!-- Which AI agent answers new chats. -->
     <string name="setup_default_brain">默认智能体</string>
-    <!-- "New chat" is the name of a button in Buddy. -->
-    <string name="setup_default_brain_info">决定由谁回复从气泡或“新对话”按钮发起的新对话。Claude Code 使用你的 Claude 套餐，Codex 使用你的 ChatGPT 套餐，Antigravity 使用你的 Google 账号，Grok 使用你的 Grok 账号，Copilot 使用你的 GitHub Copilot 套餐，Pi 使用你为其连接的套餐或 API 密钥，OpenCode 使用其免费模型或你自己的提供商。只能选择已设置好的智能体。</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">新对话将使用 %1$s。你也可以通过“新对话”按钮为每个对话单独选择。</string>
     <string name="new_chat_default_agent">自动使用默认智能体</string>
     <string name="new_chat_default_agent_info">开启后，点按“新对话”会直接用默认智能体开始。关闭后，会先让你选择智能体。</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">请先设置 %1$s。</string>
-    <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
-    <string name="setup_agent_installing">正在安装…</string>
     <string name="setup_agent_not_installed">未安装</string>
-    <string name="setup_agent_ready">就绪</string>
-    <!-- %1$s = the agent's plan or models. -->
-    <string name="setup_agent_ready_plan">就绪 · %1$s</string>
-    <string name="setup_agent_signed_in">已登录</string>
-    <!-- %1$s = the account's email address. -->
-    <string name="setup_agent_signed_in_email">已登录 · %1$s</string>
     <string name="setup_agent_not_signed_in">未登录</string>
     <string name="signin_key_only">通过服务运行</string>
 
@@ -1329,7 +1285,7 @@
     <string name="setup_assist">当 Buddy 是手机的助理时</string>
     <string name="setup_assist_info">在 Android 设置 → 应用 → 默认应用 → 数字助理应用中选择 Buddy。之后长按电源键会启动 Buddy：“说话”发送一个请求，“实时语音”开始语音对话（需要登录 Codex，否则就是“说话”）。</string>
     <string name="setup_assist_unlocked">仅在手机已解锁时</string>
-    <string name="setup_assist_unlocked_info">在锁屏界面或待机状态下，长按电源键不会有任何反应。 蓝牙耳机或汽车上的语音按键仍可启动 Buddy。</string>
+    <string name="setup_assist_unlocked_info">在锁屏或待机时，长按电源键不会有反应，耳机或车载的语音键也一样。关闭此项即可在锁屏时使用它们。</string>
     <string name="setup_live_agent">实时语音使用</string>
     <string name="setup_live_agent_default">默认</string>
     <string name="setup_live_agent_info">长按气泡或电源键开始的实时语音会用这个代理开启新对话。默认即你的默认代理（当前为 %1$s）。</string>
@@ -1991,7 +1947,6 @@
         <item quantity="other">%1$d 项检查未通过</item>
     </plurals>
     <string name="tools_step_loop">已停止：它连续 %1$d 次做同一件事，看起来陷入了循环。</string>
-    <string name="chat_step_refused">%1$s（Buddy 已拒绝，未执行）</string>
     <!-- Background mode -->
     <string name="background_title">后台模式</string>
     <string name="background_row">智能体在自己的屏幕上工作，你照常使用手机</string>
@@ -2014,7 +1969,6 @@
     <string name="background_start_now">立即启动</string>
     <string name="background_failed">没有成功：%1$s</string>
     <string name="background_needs_linux">后台模式需要 Buddy 的 Linux。请先安装一个智能体。</string>
-    <string name="background_needs_dev">请先开启“开发者选项”：设置 → 关于本机 → 连续点按“Build 号”（或“版本号”）7 次。</string>
     <string name="background_needs_service">请先开启 Buddy 的无障碍服务。</string>
     <string name="background_no_dialog">Buddy 没能及时看到配对对话框。请重试。</string>
     <string name="background_remove">移除</string>
@@ -2056,7 +2010,6 @@
     <string name="background_install">不经 Android 对话框安装应用</string>
     <string name="background_install_info">来自 Buddy 的 Linux 的应用,在你于 Buddy 自己的卡片上同意后,由助手安装。Android 的安装程序不会打开,所以那张卡片是唯一的确认。Buddy 自身的更新在你点按“更新”后也以同样方式安装。需要助手正在运行。</string>
     <string name="tools_card_install">不经 Android 自己的对话框,在这部手机上安装?\n\n%1$s</string>
-    <string name="chat_shell_ask_info">仅限此聊天：每条手机命令先在批准卡片上显示。关闭后，此聊天中被欺骗的智能体与你的手机之间就没有任何阻隔。其他聊天遵循 设置 → 后台模式。</string>
     <string name="tools_card_shell">在手机上运行：\n%1$s</string>
     <string name="activity_shell">正在运行手机命令</string>
     <string name="hub_tool_phone_shell">手机命令：%1$s</string>
@@ -2097,7 +2050,6 @@
     <string name="skills_exists">已有名为 %1$s 的技能。</string>
     <string name="skills_bad_file">这不是技能：需要一个带名称的 SKILL.md。</string>
     <string name="skills_slash_none">没有这个名称的技能。点按以添加技能。</string>
-    <string name="github_row_none">让智能体推送到你的仓库</string>
     <string name="github_intro">为 Linux 工具登录 GitHub：Buddy 会在它的 Linux 中安装 git 和 GitHub CLI，用你的账号登录，并将 git 设置为你的名字和私密 noreply 邮箱。</string>
     <string name="github_risk">这样，带 Linux 工具的对话中的智能体就能用你的账号 clone、commit 和 push，以及创建 issue 和 pull request。它们被要求在推送或发布任何内容前先问你。</string>
     <string name="github_sign_in">使用 GitHub 登录</string>
@@ -2129,7 +2081,6 @@
     <string name="chat_incognito">无痕</string>
     <string name="chat_incognito_info">Buddy 重启时，此对话及其智能体保留的相关内容会被删除。</string>
     <string name="chat_lite">轻量模式</string>
-    <string name="chat_lite_info">适用于小模型：用十几个手机工具简短开始，代理需要时再加载更多。使用本机模型时自动开启。开启时没有 Linux 工具。</string>
     <string name="api_keys_remove_title">移除 %1$s?</string>
     <string name="api_keys_remove">移除</string>
     <string name="api_keys_failed">无法用此密钥列出该服务的模型:%1$s</string>
@@ -2227,7 +2178,6 @@
     <string name="chat_rename_hint">留空：使用第一条消息</string>
     <string name="chat_rename_save">保存</string>
     <string name="onphone_title">本机模型</string>
-    <string name="onphone_row_none">在手机本身上离线运行模型</string>
     <string name="onphone_intro">下载一个模型，Buddy 会在手机本身上运行它：数据不离开手机，没有网络也能用。小模型能处理简单请求（电量、计时器、快速看一眼某个应用），较长的任务会出错。在 OpenCode 聊天的模型菜单中“本机”下选择它；这些聊天使用轻量模式。</string>
     <string name="onphone_runs_on">运行于</string>
     <string name="onphone_dev_auto">自动</string>
@@ -2247,6 +2197,8 @@
     <string name="onphone_work_writing">正在写回答 · %1$s</string>
     <string name="engine_title_loading">正在启动模型</string>
     <string name="engine_loading_info">需要从存储空间读取几 GB 数据</string>
+    <string name="engine_reading_short">读取中</string>
+    <string name="engine_writing_short">生成中</string>
     <string name="engine_title_reading">正在读取你的请求</string>
     <string name="engine_title_between">步骤间隙 · 上次的数据</string>
     <string name="engine_title_writing">正在写回答</string>
@@ -2354,7 +2306,6 @@
     <string name="hub_still_reading_phone">仍在处理… 本机模型需要一点时间，尤其是第一次回答。</string>
     <string name="onphone_too_hot">手机现在太热，无法运行模型。请让它冷却几分钟后再试。</string>
     <string name="onphone_think">回答前先思考</string>
-    <string name="onphone_think_info">更慢：每一步可能需要 20 秒或更久。关闭时小模型很快，而且大多会选同样的工具。</string>
     <string name="tools_title">工具</string>
     <string name="tools_row">已开启 %1$d / %2$d</string>
     <string name="tools_intro">智能体可以在你手机上使用的工具。关闭的工具不会提供给任何智能体，调用也会被拒绝。更改从下一条消息起生效。</string>
@@ -2638,7 +2589,6 @@
     <string name="cmd_sheet_stop_one">停止</string>
     <string name="cmd_sheet_stop_title">停止这个进程吗？</string>
     <string name="cmd_sheet_stop_text">它启动的进程也会一起停止。%1$s 会继续工作，并看到命令失败。</string>
-    <string name="cmd_sheet_done">这条命令已结束。</string>
     <string name="walk_button">设置缺少的项目（%1$d）</string>
     <string name="walk_step">%1$s（第 %2$d 项，共 %3$d 项）：允许后回到 Buddy</string>
     <string name="walk_all_set">全部完成</string>
@@ -3035,10 +2985,7 @@
     <string name="team_goal_doer">完成工作</string>
     <string name="team_goal_worker">完成负责人交给它的部分</string>
     <string name="team_goal_own">任务中属于它自己的部分</string>
-    <string name="team_q_structure">团队应如何工作？</string>
-    <string name="team_q_structure_info">此对话的智能体担任负责人。选择一种形式；接下来再添加、移除和选择智能体。</string>
     <string name="team_q_workspace">成员在哪里工作？</string>
-    <string name="team_q_workspace_info">适用于整个团队。之后可以让负责人更改。</string>
     <string name="team_ws_sep">各自在自己的文件夹中</string>
     <string name="team_ws_sep_info">文件夹相互独立；由负责人汇总结果。</string>
     <string name="team_ws_same">都在对话的文件夹中</string>
@@ -3046,7 +2993,6 @@
     <string name="team_ws_look">只查阅</string>
     <string name="team_ws_look_info">成员只阅读和汇报；只有负责人做更改。</string>
     <string name="team_q_apps">它们如何共用手机上的应用？</string>
-    <string name="team_q_apps_info">每个成员都有自己的隐藏屏幕，但一个应用只能在一处打开。</string>
     <string name="team_q_apps_no_background">这部手机尚未设置后台模式，因此成员没有手机屏幕：只能使用后台浏览器和 Linux 工具。</string>
     <string name="team_apps_diff">各自使用不同的应用</string>
     <string name="team_apps_diff_info">同时进行；负责人避免两个成员使用同一个应用。</string>
@@ -3074,14 +3020,12 @@
     <string name="team_ready">就绪</string>
     <string name="team_member_working">%1$s：%2$s</string>
     <string name="team_not_signed_in">%1$s 使用 %2$s，但它在这部手机上未登录。</string>
-    <string name="team_card_from">%1$s 请你确认：\n\n%2$s</string>
     <string name="team_card_change">更改团队？</string>
     <string name="hub_tool_team_start">正在提议团队</string>
     <string name="tool_team_start">启动团队</string>
     <string name="tool_team_start_info">对话的智能体会按你的要求打开 Buddy 的团队设置；你在那里点按“启动团队”后团队才会启动</string>
     <string name="team_card_add">添加 %1$s（使用 %2$s）</string>
     <string name="team_card_remove">移除 %1$s</string>
-    <string name="team_card_rename">将 %1$s 重命名为 %2$s</string>
     <string name="team_note_renamed">%1$s 现已改名为 %2$s</string>
     <string name="team_card_on">%1$s 使用 %2$s</string>
     <string name="team_card_structure">工作方式：%1$s</string>
@@ -3091,7 +3035,6 @@
     <string name="team_fact_rules">规则：%1$s</string>
     <string name="team_change_hint">在这里更改，或告诉负责人。</string>
     <string name="team_change_hint_leader">要更改团队，请告诉负责人。</string>
-    <string name="team_show_shape">%1$s：以结构图显示团队</string>
     <string name="team_member_of">“%1$s”中的团队成员</string>
     <string name="team_note_on">团队已开启：%1$s，成员：%2$s</string>
     <string name="team_note_off">团队已关闭</string>
@@ -3255,6 +3198,37 @@
     <string name="storage_steps_body">这些对话的“查看步骤”在下次运行前为空。正在工作的对话会保留自己的。</string>
     <string name="storage_steps_body_one">此对话的“查看步骤”在下次运行前为空。</string>
     <string name="storage_busy">对话正在工作、正在安装内容、正在备份或终端已打开时无法进行。</string>
+    <string name="backup_private_changed">备份已停止：备份期间无痕聊天发生了变化。请稍后再试。</string>
+    <string name="backup_restore_incognito">请先删除无痕聊天：恢复会替换这部手机上的聊天，需要先清理它们。</string>
+    <string name="backup_private_unsafe">备份已停止：无法安全地把 %1$s 中无痕聊天的文件排除在备份之外。请在 文件 中重命名该文件夹，或删除该聊天，然后重试。</string>
+    <string name="agent_update_dot">%1$s，有新版本</string>
+    <string name="agent_update_to">更新到 %1$s</string>
+    <string name="agent_updating">正在更新 %1$s</string>
+    <string name="agent_updated_new">%1$s %2$s · 新增：%3$s</string>
+    <string name="agent_being_updated">正在更新 %1$s。完成后再试。</string>
+    <string name="agent_update_later">现在无法更新 %1$s。请在没有任务运行或更新时再试。</string>
+    <string name="agent_update_not_done">%1$s 仍是 %2$s：更新没有成功。请在设置中它的页面再试一次。</string>
+    <string name="agent_updating_chip">%1$s · 正在更新 %2$s</string>
+    <string name="agent_updating_progress">%1$s 正在更新，查看进度</string>
+    <string name="agent_update_step_install">安装</string>
+    <string name="agent_update_step_check">检查</string>
+    <string name="agent_update_step_models">模型列表</string>
+    <string name="agent_update_cancel">取消更新</string>
+    <string name="agent_update_hide">隐藏</string>
+    <string name="agent_update_show">查看进度</string>
+    <string name="agent_update_stopped">已停止更新 · %1$s 保持 %2$s</string>
+    <string name="agent_update_cant_stop">%1$s 会自行更新：此更新无法中途停止。</string>
+    <string name="agent_update_too_late">即将完成：现在无法停止了。</string>
+    <string name="picture_open_other">在其他应用中打开</string>
+    <string name="picture_failed">无法显示此图片。</string>
+    <string name="agent_update_failed">无法更新 %1$s。</string>
+    <string name="agent_update_failed_find">找不到 %1$s 的最新版本（没有网络？）。没有任何更改。</string>
+    <string name="agent_update_failed_install">无法安装 %1$s %2$s。保留你原来的版本。</string>
+    <string name="agent_update_failed_start">%1$s %2$s 已安装，但无法启动。保留你原来的版本。</string>
+    <string name="agent_update_failed_back">%1$s %2$s 已安装，但无法启动；已恢复旧版本。</string>
+    <string name="agent_update_failed_broken">%1$s %2$s 无法启动，且旧版本无法恢复。请在设置中 %1$s 的页面重新安装。</string>
+    <string name="agent_update_stop_unsure">更新已停止，但无法确认 %1$s 之前的版本。请在设置中它的页面检查更新以修复。</string>
+    <string name="agent_update_output">%1$s 更新的输出</string>
     <string name="storage_busy_remote">远程控制或 Claude Code 听写运行时无法进行。</string>
     <string name="storage_freed">已释放 %1$s</string>
     <string name="storage_failed">无法清空：%1$s</string>
@@ -3348,7 +3322,6 @@
     <string name="signin_title_muse">登录 Muse Code</string>
     <string name="signin_sub_muse">使用你的 Meta 账号：浏览器会带着代码打开，在其中确认后 Buddy 会自动返回。也可以粘贴 Meta API 密钥。</string>
     <string name="signin_with_meta">使用 Meta 登录</string>
-    <string name="signin_key_add">添加 API 密钥</string>
     <string name="signin_key_change">使用其他密钥</string>
     <string name="signin_remote_muse">在任意设备上打开下面的链接，登录你的 Meta 账号并确认代码。Buddy 会自动完成。</string>
     <string name="signin_key_title_vibe">Mistral API 密钥</string>
@@ -3380,4 +3353,120 @@
     <string name="voice_bar_hold_hint">按住录音，松开发送</string>
     <string name="voice_bar_language">麦克风收听的语言：%1$s</string>
     <string name="voice_bar_too_long">已在 %1$d 分钟后暂停。点按“继续”可接着听写。</string>
+    <string name="account_tagline_hermes">使用你连接的套餐或 API 密钥</string>
+    <string name="models_default_hermes">Hermes 的默认模型</string>
+    <string name="setup_step_signin_hermes">用你的 ChatGPT 或 Claude 套餐登录，或连接其他提供商或 API 密钥。</string>
+    <string name="setup_step_install_hermes">Buddy 会下载它自己的小型 Linux 和 %1$s（含 Python 约 150 MB）。</string>
+    <string name="onboarding_brain_hermes">使用你的 ChatGPT 或 Claude 套餐，或 API 密钥。它会记住学到的东西，并自己创建技能。</string>
+    <string name="onboarding_agent_sign_in_hermes">用你的 ChatGPT 或 Claude 套餐登录，或连接其他提供商或 API 密钥。</string>
+    <string name="onboarding_agent_download_hermes">一次性下载约 150 MB（Buddy 的 Linux、Python 和 Hermes）。</string>
+    <string name="signin_install_sub_hermes">在 Buddy 中用你连接的提供商运行 Hermes：你的 ChatGPT 或 Claude 套餐，或 API 密钥。</string>
+    <string name="signin_install_size_hermes">一次性下载约 150 MB：Buddy 的 Linux、Python 和 Hermes。安装后约占 450 MB，安装需要几分钟。尽量使用 Wi-Fi。</string>
+    <string name="signin_hermes_ready">Hermes 已就绪</string>
+    <string name="signin_hermes_connect_text">Hermes 没有自己的模型。用你的 ChatGPT 或 Claude 套餐登录，或连接 API 密钥或其他提供商，Hermes 就会使用它。</string>
+    <string name="signin_hermes_other">其他提供商（Hermes 自己的设置）</string>
+    <string name="signin_hermes_sign_out_text">Hermes 会退出其中连接的所有提供商，并删除其中的 API 密钥。它的记忆、技能和聊天会保留，Buddy 中保存的服务也会保留。</string>
+    <string name="signin_hermes_chatgpt_code">用验证码登录 ChatGPT，任何设备都可以</string>
+    <string name="conn_hermes">你的套餐，在 Hermes 中</string>
+    <string name="conn_hermes_sub">ChatGPT、Claude 或 Hermes 支持的其他提供商</string>
+    <string name="work_read">读取了 %1$s</string>
+    <string name="work_searched">搜索了“%1$s”</string>
+    <string name="work_listing">正在查看 %1$s</string>
+    <string name="work_listed">查看了 %1$s</string>
+    <string name="work_listing_here">正在查看文件夹</string>
+    <string name="work_listed_here">查看了文件夹</string>
+    <string name="work_changing">正在修改 %1$s</string>
+    <string name="work_changed">修改了 %1$s</string>
+    <string name="work_changed_any">修改了文件</string>
+    <string name="work_writing">正在写 %1$s</string>
+    <string name="work_wrote">写好了 %1$s</string>
+    <string name="work_wrote_ran">写好了 %1$s，运行了 %2$s</string>
+    <string name="work_writing_command">正在写命令</string>
+    <string name="work_unfinished">未完成</string>
+    <string name="work_running">正在运行 %1$s</string>
+    <string name="work_ran">运行了 %1$s</string>
+    <string name="work_ran_any">运行了一条命令</string>
+    <string name="work_web_searched">在网上搜索了“%1$s”</string>
+    <string name="work_opening">正在打开 %1$s</string>
+    <string name="work_opened">打开了 %1$s</string>
+    <string name="work_page_read">读取了页面</string>
+    <string name="work_page_tapped">点了页面</string>
+    <string name="work_page_scrolled">滚动了页面</string>
+    <string name="work_looking">正在看屏幕</string>
+    <string name="work_looked">看了屏幕</string>
+    <string name="work_tapping">正在点击</string>
+    <string name="work_tapped">点了“%1$s”</string>
+    <string name="work_tapped_any">点了屏幕</string>
+    <string name="work_pressed_long">长按了</string>
+    <string name="work_typed">输入了“%1$s”</string>
+    <string name="work_scrolled">滚动了</string>
+    <string name="work_installing">正在安装应用</string>
+    <string name="work_installed">安装了应用</string>
+    <string name="work_installer">打开了安装程序</string>
+    <string name="work_now">现在</string>
+    <string name="work_other_screen">元素 %1$s 在你的屏幕上。此对话只能在自己的后台屏幕上点按。</string>
+    <string name="work_missing_element">屏幕上已没有元素 %1$s。</string>
+    <string name="work_protected">只有你可以点按 Buddy 的此区域。</string>
+    <string name="work_app_missing">没有与该名称匹配的已安装应用。</string>
+    <string name="work_background">已在后台启动</string>
+    <string name="work_repeat">%1$s ×%2$d</string>
+    <string name="work_failed">失败</string>
+    <string name="work_found_none">什么也没找到</string>
+    <plurals name="work_found">
+        <item quantity="other">%d 个结果</item>
+    </plurals>
+    <plurals name="work_lines">
+        <item quantity="other">%d 行</item>
+    </plurals>
+    <plurals name="work_added">
+        <item quantity="other">新增 %d 行</item>
+    </plurals>
+    <string name="work_added_removed">%1$s，删除 %2$d 行</string>
+    <string name="work_secs">%1$d 秒</string>
+    <string name="work_mins">%1$d 分 %2$d 秒</string>
+    <string name="work_hours">%1$d 小时 %2$d 分</string>
+    <string name="work_hide">隐藏工作</string>
+    <string name="work_show">显示工作</string>
+    <string name="work_stop_all">全部停止</string>
+    <string name="work_waiting_you">等你操作</string>
+    <plurals name="work_team_busy">
+        <item quantity="other">%d 个在工作</item>
+    </plurals>
+    <plurals name="work_team_needs">
+        <item quantity="other">%d 个在等你</item>
+    </plurals>
+    <string name="work_done_in">用时 %1$s 完成</string>
+    <string name="work_stopped_after">%1$s 后停止</string>
+    <string name="work_failed_after">%1$s 后失败</string>
+    <string name="work_every_step">查看每一步</string>
+    <string name="work_hide_steps">隐藏步骤</string>
+    <plurals name="work_steps">
+        <item quantity="other">%d 步</item>
+    </plurals>
+    <string name="work_asked">请求</string>
+    <string name="work_came_back">结果</string>
+    <string name="work_took">用时</string>
+    <string name="work_nothing_back">没有返回内容</string>
+    <string name="work_details_open">已显示详情</string>
+    <string name="work_details_closed">已隐藏详情</string>
+    <string name="work_getting_screen">正在获取屏幕…</string>
+    <string name="work_screen_empty">后台屏幕是空的</string>
+    <string name="work_no_picture">此步骤没有图片</string>
+    <string name="work_no_picture_in">%1$s · 此步骤没有图片</string>
+    <plurals name="work_all_lines">
+        <item quantity="other">全部 %d 行</item>
+    </plurals>
+    <string name="work_whole_change">完整的更改</string>
+    <string name="work_less">收起</string>
+    <string name="work_follow_full">全屏跟随</string>
+    <string name="work_full_screen">全屏</string>
+    <string name="work_see_big">查看大图</string>
+    <string name="work_looked_yours">看了你的屏幕</string>
+    <string name="work_apps_several">有多个应用符合：%1$s</string>
+    <string name="web_settings_access">已配对的设备可以更改设置。向智能体授予更多权限需要你在手机上批准。</string>
+    <string name="web_this_device">此设备</string>
+    <string name="web_match_code">请先确认两个代码一致，再在手机上批准。</string>
+    <string name="web_on_phone">请在手机上操作。</string>
+    <string name="web_confirm_change">允许来自 %1$s 的这项更改吗？</string>
+    <string name="web_unchanged">更改未生效。</string>
 </resources>

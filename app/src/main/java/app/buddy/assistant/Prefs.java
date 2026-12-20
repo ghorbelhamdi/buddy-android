@@ -801,6 +801,22 @@ final class Prefs {
     }
 
     /** Copilot's model list (the ids `copilot help config` lists), as JSON [[id, name], …]. */
+    /** The apps last picked for "Allowed without asking" (issue #151), the latest first: at most 5 package names. */
+    static java.util.List<String> recentAllowed(Context c) {
+        String s = sp(c).getString("recent_allowed", "");
+        java.util.List<String> l = new java.util.ArrayList<>();
+        for (String p : s.split(",")) if (!p.isEmpty()) l.add(p);
+        return l;
+    }
+
+    static void addRecentAllowed(Context c, String pkg) {
+        java.util.List<String> l = recentAllowed(c);
+        l.remove(pkg);
+        l.add(0, pkg);
+        while (l.size() > 5) l.remove(l.size() - 1);
+        sp(c).edit().putString("recent_allowed", android.text.TextUtils.join(",", l)).apply();
+    }
+
     static String copilotModels(Context c) {
         return sp(c).getString("copilot_models", "[]");
     }
@@ -835,6 +851,15 @@ final class Prefs {
 
     static void setMuseModels(Context c, String json) {
         sp(c).edit().putString("muse_models", json).apply();
+    }
+
+    /** Hermes's model list (those of the providers it's signed in to), as JSON [["provider/model", name], …]. */
+    static String hermesModels(Context c) {
+        return sp(c).getString("hermes_models", "[]");
+    }
+
+    static void setHermesModels(Context c, String json) {
+        sp(c).edit().putString("hermes_models", json).apply();
     }
 
     /** First-run guide finished (or skipped). */

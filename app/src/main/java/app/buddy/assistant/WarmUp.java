@@ -130,6 +130,7 @@ final class WarmUp {
     private static volatile boolean byHand;
 
     private static void go(Context c, boolean asked) {
+        if (Account.OPENCODE.updating) return; // (it runs through OpenCode, which is being replaced)
         givingWay = false; // (before running is set: a Stop or a chat from now on is this run's)
         problem = "";
         byHand = asked;

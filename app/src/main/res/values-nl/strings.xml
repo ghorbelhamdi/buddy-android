@@ -207,9 +207,7 @@
     <string name="bubble_pill_waiting_approval">Wacht op je goedkeuring</string>
     <string name="bubble_pill_paused">Gepauzeerd · tik hier om te hervatten</string>
     <string name="bubble_pill_hands_on">%1$s · tik hier om te antwoorden</string>
-    <string name="bubble_using_phone">Bedient je telefoon</string>
     <string name="bubble_using_phone_status">Bedient je telefoon · %1$s</string>
-    <string name="bubble_pill_background">Op de achtergrond · je kunt je telefoon gebruiken</string>
     <string name="activity_reading">Leest het scherm</string>
     <string name="activity_typing">Typt</string>
     <string name="activity_scrolling">Scrolt</string>
@@ -248,7 +246,6 @@
     <string name="bubble_nothing_running_chat">Er loopt nu niets in deze chat.</string>
     <string name="bubble_allow_mic_tap_mic">Geef Buddy toegang tot de microfoon en tik daarna opnieuw op de microfoon.</string>
     <string name="bubble_allow_mic_tap_bubble">Geef Buddy toegang tot de microfoon en tik daarna opnieuw op de bubbel.</string>
-    <string name="bubble_note_added">Begrepen: %1$s houdt er rekening mee</string>
     <string name="bubble_copied">Gekopieerd</string>
 
     <!-- Voice input, shown in the status pill beside the bubble. -->
@@ -263,24 +260,12 @@
     <string name="bubble_chats_title">Chats</string>
     <string name="bubble_model_effort_title">Model &amp; inspanning</string>
 
-    <!-- Strip at the top of the chat panel while the agent works. -->
-    <string name="bubble_working">Bezig…</string>
-    <string name="bubble_stop">Stoppen</string>
-
     <!-- Composer at the bottom of the chat panel. -->
     <string name="bubble_attach">Foto of bestand bijvoegen</string>
-    <string name="bubble_input_hint">Vraag %1$s…</string>
     <string name="bubble_paste">Plakken</string>
     <string name="bubble_send">Verzenden</string>
-    <string name="bubble_empty_chat">Nieuwe chat met %1$s. Vraag me om iets op je telefoon te doen.</string>
-    <plurals name="bubble_tool_calls">
-        <item quantity="one">%1$d toolaanroep</item>
-        <item quantity="other">%1$d toolaanroepen</item>
-    </plurals>
 
     <!-- List of chats in the panel. -->
-    <string name="bubble_chat_row_working">bezig…</string>
-    <string name="bubble_chat_row_you">Jij: %1$s</string>
     <string name="bubble_delete_chat">Deze chat verwijderen?</string>
     <string name="bubble_delete">Verwijderen</string>
 
@@ -311,8 +296,6 @@
     <string name="card_deny">Afwijzen</string>
     <string name="card_change">Wijzigen</string>
     <string name="card_approve">Toestaan</string>
-    <string name="card_skip">Verder</string>
-    <string name="card_type_own_answer">Zelf antwoorden…</string>
     <string name="card_change_hint">Wat moet er anders?</string>
     <string name="card_answer_hint">Je antwoord…</string>
 
@@ -352,17 +335,11 @@
 
     <string name="chat_options">Chatopties</string>
     <string name="chat_keep_awake">Scherm aan laten terwijl het werkt</string>
-    <string name="chat_keep_awake_info">Voor lange taken: de telefoon blijft wakker zolang deze chat werkt, en een melding vertelt je hoe het ging. Als je de telefoon vergrendelt, gaat het scherm gewoon uit.</string>
     <string name="chat_keep_awake_bg_info">Voor lange taken: het scherm blijft aan zolang deze chat werkt, en een melding zegt hoe het ging. Op deze telefoon slaapt het verborgen scherm mee met dat van de telefoon, dus het scherm blijft ook aan als de telefoon vergrendeld is, tot 30 minuten.</string>
     <string name="chat_allowed">Toegestaan zonder te vragen</string>
     <string name="chat_approvals">Goedkeuringen</string>
-    <string name="chat_approvals_info">Hoe deze chat het je vraagt voordat de agent iets doet. Het blijft zo tot je het wijzigt; nieuwe chats beginnen op Vragen.</string>
     <string name="chat_approvals_ask">Vragen</string>
-    <string name="chat_approvals_ask_info">Elke app volgt wat bij %1$s ervoor is ingesteld.</string>
-    <string name="chat_approvals_strict_info">Ook in apps die op %1$s staan, vraagt Buddy het voordat er iets wordt verzonden, gepost, gekocht of verwijderd.</string>
-    <string name="chat_approvals_apps_set">Waar de agent iets heeft gedaan, met de instelling van elke app bij %1$s. Een wijziging hier geldt in elke chat.</string>
     <string name="chat_approvals_routine">Routine toegestaan</string>
-    <string name="chat_approvals_routine_info">Routinestappen gaan in elke app door zonder kaart: een bericht sturen, of een stap waarover de controleur zou vragen. Elke stap wordt in de chat genoteerd. Betalen, kopen, verwijderen, installeren, wachtwoorden en beveiligingsinstellingen vragen het je nog steeds, net als alles in bank- en betaalapps, Instellingen en appwinkels.</string>
     <string name="chat_approvals_strict">Altijd vragen</string>
     <string name="chat_approvals_apps">Apps in deze chat</string>
     <string name="chat_approvals_short">Hoe deze chat het vraagt voordat de agent iets doet · nieuwe chats beginnen op Vragen</string>
@@ -397,7 +374,6 @@
         <item>Kopen</item>
         <item>Verwijderen</item>
     </string-array>
-    <string name="chat_allowed_info">Tot de taak van deze chat klaar is, gaan routinegoedkeuringen in deze apps vanzelf door: een bericht versturen, of een stap waarover de controleur zou vragen. Elke staat in de chat. Betalen, kopen, verwijderen, installeren, wachtwoorden en beveiligingsinstellingen vragen het je nog steeds.</string>
     <string name="chat_allowed_kept">Bewaard voor de planning van deze chat: deze apps blijven toegestaan voor de geplande taken, tot je ze of de planning verwijdert.</string>
     <string name="chat_allowed_add">App toevoegen</string>
     <string name="chat_allowed_remove">%1$s verwijderen</string>
@@ -532,6 +508,8 @@
     <string name="chat_quote">Citeren</string>
     <string name="chat_quote_remove">Citaat verwijderen</string>
     <string name="chat_edit">Bewerken</string>
+    <string name="chat_take_back">Terugnemen</string>
+    <string name="chat_take_back_late">Te laat: %1$s heeft het al</string>
     <string name="chat_fork">Vanaf hier afsplitsen</string>
     <string name="chat_fork_title">%1$s · afsplitsing</string>
     <string name="chat_forked_from">Afgesplitst van „%1$s”</string>
@@ -549,6 +527,7 @@
     <string name="setup_voice_max">Langste opname</string>
     <string name="setup_voice_no_limit">Geen limiet</string>
     <string name="chat_copy_whole_reply">Hele antwoord kopiëren</string>
+    <string name="chat_read_reply">Voorlezen</string>
     <string name="chat_copy_quote">Citaat kopiëren</string>
     <string name="chat_formula">Formule: %1$s</string>
     <string name="chat_formula_error">Deze formule kan niet worden getoond: %1$s</string>
@@ -561,7 +540,7 @@
     <string name="hub_continuing">Een eerdere sessie van %1$s wordt voortgezet. Als die nog open is in een terminal, sluit die daar dan eerst.</string>
     <string name="hub_still_working_attachments">Deze chat is nog bezig. Stuur bijlagen als hij klaar is.</string>
     <string name="hub_service_off">%1$s staat uit (Instellingen → Agents en modellen). Zet de dienst aan of kies een ander model voor deze chat.</string>
-    <string name="hub_accessibility_dead">De toegankelijkheidsservice van Buddy draait niet, hoewel hij aanstaat: Android heeft Buddy gestopt en de service niet opnieuw gestart, dus agents kunnen de telefoon niet bereiken. Zet Buddy uit en weer aan in Android-instellingen → Toegankelijkheid. Zodat het niet weer gebeurt: sta automatisch starten voor Buddy toe in de app-instellingen van de telefoon, als die dat heeft, en geef de microfoon „Tijdens gebruik van de app”, niet „Alleen deze keer”.</string>
+    <string name="hub_accessibility_dead">De toegankelijkheidsservice van Buddy draait niet, hoewel hij aanstaat: Android heeft Buddy gestopt en de service niet opnieuw gestart, dus agents kunnen de telefoon niet bereiken. Zet Buddy uit en weer aan in Android-instellingen → Toegankelijkheid. Zodat het niet weer gebeurt: sta automatisch starten van Buddy toe in de app-instellingen van de telefoon, als die dat heeft, en geef de microfoon en locatie \'Tijdens gebruik van de app\', niet \'Alleen deze keer\'. Sommige telefoons sluiten apps ook als het scherm vergrendelt of de batterij bijna leeg is: zet Buddy vast in de recente apps, of haal het uit de opschoning van de telefoon in de batterij- of beveiligingsinstellingen.</string>
     <string name="hub_accessibility_off">De toegankelijkheidsservice van Buddy staat uit, dus agents kunnen de telefoon niet bereiken. Zet Buddy aan in Android-instellingen → Toegankelijkheid.</string>
     <string name="voice_mic_while_using">Kies „Tijdens gebruik van de app”: bij „Alleen deze keer” stopt Android Buddy een minuut nadat je het verlaat, ook midden in een taak.</string>
     <string name="hub_thinking">Denkt na…</string>
@@ -570,9 +549,6 @@
     <string name="hub_no_answer">Het model heeft niet geantwoord. Misschien is het overbelast: probeer het opnieuw of kies bovenaan de chat een ander model.</string>
     <string name="hub_helper_gone">Deze run is afgebroken: de helper die de agent in Buddy\'s Linux uitvoert, is gestopt. Stuur je bericht opnieuw.</string>
     <string name="hub_helper_killed">Android heeft de processen van de agent beëindigd. Sommige telefoons stoppen achtergrondprocessen van een app als het er veel zijn, bijvoorbeeld met meerdere sub-agents. Om ze te laten werken: Instellingen → Systeem → Ontwikkelaarsopties → Beperkingen voor onderliggende processen uitzetten.</string>
-    <string name="hub_model_set">Model: %1$s</string>
-    <string name="hub_effort_set">Inspanning: %1$s</string>
-    <string name="hub_effort_default">Inspanning: standaard</string>
     <string name="hub_stopping">Stoppen…</string>
     <string name="hub_stopped">Gestopt.</string>
     <string name="hub_interrupted">Android sloot Buddy terwijl de agent bezig was, dus hij is gestopt.</string>
@@ -990,18 +966,11 @@
 
     <!-- Settings screen: Agent. -->
     <string name="setup_default_brain">Standaardagent</string>
-    <string name="setup_default_brain_info">Wie nieuwe chats beantwoordt die je via de bubbel of de knop “Nieuwe chat” start. Claude Code gebruikt je Claude-abonnement, Codex je ChatGPT-abonnement, Antigravity je Google-account, Grok je Grok-account, Copilot je GitHub Copilot-abonnement, Pi het abonnement of de API-sleutel die je eraan koppelt en OpenCode zijn gratis modellen of je eigen aanbieders. Je kunt alleen agents kiezen die zijn ingesteld.</string>
     <string name="setup_default_brain_set">Nieuwe chats gebruiken %1$s. Met de knop “Nieuwe chat” kun je per chat kiezen.</string>
     <string name="new_chat_default_agent">Automatisch de standaardagent gebruiken</string>
     <string name="new_chat_default_agent_info">Staat dit aan, dan start “Nieuwe chat” meteen een chat met de standaardagent. Staat het uit, dan kies je eerst een agent.</string>
     <string name="setup_set_up_first">Stel eerst %1$s in.</string>
-    <!-- Agent status under each agent's name: lowercase, monospace, keep short. -->
-    <string name="setup_agent_installing">installeren…</string>
     <string name="setup_agent_not_installed">niet geïnstalleerd</string>
-    <string name="setup_agent_ready">klaar</string>
-    <string name="setup_agent_ready_plan">klaar · %1$s</string>
-    <string name="setup_agent_signed_in">ingelogd</string>
-    <string name="setup_agent_signed_in_email">ingelogd · %1$s</string>
     <string name="setup_agent_not_signed_in">niet ingelogd</string>
     <string name="signin_key_only">Draait op een dienst</string>
 
@@ -1025,7 +994,7 @@
     <string name="setup_assist">Als Buddy de assistent van je telefoon is</string>
     <string name="setup_assist_info">Kies Buddy in Androids Instellingen → Apps → Standaard-apps → App voor digitale assistent. Lang op de aan/uit-knop drukken start dan Buddy: Spreken stuurt één verzoek, Live stem start een gesproken gesprek (Codex moet ingelogd zijn, anders is het Spreken).</string>
     <string name="setup_assist_unlocked">Alleen als de telefoon ontgrendeld is</string>
-    <string name="setup_assist_unlocked_info">De aan/uit-knop lang indrukken doet niets op het vergrendelscherm of in stand-by. De spraakknop van een Bluetooth-headset of -auto start Buddy nog steeds.</string>
+    <string name="setup_assist_unlocked_info">Lang drukken op de aan/uit-knop doet niets op het vergrendelscherm of in stand-by, en de spraakknop van een headset of auto ook niet. Zet dit uit om ze te gebruiken als de telefoon vergrendeld is.</string>
     <string name="setup_live_agent">Live stem gebruikt</string>
     <string name="setup_live_agent_default">Standaard</string>
     <string name="setup_live_agent_info">Live stem via de vastgehouden bubbel of de aan/uit-knop start een nieuwe chat met deze agent. Standaard is je standaardagent (nu %1$s).</string>
@@ -1557,7 +1526,6 @@
         <item quantity="other">%1$d controles mislukt</item>
     </plurals>
     <string name="tools_step_loop">Gestopt: het deed %1$d keer achter elkaar hetzelfde, dat lijkt op een lus.</string>
-    <string name="chat_step_refused">%1$s (geweigerd door Buddy, niet gedaan)</string>
     <!-- Background mode -->
     <string name="background_title">Achtergrondmodus</string>
     <string name="background_row">Agents werken op een eigen scherm terwijl jij je telefoon gebruikt</string>
@@ -1580,7 +1548,6 @@
     <string name="background_start_now">Nu starten</string>
     <string name="background_failed">Het is niet gelukt: %1$s</string>
     <string name="background_needs_linux">De achtergrondmodus heeft Buddy\'s Linux nodig. Installeer eerst een agent.</string>
-    <string name="background_needs_dev">Zet eerst Ontwikkelaarsopties aan: Instellingen → Over de telefoon → tik 7 keer op Buildnummer.</string>
     <string name="background_needs_service">Zet eerst de toegankelijkheidsservice van Buddy aan.</string>
     <string name="background_no_dialog">Buddy zag het koppelvenster niet op tijd. Probeer het opnieuw.</string>
     <string name="background_remove">Verwijderen</string>
@@ -1622,7 +1589,6 @@
     <string name="background_install">Apps installeren zonder het dialoogvenster van Android</string>
     <string name="background_install_info">Een app uit Buddy\'s Linux wordt door de helper geïnstalleerd zodra je ja zegt op Buddy\'s eigen kaart. Het installatieprogramma van Android gaat niet open, dus die kaart is de enige vraag. Buddy\'s eigen updates worden op dezelfde manier geïnstalleerd nadat je op Bijwerken tikt. De helper moet draaien.</string>
     <string name="tools_card_install">Installeren op deze telefoon, zonder het dialoogvenster van Android zelf?\n\n%1$s</string>
-    <string name="chat_shell_ask_info">Alleen voor deze chat: een goedkeuringskaart toont elke telefoonopdracht eerst. Uit staat er niets meer tussen een misleide agent in deze chat en je telefoon. Andere chats volgen Instellingen → Achtergrondmodus.</string>
     <string name="tools_card_shell">Op de telefoon uitvoeren:\n%1$s</string>
     <string name="activity_shell">Voert een telefoonopdracht uit</string>
     <string name="hub_tool_phone_shell">Telefoonopdracht: %1$s</string>
@@ -1663,7 +1629,6 @@
     <string name="skills_exists">Er is al een skill met de naam %1$s.</string>
     <string name="skills_bad_file">Dat is geen skill: er moet een SKILL.md met een naam in zitten.</string>
     <string name="skills_slash_none">Geen skill met die naam. Tik om skills toe te voegen.</string>
-    <string name="github_row_none">Laat agents naar je repository\'s pushen</string>
     <string name="github_intro">Log in bij GitHub voor de Linux-tools: Buddy installeert git en de GitHub CLI in zijn Linux, logt ze in op je account en stelt git in op je naam en je privé-noreply-e-mailadres.</string>
     <string name="github_risk">Agents in chats met Linux-tools kunnen dan met je account clonen, committen en pushen, en issues en pull requests openen. Ze krijgen de opdracht het je eerst te vragen voordat ze iets pushen of plaatsen.</string>
     <string name="github_sign_in">Inloggen met GitHub</string>
@@ -1695,7 +1660,6 @@
     <string name="chat_incognito">Incognito</string>
     <string name="chat_incognito_info">Deze chat wordt verwijderd als Buddy herstart, samen met wat de agent ervan heeft bewaard.</string>
     <string name="chat_lite">Lichte modus</string>
-    <string name="chat_lite_info">Voor kleine modellen: een korte start met een dozijn telefoontools, de agent laadt er meer als het nodig is. Vanzelf aan voor een model op deze telefoon. Geen Linux-tools zolang hij aan staat.</string>
     <string name="api_keys_remove_title">%1$s verwijderen?</string>
     <string name="api_keys_remove">Verwijderen</string>
     <string name="api_keys_failed">Kon de modellen van deze dienst niet ophalen met deze sleutel: %1$s</string>
@@ -1793,7 +1757,6 @@
     <string name="chat_rename_hint">Leeg: het eerste bericht</string>
     <string name="chat_rename_save">Opslaan</string>
     <string name="onphone_title">Modellen op deze telefoon</string>
-    <string name="onphone_row_none">Een model op de telefoon zelf draaien, offline</string>
     <string name="onphone_intro">Download een model en Buddy draait het op de telefoon zelf: niets verlaat de telefoon en het werkt zonder internet. Kleine modellen kunnen eenvoudige verzoeken aan (de batterij, een timer, even in een app kijken) en maken fouten bij langere taken. Kies er een in het modelmenu van een OpenCode-chat, onder ‘Op deze telefoon’; die chats gebruiken de lichte modus.</string>
     <string name="onphone_runs_on">Draait op</string>
     <string name="onphone_dev_auto">Auto</string>
@@ -1813,6 +1776,8 @@
     <string name="onphone_work_writing">Het antwoord wordt geschreven · %1$s</string>
     <string name="engine_title_loading">Het model wordt gestart</string>
     <string name="engine_loading_info">Er wordt een paar GB uit de opslag gelezen</string>
+    <string name="engine_reading_short">Lezen</string>
+    <string name="engine_writing_short">Schrijven</string>
     <string name="engine_title_reading">Je verzoek wordt gelezen</string>
     <string name="engine_title_between">Tussen twee stappen · laatste cijfers</string>
     <string name="engine_title_writing">Het antwoord wordt geschreven</string>
@@ -1920,7 +1885,6 @@
     <string name="hub_still_reading_phone">Nog bezig… Het model op deze telefoon heeft even nodig, vooral voor het eerste antwoord.</string>
     <string name="onphone_too_hot">De telefoon is nu te warm om een model te draaien. Laat hem een paar minuten afkoelen en probeer het dan opnieuw.</string>
     <string name="onphone_think">Nadenken voor het antwoord</string>
-    <string name="onphone_think_info">Trager: elke stap kan 20 seconden of langer duren. Zonder zijn kleine modellen snel en kiezen ze meestal dezelfde tools.</string>
     <string name="tools_title">Tools</string>
     <string name="tools_row">%1$d van %2$d aan</string>
     <string name="tools_intro">Wat agents op je telefoon kunnen gebruiken. Een tool die uit staat, wordt aan geen enkele agent aangeboden, en een aanroep ervan wordt geweigerd. Een wijziging geldt vanaf het volgende bericht.</string>
@@ -2208,7 +2172,6 @@
     <string name="cmd_sheet_stop_one">Stoppen</string>
     <string name="cmd_sheet_stop_title">Dit proces stoppen?</string>
     <string name="cmd_sheet_stop_text">Het stopt samen met wat het heeft gestart. %1$s werkt door en ziet het mislukken.</string>
-    <string name="cmd_sheet_done">Deze opdracht is klaar.</string>
     <string name="walk_button">Instellen wat ontbreekt (%1$d)</string>
     <string name="walk_step">%1$s (%2$d van %3$d): sta het toe en kom dan terug naar Buddy</string>
     <string name="walk_all_set">Alles klaar</string>
@@ -2612,10 +2575,7 @@
     <string name="team_goal_doer">Doet het werk</string>
     <string name="team_goal_worker">Doet het deel dat de leider hem geeft</string>
     <string name="team_goal_own">Zijn eigen deel van de taak</string>
-    <string name="team_q_structure">Hoe moet het team werken?</string>
-    <string name="team_q_structure_info">De agent van deze chat leidt. Kies een vorm; daarna voeg je agents toe, verwijder je ze en kies je ze.</string>
     <string name="team_q_workspace">Waar werken de leden?</string>
-    <string name="team_q_workspace_info">Voor het hele team. Je kunt de leider later vragen het te veranderen.</string>
     <string name="team_ws_sep">Elk in een eigen map</string>
     <string name="team_ws_sep_info">Aparte mappen; de leider brengt de resultaten samen.</string>
     <string name="team_ws_same">Allemaal in de map van de chat</string>
@@ -2623,7 +2583,6 @@
     <string name="team_ws_look">Alleen dingen opzoeken</string>
     <string name="team_ws_look_info">Leden lezen en brengen verslag uit; alleen de leider verandert dingen.</string>
     <string name="team_q_apps">Hoe delen ze de apps van de telefoon?</string>
-    <string name="team_q_apps_info">Elk lid krijgt een eigen verborgen scherm, maar een app kan maar op één plek open zijn.</string>
     <string name="team_q_apps_no_background">De achtergrondmodus is niet ingesteld op deze telefoon, dus leden hebben geen telefoonscherm: alleen de achtergrondbrowser en de Linux-tools.</string>
     <string name="team_apps_diff">Elk in een andere app</string>
     <string name="team_apps_diff_info">Tegelijk; de leider zorgt dat er geen twee leden in één app zitten.</string>
@@ -2651,14 +2610,12 @@
     <string name="team_ready">Gereed</string>
     <string name="team_member_working">%1$s: %2$s</string>
     <string name="team_not_signed_in">%1$s werkt op %2$s, en die is niet ingelogd op deze telefoon.</string>
-    <string name="team_card_from">%1$s vraagt om je akkoord:\n\n%2$s</string>
     <string name="team_card_change">Team wijzigen?</string>
     <string name="hub_tool_team_start">Team voorstellen</string>
     <string name="tool_team_start">Een team starten</string>
     <string name="tool_team_start_info">De agent van de chat opent Buddy’s teaminstelling met wat je vroeg; het team start als je daar op ‘Team starten’ tikt</string>
     <string name="team_card_add">%1$s toevoegen op %2$s</string>
     <string name="team_card_remove">%1$s verwijderen</string>
-    <string name="team_card_rename">%1$s hernoemen naar %2$s</string>
     <string name="team_note_renamed">%1$s heet nu %2$s</string>
     <string name="team_card_on">%1$s op %2$s</string>
     <string name="team_card_structure">Hoe het werkt: %1$s</string>
@@ -2668,7 +2625,6 @@
     <string name="team_fact_rules">Regels: %1$s</string>
     <string name="team_change_hint">Wijzig het hier, of zeg het tegen de leider.</string>
     <string name="team_change_hint_leader">Vertel het de leider als je het team wilt wijzigen.</string>
-    <string name="team_show_shape">%1$s: het team in zijn vorm tonen</string>
     <string name="team_member_of">Teamlid in ‘%1$s’</string>
     <string name="team_note_on">Team aan: %1$s met %2$s</string>
     <string name="team_note_off">Team uit</string>
@@ -2835,6 +2791,37 @@
     <string name="storage_steps_body">Stappen bekijken blijft voor deze chats leeg tot hun volgende run. Een chat die bezig is, houdt de zijne.</string>
     <string name="storage_steps_body_one">Stappen bekijken blijft voor deze chat leeg tot zijn volgende run.</string>
     <string name="storage_busy">Niet terwijl een chat bezig is, er iets wordt geïnstalleerd, een back-up loopt of een terminal open is.</string>
+    <string name="backup_private_changed">De back-up is gestopt: incognitochats zijn veranderd terwijl hij werd gemaakt. Probeer het zo meteen opnieuw.</string>
+    <string name="backup_restore_incognito">Verwijder eerst je incognitochats: een herstel vervangt de chats op deze telefoon, en die van hen moeten eerst worden opgeruimd.</string>
+    <string name="backup_private_unsafe">De back-up is gestopt: de bestanden van een incognitochat in %1$s kunnen er niet veilig buiten worden gehouden. Geef die map een andere naam in Bestanden, of verwijder de chat, en probeer het opnieuw.</string>
+    <string name="agent_update_dot">%1$s, er is een nieuwe versie</string>
+    <string name="agent_update_to">Bijwerken naar %1$s</string>
+    <string name="agent_updating">%1$s bijwerken</string>
+    <string name="agent_updated_new">%1$s %2$s · nieuw: %3$s</string>
+    <string name="agent_being_updated">%1$s wordt bijgewerkt. Probeer het opnieuw als dat klaar is.</string>
+    <string name="agent_update_later">%1$s kan nu niet worden bijgewerkt. Probeer het opnieuw als er niets draait of wordt bijgewerkt.</string>
+    <string name="agent_update_not_done">%1$s staat nog op %2$s: het bijwerken is niet gelukt. Probeer het opnieuw op zijn pagina in Instellingen.</string>
+    <string name="agent_updating_chip">%1$s · bijwerken %2$s</string>
+    <string name="agent_updating_progress">%1$s wordt bijgewerkt, voortgang tonen</string>
+    <string name="agent_update_step_install">Installeren</string>
+    <string name="agent_update_step_check">Controleren</string>
+    <string name="agent_update_step_models">Modellenlijst</string>
+    <string name="agent_update_cancel">Update annuleren</string>
+    <string name="agent_update_hide">Verbergen</string>
+    <string name="agent_update_show">Voortgang tonen</string>
+    <string name="agent_update_stopped">Update gestopt · %1$s blijft op %2$s</string>
+    <string name="agent_update_cant_stop">%1$s werkt zichzelf bij: deze update kan niet halverwege worden gestopt.</string>
+    <string name="agent_update_too_late">Bijna klaar: hij kan nu niet meer worden gestopt.</string>
+    <string name="picture_open_other">Openen in andere app</string>
+    <string name="picture_failed">Deze afbeelding kan niet worden getoond.</string>
+    <string name="agent_update_failed">%1$s kon niet worden bijgewerkt.</string>
+    <string name="agent_update_failed_find">Kon de nieuwste versie van %1$s niet vinden (geen verbinding?). Er is niets veranderd.</string>
+    <string name="agent_update_failed_install">%1$s %2$s kon niet worden geïnstalleerd. Je huidige versie blijft.</string>
+    <string name="agent_update_failed_start">%1$s %2$s is geïnstalleerd maar startte niet. Je huidige versie blijft.</string>
+    <string name="agent_update_failed_back">%1$s %2$s is geïnstalleerd maar startte niet; de oude versie is terug.</string>
+    <string name="agent_update_failed_broken">%1$s %2$s startte niet en de oude versie kon niet worden teruggezet. Installeer %1$s opnieuw via de pagina in Instellingen.</string>
+    <string name="agent_update_stop_unsure">De update is gestopt, maar de vorige versie van %1$s kon niet worden bevestigd. Zoek naar updates op de pagina in Instellingen om het te herstellen.</string>
+    <string name="agent_update_output">Wat de update van %1$s liet zien</string>
     <string name="storage_busy_remote">Niet terwijl Remote Control of het dicteren met Claude Code loopt.</string>
     <string name="storage_freed">%1$s vrijgemaakt</string>
     <string name="storage_failed">Legen lukte niet: %1$s</string>
@@ -2930,7 +2917,6 @@
     <string name="signin_title_muse">Inloggen bij Muse Code</string>
     <string name="signin_sub_muse">Gebruik je Meta-account: je browser opent met een code; bevestig die daar en Buddy komt vanzelf terug. Of plak een Meta-API-sleutel.</string>
     <string name="signin_with_meta">Inloggen met Meta</string>
-    <string name="signin_key_add">Een API-sleutel toevoegen</string>
     <string name="signin_key_change">Een andere sleutel gebruiken</string>
     <string name="signin_remote_muse">Open op een willekeurig apparaat de link hieronder, log in bij je Meta-account en bevestig de code. Buddy maakt het zelf af.</string>
     <string name="signin_key_title_vibe">Mistral-API-sleutel</string>
@@ -2962,4 +2948,127 @@
     <string name="voice_bar_hold_hint">Houd vast om op te nemen, laat los om te verzenden</string>
     <string name="voice_bar_language">Taal waar de microfoon naar luistert: %1$s</string>
     <string name="voice_bar_too_long">Gepauzeerd na %1$d minuten. Tik op Hervatten om door te gaan.</string>
+    <string name="account_tagline_hermes">Gebruikt een abonnement of API-sleutel die je koppelt</string>
+    <string name="models_default_hermes">Standaardmodel van Hermes</string>
+    <string name="setup_step_signin_hermes">Log in met je ChatGPT- of Claude-abonnement, of koppel een andere aanbieder of een API-sleutel.</string>
+    <string name="setup_step_install_hermes">Buddy downloadt zijn eigen kleine Linux en %1$s (ongeveer 150 MB met Python).</string>
+    <string name="onboarding_brain_hermes">Gebruikt je ChatGPT- of Claude-abonnement, of een API-sleutel. Het onthoudt wat het leert en maakt eigen skills.</string>
+    <string name="onboarding_agent_sign_in_hermes">Log in met je ChatGPT- of Claude-abonnement, of koppel een andere aanbieder of een API-sleutel.</string>
+    <string name="onboarding_agent_download_hermes">Downloadt eenmalig ongeveer 150 MB (Buddy\'s Linux, Python en Hermes).</string>
+    <string name="signin_install_sub_hermes">Draait Hermes in Buddy met een aanbieder die je koppelt: je ChatGPT- of Claude-abonnement, of een API-sleutel.</string>
+    <string name="signin_install_size_hermes">Downloadt eenmalig ongeveer 150 MB: Buddy\'s Linux, Python en Hermes. Geïnstalleerd neemt het ongeveer 450 MB in beslag, en de installatie duurt een paar minuten. Gebruik wifi als dat kan.</string>
+    <string name="signin_hermes_ready">Hermes is klaar</string>
+    <string name="signin_hermes_connect_text">Hermes heeft geen eigen modellen. Log in met je ChatGPT- of Claude-abonnement, of koppel een API-sleutel of een andere aanbieder, en Hermes gebruikt die.</string>
+    <string name="signin_hermes_other">Andere aanbieder (instellen in Hermes zelf)</string>
+    <string name="signin_hermes_sign_out_text">Hermes wordt afgemeld bij elke aanbieder die erin gekoppeld is, en hun API-sleutels worden eruit verwijderd. Het geheugen, de skills en de chats blijven, en ook de diensten die in Buddy zijn opgeslagen.</string>
+    <string name="signin_hermes_chatgpt_code">ChatGPT met een code, op elk apparaat</string>
+    <string name="conn_hermes">Je abonnement, in Hermes</string>
+    <string name="conn_hermes_sub">ChatGPT, Claude of een andere aanbieder waarmee Hermes werkt</string>
+    <string name="work_read">%1$s gelezen</string>
+    <string name="work_searched">Gezocht naar ‘%1$s’</string>
+    <string name="work_listing">Bekijkt %1$s</string>
+    <string name="work_listed">%1$s bekeken</string>
+    <string name="work_listing_here">Bekijkt de map</string>
+    <string name="work_listed_here">Map bekeken</string>
+    <string name="work_changing">Wijzigt %1$s</string>
+    <string name="work_changed">%1$s gewijzigd</string>
+    <string name="work_changed_any">Bestanden gewijzigd</string>
+    <string name="work_writing">Schrijft %1$s</string>
+    <string name="work_wrote">%1$s geschreven</string>
+    <string name="work_wrote_ran">%1$s geschreven, %2$s uitgevoerd</string>
+    <string name="work_writing_command">Schrijft een opdracht</string>
+    <string name="work_unfinished">Niet af</string>
+    <string name="work_running">Voert %1$s uit</string>
+    <string name="work_ran">%1$s uitgevoerd</string>
+    <string name="work_ran_any">Opdracht uitgevoerd</string>
+    <string name="work_web_searched">Op het web gezocht naar ‘%1$s’</string>
+    <string name="work_opening">Opent %1$s</string>
+    <string name="work_opened">%1$s geopend</string>
+    <string name="work_page_read">Pagina gelezen</string>
+    <string name="work_page_tapped">Op de pagina getikt</string>
+    <string name="work_page_scrolled">Pagina gescrold</string>
+    <string name="work_looking">Kijkt naar het scherm</string>
+    <string name="work_looked">Naar het scherm gekeken</string>
+    <string name="work_tapping">Tikt</string>
+    <string name="work_tapped">Op ‘%1$s’ getikt</string>
+    <string name="work_tapped_any">Op het scherm getikt</string>
+    <string name="work_pressed_long">Lang ingedrukt</string>
+    <string name="work_typed">‘%1$s’ getypt</string>
+    <string name="work_scrolled">Gescrold</string>
+    <string name="work_installing">Installeert de app</string>
+    <string name="work_installed">App geïnstalleerd</string>
+    <string name="work_installer">Installatieprogramma geopend</string>
+    <string name="work_now">Nu</string>
+    <string name="work_other_screen">Element %1$s staat op je scherm. Deze chat kan alleen op het eigen achtergrondscherm tikken.</string>
+    <string name="work_missing_element">Element %1$s staat niet meer op het scherm.</string>
+    <string name="work_protected">Alleen jij kunt op dit deel van Buddy tikken.</string>
+    <string name="work_app_missing">Geen geïnstalleerde app komt overeen met die naam.</string>
+    <string name="work_background">Op de achtergrond gestart</string>
+    <string name="work_repeat">%1$s ×%2$d</string>
+    <string name="work_failed">Mislukt</string>
+    <string name="work_found_none">Niets gevonden</string>
+    <plurals name="work_found">
+        <item quantity="one">%d resultaat</item>
+        <item quantity="other">%d resultaten</item>
+    </plurals>
+    <plurals name="work_lines">
+        <item quantity="one">%d regel</item>
+        <item quantity="other">%d regels</item>
+    </plurals>
+    <plurals name="work_added">
+        <item quantity="one">%d regel toegevoegd</item>
+        <item quantity="other">%d regels toegevoegd</item>
+    </plurals>
+    <string name="work_added_removed">%1$s, %2$d verwijderd</string>
+    <string name="work_secs">%1$d s</string>
+    <string name="work_mins">%1$d min %2$d s</string>
+    <string name="work_hours">%1$d u %2$d min</string>
+    <string name="work_hide">Werk verbergen</string>
+    <string name="work_show">Werk tonen</string>
+    <string name="work_stop_all">Alles stoppen</string>
+    <string name="work_waiting_you">Wacht op jou</string>
+    <plurals name="work_team_busy">
+        <item quantity="one">%d aan het werk</item>
+        <item quantity="other">%d aan het werk</item>
+    </plurals>
+    <plurals name="work_team_needs">
+        <item quantity="one">%d heeft je nodig</item>
+        <item quantity="other">%d hebben je nodig</item>
+    </plurals>
+    <string name="work_done_in">Klaar in %1$s</string>
+    <string name="work_stopped_after">Gestopt na %1$s</string>
+    <string name="work_failed_after">Mislukt na %1$s</string>
+    <string name="work_every_step">Elke stap bekijken</string>
+    <string name="work_hide_steps">Stappen verbergen</string>
+    <plurals name="work_steps">
+        <item quantity="one">%d stap</item>
+        <item quantity="other">%d stappen</item>
+    </plurals>
+    <string name="work_asked">Gevraagd</string>
+    <string name="work_came_back">Terug kwam</string>
+    <string name="work_took">Duurde</string>
+    <string name="work_nothing_back">Er kwam niets terug</string>
+    <string name="work_details_open">Details zichtbaar</string>
+    <string name="work_details_closed">Details verborgen</string>
+    <string name="work_getting_screen">Scherm ophalen…</string>
+    <string name="work_screen_empty">Het achtergrondscherm was leeg</string>
+    <string name="work_no_picture">Geen afbeelding van deze stap</string>
+    <string name="work_no_picture_in">%1$s · geen afbeelding van deze stap</string>
+    <plurals name="work_all_lines">
+        <item quantity="one">Alle %d regel</item>
+        <item quantity="other">Alle %d regels</item>
+    </plurals>
+    <string name="work_whole_change">De hele wijziging</string>
+    <string name="work_less">Minder tonen</string>
+    <string name="work_follow_full">Volgen op volledig scherm</string>
+    <string name="work_full_screen">Volledig scherm</string>
+    <string name="work_see_big">Groot bekijken</string>
+    <string name="work_looked_yours">Naar je scherm gekeken</string>
+    <string name="work_apps_several">Meerdere apps passen: %1$s</string>
+    <string name="web_settings_access">Gekoppelde apparaten kunnen instellingen wijzigen. Je moet op je telefoon toestemming geven om agenten meer toegang te geven.</string>
+    <string name="web_this_device">Dit apparaat</string>
+    <string name="web_match_code">Controleer of de codes overeenkomen voordat je op je telefoon toestemming geeft.</string>
+    <string name="web_on_phone">Doe dit op de telefoon.</string>
+    <string name="web_confirm_change">Deze wijziging vanaf %1$s toestaan?</string>
+    <string name="web_unchanged">De wijziging is niet doorgevoerd.</string>
 </resources>

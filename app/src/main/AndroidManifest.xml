@@ -86,6 +86,14 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- a chat's picture, full screen (from the bubble: a task of its own, so Back returns to the app under it) -->
+        <activity
+            android:name=".PictureActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+
         <!-- Buddy as the digital assistant app (long-press power, corner swipe): starts listening, no wake word.
              A task of its own: in Buddy's, the system would bring Buddy's main screen to the front with it. -->
         <activity
@@ -99,13 +107,22 @@
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- the voice button of a Bluetooth headset or car (issue #119): it sends these, not ASSIST -->
+        </activity>
+        <!-- the voice button of a Bluetooth headset or car (issue #119): it sends these, not ASSIST; a wired headset's
+             long press sends WEB_SEARCH while the phone is unlocked (issue #172). Only while Buddy is the assistant
+             app (AssistActivity.syncButtons): otherwise Buddy would be offered for every app's web search. -->
+        <activity-alias
+            android:name=".AssistButtons"
+            android:targetActivity=".AssistActivity"
+            android:enabled="false"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VOICE_COMMAND" />
                 <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+                <action android:name="android.speech.action.WEB_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <!-- Long-press Buddy's icon (Talk, New chat, Bubble) and routines put on the home screen. Not exported: the
              launcher starts a shortcut as Buddy itself, so no other app can start it. A task of its own, as above. -->

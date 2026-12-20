@@ -385,19 +385,27 @@ final class OnPhonePanel {
             android.widget.Toast.makeText(a, R.string.helper_linux_missing, android.widget.Toast.LENGTH_LONG).show();
             return;
         }
+        begin(a, m, () -> {
+            if (shown && !a.isFinishing()) build();
+        });
+        build();
+        main.postDelayed(tick, 1000);
+    }
+
+    static void begin(android.content.Context c, OnPhone.Model m, Runnable done) {
+        if (busy != null) return;
         busy = m.id;
         failed.remove(m.id);
         OnPhone.cancelled = false;
-        final android.content.Context app = a.getApplicationContext();
+        final android.content.Context app = c.getApplicationContext();
         new Thread(() -> {
-            String err = OnPhone.download(app, m);
-            if (err != null && !OnPhone.downloaded(app, m) && !OnPhone.cancelled) failed.put(m.id, err);
-            busy = null;
-            main.post(() -> {
-                if (shown && !a.isFinishing()) build(); // (else it is when the page comes back)
-            });
+            try {
+                String err = OnPhone.download(app, m);
+                if (err != null && !OnPhone.downloaded(app, m) && !OnPhone.cancelled) failed.put(m.id, err);
+            } finally {
+                busy = null;
+                app.getMainExecutor().execute(done);
+            }
         }, "onphone-download").start();
-        build();
-        main.postDelayed(tick, 1000);
     }
 }

@@ -1,0 +1,235 @@
+#!/bin/sh
+# Brings an agent installed from npm to npm's newest version (Check for updates on its page, Update in a chat's agent
+# menu: Account.update runs this). The new version is installed beside the one in use, tried there, and only then put
+# in its place, where it must answer again before the old one goes: until then the old one can always come back, so
+# an update stopped midway (Cancel, the phone restarting) leaves the agent as it was.
+#   buddy-update <codex|pi|copilot|opencode>   update it
+#   buddy-update --cancel <agent>              after Buddy ended an update's processes: what it left goes, and what it
+#                                              had moved comes back
+#   buddy-update --recover <agent>             the same for an update cut off (the phone restarted): Buddy runs this
+#                                              before it looks at or starts the agent. One that runs is waited for up
+#                                              to $BUDDY_UPDATE_WAIT seconds (60): exit 3 if it still runs, 4 if what
+#                                              was cut off couldn't be put back (the agent then isn't started)
+# On its output: "BUDDY_TO <version>" once it knows the version it brings, "BUDDY_STEP check" when that one is
+# installed and being tried, "BUDDY_STEP switch" as it goes in place, "BUDDY_FAIL <why>" when it fails (find, install,
+# start, back: in place it didn't answer and the old one is back, broken: the old one couldn't be put back), and at
+# the end "VER=<version>" of the one in place.
+# Going in place can't be stopped halfway. Buddy's Cancel and the switch each make the folder $GATE first: whichever
+# makes it goes ahead, the other doesn't (Buddy removes it before each update).
+# Buddy's Linux runs under proot's --link2symlink: a hard link there is a symlink to an absolute path, which would
+# lead back into the folder it was installed in once moved. So the new copy's hard links become one file and relative
+# links to it before it moves.
+mode=update
+case ${1:-} in --cancel|--recover) mode=${1#--}; a=${2:-} ;; *) a=${1:-} ;; esac
+flags=""
+case "$a" in
+  codex) pkg=@openai/codex; bin=codex ;;
+  pi) pkg=@earendil-works/pi-coding-agent; bin=pi; flags=--ignore-scripts ;;
+  copilot) pkg=@github/copilot; bin=copilot ;;
+  opencode) pkg=@opencode/cli; bin=opencode ;;
+  *) echo "buddy-update: no agent \"$a\"" >&2; exit 2 ;;
+esac
+# (other folders, and a package file and version, for the tests: never the ones in use)
+LIB=${BUDDY_UPDATE_LIB:-/usr/local/lib/node_modules}
+BIN=${BUDDY_UPDATE_BIN:-/usr/local/bin}
+NEW=${BUDDY_UPDATE_NEW:-/usr/local/lib/buddy-update/$a}
+GATE=${BUDDY_UPDATE_GATE:-/tmp/buddy-update-$a.gate}
+LOG=${BUDDY_UPDATE_LOG:-/tmp/npm-update-$a.log}
+LOCK=${BUDDY_UPDATE_LOCK:-/tmp/buddy-update-$a.lock}
+D=$LIB/$pkg
+# Copilot runs from the newest version unpacked into its cache (linux/buddy-copilot), not from npm's folder
+C=${BUDDY_UPDATE_COPILOT_CACHE:-/root/.cache/copilot/pkg/linuxmusl-arm64}
+
+# (a folder with proot's stand-ins for hard links in it can take two goes: removing one name renames another)
+gone() { rm -rf "$@" 2>/dev/null || rm -rf "$@"; }
+
+# (sed reads it all: head would end grep early, a failure under pipefail)
+num() { grep -oE '[0-9]+[.][0-9]+[.][0-9]+' | sed -n 1p; }
+
+# The version that answers in that folder of programs ($BIN: the one in use); the new Copilot from where it unpacked.
+# Fails when the program fails or hangs (pipefail), even if it printed a version first.
+version_in() {
+  case $a in
+    pi) PI_SKIP_VERSION_CHECK=1 timeout 120 "$1/pi" --version ;;
+    copilot) if [ "$1" = "$BIN" ]; then timeout 120 /root/.local/bin/copilot --version
+             else COPILOT_AUTO_UPDATE=false timeout 120 node "$staged/index.js" --version; fi ;;
+    *) timeout 120 "$1/$bin" --version ;;
+  esac 2>/dev/null </dev/null 9>&- | num
+}
+
+# A switch not seen through goes back as it was: the links to its programs and a Copilot it unpacked first, the
+# package last, and what says how ($D.old, $NEW) stays until all of it is back: cut off again, or failing, it is put
+# back from the start the next time. One seen through (the old copy renamed $D.gone.<n>) only has its leftovers
+# removed; one that can't be removed yet is tried again the next time, and blocks nothing (leftovers).
+put_back() {
+  if [ -d "$D.old" ]; then
+    if [ -s "$NEW/.bin-before" ]; then
+      while IFS='	' read -r n t; do
+        case "$t" in -) rm -f "$BIN/$n" ;; *) ln -sfn "$t" "$BIN/$n" ;; esac || return 1
+      done < "$NEW/.bin-before"
+    fi
+    u=$(cat "$NEW/.published" 2>/dev/null)
+    case "$u" in ''|*[!0-9.]*) ;; *) rm -rf "${C:?}/$u" || return 1 ;; esac
+    if [ -f "$D.old/.buddy-none" ]; then # (there was none before)
+      gone "$D" && gone "$D.old" || return 1
+    else
+      { [ ! -e "$D" ] && [ ! -L "$D" ]; } || gone "$D" || return 1
+      mv "$D.old" "$D" || return 1
+    fi
+  fi
+  leftovers
+}
+
+leftovers() {
+  gone "$D".gone.* "${NEW:?}" \
+    || echo "buddy-update: an earlier update's leftovers ($D.gone.*, $NEW) couldn't all be removed yet" >&2
+  return 0
+}
+
+# (its lock is held for as long as it runs; what it starts doesn't keep it: 9>&-)
+exec 9>"$LOCK" || exit 1
+case $mode in
+  recover) # (an update under way holds the lock: waited for a while, then "still busy")
+    if [ "${BUDDY_UPDATE_WAIT:-60}" -gt 0 ] 2>/dev/null; then timeout "${BUDDY_UPDATE_WAIT:-60}" flock 9 || exit 3
+    else flock -n 9 || exit 3; fi
+    [ -d "$D.old" ] || ls -d "$D".gone.* >/dev/null 2>&1 || [ -d "$NEW" ] || exit 0
+    put_back || exit 4
+    exit 0 ;;
+  cancel) # (its processes are gone, the lock with them)
+    timeout 60 flock 9 || exit 1
+    put_back
+    exit $? ;;
+esac
+flock -n 9 || { echo "BUDDY_FAIL install"; echo "$a is being updated already."; exit 1; }
+put_back || { echo "BUDDY_FAIL broken"; echo "An earlier update of $a couldn't be put right."; exit 1; }
+
+fail() { # fail <why> <what it says>
+  echo "BUDDY_FAIL $1"
+  echo "$2"
+  gone "${NEW:?}"
+  exit 1
+}
+
+# What links into $NEW (a hard link's stand-in, or one a package made with an absolute path) leads to the same place
+# under $LIB, once it's there. $1: a folder or a link.
+relink() {
+  find "$1" -type l 2>/dev/null | while IFS= read -r l; do
+    t=$(readlink "$l") || exit 1
+    case "$t" in "$NEW/lib/node_modules/"*) ln -sfn "$LIB/${t#"$NEW/lib/node_modules/"}" "$l" || exit 1 ;; esac
+  done
+}
+
+# Into $NEW: no link leads there (a dangling one shows as a link with its target)
+leads_in() {
+  find "$@" -type l 2>/dev/null | while IFS= read -r l; do
+    case "$(readlink "$l")" in "$NEW"/*) echo "$l"; exit 0 ;; esac
+  done
+}
+
+# The new copy's hard links (two names, one file) as one file and relative links to it
+unlink_hard() {
+  find "$NEW" -type f -links +1 ! -name '.l2s.*' -exec stat -c '%i %n' {} + > "$NEW/.hard" || return 1
+  sort "$NEW/.hard" > "$NEW/.hard.sorted" || return 1
+  prev="" keep=""
+  while read -r i f; do
+    if [ "$i" != "$prev" ]; then
+      prev=$i keep=$f
+      cp -p "$f" "$f.buddy-copy" && mv -f "$f.buddy-copy" "$f" || return 1
+    else
+      rel=$(node -e 'const p = require("path"); console.log(p.relative(p.dirname(process.argv[1]), process.argv[2]))' "$f" "$keep") \
+        && [ -n "$rel" ] && ln -sfn "$rel" "$f" || return 1
+    fi
+  done < "$NEW/.hard.sorted"
+  rm -f "$NEW/.hard" "$NEW/.hard.sorted"
+  [ -z "$(find "$NEW" -name '.l2s.*' | head -n 1)" ]
+}
+
+set -o pipefail
+: >"$LOG"
+v=${BUDDY_UPDATE_VERSION:-$(npm view "$pkg" version 2>>"$LOG" | num)}
+[ -n "$v" ] || { tail -n 3 "$LOG"; fail find "Couldn't find $pkg's newest version on npm."; }
+echo "BUDDY_TO $v"
+have=$(version_in "$BIN") || have=
+if [ "$have" = "$v" ] && { [ "$a" != copilot ] || [ -f "$C/$v/.extraction-complete" ]; }; then
+  echo "VER=$have"
+  exit 0
+fi
+
+mkdir -p "$NEW" || fail install "Couldn't make $NEW."
+npm install -g --prefix "$NEW" --no-fund --no-audit --loglevel http $flags "${BUDDY_UPDATE_SPEC:-$pkg@$v}" 2>&1 9>&- | tee -a "$LOG" \
+  || fail install "npm couldn't install $pkg $v."
+[ -d "$NEW/lib/node_modules/$pkg" ] || fail install "npm didn't install $pkg $v."
+# npm also fetches OpenCode's glibc build; Buddy's Alpine only runs the musl one (~200 MB)
+[ "$a" != opencode ] || gone "$NEW/lib/node_modules/@opencode/cli/node_modules/@opencode/cli-linux-arm64"
+staged=""
+if [ "$a" = copilot ]; then
+  if [ -f "$C/$v/.extraction-complete" ]; then
+    staged=$C/$v
+  else
+    # npm's copilot is a single-file executable that fails under proot; run once (any command but --version), it
+    # unpacks its JavaScript package, which Buddy's wrapper runs on Node: here into $NEW, not the cache in use
+    e=$NEW/lib/node_modules/@github/copilot/node_modules/@github/copilot-linuxmusl-arm64/copilot
+    echo "Unpacking Copilot $v"
+    (cd /tmp && COPILOT_PKG_CACHE_HOME=$NEW/cache XDG_CACHE_HOME=$NEW/xdg COPILOT_AUTO_UPDATE=false "$e" help >/dev/null 2>&1 9>&-)
+    [ ! -e "$C/$v" ] || { rm -rf "${C:?}/$v"; fail install "Copilot $v unpacked into the cache in use, not beside it."; }
+    f=$(find "$NEW/cache" "$NEW/xdg" -path "*/$v/.extraction-complete" 2>/dev/null | head -n 1)
+    [ -n "$f" ] || fail install "Copilot $v did not unpack."
+    staged=${f%/.extraction-complete}
+  fi
+fi
+unlink_hard || fail install "Couldn't prepare $pkg $v to move in place."
+
+echo "BUDDY_STEP check"
+got=$(version_in "$NEW/bin") || got=
+[ "$got" = "$v" ] || fail start "$pkg $v was installed, but doesn't start (it said \"${got:-nothing}\")."
+echo "$bin --version: $got"
+
+mkdir "$GATE" 2>/dev/null || fail stopped "Update stopped."
+echo "BUDDY_STEP switch"
+# (the links to its programs as they were, to be put back)
+: > "$NEW/.bin-before" || fail install "Couldn't write in $NEW."
+for b in "$NEW"/bin/*; do
+  [ -L "$b" ] || continue
+  n=${b##*/}
+  if [ -L "$BIN/$n" ]; then t=$(readlink "$BIN/$n") || fail install "Couldn't read $BIN/$n."
+  elif [ -e "$BIN/$n" ]; then fail install "$BIN/$n isn't a link: left as it is."
+  else t=-; fi
+  printf '%s\t%s\n' "$n" "$t" >> "$NEW/.bin-before" || fail install "Couldn't write in $NEW."
+done
+back() { # back <what it says>: what moved goes back
+  if put_back; then echo "BUDDY_FAIL back"; else echo "BUDDY_FAIL broken"; fi
+  echo "$1"
+  exit 1
+}
+mkdir -p "${D%/*}" || fail install "Couldn't make room in $LIB."
+if [ -e "$D" ]; then mv "$D" "$D.old" || fail install "Couldn't move the installed $pkg aside."
+else mkdir "$D.old" && : > "$D.old/.buddy-none" || fail install "Couldn't make room in $LIB."; fi
+mv "$NEW/lib/node_modules/$pkg" "$D" || back "Couldn't put $pkg $v in place."
+for b in "$NEW"/bin/*; do
+  [ -L "$b" ] || continue
+  t=$(readlink "$b") || back "Couldn't read $b."
+  case "$t" in "$NEW/lib/node_modules/"*) t=$LIB/${t#"$NEW/lib/node_modules/"} ;; esac
+  ln -sfn "$t" "$BIN/${b##*/}" || back "Couldn't link $BIN/${b##*/}."
+done
+if [ "$a" = copilot ] && [ "$staged" != "$C/$v" ]; then
+  echo "$v" > "$NEW/.published" && mkdir -p "$C" && mv "$staged" "$C/$v" || back "Couldn't put Copilot $v in its cache."
+fi
+relink "$D" || back "Couldn't fix the links in $D."
+bad=$(leads_in "$D" "$BIN")
+[ -z "$bad" ] || back "$bad still leads into $NEW."
+got=$(version_in "$BIN") || got=""
+[ "$got" = "$v" ] || back "$pkg $v was in place but didn't start (it said \"${got:-nothing}\")."
+
+# Seen through: the old copy goes (renamed first, in one step: from then on nothing puts it back)
+mv "$D.old" "$D.gone.$$" || back "Couldn't let go of the old $pkg."
+gone "$D.gone.$$" || echo "buddy-update: $D.gone.$$ couldn't be removed yet (the next update tries again)" >&2
+case $a in
+  opencode) # (OpenCode 1, npm's opencode-ai, is replaced by OpenCode 2)
+    gone "$LIB/opencode-ai" "$LIB"/@opencode/.cli-* ;;
+  copilot) # (the executable, ~200 MB, and the other unpacked versions, ~250 MB each, go)
+    rm -f "$D/node_modules/@github/copilot-linuxmusl-arm64/copilot"
+    for d in "$C"/*/; do [ "$d" = "$C/$v/" ] || rm -rf "$d"; done
+    mkdir -p /root/.local/bin && ln -sf /root/bin/buddy-copilot /root/.local/bin/copilot ;;
+esac
+gone "${NEW:?}"
+echo "VER=$got"

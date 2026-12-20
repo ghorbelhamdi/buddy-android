@@ -304,7 +304,20 @@ final class ElevenLabs {
 
     // ------------------------------------------------------------------ speaking
 
-    private static final LinkedBlockingQueue<String> queue = new LinkedBlockingQueue<>();
+    /** A reading: its text, what reads it if this voice can't, and the stop count it was asked under (generation). */
+    private static final class Reading {
+        final String text;
+        final CodexSpeech.Fallback fallback;
+        final int gen;
+
+        Reading(String text, CodexSpeech.Fallback fallback, int gen) {
+            this.text = text;
+            this.fallback = fallback;
+            this.gen = gen;
+        }
+    }
+
+    private static final LinkedBlockingQueue<Reading> queue = new LinkedBlockingQueue<>();
     private static Thread worker;
     private static volatile MediaPlayer player;
     private static volatile boolean busy;
@@ -317,12 +330,12 @@ final class ElevenLabs {
     /** Read aloud in the chosen voice; what can't be (an error) goes to the fallback, with ElevenLabs' error shown. */
     static synchronized void speak(Context c, String text, CodexSpeech.Fallback fallback) {
         final Context app = c.getApplicationContext();
-        queue.add(text);
+        queue.add(new Reading(text, fallback, generation));
         if (worker != null) return; // (it reads this too: it ends only under this lock, with nothing left)
         worker = new Thread(() -> {
             while (true) {
-                String t = queue.poll();
-                if (t == null) {
+                Reading r = queue.poll();
+                if (r == null) {
                     synchronized (ElevenLabs.class) {
                         if (queue.isEmpty()) {
                             worker = null;
@@ -331,7 +344,9 @@ final class ElevenLabs {
                     }
                     continue;
                 }
-                int gen = generation;
+                final String t = r.text;
+                final int gen = r.gen;
+                if (gen != generation) continue; // (asked before a Stop)
                 busy = true;
                 try {
                     String voice = Prefs.elevenVoiceId(app);
@@ -353,9 +368,10 @@ final class ElevenLabs {
                     final String why = e.getMessage(), said = t;
                     if (gen != generation) continue;
                     main.post(() -> {
+                        if (gen != generation) return; // (stopped while this waited its turn: not read after all)
                         android.widget.Toast.makeText(app, app.getString(R.string.voice_elevenlabs_failed, why),
                                 android.widget.Toast.LENGTH_LONG).show();
-                        if (fallback != null) fallback.say(said);
+                        if (r.fallback != null) r.fallback.say(said);
                     });
                 } finally {
                     busy = false;

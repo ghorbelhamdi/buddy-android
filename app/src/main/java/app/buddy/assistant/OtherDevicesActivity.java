@@ -54,7 +54,7 @@ public class OtherDevicesActivity extends Screen {
 
     private void render() {
         body.removeAllViews();
-        body.addView(text(this, getString(R.string.web_intro), 13, MUTED), full());
+        body.addView(text(this, getString(R.string.web_intro) + "\n\n" + getString(R.string.web_settings_access), 13, MUTED), full());
         LinearLayout sw = switchRow(this, getString(R.string.web_switch), getString(R.string.web_switch_info),
                 WebDevices.on(this), on -> {
                     WebDevices.setOn(this, on);

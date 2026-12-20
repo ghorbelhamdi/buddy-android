@@ -64,6 +64,9 @@ public class PhoneToolActivity extends Activity {
                 finish(false);
             }
         } else if (LOCATION_PERMISSION.equals(job)) {
+            // with "Only this time" Android stops Buddy's service a minute after the user leaves it, mid-task (issue #170)
+            if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                android.widget.Toast.makeText(this, R.string.voice_mic_while_using, android.widget.Toast.LENGTH_LONG).show();
             requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,
                     android.Manifest.permission.ACCESS_COARSE_LOCATION}, REQ);
         } else if (CALENDAR_PERMISSION.equals(job)) {

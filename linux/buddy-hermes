@@ -1,0 +1,214 @@
+#!/bin/sh
+# Hermes Agent (Nous Research) in Buddy's Linux: Settings > Hermes installs it with this script and links it as
+# ~/.local/bin/hermes.
+#   buddy-hermes [hermes's own arguments]     run Hermes
+#   buddy-hermes --buddy-install [tag]        install it, or bring it to the newest (or that) release
+#   buddy-hermes --buddy-cancel               put back the Hermes before an update Buddy stopped (its processes ended)
+#   buddy-hermes --buddy-home <dir>           make the settings folder of Buddy's chats from the user's own
+#   buddy-hermes --buddy-models <dir>         the models it can use, as JSON rows [id, name]
+#   buddy-hermes --buddy-serve <dir> hold     keep it ready for messages (started and held by Buddy)
+#   buddy-hermes --buddy-sign-in <chatgpt|chatgpt-code|claude>   sign in to a plan (prints the page, and the code if any)
+#   buddy-hermes --buddy-keys                 the providers with a key in Hermes's .env, a name a line (never the keys)
+#   buddy-hermes --buddy-sign-out             sign out of every provider: the sign-ins and those keys go
+#   buddy-hermes --buddy-run <job.json>       one message of a chat, answered as Claude Code stream lines (buddy-run)
+# Hermes's newest release on PyPI is an old one, and its own installer keeps a Python of its own and updates itself. So:
+# the release's source, the packages its lock file names (Alpine has wheels of all of them) by uv, with Alpine's Python,
+# in a folder of its own. Updates go through Buddy.
+V=${BUDDY_HERMES_DIR:-/root/.local/share/buddy-hermes}
+REPO=https://github.com/NousResearch/hermes-agent
+UV_VERSION=0.13.15
+# what Buddy installs with it: changed here, an installed one is brought up to it at its next update check
+EXTRAS="mcp acp anthropic"
+
+# The names Hermes reads its model providers' keys under (its .env holds other things too, as a chat app's token: those
+# are no sign-in, and stay when the user signs out)
+KEYS='(ACTUAL|AI_GATEWAY|ALIBABA_(CODING|TOKEN)_PLAN(_CN)?|ANTHROPIC|ARCEEAI|AZURE_FOUNDRY|COMMANDCODE|DASHSCOPE|DEEPINFRA'\
+'|DEEPSEEK|FIREWORKS|GEMINI|GLM|GMI|GOOGLE|KILOCODE|KIMI(_CODING|_CN)?|LM|META(_MODEL)?|MINIMAX(_CN)?|MODEL'\
+'|NEBIUS(_TOKEN_FACTORY)?|NOUS|NOVITA|NVIDIA|OLLAMA|OPENAI|OPENCODE_(GO|ZEN)|OPENROUTER|QWEN|(RAMP_)?ROUTER|STEPFUN'\
+'|TOKENHUB|TOKENPLAN|UPSTAGE|XAI|XIAOMI|Z_?AI)_API_KEY|(ANTHROPIC|CLAUDE_CODE_OAUTH|COPILOT_GITHUB|HF)_TOKEN'
+
+say() { printf '%s\n' "$*" >&2; }
+
+# What an update replaces is kept in $V/old until the new one is whole. Put back when it isn't (or when an earlier update
+# was cut off).
+put_back() {
+  [ -d "$V/old" ] || return 0
+  for n in env src; do
+    [ -d "$V/old/$n" ] && { rm -rf "${V:?}/$n" && mv "$V/old/$n" "$V/$n" || return 1; }
+  done
+  rm -rf "$V/old"
+}
+
+# An update cut off midway (the phone restarted, Buddy was stopped) left a half-built Hermes, with the one before it
+# still kept in $V/old and named by $V/version: that one goes back in place, unless an update runs right now.
+# One lock, $V/.recover.lock, for all of it. Whatever runs Hermes holds it shared for as long as it runs (its process
+# keeps the file open: the lock goes with it); the installer holds it alone, from before it writes its marker until the
+# new one is in place, so nothing runs a Hermes being replaced, and nothing starts one meanwhile (it says so). An update
+# cut off midway (the phone restarted, Buddy was stopped) left a half-built Hermes, with the one before it in $V/old and
+# named by $V/version: the first to run puts that one back, alone, and looks again once it's its turn.
+# An install under way holds $V/.install.lock alone for all of it (its process keeps it: a crash lets it go): nothing
+# else says an install runs, so nothing can be taken for one.
+updating() { ( exec 7>"$V/.install.lock" && flock -n -s 7 ) 2>/dev/null && return 1; return 0; }
+hold() {
+  [ -d "$V" ] || return 0
+  updating && { say "Hermes is being updated. Try again when that's done."; exit 1; }
+  # (recovery first, on its own, alone: another start doing it is waited for, not taken for an update)
+  if [ -d "$V/old" ]; then
+    ( timeout 60 flock -x 9 || exit 2
+      [ -d "$V/old" ] || exit 0
+      put_back ) 9>"$V/.recover.lock"
+    case $? in
+      0) ;;
+      2) say "Hermes is busy. Try again in a moment."; exit 1 ;;
+      *) say "Hermes's last update was cut off, and the Hermes before it couldn't be put back. Update it in Buddy's Settings."; exit 1 ;;
+    esac
+  fi
+  exec 9>"$V/.recover.lock" || return 0
+  timeout 60 flock -s 9 || { say "Hermes is being updated. Try again when that's done."; exit 1; }
+  [ -d "$V/old" ] && { say "Hermes is being updated. Try again when that's done."; exit 1; } # (one began meanwhile)
+  return 0
+}
+
+# The release to install: the one asked for, or the newest (the redirect of "latest" names it: no API call, which is
+# limited per address). Nothing when it can't be found.
+wanted() {
+  local want=$1
+  [ -n "$want" ] || want=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "$REPO/releases/latest" | sed -n 's#.*/tag/##p')
+  case "$want" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
+  echo "$want"
+}
+up_to_date() {
+  [ ! -d "$V/old" ] && [ "$(cat "$V/version" 2>/dev/null)" = "$1" ] && [ "$(cat "$V/extras" 2>/dev/null)" = "$EXTRAS" ] \
+    && [ -x "$V/env/bin/hermes" ]
+}
+
+install_hermes() {
+  put_back || return 1 # (under the lock, see the end of this file)
+  want=$1 # (wanted, found before the lock was taken)
+  up_to_date "$want" && return 0
+  mkdir -p "$V" && rm -rf "$V/new" "$V/src.new" && mkdir -p "$V/src.new" || return 1
+  # its apps (desktop, website), tests and pictures aren't needed to run it: about 120 MB less
+  curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors "$REPO/archive/refs/tags/$want.tar.gz" -o "$V/src.tgz" \
+    || { rm -rf "$V/src.new" "$V/src.tgz"; say "Couldn't download Hermes $want from GitHub."; return 1; }
+  tar -xzf "$V/src.tgz" -C "$V/src.new" --strip-components=1 --exclude='*/apps' --exclude='*/tests' \
+    --exclude='*/assets' --exclude='*/contributors' || { rm -rf "$V/src.new" "$V/src.tgz"; say "Couldn't unpack Hermes."; return 1; }
+  rm -f "$V/src.tgz"
+  [ -x "$V/uv/bin/uv" ] && [ "$(cat "$V/uv/version" 2>/dev/null)" = "$UV_VERSION" ] || {
+    rm -rf "$V/uv"
+    python3 -m venv "$V/uv" && "$V/uv/bin/pip" install --disable-pip-version-check --no-cache-dir -q "uv==$UV_VERSION" >&2 \
+      && echo "$UV_VERSION" > "$V/uv/version" || return 1
+  }
+  rm -rf "$V/old.new"
+  if [ -x "$V/env/bin/hermes" ] && [ -s "$V/version" ]; then
+    mkdir "$V/old.new" && cp -a "$V/env" "$V/src" "$V/old.new/" && mv "$V/old.new" "$V/old" \
+      || { rm -rf "$V/old.new" "$V/src.new"; say "Couldn't keep a copy of the installed Hermes, so it wasn't updated."; return 1; }
+  fi
+  stop_gateways
+  if build_hermes; then
+    # (Buddy's Cancel may have stopped it just now: it made $BUDDY_UPDATE_GATE first, see linux/buddy-update)
+    if [ -n "${BUDDY_UPDATE_GATE:-}" ] && ! mkdir "$BUDDY_UPDATE_GATE" 2>/dev/null; then
+      put_back
+      return 1
+    fi
+    echo "BUDDY_STEP switch"
+    # (out of the way in one go, before the version says the new one: half of it must never be put back, and a copy
+    # still there would be put back at the next start, see the end of this file)
+    # (a copy that can't be moved would be put back at the next start, under the new version's name: put back now)
+    [ ! -d "$V/old" ] || mv "$V/old" "$V/old.new" || { put_back; return 1; }
+    # (the version whole or not at all; when it can't be written, the Hermes it still names comes back)
+    echo "$want" > "$V/version.new" && mv "$V/version.new" "$V/version" || {
+      rm -f "$V/version.new"
+      [ ! -d "$V/old.new" ] || mv "$V/old.new" "$V/old"
+      put_back
+      return 1
+    }
+    echo "$EXTRAS" > "$V/extras" # (not written: the next update check installs it again)
+    rm -rf "$V/old.new"
+    return 0 # (it is installed, whatever became of the copy)
+  else
+    put_back
+    return 1
+  fi
+}
+
+# The release in $V/src.new, with its packages, into its place
+build_hermes() {
+  rm -rf "$V/src" && mv "$V/src.new" "$V/src" || return 1
+  # (copies, not hard links: Buddy's Linux fakes those with symlinks)
+  ( cd "$V/src" && UV_LINK_MODE=copy UV_CACHE_DIR="$V/cache" UV_PROJECT_ENVIRONMENT="$V/env" UV_PYTHON_DOWNLOADS=never \
+      UV_CONCURRENT_DOWNLOADS=4 UV_CONCURRENT_INSTALLS=2 UV_CONCURRENT_BUILDS=1 \
+      "$V/uv/bin/uv" sync --frozen --no-dev --no-progress $(printf -- "--extra %s " $EXTRAS) --python "$(command -v python3)" >&2 ) || return 1
+  rm -rf "$V/cache"
+  # (compiled now: its first start would do it otherwise, for minutes)
+  "$V/env/bin/python" -m compileall -q "$V/src" "$V/env/lib" >/dev/null 2>&1
+  # (it has to start, not only be there)
+  echo "BUDDY_STEP check"
+  out=$(HERMES_HOME=$V/try timeout 300 "$V/env/bin/hermes" --version 2>&1 </dev/null) \
+    || { rm -rf "$V/try"; say "Hermes was installed, but doesn't start: $(printf '%s' "$out" | tail -n 3)"; return 1; }
+  # (and Buddy's chats have to be able to use it)
+  out=$(HERMES_HOME=$V/try BUDDY_HERMES_DIR=$V timeout 300 "$V/env/bin/python" -I "$(dirname "$(readlink -f "$0")")/buddy-hermes.py" --buddy-check 2>&1 </dev/null) \
+    || { rm -rf "$V/try"; say "$(printf '%s' "$out" | tail -n 2)"; return 1; }
+  rm -rf "$V/try"
+}
+
+# The background processes Buddy's chats left running (they end by themselves when idle)
+stop_gateways() {
+  for p in $(pgrep -f "^$V/env/bin/python[0-9.]* -I .*buddy-hermes\\.py --buddy-serve" 2>/dev/null) \
+    $(pgrep -f "^$V/env/bin/python[0-9.]* -m hermes_cli\\.main .*gateway run" 2>/dev/null); do kill "$p" 2>/dev/null; done
+}
+
+# (signing out and saying the version go ahead even when that fails: they must still work then)
+# (installing takes the lock itself; stopping, the keys, signing out and the version need no Hermes that runs)
+case "${1:-}" in --buddy-install|--buddy-cancel|--buddy-stop|--buddy-keys|--buddy-sign-out|--version) ;; *) hold ;; esac
+case "${1:-}" in
+  --buddy-install)
+    want=$(wanted "${2:-}") || { say "Couldn't find Hermes's newest release on GitHub."; exit 1; }
+    echo "BUDDY_TO $want"
+    up_to_date "$want" && exit 0 # (nothing to replace: nothing is stopped)
+    # never while it answers a message; Buddy's chats' idle servers, which hold the lock while they wait for one, go
+    pgrep -f "buddy-hermes\\.py --buddy-run" >/dev/null 2>&1 \
+      && { say "Hermes is answering a message. Update it when that's done."; exit 1; }
+    mkdir -p "$V" && exec 7>"$V/.install.lock" && exec 9>"$V/.recover.lock" || exit 1
+    flock -n -x 7 || { say "Hermes is being updated already."; exit 1; }
+    stop_gateways
+    timeout 120 flock -x 9 || { say "Hermes is in use. Try again in a moment."; exit 1; }
+    rm -f "$V/updating" # (an older launcher's marker)
+    install_hermes "$want"
+    exit $? ;;
+  --buddy-cancel)
+    # (the update's locks went with its processes; what it built goes, and what it replaced comes back)
+    [ -d "$V" ] || exit 0
+    exec 7>"$V/.install.lock" && exec 9>"$V/.recover.lock" || exit 1
+    timeout 60 flock -x 7 && timeout 60 flock -x 9 || { say "Hermes is busy. Try again in a moment."; exit 1; }
+    rm -rf "$V/src.new" "$V/src.tgz" "$V/try" "$V/old.new"
+    put_back
+    exit $? ;;
+  --buddy-stop) stop_gateways; exit 0 ;;
+  --buddy-keys)
+    sed -nE "s/^(export +)?($KEYS)=.+/\\2/p" "$HOME/.hermes/.env" 2>/dev/null \
+      | sed -E 's/_(API_KEY|TOKEN)$//' | tr 'A-Z_' 'a-z-' | sort -u
+    exit 0 ;;
+  --buddy-sign-out)
+    stop_gateways
+    for d in "$HOME/.hermes" "$HOME/.buddy/hermes"; do rm -f "$d/auth.json" "$d/.anthropic_oauth.json"; done
+    # (Hermes may have written a file of its own in Buddy's folder, where a link to the user's was)
+    r=0
+    for f in "$HOME/.hermes/.env" "$HOME/.buddy/hermes/.env"; do
+      [ -f "$f" ] && [ ! -L "$f" ] || continue
+      ( umask 077; grep -vE "^(export +)?($KEYS)=" "$f" > "$f.new"; [ $? -lt 2 ] ) && mv "$f.new" "$f" || r=1
+    done
+    exit $r ;;
+  --buddy-sign-in)
+    export PYTHONUNBUFFERED=1
+    case "${2:-}" in
+      claude) exec "$V/env/bin/hermes" auth add anthropic --type oauth --no-browser ;;        # asks for its page's code
+      chatgpt) exec "$V/env/bin/hermes" auth add openai-codex --type oauth --browser --no-browser ;; # comes back by itself
+      *) exec "$V/env/bin/hermes" auth add openai-codex --type oauth ;;                       # a code for any device
+    esac ;;
+  --buddy-home|--buddy-models|--buddy-run|--buddy-serve)
+    [ -x "$V/env/bin/python" ] || { say "Hermes isn't installed. Install it in Buddy's Settings."; exit 1; }
+    BUDDY_HERMES_DIR=$V exec "$V/env/bin/python" -I "$(dirname "$(readlink -f "$0")")/buddy-hermes.py" "$@" ;;
+  --version) [ -s "$V/version" ] || exit 1; sed 's/^v//' "$V/version"; exit 0 ;;
+esac
+[ -x "$V/env/bin/hermes" ] || { say "Hermes isn't installed. Install it in Buddy's Settings."; exit 1; }
+exec "$V/env/bin/hermes" "$@"

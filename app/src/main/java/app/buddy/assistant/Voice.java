@@ -615,6 +615,7 @@ final class Voice {
         // never over the user's voice (issue #149): the microphone would hear it, and the user is talking. What comes
         // while Buddy listens isn't read (it's in the chat); listening itself stops what was being read (see listen)
         if (listening()) return;
+        lastSaid = text;
         // the words spoken in place of code and links are plain text, not regex replacement syntax
         String code = " " + java.util.regex.Matcher.quoteReplacement(c.getString(R.string.voice_code_omitted)) + " ";
         String link = java.util.regex.Matcher.quoteReplacement(c.getString(R.string.voice_link));
@@ -627,7 +628,9 @@ final class Voice {
         SpeechPause.begin(c);
         if ("elevenlabs".equals(Prefs.speechEngine(c)) && ElevenLabs.signedIn(c)) {
             final Context app = c.getApplicationContext();
+            final int said = sayGen; // (stopped since: the phone's voice doesn't read it instead)
             ElevenLabs.speak(app, clean, t -> { // the phone's voice if ElevenLabs' fails (its error shows)
+                if (said != sayGen) return;
                 SpeechPause.begin(app);
                 phoneSpeak(app, t);
             });
@@ -635,7 +638,9 @@ final class Voice {
         }
         if ("chatgpt".equals(Prefs.speechEngine(c)) && SetupState.planSignedIn(c, "codex")) {
             final Context app = c.getApplicationContext();
+            final int said = sayGen; // (stopped since: the phone's voice doesn't read it instead)
             CodexSpeech.speak(app, clean, t -> { // the phone's voice if ChatGPT's fails
+                if (said != sayGen) return;
                 SpeechPause.begin(app); // what was paused stays so while that voice gets ready
                 phoneSpeak(app, t);
             });
@@ -704,6 +709,7 @@ final class Voice {
         // the engine the user pinned can't speak (uninstalled, or its data missing): drop it and read with the phone's
         // default instead, once this failed instance is out of the way
         Prefs.setTtsEngine(app, "");
+        final int said = sayGen; // (stopped meanwhile: the reply isn't read after all)
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             if (gen != ttsGen) return;
             try {
@@ -713,7 +719,7 @@ final class Voice {
             tts = null;
             ttsReady = false;
             boundEngine = null;
-            if (text != null) phoneSpeak(app, text);
+            if (text != null && said == sayGen) phoneSpeak(app, text);
         });
     }
 
@@ -800,9 +806,14 @@ final class Voice {
      */
     private static void say(String text) {
         final Context c = appCtx;
+        final int gen = sayGen;
+        sayPending++;
         new Thread(() -> {
             java.util.Locale loc = c == null ? null : detectLanguage(c, text);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                // (stopped while its language was being found: it doesn't come after all, and Stop counted it out)
+                if (gen != sayGen) return;
+                sayPending--;
                 // (listening began while the language was being found, or the engine started: not over the user)
                 if (tts == null || !ttsReady || listening()) return;
                 android.speech.tts.Voice mine = userVoice;
@@ -840,6 +851,14 @@ final class Voice {
     }
 
     private static Context appCtx;
+    /** Goes up at each stop: a reply whose language was still being found then isn't read (say). Main thread. */
+    private static int sayGen, sayPending;
+    /** The text last given to speak, as given. */
+    private static volatile String lastSaid;
+
+    static String lastSaid() {
+        return lastSaid;
+    }
 
     private static java.util.Locale detectLanguage(Context c, String text) {
         try {
@@ -857,12 +876,26 @@ final class Voice {
 
     /** Buddy is reading something aloud (phone voice or ChatGPT's). */
     static boolean isSpeaking() {
-        return CodexSpeech.active() || ElevenLabs.active() || (tts != null && ttsReady && tts.isSpeaking());
+        return CodexSpeech.active() || ElevenLabs.active() || pending != null || sayPending > 0
+                || (tts != null && ttsReady && tts.isSpeaking());
     }
 
     static void stopSpeaking() {
+        sayGen++;
+        sayPending = 0; // (the ones still finding their language belong to the stopped reading)
+        pending = null;
         CodexSpeech.stop();
         ElevenLabs.stop();
         if (tts != null && ttsReady) tts.stop();
+    }
+
+    /**
+     * A reply's read-aloud button: reads it, or stops it while it is being read (from this button, or read by itself
+     * with "Read replies aloud" on; also a second tap while its language is still being found).
+     */
+    static void toggle(Context c, String text) {
+        boolean same = isSpeaking() && text.equals(lastSaid());
+        stopSpeaking();
+        if (!same) speak(c, text);
     }
 }

@@ -14,7 +14,7 @@ Start with an issue. If you'd like to build it yourself, say so there and wait f
 
 - One change per pull request, tested on a phone. Add a short video for anything you can see.
 - Every line is reviewed. We may push fixes on top before merging.
-- Merged work ships squashed into the next release, with you credited as co-author.
+- Merged work ships squashed into the next release, with you credited as co-author. GitHub then shows your pull request as closed, not merged: that's normal, your work is in.
 
 Translation fixes can still go straight to a pull request.
 

@@ -1,0 +1,5 @@
+{"buddy_session":"fixture","message":{"content":[{"id":"p1","input":{"file_path":"/w/a.txt","new_string":"2","old_string":"two"},"name":"Edit","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","diff":"@@ -1,2 +1,2 @@\n one\n-two\n+2","failed":false,"id":"p1","ms":40,"text":"Edit applied successfully.","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"id":"p2","input":{"command":"false"},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":true,"id":"p2","ms":60,"text":"","type":"buddy_result"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

@@ -1,0 +1,6 @@
+{"buddy_session":"fixture","message":{"content":[{"id":"c1","input":{"diff":"@@\n-one\n-two\n+one\n+2","file_path":"a.txt"},"name":"Edit","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","diff":" 1 one\n-2 two\n+2 2","failed":false,"id":"c1","ms":12,"text":"Edited a.txt","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"id":"c2","input":{"command":"make"},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"c2","live":true,"text":"building","type":"buddy_result"}
+{"buddy_session":"fixture","failed":true,"id":"c2","ms":2100,"text":"building\nerror: no rule","type":"buddy_result"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}
