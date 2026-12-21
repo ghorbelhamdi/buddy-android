@@ -1149,6 +1149,13 @@
     <!-- Confirmation sheet. %1$s = agent name. -->
     <string name="signin_sign_out_title">Sign out of %1$s?</string>
     <string name="signin_sign_out_text">%1$s in Buddy stops working until you sign in again.</string>
+    <!-- Remove an installed agent: a red link on its screen, and the destructive button of its confirmation sheet.
+         %1$s = agent name. -->
+    <string name="signin_remove">Remove %1$s</string>
+    <!-- Confirmation sheet. %1$s = agent name. -->
+    <string name="signin_remove_title">Remove %1$s?</string>
+    <!-- Confirmation sheet. %1$s = agent name; its chats are kept so it can be installed again. -->
+    <string name="signin_remove_text">This removes %1$s’s program and sign-in from Buddy to free up space. Your chats stay, and you can install it again any time.</string>
     <string name="signin_opencode_ready">OpenCode is ready</string>
     <!-- "model chip" = the button at the top of a chat that shows the agent and model. -->
     <string name="signin_opencode_free">Using OpenCode\'s free models. Pick one per chat with the model chip, or connect your own provider.</string>
@@ -1203,6 +1210,10 @@
     <string name="account_install_network">Buddy couldn\'t reach the download server. Check Wi-Fi or mobile data (or a VPN or private DNS that blocks it) and try again.</string>
     <string name="account_install_refused">The download server turned the request down or asked to slow down. Try again in a few minutes.</string>
     <string name="account_install_space_needed">Only %1$s free. Installing an agent needs about 1 GB: free up some space and try again.</string>
+    <!-- Uninstall progress. %1$s = agent name. -->
+    <string name="account_removing">Removing %1$s…</string>
+    <!-- Error. %1$s = agent name, %2$s = technical detail in English. -->
+    <string name="account_remove_failed">Couldn\'t remove %1$s: %2$s</string>
     <string name="signin_details">Details</string>
     <!-- Update progress and result. %1$s = agent name: checking for a newer version of it. -->
     <string name="account_update_checking">Checking for a new %1$s…</string>
@@ -2981,6 +2992,8 @@
     <!-- %1$s: an agent's name -->
     <string name="agents_not_installed">%1$s, not installed</string>
     <string name="agents_installed_info">These are the agents’ own programs, running inside Buddy. That’s why your Claude and ChatGPT plans work here.</string>
+    <!-- Under the chips: where to find install, sign-in, update and remove. -->
+    <string name="agents_installed_hint">Tap an agent to install it, sign in, update or remove it.</string>
     <string name="agents_more">More</string>
     <string name="agents_github_none">Not connected</string>
     <plurals name="agents_defaults_set">

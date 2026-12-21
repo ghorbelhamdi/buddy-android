@@ -149,6 +149,10 @@ public class SignInActivity extends Screen implements Account.Listener {
                 // (its steps, its last line and Cancel, as from a chat's agent chip)
                 if (acc.updating) secondary(getString(R.string.agent_update_show), v -> UpdateSheet.show(this, acc.agent));
                 break;
+            case REMOVING:
+                header(R.drawable.ms_terminal, getString(R.string.account_removing, acc.name()), acc.detail, false);
+                spinnerRow();
+                break;
             case SIGNED_OUT:
                 if (acc.opencode()) {
                     openCodeReady();
@@ -299,6 +303,22 @@ public class SignInActivity extends Screen implements Account.Listener {
                 }
                 break;
         }
+        // an installed agent can be removed here, whether or not it's signed in; not while a task is under way
+        if (acc.step == Account.Step.SIGNED_OUT || acc.step == Account.Step.SIGNED_IN) removeLink();
+    }
+
+    /** A red link in the scrolling part: uninstall this agent, after asking. Its screen already has Update/Sign out. */
+    private void removeLink() {
+        TextView t = title(this, getString(R.string.signin_remove, acc.name()), 14);
+        t.setTextColor(ERR);
+        t.setPaddingRelative(0, dp(this, 14), 0, dp(this, 10));
+        t.setBackgroundResource(ripple(this, false));
+        t.setOnClickListener(v -> Ui.confirmSheet(this, getString(R.string.signin_remove_title, acc.name()),
+                getString(R.string.signin_remove_text, acc.name()), getString(R.string.signin_remove, acc.name()),
+                true, () -> acc.uninstall(this)));
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(this, 4);
+        body.addView(t, p);
     }
 
     /**

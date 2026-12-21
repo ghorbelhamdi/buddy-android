@@ -606,6 +606,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         ai.addView(chips, full());
         TextView why = text(this, getString(R.string.agents_installed_info), 13, MUTED);
         ai.addView(why, topGap(12));
+        TextView hint = text(this, getString(R.string.agents_installed_hint), 13, ACCENT_TEXT);
+        ai.addView(hint, topGap(6));
         addCard(ai);
 
         // ---- more

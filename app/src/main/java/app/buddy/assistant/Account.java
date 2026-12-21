@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
  * in Buddy.
  */
 final class Account {
-    enum Step { CHECKING, NEED_INSTALL, INSTALLING, SIGNED_OUT, WAITING_BROWSER, FINISHING, SIGNED_IN, ERROR }
+    enum Step { CHECKING, NEED_INSTALL, INSTALLING, REMOVING, SIGNED_OUT, WAITING_BROWSER, FINISHING, SIGNED_IN, ERROR }
 
     interface Listener {
         void onAccountChanged();
@@ -404,7 +404,7 @@ final class Account {
     }
 
     boolean busy() {
-        return step == Step.INSTALLING || step == Step.WAITING_BROWSER || step == Step.FINISHING;
+        return step == Step.INSTALLING || step == Step.REMOVING || step == Step.WAITING_BROWSER || step == Step.FINISHING;
     }
 
     boolean ready() {
@@ -1014,6 +1014,77 @@ final class Account {
                 set(Step.ERROR, plain != null ? plain : app.getString(R.string.account_install_failed, raw));
             }
         }).start();
+    }
+
+    /**
+     * Uninstalls this agent from Buddy's Linux: its saved sign-in goes first (while its own commands still work),
+     * then its program and package files. Chats and their records are left alone, so the agent can be installed again
+     * without losing them. When it's done the chip in Settings is back to "not installed".
+     */
+    void uninstall(Context c) {
+        app = c.getApplicationContext();
+        if (busy()) return;
+        final Context app = c.getApplicationContext();
+        errorDetail = "";
+        set(Step.REMOVING, app.getString(R.string.account_removing, name()));
+        new Thread(() -> {
+            try {
+                clearCredentials(app);
+                String cmd = removeCommand();
+                if (!cmd.isEmpty()) Linux.exec(app, cmd, 900);
+                if (opencode()) Prefs.setOpencodeAccounts(app, false, false); // its account and Go key aren't there any more
+                version = "";
+                email = "";
+                plan = "";
+                detail = "";
+                token = false;
+                apiKey = false;
+                viaGh = false;
+                consoleIn = false;
+                goIn = false;
+                goBuddy = false;
+                consoleLabel = "";
+                opencodeLoaded = false;
+                opencode2 = false;
+                piTypes = "";
+                if (hermes()) {
+                    hermesVia = "chatgpt";
+                    hermesModelsAt = 0;
+                    hermesSignIn++;
+                }
+                userCode = null;
+                url = null;
+                state = null;
+                set(Step.NEED_INSTALL, "");
+                refresh(app);
+            } catch (Exception e) {
+                String raw = String.valueOf(e.getMessage()), plain = plainError(app, raw);
+                errorDetail = plain == null ? "" : raw;
+                set(Step.ERROR, plain != null ? plain : app.getString(R.string.account_remove_failed, name(), raw));
+            }
+        }).start();
+    }
+
+    /** What to delete in Buddy's Linux to uninstall this agent. Record and settings folders stay (they hold chats). */
+    private String removeCommand() {
+        if (claude()) return "rm -f /root/.local/bin/claude /usr/local/bin/claude;"
+                + " rm -rf /root/.local/share/claude /root/.cache/claude-cli-nodejs"
+                + " /root/.claude/.credentials.json;";
+        if (opencode()) return OC_REMOVE + " rm -rf /root/.cache/opencode /root/.local/share/opencode/auth.json;";
+        if (agy()) return "rm -f " + AGY_BIN + " /usr/local/bin/agy;";
+        if (grok()) return "rm -f " + GROK_BIN + " /usr/local/bin/grok; rm -rf /root/.grok/bin;";
+        if (copilot()) return COPILOT_REMOVE + " rm -f " + COPILOT_BIN + "; rm -rf /root/.cache/copilot/pkg;";
+        if (pi()) return "g=$(npm root -g 2>/dev/null)/@earendil-works;"
+                + " [ \"$g\" = /@earendil-works ] || rm -rf $g; rm -f /usr/local/bin/pi;"
+                + " rm -f " + PI_DIR + "/auth.json;";
+        if (vibe()) return "rm -f " + VIBE_BIN + " /usr/local/bin/vibe /root/bin/buddy-vibe;"
+                + " rm -rf /root/.local/share/buddy-vibe;";
+        if (muse()) return "rm -f " + MUSE_BIN + " /usr/local/bin/muse; rm -rf " + MUSE_DIR + ";";
+        if (hermes()) return "rm -f " + HERMES_BIN + " /usr/local/bin/hermes /root/bin/buddy-hermes;"
+                + " rm -rf /root/.local/share/buddy-hermes /root/.hermes/auth.json;";
+        // Codex
+        return "g=$(npm root -g 2>/dev/null)/@openai; [ \"$g\" = /@openai ] || rm -rf $g/codex;"
+                + " rm -f /usr/local/bin/codex;";
     }
 
     /**
@@ -1710,35 +1781,40 @@ final class Account {
     void logout(Context c) {
         final Context app = c.getApplicationContext();
         new Thread(() -> {
-            try {
-                if (agy()) Linux.exec(app, "rm -f " + AGY_TOKEN, 60); // agy only signs out from its own screen (/logout)
-                else if (grok()) Linux.exec(app, GROK_BIN + " logout", 60);
-                // (every provider: its sign-ins and its keys in Hermes's .env; what else is there, memory, skills and chats stay)
-                else if (hermes()) {
-                    hermesSignIn++; // (a list of its models being made now isn't kept; nor one begun before this is done)
-                    Linux.exec(app, "/root/bin/buddy-hermes --buddy-sign-out; rm -f /root/.buddy/hermes-models", 60);
-                    hermesSignIn++;
-                    hermesModelsAt = 0;
-                    Prefs.setHermesModels(app, "");
-                    Models.clear("hermes");
-                }
-                // (its own command: the key or the account's tokens go; a META_API_KEY of the user's shell isn't Buddy's)
-                else if (muse()) Linux.exec(app, "MUSE_NO_AUTO_UPDATE=1 " + MUSE_BIN + " logout", 60);
-                // Vibe has no sign-out command for a key: its line in Vibe's .env goes, anything else there stays
-                else if (vibe()) Linux.exec(app, "f=" + VIBE_ENV + "; [ -f $f ] && grep -v -e '^MISTRAL_API_KEY=' -e '^"
-                        + VIBE_MARK + "$' $f > $f.new;"
-                        + " [ -f $f.new ] && chmod 600 $f.new && mv $f.new $f", 60);
-                // Copilot has no sign-out command: its saved login goes (the GitHub CLI's, if any, stays)
-                else if (copilot()) Linux.exec(app, "f=" + COPILOT_CONFIG + "; [ -f $f ] && sed '/^ *\\/\\//d' $f"
-                        + " | jq 'del(.authTokens, .loggedInUsers, .lastLoggedInUser)' > $f.new && mv $f.new $f", 60);
-                else if (claude() || "codex".equals(agent)) Linux.exec(app, claude() ? "claude auth logout" : "codex logout", 60);
-                // a token signs Claude Code in as well: signing out takes it away too
-                if (claude()) Linux.exec(app, CLAUDE_SETTINGS + "jq 'del(.env.CLAUDE_CODE_OAUTH_TOKEN) | if (.env // {}) == {} "
-                        + "then del(.env) else . end' $f > $f.new && mv $f.new $f", 60);
-            } catch (Exception ignored) {
-            }
+            clearCredentials(app);
             refresh(app);
         }).start();
+    }
+
+    /** Removes the saved sign-in in Buddy's Linux. Used by sign-out and by uninstall (before the program goes). */
+    private void clearCredentials(Context app) {
+        try {
+            if (agy()) Linux.exec(app, "rm -f " + AGY_TOKEN, 60); // agy only signs out from its own screen (/logout)
+            else if (grok()) Linux.exec(app, GROK_BIN + " logout", 60);
+            // (every provider: its sign-ins and its keys in Hermes's .env; what else is there, memory, skills and chats stay)
+            else if (hermes()) {
+                hermesSignIn++; // (a list of its models being made now isn't kept; nor one begun before this is done)
+                Linux.exec(app, "/root/bin/buddy-hermes --buddy-sign-out; rm -f /root/.buddy/hermes-models", 60);
+                hermesSignIn++;
+                hermesModelsAt = 0;
+                Prefs.setHermesModels(app, "");
+                Models.clear("hermes");
+            }
+            // (its own command: the key or the account's tokens go; a META_API_KEY of the user's shell isn't Buddy's)
+            else if (muse()) Linux.exec(app, "MUSE_NO_AUTO_UPDATE=1 " + MUSE_BIN + " logout", 60);
+            // Vibe has no sign-out command for a key: its line in Vibe's .env goes, anything else there stays
+            else if (vibe()) Linux.exec(app, "f=" + VIBE_ENV + "; [ -f $f ] && grep -v -e '^MISTRAL_API_KEY=' -e '^"
+                    + VIBE_MARK + "$' $f > $f.new;"
+                    + " [ -f $f.new ] && chmod 600 $f.new && mv $f.new $f", 60);
+            // Copilot has no sign-out command: its saved login goes (the GitHub CLI's, if any, stays)
+            else if (copilot()) Linux.exec(app, "f=" + COPILOT_CONFIG + "; [ -f $f ] && sed '/^ *\\/\\//d' $f"
+                    + " | jq 'del(.authTokens, .loggedInUsers, .lastLoggedInUser)' > $f.new && mv $f.new $f", 60);
+            else if (claude() || "codex".equals(agent)) Linux.exec(app, claude() ? "claude auth logout" : "codex logout", 60);
+            // a token signs Claude Code in as well: signing out takes it away too
+            if (claude()) Linux.exec(app, CLAUDE_SETTINGS + "jq 'del(.env.CLAUDE_CODE_OAUTH_TOKEN) | if (.env // {}) == {} "
+                    + "then del(.env) else . end' $f > $f.new && mv $f.new $f", 60);
+        } catch (Exception ignored) {
+        }
     }
 
     /**
