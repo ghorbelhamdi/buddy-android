@@ -118,5 +118,9 @@ jobs:
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" native/build.sh
           env -u BUDDY_KEYSTORE ./gradlew --no-daemon assembleFdroidRelease
           unsigned=$(find app/build/outputs/apk/fdroid/release -name '*.apk' | head -1)
-          apksigcopier compare --unsigned "$FDROID_APK" "$unsigned"
+          if [[ -n "${BUDDY_KEYSTORE:-}" ]]; then
+            apksigcopier compare --unsigned "$FDROID_APK" "$unsigned"
+          else
+            cmp "$FDROID_APK" "$unsigned"
+          fi
           echo "The F-Droid APK is reproducible"
