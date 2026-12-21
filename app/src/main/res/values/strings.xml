@@ -3864,4 +3864,25 @@
     <string name="web_on_phone">Do this on the phone.</string>
     <string name="web_confirm_change">Allow this change from %1$s?</string>
     <string name="web_unchanged">The change wasn’t made.</string>
+
+    <!-- Optional storage maintenance -->
+    <string name="maint_title">Automatic storage maintenance</string>
+    <string name="maint_info">Once a day when Buddy is idle, clear recognized npm and pip downloads if together they exceed 500 MB. Also clear recognized Node.js compilation files older than 7 days. Future builds may need to download files again. Android may delay checks.</string>
+    <string name="maint_limit">Alert when total Buddy storage exceeds</string>
+    <string name="maint_empty">No checks yet.</string>
+    <string name="maint_saved">About %1$s freed</string>
+    <string name="maint_alert">Buddy uses %1$s. The limit is %2$d GB.</string>
+    <string name="maint_failed">Could not schedule maintenance.</string>
+    <string name="maint_growth">Rapid storage growth</string>
+    <string name="maint_rate">Over 1 GB within 24 hours. Measured about every 3 hours while maintenance is on, without deleting files.</string>
+    <string name="maint_residue">Remaining caches</string>
+    <string name="maint_residue_info">Notify when npm and pip downloads exceed 250 MB after maintenance.</string>
+    <string name="maint_off">Off</string>
+    <string name="maint_grew">Buddy grew by %1$s over %2$s.</string>
+    <string name="maint_left">npm and pip caches still use %1$s.</string>
+    <string name="maint_blocked">Maintenance notifications are disabled in Android.</string>
+    <string name="maint_defer">Deferred while busy</string>
+    <string name="maint_err">Check failed</string>
+    <string name="maint_gap">Gap between readings too long to determine daily growth.</string>
+    <string name="maint_read">Last reading</string>
 </resources>

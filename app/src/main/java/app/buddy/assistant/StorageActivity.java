@@ -60,7 +60,7 @@ public class StorageActivity extends Screen {
      * A Clear or Delete under way (on clearer). Static, as the job: a page made again meanwhile (rotation, dark mode)
      * waits for it too, and is the one measured again when it ends (live).
      */
-    private static boolean clearing;
+    static volatile boolean clearing;
     /** The page open now (main thread only): what a job that ended measures again. */
     private static StorageActivity live;
 
@@ -121,6 +121,31 @@ public class StorageActivity extends Screen {
         progress.setPaddingRelative(0, dp(this, 4), 0, 0);
         head.addView(progress, full());
         body.addView(head, full());
+
+        LinearLayout maintenance = card(this);
+        body.addView(maintenance, full());
+        maintenance.addView(switchRow(this, getString(R.string.maint_title), getString(R.string.maint_info),
+                Maintenance.enabled(this), on -> {
+                    if (Maintenance.set(this,on)) recreate(); else {
+                        Toast.makeText(this,R.string.maint_failed,Toast.LENGTH_LONG).show();
+                        recreate();
+                    }
+                }), full());
+        LinearLayout options = column(this);
+        options.setPadding(dp(this,16),dp(this,8),dp(this,16),dp(this,16));
+        maintenance.addView(options,full());
+        android.content.SharedPreferences mp = Maintenance.prefs(this);
+        options.addView(switchRow(this,getString(R.string.maint_growth),getString(R.string.maint_rate),
+                mp.getBoolean("growth",true),v -> mp.edit().putBoolean("growth",v).apply()),full());
+        options.addView(switchRow(this,getString(R.string.maint_residue),getString(R.string.maint_residue_info),
+                mp.getBoolean("left",true),v -> mp.edit().putBoolean("left",v).apply()),full());
+        String off = getString(R.string.maint_off);
+        options.addView(text(this,getString(R.string.maint_limit),14,TEXT),full());
+        options.addView(segmented(this,new String[][]{{"0",off},{"5","5 GB"},{"8","8 GB"},{"10","10 GB"},{"15","15 GB"}},
+                String.valueOf(mp.getInt("limit",0)),false,
+                v -> mp.edit().putInt("limit",Integer.parseInt(v)).apply()),full());
+        Maintenance.status(this, options);
+        options.addView(text(this,mp.getString("history",getString(R.string.maint_empty)),13,MUTED),full());
 
         chatsHead = section(this, getString(R.string.storage_chats));
         body.addView(chatsHead, full());
@@ -358,7 +383,7 @@ public class StorageActivity extends Screen {
      * for what it freed. The error, if any, is shown as it came; nothing is tried again.
      */
     private void clear(final String key, final boolean guarded, final Job job) {
-        if (clearing) return;
+        if (clearing || Maintenance.cleaning.get()) return;
         final boolean tmp = "tmp".equals(key);
         if (guarded && (Storage.busy(hub) || tmp && Storage.remoteBusy())) {
             Toast.makeText(this, Storage.busy(hub) ? R.string.storage_busy : R.string.storage_busy_remote, Toast.LENGTH_LONG).show();
@@ -455,7 +480,7 @@ public class StorageActivity extends Screen {
     }
 
     private void deleteBackup(final BackupFile f) {
-        if (clearing) return;
+        if (clearing || Maintenance.cleaning.get()) return;
         clearing = true;
         render();
         final Context app = getApplicationContext();
