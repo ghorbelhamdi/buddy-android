@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in German. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Frei: Der Agent arbeitet hier selbstständig, ohne Rückfragen.\nStreng: Deine Button-Regeln entscheiden. Senden, Bezahlen, Löschen … brauchen dein OK auf einer Karte.\nSmart: Erst die Regeln, dann prüft die Prüf-KI in Buddy Code jedes weitere Tippen anhand deiner Anfrage. Routinen, die du hier startest, laufen wie bei „Streng“.\nAgenten können nie auf Buddy MCP selbst tippen.</string>
+    <string name="guard_why_setup">Vorgeschlagen: erst fragen</string>
+    <string name="routines_need_access">Bildschirmzugriff ist aus.</string>
+    <string name="routine_saved_note">Routine „%1$s“ gespeichert (Buddy MCP → Routinen)</string>
+    <string name="pause_call_ended_title">Anruf beendet · Buddy MCP ist pausiert</string>
+</resources>

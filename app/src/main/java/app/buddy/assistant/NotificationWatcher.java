@@ -10,7 +10,7 @@ import android.service.notification.StatusBarNotification;
  * Notification access, for the user's notification rules. A notification is read only when a switched-on rule watches
  * its app; everything else is ignored right away. Of those, only the latest of each conversation is kept, in memory, to
  * tell which one Android blanked (see Triggers.hidden). Besides, a call's notification pauses an agent that's operating
- * the phone (AutoPause): for that only the notification's category is looked at.
+ * the phone (ScreenLayer.onCallNotification): for that only the notification's category is looked at.
  */
 public class NotificationWatcher extends NotificationListenerService {
     private static volatile NotificationWatcher instance;
@@ -18,15 +18,18 @@ public class NotificationWatcher extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         instance = this;
+        ScreenLayer screen = BuddyCore.get().screen(); // (one that connects later is told then: see BuddyCore.connected)
+        if (screen == null) return;
         try {
-            AutoPause.onNotifications(getActiveNotifications());
+            screen.onCallNotifications(getActiveNotifications());
         } catch (Exception ignored) {
         }
     }
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
-        AutoPause.onNotification(sbn, false);
+        ScreenLayer screen = BuddyCore.get().screen();
+        if (screen != null) screen.onCallNotification(sbn, false);
     }
 
     @Override
@@ -52,10 +55,11 @@ public class NotificationWatcher extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
-        AutoPause.onNotification(sbn, true);
+        ScreenLayer screen = BuddyCore.get().screen();
+        if (screen != null) screen.onCallNotification(sbn, true);
         try {
             String pkg = sbn.getPackageName();
-            if (pkg == null || pkg.equals(getPackageName()) || !Prefs.rulesOn(this) || !Rules.watches(this, pkg)) return;
+            if (pkg == null || Ids.ours(pkg) || !Prefs.rulesOn(this) || !Rules.watches(this, pkg)) return;
             Notification n = sbn.getNotification();
             // progress, music and other ongoing ones aren't news; a group's summary repeats its children
             if ((n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE

@@ -41,8 +41,11 @@ final class Storage {
             {"hermes", "root/.hermes", "root/.local/share/buddy-hermes", "root/.buddy/hermes"},
     };
 
-    /** The download caches Clear empties (inside Linux's root). */
-    static final String[] CACHES = {"root/.npm/_cacache", "root/.cache/pip"};
+    /**
+     * The download caches Clear empties (inside Linux's root). Of Gradle's folder only what it downloads and makes again,
+     * not the folder itself: the user's own settings and keys for signing can be in it (gradle.properties).
+     */
+    static final String[] CACHES = {"root/.npm/_cacache", "root/.cache/pip", "root/.gradle/caches", "root/.gradle/wrapper/dists"};
 
     // ------------------------------------------------------------------ what Buddy knows of a chat (main thread)
 
@@ -469,7 +472,7 @@ final class Storage {
      */
     static boolean busy(ChatHub hub) {
         for (Sessions.Session s : hub.sessions.all) if (s.running) return true;
-        for (Account a : Account.ALL) if (a.busy()) return true;
+        for (Account a : Account.ALL) if (a.busy() || a.updating) return true;
         return !TermSession.all.isEmpty() || Backup.running();
     }
 
@@ -522,7 +525,7 @@ final class Storage {
         return b[0];
     }
 
-    /** Empties npm's and pip's download caches (links in them are removed, never followed). Null, or what is left. */
+    /** Empties npm's, pip's and Gradle's download caches (links in them are removed, never followed). Null, or what is left. */
     static String clearCaches(Context c) {
         File r = Linux.root(c);
         StringBuilder left = new StringBuilder();

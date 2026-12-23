@@ -37,6 +37,7 @@ final class Linux {
     }
 
     static File root(Context c) {
+        if (Edition.MCP) throw new IllegalStateException("Buddy MCP has no Linux"); // (see BuddyCore.get)
         return new File(c.getFilesDir(), "linux/alpine");
     }
 
@@ -109,7 +110,12 @@ final class Linux {
         // without a big font download (Alpine's Chromium only brings a Latin one)
         if (new File("/system/fonts").isDirectory()) a.addAll(Arrays.asList("-b", "/system/fonts:/usr/share/fonts/android"));
         a.addAll(Arrays.asList("/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8", "TERM=xterm-256color", "COLORTERM=truecolor",
-                "PATH=/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"));
+                "PATH=/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                // this app's own ports, for buddy-run, codex-remote and arecord: every Buddy app on the phone listens
+                // on its own (Edition), and the scripts are the same in each
+                "BUDDY_PORT=" + McpServer.PORT, "BUDDY_MIC_PORT=" + MicServer.PORT,
+                // the line buddy-run and Hermes's server put before the user's own message (Edition.MSG_MARK)
+                "BUDDY_MSG_MARK=" + Edition.MSG_MARK));
         a.addAll(Arrays.asList(cmd));
         return a;
     }

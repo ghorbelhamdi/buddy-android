@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording: these replace the strings of the same name of app/src/main/res and app/src/screen/res in
+     Buddy MCP only (tools/editions.list, res-overlay). Each one is in every values folder here too, or the other
+     translation would show in that language. Buddy MCP has no bubble, no chats and no reviewer of its own. -->
+<resources>
+    <!-- At the top of App permissions. The first two lines are the full Buddy's; Trust, Hard and Smart are the names of the modes there -->
+    <string name="perms_modes_intro">Trust: the agent works on its own here, with no approval popups.\nHard: your button rules decide. Send, Pay, Delete… need your OK on a card.\nSmart: the rules, then the reviewer AI in Buddy Code checks every other tap against your request. Routines you start here work as on Hard.\nAgents can never tap Buddy MCP itself.</string>
+    <!-- Under an app that has no mode of its own yet: it is on Hard -->
+    <string name="guard_why_setup">Suggested: ask first</string>
+    <!-- When the user starts a routine -->
+    <string name="routines_need_access">Screen access is off.</string>
+    <!-- A line in the chat in Buddy Code. %1$s = the routine's name; Routines is a page of Buddy MCP -->
+    <string name="routine_saved_note">Saved the routine “%1$s” (Buddy MCP → Routines)</string>
+    <!-- Title of a notice -->
+    <string name="pause_call_ended_title">Call ended · Buddy MCP is paused</string>
+</resources>

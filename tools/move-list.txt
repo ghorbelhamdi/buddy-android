@@ -1,0 +1,51 @@
+# The files that left app/src/main/java/app/buddy/assistant, and the folder each went to:
+#   <file> <target>       the file is app/src/<target>/java/app/buddy/assistant/<file>
+# Targets: full (the full Buddy only: github and fdroid) and screen (the screen layer, which Buddy MCP compiles too).
+# Every file listed today is where its target says. A file added here while it is still in main is one that has to
+# leave: tools/check.sh play --simulate-split compiles Buddy Code without it to count what still names it.
+# tools/boundary.sh checks the screen targets wherever they are.
+
+# the accessibility service and the bubble
+BuddyService.java       full
+Bubble.java             full
+RadialMenu.java         full
+RingView.java           full
+ArcView.java            full
+BrowserThumb.java       full
+
+# the screen layer: also what it asks of the app around it, and three plain checks that ScreenTools and ScreenGuard use
+ScreenTools.java        screen
+ScreenGuard.java        screen
+Marks.java              screen
+AutoPause.java          screen
+KeepAwake.java          screen
+ControlIndicator.java   screen
+Routines.java           screen
+RoutinesActivity.java   screen
+HomeShortcuts.java      screen
+ScreenHost.java         screen
+ScreenService.java      screen
+HiddenDisplays.java     screen
+SameLabel.java          screen
+LookAgain.java          screen
+PasteAgain.java         screen
+
+# taking over the screen, phone control, waking for a task, the steps view
+TakeOver.java           full
+TeamScreens.java        full
+PhoneControl.java       full
+WakeActivity.java       full
+StepsActivity.java      full
+
+# background mode and Buddy's own adb
+Background.java         full
+BackgroundActivity.java full
+BackgroundPanel.java    full
+DebugLock.java          full
+HiddenMute.java         full
+HiddenMuteOps.java      full
+Shell.java              full
+
+# the self-updater, and the notice that holds the bubble's, pause and chip actions
+Updates.java            full
+HiddenNotice.java       full

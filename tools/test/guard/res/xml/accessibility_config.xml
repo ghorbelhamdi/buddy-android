@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the self-test of tools/guard.py: the full Buddy's accessibility configuration, which Buddy Code may not have. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/hint" />

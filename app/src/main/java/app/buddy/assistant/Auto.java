@@ -164,9 +164,14 @@ final class Auto {
         return null;
     }
 
+    /** The route the chat stays with, the one that answered last; "" when the order of the list decides (autoAnew). */
+    static String own(Sessions.Session s) {
+        return s.autoAnew ? "" : s.autoRoute;
+    }
+
     /** The route a message would go to now, or null: every ticked one is at its limit, or none is set up. */
-    static AutoPlan.Route pick(Context c, Sessions.Session ses, java.util.Set<String> tried) {
-        return AutoPlan.next(routes(c, ses), marks(c), tried, System.currentTimeMillis());
+    static AutoPlan.Route pick(Context c, Sessions.Session s) {
+        return AutoPlan.start(routes(c, s), marks(c), own(s), System.currentTimeMillis());
     }
 
     // ------------------------------------------------------------------- marks
@@ -297,8 +302,7 @@ final class Auto {
     /** The chip under a chat set to Auto: the route in use or next, or that it waits. */
     static String chip(Context c, Sessions.Session s) {
         if (s.autoWaitAt > 0 && !s.running) return c.getString(R.string.auto_chip_waiting);
-        List<AutoPlan.Route> routes = routes(c, s);
-        AutoPlan.Route r = s.running ? find(routes, s.autoRoute) : AutoPlan.next(routes, marks(c), new java.util.HashSet<>(), System.currentTimeMillis());
+        AutoPlan.Route r = s.running ? find(routes(c, s), s.autoRoute) : pick(c, s);
         return r == null ? c.getString(R.string.auto_name) : c.getString(R.string.auto_chip, r.name);
     }
 

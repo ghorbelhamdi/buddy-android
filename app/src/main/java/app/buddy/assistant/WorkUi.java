@@ -742,9 +742,13 @@ final class WorkUi {
 
     // ------------------------------------------------------------------ the agent's thinking, in the stream
 
-    /** Its thoughts as they come, quiet text without a tap; a long one shows its start, and all of it on a tap. */
+    /**
+     * Its thoughts as they come, quiet text without a tap; a long one shows its start, and all of it on a tap or with
+     * "Show thinking in full" on.
+     */
     static final class Thought {
-        private static final int LINES = 3, LIVE_TAIL = 170;
+        /** While it thinks, its last characters show; opened, many more, but not all, so a long one stays quick to draw. */
+        private static final int LINES = 3, LIVE_TAIL = 170, LIVE_WHOLE = 4000;
         final Sessions.Msg msg;
         final TextView view;
         private String drawn;
@@ -752,6 +756,7 @@ final class WorkUi {
 
         Thought(Context c, Sessions.Msg msg, Runnable copied) {
             this.msg = msg;
+            whole = Prefs.thinkingOpen(c);
             view = text(c, "", 15, MUTED);
             view.setLineSpacing(0, 1.15f);
             view.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
@@ -778,8 +783,8 @@ final class WorkUi {
             if (live) {
                 view.setMaxLines(Integer.MAX_VALUE);
                 // its latest words, from a whole one; a text without spaces there (Chinese, Japanese, a long address)
-                // is cut where the tail begins, at a whole character
-                int at = t.length() - LIVE_TAIL, word = at <= 0 ? -1 : t.indexOf(' ', at);
+                // is cut where the tail begins, at a whole character (an open one too: the next space can be far)
+                int at = t.length() - (whole ? LIVE_WHOLE : LIVE_TAIL), word = at <= 0 || whole ? -1 : t.indexOf(' ', at);
                 if (at > 0 && Character.isLowSurrogate(t.charAt(at))) at++;
                 String end = at <= 0 ? t : word >= 0 ? "… " + t.substring(word + 1) : "… " + t.substring(at);
                 view.setText(end.replaceAll("(?m)^\\s*[#*]+\\s*|\\*\\*", "").replaceAll("\n{2,}", "\n"));

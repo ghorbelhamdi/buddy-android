@@ -342,6 +342,12 @@ final class CodexDictation {
         }
     }
 
+    /** Ends the app server, when Codex is removed: it would go on without its files, still signed in. */
+    static void stopServer() {
+        Process p = server;
+        if (p != null) Linux.killTree(p);
+    }
+
     /** The running app server (a new one means conversations made on the old one are gone). */
     static Process server() {
         return server;

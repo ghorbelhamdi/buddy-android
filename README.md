@@ -91,9 +91,21 @@ Buddy is a normal Android app with an accessibility service, the kind of permiss
 You need a 64-bit Android 11+ phone, plus a Claude, ChatGPT or Google account for those agents (Grok: a Google or X account; Copilot: a GitHub account; Pi: any plan or API key it supports). OpenCode's free models need no account.
 
 1. **Install Buddy:** [download buddy.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy.apk) and open it, or get it from [F-Droid](https://f-droid.org/packages/app.buddy.assistant/). The APK updates itself; on F-Droid each version arrives a few days later, and F-Droid updates it for you. Both are the same app with the same signature, so you can switch between them without reinstalling. Buddy also installs the apps it builds for you. (Google Play turned Buddy down for production: its policy doesn't allow apps that use accessibility to carry out tasks.)
-2. **Follow the setup guide** that opens on first launch: pick your agent, turn on the accessibility service, install and sign in, and try a first task.
+2. **Follow the setup guide** that opens on first launch: pick your agent, turn on the accessibility service (optional: **Continue with chat only** goes on without it), install and sign in, and try a first task.
 
 **Install blocked or "Restricted setting"?** See [Setup in detail](docs/GUIDE.md#setup-in-detail).
+
+### Buddy, Buddy Code and Buddy MCP
+
+<img src="docs/images/buddy-apps.png" width="560" alt="Buddy and Buddy Code compared: both have agents in chats, Linux tools, a browser, voice and schedules. Buddy uses your other apps; Buddy Code does with Buddy MCP. Only Buddy has the bubble, background mode and app installs.">
+
+| App | What it is | Uses your other apps | Where to get it | Android |
+|---|---|---|---|---|
+| **Buddy** | The full app, described on this page | Yes | GitHub, F-Droid | 11+ |
+| **Buddy Code** | The same agents in chats, with Linux tools, a background browser, voice and schedules, and no accessibility service: [guide](docs/GUIDE-CODE.md) | Only together with Buddy MCP | Google Play, in testing: [join the group](https://groups.google.com/g/buddy-code-testers), then [become a tester](https://play.google.com/apps/testing/app.buddy.code) | 11+ |
+| **Buddy MCP** | A small app that lends Buddy Code the phone's screen: [guide](docs/MCP-PAIRING.md) | Yes, for Buddy Code | [buddy-mcp.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-mcp.apk) | 13+ |
+
+If you use Buddy, you don't need the other two.
 
 ## Local models
 
@@ -141,6 +153,8 @@ More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem?
 - [User guide](docs/GUIDE.md): chats, models, voice, notification rules, the bubble, Remote Control, SSH and Linux tools
 - [Benchmark](benchmark/README.md): which model uses a phone best
 - [Privacy policy](docs/PRIVACY.md)
+- Buddy Code: [guide](docs/GUIDE-CODE.md), [privacy policy](docs/PRIVACY-CODE.md)
+- Buddy MCP: [guide](docs/MCP-PAIRING.md), [privacy policy](docs/PRIVACY-MCP.md)
 
 **In the press:** [ProPakistani](https://propakistani.pk/2026/10/12/this-free-android-app-lets-claude-code-use-your-phone/), [The Neutral](https://theneutral.pk/this-free-android-app-lets-ai-control-your-phone-without-a-pc/), [Trendshift](https://trendshift.io/repositories/289557) (October 2026)
 
@@ -157,6 +171,8 @@ git clone --recurse-submodules https://github.com/ghorbelhamdi/buddy-android.git
 ```
 
 proot and libandroid-shmem are git submodules in `third_party/` (`git submodule update --init` in an existing clone). `build.sh` needs `pkg install openjdk-17 aapt2 d8 apksigner python clang make` and android.jar from platform-36 at `~/android-sdk/android-36/android.jar`. It creates a signing key at `~/.buddy-keys/release.jks` on first run: back it up, since updates must be signed with the same key. Gradle release signing reads `BUDDY_KEYSTORE` and `BUDDY_KEYSTORE_PASSWORD` (optionally `BUDDY_KEY_ALIAS`, `BUDDY_KEY_PASSWORD`). The version lives in `BuildInfo.java`, and the project layout is in [CONTRIBUTING.md](CONTRIBUTING.md#project-layout).
+
+The same source also makes Buddy Code (`APP=play ./build.sh`) and Buddy MCP (`APP=mcp ./build.sh`).
 
 ## License
 

@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts only the full Buddy shows (app/src/full), from app/src/main/res/values-vi/strings.xml. -->
+<resources>
+    <string name="service_label">Trợ lý Buddy</string>
+    <string name="service_description">Hiển thị bong bóng trò chuyện của Buddy và cho phép agent bạn chọn (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot hoặc Pi), chạy bên trong Buddy trên điện thoại này, đọc màn hình, nhấn, gõ và cuộn thay bạn. Không có gì rời khỏi điện thoại, ngoại trừ những gì chính agent gửi tới dịch vụ AI của nó (Anthropic, OpenAI, Google, xAI, GitHub hoặc nhà cung cấp mô hình OpenCode hay Pi của bạn).</string>
+
+    <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
+    <string name="onboarding_access_privacy_local">Với mô hình cục bộ, những gì agent đọc trên màn hình được gửi đến máy chủ của riêng bạn, không đến công ty AI. Gửi, đăng, mua và xóa luôn hỏi bạn trước.</string>
+    <!-- Guide, step: turn on Buddy's accessibility service. -->
+    <string name="onboarding_access_title">Cho Buddy nhìn và nhấn</string>
+    <string name="onboarding_access_done">Hỗ trợ tiếp cận đã bật.</string>
+    <string name="onboarding_access_text">Dịch vụ hỗ trợ tiếp cận của Buddy hiển thị bong bóng và cho agent đọc màn hình, nhấn và gõ, chỉ khi bạn nhờ nó làm việc gì đó.</string>
+    <!-- %1$s = the agent's name (Claude Code or Codex); %2$s = the company it sends to (Anthropic or OpenAI). -->
+    <string name="onboarding_access_privacy">Không có gì rời khỏi điện thoại, ngoại trừ những gì %1$s gửi tới %2$s để trả lời bạn. Gửi, đăng, mua và xóa luôn cần bạn đồng ý trước.</string>
+    <!-- Same as onboarding_access_privacy, when both Claude Code and Codex are set up. -->
+    <string name="onboarding_access_privacy_both">Không có gì rời khỏi điện thoại, ngoại trừ những gì Claude Code và Codex gửi tới Anthropic và OpenAI để trả lời bạn. Gửi, đăng, mua và xóa luôn cần bạn đồng ý trước.</string>
+    <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
+    <string name="onboarding_access_privacy_opencode">Không có gì rời khỏi điện thoại, ngoại trừ những gì %1$s gửi tới nhà cung cấp mô hình để trả lời bạn. Gửi, đăng, mua và xóa luôn cần bạn đồng ý trước.</string>
+    <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
+    <string name="onboarding_access_list_hint">Trong danh sách: Ứng dụng đã tải xuống → Trợ lý Buddy → bật lên.</string>
+    <string name="onboarding_access_open">Mở cài đặt hỗ trợ tiếp cận</string>
+    <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
+    <string name="onboarding_access_greyed_title">Công tắc bị mờ?</string>
+    <!-- "App info" = the button below (onboarding_app_info). "Allow restricted settings" = Android's own menu item; ⋮ = the three-dot menu. -->
+    <string name="onboarding_access_greyed_text">Android chặn mục này với ứng dụng cài từ tệp. Nhấn Thông tin ứng dụng (bên dưới), rồi ⋮ ở góc trên bên phải → Cho phép cài đặt bị hạn chế, và thử lại.</string>
+    <!-- Numbered steps, one per line. Same names as in onboarding_access_greyed_text. -->
+    <string name="onboarding_access_restricted_steps">1. Nhấn Thông tin ứng dụng bên dưới.\n2. Nhấn ⋮ ở góc trên bên phải → Cho phép cài đặt bị hạn chế.\n3. Quay lại và mở lại cài đặt hỗ trợ tiếp cận.</string>
+    <!-- Button: opens Android's App info page for Buddy. Use Android's name for that page. -->
+    <string name="onboarding_app_info">Thông tin ứng dụng</string>
+    <!-- Guide, step: how much the agent asks before acting. -->
+    <string name="onboarding_safety_title">Agent nên hỏi bạn đến mức nào?</string>
+    <!-- Ends with a colon: the two options follow. -->
+    <string name="onboarding_safety_text">Ứng dụng nhắn tin, mạng xã hội, mua sắm, thanh toán và ngân hàng luôn cần bạn đồng ý trước khi Buddy gửi, đăng, mua hoặc xóa. Với các ứng dụng khác:</string>
+    <string name="onboarding_safety_ask_title">Hỏi tôi trước</string>
+    <string name="onboarding_safety_ask_text">Agent hỏi trước mọi việc có rủi ro, như thay đổi một cài đặt. An toàn hơn, nhưng nhiều popup hơn.</string>
+    <string name="onboarding_safety_auto_title">Tự làm</string>
+    <string name="onboarding_safety_auto_text">Không popup: agent cứ làm điều bạn nhờ, như bật camera hay bật đèn.</string>
+    <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
+    <string name="onboarding_safety_note">Bạn có thể đổi điều này cho từng ứng dụng bất cứ lúc nào: Cài đặt → An toàn và phê duyệt → Quyền ứng dụng. Đặt một ứng dụng là Tin cậy để agent làm việc ở đó không cần popup, hoặc Chặt để chính Buddy hỏi bạn.</string>
+    <!-- "Settings" = Android's Settings app. -->
+    <string name="onboarding_try_text">Thử một việc đầu tiên. Buddy sẽ mở Cài đặt và đọc giúp bạn.</string>
+    <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
+    <string name="onboarding_try_prompt">Mở Cài đặt và cho tôi biết phiên bản Android của tôi</string>
+    <!-- onboarding_try_prompt in quotation marks (%1$s). Use your language's quotation marks. -->
+    <string name="onboarding_try_prompt_quoted">“%1$s”</string>
+    <!-- ✕ = the close target that appears while dragging the bubble. -->
+    <string name="onboarding_try_tip">Mẹo: bong bóng nổi trên các ứng dụng khác. Kéo nó vào dấu ✕ để ẩn.</string>
+    <string name="onboarding_try_now">Thử ngay</string>
+    <string name="main_setup_next_accessibility">Tiếp theo: mở dịch vụ hỗ trợ tiếp cận của Buddy</string>
+    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <string name="notice_channel_name">Bong bóng đã ẩn</string>
+    <string name="notice_hidden_title">Buddy đang ẩn</string>
+    <string name="notice_hidden_text">Nhấn để hiện lại bong bóng.</string>
+    <!-- Notification button: opens Buddy's chat list. Keep short. -->
+    <string name="notice_open_chats">Mở trò chuyện</string>
+    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <string name="update_channel_name">Cập nhật Buddy</string>
+    <!-- Notification and sheet title. %1$s = the new version number, e.g. 2.1.14. -->
+    <string name="update_available_title">Đã có Buddy %1$s</string>
+    <!-- %1$s = the installed version number. -->
+    <string name="update_notification_text">Bạn đang dùng %1$s. Nhấn để xem có gì mới và cập nhật; các cuộc trò chuyện vẫn được giữ.</string>
+    <!-- Verb: download and install the new version. Notification button and sheet button (half width). Keep short. -->
+    <string name="update_action">Cập nhật</string>
+    <!-- Notification button: stop update notifications. Keep short. -->
+    <string name="update_mute">Đừng báo nữa</string>
+    <!-- "Settings" = Buddy's own Settings tab (its Update notices switch). -->
+    <string name="update_muted">Sẽ không báo cập nhật nữa. Bật lại trong Cài đặt.</string>
+    <string name="update_checking">Đang kiểm tra cập nhật…</string>
+    <string name="update_check_failed">Không kết nối được GitHub. Thử lại sau.</string>
+    <!-- %1$s = the installed version number. -->
+    <string name="update_up_to_date">Buddy %1$s là bản mới nhất.</string>
+    <!-- Under the sheet title. %1$s = the installed version number. -->
+    <string name="update_sheet_text">Bạn đang dùng %1$s. Cập nhật vẫn giữ các cuộc trò chuyện, cài đặt và đăng nhập của bạn.</string>
+    <!-- Sheet button (half width): close without updating. -->
+    <string name="update_later">Để sau</string>
+    <!-- On the Update button while the new version downloads. -->
+    <string name="update_downloading">Đang tải về…</string>
+    <!-- "Update" = the button (update_action). -->
+    <string name="update_needs_permission">Cho phép Buddy cài ứng dụng, rồi nhấn Cập nhật lần nữa.</string>
+    <!-- Why an update failed (%1$s of update_failed_manual). buddy.apk is a file name. -->
+    <string name="update_error_no_apk">Bản phát hành này chưa có buddy.apk.</string>
+    <!-- %1$s = the system's technical error message (usually English). -->
+    <string name="update_error_download">Tải về thất bại (%1$s).</string>
+    <string name="update_error_not_newer">Tệp đã tải không phải bản Buddy mới hơn, nên không được mở.</string>
+    <!-- Message after a failed update. %1$s = what went wrong (an update_error_ sentence); %2$s = the web address of the latest release; %3$s = the web address of the update instructions. Obtainium is an app name. -->
+    <string name="update_failed_manual">%1$s Bạn cũng có thể tải tại %2$s (buddy.apk), hoặc dùng Obtainium để tự động cập nhật (xem %3$s).</string>
+
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <!-- Floating bubble, read by TalkBack. -->
+    <string name="bubble_face_description">Buddy. Nhấn để mở, nhấn giữ để xem thao tác</string>
+    <!-- TalkBack action on the bubble, read as "Double-tap and hold to show actions". Lowercase. -->
+    <string name="bubble_show_actions">hiện thao tác</string>
+    <!-- Status pill beside the bubble: at most two lines, about 250dp wide; longer text is cut off with "…".
+         "hold" = long-press the bubble, which opens the hold menu. -->
+    <string name="bubble_pill_waiting_answer">Đang chờ bạn trả lời</string>
+    <string name="bubble_pill_waiting_approval">Đang chờ bạn đồng ý</string>
+    <string name="bubble_pill_paused">Đã tạm dừng · nhấn vào đây để tiếp tục</string>
+    <string name="bubble_pill_hands_on">%1$s · nhấn vào đây để trả lời</string>
+    <!-- %1$s: what the agent is doing right now (its own status text). -->
+    <string name="bubble_using_phone_status">Đang dùng điện thoại · %1$s</string>
+    <!-- Shown until the user has opened the hold menu once; this one when there is no status text, otherwise the
+         next string. "Stop" is the hold menu's Stop task action. -->
+    <string name="bubble_pill_hold_hint">giữ bong bóng để Dừng và tùy chọn khác</string>
+    <!-- %1$s: the current status text. -->
+    <string name="bubble_pill_status_hold_hint">%1$s · giữ bong bóng để Dừng và tùy chọn khác</string>
+    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide
+         (about 12 characters); longer labels are cut off. -->
+    <string name="menu_stop_task">Dừng việc</string>
+    <string name="menu_pause">Tạm dừng</string>
+    <!-- Dictate an extra instruction for the agent while it works. -->
+    <string name="menu_add_instruction">Thêm lời dặn</string>
+    <string name="menu_end_live">Kết thúc giọng nói trực tiếp</string>
+    <!-- Stops Buddy reading a reply aloud. -->
+    <string name="menu_stop_voice">Tắt giọng</string>
+    <!-- Verb: starts voice input to the agent. A hold-menu label (keep under ~12 characters) and the chat panel's
+         mic button (read by TalkBack). -->
+    <string name="bubble_talk">Nói</string>
+    <!-- Hold-menu preview: the first few times a task starts, three actions peek out of the bubble for a moment.
+         Short forms of Stop task, Add instruction and Stop voice; keep them very short. -->
+    <string name="menu_peek_stop">Dừng</string>
+    <!-- Verb. -->
+    <string name="menu_peek_add">Thêm</string>
+    <!-- Noun: Buddy's spoken voice (the action silences it). -->
+    <string name="menu_peek_voice">Giọng</string>
+    <!-- Badge under the preview: long-press the bubble; "me" is the bubble. -->
+    <string name="menu_peek_hint">Giữ tôi</string>
+    <!-- Toasts from the bubble. "hold" = long-press. -->
+    <string name="bubble_tip_stop_voice">Mẹo: giữ bong bóng để tắt giọng nói</string>
+    <string name="bubble_tip_hold_menu">Mẹo: giữ bong bóng để tạm dừng, dừng hoặc thêm lời dặn</string>
+    <string name="bubble_stopping">Đang dừng…</string>
+    <string name="bubble_nothing_running">Không có gì đang chạy trong các cuộc trò chuyện của Buddy.</string>
+    <string name="bubble_nothing_running_chat">Không có gì đang chạy trong cuộc trò chuyện này.</string>
+    <string name="bubble_allow_mic_tap_mic">Cho phép micrô trong Buddy, rồi nhấn lại nút micrô.</string>
+    <string name="bubble_allow_mic_tap_bubble">Cho phép micrô trong Buddy, rồi nhấn lại bong bóng.</string>
+    <!-- A message was copied to the clipboard. -->
+    <string name="bubble_copied">Đã sao chép</string>
+    <!-- Voice input, shown in the status pill beside the bubble. -->
+    <string name="bubble_listening">Đang nghe…</string>
+    <string name="bubble_listening_tap_done">Đang nghe… nói xong thì nhấn bong bóng</string>
+    <!-- The words heard so far. %1$s: the words. Use your language's quotation marks. -->
+    <string name="bubble_heard">“%1$s”</string>
+    <!-- Starts a new chat: the + button, and the title of the agent picker it opens. -->
+    <string name="bubble_new_chat">Trò chuyện mới</string>
+    <string name="bubble_open_in_app">Mở trong ứng dụng</string>
+    <!-- Closes the chat panel. -->
+    <string name="bubble_close">Đóng</string>
+    <!-- Panel title while the list of chats shows. -->
+    <string name="bubble_chats_title">Trò chuyện</string>
+    <!-- Panel title while picking this chat's model and effort (how hard the agent thinks). -->
+    <string name="bubble_model_effort_title">Mô hình &amp; mức suy nghĩ</string>
+    <!-- Composer at the bottom of the chat panel. -->
+    <string name="bubble_attach">Đính kèm ảnh hoặc tệp</string>
+    <!-- Verb: pastes copied text into the field. -->
+    <string name="bubble_paste">Dán</string>
+    <!-- Verb: sends the message (read by TalkBack). -->
+    <string name="bubble_send">Gửi</string>
+    <!-- Asked in the chat's row after a long press, next to Cancel and Delete buttons. -->
+    <string name="bubble_delete_chat">Xóa cuộc trò chuyện này?</string>
+    <!-- Button: deletes the chat. -->
+    <string name="bubble_delete">Xóa</string>
+    <!-- Small tag next to the agent that new chats use by default. Lowercase. -->
+    <string name="bubble_agent_default">mặc định</string>
+    <string name="bubble_agent_not_signed_in">Chưa đăng nhập · nhấn để thiết lập</string>
+    <string name="bubble_agent_not_installed">Chưa cài · nhấn để thiết lập</string>
+    <!-- Model and effort picker for the current chat. -->
+    <string name="bubble_model_note">Cho cuộc trò chuyện này. Cuộc trò chuyện vẫn tiếp tục; tin nhắn tiếp theo sẽ dùng lựa chọn mới.</string>
+    <!-- Section heading, shown in capitals: how hard the agent thinks. -->
+    <string name="bubble_effort">Mức suy nghĩ</string>
+    <!-- "Auto" is the name of the first effort choice below it; "Higher" = the higher effort levels; "plan" = the
+         user's subscription plan. -->
+    <string name="bubble_effort_note">Tự động để agent tự quyết. Mức cao hơn suy nghĩ lâu hơn và dùng nhiều hạn mức gói của bạn hơn.</string>
+    <!-- Section heading, shown in capitals: the AI model. -->
+    <string name="bubble_model">Mô hình</string>
+    <!-- Small all-caps label at the top of an approval card. -->
+    <string name="card_label_approval">CẦN BẠN ĐỒNG Ý</string>
+    <!-- Small all-caps label at the top of a question card. -->
+    <string name="card_label_question">CÂU HỎI</string>
+    <string name="monitor_outside_hidden">Trên màn hình ẩn riêng · bước cuối %1$s</string>
+    <string name="monitor_outside_screen">Trên màn hình của bạn · bước cuối %1$s</string>
+    <string name="monitor_outside_bring">Đưa lên màn hình của tôi</string>
+    <string name="card_label_queue">%1$s · 1 TRONG %2$d</string>
+    <!-- Verb: the user says what the agent should change instead of approving. -->
+    <string name="card_change">Sửa</string>
+    <!-- Hint in the text field after tapping Change. -->
+    <string name="card_change_hint">Cần thay đổi gì?</string>
+    <!-- Hint in the text field when typing an answer to a question. -->
+    <string name="card_answer_hint">Câu trả lời của bạn…</string>
+    <!-- A notification rule can let approval cards approve themselves after a countdown (Settings → Notification
+         rules). Small all-caps label at the top of such a card, instead of card_label_approval. -->
+    <string name="card_label_countdown">SẮP TỰ ĐỒNG Ý</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="hub_accessibility_dead">Dịch vụ hỗ trợ tiếp cận của Buddy không chạy dù đã bật: Android đã dừng Buddy và không khởi động lại dịch vụ, nên các tác tử không truy cập được điện thoại. Hãy tắt rồi bật lại Buddy trong Cài đặt Android → Hỗ trợ tiếp cận. Để không xảy ra nữa: cho phép Buddy tự khởi động trong cài đặt ứng dụng của điện thoại, nếu có, và cấp micrô và vị trí \"Trong khi dùng ứng dụng\", không phải \"Chỉ lần này\". Một số điện thoại cũng đóng ứng dụng khi màn hình khóa hoặc pin yếu: hãy khóa Buddy trong ứng dụng gần đây, hoặc loại nó khỏi việc dọn dẹp của điện thoại trong cài đặt pin hoặc bảo mật.</string>
+    <string name="hub_accessibility_off">Dịch vụ hỗ trợ tiếp cận của Buddy đang tắt, nên các tác nhân không dùng được điện thoại. Hãy bật Buddy trong Cài đặt Android → Hỗ trợ tiếp cận.</string>
+    <string name="steps_title">Các bước</string>
+    <string name="steps_intro">Những gì agent đã làm trên điện thoại trong 3 lần chạy gần nhất của cuộc trò chuyện này, kèm hình màn hình sau mỗi bước. Chỉ lưu trên điện thoại này, bị xóa cùng cuộc trò chuyện. Nhấn vào ảnh để xem lớn hơn.</string>
+    <string name="steps_none">Cuộc trò chuyện này chưa có bước nào.</string>
+    <string name="steps_run">%1$s · %2$s · %3$d bước · %4$s</string>
+    <string name="steps_run_live">%1$s · %2$d bước đến giờ</string>
+    <string name="steps_context">ngữ cảnh %1$s</string>
+    <string name="steps_no_actions">Lần chạy này không có thao tác nào trên điện thoại.</string>
+    <string name="steps_earlier">Không hiển thị %1$d bước trước đó.</string>
+    <string name="steps_done">xong</string>
+    <string name="steps_failed">thất bại</string>
+    <string name="steps_stopped">đã dừng</string>
+    <string name="hub_tool_update_download">Đang tải bản cập nhật Buddy</string>
+    <string name="hub_tool_update_check">Đang kiểm tra cập nhật Buddy</string>
+    <!-- Accessibility disclosure, shown before Android's accessibility settings open (required by Google Play) -->
+    <string name="ui_a11y_title">Cách Buddy dùng hỗ trợ tiếp cận</string>
+    <string name="ui_a11y_what">Buddy dùng dịch vụ hỗ trợ tiếp cận của Android để làm điều bạn nhờ trong các ứng dụng khác: nó đọc nội dung trên màn hình rồi nhấn, gõ và cuộn thay bạn. Nó cũng hiển thị bong bóng nổi.</string>
+    <string name="ui_a11y_data">Trong lúc một việc đang chạy, nội dung màn hình, có thể gồm thông tin cá nhân như tin nhắn, tên hay địa chỉ, được gửi tới dịch vụ AI của agent bạn chọn (Anthropic cho Claude Code, OpenAI cho Codex, Google cho Antigravity, xAI cho Grok, GitHub cho Copilot, hoặc nhà cung cấp mô hình OpenCode hay Pi của bạn), chỉ để thực hiện yêu cầu của bạn.</string>
+    <string name="ui_a11y_no_servers">Buddy không có máy chủ riêng. Buddy không thu thập, bán hay chia sẻ dữ liệu này, và không dùng nó cho quảng cáo.</string>
+    <string name="ui_a11y_asks">Trước mọi việc gửi, đăng, mua hoặc xóa, Buddy đều hỏi bạn đồng ý. Bạn có thể tắt dịch vụ này bất cứ lúc nào trong cài đặt hỗ trợ tiếp cận của Android.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="setup_step_a11y_title">Bật dịch vụ hỗ trợ tiếp cận của Buddy</string>
+    <string name="setup_step_a11y_body">Dịch vụ này hiển thị bong bóng và cho Buddy đọc màn hình, nhấn và gõ thay bạn.</string>
+    <!-- Second paragraph of the accessibility step on Android 13+. "Restricted setting", "App info" and "Allow restricted settings" are Android's own labels: use the wording Android uses in your language. ⋮ is the three-dot menu icon. -->
+    <string name="setup_step_a11y_restricted">Công tắc bị mờ (“Cài đặt bị hạn chế”)? Android chặn mục này với ứng dụng cài từ tệp. Nhấn Thông tin ứng dụng, rồi ⋮ ở góc trên bên phải → Cho phép cài đặt bị hạn chế, và thử lại.</string>
+    <!-- Button: opens Android's accessibility settings. -->
+    <string name="setup_open_settings">Mở cài đặt</string>
+    <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
+    <string name="setup_step_name_a11y">Bật dịch vụ hỗ trợ tiếp cận</string>
+    <string name="setup_outside_background">Làm việc ở chế độ nền</string>
+    <string name="setup_outside_background_info">Tác nhân trong phiên của riêng bạn làm việc trên một màn hình ẩn, như cuộc trò chuyện ở chế độ nền: bạn vẫn dùng điện thoại, và chúng tiếp tục cả khi máy khóa. Thẻ và câu hỏi vẫn đến với bạn. Bước cần chính mắt bạn, như đăng nhập, sẽ đưa ứng dụng lên màn hình của bạn. Cần thiết lập chế độ nền.</string>
+    <string name="setup_live_agent">Giọng nói trực tiếp dùng</string>
+    <string name="setup_live_agent_default">Mặc định</string>
+    <string name="setup_live_agent_info">Giọng nói trực tiếp khi giữ bong bóng hoặc nút nguồn sẽ mở cuộc trò chuyện mới với tác tử này. Mặc định là tác tử mặc định của bạn (hiện là %1$s).</string>
+    <string name="setup_live_continue">Tiếp tục cuộc trò chuyện gần nhất</string>
+    <string name="setup_live_continue_info">Bật: giọng nói trực tiếp tiếp tục cuộc trò chuyện mới nhất với tác tử đó. Tắt: mỗi lần một cuộc trò chuyện mới.</string>
+    <!-- Settings screen: Experience. -->
+    <string name="phone_control">Điều khiển điện thoại</string>
+    <string name="phone_control_info">Cho phép các tác nhân đọc, nhấn và nhập trên màn hình, đồng thời hiển thị bong bóng nổi. Bạn vẫn có thể trò chuyện và gửi tệp đính kèm khi tắt tùy chọn này.</string>
+    <string name="chat_only">Tiếp tục chỉ với tính năng trò chuyện</string>
+    <string name="phone_control_off">Tính năng điều khiển điện thoại đang tắt trong phần cài đặt của Buddy.</string>
+    <string name="setup_chat_bubble">Bong bóng trò chuyện</string>
+    <!-- ✕ is the close target that appears while dragging the bubble. -->
+    <string name="setup_chat_bubble_info">Nổi trên các ứng dụng khác. Kéo nó vào dấu ✕ để ẩn; thẻ duyệt vẫn bật lên khi agent cần bạn đồng ý.</string>
+    <string name="setup_bubble_hide_in_app">Ẩn khi Buddy đang mở</string>
+    <string name="setup_bubble_hide_in_app_info">Không có bong bóng trên các màn hình của chính Buddy. Nó vẫn hiện ở đó khi có thẻ duyệt hoặc câu hỏi, và trở lại khi bạn rời Buddy.</string>
+    <!-- Setting: what a tap on the floating bubble does. Title above three short choices. -->
+    <string name="setup_tap_action">Khi nhấn bong bóng</string>
+    <!-- Choice: a tap opens the floating chat panel. Keep it short (it shares a row with two more). -->
+    <string name="setup_tap_panel">Bảng chat</string>
+    <!-- Choice: a tap starts the microphone. Keep it short. -->
+    <string name="setup_tap_talk">Nói</string>
+    <!-- Choice: a tap opens the chat full screen in the app. Keep it short. -->
+    <string name="setup_tap_app">Mở ứng dụng</string>
+    <!-- Explains the "Chat panel" choice. -->
+    <string name="setup_tap_panel_info">Mở khung trò chuyện nổi trên ứng dụng bạn đang dùng. Giữ bong bóng để xem thêm.</string>
+    <!-- Explains the "Full app" choice. -->
+    <string name="setup_tap_app_info">Mở cuộc trò chuyện toàn màn hình trong Buddy. Giữ bong bóng để xem thêm.</string>
+    <!-- Setting: the size of the floating chat panel. Title above two short choices. -->
+    <string name="setup_panel_size">Kích thước bảng chat</string>
+    <!-- Choice: the panel fills the screen. Keep it short. -->
+    <string name="setup_panel_full">Đầy đủ</string>
+    <!-- Choice: a smaller panel. Keep it short. -->
+    <string name="setup_panel_compact">Gọn</string>
+    <string name="setup_panel_size_info">Đầy đủ trải từ mép này sang mép kia. Gọn thì nhỏ hơn và chừa các mép màn hình, nên cử chỉ vuốt cạnh vẫn hoạt động.</string>
+    <!-- Explains the "Talk" choice of setup_tap_action. -->
+    <string name="setup_tap_to_talk_info">Nhấn một lần là mở micrô: nói điều bạn muốn và tin nhắn sẽ được gửi khi bạn ngừng nói. Giữ bong bóng để mở trò chuyện và hơn nữa.</string>
+    <string name="setup_voice_cards">Trả lời thẻ bằng giọng nói</string>
+    <string name="setup_voice_cards_info">Sau khi đọc to một thẻ, Buddy sẽ lắng nghe: hãy nói “đồng ý” hoặc “từ chối”, hoặc lựa chọn bạn muốn. Cần bật “Đọc to câu trả lời”. Không hoạt động khi điện thoại bị khóa. Bất kỳ ai trong tầm nghe đều có thể trả lời.</string>
+    <string name="voice_card_approval">Buddy cần bạn đồng ý. %1$s</string>
+    <string name="voice_card_question">Buddy hỏi: %1$s Lựa chọn: %2$s</string>
+    <string name="voice_card_hint">Hãy nói đồng ý hoặc từ chối.</string>
+    <string name="voice_card_yes">đồng ý,chấp thuận,có,được,ok,làm đi</string>
+    <string name="voice_card_no">từ chối,không,dừng,hủy,đừng</string>
+    <string name="setup_update_notices">Thông báo cập nhật</string>
+    <string name="setup_update_notices_info">Buddy kiểm tra GitHub mỗi ngày một lần và báo cho bạn khi có phiên bản mới.</string>
+    <string name="setup_check_updates">Kiểm tra cập nhật</string>
+    <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
+    <string name="setup_check_updates_info">Bạn đang dùng Buddy %1$s. Hoặc nói với bất kỳ agent nào: “tự cập nhật đi”.</string>
+    <string name="setup_ask_new_apps">Hỏi về từng ứng dụng mới</string>
+    <string name="setup_ask_new_apps_info">Lần đầu một tác nhân làm việc trong ứng dụng bạn chưa đặt trong %1$s, Buddy hỏi nó được tự làm ở đó hay phải hỏi bạn trước, và giữ câu trả lời cho ứng dụng đó. Chỉ trong các cuộc trò chuyện ở chế độ Hỏi, và không bao giờ cho ứng dụng ngân hàng và thanh toán, Cài đặt và cửa hàng ứng dụng, vốn luôn hỏi.</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <!-- Android's installer is open. Install is the installer's button: use the label Android shows in your language. -->
+    <string name="tools_status_tap_install">Nhấn Cài đặt, rồi xác nhận</string>
+    <!-- Android's installer is open. Update is the installer's button: use the label Android shows in your language. -->
+    <string name="tools_status_tap_update">Nhấn Cập nhật, rồi xác nhận</string>
+    <!-- An app the agent opened the installer for is now installed (adjective). -->
+    <string name="tools_status_installed">Đã cài</string>
+    <!-- Downloading Buddy's update. %1$s = version number, e.g. 2.1.13 -->
+    <string name="tools_status_downloading">Đang tải Buddy %1$s…</string>
+    <!-- A reason after “Didn't run:”, so it starts lowercase. -->
+    <string name="rules_log_no_service">dịch vụ hỗ trợ tiếp cận của Buddy đang tắt</string>
+
+    <!-- ===== The background browser: its live view in a chat, its cards and Settings (Browser, BrowserTools, BrowserPanel, BrowserActivity) ===== -->
+    <!-- The small live picture of the browser under the bubble's status while an agent browses (for screen readers), and the action that hides it (a sideways swipe does too). -->
+    <string name="bubble_browser_thumb">Hình trực tiếp của trình duyệt nền. Nhấn để mở toàn màn hình.</string>
+    <string name="bubble_browser_thumb_hide">Ẩn</string>
+    <string name="check_a11y">Dịch vụ hỗ trợ tiếp cận</string>
+    <string name="check_a11y_bad">Không chạy, nên Buddy không thể xem hay dùng màn hình. Hãy bật Buddy trong cài đặt Hỗ trợ tiếp cận.</string>
+    <!-- Background mode -->
+    <string name="background_title">Chế độ nền</string>
+    <string name="background_row">Agent làm việc trên màn hình riêng trong khi bạn dùng điện thoại</string>
+    <string name="background_intro">Ở chế độ nền, agent làm việc trên một màn hình riêng mà bạn không nhìn thấy. Màn hình, bàn phím và nút Quay lại vẫn là của bạn, và agent vẫn chạy tiếp khi điện thoại đã khóa.</string>
+    <string name="background_how">Android chỉ cho phép tính năng Gỡ lỗi qua Wi-Fi tạo màn hình như vậy, nên Buddy ghép nối với tính năng này một lần, ngay trên điện thoại này. Không cần máy tính.</string>
+    <string name="background_step1">1. Nhấn Thiết lập. Buddy mở Tuỳ chọn cho nhà phát triển và tìm Gỡ lỗi qua Wi-Fi giúp bạn.</string>
+    <string name="background_step2">2. Buddy bật Gỡ lỗi qua Wi-Fi (phải đang kết nối Wi-Fi) và mở “Ghép nối thiết bị bằng mã ghép nối”.</string>
+    <string name="background_step3">3. Buddy đọc mã, ghép nối rồi đưa bạn về lại đây. Nếu bị dừng ở đâu đó, bạn tự làm bước ấy và Buddy sẽ làm tiếp.</string>
+    <string name="background_setup">Thiết lập</string>
+    <string name="background_open_options">Mở Tuỳ chọn cho nhà phát triển</string>
+    <string name="background_installing">Đang tải adb cho Linux của Buddy…</string>
+    <string name="background_waiting">Đang chờ “Ghép nối thiết bị bằng mã ghép nối” trong Gỡ lỗi qua Wi-Fi…</string>
+    <string name="background_pairing">Đang ghép nối…</string>
+    <string name="background_starting">Đang khởi động trình trợ giúp…</string>
+    <string name="background_using_screen">Buddy đang dùng màn hình trong chốc lát…</string>
+    <string name="background_ready">Sẵn sàng</string>
+    <string name="background_ready_info">Bật cho từng cuộc trò chuyện: Tùy chọn trò chuyện → Làm việc ở chế độ nền.</string>
+    <string name="background_paired">Đã ghép nối</string>
+    <string name="background_asleep">Trình trợ giúp chưa chạy. Nó sẽ khởi động cùng việc chạy nền đầu tiên, hoặc ngay bây giờ. Sau khi khởi động lại điện thoại, hãy nhấn Khởi động ngay: Buddy sẽ bật Gỡ lỗi qua Wi-Fi để làm việc đó (phải đang kết nối Wi-Fi).</string>
+    <string name="background_start_now">Khởi động ngay</string>
+    <string name="background_failed">Không thành công: %1$s</string>
+    <string name="background_needs_linux">Chế độ nền cần Linux của Buddy. Hãy cài một agent trước.</string>
+    <string name="background_needs_service">Hãy bật dịch vụ hỗ trợ tiếp cận của Buddy trước.</string>
+    <string name="background_no_dialog">Buddy không kịp thấy hộp thoại ghép nối. Hãy thử lại.</string>
+    <string name="background_remove">Gỡ</string>
+    <string name="background_remove_text">Buddy sẽ quên ghép nối và dừng trình trợ giúp. Các cuộc trò chuyện lại làm việc trên màn hình thật.</string>
+    <string name="background_default">Cuộc trò chuyện mới làm việc ở chế độ nền</string>
+    <string name="background_default_info">Mỗi cuộc trò chuyện vẫn có công tắc riêng trong Tùy chọn trò chuyện.</string>
+    <string name="background_restart">Khởi động lại sau khi điện thoại khởi động lại</string>
+    <string name="background_restart_info">Sau khi điện thoại khởi động lại, Buddy tự bật Gỡ lỗi qua Wi-Fi và khởi động trình trợ giúp, ngay khi điện thoại được mở khóa. Việc này cần Wi-Fi sau khi khởi động lại, trên mạng luôn cho phép Gỡ lỗi qua Wi-Fi. Nếu không được, hãy nhấn Khởi động ngay.</string>
+    <string name="background_restart_cant">Điện thoại này không cho Buddy tự bật Gỡ lỗi qua Wi-Fi, nên tính năng này không dùng được ở đây: sau khi khởi động lại, hãy nhấn Khởi động ngay.</string>
+    <string name="chat_bg_connected">Đã kết nối</string>
+    <string name="chat_bg_disconnected">Chưa kết nối</string>
+    <string name="chat_bg_not_set_up">Chưa thiết lập</string>
+    <string name="chat_bg_checking">Đang kiểm tra…</string>
+    <string name="chat_bg_pair_again">Ghép nối lại</string>
+    <string name="chat_bg_more">Cài đặt khác</string>
+    <string name="chat_bg_connected_info">Tác nhân trong các cuộc trò chuyện nền có thể làm việc trên màn hình riêng.</string>
+    <string name="chat_bg_needs_control">Cần Điều khiển điện thoại</string>
+    <string name="chat_bg_needs_control_info">Agent đọc và nhấn trên màn hình ẩn của mình qua Điều khiển điện thoại, hiện không chạy. Hãy bật nó trong phần Cài đặt của Buddy, chế độ nền sẽ hoạt động trở lại.</string>
+    <string name="chat_bg_setup_info">Cho phép tác nhân làm việc trong ứng dụng của bạn trên màn hình riêng trong khi bạn dùng điện thoại. Thiết lập mất khoảng một phút và cần Wi-Fi.</string>
+    <string name="background_security">Gỡ lỗi qua Wi-Fi cho phép các thiết bị đã ghép nối điều khiển điện thoại này. Buddy chỉ ghép nối chính nó, ngay trên điện thoại này, và trình trợ giúp của nó chỉ nhận kết nối tại đây.</string>
+    <string name="chat_background_info">Agent dùng một màn hình riêng, còn bạn vẫn dùng điện thoại như thường. Bước nào cần bạn, như đăng nhập, sẽ hiện trên màn hình của bạn.</string>
+    <string name="background_preview">Màn hình chạy nền</string>
+    <string name="background_show">Hiện trên màn hình của tôi</string>
+    <string name="background_usb_note">Buddy cũng bật Gỡ lỗi qua USB. Nhờ đó, trình trợ giúp vẫn chạy khi mất Wi-Fi và Android tắt Gỡ lỗi qua Wi-Fi. Hãy cứ để bật.</string>
+    <string name="background_shell">Lệnh trên điện thoại</string>
+    <string name="background_shell_switch">Agent được chạy lệnh trên điện thoại</string>
+    <string name="background_shell_info">Trong các cuộc trò chuyện có công cụ Linux, agent có thể chạy lệnh ngay trên điện thoại, giống như “adb shell”: cài và mở ứng dụng, đổi cài đặt, đọc nhật ký và tệp. Một tin nhắn hoặc trang web mà nó đọc có thể tìm cách lừa nó chạy lệnh.</string>
+    <string name="background_shell_ask">Hỏi trước mỗi lệnh</string>
+    <string name="background_shell_ask_info">Thẻ duyệt sẽ hiện lệnh trước. Nếu không có thẻ này, không gì ngăn giữa một agent bị lừa và điện thoại của bạn: một lệnh thậm chí có thể nhấn vào thẻ duyệt.</string>
+    <string name="background_install">Cài ứng dụng không cần hộp thoại của Android</string>
+    <string name="background_install_info">Ứng dụng từ Linux của Buddy được trình trợ giúp cài khi bạn đồng ý trên thẻ của chính Buddy. Trình cài đặt của Android không mở, nên thẻ đó là câu hỏi duy nhất. Bản cập nhật của chính Buddy cũng được cài theo cách này sau khi bạn nhấn Cập nhật. Trình trợ giúp phải đang chạy.</string>
+    <string name="tools_card_install">Cài trên điện thoại này, không cần hộp thoại của chính Android?\n\n%1$s</string>
+    <string name="tools_card_shell">Chạy trên điện thoại:\n%1$s</string>
+    <string name="activity_shell">Đang chạy lệnh trên điện thoại</string>
+    <string name="hub_tool_phone_shell">Lệnh trên điện thoại: %1$s</string>
+    <string name="chat_background_short">Agent có màn hình riêng; bạn vẫn dùng điện thoại như thường.</string>
+    <string name="chat_shell_ask_short">Thẻ duyệt hiện từng lệnh điện thoại trước khi chạy. Khi tắt, không còn gì đứng giữa một agent bị lừa và điện thoại của bạn.</string>
+    <string name="tool_install_apk">Cài ứng dụng</string>
+    <string name="tool_install_apk_info">Mở trình cài đặt của Android cho ứng dụng do agent tạo; bạn nhấn Cài đặt</string>
+    <string name="tool_wait_for_install">Chờ cài đặt</string>
+    <string name="tool_wait_for_install_info">Chờ đến khi bạn đã cài hoặc cập nhật một ứng dụng</string>
+    <string name="tool_update_buddy">Cập nhật Buddy</string>
+    <string name="tool_update_buddy_info">Kiểm tra bản Buddy mới và mở bản cập nhật</string>
+    <string name="tool_phone_shell">Lệnh trên điện thoại</string>
+    <string name="tool_phone_shell_info">Chạy lệnh trên điện thoại; cũng cần bật công tắc Lệnh trên điện thoại trong Chế độ nền</string>
+    <string name="setup_face_anim">Hoạt ảnh</string>
+    <string name="setup_face_anim_once">Khi mở khóa</string>
+    <string name="setup_face_anim_loop">Luôn luôn</string>
+    <string name="setup_face_anim_off">Tắt</string>
+    <string name="setup_face_anim_note">Phát một lần mỗi khi bạn mở khóa điện thoại, liên tục hoặc không phát. Phát liên tục tốn pin hơn.</string>
+    <string name="tool_call_log">Đọc nhật ký cuộc gọi</string>
+    <string name="tool_call_log_info">Cuộc gọi gần đây: ai, khi nào, bao lâu; cần Chế độ nền</string>
+    <string name="tool_sms_list">Đọc SMS</string>
+    <string name="tool_sms_list_info">Tin nhắn SMS gần đây; cần Chế độ nền</string>
+    <string name="hub_tool_call_log">Đang đọc nhật ký cuộc gọi</string>
+    <string name="hub_tool_sms_list">Đang đọc SMS</string>
+    <string name="background_older">Trình trợ giúp từ trước khi cập nhật vẫn đang chạy, nên các cuộc trò chuyện nền có thể vẫn hoạt động. Để khởi động cái mới, Buddy cần Gỡ lỗi không dây một lần: nhấn Khởi động ngay.</string>
+    <string name="routines_row">Tác vụ đã lưu để làm lại trong vài giây</string>
+    <plurals name="routines_row_saved">
+        <item quantity="other">%d quy trình</item>
+    </plurals>
+    <string name="background_mute">Tắt tiếng ứng dụng trên màn hình ẩn</string>
+    <string name="background_mute_info">Ứng dụng ở phía trước trên màn hình ẩn sẽ không phát ra âm thanh (ví dụ video tự phát), trừ khi nó cũng ở trên màn hình của bạn. Buddy trả lại âm thanh khi ứng dụng rời màn hình ẩn, và không bao giờ đụng đến ứng dụng mà bạn tự tắt tiếng. Cần trình trợ giúp đang chạy.</string>
+    <!-- Keep Wireless debugging on (DebugLock). -->
+    <string name="debug_lock">Giữ gỡ lỗi không dây luôn bật</string>
+    <string name="debug_lock_info">Khi điện thoại tắt nó, Buddy bật lại (khi có Wi-Fi), để trình trợ giúp luôn khởi động lại được.</string>
+    <string name="background_fixed">Khởi động lại khi không có Wi-Fi</string>
+    <string name="background_fixed_info">Một số điện thoại dừng trình trợ giúp khi cắm hoặc rút cáp, và để khởi động lại nó thường cần Wi-Fi. Khi bật mục này, tính năng gỡ lỗi của điện thoại cũng nhận kết nối trên một cổng cố định cho đến khi điện thoại khởi động lại, nên Buddy có thể khởi động trình trợ giúp ở bất cứ đâu. Các thiết bị khác trong cùng mạng có thể truy cập cổng này, nhưng cần khóa của Buddy mới vào được. Nếu điện thoại hỏi có cho phép gỡ lỗi với một thiết bị lạ không, hãy từ chối.</string>
+    <string name="background_fixed_on">Cổng mở cho đến khi điện thoại khởi động lại. Cho đến lúc đó, gỡ lỗi không dây có thể tắt. Sau đó, trình trợ giúp cần Wi-Fi một lần.</string>
+    <string name="background_fixed_later">Có hiệu lực khi trình trợ giúp khởi động lần tới qua Wi-Fi.</string>
+    <string name="debug_lock_channel">Gỡ lỗi không dây</string>
+    <string name="debug_lock_off_title">Gỡ lỗi không dây đang tắt</string>
+    <string name="debug_lock_off_text">Điện thoại đã tắt nó và Buddy không bật lại được. Chế độ nền tạm dừng cho đến khi nó bật lại: chạm để khởi động.</string>
+    <string name="onboarding_pi_provider">nhà cung cấp bạn kết nối với nó</string>
+    <string name="debug_lock_ask_title">Cho phép gỡ lỗi không dây trên Wi-Fi này</string>
+    <string name="debug_lock_ask_text">Điện thoại đã tắt lại ở điểm truy cập Wi-Fi này (mạng mesh có nhiều điểm). Chạm vào đây và bật Gỡ lỗi không dây: khi đó điện thoại sẽ hỏi. Đánh dấu “Luôn cho phép trên mạng này” và chạm Cho phép.</string>
+    <string name="debug_lock_settings_text">Chế độ nền không thể khởi động lại cho đến khi nó được bật. Nếu điện thoại hỏi, chọn “Luôn cho phép trên mạng này” rồi chạm Cho phép.</string>
+    <string name="debug_lock_turn_on">Bật</string>
+    <string name="debug_lock_by_hand">Bật Gỡ lỗi không dây ở đây, rồi quay lại Buddy.</string>
+    <string name="background_type_code">Buddy chưa lấy được mã ghép nối. Nếu “Ghép nối thiết bị bằng mã ghép nối” đang mở, hãy giữ nó mở và nhập mã 6 chữ số vào đây.</string>
+    <string name="background_no_code">Chưa mở</string>
+    <string name="takeover_nothing">Màn hình ẩn của nó không mở gì.</string>
+    <string name="takeover_bar_title">Bạn đang giữ màn hình của %1$s</string>
+    <string name="takeover_bar_paused">%1$s đang tạm dừng và chờ bạn</string>
+    <string name="takeover_keep">Giữ ở đây</string>
+    <string name="takeover_give_back">Trả lại</string>
+    <string name="takeover_more_time">Thêm thời gian</string>
+    <string name="takeover_stop">Dừng ở đây</string>
+    <string name="takeover_reminder">%1$s đã chờ một phút trong lúc bạn giữ màn hình của nó. Hãy viết gì đó cho nó (nó nhận lại màn hình cùng lời nhắn), hoặc:</string>
+    <string name="takeover_note_back">Bạn đã giữ màn hình của nó %1$s rồi trả lại</string>
+    <string name="takeover_note_stopped">Bạn đã dừng nó trong ứng dụng của nó</string>
+    <string name="takeover_failed">Không thể chuyển ứng dụng về: %1$s</string>
+    <string name="team_tab_members">Thành viên</string>
+    <string name="team_screens_none">Hiện không thành viên nào có màn hình.</string>
+    <string name="team_filter_all">Tất cả %1$d</string>
+    <string name="team_filter_working">Đang làm %1$d</string>
+    <string name="team_filter_needs">Cần bạn %1$d</string>
+    <string name="team_needs_you">Cần bạn</string>
+    <string name="team_screen_live">Trực tiếp</string>
+    <string name="team_screen_done">Xong</string>
+    <string name="team_screen_yours">Trên màn hình của bạn</string>
+    <string name="team_screen_on_yours">Ứng dụng của nó đang trên màn hình của bạn: nó chờ đến khi bạn trả lại.</string>
+    <string name="team_without_screen">Không có màn hình</string>
+    <string name="team_watch_hint">Chạm vào một màn hình để xem. Xem không bao giờ làm phiền tác tử.</string>
+    <string name="team_watch_only">Bạn chỉ đang xem. Thao tác của bạn không tới màn hình này.</string>
+    <string name="team_take_over">Tiếp quản</string>
+    <string name="team_open_its_chat">Mở cuộc trò chuyện của nó</string>
+    <string name="team_watch_of">Xem màn hình của %1$s</string>
+    <string name="team_next_screen">Màn hình tiếp</string>
+    <string name="team_previous_screen">Màn hình trước</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Czech. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Důvěra: agent tu pracuje sám, bez vyskakovacích oken se schválením.\nPřísný: rozhodují vaše pravidla tlačítek. Odeslat, Zaplatit, Smazat… potřebují vaše OK na kartě.\nChytrý: nejdřív pravidla, potom kontrolní AI v Buddy Code porovná každé další klepnutí s vaším požadavkem. Rutiny spuštěné zde fungují jako v režimu Přísný.\nAgenti nikdy nemohou klepnout na samotný Buddy MCP.</string>
+    <string name="guard_why_setup">Navrženo: nejdřív se zeptat</string>
+    <string name="routines_need_access">Přístup k obrazovce je vypnutý.</string>
+    <string name="routine_saved_note">Rutina „%1$s“ byla uložena (Buddy MCP → Rutiny)</string>
+    <string name="pause_call_ended_title">Hovor ukončen · Buddy MCP je pozastaven</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Dutch. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Vrij: de agent werkt hier zelfstandig, zonder om goedkeuring te vragen.\nStreng: je knopregels beslissen. Verzenden, Betalen, Verwijderen… hebben je akkoord nodig op een kaart.\nSlim: eerst de regels, daarna controleert de AI-beoordelaar in Buddy Code elke andere tik aan de hand van je verzoek. Routines die je hier start, werken zoals bij Streng.\nAgents kunnen nooit op Buddy MCP zelf tikken.</string>
+    <string name="guard_why_setup">Voorgesteld: eerst vragen</string>
+    <string name="routines_need_access">Schermtoegang staat uit.</string>
+    <string name="routine_saved_note">Routine “%1$s” bewaard (Buddy MCP → Routines)</string>
+    <string name="pause_call_ended_title">Gesprek beëindigd · Buddy MCP is gepauzeerd</string>
+</resources>

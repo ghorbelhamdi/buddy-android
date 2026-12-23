@@ -11,8 +11,9 @@ at the commit in `tools/ENGINE_COMMIT` (a clean clone, never a working copy
 with changes), builds it in Termux, packages it as below and runs
 `./build.sh` with the variables set. Raise `tools/ENGINE_COMMIT` to ship a
 newer engine. The release on GitHub is built by its workflow, which takes the
-engine the same way with the NDK (`tools/engine_for_gradle.sh`), for the GitHub
-APK only: F-Droid's is built without it.
+engine the same way with the NDK (`tools/engine_for_gradle.sh`, into
+`app/src/engine`), for the GitHub APK and Buddy Code only: F-Droid's APK and
+Buddy MCP are built without it.
 
 To package a build by hand, set these variables for the existing on-device
 build workflow.

@@ -15,8 +15,9 @@ import static app.buddy.assistant.Ui.*;
 /**
  * The agent's thinking as a row among a run's steps (a step whose Sessions.Msg has a thought), in the chat screen and
  * in the bubble's panel. While the agent thinks: "Thinking…" with a spinner, and the latest of its words under it as
- * they come. Then folded to one line, "Thought for 12 s"; a tap opens all of it, another folds it again. A long press
- * copies it. Drawn again from its message by sync (each change of the chat), as it grows and when it folds.
+ * they come. Then folded to one line, "Thought for 12 s"; a tap opens all of it, another folds it again (with "Show
+ * thinking in full" on it starts open). A long press copies it. Drawn again from its message by sync (each change of
+ * the chat), as it grows and when it folds.
  */
 final class ThoughtRow {
     /** While it thinks, about this many of its last characters show: the row stays small as the thinking grows. */
@@ -37,6 +38,7 @@ final class ThoughtRow {
     ThoughtRow(Context c, Sessions.Msg msg, Runnable copied) {
         this.c = c;
         this.msg = msg;
+        open = Prefs.thinkingOpen(c);
         view = column(c);
         view.setPaddingRelative(0, dp(c, 4), 0, dp(c, 4));
         LinearLayout head = row(c);

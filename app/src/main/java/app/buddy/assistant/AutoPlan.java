@@ -65,6 +65,18 @@ final class AutoPlan {
         return null;
     }
 
+    /**
+     * Where a new message goes: the chat stays with the route "own" (the agent that answered last) while that one is
+     * ticked, set up and not at its limit, even when one before it in the list is free again: each change of agent
+     * starts a conversation anew. Else, or with own "" (the list is to decide), the first free one; null if none.
+     */
+    static Route start(List<Route> routes, Map<String, Mark> marks, String own, long now) {
+        for (Route r : routes) {
+            if (r.key.equals(own) && r.on && r.ready && !limited(marks.get(r.key), now)) return r;
+        }
+        return next(routes, marks, java.util.Collections.emptySet(), now);
+    }
+
     /** What follows a limit: SWITCH (to the route "to", right away) or WAIT (until wakeAt). */
     static final class Outcome {
         static final int SWITCH = 1, WAIT = 2;
@@ -91,7 +103,7 @@ final class AutoPlan {
     /**
      * The route "failed" hit its limit: it is marked (in marks), counted as tried for this message, and the message goes
      * to the next route, or, with none left, waits for the first one back. Overloaded (limit.busy): only counted as
-     * tried, never marked, so the next message tries it again and a wait tries again in a minute.
+     * tried, never marked, so the list can pick it again when it next decides, and a wait tries again in a minute.
      */
     static Outcome afterLimit(List<Route> routes, Map<String, Mark> marks, Set<String> tried, Route failed,
                               Limits.Limit limit, long now) {

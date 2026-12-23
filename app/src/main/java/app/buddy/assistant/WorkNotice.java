@@ -13,23 +13,25 @@ import java.util.List;
  * thinking), a quiet notification says so and can stop it. The bubble says the same, but it can be hidden, and with
  * the phone locked or a full-screen app in front nothing else told that an agent was at work. A task on the phone's
  * own screen has the control chip (ControlIndicator), a paused one AutoPause's notification: then this one goes.
+ *
+ * It is CoreService's notification too, while that runs: "Ready" with no work in the full Buddy, and in Buddy Code what
+ * the service runs for (onDemand).
  */
 final class WorkNotice implements ChatHub.Listener {
     static final String ACTION_STOP = "app.buddy.assistant.STOP_RUNS", EXTRA_OUTSIDE_ONLY = "outsideOnly",
             EXTRA_OUTSIDE = "outside";
     private static final int ID = 11;
 
-    private final BuddyService svc;
+    private final BuddyCore svc;
     /** The chats it names now (null: not showing), so it's posted again only when they change. */
     private String shown;
     /** Nothing was posted or cleared yet: a notice left by an earlier process (killed mid-run) may still be there. */
     private boolean fresh = true;
-    /** The service is going (see remove): nothing is posted any more. */
-    private boolean gone;
+    private CoreService foreground;
 
     private final Runnable recheck = this::update;
 
-    WorkNotice(BuddyService svc) {
+    WorkNotice(BuddyCore svc) {
         this.svc = svc;
     }
 
@@ -44,12 +46,12 @@ final class WorkNotice implements ChatHub.Listener {
 
     /** A run, the control chip or a pause changed (main thread). */
     void update() {
-        if (gone) return;
+        ScreenLayer screen = svc.localScreen(); // (one in another app has a chip of its own)
         ChatHub hub = ChatHub.get(svc);
         List<String> names = new ArrayList<>();
         Sessions.Session first = hub.latestRunning();
         // a chat on the real screen has the control chip instead; only chats named here are opened or stopped from it
-        if (svc.controlActive() || svc.paused()) first = null;
+        if (screen != null && (screen.controlActive() || RunControl.paused())) first = null;
         if (first != null) {
             names.add(first.label());
             // (a sub-agent works for its chat, which is named)
@@ -57,54 +59,144 @@ final class WorkNotice implements ChatHub.Listener {
         }
         // sessions from outside Buddy (a paired computer, this phone's terminal) working on the phone: named too,
         // and looked at again a minute on, when one that went quiet no longer counts as working
-        java.util.List<String> outside = Background.outsideActive();
-        outside.removeIf(k -> !Background.outsideHidden(k)); // one on the real screen has the control chip
-        for (String k : outside) names.add(Background.outsideName(svc, k));
+        java.util.List<String> outside = OutsideSessions.outsideActive();
+        // one on the real screen has the control chip (Buddy Code without a screen has neither: it names them all)
+        if (!Edition.ON_DEMAND_SERVICE || screen != null) outside.removeIf(k -> !OutsideSessions.outsideHidden(k));
+        for (String k : outside) names.add(OutsideSessions.outsideName(svc, k));
         svc.mainHandler().removeCallbacks(recheck);
         if (!outside.isEmpty()) svc.mainHandler().postDelayed(recheck, 15_000);
+        if (Edition.ON_DEMAND_SERVICE) {
+            OutsideSessions.hold(svc, outside);
+            onDemand(first, names, outside);
+            return;
+        }
         String key = first != null ? first.id : outside.isEmpty() ? "" : outside.get(0);
         // (which sessions too: two computers can have the same name, and Stop must stop the ones named now)
         String want = names.isEmpty() ? null : key + "\n" + android.text.TextUtils.join(", ", names) + "\n"
                 + android.text.TextUtils.join(",", outside);
         if (!fresh && (want == null ? shown == null : want.equals(shown))) return;
+        boolean promote = fresh && foreground != null;
         fresh = false;
         shown = want;
         NotificationManager nm = svc.getSystemService(NotificationManager.class);
-        if (want == null) {
+        if (want == null && foreground == null) {
             nm.cancel(ID);
             return;
         }
-        ControlIndicator.channel(svc);
-        PendingIntent stop = PendingIntent.getBroadcast(svc, ID, new Intent(svc, HiddenNotice.class).setAction(ACTION_STOP)
+        RunNotices.channel(svc);
+        PendingIntent stop = PendingIntent.getBroadcast(svc, ID, new Intent(svc, CoreNotice.class).setAction(ACTION_STOP)
                         .putExtra(EXTRA_OUTSIDE_ONLY, first == null)
                         .putExtra(EXTRA_OUTSIDE, outside.toArray(new String[0])), // the ones it names, no others
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         // a chat's run opens its chat; only outside sessions working: the Sessions tab, where they are listed
-        Intent where = first != null ? new Intent(svc, ChatActivity.class).putExtra("id", first.id)
+        Intent where = want == null ? new Intent(svc, MainActivity.class) : first != null ? new Intent(svc, ChatActivity.class).putExtra("id", first.id)
                 : new Intent(svc, MonitorActivity.class);
         PendingIntent open = PendingIntent.getActivity(svc, ID,
                 where.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(svc, ControlIndicator.CHANNEL)
+        Notification.Builder n = new Notification.Builder(svc, RunNotices.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(svc.getString(R.string.work_title))
-                .setContentText(android.text.TextUtils.join(", ", names))
+                .setContentTitle(svc.getString(want == null ? R.string.app_name : R.string.work_title))
+                .setContentText(want == null ? svc.getString(R.string.conn_status_ready) : android.text.TextUtils.join(", ", names))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_PROGRESS)
-                .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build())
-                .build();
+                .setContentIntent(open);
+        if (want != null) n.addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build());
+        if (promote) {
+            foreground.front(ID, n.build());
+            return;
+        }
         try {
-            nm.notify(ID, n);
+            nm.notify(ID, n.build());
         } catch (SecurityException ignored) { // notifications off: the bubble still says it
         }
     }
 
-    /** The service is going: nothing of it stays in the shade. */
-    void remove() {
-        gone = true;
-        shown = null;
-        svc.getSystemService(NotificationManager.class).cancel(ID);
+    /** Buddy Code: who works now, for reasons(). */
+    private List<String> working;
+
+    /** Buddy Code: what goes on, "Running: <chats>" first, then what else CoreService runs for (main thread). */
+    List<String> reasons() {
+        List<String> l = new ArrayList<>();
+        if (working != null && !working.isEmpty()) l.add(svc.getString(R.string.core_why_run, android.text.TextUtils.join(", ", working)));
+        l.addAll(CoreService.reasons());
+        return l;
+    }
+
+    /**
+     * Buddy Code's notice. Its service runs only for a reason, so the notice always names one, and there is none that
+     * says "Ready". A chat or an outside session at work shows also while the service isn't up, as in the full Buddy.
+     */
+    private void onDemand(Sessions.Session first, List<String> names, List<String> outside) {
+        working = names;
+        final Sessions.Session live = CodexLive.session();
+        List<String> why = reasons();
+        if (live != null) { // a call is one notice, this one: its title, its chat (at work or not), then the rest
+            why.remove(CodexLive.title());
+            if (names.size() == 1 && first == live) why.remove(0); // (that chat working is what a call looks like)
+            why.add(0, CodexLive.title());
+            why.add(1, live.label());
+        }
+        final boolean promote = fresh && foreground != null;
+        NotificationManager nm = svc.getSystemService(NotificationManager.class);
+        // (a call is named also while the service isn't up: End is here)
+        if (names.isEmpty() && live == null && (foreground == null || why.isEmpty())) {
+            if (foreground == null) {
+                if (fresh || shown != null) nm.cancel(ID);
+                fresh = false;
+                shown = null;
+                return;
+            }
+            // the last reason just ended: the service stops in a few seconds, and "Running" with Stop is over now
+            why.add(svc.getString(R.string.core_why_ending));
+        }
+        // the chat a tap opens: a live call's, or the one at work
+        Sessions.Session chat = live != null ? live : first;
+        String want = (chat == null ? "" : chat.id) + "\n" + (live != null) + names.isEmpty() + "\n"
+                + android.text.TextUtils.join("\n", why) + "\n"
+                + android.text.TextUtils.join(",", outside);
+        if (!fresh && want.equals(shown)) return;
+        fresh = false;
+        shown = want;
+        RunNotices.channel(svc);
+        Intent where = chat != null ? new Intent(svc, ChatActivity.class).putExtra("id", chat.id)
+                : new Intent(svc, names.isEmpty() ? MainActivity.class : MonitorActivity.class);
+        String more = why.size() < 2 ? null : android.text.TextUtils.join(" \u00b7 ", why.subList(1, why.size()));
+        Notification.Builder n = new Notification.Builder(svc, RunNotices.CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(why.get(0))
+                .setContentText(more)
+                .setStyle(more == null ? null : new Notification.BigTextStyle().bigText(more))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setCategory(names.isEmpty() ? Notification.CATEGORY_SERVICE : Notification.CATEGORY_PROGRESS)
+                .setContentIntent(PendingIntent.getActivity(svc, ID,
+                        where.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        if (live != null) {
+            n.setUsesChronometer(true).setShowWhen(true).setWhen(CodexLive.since()).addAction(CodexLive.endAction());
+        }
+        if (!names.isEmpty()) {
+            PendingIntent stop = PendingIntent.getBroadcast(svc, ID, new Intent(svc, CoreNotice.class).setAction(ACTION_STOP)
+                            .putExtra(EXTRA_OUTSIDE_ONLY, first == null)
+                            .putExtra(EXTRA_OUTSIDE, outside.toArray(new String[0])),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            n.addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build());
+        }
+        if (promote) {
+            foreground.front(ID, n.build());
+            return;
+        }
+        try {
+            nm.notify(ID, n.build());
+        } catch (SecurityException ignored) { // notifications off: the chats say it
+        }
+    }
+
+    void foreground(CoreService service) {
+        foreground = service;
+        fresh = true;
+        update();
     }
 }

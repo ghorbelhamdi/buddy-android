@@ -110,7 +110,7 @@ assert bh.Door(tmp).key("aaa") == door.key("aaa")  # the same from one start to 
 
 # ---- Hermes: answers by what it's told, and keeps what it was asked
 HERMES = r'''
-import json, sys, threading, time
+import json, os, sys, threading, time
 open_ = {}
 def say(o):
     sys.stdout.write(json.dumps(o) + "\n"); sys.stdout.flush()
@@ -125,7 +125,7 @@ for line in sys.stdin:
     elif k == "session/load" and sid.startswith("busy"):
         say({"id": m["id"], "error": {"code": -32603, "message": "Internal error", "data": {"details": "No such luck: busy"}}})
     elif k == "session/load":
-        say({"method": "session/update", "params": {"sessionId": sid, "update": {"sessionUpdate": "user_message_chunk", "content": {"text": "the word is pear"}}}})
+        say({"method": "session/update", "params": {"sessionId": sid, "update": {"sessionUpdate": "user_message_chunk", "content": {"text": json.load(open(sys.argv[1] + "-back")) if os.path.exists(sys.argv[1] + "-back") else "the word is pear"}}}})
         say({"id": m["id"], "result": {}})
     elif k == "session/prompt":
         t = p["prompt"][0]["text"]
@@ -257,6 +257,22 @@ assert open(session + ".old").read().splitlines()[-1].startswith("new-") and not
 _, asks = message("quiet", incognito=True)
 assert asks[-2][1]["mcpServers"][0]["headers"][0]["value"] == "chat-private" and open(session).read().startswith("chat-private ")
 assert not {"memory", "session_search", "skills", "cronjob"} & {t for k, v in bh.TOOLSETS.items() if k.endswith("-private") for t in v}
+
+# the line before the user's first message: the full Buddy's by default, Buddy Code's from its environment. A
+# conversation read back for a new session keeps the user's words alone, whichever of the two it has
+assert "RULES\n\n---\n\nUser message from the Buddy bubble:\nfirst" in prompt(message("first", incognito=True, session=tmp + "/m1")[1])
+for name, line in (("the Buddy bubble", None), ("Buddy", "User message from Buddy:")):
+    other = types.ModuleType("bh2")
+    other.__file__ = str(file)
+    if line:
+        os.environ["BUDDY_MSG_MARK"] = line
+    exec(compile(src[:-len("main()")] + "pass", str(file), "exec"), other.__dict__)
+    os.environ.pop("BUDDY_MSG_MARK", None)
+    assert other.MARK == "\n\n---\n\nUser message from " + name + ":\n"
+    pathlib.Path(asked + "-back").write_text(json.dumps("RULES" + other.MARK + "the word is lime"))
+    pathlib.Path(session).write_text("dev old-12345678 - ")
+    said = prompt(message("goes on")[1])
+    assert "User: the word is lime\n\nThe user's new message:\ngoes on" in said and said.count("RULES") == 1, said
 
 # attached files, with Linux tools off and on
 for n, t in (("1_notes.txt", b"the word is fig"), ("2_long.txt", b"long " * 50000), ("3_x.zip", b"PK\0\1")):

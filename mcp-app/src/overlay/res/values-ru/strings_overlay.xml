@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Russian. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">«Доверие»: агент действует здесь сам, без запросов на подтверждение.\n«Строгий»: решают ваши правила для кнопок. «Отправить», «Оплатить», «Удалить»… требуют вашего подтверждения на карточке.\n«Умный»: сначала правила, затем ИИ-проверяющий в Buddy Code сверяет все остальные нажатия с вашим запросом. Сценарии, запущенные здесь, работают как в режиме «Строгий».\nАгенты никогда не могут нажимать в самом Buddy MCP.</string>
+    <string name="guard_why_setup">Рекомендуется: сначала спрашивать</string>
+    <string name="routines_need_access">Доступ к экрану выключен.</string>
+    <string name="routine_saved_note">Сценарий «%1$s» сохранён (Buddy MCP → Сценарии)</string>
+    <string name="pause_call_ended_title">Звонок завершён · Buddy MCP на паузе</string>
+</resources>

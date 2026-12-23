@@ -30,8 +30,12 @@ import java.util.zip.ZipOutputStream;
  * goes into place. Where that can't be done, OpenCode's database stays out (backup) or stays this phone's (restore).
  */
 final class Backup {
-    /** Buddy's settings and chats (the services' list and choices stay out, as their keys do). */
-    private static final String[] PREFS = {"buddy", "buddy_sessions", "browser", "routines"};
+    /**
+     * Buddy's settings and chats (the services' list and choices stay out, as their keys do). Only the full Buddy has
+     * routines: the other apps neither save them nor take them from one of its backups.
+     */
+    private static final String[] PREFS = Edition.FULL ? new String[]{"buddy", "buddy_sessions", "browser", "routines"}
+            : new String[]{"buddy", "buddy_sessions", "browser"};
     /** OpenCode 2's database: conversations and sign-ins in one file (see the class comment). */
     private static final String OC_DB = "root/.local/share/opencode/opencode.db";
     /** In Buddy's Linux, what to keep (no sign-ins): projects without their builds, skills, the agents' conversations. */
@@ -60,18 +64,25 @@ final class Backup {
      */
     private static final java.util.Set<String> OWN = new java.util.HashSet<>(java.util.Arrays.asList(
             "token", "bg_token", "bg_paired", "bg_adb_port", "providers", "tailnet_devices",
+            "speech_server", // (where replies go to be read aloud: a backup file can't send them to someone else)
             // (what this phone did after its last restart, and whether its accessibility service is on)
-            "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "a11y_restored_at",
+            "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "phone_control_off", "a11y_consent_v3", "a11y_restored_at",
             "bg_why", "bg_why_at", "bg_why_pair", // (why this phone's background mode didn't start)
             "bg_shared_power", // (how this phone's hidden screens are powered)
-            "bg_mute_repaired", // (this phone's apps an older Buddy left silent have been mended: HiddenMute.repair)
+            "bg_mute_repaired", // (this phone's apps an older Buddy left silent have been mended, see HiddenMute)
             // what this phone's OpenCode is signed in to, and the models that brings (its sign-ins stay this phone's)
             "opencode_account", "opencode_go", "opencode_models", "opencode_free_only",
+            // the user's yes to what notification access is for: said on this phone, for this phone (RulesActivity)
+            "notice_consent", "notice_consent_v2",
+            // which app on this phone lends its screen (Buddy Code's McpLink): the user's yes is that app's, for this phone
+            "tool_provider", "tool_provider_cert", "tool_provider_label",
             // incognito chats' leftovers still being removed (their ids and folder names: PrivateLeft)
             "private_left"));
 
     /** Never in a backup's settings: this phone's own (OWN, with each paired computer's key in tailnet_devices). */
     static boolean ownKey(String k) {
+        // (Buddy Code's switch for the user's own terminals: a restored phone has a new token, which none of them knows)
+        if (Edition.ON_DEMAND_SERVICE && "terminal_tools".equals(k)) return true;
         return OWN.contains(k) || k.startsWith("agent_default_");
     }
 
@@ -96,7 +107,10 @@ final class Backup {
     private static final java.util.Set<String> SAFETY = new java.util.HashSet<>(java.util.Arrays.asList(
             "bg_shell", "bg_shell_ask", "agents_tap_buddy", "dev", "autonomous_default", "guard_builtin", "guard_allow",
             "ssh_server", "remote_session", "codex_remote", "mcp_servers", "ask_new_apps", "tailnet_tools", "outside_background",
+            "outside_screen", // (the phone's screen for sessions outside Buddy)
+            "notice_reply", // (what other apps with notification access can write to Buddy)
             "sms_codes", // (whether sms_list shows codes in messages)
+            "bg_fixed", // (the phone's debugging on a port other devices on the network can reach)
             "bg_restart", // (Buddy switching Wireless debugging on by itself after a restart)
             "bg_install")); // (installing apps without Android's dialog)
 
@@ -113,10 +127,13 @@ final class Backup {
     /** Writes the backup to Downloads/Buddy and returns its name. */
     static String create(Context c) throws Exception {
         runs.incrementAndGet();
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(c, CoreService.Why.BACKUP,
+                "backup " + Thread.currentThread().getId(), c.getString(R.string.core_why_backup));
         try {
             return make(c);
         } finally {
             runs.decrementAndGet();
+            if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.BACKUP, "backup " + Thread.currentThread().getId());
         }
     }
 
@@ -354,10 +371,13 @@ final class Backup {
         for (Sessions.Session s : new java.util.ArrayList<>(ChatHub.get(c).sessions.all))
             if (s.incognito) throw new IllegalArgumentException(c.getString(R.string.backup_restore_incognito));
         runs.incrementAndGet();
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(c, CoreService.Why.BACKUP,
+                "backup " + Thread.currentThread().getId(), c.getString(R.string.core_why_restore));
         try {
             return restoreNow(c, uri);
         } finally {
             runs.decrementAndGet();
+            if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.BACKUP, "backup " + Thread.currentThread().getId());
         }
     }
 
@@ -469,6 +489,10 @@ final class Backup {
                 org.json.JSONObject o = new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"));
                 o.remove("approvals");
                 o.remove("shell_ask"); // (nor does it run phone commands without cards: chosen on this phone, by hand)
+                if (!Edition.FULL) { // what the full Buddy's Chat options set about other apps' screens, which nothing here shows
+                    o.remove("background");
+                    o.remove("allowed");
+                }
                 // nor does a chat switch on a tool for itself that this phone has off (say, reading SMS): only its
                 // "off" choices come along (Chat options → Tools)
                 org.json.JSONObject tl = o.optJSONObject("tools");
@@ -534,6 +558,7 @@ final class Backup {
         for (java.util.Map.Entry<String, Object> e : backup.entrySet()) {
             String k = e.getKey();
             if (stays(k)) continue;
+            if (!Edition.FULL && Edition.restoreSkips(k, e.getValue())) continue; // (a setting of the full Buddy's alone)
             if (k.startsWith("app_safety_")) { // the stricter of the two; Trust only where this phone trusts already
                 // (an app with no setting here has the mode Buddy gives it by default: Hard for a bank or a
                 // messenger, which a backup's Smart must not undo)
@@ -547,6 +572,7 @@ final class Backup {
             String k = e.getKey();
             // this phone's own choice for an app stays where the backup has none, or a looser one
             if (stays(k) || k.startsWith("app_safety_") && !out.containsKey(k)) out.put(k, e.getValue());
+            if (!Edition.FULL && !out.containsKey(k) && Edition.restoreSkips(k, backup.get(k))) out.put(k, e.getValue());
         }
         // "always ask" buttons: this phone's and the backup's, both
         Object ask = backup.get("guard_ask"), myAsk = mine.get("guard_ask");
@@ -561,6 +587,16 @@ final class Backup {
                 out.put("guard_ask", myAsk);
             }
         } else if (myAsk != null && ask == null) out.put("guard_ask", myAsk);
+        if (!Edition.FULL && out.get("guard_ask") instanceof String) { // a rule for one app's button: only the full Buddy taps in apps
+            try {
+                org.json.JSONArray all = new org.json.JSONArray((String) out.get("guard_ask")), pages = new org.json.JSONArray();
+                for (int i = 0; i < all.length(); i++) {
+                    if (Guard.Rule.of(all.getJSONObject(i)).pkg == null) pages.put(all.get(i));
+                }
+                out.put("guard_ask", pages.toString());
+            } catch (org.json.JSONException odd) { // (it stays as it is: Guard reads what it can)
+            }
+        }
         Object rules = backup.get("rules");
         if (rules != null && !rules.equals(mine.get("rules")) && !"[]".equals(rules)) out.put("rules_on", false);
         return out;
@@ -581,7 +617,7 @@ final class Backup {
     }
 
     /** A shared-preferences file's values by name (strings, booleans, numbers, sets of strings). */
-    private static java.util.Map<String, Object> readPrefs(String xml) throws Exception {
+    static java.util.Map<String, Object> readPrefs(String xml) throws Exception {
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         org.xmlpull.v1.XmlPullParser p = android.util.Xml.newPullParser();
         p.setInput(new java.io.StringReader(xml));

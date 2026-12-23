@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Italian. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Libero: qui l\'agente lavora da solo, senza richieste di approvazione.\nRigido: decidono le tue regole sui pulsanti. Invia, Paga, Elimina… richiedono il tuo OK su una scheda.\nSmart: le regole, poi l\'IA revisore di Buddy Code controlla ogni altro tocco rispetto alla tua richiesta. Le routine che avvii qui funzionano come in Rigido.\nGli agenti non possono mai toccare Buddy MCP stesso.</string>
+    <string name="guard_why_setup">Suggerito: chiedimi prima</string>
+    <string name="routines_need_access">L\'accesso allo schermo è disattivato.</string>
+    <string name="routine_saved_note">Routine “%1$s” salvata (Buddy MCP → Routine)</string>
+    <string name="pause_call_ended_title">Chiamata terminata · Buddy MCP è in pausa</string>
+</resources>

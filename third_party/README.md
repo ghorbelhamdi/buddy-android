@@ -19,7 +19,11 @@ uses (`talloc.c`, `talloc.h`, `lib/replace/replace.h`), unchanged from the tallo
 Downloaded at runtime, not bundled: Alpine Linux (minirootfs and packages, various open-source licences,
 https://alpinelinux.org), Claude Code (Anthropic, installed with Anthropic's official installer under
 Anthropic's terms), Codex (OpenAI, from npm), Android build-tools and the Android platform (Google,
-Android SDK terms), fetched only when developer mode's toolchain is set up. Only when the user downloads Parakeet
+Android SDK terms), fetched only when developer mode's toolchain is set up. Only when the user installs Antigravity:
+the Antigravity CLI (Google, under Google's terms) and, because it needs glibc, two packages from Debian 12,
+unchanged: libc6 2.36-9+deb12u14 (GNU C Library, LGPL-2.1-or-later) and libgcc-s1 12.2.0-14+deb12u1 (GCC's runtime
+library, GPL-3.0-or-later with the GCC Runtime Library Exception), from https://deb.debian.org or
+https://snapshot.debian.org, which have their sources too. Only when the user downloads Parakeet
 (Settings → Voice): sherpa-onnx 2.0.1's Android libraries (Apache-2.0) with ONNX Runtime (MIT), from k2-fsa/sherpa-onnx's
 GitHub release, and NVIDIA's Parakeet TDT 0.6B v3 speech model (CC BY 4.0) in sherpa-onnx's format, from Hugging Face
 (csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8).

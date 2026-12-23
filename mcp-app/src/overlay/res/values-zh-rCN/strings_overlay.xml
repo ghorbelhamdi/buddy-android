@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Simplified Chinese. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">信任：智能体在此应用中自主操作，不弹出确认窗口。\n严格：由你的按钮规则决定。发送、支付、删除等需要你在卡片上确认。\n智能：先按规则判断，再由 Buddy Code 中的审核 AI 对照你的请求检查其余每次点按。从这里启动的例行任务按“严格”处理。\n智能体永远无法点按 Buddy MCP 本身。</string>
+    <string name="guard_why_setup">建议：先问我</string>
+    <string name="routines_need_access">屏幕访问已关闭。</string>
+    <string name="routine_saved_note">已保存例行任务“%1$s”（Buddy MCP → 例行任务）</string>
+    <string name="pause_call_ended_title">通话已结束 · Buddy MCP 已暂停</string>
+</resources>

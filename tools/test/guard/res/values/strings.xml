@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the self-test of tools/guard.py: a bubble string and a text about the accessibility service, which Buddy Code's
+     resources may not have. -->
+<resources>
+    <string name="bubble_close">Close</string>
+    <string name="hint">Turn on Buddy\'s accessibility service first.</string>
+</resources>

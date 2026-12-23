@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's whole manifest: it is its own app, so it takes nothing from the full Buddy's manifest. It declares none of
+     the shared code's core, so nothing of it ever runs. No INTERNET: nothing in the app uses the network. It has
+     no native libraries: extractNativeLibs is only here because Gradle adds it, and the phone build must make the same. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The notice with Stop while an agent uses the phone, in the status bar from Android 16 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The fingerprint or PIN before an app may use the screen, and no other app's window over that question -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
+    <queries>
+        <!-- Who asks for the screen, and whether the full Buddy is installed too -->
+        <package android:name="app.buddy.code" />
+        <package android:name="app.buddy.assistant" />
+        <!-- The apps an agent may open (open_app, list_apps) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- The home screen: often no launcher icon of its own, and agents hear which app is in front -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".BuddyApp"
+        android:localeConfig="@xml/locales_config"
+        android:label="@string/mcp_app_name"
+        android:icon="@mipmap/ic_mcp"
+        android:roundIcon="@mipmap/ic_mcp"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
+        android:extractNativeLibs="false"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name=".McpMainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- What agents may do: its pages, for this app alone. A routine's button on the home screen opens the last one,
+             which Android does in this app's name. -->
+        <activity
+            android:name=".AppPermissionsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".McpToolsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".RoutinesActivity"
+            android:exported="false" />
+
+        <!-- The question whether an app may use the screen. Buddy Code starts it for the user's answer, so other apps can
+             too: it shows only what was asked through the service below, else it closes at once. -->
+        <activity
+            android:name=".McpPairActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <service
+            android:name=".McpAccessService"
+            android:exported="true"
+            android:label="@string/mcp_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/mcp_accessibility_config" />
+        </service>
+
+        <!-- What Buddy Code binds. No permission can guard it: Android gives a signature permission only to an app signed
+             like this one, which Buddy Code from Google Play isn't. So the service asks Android who sent each message, and
+             an app it doesn't know gets nothing (CallerRules). -->
+        <service
+            android:name=".McpToolService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="app.buddy.action.TOOL_SERVER" />
+            </intent-filter>
+        </service>
+
+        <!-- The buttons on its notices -->
+        <receiver
+            android:name=".McpNotice"
+            android:exported="false" />
+
+        <!-- An app the user connected is gone, or starts from nothing: so does what the user allowed it -->
+        <receiver
+            android:name=".McpPackageReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <action android:name="android.intent.action.PACKAGE_DATA_CLEARED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

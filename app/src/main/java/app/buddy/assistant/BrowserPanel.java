@@ -28,7 +28,7 @@ import static app.buddy.assistant.Ui.*;
 /**
  * The background browser's live view (see Browser): what a chat's tab shows, a few frames a second, with its address
  * on top. The user can use it: a tap taps the page, a swipe scrolls it, the keyboard row types into it. Doing so while
- * the chat's agent works pauses the agent (BuddyService.pauseForBrowser) until they tap Continue or write to it.
+ * the chat's agent works pauses the agent (RunControl.pauseForBrowser) until they tap Continue or write to it.
  * Compact in the chat (ChatActivity, foldable), or full screen (BrowserActivity).
  */
 final class BrowserPanel extends LinearLayout implements Browser.Listener {
@@ -40,7 +40,7 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
     private final Button resume;
     private final LinearLayout typing, dialogRow;
     private final TextView dialogText;
-    private final ImageButton fold;
+    private final ImageButton fold, outside;
     private final EditText field;
     private boolean askedAddress;
     private boolean folded, watching, shown;
@@ -72,7 +72,12 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
             address.setTextSize(14);
             address.setBackground(outlined(a, CARD, 12, OUTLINE, 1));
             address.setPaddingRelative(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
+            address.setEllipsize(TextUtils.TruncateAt.END);
             address.setOnClickListener(v -> editAddress());
+            // (how much of an address fits is known once it is laid out, and changes with Continue beside it)
+            address.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (r - l != or - ol) post(this::refresh);
+            });
             LayoutParams ap = full();
             ap.topMargin = dp(a, 4);
             titles.addView(address, ap);
@@ -85,11 +90,19 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         resume.setMinimumHeight(dp(a, 34));
         resume.setPaddingRelative(dp(a, 14), 0, dp(a, 14), 0);
         resume.setOnClickListener(v -> {
-            BuddyService svc = BuddyService.get();
-            if (svc != null) svc.resume();
+            RunControl.resume();
             refresh();
         });
         head.addView(resume, new LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 34)));
+        // a page that refuses this browser, or keeps its buttons off for it: the same page in the phone's own
+        outside = !full ? null : iconButton(a, R.drawable.ms_open_in_new, a.getString(R.string.browser_open_outside), MUTED);
+        if (outside != null) {
+            outside.setOnClickListener(v -> {
+                String[] page = Browser.page(key);
+                if (web(page)) openLink(a, page[0]);
+            });
+            head.addView(outside, new LayoutParams(dp(a, 40), dp(a, 40)));
+        }
         ImageButton back = iconButton(a, R.drawable.ms_arrow_back, a.getString(R.string.browser_back), MUTED);
         back.setOnClickListener(v -> {
             touched();
@@ -234,8 +247,9 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         String[] page = Browser.page(key);
         boolean blank = page == null || page[0].isEmpty() || "about:blank".equals(page[0]);
         if (full) {
-            address.setText(blank ? a.getString(R.string.browser_address_hint) : page[0]);
+            showAddress(blank ? a.getString(R.string.browser_address_hint) : page[0], blank);
             address.setTextColor(blank ? MUTED : TEXT);
+            outside.setVisibility(web(page) ? VISIBLE : GONE);
             // nothing to look at yet: ask where to go, once
             if (blank && !askedAddress && hasWindowFocus()) {
                 askedAddress = true;
@@ -244,8 +258,7 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         } else {
             address.setText(page == null || page[0].isEmpty() ? a.getString(R.string.browser_no_page) : page[0]);
         }
-        BuddyService svc = BuddyService.get();
-        resume.setVisibility(svc != null && svc.pausedForBrowser() ? VISIBLE : GONE);
+        resume.setVisibility(RunControl.pausedForBrowser() ? VISIBLE : GONE);
         if (fold != null) fold.setImageResource(folded ? R.drawable.ms_expand_more : R.drawable.ms_expand_less);
         frame.setVisibility(folded ? GONE : VISIBLE);
         if (folded) typing.setVisibility(GONE);
@@ -260,11 +273,30 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         }
     }
 
-    /** The user used the page: the agent's numbers are stale, and a working agent waits (see BuddyService). */
+    /**
+     * The full screen's address: without https:// (http:// stays, it isn't a safe connection), cut at its end only, so
+     * the site is always there to read. A site too long for one line gets a second.
+     */
+    private void showAddress(String url, boolean hint) {
+        String s = hint ? url : url.replaceFirst("(?i)^https://", "");
+        java.util.regex.Matcher site = java.util.regex.Pattern.compile("^(?:[a-zA-Z]+://)?[^/?#]*").matcher(s);
+        int room = address.getWidth() - address.getPaddingLeft() - address.getPaddingRight();
+        boolean two = !hint && room > 0 && site.find() && address.getPaint().measureText(site.group()) > room;
+        address.setSingleLine(!two);
+        if (two) address.setMaxLines(2);
+        address.setText(s);
+        address.setContentDescription(hint ? null : url);
+    }
+
+    /** The tab is on a web page (not a blank tab, a file or one of Chromium's own pages). */
+    private static boolean web(String[] page) {
+        return page != null && page[0].matches("(?i)https?://.+");
+    }
+
+    /** The user used the page: the agent's numbers are stale, and a working agent waits (see RunControl). */
     private void touched() {
         Browser.touched(key);
-        BuddyService svc = BuddyService.get();
-        if (svc != null) svc.pauseForBrowser(key);
+        RunControl.pauseForBrowser(key);
         refresh();
     }
 

@@ -1,0 +1,6 @@
+{"buddy_session":"fixture","message":{"content":[{"thinking":"The user wants me to run exactly one shell command: `python3 hello.py` and nothing else, once. Let me do that.","type":"thinking"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"id":"call_2ba0a1c06d804aa4a970ab91","input":{"command":"python3 hello.py"},"name":"Bash","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":true,"id":"call_2ba0a1c06d804aa4a970ab91","ms":430,"text":"/bin/bash: line 1: python3: command not found\n","type":"buddy_result"}
+{"buddy_session":"fixture","message":{"content":[{"thinking":"The command failed: `python3: command not found`. I ran exactly the one command as requested. Now I should tell the user what it printed.","type":"thinking"}]},"type":"assistant"}
+{"buddy_session":"fixture","message":{"content":[{"text":"It printed an error instead of program output:\n\n```\n/bin/bash: line 1: python3: command not found\n```\n\nThe command exited with status 127 — `python3` isn't installed (or isn't on PATH) in this environment. I ran only that one command, once, as asked.","type":"text"}]},"type":"assistant"}
+{"buddy_session":"fixture","result":"","subtype":"success","type":"result"}

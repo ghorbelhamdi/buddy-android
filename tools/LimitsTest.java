@@ -88,6 +88,14 @@ public final class LimitsTest {
         check("mcp server isn't a model", !Limits.unavailable("MCP error: Model Context Protocol server 'phone' not found"));
         check("model file isn't a model", !Limits.unavailable("Error: model.json not found"));
         check("far apart isn't unavailable", !Limits.unavailable("Using model x for this task; the file you asked for was not found in the folder"));
+        // a service whose server can't be reached (Relay's answer to the agent, with Android's reason): the model is there
+        // and nothing is overloaded, so Auto has no reason to move on
+        for (String why : new String[]{"OpenRouter can't be reached: Unable to resolve host \"openrouter.ai\": No address associated with hostname",
+                "OpenRouter can't be reached: failed to connect to /192.0.2.7 (port 503) from /192.0.2.20 (port 40312) after 30000ms",
+                "OpenRouter can't be reached: Connection refused"}) {
+            check("not unavailable or overloaded: " + why, !Limits.unavailable(why) && !Limits.overloaded(why.toLowerCase(java.util.Locale.ROOT))
+                    && !Limits.unavailable("OpenCode: " + why) && Limits.of("opencode", "OpenCode: " + why, now) == null);
+        }
         check("words", Limits.resetsIn("resets in 2 hours 5 minutes") == (2 * 3600 + 5 * 60) * 1000L);
         check("days", Limits.resetsIn("Resets in 7 days") == 7 * 24 * 3600 * 1000L);
 
@@ -109,8 +117,45 @@ public final class LimitsTest {
         check("http date in the past: no time", isUntimed(Limits.relay(h, now)));
         check("no headers", isUntimed(Limits.relay(new java.util.HashMap<>(), now)));
 
+        // where a chat on Auto sends its next message (ticket 135): it stays with the agent that answered last
+        java.util.Map<String, AutoPlan.Mark> marks = new java.util.HashMap<>();
+        marks.put("agy", new AutoPlan.Mark(now - 2 * Limits.HOUR, now - 1, true)); // (was at its limit: free again)
+        check("stays with its own, an earlier one free again", "copilot".equals(startOn(routes(), marks, "copilot", now)));
+        check("empty own: from the top", "agy".equals(startOn(routes(), marks, "", now)));
+        check("unknown own: from the top", "agy".equals(startOn(routes(), marks, "opencode:gone", now)));
+        List<AutoPlan.Route> off = routes();
+        off.get(1).on = false;
+        check("own unticked: from the top", "agy".equals(startOn(off, marks, "copilot", now)));
+        List<AutoPlan.Route> notReady = routes();
+        notReady.set(1, route("copilot", false));
+        check("own not ready: from the top", "agy".equals(startOn(notReady, marks, "copilot", now)));
+        marks.put("copilot", new AutoPlan.Mark(now, now + 1, true));
+        check("own at its limit: from the top", "agy".equals(startOn(routes(), marks, "copilot", now)));
+        check("own back from its limit: stays", "copilot".equals(startOn(routes(), marks, "copilot", now + 1)));
+        marks.put("agy", new AutoPlan.Mark(now, now + Limits.HOUR, false));
+        check("own and the first at their limit: the next free one", "grok".equals(startOn(routes(), marks, "copilot", now)));
+        marks.put("grok", new AutoPlan.Mark(now, now + Limits.HOUR, false));
+        check("every one at its limit: none", startOn(routes(), marks, "copilot", now) == null);
+
         System.out.println("limits: " + n + " checks, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    private static AutoPlan.Route route(String key, boolean ready) {
+        return new AutoPlan.Route(key, key, key, "", key, ready, false);
+    }
+
+    /** Three agents set up and ticked, in the user's order. */
+    private static List<AutoPlan.Route> routes() {
+        List<AutoPlan.Route> l = new ArrayList<>();
+        for (String key : new String[]{"agy", "copilot", "grok"}) l.add(route(key, true));
+        return l;
+    }
+
+    /** The key of the route a message goes to, or null. */
+    private static String startOn(List<AutoPlan.Route> routes, java.util.Map<String, AutoPlan.Mark> marks, String own, long now) {
+        AutoPlan.Route r = AutoPlan.start(routes, marks, own, now);
+        return r == null ? null : r.key;
     }
 
     private static boolean isBusy(Limits.Limit l) {

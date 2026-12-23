@@ -8,18 +8,21 @@ import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Settings offered to a paired page. Only rows with a setter accept a change. */
+/**
+ * Settings offered to a paired page. Only rows with a setter accept a change. What only the full Buddy has comes from
+ * FullFeatures.webSections, which adds its rows with the methods here.
+ */
 final class WebSettings {
-    private final Context c;
-    private boolean refreshing;
+    final Context c;
+    boolean refreshing;
     private final JSONArray rows = new JSONArray();
     private final Map<String, Change> changes = new HashMap<>();
 
-    private interface Set {
+    interface Set {
         void apply(String value) throws Exception;
     }
 
-    private interface Switch {
+    interface Switch {
         void apply(boolean on);
     }
 
@@ -55,7 +58,7 @@ final class WebSettings {
             case "agents": agents(); break;
             case "models": models(); break;
             case "services": services(); break;
-            case "bubble": bubble(); break;
+            case "bubble": full("bubble"); break;
             case "voice": voice(); break;
             case "languages": languages(); break;
             case "safety": safety(); break;
@@ -70,7 +73,7 @@ final class WebSettings {
             case "appearance": appearance(); break;
             case "about": about(); break;
             case "licences": row(t(R.string.setup_licences), SetupActivity.licenceText(c)); break;
-            case "updates": updates(); break;
+            case "updates": full("updates"); break;
             case "check": check(); break;
             case "backup": backup(); break;
             case "storage": storage(); break;
@@ -208,34 +211,34 @@ final class WebSettings {
         return out.toArray(new String[0]);
     }
 
-    private String t(int res, Object... args) {
+    String t(int res, Object... args) {
         return res == 0 ? "" : args.length == 0 ? c.getString(res) : c.getString(res, args);
     }
 
-    private JSONObject row(String title, String info) throws Exception {
+    JSONObject row(String title, String info) throws Exception {
         JSONObject r = new JSONObject().put("title", title).put("info", info);
         rows.put(r);
         return r;
     }
 
-    private void heading(int title) throws Exception {
+    void heading(int title) throws Exception {
         row(t(title), "").put("heading", true);
     }
 
-    private void link(int title, int info, String page) throws Exception {
+    void link(int title, int info, String page) throws Exception {
         row(t(title), t(info)).put("page", page);
     }
 
-    private void phone(String title, String state) throws Exception {
+    void phone(String title, String state) throws Exception {
         row(title, (state.isEmpty() ? "" : state + "\n") + t(R.string.web_on_phone));
     }
 
-    private String state(boolean yes) {
-        return t(yes ? R.string.background_ready : R.string.rules_tag_off);
+    String state(boolean yes) {
+        return t(yes ? R.string.common_ready : R.string.rules_tag_off);
     }
 
-    private JSONObject choice(String id, String title, String info, String current, String[][] options, Set set,
-                              String... ask) throws Exception {
+    JSONObject choice(String id, String title, String info, String current, String[][] options, Set set,
+                      String... ask) throws Exception {
         Change change = new Change();
         change.title = title;
         change.current = current;
@@ -252,34 +255,48 @@ final class WebSettings {
         return row(title, info).put("id", id).put("current", current).put("choices", list);
     }
 
-    private void toggle(String id, int title, int info, boolean current, Switch set, String... ask) throws Exception {
+    void toggle(String id, int title, int info, boolean current, Switch set, String... ask) throws Exception {
         toggle(id, t(title), t(info), current, set, ask);
     }
 
-    private void toggle(String id, String title, String info, boolean current, Switch set, String... ask) throws Exception {
+    void toggle(String id, String title, String info, boolean current, Switch set, String... ask) throws Exception {
         choice(id, title, info, String.valueOf(current), new String[][]{{"true", t(R.string.chat_linux_tools_turn_on)},
                 {"false", t(R.string.rules_tag_off)}}, v -> set.apply("true".equals(v)), ask).put("toggle", true);
     }
 
-    private void action(String id, String title, String info, int label, Set set, boolean ask) throws Exception {
+    void action(String id, String title, String info, int label, Set set, boolean ask) throws Exception {
         choice(id, title, info, "", new String[][]{{"go", t(label)}}, set, ask ? "go" : "").put("action", true);
     }
 
-    private String[][] ready() {
+    String[][] ready() {
         ArrayList<String[]> list = new ArrayList<>();
         for (Account a : Account.ALL) if (SetupState.signedIn(c, a.agent)) list.add(new String[]{a.agent, a.name()});
         return list.toArray(new String[0][]);
     }
 
+    /** What only the full Buddy has at one place of a page: nothing in an app without it. */
+    private void full(String place) throws Exception {
+        full(place, null);
+    }
+
+    /** chat: the chat whose options the page shows. */
+    private void full(String place, Sessions.Session chat) throws Exception {
+        FullFeatures full = Edition.full();
+        if (full != null) full.webSections(this, place, chat);
+    }
+
     private void guide() throws Exception {
         SetupState steps = new SetupState(c);
-        for (int i = 0; i < steps.done.length; i++) {
+        full("guide"); // (step 0, phone control's accessibility service)
+        for (int i = 1; i < steps.done.length; i++) {
+            if (Edition.ON_DEMAND_SERVICE && i == 3 && !SetupState.needed(c, SetupState.BATTERY)) continue;
             String title = SetupState.step(i);
             if (steps.done[i]) row(title, t(R.string.signin_done));
             else if (i == 1 || i == 2) row(title, Account.nameOf(Prefs.backend(c))).put("page", "agents");
-            else if (i == 4) row(title, t(steps.done[0] && steps.done[2] ? R.string.setup_step_try_body
-                    : R.string.setup_step_try_wait)).put("page", "new");
-            else phone(title, t(i == 0 ? R.string.setup_step_a11y_body : R.string.setup_step_background_body));
+            // (step 0 counts as done with Phone control off: then signing in is all a chat needs)
+            else if (i == 4) row(title, t(steps.done[0] && steps.done[2] ? Prefs.accessWanted(c) ? R.string.setup_step_try_body
+                    : R.string.main_empty_text : R.string.setup_step_try_wait)).put("page", "new");
+            else phone(title, t(R.string.setup_step_background_body));
         }
     }
 
@@ -295,7 +312,7 @@ final class WebSettings {
                 : !model.isEmpty() ? Models.label(agent, model) : "claude".equals(agent) ? "Haiku" : t(R.string.agents_small_codex);
         String title = t(R.string.agents_small, name);
         String info = t(model.isEmpty() && service == null ? R.string.agents_small_info_cheap : R.string.agents_small_info,
-                Account.nameOf(agent));
+                Account.nameOf(agent)) + " " + t(R.string.agents_small_names);
         if (service != null) row(title, info);
         else choice("small." + agent, title, info, model, Models.options(agent, true).toArray(new String[0][]),
                 v -> Prefs.setReviewerModel(c, agent, v), values(Models.options(agent, true)));
@@ -304,8 +321,7 @@ final class WebSettings {
     private void agentInstall(Account a, boolean ready) throws Exception {
         if (a.updating) {
             refreshing = true;
-            String step = t(a.updateStep == Account.INSTALL ? R.string.agent_update_step_install
-                    : a.updateStep == Account.CHECK ? R.string.agent_update_step_check : R.string.agent_update_step_models);
+            String step = UpdateSheet.line(c, a);
             if (a.stoppable && !a.switching) {
                 int gen = a.updateGen;
                 action("cancel." + a.agent + "." + gen, a.name(), step, R.string.agent_update_cancel,
@@ -313,7 +329,7 @@ final class WebSettings {
             } else row(a.name(), step);
         } else if (a.step == Account.Step.INSTALLING) {
             refreshing = true;
-            row(a.name(), t(R.string.signin_installing));
+            row(a.name(), UpdateSheet.line(c, a));
         } else if (a.busy()) phone(a.name(), t(R.string.setup_step_signin_title));
         else if (!SetupState.installed(c, a.agent)) {
             action("install." + a.agent, t(R.string.signin_install, a.name()),
@@ -408,7 +424,9 @@ final class WebSettings {
 
     private void models() throws Exception {
         OnPhone.Model q = OnPhone.model(BuddyEngine.ID);
-        boolean sd = OnPhone.snapdragon(), own = q != null && OnPhone.downloaded(c, q) && OnPhone.buddyEngine(c, q);
+        // (Buddy Code has only Buddy's own engine: its choices, whether Qwen4 is downloaded or not, as in OnPhonePanel)
+        boolean sd = Edition.DOWNLOADED_NATIVE && OnPhone.snapdragon(),
+                own = !Edition.DOWNLOADED_NATIVE || q != null && OnPhone.downloaded(c, q) && OnPhone.buddyEngine(c, q);
         ArrayList<String[]> devices = new ArrayList<>();
         if (sd || own) devices.add(new String[]{"auto", t(R.string.onphone_dev_auto)});
         if (sd) devices.add(new String[]{"npu", t(R.string.onphone_dev_npu)});
@@ -595,58 +613,44 @@ final class WebSettings {
         return ok == Boolean.TRUE ? new JSONObject().put("ok", true) : failed(c);
     }
 
-    private void bubble() throws Exception {
-        toggle("show", R.string.setup_chat_bubble, R.string.setup_chat_bubble_info, Prefs.bubbleEnabled(c), on -> {
-            Prefs.setBubbleEnabled(c, on);
-            if (on) HiddenNotice.cancel(c);
-            if (BuddyService.get() != null) BuddyService.get().applyBubbleSetting();
-        });
-        toggle("hide", R.string.setup_bubble_hide_in_app, R.string.setup_bubble_hide_in_app_info, Prefs.bubbleHideInApp(c), on -> {
-            Prefs.setBubbleHideInApp(c, on);
-            if (BuddyService.get() != null) BuddyService.get().applyBubbleSetting();
-        });
-        choice("tap", t(R.string.setup_tap_action), "", Prefs.tapAction(c),
-                new String[][]{{"panel", t(R.string.setup_tap_panel)}, {"talk", t(R.string.setup_tap_talk)}, {"app", t(R.string.setup_tap_app)}},
-                v -> Prefs.setTapAction(c, v));
-        choice("size", t(R.string.setup_panel_size), t(R.string.setup_panel_size_info), Prefs.panelSize(c),
-                new String[][]{{"full", t(R.string.setup_panel_full)}, {"compact", t(R.string.setup_panel_compact)}},
-                v -> Prefs.setPanelSize(c, v));
-    }
-
     private void voice() throws Exception {
         boolean mic = c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED;
         phone(t(R.string.chat_talk), mic ? state(true) : t(R.string.voice_mic_needed));
         ArrayList<String[]> in = new ArrayList<>(), out = new ArrayList<>();
         in.add(new String[]{"phone", t(R.string.setup_voice_phone)});
         out.addAll(in);
-        in.add(new String[]{"parakeet", "Parakeet"});
+        if (Edition.DOWNLOADED_NATIVE) in.add(new String[]{"parakeet", "Parakeet"});
         if (SetupState.planSignedIn(c, "claude")) in.add(new String[]{"claude", "Claude"});
         if (SetupState.planSignedIn(c, "codex")) {
             in.add(new String[]{"chatgpt", "ChatGPT"});
             out.add(new String[]{"chatgpt", "ChatGPT"});
         }
         out.add(new String[]{"elevenlabs", "ElevenLabs"});
+        // (once its address is set, which is done on the phone; the choice and its card say which server it is)
+        if (SpeechServer.ready(c)) out.add(new String[]{"server", SpeechServer.label(c)});
         choice("input", t(R.string.setup_voice_input), t(res("setup_voice_input_" + Prefs.voiceEngine(c))), Prefs.voiceEngine(c), in.toArray(new String[0][]), v -> {
             if ("parakeet".equals(Prefs.voiceEngine(c)) && !"parakeet".equals(v)) Parakeet.stopLater();
             Prefs.setVoiceEngine(c, v);
         });
-        if (Parakeet.busy) {
-            refreshing = true;
-            int pct = (int) (100 * Parakeet.progress(c) / Math.max(1L, Parakeet.size()));
-            action("cancel", "Parakeet", t(R.string.onphone_downloading, pct), R.string.onphone_cancel,
-                    v -> Parakeet.cancelDownload(c), false);
-        } else if (Parakeet.downloaded(c)) {
-            action("delete", "Parakeet", t(R.string.parakeet_delete_text), R.string.onphone_delete,
-                    v -> Parakeet.delete(c, WebDevices::changed), false);
-        } else if (Linux.installed(c) && OnPhonePanel.busy == null) {
-            long need = Math.max(0, Parakeet.size() - Parakeet.progress(c));
-            action("download", t(R.string.onphone_metered_text, "Parakeet", Formatter.formatShortFileSize(c, need)),
-                    t(R.string.parakeet_source, Parakeet.SHERPA), R.string.onphone_download, v -> {
-                        if (Linux.root(c).getUsableSpace() < need + Parakeet.copyRoom(c) + 500L * 1024 * 1024)
-                            throw new IllegalStateException();
-                        SetupActivity.beginParakeet(c);
-                    }, true);
-        } else phone("Parakeet", state(false));
+        if (Edition.DOWNLOADED_NATIVE) {
+            if (Parakeet.busy) {
+                refreshing = true;
+                int pct = (int) (100 * Parakeet.progress(c) / Math.max(1L, Parakeet.size()));
+                action("cancel", "Parakeet", t(R.string.onphone_downloading, pct), R.string.onphone_cancel,
+                        v -> Parakeet.cancelDownload(c), false);
+            } else if (Parakeet.downloaded(c)) {
+                action("delete", "Parakeet", t(R.string.parakeet_delete_text), R.string.onphone_delete,
+                        v -> Parakeet.delete(c, WebDevices::changed), false);
+            } else if (Linux.installed(c) && OnPhonePanel.busy == null) {
+                long need = Math.max(0, Parakeet.size() - Parakeet.progress(c));
+                action("download", t(R.string.onphone_metered_text, "Parakeet", Formatter.formatShortFileSize(c, need)),
+                        t(R.string.parakeet_source, Parakeet.SHERPA), R.string.onphone_download, v -> {
+                            if (Linux.root(c).getUsableSpace() < need + Parakeet.copyRoom(c) + 500L * 1024 * 1024)
+                                throw new IllegalStateException();
+                            SetupActivity.beginParakeet(c);
+                        }, true);
+            } else phone("Parakeet", state(false));
+        }
         choice("pause", t(R.string.setup_voice_pause), t(R.string.setup_voice_pause_info), String.valueOf(Prefs.voicePauseMs(c)),
                 new String[][]{{"0", t(R.string.setup_voice_auto)}, {"1000", t(R.string.rules_seconds, 1)},
                         {"2000", t(R.string.rules_seconds, 2)}, {"3000", t(R.string.rules_seconds, 3)}},
@@ -660,6 +664,7 @@ final class WebSettings {
         for (String[] o : out) if (!"phone".equals(o[0]) && !o[0].equals(Prefs.speechEngine(c))) outside.add(o[0]);
         choice("output", t(R.string.setup_voice_output), t(res("setup_voice_output_" + Prefs.speechEngine(c))), Prefs.speechEngine(c), out.toArray(new String[0][]),
                 v -> Prefs.setSpeechEngine(c, v), outside.toArray(new String[0]));
+        changes.get("output").state = Prefs.speechServer(c); // (its address, changed on the phone while the card waits)
         if ("phone".equals(Prefs.speechEngine(c))) {
             java.util.List<String[]> engines = Voice.engines(c);
             engines.add(0, new String[]{"", t(R.string.setup_tts_system_default)});
@@ -680,16 +685,10 @@ final class WebSettings {
         if (eleven) action("signout", "ElevenLabs", t(R.string.voice_elevenlabs_sign_out_info), R.string.voice_elevenlabs_sign_out,
                 v -> ElevenLabs.signOut(c), false);
         link(R.string.setup_languages, 0, "languages");
-        choice("assist", t(R.string.setup_assist), t(R.string.setup_assist_info), Prefs.assistMode(c),
-                new String[][]{{"talk", t(R.string.bubble_talk)}, {"live", t(R.string.live_option)}}, v -> Prefs.setAssistMode(c, v));
-        toggle("unlock", R.string.setup_assist_unlocked, R.string.setup_assist_unlocked_info, Prefs.assistUnlockedOnly(c),
+        full("assist");
+        if (Edition.FULL) toggle("unlock", R.string.setup_assist_unlocked, R.string.setup_assist_unlocked_info, Prefs.assistUnlockedOnly(c),
                 on -> Prefs.setAssistUnlockedOnly(c, on), "false");
-        ArrayList<String[]> live = new ArrayList<>();
-        live.add(new String[]{"", t(R.string.setup_live_agent_default)});
-        for (String[] a : ready()) if (java.util.Arrays.asList("claude","codex","opencode","agy","grok","copilot","pi").contains(a[0])) live.add(a);
-        choice("live", t(R.string.setup_live_agent), t(R.string.setup_live_agent_info, Account.nameOf(Prefs.backend(c))),
-                Prefs.liveAgent(c), live.toArray(new String[0][]), v -> Prefs.setLiveAgent(c, v));
-        toggle("continue", R.string.setup_live_continue, R.string.setup_live_continue_info, Prefs.liveContinue(c), on -> Prefs.setLiveContinue(c, on));
+        full("voice");
         toggle("listen", R.string.setup_pause_listening, R.string.setup_pause_listening_info,
                 Prefs.pauseMediaForListening(c), on -> Prefs.setPauseMediaForListening(c, on));
         toggle("speak", R.string.setup_read_aloud, R.string.setup_read_aloud_info, Prefs.speakReplies(c), on -> {
@@ -698,12 +697,12 @@ final class WebSettings {
         }, Prefs.voiceCards(c) || !"phone".equals(Prefs.speechEngine(c)) ? "true" : "");
         // (the card names the service the replies go to)
         if (!"phone".equals(Prefs.speechEngine(c))) changes.get("speak").detail = t(R.string.setup_voice_output) + " · "
-                + ("chatgpt".equals(Prefs.speechEngine(c)) ? "ChatGPT" : "ElevenLabs");
+                + ("chatgpt".equals(Prefs.speechEngine(c)) ? "ChatGPT"
+                : "server".equals(Prefs.speechEngine(c)) ? SpeechServer.label(c) : "ElevenLabs");
         if (Prefs.speakReplies(c)) {
             toggle("media", R.string.setup_pause_media, R.string.setup_pause_media_info, Prefs.pauseMediaForSpeech(c),
                     on -> Prefs.setPauseMediaForSpeech(c, on));
-            toggle("cards", R.string.setup_voice_cards, R.string.setup_voice_cards_info, Prefs.voiceCards(c),
-                    on -> Prefs.setVoiceCards(c, on), "true");
+            full("voice cards");
         }
     }
 
@@ -724,12 +723,13 @@ final class WebSettings {
 
     private void safety() throws Exception {
         link(R.string.setup_rules, R.string.setup_rules_info, "rules");
+        toggle("reply", R.string.setup_notice_reply, R.string.setup_notice_reply_info, Prefs.noticeReply(c),
+                on -> Prefs.setNoticeReply(c, on), "true");
         link(R.string.setup_app_permissions, R.string.setup_app_permissions_info, "permissions");
-        toggle("new", t(R.string.setup_ask_new_apps), t(R.string.setup_ask_new_apps_info, t(R.string.perms_title)),
-                Prefs.askNewApps(c), on -> Prefs.setAskNewApps(c, on), "false");
+        full("new apps");
         toggle("dev", R.string.setup_dev_mode, R.string.setup_dev_mode_info, Prefs.devMode(c), on -> Prefs.setDevMode(c, on), "true");
         if (Linux.installed(c)) link(R.string.files_title, R.string.files_row_info, "files");
-        toggle("tap", R.string.setup_agents_tap, R.string.setup_agents_tap_info, Prefs.agentsTapBuddy(c), on -> Prefs.setAgentsTapBuddy(c, on), "true");
+        full("agents tap");
         if (Prefs.devMode(c)) row(t(R.string.chat_linux_tools), t(R.string.setup_dev_mode_warning));
     }
 
@@ -739,14 +739,16 @@ final class WebSettings {
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER);
         for (android.content.pm.ResolveInfo a : pm.queryIntentActivities(i, 0)) {
             String pkg = a.activityInfo.packageName;
-            if (!self && pkg.equals(c.getPackageName())) continue;
+            if (!self && Ids.ours(pkg)) continue;
             apps.put(pkg, String.valueOf(a.loadLabel(pm)));
         }
         return apps;
     }
 
     private void permissions() throws Exception {
-        row(t(R.string.perms_title), t(R.string.perms_modes_intro));
+        // an app's mode is set where the screen is used: in Buddy Code that is another app, whatever this one can use
+        final boolean modesHere = Edition.full() != null;
+        if (modesHere) row(t(R.string.perms_title), t(R.string.perms_modes_intro));
         link(R.string.perms_button_rules, R.string.perms_rules_intro, "buttons");
         ArrayList<String[]> reviewers = new ArrayList<>();
         reviewers.add(new String[]{"same", t(R.string.perms_reviewer_same)});
@@ -758,6 +760,7 @@ final class WebSettings {
         }
         choice("reviewer", t(R.string.perms_smart_reviewer), t(R.string.perms_reviewer_about), Prefs.reviewer(c),
                 reviewers.toArray(new String[0][]), v -> Prefs.setReviewer(c, v), values(reviewers));
+        if (!modesHere) return;
         heading(R.string.perms_apps);
         String[][] modes = AppPermissionsActivity.modes(c);
         Map<String,String> apps = apps(c, Prefs.agentsTapBuddy(c));
@@ -776,7 +779,7 @@ final class WebSettings {
             for (String[] target : modes) if (WebPolicy.weaker(mode[0], target[0], "smart", "hard", "trust")
                     || "trust".equals(target[0]) || askNew && set == null && !"smart".equals(target[0])) {
                 ask.add(target[0]);
-                if (!pkg.equals(c.getPackageName())) bulk.add(target[0]);
+                if (!Ids.ours(pkg)) bulk.add(target[0]);
             }
             choice("app." + pkg, apps.get(pkg) + " · " + pkg, mode[1], mode[0], modes,
                     v -> Prefs.setAppSafety(c, pkg, v), ask.toArray(new String[0]));
@@ -784,7 +787,7 @@ final class WebSettings {
                     && java.util.Objects.equals(set, Prefs.appSafety(c, pkg));
         }
         choice("all", t(R.string.perms_all_apps), "", "", modes, v -> {
-            for (String pkg : ids) if (!pkg.equals(c.getPackageName())) Prefs.setAppSafety(c, pkg, v);
+            for (String pkg : ids) if (!Ids.ours(pkg)) Prefs.setAppSafety(c, pkg, v);
         }, bulk.toArray(new String[0]));
         changes.get("all").fresh = () -> {
             if (askNew != Prefs.askNewApps(c) || auto != Prefs.autonomousDefault(c)) return false;
@@ -792,7 +795,7 @@ final class WebSettings {
             return true;
         };
         action("reset", t(R.string.perms_all_apps), "", R.string.perms_reset_suggested, v -> {
-            for (String pkg : ids) if (!pkg.equals(c.getPackageName())) Prefs.setAppSafety(c, pkg, null);
+            for (String pkg : ids) if (!Ids.ours(pkg)) Prefs.setAppSafety(c, pkg, null);
         }, true);
     }
 
@@ -927,41 +930,7 @@ final class WebSettings {
     }
 
     private void background() throws Exception {
-        boolean paired = Background.setUp(c);
-        if (paired) row(t(R.string.background_title), state(Background.alive(c)));
-        if (!paired && Linux.installed(c)) {
-            action("setup", t(R.string.background_title), t(R.string.background_how) + "\n" + t(R.string.web_on_phone),
-                    R.string.background_setup, v -> {
-                        BuddyService svc = BuddyService.get();
-                        if (svc == null) throw new IllegalStateException();
-                        Background.beginSetup(svc);
-                    }, true);
-        } else if (paired) {
-            row(t(R.string.background_title), t(R.string.background_paired) + "\n" + t(R.string.background_ready_info));
-            action("start", t(R.string.background_title), t(R.string.background_ready_info), R.string.background_start_now,
-                    v -> new Thread(() -> Background.start(c, true)).start(), true);
-            action("remove", t(R.string.background_title), t(R.string.background_remove_text),
-                    R.string.background_remove, v -> Background.remove(c), false);
-        } else phone(t(R.string.background_title), t(R.string.background_needs_linux));
-        toggle("default", R.string.background_default, R.string.background_default_info, Prefs.backgroundDefault(c),
-                on -> Prefs.setBackgroundDefault(c, on), "true");
-        toggle("restart", R.string.background_restart, Background.canSwitchWireless(c) ? R.string.background_restart_info
-                : R.string.background_restart_cant, Prefs.backgroundRestart(c), on -> Background.setRestart(c, on), "true");
-        toggle("lock", R.string.debug_lock, R.string.debug_lock_info, Prefs.debugLock(c), on -> {
-            Prefs.setDebugLock(c, on);
-            DebugLock.changed(BuddyService.get());
-        }, "true");
-        toggle("mute", R.string.background_mute, R.string.background_mute_info, Prefs.muteHidden(c), on -> {
-            Prefs.setMuteHidden(c, on);
-            HiddenMute.check(c);
-        });
-        heading(R.string.background_shell);
-        toggle("shell", R.string.background_shell_switch, R.string.background_shell_info, Prefs.phoneShell(c),
-                on -> Prefs.setPhoneShell(c, on), "true");
-        if (Prefs.phoneShell(c)) toggle("ask", R.string.background_shell_ask, R.string.background_shell_ask_info,
-                Prefs.phoneShellAsk(c), on -> Prefs.setPhoneShellAsk(c, on), "false");
-        toggle("install", R.string.background_install, R.string.background_install_info, Prefs.quietInstall(c),
-                on -> Prefs.setQuietInstall(c, on), "true");
+        full("background");
         heading(R.string.browser_section);
         toggle("browser", R.string.browser_switch, R.string.browser_switch_info, Prefs.browser(c), on -> {
             Prefs.setBrowser(c, on);
@@ -977,24 +946,25 @@ final class WebSettings {
                 R.string.browser_wipe_action, v -> new Thread(() -> Browser.wipe(c)).start(), true);
         heading(R.string.schedules_title);
         link(R.string.schedules_title, R.string.schedules_row, "plans");
-        link(R.string.routines_title, R.string.routines_row, "plans");
-        toggle("hidden", R.string.routines_hidden, R.string.routines_hidden_info, Prefs.routinesHidden(c),
-                on -> Prefs.setRoutinesHidden(c, on), "true");
+        full("routines");
         heading(R.string.setup_app_permissions);
-        for (String id : new String[]{SetupState.A11Y, SetupState.NOTIFY, SetupState.BATTERY, SetupState.LISTENER,
-                SetupState.EXACT, SetupState.BLUETOOTH, SetupState.LOCATION})
+        full("permissions");
+        for (String id : new String[]{SetupState.NOTIFY, SetupState.BATTERY, SetupState.LISTENER,
+                SetupState.EXACT, SetupState.BLUETOOTH, SetupState.LOCATION}) {
+            if (Edition.ON_DEMAND_SERVICE && SetupState.BATTERY.equals(id) && !SetupState.needed(c, id)) continue;
             phone(SetupState.name(c, id), state(SetupState.granted(c, id)));
+        }
     }
 
     private void tools() throws Exception {
         int count = 0, on = 0;
-        for (String[] group : ToolSwitch.GROUPS) for (int i = 1; i < group.length; i++) {
+        for (String[] group : ToolSwitch.groups(Tools.lent())) for (int i = 1; i < group.length; i++) {
             count++;
             if (ToolSwitch.on(c, group[i])) on++;
         }
         row(t(R.string.tools_title), t(R.string.tools_row, on, count)).put("page", "toolList");
         ArrayList<String> skills = new ArrayList<>(), servers = new ArrayList<>();
-        if (Linux.installed(c)) for (Skills.Skill skill : Skills.all(c)) skills.add("/" + skill.name);
+        if (Linux.installed(c)) for (Skills.Skill skill : Skills.enabled(c)) skills.add("/" + skill.name);
         for (McpServers.S server : McpServers.all()) if (server.on) servers.add(server.id);
         row(t(R.string.skills_title), skills.isEmpty() ? t(R.string.skills_row_none) : String.join(" ", skills)).put("page", "skills");
         row(t(R.string.mcp_title), servers.isEmpty() ? t(R.string.mcp_row_none) : String.join(", ", servers)).put("page", "servers");
@@ -1003,9 +973,10 @@ final class WebSettings {
         row(t(R.string.web_address_label), url == null ? t(R.string.web_no_tailscale) : url + "\n" + t(R.string.web_pair_how));
         action("disconnect", t(R.string.web_switch), t(R.string.web_switch_info), R.string.rules_tag_off,
                 v -> WebDevices.setOn(c, false), false);
-        toggle("screens", R.string.web_screens_switch, R.string.web_screens_info, Prefs.webScreens(c),
-                enabled -> Prefs.setWebScreens(c, enabled), "true");
+        full("screens");
         phone(t(R.string.setup_phone_tools), t(R.string.setup_phone_tools_info));
+        if (Edition.ON_DEMAND_SERVICE) toggle("terminal", R.string.core_terminal_switch, R.string.core_terminal_switch_info,
+                Prefs.terminalTools(c), OutsideSessions::setTerminalTools, "true");
         heading(R.string.setup_remote_control);
         if (SetupState.planSignedIn(c, "claude") || Prefs.remoteSession(c)) {
             toggle("claude", R.string.setup_remote_session, R.string.setup_remote_session_info, Prefs.remoteSession(c), enabled -> {
@@ -1037,10 +1008,12 @@ final class WebSettings {
                 t(R.string.setup_old_chats_remove_body), R.string.setup_remove, v -> {
                     for (Sessions.Session s : old) ChatHub.get(c).delete(s);
                 }, true);
-        toggle("outside", R.string.setup_outside_background, R.string.setup_outside_background_info,
-                Prefs.outsideBackground(c), enabled -> Prefs.setOutsideBackground(c, enabled), "true");
+        full("outside");
         toggle("tailnet", R.string.setup_tailnet, R.string.setup_tailnet_info, Prefs.tailnetTools(c),
-                enabled -> Prefs.setTailnetTools(c, enabled), "true");
+                enabled -> {
+                    Prefs.setTailnetTools(c, enabled);
+                    if (Edition.ON_DEMAND_SERVICE) Tailnet.hold(c);
+                }, "true");
         if (Prefs.tailnetTools(c)) {
             phone(t(R.string.setup_tailnet), t(R.string.setup_tailnet_pair_info));
             for (Tailnet.Device d : Tailnet.devices(c)) action("tail." + d.id, d.name, t(R.string.setup_tailnet),
@@ -1055,10 +1028,7 @@ final class WebSettings {
     private void chatOptions(Sessions.Session s) throws Exception {
         ChatHub hub = ChatHub.get(c);
         row(s.label(), "").put("chat", s.id);
-        if (s.dev && Prefs.phoneShell(c) && Background.setUp(c)) {
-            boolean ask = "ask".equals(s.shellAsk) || !"never".equals(s.shellAsk) && Prefs.phoneShellAsk(c);
-            toggle("shell", R.string.background_shell_ask, R.string.chat_shell_ask_short, ask, on -> hub.setShellAsk(s, on), "false");
-        }
+        full("phone commands", s);
         toggle("awake", R.string.chat_keep_awake, s.background && Prefs.backgroundSharedPower(c)
                 ? R.string.chat_keep_awake_bg_info : R.string.chat_keep_awake_short, s.awake, on -> hub.setAwake(s, on));
         if ("opencode".equals(s.backend)) toggle("lite", R.string.chat_lite, Lite.fixed(s)
@@ -1086,7 +1056,7 @@ final class WebSettings {
                         }, folders.stream().filter(a -> !"/".equals(a[0])).map(a -> a[0]).toArray(String[]::new));
             }
         }
-        if (!hub.approvalsEditable(s)) return;
+        if (!Edition.FULL && !Edition.screenReady() || !hub.approvalsEditable(s)) return; // (other apps' screens, as on the phone)
         heading(R.string.chat_allowed);
         row(t(R.string.chat_allowed), t(s.schedule == null ? R.string.chat_allowed_short : R.string.chat_allowed_kept));
         for (String pkg : new ArrayList<>(s.allowed))
@@ -1101,28 +1071,36 @@ final class WebSettings {
                 choices.toArray(new String[0][]), v -> hub.setAllowed(s, v, true), choices.stream().map(a -> a[0]).toArray(String[]::new));
     }
 
+    /** A tool's name in the user's language, and the one agents call it by. */
+    private String toolName(java.util.List<JSONObject> lent, String tool) {
+        String said = ToolSwitch.said(lent, tool, "label");
+        return (said.isEmpty() ? t(res("tool_" + tool)) : said) + " · " + tool;
+    }
+
     private void toolList(Sessions.Session chat) throws Exception {
+        final java.util.List<JSONObject> lent = Tools.lent();
         if (chat == null) row(t(R.string.tools_title), t(R.string.tools_intro));
         else if (!chat.tools.isEmpty()) {
             // The card names the tools the reset turns on: the same ones when it comes back, or no change.
             ArrayList<String> more = new ArrayList<>();
             for (String tool : chat.tools.keySet()) if (!ToolSwitch.on(c, tool, chat) && ToolSwitch.on(c, tool))
-                more.add(t(res("tool_" + tool)) + " · " + tool);
+                more.add(toolName(lent, tool));
             java.util.Collections.sort(more);
             action("reset", t(R.string.tools_chat_title), t(R.string.tools_chat_intro), R.string.tools_chat_reset,
                     v -> ChatHub.get(c).clearTools(chat), !more.isEmpty());
             if (!more.isEmpty()) changes.get("reset").detail = String.join("\n", more);
         }
-        for (String[] group : ToolSwitch.GROUPS) {
+        for (String[] group : ToolSwitch.groups(lent)) {
             int enabled = 0;
             for (int i = 1; i < group.length; i++) if (ToolSwitch.on(c, group[i], chat)) enabled++;
-            row(t(res("tools_group_" + group[0])), t(R.string.tools_group_on, enabled, group.length - 1))
+            row(ToolSwitch.LENT.equals(group[0]) ? Tools.lentHeading(c)
+                    : t(res("tools_group_" + group[0])), t(R.string.tools_group_on, enabled, group.length - 1))
                     .put("group", group[0]);
             for (int i = 1; i < group.length; i++) {
                 String tool = group[i];
-                String name = t(res("tool_" + tool)) + " · " + tool;
+                String name = toolName(lent, tool), info = ToolSwitch.said(lent, tool, "info");
                 if (ToolSwitch.LOCKED.contains(tool)) row(name, t(R.string.tools_always_on));
-                else toggle(tool, name, t(res("tool_" + tool + "_info")), ToolSwitch.on(c, tool, chat), on -> {
+                else toggle(tool, name, info.isEmpty() ? t(res("tool_" + tool + "_info")) : info, ToolSwitch.on(c, tool, chat), on -> {
                     if (chat == null) ToolSwitch.set(c, tool, on);
                     else ChatHub.get(c).setTool(chat, tool, on == ToolSwitch.on(c, tool) ? null : on);
                 }, "true");
@@ -1139,10 +1117,35 @@ final class WebSettings {
         }
         row(t(R.string.skills_write), t(R.string.skills_write_info)).put("form", "skill").put("id", "");
         phone(t(R.string.skills_import), t(R.string.skills_how));
-        for (Skills.Skill s : Skills.all(c)) {
-            if (Skills.OWN.equals(s.name)) row("/" + s.name, t(R.string.skills_buddys));
-            else action(s.name, "/" + s.name, s.description, R.string.skills_delete, v -> Skills.delete(s), false);
+        for (Skills.Skill s : Skills.all(c)) skill(s);
+        java.util.List<Skills.Skill> claude = Skills.claudeOnly(c);
+        if (!claude.isEmpty()) {
+            heading(R.string.skills_claude_only);
+            row(t(R.string.skills_claude_info), "");
         }
+        for (Skills.Skill s : claude) skill(s);
+    }
+
+    /** Agents follow a skill's instructions: giving it to one takes the phone's OK, with what the skill says it does. */
+    private void skill(Skills.Skill s) throws Exception {
+        String name = "/" + s.name, id = (s.claude ? "claude/" : "") + s.name; // (no folder's name has a slash)
+        String does = s.description.isEmpty() ? null : s.description;
+        if (s.buddys()) {
+            row(name, t(R.string.skills_buddys));
+            return;
+        }
+        if (s.hasSwitch()) {
+            toggle("on." + id, name, s.description, s.on, on -> {
+                if (!Skills.setOn(s, on)) throw new IllegalStateException();
+            }, "true");
+            changes.get("on." + id).detail = does;
+        }
+        if (s.claude) {
+            action("share." + id, name, "", R.string.skills_share, v -> Skills.share(c, s), true);
+            changes.get("share." + id).detail = does;
+        }
+        action("remove." + id, name, s.hasSwitch() ? t(R.string.skills_delete_text) : s.description,
+                R.string.skills_delete, v -> Skills.delete(s), false);
     }
 
     private void servers() throws Exception {
@@ -1217,15 +1220,13 @@ final class WebSettings {
         if (Face.saved(c)) choice("face", t(R.string.setup_face), "", Prefs.face(c),
                 new String[][]{{"buddy", t(R.string.setup_face_buddy)}, {"picture", t(R.string.setup_face_picture)}}, v -> {
                     Prefs.setFace(c, v);
-                    if (BuddyService.get() != null) BuddyService.get().applyFace();
+                    ScreenLayer screen = BuddyCore.get().screen();
+                    if (screen != null) screen.faceChanged();
                 });
         phone(t(R.string.setup_face_change), t(Face.picture(c) == null ? R.string.setup_face_buddy : R.string.setup_face_picture));
-        if (Face.picture(c) != null && Face.animated(c)) choice("animation", t(R.string.setup_face_anim),
-                t(R.string.setup_face_anim_note), Prefs.faceAnim(c), new String[][]{{"loop", t(R.string.setup_face_anim_loop)},
-                        {"once", t(R.string.setup_face_anim_once)}, {"off", t(R.string.setup_face_anim_off)}}, v -> {
-                    Prefs.setFaceAnim(c, v);
-                    if (BuddyService.get() != null) BuddyService.get().applyFace();
-                });
+        full("face");
+        toggle("thinking", R.string.setup_thinking_open, R.string.setup_thinking_open_info, Prefs.thinkingOpen(c),
+                on -> Prefs.setThinkingOpen(c, on));
     }
 
     static JSONObject palette(Context c) throws Exception {
@@ -1240,45 +1241,28 @@ final class WebSettings {
     private void about() throws Exception {
         link(R.string.backup_title, R.string.backup_row, "backup");
         link(R.string.storage_title, R.string.storage_row, "storage");
-        if (!Flavor.FDROID) {
-            toggle("updates", R.string.setup_update_notices, R.string.setup_update_notices_info, Prefs.updateNotices(c), on -> {
-                Prefs.setUpdateNotices(c, on);
-                if (!on) Updates.cancel(c);
-                else Prefs.setUpdateNotified(c, "");
-            });
-            row(t(R.string.setup_check_updates), t(R.string.setup_check_updates_info, BuildInfo.VERSION)).put("page", "updates");
-        }
-        row(t(R.string.setup_help), t(R.string.setup_help_info)).put("url", SetupActivity.GUIDE_URL);
+        full("update rows");
+        row(t(R.string.setup_help), t(R.string.setup_help_info)).put("url", Edition.GUIDE_URL);
         link(R.string.check_title, R.string.check_info, "check");
         link(R.string.setup_licences, 0, "licences");
-        row(t(R.string.setup_privacy_policy), "").put("url", Ui.PRIVACY_URL);
+        row(t(R.string.setup_privacy_policy), "").put("url", Edition.PRIVACY_URL);
         row("Buddy", BuildInfo.VERSION);
     }
 
-    private void updates() throws Exception {
-        if (Flavor.FDROID) return;
-        try {
-            Updates.Release release = Updates.latest();
-            if (release.newer()) phone(t(R.string.update_available_title, release.version), release.notes);
-            else row(t(R.string.update_up_to_date, BuildInfo.VERSION), "");
-        } catch (Exception e) {
-            row(t(R.string.setup_check_updates), t(R.string.update_check_failed));
-        }
-    }
-
-    private void result(int name, boolean ok, String why) throws Exception {
+    void result(int name, boolean ok, String why) throws Exception {
         if (ok) row(t(name), state(true));
         else phone(t(name), why);
     }
 
     // No account output, shell errors, tokens or device report in a browser.
     private void check() throws Exception {
-        boolean active = BuddyService.get() != null;
-        result(R.string.check_a11y, active, t(R.string.check_a11y_bad));
+        full("check phone control");
         if (SetupState.rulesWanted(c)) result(R.string.check_notifications, SetupState.granted(c, SetupState.LISTENER),
                 t(R.string.check_notifications_bad));
-        result(R.string.check_battery, SetupState.batteryOk(c), t(R.string.check_battery_bad));
-        result(R.string.check_server, active && CheckActivity.health(c), t(R.string.check_server_bad, McpServer.PORT));
+        if (!Edition.ON_DEMAND_SERVICE || SetupState.needed(c, SetupState.BATTERY)) result(R.string.check_battery, SetupState.batteryOk(c), t(R.string.check_battery_bad));
+        // (as in Check Buddy: with Phone control on, the server counts only with its service, as at 2.9.1)
+        result(R.string.check_server, (!Prefs.accessWanted(c) || BuddyCore.get().localScreen() != null) && CheckActivity.health(c),
+                t(R.string.check_server_bad, McpServer.PORT));
         if (Linux.installed(c)) {
             long start = System.currentTimeMillis();
             boolean ok = false;
@@ -1290,8 +1274,7 @@ final class WebSettings {
             else phone(t(R.string.check_linux), t(R.string.check_linux_bad, "…"));
             result(R.string.check_helper, CheckActivity.helperCurrent(c), t(R.string.check_helper_bad));
         } else row(t(R.string.check_linux), t(R.string.check_linux_missing)).put("page", "agents");
-        if (Background.setUp(c)) row(t(R.string.background_title), t(Background.alive(c) ? R.string.background_ready
-                : R.string.background_paired)).put("page", "background");
+        full("check background");
         String agent = Prefs.backend(c);
         row(Account.nameOf(agent), t(!SetupState.installed(c, agent) ? R.string.setup_agent_not_installed
                 : SetupState.signedIn(c, agent) ? R.string.conn_status_ready : R.string.setup_agent_not_signed_in)).put("page", "agents");
@@ -1316,8 +1299,9 @@ final class WebSettings {
         action("restore", t(R.string.backup_restore_title), t(R.string.backup_restore_text) + "\n" + t(R.string.web_on_phone),
                 R.string.backup_restore, v -> {
                     if (Backup.running()) throw new IllegalStateException();
-                    Background.startOnUserScreen(c, new android.content.Intent(c, BackupActivity.class)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("pick", true));
+                    Hidden.startOnUserScreen(c, new android.content.Intent(c, BackupActivity.class)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("pick", true),
+                            t(R.string.backup_restore));
                 }, true);
         java.util.List<StorageActivity.BackupFile> backups = StorageActivity.backups(c);
         int n = backups.size();

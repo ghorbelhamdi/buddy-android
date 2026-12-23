@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Vietnamese. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Tin cậy: agent tự làm việc ở đây, không có popup xin duyệt.\nChặt: quy tắc nút của bạn quyết định. Gửi, Thanh toán, Xóa… cần bạn đồng ý trên thẻ.\nThông minh: áp dụng quy tắc, rồi AI kiểm duyệt trong Buddy Code kiểm tra mọi lần nhấn khác so với yêu cầu của bạn. Quy trình bạn chạy từ đây hoạt động như ở mức Chặt.\nAgent không bao giờ được nhấn vào chính Buddy MCP.</string>
+    <string name="guard_why_setup">Đề xuất: hỏi trước</string>
+    <string name="routines_need_access">Quyền truy cập màn hình đang tắt.</string>
+    <string name="routine_saved_note">Đã lưu quy trình “%1$s” (Buddy MCP → Quy trình)</string>
+    <string name="pause_call_ended_title">Cuộc gọi đã kết thúc · Buddy MCP đang tạm dừng</string>
+</resources>

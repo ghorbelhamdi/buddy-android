@@ -1,35 +1,46 @@
 package app.buddy.assistant;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.text.TextUtils;
 
 /** Setup progress from saved state: used for the Chats header, the Settings card and the guide. */
 final class SetupState {
-    /** The steps' short names as string resources, in order. */
+    /** The steps' short names as string resources, in order; the first, phone control's, is the full Buddy's. */
     private static final int[] STEP_NAMES = {
-            R.string.setup_step_name_a11y, R.string.setup_step_name_install, R.string.setup_step_signin_title,
+            0, R.string.setup_step_name_install, R.string.setup_step_signin_title,
             R.string.setup_step_name_background, R.string.setup_step_try_title,
     };
 
     /** Short name of step n (0 to 4) in the app's language, e.g. after "Next:" in the Chats header. */
     static String step(int n) {
-        return BuddyApp.str(STEP_NAMES[n]);
+        return n == 0 ? accessText(BuddyApp.context(), FullFeatures.ACCESS_STEP) : BuddyApp.str(STEP_NAMES[n]);
+    }
+
+    /**
+     * What the user reads about phone control's accessibility service at one place (FullFeatures.accessText). Null in
+     * an app without phone control, which never asks for that service or waits for it.
+     */
+    static String accessText(Context c, int place) {
+        FullFeatures full = Edition.full();
+        return full == null ? null : full.accessText(c, place);
     }
 
     final boolean[] done = new boolean[5];
+    final int total;
 
     SetupState(Context c) {
         String agent = Prefs.backend(c);
-        done[0] = accessibilityEnabled(c);
+        // (Buddy Code: the battery step is there only once something needs it, see needed)
+        if (Edition.ON_DEMAND_SERVICE) total = needed(c, BATTERY) ? done.length - 1 : done.length - 2;
+        else total = Prefs.accessWanted(c) ? done.length : done.length - 1;
+        done[0] = total < done.length || accessibilityEnabled(c);
         done[1] = installed(c, agent);
         done[2] = signedIn(c, agent);
-        done[3] = batteryOk(c);
+        done[3] = Edition.ON_DEMAND_SERVICE && !needed(c, BATTERY) || batteryOk(c);
         done[4] = Prefs.hadReply(c);
     }
 
@@ -71,7 +82,11 @@ final class SetupState {
 
     int count() {
         int n = 0;
-        for (boolean d : done) if (d) n++;
+        if (Edition.ON_DEMAND_SERVICE) { // steps 1 to 4, the battery one (3) only when it counts in total
+            for (int i = 1; i < done.length; i++) if (done[i] && (i != 3 || total == done.length - 1)) n++;
+            return n;
+        }
+        for (int i = done.length - total; i < done.length; i++) if (done[i]) n++;
         return n;
     }
 
@@ -81,27 +96,17 @@ final class SetupState {
         return -1;
     }
 
-    /** Chats can run once the service is on and the default agent is installed and signed in. */
+    /**
+     * With Phone control off, the default agent can chat as soon as it is signed in. With it on, chats also need the
+     * service on and connected, as runs are refused without it.
+     */
     boolean canRun() {
-        return done[0] && done[2] && BuddyService.get() != null;
+        return done[2] && (total < done.length || done[0] && BuddyCore.get().localScreen() != null);
     }
 
-    /**
-     * Is Buddy's accessibility service on? The service being connected says so by itself; before it has connected,
-     * the setting that names the enabled services does. Some systems (seen on a custom Android 17 ROM, issue #41)
-     * don't let an app read that setting, and Buddy then kept asking for a switch that was on already.
-     */
+    /** Is Buddy's accessibility service on? Never in an app without phone control. */
     static boolean accessibilityEnabled(Context c) {
-        if (BuddyService.get() != null) return true;
-        ComponentName me = new ComponentName(c, BuddyService.class);
-        String enabled = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        if (enabled == null) return false;
-        TextUtils.SimpleStringSplitter s = new TextUtils.SimpleStringSplitter(':');
-        s.setString(enabled);
-        while (s.hasNext()) {
-            if (me.equals(ComponentName.unflattenFromString(s.next()))) return true;
-        }
-        return false;
+        return Edition.accessibilityEnabled(c);
     }
 
     /** Buddy may keep working in the background: Android doesn't hold it back to save battery. */
@@ -112,19 +117,23 @@ final class SetupState {
     // ------------------------------------------------------------------ permissions
 
     /**
-     * The permissions Buddy can be missing, in the order "Set up what's missing" goes through them (Check Buddy): the
-     * accessibility service, notifications, battery, then the ones only some choices need.
+     * The permissions Buddy can be missing, in the order "Set up what's missing" goes through them (Check Buddy): in the
+     * full Buddy the accessibility service first (FullFeatures.extraPermissions), then notifications, battery and the
+     * ones only some choices need.
      */
     static final String A11Y = "a11y", NOTIFY = "notify", BATTERY = "battery", LISTENER = "listener", EXACT = "exact",
             BLUETOOTH = "bluetooth", LOCATION = "location";
-    private static final String[] PERMISSIONS = {A11Y, NOTIFY, BATTERY, LISTENER, EXACT, BLUETOOTH, LOCATION};
+    private static final String[] PERMISSIONS = {NOTIFY, BATTERY, LISTENER, EXACT, BLUETOOTH, LOCATION};
 
     /**
      * Does the user's setup need it? (Notification access only for rules or pausing media, exact alarms for schedules,
-     * Nearby devices and location only for schedules that start on a Bluetooth device or a named Wi-Fi network.)
+     * Nearby devices and location only for schedules that start on a Bluetooth device or a named Wi-Fi network. In
+     * Buddy Code the battery exemption only for what starts without the user: a schedule, a scheduled message, a rule.)
      */
     static boolean needed(Context c, String id) {
+        if (Edition.ON_DEMAND_SERVICE && BATTERY.equals(id)) return startsByItself(c);
         switch (id) {
+            case A11Y: return Prefs.accessWanted(c);
             case NOTIFY: return android.os.Build.VERSION.SDK_INT >= 33;
             case LISTENER: return rulesWanted(c) || Prefs.speakReplies(c) && Prefs.pauseMediaForSpeech(c) || Prefs.pauseMediaForListening(c); // (#136)
             case EXACT: return android.os.Build.VERSION.SDK_INT >= 31 && timedTasks(c);
@@ -161,11 +170,14 @@ final class SetupState {
         }
     }
 
-    /** The system screen where the user grants it; null for a permission Buddy asks for itself (see asked). */
+    /**
+     * The system screen where the user grants it; null for a permission Buddy asks for itself (see asked), and for the
+     * accessibility service, whose screen opens after the disclosure (FullFeatures.openAccessibility). Notification
+     * access is here only for grantable: its screen opens after a disclosure too (RulesActivity.openAccess).
+     */
     static Intent screen(Context c, String id) {
         Uri me = Uri.parse("package:" + c.getPackageName());
         switch (id) {
-            case A11Y: return new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             case BATTERY: return new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me);
             case LISTENER: return new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
             case EXACT: return new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me);
@@ -182,6 +194,8 @@ final class SetupState {
     /** What the user's setup needs, isn't granted and this phone can grant, in order. */
     static java.util.List<String> missing(Context c) {
         java.util.List<String> out = new java.util.ArrayList<>();
+        FullFeatures full = Edition.full();
+        if (full != null) for (String id : full.extraPermissions(c)) if (needed(c, id) && !granted(c, id)) out.add(id);
         for (String id : PERMISSIONS) if (needed(c, id) && !granted(c, id) && grantable(c, id)) out.add(id);
         return out;
     }
@@ -189,7 +203,7 @@ final class SetupState {
     /** Its name as the user knows it. */
     static String name(Context c, String id) {
         switch (id) {
-            case A11Y: return c.getString(R.string.check_a11y);
+            case A11Y: return accessText(c, FullFeatures.ACCESS_NAME);
             case NOTIFY: return c.getString(R.string.walk_notify);
             case BATTERY: return c.getString(R.string.check_battery);
             case LISTENER: return c.getString(R.string.check_notifications);
@@ -203,6 +217,17 @@ final class SetupState {
     static boolean rulesWanted(Context c) {
         for (Rules.Rule r : Rules.all(c)) if (r.on) return true;
         return false;
+    }
+
+    /**
+     * Something of the user's starts while Buddy isn't open: a schedule, by time or event, a message an agent scheduled,
+     * or a notification rule. Only then may Android refuse Buddy Code's service, which is what the exemption prevents.
+     */
+    private static boolean startsByItself(Context c) {
+        for (Sessions.Session s : new java.util.ArrayList<>(ChatHub.get(c).sessions.all)) {
+            if (s.schedule != null && !s.schedule.paused || !s.later.isEmpty()) return true;
+        }
+        return Prefs.rulesOn(c) && rulesWanted(c);
     }
 
     /** A chat has a schedule at set times, or a message its agent scheduled: their alarms should be on time. */

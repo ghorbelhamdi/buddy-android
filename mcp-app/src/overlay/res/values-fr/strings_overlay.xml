@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in French. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Libre : l\'agent travaille seul ici, sans demande d\'approbation.\nStrict : vos règles de boutons décident. Envoyer, Payer, Supprimer… demandent votre accord sur une carte.\nMalin : les règles, puis l\'IA de vérification de Buddy Code contrôle chaque autre appui par rapport à votre demande. Les routines lancées ici fonctionnent comme en mode Strict.\nLes agents ne peuvent jamais appuyer dans Buddy MCP lui-même.</string>
+    <string name="guard_why_setup">Suggéré : me demander d\'abord</string>
+    <string name="routines_need_access">L\'accès à l\'écran est désactivé.</string>
+    <string name="routine_saved_note">Routine « %1$s » enregistrée (Buddy MCP → Routines)</string>
+    <string name="pause_call_ended_title">Appel terminé · Buddy MCP est en pause</string>
+</resources>

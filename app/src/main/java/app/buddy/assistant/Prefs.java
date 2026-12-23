@@ -172,6 +172,15 @@ final class Prefs {
         sp(c).edit().putInt("bg_adb_port", port).apply();
     }
 
+    /** Background mode: the phone's debugging also listens on a fixed port, so the helper starts without Wi-Fi (FixedPort). */
+    static boolean backgroundFixed(Context c) {
+        return sp(c).getBoolean("bg_fixed", false);
+    }
+
+    static void setBackgroundFixed(Context c, boolean on) {
+        sp(c).edit().putBoolean("bg_fixed", on).apply();
+    }
+
     /** Background mode: Wireless debugging goes back on when the phone switches it off (see DebugLock). */
     static boolean debugLock(Context c) {
         return sp(c).getBoolean("debug_lock", true);
@@ -192,7 +201,7 @@ final class Prefs {
 
     /**
      * Apps an older Buddy left silent (an explicit PLAY_AUDIO "default", issue #121) have been given "allow" back on
-     * this phone (see HiddenMute.repair). Kept here: every key in HiddenMute's own list is an app.
+     * this phone (see HiddenMute). Kept here: every key in HiddenMute's own list is an app.
      */
     static boolean muteRepaired(Context c) {
         return sp(c).getBoolean("bg_mute_repaired", false);
@@ -202,7 +211,7 @@ final class Prefs {
         sp(c).edit().putBoolean("bg_mute_repaired", true).commit();
     }
 
-    /** Background mode's helper is started again by Buddy itself after a restart of the phone (see Background.afterRestart). */
+    /** Background mode's helper is started again by Buddy itself after a restart of the phone (see Background). */
     static boolean backgroundRestart(Context c) {
         return sp(c).getBoolean("bg_restart", false);
     }
@@ -227,7 +236,7 @@ final class Prefs {
     /**
      * The user has Buddy's accessibility service on: set when it connects, cleared when Android unbinds it in an
      * orderly way, which is what turning it off in Settings does. A force stop, an update or a crash ends Buddy's
-     * process without that, so this stays set and Buddy may switch the service back on (see BuddyService.restoreAccess).
+     * process without that, so this stays set and Buddy may switch the service back on by itself.
      */
     static boolean accessWanted(Context c) {
         return sp(c).getBoolean("a11y_wanted", false);
@@ -235,6 +244,27 @@ final class Prefs {
 
     static void setAccessWanted(Context c, boolean on) {
         if (accessWanted(c) != on) sp(c).edit().putBoolean("a11y_wanted", on).commit(); // (at once: the process may end right after)
+    }
+
+    /** An explicit Off also wins over a late bind, including one requested by the helper before the tap. */
+    static boolean phoneControlOff(Context c) {
+        return sp(c).getBoolean("phone_control_off", false);
+    }
+
+    static void setPhoneControl(Context c, boolean on) {
+        sp(c).edit().putBoolean("phone_control_off", !on).putBoolean("a11y_wanted", on).remove("phone_control_off_listed").commit();
+    }
+
+    /**
+     * Phone control was switched off while Android still listed Buddy's service without it being connected. Android
+     * binds such a service later by itself, and that bind isn't the user switching it on: the service refuses it.
+     */
+    static boolean offWhileListed(Context c) {
+        return sp(c).getBoolean("phone_control_off_listed", false);
+    }
+
+    static void setOffWhileListed(Context c, boolean on) {
+        if (offWhileListed(c) != on) sp(c).edit().putBoolean("phone_control_off_listed", on).commit();
     }
 
     /** When Buddy last switched its accessibility service back on by itself (not again for a while: never in a loop). */
@@ -329,6 +359,24 @@ final class Prefs {
         sp(c).edit().putBoolean("outside_background", on).apply();
     }
 
+    /** Buddy Code: stay reachable for agents in the user's own terminals while Buddy isn't open (OutsideSessions). */
+    static boolean terminalTools(Context c) {
+        return sp(c).getBoolean("terminal_tools", false);
+    }
+
+    static void setTerminalTools(Context c, boolean on) {
+        sp(c).edit().putBoolean("terminal_tools", on).apply();
+    }
+
+    /** Buddy Code: sessions outside Buddy use the phone's screen too, as another app lends it (Tools.shut). */
+    static boolean outsideScreen(Context c) {
+        return sp(c).getBoolean("outside_screen", false);
+    }
+
+    static void setOutsideScreen(Context c, boolean on) {
+        sp(c).edit().putBoolean("outside_screen", on).apply();
+    }
+
     /** "Phone tools on Tailscale" (see Tailnet): off by default. */
     static boolean tailnetTools(Context c) {
         return sp(c).getBoolean("tailnet_tools", false);
@@ -348,20 +396,21 @@ final class Prefs {
     }
 
     /**
-     * The first time an agent acts in an app the user has set no mode for, Buddy asks which it gets: Trust or Hard
-     * (see Tools.firstUse). On for a new install, off for one set up before 2.3.11, until the user turns it on.
+     * The first time an agent acts in an app the user has set no mode for, Buddy asks which it gets: Trust or Hard.
+     * On for a new install, off for one set up before 2.3.11, until the user turns it on. In Buddy MCP, which has no
+     * first setup, it is on from the start.
      */
     static boolean askNewApps(Context c) {
-        return sp(c).getBoolean("ask_new_apps", false);
+        return sp(c).getBoolean("ask_new_apps", Edition.MCP);
     }
 
     static void setAskNewApps(Context c, boolean on) {
         sp(c).edit().putBoolean("ask_new_apps", on).apply();
     }
 
-    /** Notify when a new Buddy release is out (checked about once a day). */
+    /** Notify when a new Buddy release is out (checked about once a day). Never in an app that a store updates. */
     static boolean updateNotices(Context c) {
-        return !Flavor.FDROID && sp(c).getBoolean("update_notices", true);
+        return Edition.FULL && !Flavor.FDROID && sp(c).getBoolean("update_notices", true);
     }
 
     static void setUpdateNotices(Context c, boolean on) {
@@ -468,6 +517,15 @@ final class Prefs {
 
     static void setBubbleHideInApp(Context c, boolean on) {
         sp(c).edit().putBoolean("bubble_hide_in_app", on).apply();
+    }
+
+    /** The agent's thinking shows in full in a chat, instead of its first lines until a tap. */
+    static boolean thinkingOpen(Context c) {
+        return sp(c).getBoolean("thinking_open", false);
+    }
+
+    static void setThinkingOpen(Context c, boolean on) {
+        sp(c).edit().putBoolean("thinking_open", on).apply();
     }
 
     /**
@@ -584,6 +642,18 @@ final class Prefs {
 
     static void setLocalSetup(Context c, boolean on) {
         sp(c).edit().putBoolean("local_setup", on).apply();
+    }
+
+    /**
+     * A chat's notices have a Reply button (ReplyNotices). Off unless switched on: it works on a locked phone too, and
+     * every app with notification access can press it.
+     */
+    static boolean noticeReply(Context c) {
+        return sp(c).getBoolean("notice_reply", false);
+    }
+
+    static void setNoticeReply(Context c, boolean on) {
+        sp(c).edit().putBoolean("notice_reply", on).apply();
     }
 
     /** Pause what's playing while a reply is read aloud, and start it again afterwards. Off unless switched on. */
@@ -1079,9 +1149,10 @@ final class Prefs {
 
     /**
      * Voice input engine: "phone" (Android's recognizer), "parakeet" (Parakeet on this phone), "claude" (Claude Code's
-     * dictation) or "chatgpt".
+     * dictation) or "chatgpt". Buddy Code has no Parakeet: one picked elsewhere (a restored backup) reads as the phone's.
      */
     static String voiceEngine(Context c) {
+        if (!Edition.DOWNLOADED_NATIVE && "parakeet".equals(sp(c).getString("voice_engine", ""))) return "phone";
         return sp(c).getString("voice_engine", "phone");
     }
 
@@ -1174,8 +1245,8 @@ final class Prefs {
     }
 
     /**
-     * Who reads replies aloud: "phone" (Android's voices), "chatgpt" (ChatGPT's voice through Codex) or "elevenlabs"
-     * (an ElevenLabs voice, from the user's ElevenLabs account: issue #98).
+     * Who reads replies aloud: "phone" (Android's voices), "chatgpt" (ChatGPT's voice through Codex), "elevenlabs"
+     * (an ElevenLabs voice, from the user's ElevenLabs account: issue #98) or "server" (SpeechServer).
      */
     static String speechEngine(Context c) {
         return sp(c).getString("speech_engine", "phone");
@@ -1183,6 +1254,15 @@ final class Prefs {
 
     static void setSpeechEngine(Context c, String e) {
         sp(c).edit().putString("speech_engine", e).apply();
+    }
+
+    /** The user's speech server, as SpeechServer writes it ("": none). Its key isn't here: that is in Secrets. */
+    static String speechServer(Context c) {
+        return sp(c).getString("speech_server", "");
+    }
+
+    static void setSpeechServer(Context c, String json) {
+        sp(c).edit().putString("speech_server", json).apply();
     }
 
     /**
@@ -1250,13 +1330,17 @@ final class Prefs {
         sp(c).edit().putBoolean("rules_on", on).apply();
     }
 
-    /** The user agreed to what notification access is for (Google Play's prominent disclosure). */
+    /**
+     * The user agreed to what notification access is for (Google Play's prominent disclosure: RulesActivity.openAccess).
+     * A new key when that text says something new, so everyone reads it once: "notice_consent" was for a text that left
+     * out what agents read and what's playing.
+     */
     static boolean noticeConsent(Context c) {
-        return sp(c).getBoolean("notice_consent", false);
+        return sp(c).getBoolean("notice_consent_v2", false);
     }
 
     static void setNoticeConsent(Context c) {
-        sp(c).edit().putBoolean("notice_consent", true).apply();
+        sp(c).edit().putBoolean("notice_consent_v2", true).apply();
     }
 
     /** What the rules did lately, as JSON (see Triggers.log). */

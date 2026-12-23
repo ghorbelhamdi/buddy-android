@@ -13,10 +13,10 @@ import java.util.Map;
 
 /**
  * An agent's requests to a service saved in Buddy (Settings → Agents and models), with its API key: the agent is
- * pointed at http://127.0.0.1:8765/llm/&lt;service&gt;/a/… (its Anthropic-style address) or …/o/… (its OpenAI-style one),
- * with Buddy's per-install token, and this sends each request on with the real key, streaming the reply back. The key
- * stays in Buddy's encrypted storage (Secrets) and never enters Buddy's Linux, so no agent, command or page it reads
- * can see it or send it anywhere.
+ * pointed at http://127.0.0.1:&lt;McpServer.PORT&gt;/llm/&lt;service&gt;/a/… (its Anthropic-style address) or …/o/…
+ * (its OpenAI-style one), with Buddy's per-install token, and this sends each request on with the real key, streaming
+ * the reply back. The key stays in Buddy's encrypted storage (Secrets) and never enters Buddy's Linux, so no agent,
+ * command or page it reads can see it or send it anywhere.
  */
 final class Relay {
     static final String PATH = "/llm/";
@@ -419,7 +419,7 @@ final class Relay {
                     ? "This chat's model isn't one on this phone anymore. Send your message again."
                     : OnPhone.ensure(c, model);
             if (chat != null && Lite.WARM_ID.equals(chat)) {
-                if (err == null && (warm == null || WarmUp.givingWay())) err = "The preload was stopped."; // (while the model loaded)
+                if (err == null && (warm == null || WarmUp.givingWay())) err = OnPhone.PRELOAD_STOPPED; // (while the model loaded)
                 // one word of an answer is all it may write: the run only makes the engine read the prompt, and has the
                 // tools of a real chat in it, which the model must never get to call
                 if (err == null) body = oneToken(body);
@@ -455,15 +455,30 @@ final class Relay {
         }
         if (xApiKey(anthropic, base)) con.setRequestProperty("x-api-key", key);
         else if (!key.isEmpty()) con.setRequestProperty("Authorization", "Bearer " + key); // a local server needs none
-        if (body != null && body.length > 0) {
+        long size = body == null ? length : body.length;
+        if (size > 0) { // (before connect: it can't be set any more once there is a connection)
             con.setDoOutput(true);
-            con.setFixedLengthStreamingMode(body.length);
+            con.setFixedLengthStreamingMode(size);
+        }
+        if (!OnPhone.ID.equals(p.id)) { // (the engine on this phone has messages of its own)
+            try {
+                con.connect();
+            } catch (java.io.IOException e) {
+                // no network, a dropped VPN, a PC asleep, a wrong address: the chat says which server, and the agent gets
+                // the reason (not Auto.relayBusy: with no network the next agent would fare no better)
+                unreachable(c, p.name);
+                if (body == null) drain(from, length); // the caller reads the answer only once its request is through
+                String why = e.getMessage() == null ? e.toString() : e.getMessage();
+                error(out, 502, "api_error", p.name + " can't be reached: " + hideKey(why, key));
+                return;
+            }
+            unreachable(c, null); // (now, not at its answer: a local model can take minutes to begin that)
+        }
+        if (body != null && size > 0) {
             try (OutputStream o = con.getOutputStream()) {
                 o.write(body);
             }
-        } else if (body == null && length > 0) { // as it comes in: a chat's pictures make a request tens of MB
-            con.setDoOutput(true);
-            con.setFixedLengthStreamingMode(length);
+        } else if (body == null && size > 0) { // as it comes in: a chat's pictures make a request tens of MB
             long left = length;
             try (OutputStream o = con.getOutputStream()) {
                 byte[] buf = new byte[64 * 1024];
@@ -478,6 +493,7 @@ final class Relay {
             }
         }
         int code = con.getResponseCode();
+        unreachable(c, null); // (the chat's other requests may have failed to connect since this one did)
         // a service at its limit: Auto (issue #32) moves the chat on if the run then fails, until the time it gave
         // (any other answer after it means the agent's retry got through: only a run whose last answer was 429 counts)
         // (402: out of credits, as OpenRouter says it; no time given)
@@ -533,6 +549,13 @@ final class Relay {
         }
         out.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
         out.flush();
+    }
+
+    /** The calling chat's request couldn't connect to this service's server, or it did (null): for the chat's line. */
+    private static void unreachable(Context c, String service) {
+        String chat = McpServer.CALLER_CHAT.get();
+        // (a try left over from a run that has ended says nothing about the chat's next one)
+        if (chat != null && !McpServer.over(McpServer.CALLER_RUN.get())) ChatHub.get(c).unreachable(chat, service);
     }
 
     /** OpenAI's own API, which knows Codex's namespace tools. */

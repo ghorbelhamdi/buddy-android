@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts only the full Buddy shows (app/src/full), from app/src/main/res/values-pt/strings.xml. -->
+<resources>
+    <string name="service_label">Assistente Buddy</string>
+    <string name="service_description">Mostra o balão de chat do Buddy e permite que o agente que você escolher (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot ou Pi), executado dentro do Buddy neste telefone, leia a tela, toque, digite e role por você. Nada sai do telefone, exceto o que o próprio agente envia para o serviço de IA dele (Anthropic, OpenAI, Google, xAI, GitHub ou o provedor do seu modelo do OpenCode ou do Pi).</string>
+
+    <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
+    <string name="onboarding_access_privacy_local">Com um modelo local, o que o agente lê na sua tela vai para o seu próprio servidor, não para uma empresa de IA. Enviar, publicar, comprar e apagar sempre pedem o seu OK.</string>
+    <!-- Guide, step: turn on Buddy's accessibility service. -->
+    <string name="onboarding_access_title">Deixe o Buddy ver e tocar</string>
+    <string name="onboarding_access_done">Acessibilidade ativada.</string>
+    <string name="onboarding_access_text">O serviço de acessibilidade do Buddy mostra o balão e permite que o agente leia a tela, toque e digite, só quando você pede algo a ele.</string>
+    <!-- %1$s = the agent's name (Claude Code or Codex); %2$s = the company it sends to (Anthropic or OpenAI). -->
+    <string name="onboarding_access_privacy">Nada sai do telefone, exceto o que o %1$s envia à %2$s para responder a você. O Buddy sempre pede seu OK antes de enviar, publicar, comprar ou excluir algo.</string>
+    <!-- Same as onboarding_access_privacy, when both Claude Code and Codex are set up. -->
+    <string name="onboarding_access_privacy_both">Nada sai do telefone, exceto o que o Claude Code e o Codex enviam à Anthropic e à OpenAI para responder a você. O Buddy sempre pede seu OK antes de enviar, publicar, comprar ou excluir algo.</string>
+    <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
+    <string name="onboarding_access_privacy_opencode">Nada sai do telefone, exceto o que o %1$s envia ao provedor do modelo para responder a você. O Buddy sempre pede seu OK antes de enviar, publicar, comprar ou excluir algo.</string>
+    <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
+    <string name="onboarding_access_list_hint">Na lista: Apps baixados → Assistente Buddy → ative.</string>
+    <string name="onboarding_access_open">Abrir configurações de acessibilidade</string>
+    <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
+    <string name="onboarding_access_greyed_title">Botão acinzentado?</string>
+    <!-- "App info" = the button below (onboarding_app_info). "Allow restricted settings" = Android's own menu item; ⋮ = the three-dot menu. -->
+    <string name="onboarding_access_greyed_text">O Android bloqueia isso em apps instalados por arquivo. Toque em Informações do app (abaixo), depois em ⋮ no canto superior direito → Permitir configurações restritas e tente de novo.</string>
+    <!-- Numbered steps, one per line. Same names as in onboarding_access_greyed_text. -->
+    <string name="onboarding_access_restricted_steps">1. Toque em Informações do app abaixo.\n2. Toque em ⋮ no canto superior direito → Permitir configurações restritas.\n3. Volte e abra as configurações de acessibilidade de novo.</string>
+    <!-- Button: opens Android's App info page for Buddy. Use Android's name for that page. -->
+    <string name="onboarding_app_info">Informações do app</string>
+    <!-- Guide, step: how much the agent asks before acting. -->
+    <string name="onboarding_safety_title">Quanto ele deve perguntar?</string>
+    <!-- Ends with a colon: the two options follow. -->
+    <string name="onboarding_safety_text">Apps de mensagens, redes sociais, compras, pagamentos e bancos sempre precisam do seu OK antes de o Buddy enviar, publicar, comprar ou excluir algo. Para os outros apps:</string>
+    <string name="onboarding_safety_ask_title">Perguntar antes</string>
+    <string name="onboarding_safety_ask_text">O agente pergunta antes de qualquer coisa arriscada, como mudar uma configuração. Mais seguro, mas com mais perguntas.</string>
+    <string name="onboarding_safety_auto_title">Trabalhar por conta própria</string>
+    <string name="onboarding_safety_auto_text">Sem interrupções: o agente simplesmente faz o que você pediu, como ligar uma câmera ou uma luz.</string>
+    <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
+    <string name="onboarding_safety_note">Você pode mudar isso por app quando quiser: Ajustes → Segurança e aprovações → Permissões de apps. Defina um app como Livre para o agente trabalhar nele sem perguntar a você, ou como Rigoroso para o próprio Buddy perguntar a você.</string>
+    <!-- "Settings" = Android's Settings app. -->
+    <string name="onboarding_try_text">Experimente uma primeira tarefa. O Buddy vai abrir as Configurações e ler para você.</string>
+    <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
+    <string name="onboarding_try_prompt">Abra as Configurações e me diga qual é a minha versão do Android</string>
+    <!-- onboarding_try_prompt in quotation marks (%1$s). Use your language's quotation marks. -->
+    <string name="onboarding_try_prompt_quoted">“%1$s”</string>
+    <!-- ✕ = the close target that appears while dragging the bubble. -->
+    <string name="onboarding_try_tip">Dica: o balão flutua sobre outros apps. Arraste-o até o ✕ para ocultá-lo.</string>
+    <string name="onboarding_try_now">Experimentar agora</string>
+    <string name="main_setup_next_accessibility">A seguir: abra o serviço de acessibilidade do Buddy</string>
+    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <string name="notice_channel_name">Balão oculto</string>
+    <string name="notice_hidden_title">O Buddy está oculto</string>
+    <string name="notice_hidden_text">Toque para mostrar o balão de novo.</string>
+    <!-- Notification button: opens Buddy's chat list. Keep short. -->
+    <string name="notice_open_chats">Abrir chats</string>
+    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <string name="update_channel_name">Atualizações do Buddy</string>
+    <!-- Notification and sheet title. %1$s = the new version number, e.g. 2.1.14. -->
+    <string name="update_available_title">O Buddy %1$s está disponível</string>
+    <!-- %1$s = the installed version number. -->
+    <string name="update_notification_text">Você tem a versão %1$s. Toque para ver as novidades e atualizar; seus chats são mantidos.</string>
+    <!-- Verb: download and install the new version. Notification button and sheet button (half width). Keep short. -->
+    <string name="update_action">Atualizar</string>
+    <!-- Notification button: stop update notifications. Keep short. -->
+    <string name="update_mute">Não avisar</string>
+    <!-- "Settings" = Buddy's own Settings tab (its Update notices switch). -->
+    <string name="update_muted">Você não vai mais receber avisos de atualização. Ative-os de novo em Ajustes.</string>
+    <string name="update_checking">Procurando atualizações…</string>
+    <string name="update_check_failed">Não foi possível acessar o GitHub. Tente de novo mais tarde.</string>
+    <!-- %1$s = the installed version number. -->
+    <string name="update_up_to_date">O Buddy %1$s está atualizado.</string>
+    <!-- Under the sheet title. %1$s = the installed version number. -->
+    <string name="update_sheet_text">Você tem a versão %1$s. A atualização mantém seus chats, ajustes e logins.</string>
+    <!-- Sheet button (half width): close without updating. -->
+    <string name="update_later">Mais tarde</string>
+    <!-- On the Update button while the new version downloads. -->
+    <string name="update_downloading">Baixando…</string>
+    <!-- "Update" = the button (update_action). -->
+    <string name="update_needs_permission">Permita que o Buddy instale apps e toque em Atualizar de novo.</string>
+    <!-- Why an update failed (%1$s of update_failed_manual). buddy.apk is a file name. -->
+    <string name="update_error_no_apk">Esta versão ainda não tem o buddy.apk.</string>
+    <!-- %1$s = the system's technical error message (usually English). -->
+    <string name="update_error_download">O download falhou (%1$s).</string>
+    <string name="update_error_not_newer">O arquivo baixado não é uma versão mais nova do Buddy, então ele não foi aberto.</string>
+    <!-- Message after a failed update. %1$s = what went wrong (an update_error_ sentence); %2$s = the web address of the latest release; %3$s = the web address of the update instructions. Obtainium is an app name. -->
+    <string name="update_failed_manual">%1$s Você também pode baixá-lo em %2$s (buddy.apk) ou usar o Obtainium para ter atualizações automáticas (veja %3$s).</string>
+
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <!-- Floating bubble, read by TalkBack. -->
+    <string name="bubble_face_description">Buddy. Toque para abrir, toque e segure para ver as ações</string>
+    <!-- TalkBack action on the bubble, read as "Double-tap and hold to show actions". Lowercase. -->
+    <string name="bubble_show_actions">mostrar ações</string>
+    <!-- Status pill beside the bubble: at most two lines, about 250dp wide; longer text is cut off with "…".
+         "hold" = long-press the bubble, which opens the hold menu. -->
+    <string name="bubble_pill_waiting_answer">Aguardando sua resposta</string>
+    <string name="bubble_pill_waiting_approval">Aguardando sua aprovação</string>
+    <string name="bubble_pill_paused">Pausado · toque aqui para retomar</string>
+    <string name="bubble_pill_hands_on">%1$s · toque aqui para responder</string>
+    <!-- %1$s: what the agent is doing right now (its own status text). -->
+    <string name="bubble_using_phone_status">Usando seu telefone · %1$s</string>
+    <!-- Shown until the user has opened the hold menu once; this one when there is no status text, otherwise the
+         next string. "Stop" is the hold menu's Stop task action. -->
+    <string name="bubble_pill_hold_hint">toque e segure o balão: Parar e mais</string>
+    <!-- %1$s: the current status text. -->
+    <string name="bubble_pill_status_hold_hint">%1$s · toque e segure o balão: Parar e mais</string>
+    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide
+         (about 12 characters); longer labels are cut off. -->
+    <string name="menu_stop_task">Parar tarefa</string>
+    <string name="menu_pause">Pausar</string>
+    <!-- Dictate an extra instruction for the agent while it works. -->
+    <string name="menu_add_instruction">Instrução</string>
+    <string name="menu_end_live">Encerrar voz ao vivo</string>
+    <!-- Stops Buddy reading a reply aloud. -->
+    <string name="menu_stop_voice">Silenciar</string>
+    <!-- Verb: starts voice input to the agent. A hold-menu label (keep under ~12 characters) and the chat panel's
+         mic button (read by TalkBack). -->
+    <string name="bubble_talk">Falar</string>
+    <!-- Hold-menu preview: the first few times a task starts, three actions peek out of the bubble for a moment.
+         Short forms of Stop task, Add instruction and Stop voice; keep them very short. -->
+    <string name="menu_peek_stop">Parar</string>
+    <!-- Verb. -->
+    <string name="menu_peek_add">Adicionar</string>
+    <!-- Noun: Buddy's spoken voice (the action silences it). -->
+    <string name="menu_peek_voice">Voz</string>
+    <!-- Badge under the preview: long-press the bubble; "me" is the bubble. -->
+    <string name="menu_peek_hint">Toque e segure</string>
+    <!-- Toasts from the bubble. "hold" = long-press. -->
+    <string name="bubble_tip_stop_voice">Dica: toque e segure o balão para silenciar a voz</string>
+    <string name="bubble_tip_hold_menu">Dica: toque e segure o balão para pausar, parar ou adicionar uma instrução</string>
+    <string name="bubble_stopping">Parando…</string>
+    <string name="bubble_nothing_running">Nada em andamento nos chats do Buddy.</string>
+    <string name="bubble_nothing_running_chat">Nada em andamento neste chat.</string>
+    <string name="bubble_allow_mic_tap_mic">Permita o acesso ao microfone no Buddy e toque no microfone de novo.</string>
+    <string name="bubble_allow_mic_tap_bubble">Permita o acesso ao microfone no Buddy e toque no balão de novo.</string>
+    <!-- A message was copied to the clipboard. -->
+    <string name="bubble_copied">Copiado</string>
+    <!-- Voice input, shown in the status pill beside the bubble. -->
+    <string name="bubble_listening">Ouvindo…</string>
+    <string name="bubble_listening_tap_done">Ouvindo… toque no balão quando terminar</string>
+    <!-- The words heard so far. %1$s: the words. Use your language's quotation marks. -->
+    <string name="bubble_heard">“%1$s”</string>
+    <!-- Starts a new chat: the + button, and the title of the agent picker it opens. -->
+    <string name="bubble_new_chat">Novo chat</string>
+    <string name="bubble_open_in_app">Abrir no app</string>
+    <!-- Closes the chat panel. -->
+    <string name="bubble_close">Fechar</string>
+    <!-- Panel title while the list of chats shows. -->
+    <string name="bubble_chats_title">Chats</string>
+    <!-- Panel title while picking this chat's model and effort (how hard the agent thinks). -->
+    <string name="bubble_model_effort_title">Modelo e esforço</string>
+    <!-- Composer at the bottom of the chat panel. -->
+    <string name="bubble_attach">Anexar uma foto ou um arquivo</string>
+    <!-- Verb: pastes copied text into the field. -->
+    <string name="bubble_paste">Colar</string>
+    <!-- Verb: sends the message (read by TalkBack). -->
+    <string name="bubble_send">Enviar</string>
+    <!-- Asked in the chat's row after a long press, next to Cancel and Delete buttons. -->
+    <string name="bubble_delete_chat">Excluir este chat?</string>
+    <!-- Button: deletes the chat. -->
+    <string name="bubble_delete">Excluir</string>
+    <!-- Small tag next to the agent that new chats use by default. Lowercase. -->
+    <string name="bubble_agent_default">padrão</string>
+    <string name="bubble_agent_not_signed_in">Não conectado · toque para configurar</string>
+    <string name="bubble_agent_not_installed">Não instalado · toque para configurar</string>
+    <!-- Model and effort picker for the current chat. -->
+    <string name="bubble_model_note">Só para este chat. A conversa continua; a próxima mensagem usa a nova escolha.</string>
+    <!-- Section heading, shown in capitals: how hard the agent thinks. -->
+    <string name="bubble_effort">Esforço</string>
+    <!-- "Auto" is the name of the first effort choice below it; "Higher" = the higher effort levels; "plan" = the
+         user's subscription plan. -->
+    <string name="bubble_effort_note">Auto deixa o agente decidir. Níveis mais altos pensam por mais tempo e usam mais do seu plano.</string>
+    <!-- Section heading, shown in capitals: the AI model. -->
+    <string name="bubble_model">Modelo</string>
+    <!-- Small all-caps label at the top of an approval card. -->
+    <string name="card_label_approval">PRECISA DO SEU OK</string>
+    <!-- Small all-caps label at the top of a question card. -->
+    <string name="card_label_question">PERGUNTA</string>
+    <string name="monitor_outside_hidden">Na sua própria tela oculta · último passo %1$s</string>
+    <string name="monitor_outside_screen">Na sua tela · último passo %1$s</string>
+    <string name="monitor_outside_bring">Trazer para minha tela</string>
+    <string name="card_label_queue">%1$s · 1 DE %2$d</string>
+    <!-- Verb: the user says what the agent should change instead of approving. -->
+    <string name="card_change">Alterar</string>
+    <!-- Hint in the text field after tapping Change. -->
+    <string name="card_change_hint">O que deve mudar?</string>
+    <!-- Hint in the text field when typing an answer to a question. -->
+    <string name="card_answer_hint">Sua resposta…</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="hub_accessibility_dead">O serviço de acessibilidade do Buddy não está em execução, embora esteja ativado: o Android fechou o Buddy e não reiniciou o serviço, então os agentes não conseguem usar o telefone. Desative e ative o Buddy em Configurações do Android → Acessibilidade. Para não acontecer de novo: permita a inicialização automática do Buddy nas configurações de apps do telefone, se houver, e dê ao microfone e à localização \"Durante o uso do app\", não \"Só desta vez\". Alguns telefones também fecham apps quando a tela bloqueia ou a bateria fica fraca: bloqueie o Buddy nos apps recentes ou tire-o da limpeza do telefone nas configurações de bateria ou de segurança.</string>
+    <string name="hub_accessibility_off">O serviço de acessibilidade do Buddy está desativado, então os agentes não conseguem usar o telefone. Ative o Buddy em Configurações do Android → Acessibilidade.</string>
+    <string name="steps_title">Etapas</string>
+    <string name="steps_intro">O que o agente fez no celular nas últimas 3 execuções deste chat, com a aparência da tela depois de cada etapa. Fica só neste celular e é apagado com o chat. Toque em uma imagem para ampliá-la.</string>
+    <string name="steps_none">Ainda não há etapas neste chat.</string>
+    <string name="steps_run">%1$s · %2$s · %3$d etapas · %4$s</string>
+    <string name="steps_run_live">%1$s · %2$d etapas até agora</string>
+    <string name="steps_context">contexto %1$s</string>
+    <string name="steps_no_actions">Nenhuma ação no celular nesta execução.</string>
+    <string name="steps_earlier">%1$d passos anteriores não mostrados.</string>
+    <string name="steps_done">concluída</string>
+    <string name="steps_failed">falhou</string>
+    <string name="steps_stopped">interrompida</string>
+    <string name="hub_tool_update_download">Baixando a atualização do Buddy</string>
+    <string name="hub_tool_update_check">Procurando uma atualização do Buddy</string>
+    <!-- Accessibility disclosure, shown before Android's accessibility settings open (required by Google Play) -->
+    <string name="ui_a11y_title">Como o Buddy usa a acessibilidade</string>
+    <string name="ui_a11y_what">O Buddy usa o serviço de acessibilidade do Android para fazer o que você pede em outros apps: ele lê o que está na tela e toca, digita e rola por você. Ele também mostra o balão flutuante.</string>
+    <string name="ui_a11y_data">Enquanto uma tarefa está em andamento, o conteúdo da tela, que pode incluir informações pessoais como mensagens, nomes ou endereços, é enviado ao serviço de IA do agente que você escolher (Anthropic para o Claude Code, OpenAI para o Codex, Google para o Antigravity, xAI para o Grok, GitHub para o Copilot ou o provedor do seu modelo do OpenCode ou do Pi), apenas para realizar o seu pedido.</string>
+    <string name="ui_a11y_no_servers">O Buddy não tem servidores próprios. Ele não coleta, vende nem compartilha esses dados, e não os usa para anúncios.</string>
+    <string name="ui_a11y_asks">O Buddy pede seu OK antes de qualquer coisa que envie, publique, compre ou exclua. Você pode desativar o serviço quando quiser nas configurações de acessibilidade do Android.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="setup_step_a11y_title">Ative o serviço de acessibilidade do Buddy</string>
+    <string name="setup_step_a11y_body">Ele mostra o balão e permite que o Buddy leia a tela, toque e digite por você.</string>
+    <!-- Second paragraph of the accessibility step on Android 13+. "Restricted setting", "App info" and "Allow restricted settings" are Android's own labels: use the wording Android uses in your language. ⋮ is the three-dot menu icon. -->
+    <string name="setup_step_a11y_restricted">Botão acinzentado (“Configuração restrita”)? O Android bloqueia isso em apps instalados por arquivo. Toque em Informações do app, depois em ⋮ no canto superior direito → Permitir configurações restritas e tente de novo.</string>
+    <!-- Button: opens Android's accessibility settings. -->
+    <string name="setup_open_settings">Abrir configurações</string>
+    <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
+    <string name="setup_step_name_a11y">Ative o serviço de acessibilidade</string>
+    <string name="setup_outside_background">Trabalhar em segundo plano</string>
+    <string name="setup_outside_background_info">Os agentes das suas próprias sessões trabalham numa tela oculta, como um chat no modo segundo plano: você continua usando o telefone, e eles seguem mesmo com ele bloqueado. Cartões e perguntas continuam chegando a você. Um passo que precisa dos seus olhos, como um login, traz o app para a sua tela. Precisa do modo segundo plano configurado.</string>
+    <string name="setup_live_agent">Voz ao vivo usa</string>
+    <string name="setup_live_agent_default">Padrão</string>
+    <string name="setup_live_agent_info">A voz ao vivo iniciada segurando a bolha ou o botão liga/desliga abre um chat novo com este agente. Padrão é o seu agente padrão (agora %1$s).</string>
+    <string name="setup_live_continue">Continuar o último chat</string>
+    <string name="setup_live_continue_info">Ligado: a voz ao vivo continua seu último chat com esse agente. Desligado: um chat novo a cada vez.</string>
+    <!-- Settings screen: Experience. -->
+    <string name="phone_control">Controle do telefone</string>
+    <string name="phone_control_info">Permita que os agentes leiam a tela, toquem nela e digitem, e mostre a bolha flutuante. O chat e os anexos funcionam mesmo com essa opção desativada.</string>
+    <string name="chat_only">Continuar apenas com o chat</string>
+    <string name="phone_control_off">O controle do telefone está desativado nas configurações do Buddy.</string>
+    <string name="setup_chat_bubble">Balão de chat</string>
+    <!-- ✕ is the close target that appears while dragging the bubble. -->
+    <string name="setup_chat_bubble_info">Flutua sobre outros apps. Arraste-o até o ✕ para ocultá-lo; os cartões de aprovação continuam aparecendo quando um agente precisa do seu OK.</string>
+    <string name="setup_bubble_hide_in_app">Ocultar enquanto o Buddy está aberto</string>
+    <string name="setup_bubble_hide_in_app_info">Sem balão sobre as telas do próprio Buddy. Ele ainda aparece ali para um cartão de aprovação ou uma pergunta, e volta quando você sai do Buddy.</string>
+    <!-- Setting: what a tap on the floating bubble does. Title above three short choices. -->
+    <string name="setup_tap_action">Ao tocar no balão</string>
+    <!-- Choice: a tap opens the floating chat panel. Keep it short (it shares a row with two more). -->
+    <string name="setup_tap_panel">Painel</string>
+    <!-- Choice: a tap starts the microphone. Keep it short. -->
+    <string name="setup_tap_talk">Falar</string>
+    <!-- Choice: a tap opens the chat full screen in the app. Keep it short. -->
+    <string name="setup_tap_app">App completo</string>
+    <!-- Explains the "Chat panel" choice. -->
+    <string name="setup_tap_panel_info">Abre o chat flutuante sobre o app em que você está. Toque e segure o balão para ver mais.</string>
+    <!-- Explains the "Full app" choice. -->
+    <string name="setup_tap_app_info">Abre o chat em tela cheia no Buddy. Toque e segure o balão para ver mais.</string>
+    <!-- Setting: the size of the floating chat panel. Title above two short choices. -->
+    <string name="setup_panel_size">Tamanho do painel de chat</string>
+    <!-- Choice: the panel fills the screen. Keep it short. -->
+    <string name="setup_panel_full">Tela cheia</string>
+    <!-- Choice: a smaller panel. Keep it short. -->
+    <string name="setup_panel_compact">Compacto</string>
+    <string name="setup_panel_size_info">Tela cheia vai de uma borda à outra. Compacto é menor e fica longe das bordas da tela, para que os gestos laterais continuem funcionando.</string>
+    <!-- Explains the "Talk" choice of setup_tap_action. -->
+    <string name="setup_tap_to_talk_info">Um toque abre o microfone: diga o que você quer e a mensagem é enviada quando você faz uma pausa. Toque e segure o balão para ver o chat e mais.</string>
+    <string name="setup_voice_cards">Responder aos cartões por voz</string>
+    <string name="setup_voice_cards_info">Depois de ler um cartão em voz alta, o Buddy escuta: diga “aprovar” ou “negar”, ou a opção que quiser. Requer “Ler respostas em voz alta”. Não funciona com o telefone bloqueado. Qualquer pessoa por perto poderia responder.</string>
+    <string name="voice_card_approval">O Buddy precisa da sua aprovação. %1$s</string>
+    <string name="voice_card_question">O Buddy pergunta: %1$s Opções: %2$s</string>
+    <string name="voice_card_hint">Diga aprovar ou negar.</string>
+    <string name="voice_card_yes">aprovar,aprovado,aprovo,sim,ok,pode,vai em frente</string>
+    <string name="voice_card_no">negar,negado,nego,não,nao,pare,cancelar,cancela</string>
+    <string name="setup_update_notices">Avisos de atualização</string>
+    <string name="setup_update_notices_info">O Buddy verifica o GitHub uma vez por dia e avisa você quando sai uma nova versão.</string>
+    <string name="setup_check_updates">Verificar atualizações</string>
+    <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
+    <string name="setup_check_updates_info">Você tem o Buddy %1$s. Ou peça a qualquer agente: “atualize-se”.</string>
+    <string name="setup_ask_new_apps">Perguntar sobre cada app novo</string>
+    <string name="setup_ask_new_apps_info">Na primeira vez que um agente trabalha em um app que você não configurou em %1$s, o Buddy pergunta se ele pode trabalhar ali sozinho ou se deve perguntar antes, e guarda sua resposta para esse app. Só em conversas em Perguntar, e nunca para apps de banco e pagamento, Configurações e lojas de apps, que sempre perguntam.</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <!-- Android's installer is open. Install is the installer's button: use the label Android shows in your language. -->
+    <string name="tools_status_tap_install">Toque em Instalar e confirme</string>
+    <!-- Android's installer is open. Update is the installer's button: use the label Android shows in your language. -->
+    <string name="tools_status_tap_update">Toque em Atualizar e confirme</string>
+    <!-- An app the agent opened the installer for is now installed (adjective). -->
+    <string name="tools_status_installed">App instalado</string>
+    <!-- Downloading Buddy's update. %1$s = version number, e.g. 2.1.13 -->
+    <string name="tools_status_downloading">Baixando o Buddy %1$s…</string>
+    <!-- Notification rules -->
+    <string name="card_label_countdown">APROVAÇÃO AUTOMÁTICA EM BREVE</string>
+    <string name="rules_log_no_service">o serviço de acessibilidade do Buddy está desativado</string>
+    <string name="bubble_browser_thumb">Visualização ao vivo do navegador em segundo plano. Toque para abrir em tela cheia.</string>
+    <string name="bubble_browser_thumb_hide">Ocultar</string>
+    <string name="check_a11y">Serviço de acessibilidade</string>
+    <string name="check_a11y_bad">Não está ativo, então o Buddy não consegue ver nem usar a tela. Ative o Buddy nas configurações de acessibilidade.</string>
+    <!-- Background mode -->
+    <string name="background_title">Modo em segundo plano</string>
+    <string name="background_row">Os agentes trabalham em uma tela só deles enquanto você usa o telefone</string>
+    <string name="background_intro">No modo em segundo plano, um agente trabalha em uma tela só dele, que você não vê. Você continua com a sua tela, o seu teclado e o seu botão Voltar, e o trabalho segue mesmo com o telefone bloqueado.</string>
+    <string name="background_how">O Android só deixa a Depuração por Wi-Fi criar uma tela assim, então o Buddy faz o pareamento com ela uma vez, aqui mesmo neste telefone. Não precisa de computador.</string>
+    <string name="background_step1">1. Toque em Configurar. O Buddy abre as Opções do desenvolvedor e encontra a Depuração por Wi-Fi para você.</string>
+    <string name="background_step2">2. Ele ativa a Depuração por Wi-Fi (o Wi-Fi precisa estar conectado) e abre “Parear o dispositivo com um código de pareamento”.</string>
+    <string name="background_step3">3. Ele lê o código, faz o pareamento e traz você de volta para cá. Se parar em algum ponto, faça esse passo você mesmo e o Buddy continua.</string>
+    <string name="background_setup">Configurar</string>
+    <string name="background_open_options">Abrir Opções do desenvolvedor</string>
+    <string name="background_installing">Baixando o adb para o Linux do Buddy…</string>
+    <string name="background_waiting">Aguardando “Parear o dispositivo com um código de pareamento” na Depuração por Wi-Fi…</string>
+    <string name="background_pairing">Pareando…</string>
+    <string name="background_starting">Iniciando o ajudante…</string>
+    <string name="background_using_screen">O Buddy está usando a tela por um instante…</string>
+    <string name="background_ready">Pronto</string>
+    <string name="background_ready_info">Ative em cada chat: Opções do chat → Trabalhar em segundo plano.</string>
+    <string name="background_paired">Pareado</string>
+    <string name="background_asleep">O ajudante não está em execução. Ele inicia com a primeira tarefa em segundo plano, ou agora. Depois de reiniciar o telefone, toque em Iniciar agora: o Buddy ativa a Depuração por Wi-Fi para isso (o Wi-Fi precisa estar conectado).</string>
+    <string name="background_start_now">Iniciar agora</string>
+    <string name="background_failed">Não deu certo: %1$s</string>
+    <string name="background_needs_linux">O modo em segundo plano precisa do Linux do Buddy. Instale um agente primeiro.</string>
+    <string name="background_needs_service">Ative primeiro o serviço de acessibilidade do Buddy.</string>
+    <string name="background_no_dialog">O Buddy não viu a caixa de pareamento a tempo. Tente de novo.</string>
+    <string name="background_remove">Remover</string>
+    <string name="background_remove_text">O Buddy esquece o pareamento e para o ajudante. Os chats voltam a trabalhar na tela real.</string>
+    <string name="background_default">Novos chats trabalham em segundo plano</string>
+    <string name="background_default_info">Cada chat continua com seu próprio botão em Opções do chat.</string>
+    <string name="background_restart">Iniciar de novo após reiniciar o telefone</string>
+    <string name="background_restart_info">Depois de reiniciar o telefone, o Buddy ativa a Depuração por Wi-Fi e inicia o ajudante sozinho, assim que o telefone é desbloqueado. É preciso Wi-Fi depois de reiniciar, em uma rede onde a Depuração por Wi-Fi é sempre permitida. Se não funcionou, toque em Iniciar agora.</string>
+    <string name="background_restart_cant">Este telefone não deixa o Buddy ativar a Depuração por Wi-Fi sozinho, então isso não funciona aqui: depois de reiniciar, toque em Iniciar agora.</string>
+    <string name="chat_bg_connected">Conectado</string>
+    <string name="chat_bg_disconnected">Não conectado</string>
+    <string name="chat_bg_not_set_up">Não configurado</string>
+    <string name="chat_bg_checking">Verificando…</string>
+    <string name="chat_bg_pair_again">Parear de novo</string>
+    <string name="chat_bg_more">Mais configurações</string>
+    <string name="chat_bg_connected_info">Agentes em conversas em segundo plano podem trabalhar em uma tela própria.</string>
+    <string name="chat_bg_needs_control">Precisa do Controle do telefone</string>
+    <string name="chat_bg_needs_control_info">Os agentes leem e tocam na tela oculta deles pelo Controle do telefone, que não está em execução agora. Ative-o nas configurações do Buddy e o modo em segundo plano volta a funcionar.</string>
+    <string name="chat_bg_setup_info">Permite que um agente trabalhe nos seus apps em uma tela própria enquanto você usa o telefone. A configuração leva cerca de um minuto e precisa de Wi-Fi.</string>
+    <string name="background_security">A Depuração por Wi-Fi permite que dispositivos pareados controlem este telefone. O Buddy pareia apenas a si mesmo, neste telefone, e o ajudante só escuta aqui.</string>
+    <string name="chat_background_info">O agente usa uma tela só dele e você continua usando o telefone. Um passo que precisa de você, como um login, vai para a sua tela.</string>
+    <string name="background_preview">Tela em segundo plano</string>
+    <string name="background_show">Mostrar na minha tela</string>
+    <string name="background_usb_note">O Buddy também ativa a Depuração USB. Com ela, o ajudante continua em execução quando o Wi-Fi cai e o Android desativa a Depuração por Wi-Fi. Deixe ativada.</string>
+    <string name="background_shell">Comandos no telefone</string>
+    <string name="background_shell_switch">Agentes podem executar comandos no telefone</string>
+    <string name="background_shell_info">Nos chats com as ferramentas do Linux, o agente pode executar comandos no próprio telefone, como o “adb shell” faz: instalar e abrir apps, mudar configurações, ler logs e arquivos. Uma mensagem ou página da web que ele lê pode tentar enganá-lo para executar algum.</string>
+    <string name="background_shell_ask">Perguntar antes de cada comando</string>
+    <string name="background_shell_ask_info">Um cartão de aprovação mostra o comando antes. Sem ele, nada fica entre um agente enganado e o seu telefone: um comando pode até tocar em um cartão de aprovação.</string>
+    <string name="background_install">Instalar apps sem a janela do Android</string>
+    <string name="background_install_info">Um app do Linux do Buddy é instalado pelo ajudante quando você diz sim no cartão do próprio Buddy. O instalador do Android não abre, então esse cartão é a única pergunta. As atualizações do próprio Buddy são instaladas do mesmo jeito depois que você toca em Atualizar. O ajudante precisa estar em execução.</string>
+    <string name="tools_card_install">Instalar neste telefone, sem a janela do próprio Android?\n\n%1$s</string>
+    <string name="tools_card_shell">Executar no telefone:\n%1$s</string>
+    <string name="activity_shell">Executando um comando no telefone</string>
+    <string name="hub_tool_phone_shell">Comando no telefone: %1$s</string>
+    <string name="chat_background_short">Uma tela só dele; você continua usando o telefone.</string>
+    <string name="chat_shell_ask_short">Um cartão de aprovação mostra antes cada comando do telefone. Desligado, nada fica entre um agente enganado e seu telefone.</string>
+    <string name="tool_install_apk">Instalar um app</string>
+    <string name="tool_install_apk_info">Abre o instalador do Android para um app criado por um agente; você toca em Instalar</string>
+    <string name="tool_wait_for_install">Esperar uma instalação</string>
+    <string name="tool_wait_for_install_info">Espera até você instalar ou atualizar um app</string>
+    <string name="tool_update_buddy">Atualizar o Buddy</string>
+    <string name="tool_update_buddy_info">Procura uma nova versão do Buddy e abre a atualização</string>
+    <string name="tool_phone_shell">Comandos no telefone</string>
+    <string name="tool_phone_shell_info">Executa comandos no telefone; também precisa do botão Comandos no telefone em Modo em segundo plano</string>
+    <string name="setup_face_anim">Animação</string>
+    <string name="setup_face_anim_once">Ao desbloquear</string>
+    <string name="setup_face_anim_loop">Sempre</string>
+    <string name="setup_face_anim_off">Desativada</string>
+    <string name="setup_face_anim_note">Toca uma vez sempre que você desbloqueia o telefone, o tempo todo ou nunca. O tempo todo gasta mais bateria.</string>
+    <string name="tool_call_log">Ler o registro de chamadas</string>
+    <string name="tool_call_log_info">Chamadas recentes: quem, quando, quanto tempo; precisa do modo em segundo plano</string>
+    <string name="tool_sms_list">Ler SMS</string>
+    <string name="tool_sms_list_info">SMS recentes; precisa do modo em segundo plano</string>
+    <string name="hub_tool_call_log">Lendo o registro de chamadas</string>
+    <string name="hub_tool_sms_list">Lendo SMS</string>
+    <string name="background_older">O auxiliar de antes da atualização ainda está rodando, então os chats em segundo plano podem funcionar. Para iniciar o novo, o Buddy precisa uma vez da depuração por Wi-Fi: toque em Iniciar agora.</string>
+    <string name="routines_row">Tarefas guardadas para repetir em segundos</string>
+    <plurals name="routines_row_saved">
+        <item quantity="one">%d rotina</item>
+        <item quantity="other">%d rotinas</item>
+    </plurals>
+    <string name="background_mute">Silenciar apps em telas ocultas</string>
+    <string name="background_mute_info">Um app em primeiro plano numa tela oculta não emite som (um vídeo que começa sozinho), a menos que também esteja na sua tela. O Buddy devolve o som quando ele sai da tela oculta, e nunca mexe em um app que você mesmo silenciou. Precisa do auxiliar rodando.</string>
+    <!-- Keep Wireless debugging on (DebugLock). -->
+    <string name="debug_lock">Manter a depuração sem fios ativa</string>
+    <string name="debug_lock_info">Quando o telemóvel a desliga, o Buddy volta a ligá-la (com Wi-Fi), para que o ajudante possa sempre voltar a arrancar.</string>
+    <string name="background_fixed">Iniciar de novo sem Wi-Fi</string>
+    <string name="background_fixed_info">Alguns telefones param o ajudante quando um cabo é conectado ou desconectado, e iniciá-lo de novo normalmente precisa de Wi-Fi. Com isto ativado, a depuração do telefone também escuta em uma porta fixa até o telefone reiniciar, e o Buddy pode iniciar o ajudante em qualquer lugar. Outros dispositivos na mesma rede podem alcançar essa porta, mas precisam da chave do Buddy para entrar. Se o telefone pedir para permitir a depuração de um dispositivo que você não conhece, recuse.</string>
+    <string name="background_fixed_on">A porta fica aberta até o telefone reiniciar. Até lá, a depuração sem fios pode ficar desligada. Depois de reiniciar, o ajudante precisa de Wi-Fi uma vez.</string>
+    <string name="background_fixed_later">Passa a funcionar na próxima vez que o ajudante iniciar com Wi-Fi.</string>
+    <string name="debug_lock_channel">Depuração sem fios</string>
+    <string name="debug_lock_off_title">A depuração sem fios está desligada</string>
+    <string name="debug_lock_off_text">O telemóvel desligou-a e o Buddy não a conseguiu voltar a ligar. O modo em segundo plano para até voltar a estar ligada: toque para o iniciar.</string>
+    <string name="onboarding_pi_provider">IA que você conectar a ele</string>
+    <string name="debug_lock_ask_title">Permitir a depuração sem fios neste Wi-Fi</string>
+    <string name="debug_lock_ask_text">Seu telefone desativou de novo neste ponto de acesso Wi-Fi (uma rede mesh tem vários). Toque aqui e ative a depuração por Wi-Fi: o telefone então pergunta. Marque “Sempre permitir nesta rede” e toque em Permitir.</string>
+    <string name="debug_lock_settings_text">O modo em segundo plano não pode voltar a iniciar até estar ligada. Se o telefone perguntar, marque “Permitir sempre nesta rede” e toque em Permitir.</string>
+    <string name="debug_lock_turn_on">Ligar</string>
+    <string name="debug_lock_by_hand">Ative aqui a depuração por Wi-Fi e depois volte ao Buddy.</string>
+    <string name="background_type_code">O Buddy não captou o código de pareamento. Se “Parear dispositivo com código de pareamento” estiver aberto, mantenha aberto e digite aqui o código de 6 dígitos.</string>
+    <string name="background_no_code">Ainda não está aberto</string>
+    <string name="takeover_nothing">Nada está aberto na tela oculta dele.</string>
+    <string name="takeover_bar_title">Você está com a tela de %1$s</string>
+    <string name="takeover_bar_paused">%1$s está pausado e espera por você</string>
+    <string name="takeover_keep">Manter aqui</string>
+    <string name="takeover_give_back">Devolver</string>
+    <string name="takeover_more_time">Mais tempo</string>
+    <string name="takeover_stop">Parar aqui</string>
+    <string name="takeover_reminder">%1$s espera há um minuto enquanto você está com a tela dele. Escreva algo para ele (ele recebe a tela de volta com isso) ou:</string>
+    <string name="takeover_note_back">Você ficou com a tela dele por %1$s e devolveu</string>
+    <string name="takeover_note_stopped">Você o parou no app dele</string>
+    <string name="takeover_failed">Não foi possível devolver o app: %1$s</string>
+    <string name="team_tab_members">Membros</string>
+    <string name="team_screens_none">Nenhum membro tem tela agora.</string>
+    <string name="team_filter_all">Todos %1$d</string>
+    <string name="team_filter_working">Trabalhando %1$d</string>
+    <string name="team_filter_needs">Precisam de você %1$d</string>
+    <string name="team_needs_you">Precisa de você</string>
+    <string name="team_screen_live">Ao vivo</string>
+    <string name="team_screen_done">Concluído</string>
+    <string name="team_screen_yours">Na sua tela</string>
+    <string name="team_screen_on_yours">O app dele está na sua tela: ele espera até você devolver.</string>
+    <string name="team_without_screen">Sem tela</string>
+    <string name="team_watch_hint">Toque numa tela para assistir. Assistir nunca atrapalha o agente.</string>
+    <string name="team_watch_only">Você só está assistindo. Seus toques não chegam a esta tela.</string>
+    <string name="team_take_over">Assumir</string>
+    <string name="team_open_its_chat">Abrir o chat dele</string>
+    <string name="team_watch_of">Ver a tela de %1$s</string>
+    <string name="team_next_screen">Próxima tela</string>
+    <string name="team_previous_screen">Tela anterior</string>
+</resources>

@@ -386,12 +386,21 @@ final class Models {
      * A service model that lists its levels (DeepSeek: low, high, max) keeps only those, besides Auto.
      */
     static String[][] efforts(Sessions.Session s) {
-        String ref = effective(s);
+        return efforts(s.backend, effective(s), s.actualModel);
+    }
+
+    /** The same for an agent and a model picked for it ("": its default), without a chat: a team's member. */
+    static String[][] efforts(String backend, String model) {
+        return efforts(backend, model.isEmpty() ? agentDefault(backend) : model, "");
+    }
+
+    /** ref: the model as it will run, "" for the agent's own default; actualModel: what that turned out to be, if known. */
+    private static String[][] efforts(String backend, String ref, String actualModel) {
         Providers.P p = Providers.of(ref);
         java.util.List<String> levels;
         if (p != null) {
             // a service's model: what the agent accepts at all, less what the service says the model lacks
-            levels = agentEfforts(s.backend);
+            levels = agentEfforts(backend);
             org.json.JSONObject m = p.modelInfo(Providers.model(ref));
             org.json.JSONArray e = m == null ? null : m.optJSONArray("efforts");
             if (e != null && e.length() > 0) {
@@ -401,13 +410,13 @@ final class Models {
             }
         } else {
             // the agent's own: the chat's model, or the one its default is (as far as it has said)
-            String id = !ref.isEmpty() ? ref : !s.actualModel.isEmpty() ? s.actualModel : defaultId(s.backend);
-            String[] row = row(s.backend, id);
-            levels = row != null ? split(row[2]) : agentEfforts(s.backend);
+            String id = !ref.isEmpty() ? ref : !actualModel.isEmpty() ? actualModel : defaultId(backend);
+            String[] row = row(backend, id);
+            levels = row != null ? split(row[2]) : agentEfforts(backend);
         }
         if (levels.isEmpty()) return null;
         String[][] out = new String[levels.size() + 1][];
-        out[0] = new String[]{"", BuddyApp.str(R.string.models_effort_auto)};
+        out[0] = new String[]{"", effortLabel("")};
         for (int i = 0; i < levels.size(); i++) out[i + 1] = new String[]{levels.get(i), effortLabel(levels.get(i))};
         return out;
     }
@@ -434,8 +443,9 @@ final class Models {
     }
 
     /** A level's name: translated for the ones Buddy knows, the agent's own word for a new one ("ultra" → "Ultra"). */
-    private static String effortLabel(String e) {
+    static String effortLabel(String e) {
         switch (e) {
+            case "": return BuddyApp.str(R.string.models_effort_auto);
             case "low": return BuddyApp.str(R.string.models_effort_low);
             case "medium": return BuddyApp.str(R.string.models_effort_medium);
             case "high": return BuddyApp.str(R.string.models_effort_high);

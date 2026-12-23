@@ -44,6 +44,9 @@ final class PiSignIn {
         Process p = Linux.builder(c, "/bin/sh", "-c", "command -v script >/dev/null || " + Linux.apk(120) + "add -q util-linux-misc >/dev/null 2>&1; "
                 + "export TERM=dumb COLUMNS=4000; exec script -qefc 'pi auth login " + provider + " --no-browser' /dev/null").start();
         PiSignIn s = new PiSignIn(p);
+        // (one of its own for each try: a cancelled one that ends late doesn't let go of the next)
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(c, CoreService.Why.SIGNIN, "pi " + System.identityHashCode(s),
+                c.getString(R.string.core_why_signin, "Pi"));
         new Thread(() -> s.read(provider, l), "pi-signin").start();
         return s;
     }
@@ -97,6 +100,7 @@ final class PiSignIn {
             p.waitFor();
         } catch (InterruptedException ignored) {
         }
+        if (Edition.ON_DEMAND_SERVICE) CoreService.release(BuddyApp.context(), CoreService.Why.SIGNIN, "pi " + System.identityHashCode(this));
         if (cancelled) return;
         String text = all.toString().trim();
         boolean ok = p.exitValue() == 0 && !text.toLowerCase(java.util.Locale.ROOT).contains("error");

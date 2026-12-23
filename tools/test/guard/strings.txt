@@ -1,0 +1,42 @@
+# Strings and source lines for tools/guard.py --self-test. One per line: <kind><TAB><text>.
+#   pass, fail                a string in the code: must not, or must, break play's code rules
+#   source-pass, source-fail  a line of play's Java sources: must not, or must, break the sources rule
+# The pm and adb patterns are word-bounded, so the 'pm install' inside 'npm install' passes.
+pass	npm install -g x
+pass	npm install -g --ignore-scripts x >/tmp/npm.log 2>&1; tail -5 /tmp/npm.log;
+pass	npm install --no-save --no-package-lock --ignore-scripts --prefix /d x@1 >/d/npm.log 2>&1
+pass	cd /x && pnpm install
+pass	the --pm install flag
+pass	pm installed it
+pass	gadb connect
+pass	app.buddy.assistant
+pass	content://media/external
+pass	takeScreenshotOfPage
+fail	pm install -r a.apk
+fail	cat /x/a.apk | pm install -r -S 12 2>&1; rm -f /x/a.apk
+fail	pm grant app.x android.permission.WRITE_SECURE_SETTINGS
+fail	adb -s $d shell "pm grant x y"
+fail	pm uninstall x
+fail	adb connect 127.0.0.1:5555
+fail	adb pair 127.0.0.1:37000 123456
+fail	adb tcpip 5555
+fail	CLASSPATH=/x app_process / x.Main
+fail	settings put global adb_wifi_enabled 1
+fail	content://sms/inbox
+fail	content://call_log/calls
+fail	cmd wifi status
+fail	enabled_accessibility_services
+fail	app.buddy.mcp
+fail	app.buddy.mcp.PAIR
+fail	Landroid/accessibilityservice/AccessibilityService;
+fail	(Landroid/accessibilityservice/GestureDescription;)V
+fail	android/content/pm/PackageInstaller$Session
+fail	dispatchGesture
+fail	getRootInActiveWindow
+source-pass	String s = "npm install";
+source-pass	// pictures come from the browser's own capture
+source-fail	import android.accessibilityservice.AccessibilityService;
+source-fail	lp.type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
+source-fail	svc.dispatchGesture(g, null, null);
+source-fail	takeScreenshot(Display.DEFAULT_DISPLAY, exec, cb);
+source-fail	for (AccessibilityWindowInfo w : getWindowsOnAllDisplays().get(0)) {

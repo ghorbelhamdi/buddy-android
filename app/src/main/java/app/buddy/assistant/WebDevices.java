@@ -42,7 +42,14 @@ final class WebDevices {
 
     static void setOn(Context c, boolean on) {
         sp(c).edit().putBoolean("on", on).apply();
+        if (Edition.ON_DEMAND_SERVICE) hold(c);
         changed();
+    }
+
+    /** Buddy Code: its service runs while other devices may come in (the switch as it is now). */
+    static void hold(Context c) {
+        if (on(c)) CoreService.need(c, CoreService.Why.DEVICES, "web", c.getString(R.string.core_why_devices));
+        else CoreService.release(c, CoreService.Why.DEVICES, "web");
     }
 
     /** A paired device: its name, its key's hash, when it was added and last seen. */
@@ -130,7 +137,7 @@ final class WebDevices {
     private static final ThreadLocal<Boolean> NEXT_PHONE_ONLY = new ThreadLocal<>();
 
     /**
-     * BuddyService.card, as a card goes up: whether it's the phone's only. It is marked by the text it really shows
+     * BuddyCore.card, as a card goes up: whether it's the phone's only. It is marked by the text it really shows
      * (a reviewer's reason may have been added to what was asked), and counted: two cards can say the same.
      */
     static boolean cardShown(String shownText) {
@@ -145,23 +152,28 @@ final class WebDevices {
         changed();
     }
 
-    /** The card waiting in the bubble is not for a paired browser: the phone's only, or an incognito chat's. */
-    static boolean privateCard(BuddyService svc) {
-        return !phoneOnly.isEmpty() || onMain(() -> svc.bubble() != null && hidden(svc.bubble())) != Boolean.FALSE;
+    /** Is a card with this text the phone's only? */
+    static boolean phoneOnly(String shownText) {
+        return phoneOnly.containsKey(shownText);
     }
 
-    private static boolean hidden(Bubble b) {
+    /** The card waiting in the bubble is not for a paired browser: the phone's only, or an incognito chat's. */
+    static boolean privateCard() {
+        return !phoneOnly.isEmpty() || onMain(() -> hidden(BuddyCore.get().cards())) != Boolean.FALSE;
+    }
+
+    private static boolean hidden(Cards b) {
         String text = b.pendingConfirmText();
         if (text == null) return false;
         Sessions.Session cs = b.pendingChat();
         return phoneOnly.containsKey(text) || (cs != null && cs.incognito);
     }
 
-    static String askOnPhone(BuddyService svc, String text) throws InterruptedException {
+    static String askOnPhone(BuddyCore svc, String text) throws InterruptedException {
         return askOnPhone(svc, text, false);
     }
 
-    static String askOnPhone(BuddyService svc, String text, boolean canAuto) throws InterruptedException {
+    static String askOnPhone(BuddyCore svc, String text, boolean canAuto) throws InterruptedException {
         NEXT_PHONE_ONLY.set(true);
         try {
             return svc.askConfirm(text, canAuto);
@@ -171,12 +183,12 @@ final class WebDevices {
     }
 
     /** Setup questions also stay on the phone, including while queued behind another card. */
-    static String questionOnPhone(BuddyService svc, String text, List<String> options, boolean handsOn,
+    static String questionOnPhone(BuddyCore svc, String text, List<String> options, boolean handsOn,
                                   java.util.function.Supplier<String> done) throws InterruptedException {
         phoneOnly.merge(text, 1, Integer::sum);
         changed();
         try {
-            return svc.askQuestion(text, options, handsOn, done);
+            return svc.askQuestion(text, options, handsOn, done, "read_screen"); // (only screen code asks one)
         } finally {
             // A timed-out question is removed on the main thread.
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> cardGone(text));
@@ -204,8 +216,7 @@ final class WebDevices {
         if (n.isEmpty() || n.length() > 40 || !Computers.validHost(h) || !Computers.validUser(u) || pt < 1 || pt > 65535)
             return new JSONObject().put("error", "Fill in a name, the computer's address and your user name there.");
         if (!Linux.installed(c)) return new JSONObject().put("error", "Adding a computer needs Buddy's Linux: install it on the phone first.");
-        BuddyService svc = BuddyService.get();
-        if (svc == null) return new JSONObject().put("error", "Buddy's accessibility isn't on on the phone.");
+        BuddyCore svc = BuddyCore.get();
         if (!adding.compareAndSet(false, true)) return new JSONObject().put("error", "Another computer is being added: answer that card first.");
         try {
             Computers.Computer m = new Computers.Computer(Computers.newId(), n, h, u, pt, "each");
@@ -226,8 +237,7 @@ final class WebDevices {
 
     /** A device asks to pair: the card names it, its address and the code its page shows. The key, or null. */
     private static String pair(Context c, String name, String code, InetAddress from) throws InterruptedException {
-        BuddyService svc = BuddyService.get();
-        if (svc == null) return null;
+        BuddyCore svc = BuddyCore.get();
         String n = name == null ? "" : name.replaceAll("[^\\p{L}\\p{N} ._-]", "").trim();
         if (n.length() > 40) n = n.substring(0, 40);
         if (n.isEmpty()) n = c.getString(R.string.web_device_unnamed);
@@ -301,7 +311,7 @@ final class WebDevices {
     }
 
     static <T> T onMain(Callable<T> work) {
-        BuddyService svc = BuddyService.get();
+        BuddyCore svc = BuddyCore.get();
         AtomicReference<T> out = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
         java.util.concurrent.atomic.AtomicBoolean gaveUp = new java.util.concurrent.atomic.AtomicBoolean(),
@@ -316,8 +326,7 @@ final class WebDevices {
                 done.countDown();
             }
         };
-        if (svc != null) svc.runOnMain(r);
-        else new android.os.Handler(android.os.Looper.getMainLooper()).post(r);
+        svc.runOnMain(r);
         try {
             if (!done.await(10, TimeUnit.SECONDS)) {
                 gaveUp.set(true);
@@ -448,7 +457,7 @@ final class WebDevices {
                     // (rows move when a message is taken back: the page says which step it means, by its stamp)
                     String made = param(query, "at");
                     if (made != null && !made.equals(Long.toString(x.madeAt))) return null;
-                    return x.kind == Bubble.Kind.STEP && x.thought == null ? x : null;
+                    return x.kind == Kind.STEP && x.thought == null ? x : null;
                 });
                 if (m == null) return error(404, "unknown");
                 if (path.endsWith("picture")) {
@@ -479,6 +488,15 @@ final class WebDevices {
                     return new JSONObject().put("text", m.text);
                 });
                 return result == null ? error(409, c.getString(R.string.web_unchanged)) : json(result);
+            }
+            // after the page's own Stop: the words the agent never got, for the page's message box. Given once: none
+            // when the chat on the phone or the bubble had them first
+            case "/web/unsent": {
+                if (!"POST".equals(method)) return error(405, "POST");
+                Sessions.Session s = shownOrMember(c, new JSONObject(new String(body, StandardCharsets.UTF_8)).optString("chat"));
+                JSONObject words = onMain(() -> s == null || s.running || s.incognito ? null
+                        : new JSONObject().put("text", ChatHub.get(c).takeUnsent(s)));
+                return words == null ? error(409, c.getString(R.string.web_unchanged)) : json(words);
             }
             case "/web/search": {
                 if (!"POST".equals(method)) return error(405, "POST");
@@ -593,27 +611,29 @@ final class WebDevices {
                 String why = WebPlaces.plan(c, new JSONObject(new String(body, StandardCharsets.UTF_8)), d, key);
                 return json(why == null ? new JSONObject() : new JSONObject().put("error", why));
             }
-            case "/web/routine": {
-                JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
-                String why = "delete".equals(in.optString("op")) ? null : WebPlaces.runRoutine(c, in);
-                if ("delete".equals(in.optString("op"))) Routines.delete(c, in.optString("name"));
+            case "/web/routine": { // (this and the screens below: unknown to the page in an app without them)
+                FullFeatures full = Edition.full();
+                if (full == null) return error(404, "unknown");
+                String why = full.webRoutine(c, new JSONObject(new String(body, StandardCharsets.UTF_8)));
                 return json(why == null ? new JSONObject() : new JSONObject().put("error", why));
             }
-            case "/web/screens": return json(Prefs.webScreens(c) ? WebPlaces.screens(c)
+            case "/web/screens": return Edition.full() == null ? error(404, "unknown") : json(Prefs.webScreens(c) ? WebPlaces.screens(c)
                     : new JSONObject().put("off", true).put("phone", false).put("screens", new JSONArray()));
             case "/web/close-screen": { // a chat's hidden screen ends (not while its agent works on it)
+                if (Edition.full() == null) return error(404, "unknown");
                 if (!Prefs.webScreens(c)) return json(new JSONObject().put("error", "Screens are off for other devices (Settings → Other devices on the phone)."));
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 String why = onMain(() -> {
                     Sessions.Session s = ChatHub.get(c).sessions.find(in.optString("chat"));
                     if (s == null || s.incognito) return "no such screen";
                     if (s.running) return "its agent is working on it: stop the chat first";
-                    Background.close(c, s.id);
+                    Hidden.close(c, s.id);
                     return "";
                 });
                 return json(why == null || !why.isEmpty() ? new JSONObject().put("error", why == null ? "Buddy didn't answer" : why) : new JSONObject());
             }
             case "/web/shot": { // a picture of a screen, to look at (never to touch)
+                if (Edition.full() == null) return error(404, "unknown");
                 String which = param(query, "id");
                 int w = 900;
                 try {
@@ -629,7 +649,7 @@ final class WebDevices {
                 }) != Boolean.TRUE) return error(404, "no such screen");
                 String why = WebPlaces.hiddenWhy(c, which);
                 if (why != null) return new Reply(423, "application/json", new JSONObject().put("error", why).toString());
-                byte[] b = "phone".equals(which) ? WebPlaces.phone(w) : Background.frame(c, which, w, 72);
+                byte[] b = "phone".equals(which) ? WebPlaces.phone(c, w) : Hidden.frame(c, which, w, 72);
                 if (!on(c) || device(c, key) == null || WebPlaces.hiddenWhy(c, which) != null)
                     return error(423, c.getString(R.string.web_on_phone));
                 return b == null ? new Reply(404, "application/json", new JSONObject().put("error", "nothing to show yet").toString())
@@ -645,6 +665,7 @@ final class WebDevices {
                     Sessions.Session s = shownChat(c, in.optString("chat"));
                     String mode = in.getString("approvals");
                     if (s == null || !java.util.Arrays.asList("", "strict", "routine").contains(mode)) return error(400, "unknown");
+                    if (!asksInApps()) return error(409, c.getString(R.string.web_unchanged)); // (the page shows no such line then)
                     String old = s.approvals;
                     boolean ask = WebPolicy.weaker(old, mode, "strict", "", "routine");
                     if (ask && !confirm(c, d, key, c.getString(R.string.chat_approvals) + " · " + Ui.approvalsName(c, mode)
@@ -667,7 +688,7 @@ final class WebDevices {
             case "/web/team": {
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 String act = in.optString("action");
-                if (!"dismiss".equals(act) && !"off".equals(act) && Background.setUp(c)) {
+                if (!"dismiss".equals(act) && !"off".equals(act) && Hidden.setUp(c)) {
                     // members with their own hidden screens, in a chat that works on the phone's screen: asked there first
                     JSONObject team = in.optJSONObject("team");
                     Sessions.Session s = shownChat(c, in.optString("chat"));
@@ -681,7 +702,9 @@ final class WebDevices {
                 Sessions.Session s = shownChat(c, param(query, "chat"));
                 if (s == null) return json(new JSONObject().put("error", "no such chat"));
                 return json(new JSONObject().put("team", Team.preset(c, String.valueOf(param(query, "structure")), s.backend).json())
-                        .put("screens", Background.setUp(c)));
+                        // (the leader's own: a member on the same agent and model starts with its effort)
+                        .put("agent", s.backend).put("model", s.model == null ? "" : s.model).put("effort", s.effort)
+                        .put("screens", Hidden.setUp(c)));
             }
             case "/web/edit": { // a message of the user's own, edited: asked again from there (the chat as it was is kept, archived)
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
@@ -810,6 +833,7 @@ final class WebDevices {
         return onMain(() -> {
             String def = Prefs.backend(c);
             JSONArray agents = new JSONArray(), models = new JSONArray();
+            JSONObject effortNames = new JSONObject();
             String agent = null;
             for (Account a : Account.ALL) {
                 if (!SetupState.signedIn(c, a.agent)) continue;
@@ -818,9 +842,20 @@ final class WebDevices {
             }
             if (agent == null && agents.length() > 0) agent = agents.getJSONObject(0).getString("id");
             if (agent != null) for (String[] m : Models.options(agent, true)) {
-                models.put(m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0]).put("name", m[1]));
+                JSONObject o = m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0]).put("name", m[1]);
+                String[][] e = m[0] == null ? null : Models.efforts(agent, m[0]); // (for a team's member, picked model by model)
+                if (e != null) {
+                    JSONArray levels = new JSONArray();
+                    for (String[] l : e) {
+                        levels.put(l[0]);
+                        effortNames.put(l[0], l[1]);
+                    }
+                    o.put("efforts", levels);
+                }
+                models.put(o);
             }
-            return new JSONObject().put("auto", Auto.firstAgent(c) != null).put("agents", agents).put("agent", agent == null ? "" : agent).put("models", models)
+            return new JSONObject().put("auto", Auto.firstAgent(c) != null).put("agents", agents).put("agent", agent == null ? "" : agent)
+                    .put("models", models).put("effortNames", effortNames)
                     .put("dev", Prefs.devMode(c)).put("linux", Linux.installed(c))
                     .put("background", Prefs.backgroundPaired(c) && Prefs.backgroundDefault(c)).put("canBackground", Prefs.backgroundPaired(c));
         });
@@ -865,12 +900,6 @@ final class WebDevices {
                 for (String[] o : Models.options(s.backend, true)) offered |= m.equals(o[0]);
                 if (!offered) return "that model isn't one this chat's agent has";
                 hub.setModel(s, m);
-                if (!s.effort.isEmpty()) { // (the new model may not have the level the chat had)
-                    boolean has = false;
-                    String[][] e = Models.efforts(s);
-                    if (e != null) for (String[] l : e) has |= s.effort.equals(l[0]);
-                    if (!has) hub.setEffort(s, "");
-                }
             } else if (in.has("effort")) {
                 String e = in.optString("effort");
                 boolean has = e.isEmpty();
@@ -955,17 +984,16 @@ final class WebDevices {
         final long ver = now;
         JSONObject out = onMain(() -> {
             ChatHub hub = ChatHub.get(c);
-            BuddyService svc = BuddyService.get();
-            Bubble bubble = svc == null ? null : svc.bubble();
+            Cards bubble = BuddyCore.get().cards();
             JSONArray chats = new JSONArray();
             for (Sessions.Session s : new ArrayList<>(hub.sessions.all)) {
                 if (!s.parent.isEmpty() || s.incognito || (s.messages.isEmpty() && !s.running)) continue;
                 String preview = "";
                 for (int i = s.messages.size() - 1; i >= 0; i--) {
                     Sessions.Msg m = s.messages.get(i);
-                    if (m.kind != Bubble.Kind.USER && m.kind != Bubble.Kind.BUDDY || m.preview().isEmpty()) continue;
+                    if (m.kind != Kind.USER && m.kind != Kind.BUDDY || m.preview().isEmpty()) continue;
                     preview = Ui.linkText(m.preview()).replace('\n', ' ');
-                    if (m.kind == Bubble.Kind.USER) preview = c.getString(R.string.main_chat_last_you, preview);
+                    if (m.kind == Kind.USER) preview = c.getString(R.string.main_chat_last_you, preview);
                     break;
                 }
                 chats.put(new JSONObject().put("id", s.id).put("title", s.label()).put("agent", Account.cliOf(s.backend))
@@ -976,9 +1004,10 @@ final class WebDevices {
                         .put("preview", ChatHub.clip(preview, 160)));
             }
             JSONObject o = new JSONObject().put("v", ver).put("chats", chats).put("palette", WebSettings.palette(c));
-            if (bubble != null && hidden(bubble)) {
-                o.put("phoneCard", true); // the page says one waits on the phone, without what it says
-            } else if (bubble != null && bubble.pendingConfirmText() != null) {
+            // the page says one waits on the phone, without what it says; a step that the user's tap on the phone starts
+            // (Cards.Card.handOff) shows so too, beside a card the page may answer
+            if (bubble != null && (hidden(bubble) || bubble.handOffWaits())) o.put("phoneCard", true);
+            if (bubble != null && !hidden(bubble) && bubble.pendingConfirmText() != null) {
                 Sessions.Session cs = bubble.pendingChat();
                 java.util.List<String> opts = bubble.pendingOptions();
                 long[] timer = bubble.countdown();
@@ -993,6 +1022,11 @@ final class WebDevices {
         return out == null ? new JSONObject().put("v", ver).put("chats", new JSONArray()) : out;
     }
 
+    /** Whether a chat has its approvals line, as on the phone: it's about steps in other apps, so about the phone's screen. */
+    private static boolean asksInApps() {
+        return Edition.FULL || Edition.screenReady();
+    }
+
     private static final int MAX_MESSAGES = 300;
 
     private static JSONObject chat(Context c, String id, String before) throws Exception {
@@ -1005,7 +1039,7 @@ final class WebDevices {
             JSONArray msgs = new JSONArray();
             List<Sessions.Msg> all = s.messages;
             int end = before == null ? all.size() : Math.min(all.size(), Math.max(0, Integer.parseInt(before)));
-            int first = WebPolicy.pageStart(end, MAX_MESSAGES, i -> all.get(i).kind == Bubble.Kind.USER || all.get(i).turn);
+            int first = WebPolicy.pageStart(end, MAX_MESSAGES, i -> all.get(i).kind == Kind.USER || all.get(i).turn);
             for (int i = first; i < end; i++) {
                 Sessions.Msg m = all.get(i);
                 // (the text alone: the page shows the files as files, not as the "📎 name" line the label adds)
@@ -1022,7 +1056,7 @@ final class WebDevices {
                 if (!m.linux.isEmpty()) o.put("lx", new JSONArray(m.linux));
                 // a chat with a team: who a message went to; who said this one (its colours: on dark, on light), and what it answers
                 if (!m.to.isEmpty()) o.put("to", m.to);
-                if (m.kind == Bubble.Kind.USER && !m.editable()) o.put("ne", true); // (went to members: not asked again)
+                if (m.kind == Kind.USER && !m.editable()) o.put("ne", true); // (went to members: not asked again)
                 if (!m.fromName.isEmpty()) {
                     o.put("fn", m.fromName).put("fo", m.fromOn).put("q", m.quote).put("qf", m.quoteFrom).put("from", m.from);
                     if (!m.from.isEmpty()) o.put("c", new JSONArray(java.util.Arrays.asList(Team.hex(m.color))));
@@ -1044,11 +1078,11 @@ final class WebDevices {
                     String state = TeamUi.state(c, h);
                     if (on && busy.isEmpty() && lead == null) busy = c.getString(R.string.team_member_working, m.name, state);
                     String last = h == null ? "" : Ui.linkText(ChatHub.clip(h.lastReply, 600)).replace('\n', ' ').trim();
-                    members.put(new JSONObject().put("id", m.id).put("chat", h == null ? "" : h.id).put("name", m.name).put("on", m.on()).put("goal", m.goal).put("state", state)
+                    members.put(new JSONObject().put("id", m.id).put("chat", h == null ? "" : h.id).put("name", m.name).put("on", m.shown(owner, h)).put("goal", m.goal).put("state", state)
                             .put("running", on).put("c", new JSONArray(java.util.Arrays.asList(Team.hex(m.color))))
                             .put("last", last.length() > 200 ? last.substring(0, 200) + "…" : last)
                             // (an app on its hidden screen: the panel shows it through /web/shot, with its rules)
-                            .put("screen", h != null && h.background && !h.incognito && Background.hasApp(h.id)));
+                            .put("screen", h != null && h.background && !h.incognito && Hidden.hasApp(h.id)));
                 }
                 team = new JSONObject().put("leader", new JSONObject().put("agent", Account.cliOf(owner.backend)).put("model", Models.chip(owner))
                                 .put("running", owner.running).put("waiting", Team.waits(hub, owner)).put("chat", owner.id))
@@ -1075,9 +1109,9 @@ final class WebDevices {
                     .put("running", s.running).put("status", s.running && s.status != null ? s.status : "")
                     .put("model", Models.chip(s)).put("dev", s.dev).put("background", s.background).put("archived", s.archived)
                     .put("canBackground", Prefs.backgroundPaired(c)).put("linux", Linux.installed(c))
-                    .put("screen", Prefs.webScreens(c) && Background.displayOf(s.id) != android.view.Display.DEFAULT_DISPLAY)
+                    .put("screen", Prefs.webScreens(c) && Hidden.displayOf(s.id) != android.view.Display.DEFAULT_DISPLAY)
                     .put("activity", WebTurns.activity(c, s)).put("hint", ChatActivity.inputHint(c, s))
-                    .put("approvals", ChatHub.get(c).approvalsEditable(s) ? s.approvals : null)
+                    .put("approvals", asksInApps() && ChatHub.get(c).approvalsEditable(s) ? s.approvals : null)
                     .put("nextStamp", end < all.size() ? Long.toString(all.get(end).madeAt) : null)
                     .put("first", first).put("messages", msgs).put("team", team0 == null ? JSONObject.NULL : team0).put("busy", busy0)
                     .put("memberOf", lead == null ? JSONObject.NULL : new JSONObject().put("id", lead.id).put("title", lead.label()));
@@ -1199,8 +1233,7 @@ final class WebDevices {
     private static JSONObject answer(JSONObject in) throws Exception {
         String shown = in.optString("text");
         String result = onMain(() -> {
-            BuddyService svc = BuddyService.get();
-            Bubble b = svc == null ? null : svc.bubble();
+            Cards b = BuddyCore.get().cards();
             if (b == null || b.pendingConfirmText() == null || !b.pendingConfirmText().equals(shown)
                     || hidden(b)) return "that card isn't waiting any more";
             if (in.optBoolean("stopCountdown")) b.stopCountdown();
@@ -1221,27 +1254,26 @@ final class WebDevices {
     }
 
     static boolean confirm(Context c, Device d, String key, String what) throws InterruptedException {
-        BuddyService svc = BuddyService.get();
-        return svc != null && askOnPhone(svc, c.getString(R.string.web_confirm_change, d.name) + "\n\n" + what).startsWith("APPROVED")
+        BuddyCore svc = BuddyCore.get();
+        return askOnPhone(svc, c.getString(R.string.web_confirm_change, d.name) + "\n\n" + what).startsWith("APPROVED")
                 && on(c) && device(c, key) != null;
     }
 
     private static volatile String pageCache;
+    /** The page's words in the phone's language, by their names; FullFeatures.webLabels adds the full Buddy's parts'. */
     private static final int[] LABELS = {
             R.string.agents_new_chats, R.string.api_keys_anthropic_hint, R.string.api_keys_choose_search,
             R.string.api_keys_key_hint, R.string.api_keys_key_keep_hint, R.string.api_keys_key_optional_hint,
             R.string.api_keys_local_info, R.string.api_keys_name_hint, R.string.api_keys_openai_hint, R.string.api_keys_save,
             R.string.auto_move_down, R.string.auto_move_up, R.string.auto_name, R.string.auto_new_chat_sub,
             R.string.auto_row_help, R.string.auto_sheet_footer, R.string.auto_sheet_title, R.string.auto_skip,
-            R.string.background_mute, R.string.background_mute_info, R.string.background_ready, R.string.background_setup,
-            R.string.background_shell_info, R.string.background_shell_switch, R.string.background_title, R.string.backup_row,
-            R.string.backup_title, R.string.bubble_close, android.R.string.cancel, R.string.card_countdown,
+            R.string.backup_row, R.string.backup_title, android.R.string.cancel, R.string.card_countdown,
             R.string.chat_agent_help, R.string.chat_agent_help_busy, R.string.chat_allowed, R.string.chat_allowed_short,
             R.string.chat_answer_hint, R.string.chat_approvals, R.string.chat_approvals_ask, R.string.chat_approvals_ask_sum,
             R.string.chat_approvals_routine, R.string.chat_approvals_routine_sum, R.string.chat_approvals_short,
             R.string.chat_approvals_strict, R.string.chat_approvals_strict_sum, R.string.chat_approve,
             R.string.chat_attach_description, R.string.chat_attach_files_linux_sub, R.string.chat_back,
-            R.string.chat_background, R.string.chat_background_short, R.string.chat_card_needs_ok,
+            R.string.chat_card_needs_ok,
             R.string.chat_card_question, R.string.chat_change, R.string.chat_change_hint, R.string.chat_context,
             R.string.chat_context_compact, R.string.chat_copy, R.string.chat_deny, R.string.chat_earlier,
             R.string.chat_earlier_load, R.string.chat_edit, R.string.chat_edit_info, R.string.chat_edit_send,
@@ -1255,7 +1287,8 @@ final class WebDevices {
             R.string.chat_take_back, R.string.chat_team, R.string.chat_type_own_answer, R.string.cmd_sheet_ended,
             R.string.cmd_sheet_no_command, R.string.cmd_sheet_none, R.string.cmd_sheet_output_note,
             R.string.cmd_sheet_proc_line, R.string.cmd_sheet_proc_line_idle, R.string.cmd_sheet_running_for,
-            R.string.cmd_sheet_title, R.string.computers_add, R.string.computers_added, R.string.computers_check_add,
+            R.string.cmd_sheet_title, R.string.common_close, R.string.common_set_up, R.string.computers_add,
+            R.string.computers_added, R.string.computers_check_add,
             R.string.computers_copy_key, R.string.computers_host, R.string.computers_intro, R.string.computers_key_info,
             R.string.computers_key_making, R.string.computers_name_default, R.string.computers_need_linux,
             R.string.computers_port, R.string.computers_remove_text, R.string.computers_title, R.string.computers_user,
@@ -1277,8 +1310,7 @@ final class WebDevices {
             R.string.monitor_running_now, R.string.new_chat_works_in, R.string.onphone_download, R.string.onphone_downloaded,
             R.string.perms_add_hint, R.string.perms_all_apps, R.string.perms_apps, R.string.perms_mode_trust,
             R.string.perms_title, R.string.prefs_accent_ocean, R.string.prefs_theme_dark, R.string.prefs_theme_light,
-            R.string.routines_delete_text, R.string.routines_delete_title, R.string.routines_none, R.string.routines_run,
-            R.string.routines_title, R.string.rules_agent, R.string.rules_app, R.string.rules_approval,
+            R.string.rules_agent, R.string.rules_app, R.string.rules_approval,
             R.string.rules_approval_ask, R.string.rules_approval_ask_info, R.string.rules_approval_countdown,
             R.string.rules_approval_countdown_info, R.string.rules_approval_now, R.string.rules_approval_now_info,
             R.string.rules_from, R.string.rules_from_hint, R.string.rules_instruction, R.string.rules_instruction_hint,
@@ -1289,21 +1321,21 @@ final class WebDevices {
             R.string.schedule_events, R.string.schedule_events_info, R.string.schedule_inexact, R.string.schedule_info,
             R.string.schedule_message, R.string.schedule_message_hint, R.string.schedule_quiet, R.string.schedule_remove,
             R.string.schedule_remove_time, R.string.schedule_save, R.string.schedule_set, R.string.schedule_time,
-            R.string.schedule_title, R.string.schedule_wake, R.string.schedule_wake_info, R.string.schedule_weekdays,
+            R.string.schedule_title, R.string.schedule_unlock_from, R.string.schedule_unlock_from_info,
+            R.string.schedule_wake, R.string.schedule_wake_info, R.string.schedule_weekdays,
             R.string.schedule_wifi_any, R.string.schedule_wifi_location, R.string.schedule_wifi_named_note,
             R.string.schedules_none, R.string.schedules_pause, R.string.schedules_paused, R.string.schedules_reminder,
             R.string.schedules_resume, R.string.schedules_run_now, R.string.schedules_title, R.string.search_archived,
             R.string.search_found, R.string.search_none, R.string.search_title, R.string.settings_about,
             R.string.settings_about_sub, R.string.settings_agents, R.string.settings_agents_sub,
             R.string.settings_appearance_sub, R.string.settings_background, R.string.settings_background_sub,
-            R.string.settings_bubble, R.string.settings_bubble_sub, R.string.settings_safety, R.string.settings_safety_sub,
+            R.string.settings_safety, R.string.settings_safety_sub,
             R.string.settings_tools, R.string.settings_tools_sub, R.string.settings_voice_sub, R.string.setup_accent,
             R.string.setup_agents_tap, R.string.setup_agents_tap_info, R.string.setup_app_permissions,
-            R.string.setup_app_permissions_info, R.string.setup_appearance, R.string.setup_bubble_hide_in_app,
-            R.string.setup_bubble_hide_in_app_info, R.string.setup_chat_bubble, R.string.setup_chat_bubble_info,
-            R.string.setup_mirror_custom_alpine, R.string.setup_mirror_custom_npm, R.string.setup_open_guide,
+            R.string.setup_app_permissions_info, R.string.setup_appearance, R.string.setup_mirror_custom_alpine,
+            R.string.setup_mirror_custom_npm, R.string.setup_open_guide,
             R.string.setup_remove, R.string.setup_rules, R.string.setup_rules_info, R.string.setup_settings_subtitle,
-            R.string.setup_settings_title, R.string.setup_step_name_a11y, R.string.setup_step_name_background,
+            R.string.setup_settings_title, R.string.setup_step_name_background,
             R.string.setup_step_name_install, R.string.setup_step_signin_title, R.string.setup_step_try_title,
             R.string.setup_theme_mode, R.string.setup_voice, R.string.setup_voice_phone, R.string.signin_done,
             R.string.skills_desc_hint, R.string.skills_instructions_hint, R.string.skills_name_hint,
@@ -1341,7 +1373,14 @@ final class WebDevices {
         }
         JSONObject words = new JSONObject().put("lang", Ui.locale(c).toLanguageTag())
                 .put("rtl", c.getResources().getConfiguration().getLayoutDirection() == android.view.View.LAYOUT_DIRECTION_RTL);
-        for (int id : LABELS) words.put(c.getResources().getResourceEntryName(id), c.getString(id));
+        FullFeatures full = Edition.full(); // (the words of the full Buddy's own parts of the page)
+        // What this app has, for the page to leave the rest out: not what is on now, so the full Buddy's page is the same
+        // with phone control off.
+        boolean has = full != null;
+        words.put("caps", new JSONObject().put("edition", Edition.NAME).put("screen", has).put("background", has)
+                .put("routines", has).put("updates", has).put("phoneControl", has));
+        for (int[] labels : new int[][]{LABELS, full == null ? new int[0] : full.webLabels()})
+            for (int id : labels) words.put(c.getResources().getResourceEntryName(id), c.getString(id));
         return p.replace("/*phone*/null", words.toString().replace("<", "\\u003c"));
     }
 

@@ -450,7 +450,7 @@ body{font-family:Roboto,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1
 .head{padding:10px 20px;gap:14px}
 .heading{flex:1;min-width:0}
 .chips{display:flex;align-items:center;gap:6px;margin-top:5px}
-.chips:has(#agent[hidden]):has(#scrchip[hidden]){display:none}
+.chips:has(#agent[hidden]):not(:has(#scrchip:not([hidden]))){display:none}
 .chips .chip{display:flex;min-height:26px;font-size:12px;font-weight:500;padding:4px 10px}
 #agent{background:var(--card);max-width:49%;overflow:hidden;white-space:nowrap}
 #approvals{display:flex;align-items:center;gap:10px;width:100%;text-align:start;font-size:13px;color:var(--muted);padding:7px 20px}
@@ -543,7 +543,8 @@ aside{background:var(--bg);flex-basis:clamp(332px,27vw,400px);padding:4px 7px}
 .chatstitle{display:flex;align-items:center;margin:8px 12px 14px;gap:8px}
 .chatstitle strong{font-size:30px;letter-spacing:-.7px;flex:1}
 .new{background:var(--accent);color:#101113;border-radius:18px;margin:0;padding:0 16px;font-size:15px}
-.places{display:grid;grid-template-columns:repeat(4,1fr);margin:8px;padding:4px;border-radius:24px;background:var(--card)}
+/* (a column for each button drawn) */
+.places{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:8px;padding:4px;border-radius:24px;background:var(--card)}
 .places button{min-width:0;justify-content:center;flex-direction:column;gap:4px;font-size:12px;padding:9px 2px;border-radius:19px;text-align:center}
 .places button.on,.places button:hover{background:var(--card2)}
 nav h2,h2.sec,.sheet h3{font-size:14px;letter-spacing:0;text-transform:none;font-weight:600}
@@ -599,7 +600,6 @@ nav .busy::after{content:'';display:block;height:2px;margin-top:8px;background:l
   .dock{max-height:46vh}
   #activity{max-height:27vh;overflow-y:auto}
 }
-.places{grid-template-columns:repeat(5,minmax(0,1fr))}
 .places button{overflow-wrap:anywhere;font-size:11.5px}
 .bigtitle{font-size:28px;letter-spacing:-.6px;line-height:1.2;margin:0}
 .settinggroup{border-radius:22px;overflow:hidden;background:var(--card);flex:none}
@@ -660,13 +660,11 @@ const T = /*phone*/null || {
   "background_mute": "Mute apps on hidden screens",
   "background_mute_info": "An app in front on a hidden screen makes no sound (a video that starts by itself), unless it's on your screen too. Buddy puts its sound back when it leaves the hidden screen, and never touches an app you muted yourself. Needs the helper running.",
   "background_ready": "Ready",
-  "background_setup": "Set up",
   "background_shell_info": "In chats with Linux tools, the agent can run commands on the phone itself, as “adb shell” does: install and start apps, change settings, read logs and files. A message or web page it reads could try to trick it into running one.",
   "background_shell_switch": "Agents may run commands on the phone",
   "background_title": "Background mode",
   "backup_row": "Your chats and settings in one file",
   "backup_title": "Backup and move",
-  "bubble_close": "Close",
   "cancel": "Cancel",
   "card_countdown": "Approves itself in %1$d s · Tap to stop",
   "chat_agent_help": "Switch this chat to another agent from your next message. It gets the conversation so far as text, not the steps and files the other agent had in mind.",
@@ -740,6 +738,8 @@ const T = /*phone*/null || {
   "cmd_sheet_proc_line_idle": "pid %1$d · running %2$s",
   "cmd_sheet_running_for": "Running for %1$s",
   "cmd_sheet_title": "Running now",
+  "common_close": "Close",
+  "common_set_up": "Set up",
   "computers_add": "Add a computer",
   "computers_added": "Added %1$s",
   "computers_check_add": "Check and add",
@@ -873,12 +873,14 @@ const T = /*phone*/null || {
   "schedule_set": "Set a schedule",
   "schedule_time": "Time",
   "schedule_title": "Schedule",
+  "schedule_unlock_from": "Earliest time",
+  "schedule_unlock_from_info": "Unlocking before this time doesn't count, so a look at the phone at night doesn't use up the day's run.",
   "schedule_wake": "Wake the phone for this task",
   "schedule_wake_info": "When it needs the screen, the screen turns on (and a lock screen without a PIN, pattern or fingerprint opens). While it runs, anyone nearby can see the screen.",
   "schedule_weekdays": "Weekdays",
   "schedule_wifi_any": "Any network",
   "schedule_wifi_location": "Allow location to pick a network: Android shows Wi-Fi names only to apps with location access.",
-  "schedule_wifi_named_note": "When Buddy can't read the network's name (location off), this doesn't run.",
+  "schedule_wifi_named_note": "This needs background mode. Without it, Android hides the network's name while Buddy isn't open, and this doesn't run.",
   "schedules_none": "Nothing scheduled. Set a task in a chat's options → Schedule, or ask an agent to remind you of something.",
   "schedules_pause": "Pause",
   "schedules_paused": "paused",
@@ -912,6 +914,8 @@ const T = /*phone*/null || {
   "setup_appearance": "Appearance",
   "setup_bubble_hide_in_app": "Hide while Buddy is open",
   "setup_bubble_hide_in_app_info": "No bubble over Buddy's own screens. It still comes up there for an approval card or a question, and it's back when you leave Buddy.",
+  "phone_control": "Phone control",
+  "phone_control_info": "Let agents read, tap and type on your screen and show the floating bubble. Chat and attachments work with this off.",
   "setup_chat_bubble": "Chat bubble",
   "setup_chat_bubble_info": "Floats over other apps. Drag it onto the ✕ to hide it; approval cards still pop up when an agent needs your OK.",
   "setup_mirror_custom_alpine": "Alpine mirror address",
@@ -1017,6 +1021,10 @@ const T = /*phone*/null || {
   "work_full_screen": "Full screen",
   "work_less": "Show less"
 };
+// What the app on the phone has (T.caps), not what is switched on there now. Buddy Code has no phone control, hidden
+// screens, background mode or routines and sends no words for them, so each of those words is read only behind its cap.
+// Without T.caps (the local preview) it has them all.
+const caps = T.caps || {screen: true, background: true, routines: true, updates: true, phoneControl: true};
 if (T.lang) {
   document.documentElement.lang = T.lang;
   document.documentElement.dir = T.rtl ? 'rtl' : 'ltr';
@@ -1154,8 +1162,8 @@ function start() {
       el('nav', {id: 'nav', 'aria-label': T.ui_nav_chats}),
       el('div', {class:'places',id:'places'},
         el('button',{id:'go-files',onclick:() => openView('files')},icon(I.folder),T.files_title),
-        el('button',{id:'go-screens',onclick:() => openView('screens')},icon(I.phone),T.team_tab_screens),
-        el('button',{id:'go-plans',title:T.routines_title,onclick:() => openView('plans')},icon(I.schedule),T.schedules_title),
+        caps.screen ? el('button',{id:'go-screens',onclick:() => openView('screens')},icon(I.phone),T.team_tab_screens) : null,
+        el('button',{id:'go-plans',title:caps.routines ? T.routines_title : null,onclick:() => openView('plans')},icon(I.schedule),T.schedules_title),
         el('button',{id:'go-devices',title:T.computers_title,onclick:() => openView('devices')},icon(I.devices),T.web_title),
         el('button',{id:'go-settings',onclick:() => openView('settings')},icon(I.tune),T.ui_nav_settings))),
     el('section', {class: 'chat'},
@@ -1163,8 +1171,8 @@ function start() {
         el('button', {class: 'back', 'aria-label': T.storage_show_all, onclick: () => $('shell').classList.add('list')}, icon(I.back)),
         el('div', {class:'heading'}, el('h1', {id: 'title'}, T.main_new_chat), el('div',{class:'chips'}, el('button', {class: 'chip', id: 'agent', hidden: true, title: T.rules_agent, onclick: () => pickAgent()}),
         el('button', {class: 'chip tog', id: 'devchip', hidden: true, onclick: () => change({dev: !chatData.dev})}, icon(I.terminal,16)),
-        el('button', {class: 'chip tog', id: 'bgchip', hidden: true, onclick: () => change({background: !chatData.background})}, icon(I.layers,16)),
-        el('button', {class: 'chip tog', id: 'scrchip', hidden: true, title: 'Show or hide this chat’s hidden screen here', onclick: () => panelHide(open, !panelHidden(open))}, icon(I.phone, 14)))),
+        caps.background ? el('button', {class: 'chip tog', id: 'bgchip', hidden: true, onclick: () => change({background: !chatData.background})}, icon(I.layers,16)) : null,
+        caps.screen ? el('button', {class: 'chip tog', id: 'scrchip', hidden: true, title: 'Show or hide this chat’s hidden screen here', onclick: () => panelHide(open, !panelHidden(open))}, icon(I.phone, 14)) : null)),
         el('button', {class:'icon', id:'optbtn', hidden:true, title:T.chat_options, 'aria-haspopup':'menu', onclick:e => chatMenu(open,e.currentTarget)},icon(I.tune,23))),
       el('button', {id:'approvals', hidden:true, onclick:pickApprovals}),
       el('div', {id:'activity', hidden:true},
@@ -1178,11 +1186,11 @@ function start() {
       el('div', {class: 'team', id: 'team', hidden: true, role: 'group', 'aria-label': T.chat_team}),
       pane,
       el('button', {class: 'jump', id: 'jump', 'aria-label': T.voice_bar_to_end, title: T.voice_bar_to_end, onclick: () => { end(); jump(); }}, icon(I.up, 20)),
-      el('div', {class: 'scrpanel', id: 'scrpanel', hidden: true, role: 'group', 'aria-label': 'This chat’s hidden screen'},
+      caps.screen ? el('div', {class: 'scrpanel', id: 'scrpanel', hidden: true, role: 'group', 'aria-label': 'This chat’s hidden screen'},
         el('div', {class: 'pic', id: 'scrpic', title: T.work_full_screen, onclick: () => openView('screens', open)}, T.monitor_loading),
         el('div', {class: 'pb'}, el('span', {id: 'scrapp'}, 'Hidden screen'),
           el('button', {'aria-label': T.work_full_screen, title: T.work_full_screen, onclick: () => openView('screens', open)}, icon(I.full, 16)),
-          el('button', {'aria-label': 'Hide the screen here', title: 'Hide here (the Screen chip in the header shows it again)', onclick: () => panelHide(open, true)}, icon(I.x, 16)))),
+          el('button', {'aria-label': 'Hide the screen here', title: 'Hide here (the Screen chip in the header shows it again)', onclick: () => panelHide(open, true)}, icon(I.x, 16)))) : null,
       el('div', {class: 'col dock'}, el('div', {id: 'run'}), el('div', {id: 'cards'}),
         el('div', {id: 'quote'}), el('div', {class: 'atts', id: 'atts'}),
         el('div', {id: 'teamwait'}),
@@ -1341,9 +1349,11 @@ function render() {
   $('dot').classList.toggle('off', !online);
   if (state) drawList();
   $('shell').classList.toggle('view', !!view);
-  for (const v of ['files', 'screens', 'plans', 'devices','settings']) $('go-' + v).classList.toggle('on', view === v);
+  for (const v of ['files', 'screens', 'plans', 'devices','settings']) $('go-' + v)?.classList.toggle('on', view === v);
   if (view) drawView(); else drawChat();
   drawCards();
+  waitingBack();
+  unsentBack();
 }
 
 /** The chat is read here: the phone's unread mark goes, as when it's opened in the app. */
@@ -1439,7 +1449,7 @@ function clearSteps() {
 function stepRow(r) {
   if (r.k === 'thought') return disclosure('t' + r.at, 'thought',
     [r.thinking ? el('span', {class: 'spin'}) : icon(I.auto_awesome, 17), el('span', {class: 'grow'}, r.title)],
-    body => markdown(body, r.t));
+    body => markdown(body, r.t), r.open);
   const url = '?id=' + encodeURIComponent(open) + '&index=' + r.at + '&at=' + encodeURIComponent(r.stamp);
   const thumb = r.picture ? el('img', {class: 'thumb', hidden: true, alt: '', onload: e => e.target.hidden = false}) : null;
   const heading = el('span', {class: 'stepname'}, el('span', {}, r.title,
@@ -1475,7 +1485,7 @@ function stepRow(r) {
       box.parentNode.classList.add('lightbox');
       box.append(el('div', {class:'bar'}, el('b', {class:'grow'}, r.title),
         el('button', {class:'icon', title:T.chat_copy, onclick:e => copy(d.text, e.currentTarget)}, icon(I.copy)),
-        el('button', {class:'icon', title:T.bubble_close, onclick:close}, icon(I.x))), el('pre', {class:'fulltext'}, d.text));
+        el('button', {class:'icon', title:T.common_close, onclick:close}, icon(I.x))), el('pre', {class:'fulltext'}, d.text));
     });
     const more = el('button', {class:'grow', onclick: () => {
       const all = pre.classList.toggle('all');
@@ -1523,12 +1533,44 @@ async function takeBack(r) {
   const id = open;
   try {
     const x = await api('/web/take-back', {chat:id, index:r.at, at:r.pending, text:r.t});
+    if (!x.error) backInBox(id, x.text);
     if (open !== id) return;
     if (x.error) { say(x.error); return; }
-    const ta = $('msg');
-    ta.value = (ta.value.trim() ? ta.value + '\n' : '') + x.text;
-    grow(ta); canSend(); ta.focus(); refreshChat();
+    $('msg').focus(); refreshChat();
   } catch (e) { say(e.message); }
+}
+
+// words that came back for a chat when another one was open by then (the phone has let go of them): {chat: words}
+const waiting = {};
+
+/** Words that come back to a chat's message box: under what is typed there, or once that chat is open here again. */
+function backInBox(id, text) {
+  if (open !== id) { waiting[id] = (waiting[id] ? waiting[id] + '\n' : '') + text; return; }
+  const ta = $('msg');
+  ta.value = (ta.value.trim() ? ta.value + '\n' : '') + text;
+  grow(ta); canSend();
+}
+
+/** The chat opened has words waiting for it. */
+function waitingBack() {
+  const text = waiting[open];
+  if (!text) return;
+  delete waiting[open];
+  backInBox(open, text);
+}
+
+// the chat stopped from this page, until the words its agent never got were asked for
+let stopped = null;
+
+/** Once that run has ended, with its chat open here. They come only if the phone hasn't put them in its own box. */
+async function unsentBack() {
+  const id = stopped;
+  if (!id || open !== id || chatData?.id !== id || chatData.running) return;
+  stopped = null;
+  try {
+    const r = await api('/web/unsent', {chat:id});
+    if (r.text) backInBox(id, r.text);
+  } catch (e) {} // (they are still in the chat, as the message that wasn't sent)
 }
 
 let reading = null;
@@ -1571,7 +1613,7 @@ function engineDetails(e) {
     el('small', {}, read ? [e.saved,e.read,e.left].join('     ') : e.written),
     el('div', {class:'stats'}, tile(T.engine_speed,e.rate,spark),
       read ? tile(T.engine_time_left,e.eta,el('small',{},e.elapsed)) : null,
-      e.temp ? tile(T.engine_phone,e.temp,el('meter',{min:30,max:60,low:Math.max(31,e.limit-6),high:e.limit,optimum:30,value:e.skin})) : null),
+      e.temp ? tile(T.engine_phone,e.temp,el('meter',e.limit ? {min:30,max:60,low:Math.max(31,e.limit-6),high:e.limit,optimum:30,value:e.skin} : {min:30,max:60,value:e.skin})) : null),
     e.note ? el('small',{class:'warm'},e.note) : null);
 }
 
@@ -1608,21 +1650,27 @@ function drawChat() {
   $('agent').hidden = !d;
   if (d) { $('agent').textContent = ''; $('agent').append(AGENTS[d.agent] || d.agent, icon(I.chev, 14)); }
   $('optbtn').hidden = !d;
-  $('scrchip').hidden = !d || !d.screen;
-  if (d) $('scrchip').classList.toggle('on', !!d.screen && !panelHidden(open));
-  drawPanel(d);
+  if (caps.screen) {
+    $('scrchip').hidden = !d || !d.screen;
+    if (d) $('scrchip').classList.toggle('on', !!d.screen && !panelHidden(open));
+    drawPanel(d);
+  }
   $('devchip').hidden = !d || !d.linux;
-  $('bgchip').hidden = !d || !d.canBackground;
   if (d && d.memberOf) { // a team's member's own chat: its settings are the team's (tell the leader), as on the phone
-    $('agent').hidden = $('optbtn').hidden = $('devchip').hidden = $('bgchip').hidden = true;
+    $('agent').hidden = $('optbtn').hidden = $('devchip').hidden = true;
   }
   if (d) {
     $('devchip').classList.toggle('on', !!d.dev);
     $('devchip').title = T.chat_linux_tools + ' · ' + (d.dev ? T.chat_linux_tools_info : T.rules_tag_off);
     $('devchip').setAttribute('aria-pressed', d.dev ? 'true' : 'false');
-    $('bgchip').classList.toggle('on', !!d.background);
-    $('bgchip').title = T.chat_background + ' · ' + (d.background ? T.chat_background_short : T.rules_tag_off);
-    $('bgchip').setAttribute('aria-pressed', d.background ? 'true' : 'false');
+  }
+  if (caps.background) {
+    $('bgchip').hidden = !d || !d.canBackground || !!d.memberOf;
+    if (d) {
+      $('bgchip').classList.toggle('on', !!d.background);
+      $('bgchip').title = T.chat_background + ' · ' + (d.background ? T.chat_background_short : T.rules_tag_off);
+      $('bgchip').setAttribute('aria-pressed', d.background ? 'true' : 'false');
+    }
   }
   $('model').hidden = !d || !d.model || !!d.memberOf; // (a member's model is the team's: tell the leader)
   if (d && d.model) { $('model').textContent = ''; $('model').append(el('span', {}, d.model), icon(I.chev, 14)); }
@@ -1819,7 +1867,7 @@ function teamShape(withOff) {
   sheet((box, close) => {
     box.classList.add('wide');
     box.append(el('h2', {style: 'display:flex;align-items:center;gap:10px'}, shapePic(t.structure, 40), t.name),
-      el('p', {}, t.workspace + ' · ' + t.apps));
+      el('p', {}, t.workspace + (caps.background ? ' · ' + t.apps : ''))); // (without it members never use the phone's apps)
     const go = chat => () => { close(); show(chat); };
     // one's card: its mark and name in its colour, its agent, goal, last answer and state; a member with an app on
     // its hidden screen shows that screen (through /web/shot and its rules); a tap opens its own chat
@@ -1889,7 +1937,7 @@ function drawTeamWait(d) {
     el('div', {class: 'row', style: 'align-items:center'},
       el('span', {style: 'flex:1 1 220px'}, T.team_setup_title + (w.members ? ': ' + names + '.' : '.')),
       el('button', {class: 'btn', style: 'flex:none', onclick: async () => { try { await api('/web/team', {action: 'dismiss', chat: open}); refreshChat(); } catch (e) { say(e.message); } }}, T.cancel),
-      el('button', {class: 'btn primary', style: 'flex:none', onclick: () => teamSetup(w.team, w)}, T.background_setup))));
+      el('button', {class: 'btn primary', style: 'flex:none', onclick: () => teamSetup(w.team, w)}, T.common_set_up))));
 }
 
 async function refreshChat() {
@@ -1931,7 +1979,7 @@ async function agentModels(agent) {
 
 /**
  * The phone's team setup, here: how it works, where members work, how they share apps (each left out when the user
- * said it in the chat: draft), then the members with their agents and models. Start the team starts it.
+ * said it in the chat: draft), then the members with their agents, models and effort. Start the team starts it.
  */
 async function teamSetup(from, draft) {
   const chat = open;
@@ -1978,17 +2026,29 @@ async function teamSetup(from, draft) {
       for (const m of t.members) {
         const ms = await agentModels(m.agent);
         const name = el('input', {value: m.name, maxlength: '40', 'aria-label': T.files_name_hint, oninput: e => { m.name = e.target.value; }});
-        const ag = el('select', {'aria-label': m.name + '’s agent', onchange: e => { m.agent = e.target.value; m.model = ''; draw(); }},
+        const ag = el('select', {'aria-label': m.name + '’s agent', onchange: e => { m.agent = e.target.value; m.model = ''; delete m.effort; draw(); }},
           ...agents.map(a => el('option', {value: a.id}, a.name)));
         ag.value = m.agent;
-        const mo = el('select', {'aria-label': m.name + '’s model', onchange: e => { m.model = e.target.value; }},
+        const mo = el('select', {'aria-label': m.name + '’s model', onchange: e => { m.model = e.target.value; draw(); }},
           ...(ms.models || []).map(x => x.heading ? el('option', {disabled: true}, '— ' + x.heading + ' —') : el('option', {value: x.id}, x.name)));
         mo.value = m.model || '';
+        // its effort, where its model has levels: a level the model lacks is dropped, and one never picked shows what
+        // the member gets (the leader's, on the leader's agent and model)
+        const at = (ms.models || []).find(x => !x.heading && x.id === (m.model || '')), levels = at && at.efforts;
+        if (at && m.effort && !(levels || []).includes(m.effort)) delete m.effort;
+        let ef = null;
+        if (levels) {
+          const gets = m.effort != null ? m.effort : m.agent === pre.agent && (m.model || '') === pre.model ? pre.effort : '';
+          ef = el('select', {'aria-label': m.name + ', ' + T.chat_effort, onchange: e => { m.effort = e.target.value; }},
+            ...levels.map(x => el('option', {value: x}, ms.effortNames[x])));
+          ef.value = levels.includes(gets) ? gets : '';
+        }
         const c = memberColor(m, t.members.indexOf(m));
         cards.push(tint(el('div', {class: 'tcard edit'},
           el('span', {class: 'nm'}, avatar(m.name, c, m.id), name,
             el('button', {class: 'x', 'aria-label': 'Remove ' + m.name, title: T.setup_remove, onclick: () => { t.members.splice(t.members.indexOf(m), 1); draw(); }}, icon(I.x, 14))),
           el('label', {}, el('small', {}, T.rules_agent), ag), el('label', {}, el('small', {}, T.chat_model), mo),
+          ef ? el('label', {}, el('small', {}, T.chat_effort), ef) : null,
           m.goal ? el('span', {class: 'goal'}, m.goal) : null), c));
       }
       cards.push(el('button', {class: 'tcard addm', onclick: () => {
@@ -2002,9 +2062,11 @@ async function teamSetup(from, draft) {
       else shape.append(el('div', {class: 'rowm'}, ...cards));
       box.append(shape);
       box.append(sec(T.team_q_workspace, known[1]), ...seg(WORKSPACES, t.workspace, k => { t.workspace = k; }));
-      box.append(sec(T.team_q_apps, known[2]));
-      if (pre.screens) box.append(...seg(APPS, t.apps, k => { t.apps = k; }));
-      else box.append(el('p', {class: 'tinfo', style: 'margin-top:0'}, T.team_q_apps_no_background));
+      if (caps.background) {
+        box.append(sec(T.team_q_apps, known[2]));
+        if (pre.screens) box.append(...seg(APPS, t.apps, k => { t.apps = k; }));
+        else box.append(el('p', {class: 'tinfo', style: 'margin-top:0'}, T.team_q_apps_no_background));
+      }
       box.append(el('p', {style: 'margin:16px 6px 0'}, T.team_then_asks));
       box.append(el('div', {class: 'line', style: 'justify-content:flex-end;margin-top:14px'},
         el('button', {class: 'btn', onclick: close}, T.cancel),
@@ -2012,7 +2074,7 @@ async function teamSetup(from, draft) {
           try {
             const r = await api('/web/team', {action: 'start', chat, draft: !!draft,
               team: {structure: t.structure, workspace: t.workspace, apps: t.apps, handoff: t.handoff, rules: t.rules,
-                members: t.members.map(m => ({name: m.name.trim(), agent: m.agent, model: m.model || '', goal: m.goal || ''}))}});
+                members: t.members.map(m => ({name: m.name.trim(), agent: m.agent, model: m.model || '', effort: m.effort, goal: m.goal || ''}))}});
             if (r.error) { say(r.error); return; }
             close(); refreshChat();
           } catch (e) { say(e.message); }
@@ -2285,7 +2347,7 @@ function setup() {
       } catch(e) { say(e.message); }
     }));
   }
-  if (o.canBackground) row.append(flip(T.background_title,'background',T.chat_background_short));
+  if (caps.background && o.canBackground) row.append(flip(T.background_title,'background',T.chat_background_short));
   if (o.auto) row.append(el('button',{class:draft.auto ? 'on' : '',onclick:() => { draft.auto=true; render(); }},
     icon(I.auto_awesome,24),el('span',{},el('b',{},T.auto_name),el('small',{},T.auto_new_chat_sub))));
   for (const a of o.agents) row.append(el('button',{class:!draft.auto && agent === a ? 'on' : '',
@@ -2446,7 +2508,7 @@ function chatMenu(id, anchor) {
   const d = id === open && chatData && !chatData.error ? chatData : null;
   if (d && anchor.id === 'optbtn' && window.matchMedia('(max-width: 820px)').matches) {
     if (d.linux) pop.append(item(T.chat_linux_tools + ' · ' + (d.dev ? T.rules_tag_off : T.chat_linux_tools_turn_on), () => change({dev: !d.dev}, id)));
-    if (d.canBackground) pop.append(item(T.chat_background + ' · ' + (d.background ? T.rules_tag_off : T.chat_linux_tools_turn_on), () => change({background: !d.background}, id)));
+    if (caps.background && d.canBackground) pop.append(item(T.chat_background + ' · ' + (d.background ? T.rules_tag_off : T.chat_linux_tools_turn_on), () => change({background: !d.background}, id)));
   }
   pop.append(item(T.storage_title, () => {
     openView('settings');
@@ -2528,7 +2590,7 @@ function drawRun() {
   const agent = AGENTS[chatData?.agent] || chatData?.agent || 'Buddy';
   const r = runData, card = el('div', {class: 'card run', role: 'group', 'aria-label': T.monitor_running_now},
     el('div', {class: 'row', style: 'align-items:center'}, el('span', {class: 'lab', style: 'flex:1'}, T.cmd_sheet_title),
-      el('button', {class: 'btn small', onclick: () => { runOpen = false; fetchRun(); }}, T.bubble_close)));
+      el('button', {class: 'btn small', onclick: () => { runOpen = false; fetchRun(); }}, T.common_close)));
   if (!r) card.append(el('div', {class: 'working'}, el('span', {class: 'spin'}), T.monitor_loading));
   else if (r.error) card.append(el('div', {class: 'muted'}, r.error));
   else if (!r.running) card.append(el('div', {class: 'muted'}, T.cmd_sheet_ended));
@@ -2550,9 +2612,11 @@ function drawRun() {
 /** Stop: the whole run, or with a pid one process the agent started (and what that started). */
 async function stopRun(pid) {
   if (!open) return;
+  const id = open;
   try {
     const r = await api('/web/stop', pid ? {chat: open, pid} : {chat: open});
     say(r.error || '');
+    if (!pid && !r.error) { stopped = id; unsentBack(); }
   } catch (e) { say(e.message); }
   if (runOpen) fetchRun();
 }
@@ -2733,7 +2797,7 @@ function enlarge(src, name, what) {
       el('div', {class: 'line', style: 'justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap'},
         zoom,el('span', {class: 'muted', style: 'align-self:center;font-size:13px;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}, name),
         el('button', {class: 'btn primary', style: 'display:flex;align-items:center;gap:6px', onclick: () => download(what),hidden:!what}, icon(I.download, 16), T.onphone_download),
-        el('button', {class: 'btn', onclick: close}, T.bubble_close)));
+        el('button', {class: 'btn', onclick: close}, T.common_close)));
   });
 }
 
@@ -2817,8 +2881,8 @@ function leaveView() { view = null; viewGen++; for (const u of shots.values()) U
 
 function viewHead(title) {
   $('title').textContent = title;
-  for (const id of ['agent', 'optbtn', 'scrchip', 'devchip', 'bgchip', 'activity', 'approvals']) $(id).hidden = true;
-  $('scrpanel').hidden = true; panelFor = null; panelGen++; document.querySelector('.chat').classList.remove('withpanel');
+  for (const id of ['agent', 'optbtn', 'scrchip', 'devchip', 'bgchip', 'activity', 'approvals', 'scrpanel']) if ($(id)) $(id).hidden = true;
+  panelFor = null; panelGen++; document.querySelector('.chat').classList.remove('withpanel');
   document.title = title + ' · Buddy';
 }
 
@@ -2846,7 +2910,7 @@ async function loadView() {
 function drawView() {
   if (view === 'settings') return drawSettings();
   viewHead(view === 'files' ? (fsv.chat ? T.files_title + ' · ' + (fsv.title || T.files_this_chat) : T.files_title) : view === 'screens' ? T.team_tab_screens
-    : view === 'devices' ? T.web_title : T.schedules_title + ' · ' + T.routines_title);
+    : view === 'devices' ? T.web_title : T.schedules_title + (caps.routines ? ' · ' + T.routines_title : ''));
   const k = JSON.stringify([view, view === 'files' ? [fsv.path, fsv.data, fsv.hidden, ups.map(u => [u.name, u.error, u.busy])] : view === 'screens' ? [scr.list, scr.big]
     : view === 'devices' ? devData : plansData]);
   if (k === viewDrawn) return; // (an upload's bar moves on its own; the list stays as it is)
@@ -2861,7 +2925,7 @@ function drawView() {
 // Settings. The phone offers the rows and their choices. It checks every change again.
 const sections = [
   ['agents',I.auto_awesome,T.settings_agents,T.settings_agents_sub],
-  ['bubble',I.chat_bubble,T.settings_bubble,T.settings_bubble_sub],
+  ...(caps.phoneControl ? [['bubble',I.chat_bubble,T.phone_control + ' · ' + T.settings_bubble,T.settings_bubble_sub]] : []),
   ['voice',I.mic,T.setup_voice,T.settings_voice_sub],
   ['safety',I.shield_person,T.settings_safety,T.settings_safety_sub],
   ['background',I.layers,T.settings_background,T.settings_background_sub],
@@ -2933,7 +2997,8 @@ function drawSettings() {
     el('h2',{class:'bigtitle grow'},page.title),el('button',{class:'icon',title:T.monitor_refresh,onclick:loadSettings},'↻')));
   if (!settingsData) { col.append(el('span',{class:'spin'})); return; }
   if (settingsData.error) { col.append(el('p',{class:'muted'},settingsData.error)); return; }
-  if (page.id==='permissions' || page.id==='toolList' || page.id.startsWith('chatTools.')) {
+  // (without phone control App permissions has no list of apps to search)
+  if (caps.phoneControl && page.id==='permissions' || page.id==='toolList' || page.id.startsWith('chatTools.')) {
     const filter = el('input',{class:'filter',type:'search',value:page.search || '',placeholder:T.api_keys_choose_search,'aria-label':T.api_keys_choose_search});
     filter.oninput = () => {
       page.search = filter.value;
@@ -3044,7 +3109,8 @@ async function settingsForm(r) {
     }
     if (r.form === 'button') {
       field('label',T.perms_add_hint);
-      field('pkg',T.perms_apps,[['',T.perms_all_apps],...Object.entries(options.apps).sort((a,b) => a[1].localeCompare(b[1]))]);
+      // (a rule for one app is about taps in that app; without phone control rules are for buttons on web pages, on every page)
+      if (caps.phoneControl) field('pkg',T.perms_apps,[['',T.perms_all_apps],...Object.entries(options.apps).sort((a,b) => a[1].localeCompare(b[1]))]);
     } else if (r.form === 'skill') {
       field('name',T.skills_name_hint);
       field('description',T.skills_desc_hint);
@@ -3529,6 +3595,7 @@ function drawPlans(col) {
         el('button', {class: 'btn small deny', onclick: () => confirmDelete(T.schedule_remove + ' · ' + p.title,p.text,
           () => planOp(p.chat, 'delete'))}, T.main_delete_action))));
   }
+  if (!caps.routines) return;
   col.append(el('h2', {class: 'sec', style: 'margin-top:18px'}, T.routines_title));
   if (!d.routines.length) col.append(el('p', {class: 'muted', style: 'margin:0'}, T.routines_none));
   for (const r of d.routines) {
@@ -3596,33 +3663,43 @@ async function editSchedule(chat, title, plan) {
     box.append(el('h3',{},T.schedule_events),el('p',{},T.schedule_events_info));
     const triggers = new Map();
     const wifi = el('input',{placeholder:T.schedule_wifi_any,'aria-label':T.schedule_wifi_any,value:p.wifi || '',maxlength:128});
+    const unlockFrom = el('input',{type:'time',value:hhmm(p.unlockFrom || 0),required:true});
     for (const event of data.events) {
       const bt = event.id === 'bt_on';
       const input = tick(bt && p.btName ? fmt(T.event_bt_on_named,p.btName) : event.label,p.triggers?.includes(event.id));
       triggers.set(event.id,input);
-      if (event.id === 'wifi_on') {
+      if (event.id === 'wifi_on' && data.namedWifi !== false) {
         const notice = el('div',{},wifi,el('p',{},data.location ? T.schedule_wifi_named_note : T.schedule_wifi_location+' '+T.web_on_phone));
         input.onchange = () => notice.hidden = !input.checked;
         input.onchange();
         box.append(notice);
       }
       if (bt) box.append(el('p',{},(data.bluetooth ? '' : T.schedule_bt_allow+' ')+T.web_on_phone));
+      if (event.id === 'unlock') {
+        const from = el('div',{},el('label',{class:'times'},T.schedule_unlock_from,el('span',{},unlockFrom)),
+          el('p',{style:'margin-top:6px'},T.schedule_unlock_from_info));
+        input.onchange = () => from.hidden = !input.checked;
+        input.onchange();
+        box.append(from);
+      }
     }
     const cap = el('input',{type:'number',min:data.min,max:data.max,value:p.cap || data.cap,'aria-label':T.schedule_cap});
     box.append(el('h3',{},T.schedule_cap),cap,el('p',{},T.schedule_cap_info));
     const quiet = tick(T.schedule_quiet,p.quiet);
-    const wake = tick(T.schedule_wake,p.wake);
-    box.append(el('p',{},T.schedule_wake_info));
+    // (only with phone control can a task need the screen; without the tick, nothing about it is sent)
+    const wake = caps.phoneControl ? tick(T.schedule_wake,p.wake) : null;
+    if (wake) box.append(el('p',{},T.schedule_wake_info));
     const said = el('p', {style: 'color:var(--err);margin-top:6px', role: 'alert'});
     box.append(said, el('div', {class: 'line', style: 'justify-content:flex-end;margin-top:6px'}, el('button', {class: 'btn', onclick: close}, T.cancel),
       el('button', {class: 'btn primary', onclick: async () => {
         const target = chat || (pick && pick.value);
         if (!target) { said.textContent = T.main_new_chat; return; }
         try {
-          if (!cap.reportValidity()) return;
+          if (!cap.reportValidity() || triggers.get('unlock')?.checked && !unlockFrom.reportValidity()) return;
+          const [unlockHour,unlockMinute] = (unlockFrom.value || '0:0').split(':').map(Number);
           said.textContent = T.web_on_phone;
           const r = await api('/web/schedule', {chat:target,text:msg.value,minutes:times,days,quiet:quiet.checked,
-            wake:wake.checked,timed:timed.checked,wifi:wifi.value.trim(),cap:Number(cap.value),
+            wake:wake?.checked,timed:timed.checked,wifi:wifi.value.trim(),unlock_from:unlockHour*60+unlockMinute,cap:Number(cap.value),
             triggers:[...triggers].filter(([,input]) => input.checked).map(([id]) => id)});
           if (r.error) { said.textContent = r.error; return; }
           close(); say(''); if (view === 'plans') loadView();
@@ -3671,7 +3748,7 @@ function showSample() {
     ['files','Organize my photos','pi',T.models_default,'I sorted the pictures into albums by date.'],
     ['old','Shopping list','agy','Gemini','Apples, bread and coffee.']
   ].map(([id,title,agent,model,preview],i) => ({id,title,agent,model,preview,updated:Date.now()-i*930000,
-    running:i<5,waiting:i===2 || i===3,pinned:i===5,archived:i===7}));
+    running:i<5,waiting:i===2 || i===3,pinned:i===5,archived:i===7})).filter(c => caps.phoneControl || c.id !== 'clock');
   state = {chats};
   start();
   if (['settings','files','plans','devices','screens'].includes(location.hash.slice(1))) { openView(location.hash.slice(1)); return; }
@@ -3690,19 +3767,20 @@ function sample(path, body) {
   const user = t => ({k:'user',t}), reply = t => ({k:'buddy',t});
   switch (u.pathname) {
     case '/web/settings': {
-      if (u.searchParams.get('section')?.startsWith('chat.')) return {rows:[{title:T.tools_chat_title,info:T.tools_chat_intro},{title:T.chat_allowed,info:T.chat_allowed_short}]};
+      if (u.searchParams.get('section')?.startsWith('chat.')) return {rows:[{title:T.tools_chat_title,info:T.tools_chat_intro},
+        ...(caps.phoneControl ? [{title:T.chat_allowed,info:T.chat_allowed_short}] : [])]};
       if (body) return {error:T.web_unchanged};
       const section = u.searchParams.get('section');
       const toggle = (title,info,on) => ({title,info,toggle:true,current:String(on),choices:[{value:String(!on)}]});
       const rows = {
-        guide:[T.setup_step_name_a11y,T.setup_step_name_install,T.setup_step_signin_title,T.setup_step_name_background,T.setup_step_try_title].map(title => ({title,info:T.signin_done})),
+        guide:[...(caps.phoneControl ? [T.setup_step_name_a11y] : []),T.setup_step_name_install,T.setup_step_signin_title,T.setup_step_name_background,T.setup_step_try_title].map(title => ({title,info:T.signin_done})),
         agents:[{title:T.agents_new_chats,info:'Claude Code'},...agents.map(a => ({title:a.name,info:T.conn_status_signed_in}))],
-        bubble:[toggle(T.setup_chat_bubble,T.setup_chat_bubble_info,true),toggle(T.setup_bubble_hide_in_app,T.setup_bubble_hide_in_app_info,true)],
+        ...(caps.phoneControl ? {bubble:[toggle(T.phone_control,T.phone_control_info,true),toggle(T.setup_chat_bubble,T.setup_chat_bubble_info,true),toggle(T.setup_bubble_hide_in_app,T.setup_bubble_hide_in_app_info,true)]} : {}),
         voice:[{title:T.setup_voice,info:T.settings_voice_sub},{title:'ElevenLabs',info:T.api_keys_key_hint}],
         safety:[{title:T.setup_rules,info:T.setup_rules_info},{title:T.setup_app_permissions,info:T.setup_app_permissions_info},
-          toggle(T.setup_agents_tap,T.setup_agents_tap_info,false)],
-        background:[{title:T.background_title,info:T.background_ready},toggle(T.background_mute,T.background_mute_info,true),
-          toggle(T.background_shell_switch,T.background_shell_info,false)],
+          ...(caps.phoneControl ? [toggle(T.setup_agents_tap,T.setup_agents_tap_info,false)] : [])],
+        background:caps.background ? [{title:T.background_title,info:T.background_ready},toggle(T.background_mute,T.background_mute_info,true),
+          toggle(T.background_shell_switch,T.background_shell_info,false)] : [{title:T.schedules_title,page:'plans'}],
         tools:[{title:T.tools_title,info:T.tools_intro},{title:T.skills_title,info:T.skills_row_none},{title:T.mcp_title,info:T.mcp_row_none}],
         appearance:[{title:T.setup_theme_mode,info:T.prefs_theme_dark},{title:T.setup_accent,info:T.prefs_accent_ocean}],
         about:[{title:T.backup_title,info:T.backup_row},{title:T.storage_title,info:T.storage_row},{title:'Buddy',info:'2.9.1'}]
@@ -3724,6 +3802,7 @@ function sample(path, body) {
     case '/web/files': return {path:u.searchParams.get('path'),entries:[]};
     case '/web/chat': break;
     case '/web/take-back': return {text:body.text};
+    case '/web/unsent': return {};
     case '/web/answer':
       if (body.stopCountdown) state.card.remaining = 0;
       else state.card = null;
@@ -3733,7 +3812,7 @@ function sample(path, body) {
   }
   const c = state.chats.find(x => x.id === id);
   if (!c) return {error:T.web_unchanged};
-  const d = {...c,linux:true,dev:true,canBackground:true,background:true,approvals:'',hint:fmt(T.chat_input_hint,AGENTS[c.agent]),
+  const d = {...c,linux:true,dev:true,canBackground:true,background:true,approvals:caps.phoneControl ? '' : null,hint:fmt(T.chat_input_hint,AGENTS[c.agent]),
     activity:c.running ? {line:'Checking the sources · 12 s',stop:T.chat_stop,next:true} : {},messages:[user(c.title)]};
   state.card = null;
   if (id === 'notes') {

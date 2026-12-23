@@ -13,4 +13,5 @@ while [ $# -gt 0 ]; do
 done
 tok=$(cat /root/.buddy/mic-token 2>/dev/null) || { echo "arecord: Buddy's microphone is off (open Buddy's Terminal)" >&2; exit 1; }
 # nc keeps reading after the request line; Claude Code stops recording by ending this process
-{ echo "$tok $rate $ch"; exec sleep 2147483647; } | exec nc 127.0.0.1 8766
+# (on the microphone port the app passes: each Buddy app has its own, and the default is the full Buddy's)
+{ echo "$tok $rate $ch"; exec sleep 2147483647; } | exec nc 127.0.0.1 "${BUDDY_MIC_PORT:-8766}"

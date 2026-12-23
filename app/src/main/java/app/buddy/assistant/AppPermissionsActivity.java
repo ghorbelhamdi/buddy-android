@@ -26,6 +26,11 @@ import static app.buddy.assistant.Ui.*;
 /**
  * What Buddy lets the agent do, per app (Trust / Hard / Smart), the smart reviewer, and (page "rules") the
  * button rules: always ask / never ask, with the buttons the agent has tapped as suggestions.
+ *
+ * The modes and the tapped buttons are about other apps' screens, so they are here only in an app that reaches the
+ * screen itself. Buddy Code has the rest: the second AI, which checks what notification rules send, and the button
+ * rules, which hold for web pages in the background browser. Buddy MCP has the modes and the rules, and not the
+ * reviewer: that one works in Buddy Code.
  */
 public class AppPermissionsActivity extends Screen {
     /** {mode, label} for the per-app segmented controls. */
@@ -86,38 +91,40 @@ public class AppPermissionsActivity extends Screen {
 
     private void renderApps() {
         body.removeAllViews();
-        body.addView(text(this, getString(R.string.perms_modes_intro), 13, MUTED), full());
+        if (Edition.FULL || Edition.MCP || Edition.localScreen()) body.addView(text(this, getString(R.string.perms_modes_intro), 13, MUTED), full());
 
-        body.addView(label(getString(R.string.perms_smart_reviewer)), gap(18));
+        if (!Edition.MCP) body.addView(label(getString(R.string.perms_smart_reviewer)), gap(18));
         // a reviewer that isn't signed in is greyed out
         java.util.Set<String> noReviewer = new java.util.HashSet<>();
-        for (String r : new String[]{"claude", "codex"}) if (!SetupState.signedIn(this, r)) noReviewer.add(r);
-        body.addView(segmented(this, new String[][]{{"same", getString(R.string.perms_reviewer_same)}, {"claude", "Claude Code"}, {"codex", "Codex"}},
-                Prefs.reviewer(this), false, v -> {
-                    Prefs.setReviewer(this, v);
+        if (!Edition.MCP) {
+            for (String r : new String[]{"claude", "codex"}) if (!SetupState.signedIn(this, r)) noReviewer.add(r);
+            body.addView(segmented(this, new String[][]{{"same", getString(R.string.perms_reviewer_same)}, {"claude", "Claude Code"}, {"codex", "Codex"}},
+                    Prefs.reviewer(this), false, v -> {
+                        Prefs.setReviewer(this, v);
+                        renderApps();
+                    }, noReviewer, v -> Toast.makeText(this, getString(R.string.perms_reviewer_sign_in, Account.nameOf(v)),
+                            Toast.LENGTH_LONG).show()), gap(8));
+            body.addView(text(this, getString(R.string.perms_reviewer_about), 12, MUTED), gap(6));
+            body.addView(text(this, getString(R.string.perms_reviewer_rules), 12, MUTED), gap(4));
+            // the reviewer's model on each harness that's signed in: quick by default
+            for (final String h : new String[]{"claude", "codex"}) {
+                if (!SetupState.signedIn(this, h)) continue;
+                String m = Prefs.reviewerModel(this, h);
+                LinearLayout r = row(this);
+                r.setGravity(Gravity.CENTER_VERTICAL);
+                r.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
+                r.setBackgroundResource(ripple(this, false));
+                r.addView(title(this, getString(R.string.chat_model_title, Account.nameOf(h)), 15), weight1());
+                r.addView(single(monoText(this, m.isEmpty() ? ("claude".equals(h) ? "Haiku" : getString(R.string.models_default))
+                        : Models.label(h, m), 13, MUTED)));
+                r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
+                r.setOnClickListener(v -> modelSheet(this, h, m, getString("claude".equals(h) ? R.string.reviewer_default_claude
+                        : R.string.reviewer_default_codex), false, picked -> {
+                    Prefs.setReviewerModel(this, h, picked);
                     renderApps();
-                }, noReviewer, v -> Toast.makeText(this, getString(R.string.perms_reviewer_sign_in, Account.nameOf(v)),
-                        Toast.LENGTH_LONG).show()), gap(8));
-        body.addView(text(this, getString(R.string.perms_reviewer_about), 12, MUTED), gap(6));
-        body.addView(text(this, getString(R.string.perms_reviewer_rules), 12, MUTED), gap(4));
-        // the reviewer's model on each harness that's signed in: quick by default
-        for (final String h : new String[]{"claude", "codex"}) {
-            if (!SetupState.signedIn(this, h)) continue;
-            String m = Prefs.reviewerModel(this, h);
-            LinearLayout r = row(this);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
-            r.setBackgroundResource(ripple(this, false));
-            r.addView(title(this, getString(R.string.chat_model_title, Account.nameOf(h)), 15), weight1());
-            r.addView(single(monoText(this, m.isEmpty() ? ("claude".equals(h) ? "Haiku" : getString(R.string.models_default))
-                    : Models.label(h, m), 13, MUTED)));
-            r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
-            r.setOnClickListener(v -> modelSheet(this, h, m, getString("claude".equals(h) ? R.string.reviewer_default_claude
-                    : R.string.reviewer_default_codex), false, picked -> {
-                Prefs.setReviewerModel(this, h, picked);
-                renderApps();
-            }));
-            body.addView(r, gap(4));
+                }));
+                body.addView(r, gap(4));
+            }
         }
 
         LinearLayout rules = row(this);
@@ -129,6 +136,7 @@ public class AppPermissionsActivity extends Screen {
         rules.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
         rules.setOnClickListener(v -> startActivity(new Intent(this, AppPermissionsActivity.class).putExtra("page", "rules")));
         body.addView(rules, gap(8));
+        if (!Edition.FULL && !Edition.MCP && !Edition.localScreen()) return; // (no app's screen to set a mode for)
 
         body.addView(label(getString(R.string.perms_apps)), gap(12));
         final LinearLayout list = column(this);
@@ -150,7 +158,8 @@ public class AppPermissionsActivity extends Screen {
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
             String pkg = ri.activityInfo.packageName;
-            boolean self = pkg.equals(getPackageName());
+            if (Edition.MCP && pkg.equals(getPackageName())) continue; // (always off-limits, see ScreenGuard.offLimits)
+            boolean self = Ids.ours(pkg);
             if ((self && !Prefs.agentsTapBuddy(this)) || !seen.add(pkg)) continue;
             App a = new App();
             a.pkg = pkg;
@@ -302,6 +311,7 @@ public class AppPermissionsActivity extends Screen {
             });
             body.addView(add, gap(6));
         }
+        if (!Edition.FULL && !Edition.MCP && !Edition.localScreen()) return; // (only taps in other apps are remembered)
         // buttons the agent tapped lately: one tap to put them on a list
         body.addView(label(getString(R.string.perms_seen_title)), gap(20));
         if (seen.isEmpty()) {

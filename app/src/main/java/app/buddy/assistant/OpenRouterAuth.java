@@ -21,8 +21,9 @@ import java.util.Base64;
 /**
  * Sign in with OpenRouter, no key to copy: OpenRouter's OAuth with PKCE (openrouter.ai/docs, "OAuth PKCE"). The
  * browser opens OpenRouter's page; once the user allows it, OpenRouter sends the browser back to
- * http://localhost:8765/openrouter-callback, which Buddy's own server on this phone answers (McpServer), and Buddy
- * trades the code for a key of its own. The key is saved where a pasted OpenRouter key goes (Providers, Secrets).
+ * http://localhost:&lt;port&gt;/openrouter-callback, which Buddy's own server on this phone answers (McpServer.PORT,
+ * the app's own), and Buddy trades the code for a key of its own. The key is saved where a pasted OpenRouter key goes
+ * (Providers, Secrets).
  * OpenRouter's docs allow localhost callbacks on any port.
  */
 final class OpenRouterAuth {
@@ -41,15 +42,25 @@ final class OpenRouterAuth {
     /** The last free sign-in found no free model in OpenRouter's list. */
     private static volatile boolean noFree;
 
+    /** Android may leave the browser in front. Open the saved connection when the user returns. */
+    private static String pendingConnection;
+
+    static String takeConnection() {
+        String id = pendingConnection;
+        pendingConnection = null;
+        return id;
+    }
+
     private OpenRouterAuth() {
     }
 
-    /**
-     * The address to open in the browser for a new sign-in, or null when Buddy's server isn't running (it runs with
-     * Buddy's accessibility service): nothing would answer the callback.
-     */
+    /** The core's loopback server receives this callback even while the browser is in front. */
     static synchronized String start(boolean free) {
-        if (BuddyService.get() == null) return null;
+        BuddyCore.get().keepRunning();
+        // (Buddy Code: until the browser is back and the key is saved, see exchange, or the sign-in's time is over)
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(BuddyApp.context(), CoreService.Why.SIGNIN, "openrouter",
+                BuddyApp.str(R.string.core_why_signin, "OpenRouter"), TTL_MS);
+        pendingConnection = null;
         verifier = random(32);
         state = random(16);
         startedAt = System.currentTimeMillis();
@@ -137,8 +148,8 @@ final class OpenRouterAuth {
                 busy = false;
                 Connections.saved(c, p, true);
                 if (noFree) Toast.makeText(c, R.string.conn_or_no_free, Toast.LENGTH_LONG).show();
-                // back to Buddy from the browser (Buddy's accessibility service may start a screen from the background)
-                c.startActivity(new Intent(c, ConnectionActivity.class).putExtra("id", p.id)
+                if (Screen.foreground == null && BuddyCore.get().screenCards() == null) pendingConnection = p.id;
+                else c.startActivity(new Intent(c, ConnectionActivity.class).putExtra("id", p.id)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             });
         } catch (Exception e) {
@@ -148,6 +159,9 @@ final class OpenRouterAuth {
                 Connections.changed();
                 Toast.makeText(c, c.getString(R.string.conn_or_failed, why), Toast.LENGTH_LONG).show();
             });
+        }
+        if (Edition.ON_DEMAND_SERVICE) synchronized (OpenRouterAuth.class) { // (not while another one was begun meanwhile)
+            if (state == null) CoreService.release(c, CoreService.Why.SIGNIN, "openrouter");
         }
     }
 

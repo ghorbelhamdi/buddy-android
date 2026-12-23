@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts only the full Buddy shows (app/src/full), from app/src/main/res/values-ar/strings.xml. -->
+<resources>
+    <string name="service_label">مساعد Buddy</string>
+    <string name="service_description">تعرض فقاعة المحادثة في Buddy، وتتيح للوكيل الذي تختاره (Claude Code أو Codex أو OpenCode أو Antigravity أو Grok أو Copilot أو Pi)، الذي يعمل داخل Buddy على هذا الهاتف، قراءة الشاشة والنقر والكتابة والتمرير نيابةً عنك. لا يخرج أي شيء من الهاتف إلا ما يرسله الوكيل نفسه إلى خدمة الذكاء الاصطناعي الخاصة به (Anthropic أو OpenAI أو Google أو xAI أو GitHub أو مزوّد النموذج الذي تستخدمه في OpenCode أو Pi).</string>
+
+    <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
+    <string name="onboarding_access_privacy_local">مع نموذج محلي، ما يقرؤه الوكيل على شاشتك يذهب إلى خادمك أنت، لا إلى شركة ذكاء اصطناعي. الإرسال والنشر والشراء والحذف تطلب موافقتك دائمًا أولًا.</string>
+    <!-- Guide, step: turn on Buddy's accessibility service. -->
+    <string name="onboarding_access_title">اسمح لـ Buddy بالرؤية والنقر</string>
+    <string name="onboarding_access_done">تم تفعيل خدمة سهولة الاستخدام.</string>
+    <string name="onboarding_access_text">تعرض خدمة سهولة الاستخدام في Buddy الفقاعة، وتتيح للوكيل قراءة الشاشة والنقر والكتابة، وذلك فقط عندما تطلب منه فعل شيء.</string>
+    <string name="onboarding_access_privacy">لا يخرج أي شيء من الهاتف إلا ما يرسله %1$s إلى %2$s للرد عليك. وتُطلب موافقتك دائمًا قبل الإرسال أو النشر أو الشراء أو الحذف.</string>
+    <string name="onboarding_access_privacy_both">لا يخرج أي شيء من الهاتف إلا ما يرسله Claude Code وCodex إلى Anthropic وOpenAI للرد عليك. وتُطلب موافقتك دائمًا قبل الإرسال أو النشر أو الشراء أو الحذف.</string>
+    <string name="onboarding_access_privacy_opencode">لا يخرج أي شيء من الهاتف إلا ما يرسله %1$s إلى مزوّد النموذج للرد عليك. وتُطلب موافقتك دائمًا قبل الإرسال أو النشر أو الشراء أو الحذف.</string>
+    <string name="onboarding_access_list_hint">في القائمة: التطبيقات المنزَّلة ← مساعد Buddy ← فعّله.</string>
+    <string name="onboarding_access_open">فتح إعدادات سهولة الاستخدام</string>
+    <string name="onboarding_access_greyed_title">مفتاح التبديل معطّل؟</string>
+    <string name="onboarding_access_greyed_text">يحظر Android ذلك للتطبيقات المثبَّتة من ملف. انقر على «معلومات التطبيق» (بالأسفل)، ثم على ⋮ في أعلى اليسار ← «السماح بالإعدادات المحظورة»، وحاول مرة أخرى.</string>
+    <string name="onboarding_access_restricted_steps">1. انقر على «معلومات التطبيق» بالأسفل.\n2. انقر على ⋮ في أعلى اليسار ← «السماح بالإعدادات المحظورة».\n3. ارجع وافتح إعدادات سهولة الاستخدام مرة أخرى.</string>
+    <string name="onboarding_app_info">معلومات التطبيق</string>
+    <!-- Guide, step: how much the agent asks before acting. -->
+    <string name="onboarding_safety_title">متى يجب أن يستأذنك؟</string>
+    <string name="onboarding_safety_text">تطبيقات المراسلة والتواصل الاجتماعي والتسوق والدفع والخدمات المصرفية تتطلب موافقتك دائمًا قبل أن يرسل Buddy أو ينشر أو يشتري أو يحذف. وبالنسبة إلى تطبيقاتك الأخرى:</string>
+    <string name="onboarding_safety_ask_title">اسألني أولًا</string>
+    <string name="onboarding_safety_ask_text">يسألك الوكيل قبل أي إجراء محفوف بالمخاطر، مثل تغيير أحد الإعدادات. أكثر أمانًا، لكن مع نوافذ منبثقة أكثر.</string>
+    <string name="onboarding_safety_auto_title">يعمل بمفرده</string>
+    <string name="onboarding_safety_auto_text">بلا نوافذ منبثقة: ينفّذ الوكيل ما طلبته فحسب، مثل تشغيل كاميرا أو مصباح.</string>
+    <string name="onboarding_safety_note">يمكنك تغيير ذلك لكل تطبيق في أي وقت: الإعدادات ← الأمان والموافقات ← أذونات التطبيقات. اضبط تطبيقًا على «موثوق» ليعمل فيه الوكيل دون نوافذ منبثقة، أو على «صارم» ليسألك Buddy بنفسه.</string>
+    <string name="onboarding_try_text">جرّب مهمة أولى. سيفتح Buddy الإعدادات ويقرأ ما فيها نيابةً عنك.</string>
+    <string name="onboarding_try_prompt">افتح الإعدادات وأخبرني بإصدار Android لديّ</string>
+    <string name="onboarding_try_prompt_quoted">«%1$s»</string>
+    <string name="onboarding_try_tip">نصيحة: تطفو الفقاعة فوق التطبيقات الأخرى. اسحبها إلى ✕ لإخفائها.</string>
+    <string name="onboarding_try_now">جرّبه الآن</string>
+    <string name="main_setup_next_accessibility">التالي: افتح خدمة سهولة الاستخدام في Buddy</string>
+    <!-- Notification shown after the bubble is dragged away to hide it. -->
+    <string name="notice_channel_name">الفقاعة المخفية</string>
+    <string name="notice_hidden_title">تم إخفاء Buddy</string>
+    <string name="notice_hidden_text">انقر لإظهار الفقاعة مرة أخرى.</string>
+    <string name="notice_open_chats">فتح المحادثات</string>
+    <!-- Buddy's own updates (GitHub version): notification, update sheet and messages. -->
+    <string name="update_channel_name">تحديثات Buddy</string>
+    <string name="update_available_title">يتوفّر Buddy %1$s</string>
+    <string name="update_notification_text">لديك الإصدار %1$s. انقر للاطّلاع على الجديد والتحديث؛ ستبقى محادثاتك كما هي.</string>
+    <string name="update_action">تحديث</string>
+    <string name="update_mute">إيقاف الإشعارات</string>
+    <string name="update_muted">لن تصلك إشعارات التحديث بعد الآن. يمكنك إعادة تفعيلها من الإعدادات.</string>
+    <string name="update_checking">جارٍ البحث عن تحديثات…</string>
+    <string name="update_check_failed">تعذّر الاتصال بـ GitHub. حاول مرة أخرى لاحقًا.</string>
+    <string name="update_up_to_date">لديك أحدث إصدار من Buddy: %1$s.</string>
+    <string name="update_sheet_text">لديك الإصدار %1$s. يحتفظ التحديث بمحادثاتك وإعداداتك وحالة تسجيل الدخول.</string>
+    <string name="update_later">لاحقًا</string>
+    <string name="update_downloading">جارٍ التنزيل…</string>
+    <string name="update_needs_permission">اسمح لـ Buddy بتثبيت التطبيقات، ثم انقر على «تحديث» مرة أخرى.</string>
+    <string name="update_error_no_apk">لا يتضمن هذا الإصدار ملف buddy.apk بعد.</string>
+    <string name="update_error_download">تعذّر التنزيل (%1$s).</string>
+    <string name="update_error_not_newer">الملف الذي تم تنزيله ليس إصدارًا أحدث من Buddy، لذا لم يُفتح.</string>
+    <string name="update_failed_manual">%1$s يمكنك أيضًا تنزيله من %2$s (الملف buddy.apk)، أو باستخدام Obtainium للحصول على تحديثات تلقائية (راجع %3$s).</string>
+
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <!-- Floating bubble, read by TalkBack. -->
+    <string name="bubble_face_description">فقاعة Buddy. انقر للفتح، واضغط مطولًا لعرض الإجراءات</string>
+    <string name="bubble_show_actions">عرض الإجراءات</string>
+    <!-- Status pill beside the bubble: at most two lines, about 250dp wide. -->
+    <string name="bubble_pill_waiting_answer">في انتظار إجابتك</string>
+    <string name="bubble_pill_waiting_approval">في انتظار موافقتك</string>
+    <string name="bubble_pill_paused">متوقف مؤقتًا · اضغط هنا للاستئناف</string>
+    <string name="bubble_pill_hands_on">%1$s · اضغط هنا للإجابة</string>
+    <string name="bubble_using_phone_status">يستخدم هاتفك · %1$s</string>
+    <string name="bubble_pill_hold_hint">اضغط مطولًا على الفقاعة للإيقاف وخيارات أخرى</string>
+    <string name="bubble_pill_status_hold_hint">%1$s · اضغط مطولًا على الفقاعة للإيقاف وخيارات أخرى</string>
+    <!-- Hold menu: actions fanned out around the bubble while it is held (about 12 characters). -->
+    <string name="menu_stop_task">إيقاف المهمة</string>
+    <string name="menu_pause">إيقاف مؤقت</string>
+    <string name="menu_add_instruction">إضافة توجيه</string>
+    <string name="menu_end_live">إنهاء الصوت المباشر</string>
+    <string name="menu_stop_voice">إيقاف الصوت</string>
+    <string name="bubble_talk">تحدّث</string>
+    <!-- Hold-menu preview: the first few times a task starts, three actions peek out of the bubble for a moment. -->
+    <string name="menu_peek_stop">إيقاف</string>
+    <string name="menu_peek_add">إضافة</string>
+    <string name="menu_peek_voice">الصوت</string>
+    <string name="menu_peek_hint">اضغط مطولًا</string>
+    <!-- Toasts from the bubble. -->
+    <string name="bubble_tip_stop_voice">نصيحة: اضغط مطولًا على الفقاعة لإيقاف الصوت</string>
+    <string name="bubble_tip_hold_menu">نصيحة: اضغط مطولًا على الفقاعة للإيقاف المؤقت أو الإيقاف أو إضافة توجيه</string>
+    <string name="bubble_stopping">جارٍ الإيقاف…</string>
+    <string name="bubble_nothing_running">لا شيء قيد التشغيل في محادثات Buddy.</string>
+    <string name="bubble_nothing_running_chat">لا شيء قيد التشغيل في هذه المحادثة.</string>
+    <string name="bubble_allow_mic_tap_mic">اسمح باستخدام الميكروفون في Buddy، ثم انقر على الميكروفون مرة أخرى.</string>
+    <string name="bubble_allow_mic_tap_bubble">اسمح باستخدام الميكروفون في Buddy، ثم انقر على الفقاعة مرة أخرى.</string>
+    <string name="bubble_copied">تم النسخ</string>
+    <!-- Voice input, shown in the status pill beside the bubble. -->
+    <string name="bubble_listening">جارٍ الاستماع…</string>
+    <string name="bubble_listening_tap_done">جارٍ الاستماع… انقر على الفقاعة عند الانتهاء</string>
+    <string name="bubble_heard">«%1$s»</string>
+    <!-- Chat panel opened from the bubble: header buttons (read by TalkBack) and titles. -->
+    <string name="bubble_new_chat">محادثة جديدة</string>
+    <string name="bubble_open_in_app">فتح في التطبيق</string>
+    <string name="bubble_close">إغلاق</string>
+    <string name="bubble_chats_title">المحادثات</string>
+    <string name="bubble_model_effort_title">النموذج ومستوى الجهد</string>
+    <!-- Composer at the bottom of the chat panel. -->
+    <string name="bubble_attach">إرفاق صورة أو ملف</string>
+    <string name="bubble_paste">لصق</string>
+    <string name="bubble_send">إرسال</string>
+    <!-- List of chats in the panel. -->
+    <string name="bubble_delete_chat">هل تريد حذف هذه المحادثة؟</string>
+    <string name="bubble_delete">حذف</string>
+    <!-- Agent picker for a new chat (its title is bubble_new_chat). -->
+    <string name="bubble_agent_default">افتراضي</string>
+    <string name="bubble_agent_not_signed_in">لم يتم تسجيل الدخول · انقر للإعداد</string>
+    <string name="bubble_agent_not_installed">غير مثبَّت · انقر للإعداد</string>
+    <!-- Model and effort picker for the current chat. -->
+    <string name="bubble_model_note">لهذه المحادثة فقط. تستمر المحادثة، وتستخدم الرسالة التالية الاختيار الجديد.</string>
+    <string name="bubble_effort">مستوى الجهد</string>
+    <string name="bubble_effort_note">مع «تلقائي» يقرر الوكيل بنفسه. المستويات الأعلى تفكر لمدة أطول وتستهلك قدرًا أكبر من اشتراكك.</string>
+    <string name="bubble_model">النموذج</string>
+    <!-- Card in the chat panel when the agent asks for approval or asks a question. -->
+    <string name="card_label_approval">يتطلب موافقتك</string>
+    <string name="card_label_question">سؤال</string>
+    <string name="monitor_outside_hidden">على شاشته المخفية · آخر خطوة %1$s</string>
+    <string name="monitor_outside_screen">على شاشتك · آخر خطوة %1$s</string>
+    <string name="monitor_outside_bring">انقلها إلى شاشتي</string>
+    <string name="card_label_queue">%1$s · 1 من %2$d</string>
+    <string name="card_change">تغيير</string>
+    <string name="card_change_hint">ما الذي يجب تغييره؟</string>
+    <string name="card_answer_hint">إجابتك…</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="hub_accessibility_dead">خدمة إمكانية الوصول في Buddy لا تعمل رغم أنها مفعّلة: أوقف Android تطبيق Buddy ولم يُعد تشغيل الخدمة، فلا يستطيع الوكلاء الوصول إلى الهاتف. أوقف Buddy ثم شغّله في إعدادات Android ← إمكانية الوصول. ولكي لا يتكرر ذلك: اسمح لـ Buddy بالتشغيل التلقائي في إعدادات التطبيقات في الهاتف إن وُجدت، وامنح الميكروفون والموقع إذن «أثناء استخدام التطبيق» لا «هذه المرة فقط». بعض الهواتف تغلق التطبيقات أيضًا عند قفل الشاشة أو انخفاض البطارية: ثبّت Buddy في التطبيقات الأخيرة، أو استثنه من التنظيف في إعدادات البطارية أو الأمان في الهاتف.</string>
+    <string name="hub_accessibility_off">خدمة إمكانية الوصول في Buddy متوقفة، فلا يستطيع الوكلاء الوصول إلى الهاتف. شغّل Buddy في إعدادات Android ← إمكانية الوصول.</string>
+    <string name="steps_title">الخطوات</string>
+    <string name="steps_intro">ما فعله الوكيل على الهاتف في آخر 3 تشغيلات لهذه المحادثة، مع شكل الشاشة بعد كل خطوة. محفوظة على هذا الهاتف فقط، وتُحذف مع المحادثة. انقر على صورة لتكبيرها.</string>
+    <string name="steps_none">لا توجد خطوات لهذه المحادثة بعد.</string>
+    <string name="steps_run">%1$s · %2$s · الخطوات: %3$d · %4$s</string>
+    <string name="steps_run_live">%1$s · الخطوات حتى الآن: %2$d</string>
+    <string name="steps_context">السياق %1$s</string>
+    <string name="steps_no_actions">لا توجد إجراءات على الهاتف في هذا التشغيل.</string>
+    <string name="steps_earlier">لا تظهر %1$d خطوة سابقة.</string>
+    <string name="steps_done">اكتمل</string>
+    <string name="steps_failed">فشل</string>
+    <string name="steps_stopped">توقف</string>
+    <string name="hub_tool_update_download">جارٍ تنزيل تحديث Buddy</string>
+    <string name="hub_tool_update_check">جارٍ البحث عن تحديث لـ Buddy</string>
+    <!-- Accessibility disclosure, shown before Android's accessibility settings open (required by Google Play) -->
+    <string name="ui_a11y_title">كيف يستخدم Buddy خدمة سهولة الاستخدام</string>
+    <string name="ui_a11y_what">يستخدم Buddy خدمة سهولة الاستخدام في Android لتنفيذ ما تطلبه في التطبيقات الأخرى: فهو يقرأ ما على الشاشة وينقر ويكتب ويمرّر نيابةً عنك. كما يعرض الفقاعة العائمة.</string>
+    <string name="ui_a11y_data">أثناء تنفيذ مهمة، يُرسَل محتوى الشاشة، الذي قد يتضمن معلومات شخصية مثل الرسائل أو الأسماء أو العناوين، إلى خدمة الذكاء الاصطناعي الخاصة بالوكيل الذي تختاره (Anthropic لـ Claude Code، أو OpenAI لـ Codex، أو Google لـ Antigravity، أو xAI لـ Grok، أو GitHub لـ Copilot، أو مزوّد النموذج الذي تستخدمه في OpenCode أو Pi)، وذلك لتنفيذ طلبك فقط.</string>
+    <string name="ui_a11y_no_servers">ليس لدى Buddy خوادم خاصة به. ولا يجمع هذه البيانات أو يبيعها أو يشاركها، ولا يستخدمها للإعلانات.</string>
+    <string name="ui_a11y_asks">قبل أي إجراء يتضمن الإرسال أو النشر أو الشراء أو الحذف، يطلب Buddy موافقتك. ويمكنك إيقاف الخدمة في أي وقت من إعدادات سهولة الاستخدام في Android.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="setup_step_a11y_title">تفعيل خدمة سهولة الاستخدام في Buddy</string>
+    <string name="setup_step_a11y_body">تعرض هذه الخدمة الفقاعة، وتتيح لـ Buddy قراءة الشاشة والنقر والكتابة نيابةً عنك.</string>
+    <string name="setup_step_a11y_restricted">مفتاح التبديل معطّل («إعداد محظور»)؟ يحظر Android ذلك للتطبيقات المثبَّتة من ملف. انقر على «معلومات التطبيق»، ثم على ⋮ في أعلى اليسار ← «السماح بالإعدادات المحظورة»، وحاول مرة أخرى.</string>
+    <string name="setup_open_settings">فتح الإعدادات</string>
+    <string name="setup_step_name_a11y">تفعيل خدمة سهولة الاستخدام</string>
+    <string name="setup_outside_background">العمل في الخلفية</string>
+    <string name="setup_outside_background_info">يعمل الوكلاء في جلساتك الخاصة على شاشة مخفية، مثل محادثة في وضع الخلفية: تواصل استخدام هاتفك، ويواصلون العمل وهو مقفل. تصلك البطاقات والأسئلة كالمعتاد. الخطوة التي تحتاج إلى عينيك، مثل تسجيل الدخول، تُحضر تطبيقها إلى شاشتك. يتطلب إعداد وضع الخلفية.</string>
+    <string name="setup_live_agent">الصوت المباشر يستخدم</string>
+    <string name="setup_live_agent_default">الافتراضي</string>
+    <string name="setup_live_agent_info">الصوت المباشر من الضغط المطوّل على الفقاعة أو زر التشغيل يبدأ محادثة جديدة مع هذا الوكيل. الافتراضي هو وكيلك الافتراضي (حاليًا %1$s).</string>
+    <string name="setup_live_continue">متابعة آخر محادثة</string>
+    <string name="setup_live_continue_info">مفعّل: يكمل الصوت المباشر آخر محادثة مع هذا الوكيل. معطّل: محادثة جديدة في كل مرة.</string>
+    <!-- Settings screen: Experience. -->
+    <string name="phone_control">التحكم بالهاتف</string>
+    <string name="phone_control_info">اسمح للوكلاء بقراءة الشاشة والنقر والكتابة عليها وإظهار الفقاعة العائمة. تعمل الدردشة والمرفقات حتى عند إيقاف هذا الخيار.</string>
+    <string name="chat_only">المتابعة بالدردشة فقط</string>
+    <string name="phone_control_off">التحكم بالهاتف متوقف في إعدادات Buddy.</string>
+    <string name="setup_chat_bubble">فقاعة المحادثة</string>
+    <string name="setup_chat_bubble_info">تطفو فوق التطبيقات الأخرى. اسحبها إلى ✕ لإخفائها؛ وستظل بطاقات الموافقة تظهر عندما يحتاج الوكيل إلى موافقتك.</string>
+    <string name="setup_bubble_hide_in_app">إخفاؤها أثناء فتح Buddy</string>
+    <string name="setup_bubble_hide_in_app_info">لا تظهر الفقاعة فوق شاشات Buddy نفسها. ستظهر هناك مع ذلك عند وجود بطاقة موافقة أو سؤال، وتعود عندما تغادر Buddy.</string>
+    <string name="setup_tap_action">النقر على الفقاعة</string>
+    <string name="setup_tap_panel">اللوحة</string>
+    <string name="setup_tap_talk">الصوت</string>
+    <string name="setup_tap_app">التطبيق</string>
+    <string name="setup_tap_panel_info">يفتح المحادثة العائمة فوق التطبيق الذي تستخدمه. اضغط مطولًا على الفقاعة للمزيد من الخيارات.</string>
+    <string name="setup_tap_app_info">يفتح المحادثة بملء الشاشة في Buddy. اضغط مطولًا على الفقاعة للمزيد من الخيارات.</string>
+    <string name="setup_panel_size">حجم لوحة المحادثة</string>
+    <string name="setup_panel_full">كامل</string>
+    <string name="setup_panel_compact">مضغوط</string>
+    <string name="setup_panel_size_info">«كامل» يمتد من الحافة إلى الحافة. أما «مضغوط» فهو أصغر ويبتعد عن حواف الشاشة، لتظل الإيماءات الجانبية تعمل.</string>
+    <string name="setup_tap_to_talk_info">تفتح نقرة واحدة الميكروفون: قل ما تريد وسيُرسَل عندما تتوقف عن الكلام. اضغط مطولًا على الفقاعة لفتح المحادثة والمزيد.</string>
+    <string name="setup_voice_cards">الرد على البطاقات بالصوت</string>
+    <string name="setup_voice_cards_info">بعد قراءة البطاقة بصوت عالٍ يستمع Buddy: قل «موافق» أو «رفض»، أو الخيار الذي تريده. يتطلب تشغيل «قراءة الردود بصوت عالٍ». لا يعمل والهاتف مقفل. يمكن لأي شخص على مسمع أن يجيب.</string>
+    <string name="voice_card_approval">يحتاج Buddy إلى موافقتك. %1$s</string>
+    <string name="voice_card_question">يسأل Buddy: %1$s الخيارات: %2$s</string>
+    <string name="voice_card_hint">قل موافق أو رفض.</string>
+    <string name="voice_card_yes">موافق,أوافق,نعم,تمام,أوكي,نفّذ,نفذ</string>
+    <string name="voice_card_no">رفض,أرفض,لا,توقف,إلغاء,ألغِ</string>
+    <string name="setup_update_notices">إشعارات التحديث</string>
+    <string name="setup_update_notices_info">يتحقق Buddy من GitHub مرة يوميًا ويُعلمك عند صدور إصدار جديد.</string>
+    <string name="setup_check_updates">البحث عن تحديثات</string>
+    <string name="setup_check_updates_info">لديك Buddy %1$s. أو اطلب من أي وكيل: «حدِّث نفسك».</string>
+    <string name="setup_ask_new_apps">السؤال عن كل تطبيق جديد</string>
+    <string name="setup_ask_new_apps_info">في أول مرة يعمل فيها وكيل في تطبيق لم تضبطه في «%1$s»، يسألك Buddy هل يعمل هناك بمفرده أم يسألك أولًا، ويحتفظ بإجابتك لذلك التطبيق. فقط في المحادثات على وضع «اسأل»، وليس أبدًا لتطبيقات البنوك والدفع والإعدادات ومتاجر التطبيقات، فهي تسأل دائمًا.</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <!-- Status line in the bubble while the agent works. -->
+    <string name="tools_status_tap_install">انقر على «تثبيت»، ثم أكِّد</string>
+    <string name="tools_status_tap_update">انقر على «تحديث»، ثم أكِّد</string>
+    <string name="tools_status_installed">تم التثبيت</string>
+    <string name="tools_status_downloading">جارٍ تنزيل Buddy %1$s…</string>
+    <!-- Notification rules -->
+    <string name="card_label_countdown">ستتم الموافقة تلقائيًا</string>
+    <string name="rules_log_no_service">خدمة سهولة الاستخدام في Buddy متوقفة</string>
+    <string name="bubble_browser_thumb">عرض مباشر للمتصفح في الخلفية. انقر لفتحه بملء الشاشة.</string>
+    <string name="bubble_browser_thumb_hide">إخفاء</string>
+    <string name="check_a11y">خدمة تسهيل الاستخدام</string>
+    <string name="check_a11y_bad">لا تعمل، لذلك لا يستطيع Buddy رؤية الشاشة أو استخدامها. فعّل Buddy في إعدادات تسهيل الاستخدام.</string>
+    <!-- Background mode -->
+    <string name="background_title">وضع الخلفية</string>
+    <string name="background_row">يعمل الوكلاء على شاشة خاصة بهم بينما تستخدم هاتفك</string>
+    <string name="background_intro">في وضع الخلفية يعمل الوكيل على شاشة خاصة به لا تراها. تبقى لك شاشتك ولوحة مفاتيحك وزر الرجوع، ويستمر في العمل حتى عندما يكون الهاتف مقفلًا.</string>
+    <string name="background_how">لا يسمح Android بإنشاء شاشة كهذه إلا عبر «تصحيح الأخطاء اللاسلكي»، لذا يقترن Buddy به مرة واحدة، هنا على هذا الهاتف. لا حاجة إلى كمبيوتر.</string>
+    <string name="background_step1">1. انقر على «إعداد». يفتح Buddy «خيارات المطورين» ويعثر لك على «تصحيح الأخطاء اللاسلكي».</string>
+    <string name="background_step2">2. يفعّل «تصحيح الأخطاء اللاسلكي» (يجب أن يكون الهاتف متصلًا بشبكة Wi-Fi) ويفتح «إقران الجهاز باستخدام رمز الإقران».</string>
+    <string name="background_step3">3. يقرأ الرمز ويُجري الإقران ثم يعيدك إلى هنا. إذا توقف عند خطوة ما، فنفّذها بنفسك وسيكمل Buddy.</string>
+    <string name="background_setup">إعداد</string>
+    <string name="background_open_options">فتح خيارات المطورين</string>
+    <string name="background_installing">جارٍ جلب adb لنظام Linux في Buddy…</string>
+    <string name="background_waiting">في انتظار «إقران الجهاز باستخدام رمز الإقران» في «تصحيح الأخطاء اللاسلكي»…</string>
+    <string name="background_pairing">جارٍ الإقران…</string>
+    <string name="background_starting">جارٍ تشغيل البرنامج المساعد…</string>
+    <string name="background_using_screen">Buddy يستخدم الشاشة للحظة…</string>
+    <string name="background_ready">جاهز</string>
+    <string name="background_ready_info">فعّله لكل محادثة على حدة: خيارات المحادثة ← العمل في الخلفية.</string>
+    <string name="background_paired">مقترن</string>
+    <string name="background_asleep">برنامجه المساعد لا يعمل. يبدأ مع أول مهمة في الخلفية، أو الآن. بعد إعادة تشغيل الهاتف، انقر على «البدء الآن»: يفعّل Buddy «تصحيح الأخطاء اللاسلكي» لأجل ذلك (يجب أن يكون الهاتف متصلًا بشبكة Wi-Fi).</string>
+    <string name="background_start_now">البدء الآن</string>
+    <string name="background_failed">لم ينجح ذلك: %1$s</string>
+    <string name="background_needs_linux">وضع الخلفية يحتاج إلى نظام Linux في Buddy. ثبّت وكيلًا أولًا.</string>
+    <string name="background_needs_service">فعّل خدمة سهولة الاستخدام في Buddy أولًا.</string>
+    <string name="background_no_dialog">لم يرَ Buddy مربع حوار الإقران في الوقت المناسب. أعد المحاولة.</string>
+    <string name="background_remove">إزالة</string>
+    <string name="background_remove_text">ينسى Buddy الإقران ويوقف برنامجه المساعد. تعود المحادثات إلى العمل على الشاشة الحقيقية.</string>
+    <string name="background_default">المحادثات الجديدة تعمل في الخلفية</string>
+    <string name="background_default_info">يبقى لكل محادثة مفتاحها الخاص في خيارات المحادثة.</string>
+    <string name="background_restart">البدء من جديد بعد إعادة التشغيل</string>
+    <string name="background_restart_info">بعد إعادة تشغيل الهاتف، يفعّل Buddy «تصحيح الأخطاء اللاسلكي» ويشغّل البرنامج المساعد بنفسه، بعد فتح قفل الهاتف. يحتاج ذلك إلى Wi-Fi بعد إعادة التشغيل، على شبكة يُسمح فيها دائمًا بتصحيح الأخطاء اللاسلكي. إذا لم ينجح ذلك، انقر على «البدء الآن».</string>
+    <string name="background_restart_cant">هذا الهاتف لا يسمح لـ Buddy بتفعيل «تصحيح الأخطاء اللاسلكي» بنفسه، لذلك لا يعمل هذا هنا: بعد إعادة التشغيل، انقر على «البدء الآن».</string>
+    <string name="chat_bg_connected">متصل</string>
+    <string name="chat_bg_disconnected">غير متصل</string>
+    <string name="chat_bg_not_set_up">غير مُعَدّ</string>
+    <string name="chat_bg_checking">جارٍ التحقق…</string>
+    <string name="chat_bg_pair_again">الاقتران مجددًا</string>
+    <string name="chat_bg_more">إعدادات أخرى</string>
+    <string name="chat_bg_connected_info">يمكن للوكلاء في محادثات الخلفية العمل على شاشة خاصة بهم.</string>
+    <string name="chat_bg_needs_control">يحتاج إلى التحكم بالهاتف</string>
+    <string name="chat_bg_needs_control_info">يقرأ الوكلاء شاشتهم المخفية وينقرون عليها من خلال «التحكم بالهاتف»، وهو لا يعمل الآن. فعّله في إعدادات Buddy لتعمل الخلفية من جديد.</string>
+    <string name="chat_bg_setup_info">يتيح للوكيل العمل في تطبيقاتك على شاشة خاصة به بينما تستخدم هاتفك. يستغرق الإعداد نحو دقيقة ويحتاج إلى Wi-Fi.</string>
+    <string name="background_security">يتيح «تصحيح الأخطاء اللاسلكي» للأجهزة المقترنة التحكم في هذا الهاتف. يقرن Buddy نفسه فقط، على هذا الهاتف، وبرنامجه المساعد لا يستمع إلا هنا.</string>
+    <string name="chat_background_info">يستخدم الوكيل شاشة خاصة به وتواصل أنت استخدام هاتفك. الخطوة التي تحتاج إليك، مثل تسجيل الدخول، تنتقل إلى شاشتك.</string>
+    <string name="background_preview">شاشة الخلفية</string>
+    <string name="background_show">عرض على شاشتي</string>
+    <string name="background_usb_note">يفعّل Buddy أيضًا «تصحيح أخطاء USB». بفضله يستمر البرنامج المساعد في العمل عندما ينقطع اتصال Wi-Fi ويوقف Android «تصحيح الأخطاء اللاسلكي». اتركه مفعّلًا.</string>
+    <string name="background_shell">أوامر الهاتف</string>
+    <string name="background_shell_switch">يمكن للوكلاء تنفيذ أوامر على الهاتف</string>
+    <string name="background_shell_info">في المحادثات التي تستخدم أدوات Linux، يستطيع الوكيل تنفيذ أوامر على الهاتف نفسه، كما يفعل «adb shell»: تثبيت التطبيقات وتشغيلها، وتغيير الإعدادات، وقراءة السجلات والملفات. قد تحاول رسالة أو صفحة ويب يقرؤها خداعه لتنفيذ أمر.</string>
+    <string name="background_shell_ask">السؤال قبل كل أمر</string>
+    <string name="background_shell_ask_info">تعرض بطاقة موافقة الأمر أولًا. من دونها لا شيء يقف بين وكيل مخدوع وهاتفك: يستطيع الأمر حتى النقر على بطاقة موافقة.</string>
+    <string name="background_install">تثبيت التطبيقات بدون نافذة Android</string>
+    <string name="background_install_info">التطبيق القادم من Linux الخاص بـ Buddy يثبّته المساعد بعد موافقتك على بطاقة Buddy نفسها. لا يُفتح مثبّت Android، فتكون تلك البطاقة هي السؤال الوحيد. تحديثات Buddy نفسه تُثبَّت بالطريقة نفسها بعد أن تنقر على «تحديث». يتطلب أن يكون المساعد قيد التشغيل.</string>
+    <string name="tools_card_install">التثبيت على هذا الهاتف، بدون نافذة Android نفسها؟\n\n%1$s</string>
+    <string name="tools_card_shell">التنفيذ على الهاتف:\n%1$s</string>
+    <string name="activity_shell">ينفّذ أمرًا على الهاتف</string>
+    <string name="hub_tool_phone_shell">أمر على الهاتف: %1$s</string>
+    <string name="chat_background_short">شاشة خاصة بالوكيل؛ وتواصل أنت استخدام هاتفك.</string>
+    <string name="chat_shell_ask_short">تعرض بطاقة موافقة كل أمر للهاتف أولًا. عند إيقافه لا يبقى شيء بين وكيل مخدوع وهاتفك.</string>
+    <string name="tool_install_apk">تثبيت تطبيق</string>
+    <string name="tool_install_apk_info">تفتح أداة التثبيت في Android لتطبيق بناه وكيل؛ وأنت تنقر على «تثبيت»</string>
+    <string name="tool_wait_for_install">انتظار التثبيت</string>
+    <string name="tool_wait_for_install_info">تنتظر حتى تثبّت تطبيقًا أو تحدّثه</string>
+    <string name="tool_update_buddy">تحديث Buddy</string>
+    <string name="tool_update_buddy_info">تبحث عن إصدار جديد من Buddy وتفتح تحديثه</string>
+    <string name="tool_phone_shell">أوامر الهاتف</string>
+    <string name="tool_phone_shell_info">تنفّذ أوامر على الهاتف؛ وتحتاج أيضًا إلى مفتاح «أوامر الهاتف» في وضع الخلفية</string>
+    <string name="setup_face_anim">الحركة</string>
+    <string name="setup_face_anim_once">عند فتح القفل</string>
+    <string name="setup_face_anim_loop">دائمًا</string>
+    <string name="setup_face_anim_off">إيقاف</string>
+    <string name="setup_face_anim_note">تُشغَّل مرة واحدة في كل مرة تفتح فيها قفل الهاتف، أو طوال الوقت، أو لا تُشغَّل أبدًا. التشغيل طوال الوقت يستهلك بطارية أكثر.</string>
+    <string name="tool_call_log">قراءة سجل المكالمات</string>
+    <string name="tool_call_log_info">المكالمات الأخيرة: مَن ومتى وكم استغرقت؛ يتطلب وضع الخلفية</string>
+    <string name="tool_sms_list">قراءة الرسائل النصية</string>
+    <string name="tool_sms_list_info">الرسائل النصية الأخيرة؛ يتطلب وضع الخلفية</string>
+    <string name="hub_tool_call_log">جارٍ قراءة سجل المكالمات</string>
+    <string name="hub_tool_sms_list">جارٍ قراءة الرسائل النصية</string>
+    <string name="background_older">المساعد من قبل التحديث ما زال يعمل، لذا قد تعمل محادثات الخلفية. لتشغيل المساعد الجديد يحتاج Buddy مرة واحدة إلى تصحيح الأخطاء اللاسلكي: اضغط البدء الآن.</string>
+    <string name="routines_row">مهام محفوظة لإعادتها في ثوانٍ</string>
+    <plurals name="routines_row_saved">
+        <item quantity="zero">%d إجراء</item>
+        <item quantity="one">إجراء واحد</item>
+        <item quantity="two">إجراءان</item>
+        <item quantity="few">%d إجراءات</item>
+        <item quantity="many">%d إجراءً</item>
+        <item quantity="other">%d إجراء</item>
+    </plurals>
+    <string name="background_mute">كتم التطبيقات على الشاشات المخفية</string>
+    <string name="background_mute_info">لا يُصدر التطبيق الظاهر على شاشة مخفية أي صوت (مثل فيديو يبدأ وحده)، إلا إذا كان على شاشتك أيضًا. يعيد Buddy صوته عندما يغادر الشاشة المخفية، ولا يلمس أبدًا تطبيقًا كتمته بنفسك. يحتاج إلى أن يكون المساعد قيد التشغيل.</string>
+    <!-- Keep Wireless debugging on (DebugLock). -->
+    <string name="debug_lock">إبقاء تصحيح الأخطاء اللاسلكي مفعّلاً</string>
+    <string name="debug_lock_info">عندما يوقفه الهاتف، يعيد Buddy تفعيله (على Wi-Fi)، ليتمكن المساعد دائماً من البدء من جديد.</string>
+    <string name="background_fixed">البدء من جديد بدون Wi-Fi</string>
+    <string name="background_fixed_info">توقف بعض الهواتف البرنامج المساعد عند توصيل كابل أو فصله، ويحتاج تشغيله من جديد عادةً إلى Wi-Fi. عند تفعيل هذا الخيار، يستقبل تصحيح أخطاء الهاتف الاتصالات أيضًا على منفذ ثابت حتى إعادة تشغيل الهاتف، فيستطيع Buddy تشغيل البرنامج المساعد في أي مكان. يمكن للأجهزة الأخرى على الشبكة نفسها الوصول إلى هذا المنفذ، لكنها تحتاج إلى مفتاح Buddy للدخول. إذا طلب الهاتف يومًا السماح بتصحيح الأخطاء لجهاز لا تعرفه، فارفض.</string>
+    <string name="background_fixed_on">المنفذ مفتوح حتى إعادة تشغيل الهاتف. حتى ذلك الحين، يمكن أن يبقى تصحيح الأخطاء اللاسلكي متوقفًا. بعد إعادة التشغيل، يحتاج البرنامج المساعد إلى Wi-Fi مرة واحدة.</string>
+    <string name="background_fixed_later">يبدأ العمل عندما يبدأ البرنامج المساعد في المرة القادمة على شبكة Wi-Fi.</string>
+    <string name="debug_lock_channel">تصحيح الأخطاء اللاسلكي</string>
+    <string name="debug_lock_off_title">تصحيح الأخطاء اللاسلكي متوقف</string>
+    <string name="debug_lock_off_text">أوقفه الهاتف ولم يتمكن Buddy من إعادة تفعيله. يتوقف الوضع في الخلفية حتى يُفعَّل من جديد: انقر لتشغيله.</string>
+    <string name="onboarding_pi_provider">المزوّد الذي تربطه به</string>
+    <string name="debug_lock_ask_title">اسمح بتصحيح الأخطاء اللاسلكي على هذه الشبكة</string>
+    <string name="debug_lock_ask_text">أوقفه هاتفك مرة أخرى على نقطة الوصول هذه (شبكة Mesh فيها عدة نقاط). اضغط هنا وشغّل «تصحيح الأخطاء اللاسلكي»: سيسألك هاتفك عندها. حدّد «السماح دائمًا على هذه الشبكة» واضغط «سماح».</string>
+    <string name="debug_lock_settings_text">لا يمكن للوضع في الخلفية أن يبدأ من جديد حتى يُفعَّل. إذا سأل الهاتف، حدّد «السماح دائماً على هذه الشبكة» ثم انقر على سماح.</string>
+    <string name="debug_lock_turn_on">تفعيل</string>
+    <string name="debug_lock_by_hand">شغّل «تصحيح الأخطاء اللاسلكي» هنا، ثم ارجع إلى Buddy.</string>
+    <string name="background_type_code">لم يلتقط Buddy رمز الإقران. إذا كانت نافذة «إقران الجهاز باستخدام رمز إقران» مفتوحة، أبقِها مفتوحة واكتب هنا رمزها المكوّن من 6 أرقام.</string>
+    <string name="background_no_code">ليست مفتوحة بعد</string>
+    <string name="takeover_nothing">لا شيء مفتوح على شاشته المخفية.</string>
+    <string name="takeover_bar_title">شاشة %1$s معك</string>
+    <string name="takeover_bar_paused">%1$s متوقف مؤقتًا وينتظرك</string>
+    <string name="takeover_keep">أبقِها هنا</string>
+    <string name="takeover_give_back">أعِدها</string>
+    <string name="takeover_more_time">وقت إضافي</string>
+    <string name="takeover_stop">أوقفه هنا</string>
+    <string name="takeover_reminder">ينتظر %1$s منذ دقيقة وشاشته معك. اكتب له شيئًا (يستعيد شاشته معه) أو:</string>
+    <string name="takeover_note_back">كانت شاشته معك لمدة %1$s ثم أعدتها</string>
+    <string name="takeover_note_stopped">أوقفته في تطبيقه</string>
+    <string name="takeover_failed">تعذّر إعادة التطبيق: %1$s</string>
+    <string name="team_tab_members">الأعضاء</string>
+    <string name="team_screens_none">لا يملك أي عضو شاشة الآن.</string>
+    <string name="team_filter_all">الكل %1$d</string>
+    <string name="team_filter_working">يعمل %1$d</string>
+    <string name="team_filter_needs">يحتاجك %1$d</string>
+    <string name="team_needs_you">يحتاجك</string>
+    <string name="team_screen_live">مباشر</string>
+    <string name="team_screen_done">تم</string>
+    <string name="team_screen_yours">على شاشتك</string>
+    <string name="team_screen_on_yours">تطبيقه على شاشتك الآن: ينتظر حتى تعيده.</string>
+    <string name="team_without_screen">بلا شاشة</string>
+    <string name="team_watch_hint">انقر على شاشة لمشاهدتها. المشاهدة لا تزعج الوكيل أبدًا.</string>
+    <string name="team_watch_only">أنت تشاهد فقط. لمساتك لا تصل إلى هذه الشاشة.</string>
+    <string name="team_take_over">تولَّ التحكم</string>
+    <string name="team_open_its_chat">افتح محادثته</string>
+    <string name="team_watch_of">شاهد شاشة %1$s</string>
+    <string name="team_next_screen">الشاشة التالية</string>
+    <string name="team_previous_screen">الشاشة السابقة</string>
+</resources>

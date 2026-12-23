@@ -119,6 +119,11 @@ final class Browser {
     private static void set(State s, String d) {
         state = s;
         detail = d == null ? "" : d;
+        if (Edition.ON_DEMAND_SERVICE) { // (its download; while an agent browses, its chat's run holds the service)
+            if (s == State.INSTALLING) CoreService.need(BuddyApp.context(), CoreService.Why.INSTALL, "browser",
+                    BuddyApp.str(R.string.core_why_browser));
+            else CoreService.release(BuddyApp.context(), CoreService.Why.INSTALL, "browser");
+        }
         changed();
     }
 

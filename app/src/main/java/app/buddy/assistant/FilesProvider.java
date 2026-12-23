@@ -12,28 +12,36 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * Shares single files with other apps by URI permission: the camera writes the new photo to
- * content://…/capture, attachments open in a viewer via content://…/a/&lt;id&gt;, and a file the user opens or shares
- * from the Files screen goes out as content://…/f/&lt;id&gt;/&lt;name&gt;, read in place whatever its size.
+ * Shares single files with other apps by URI permission: the camera writes the new photo to content://…/capture
+ * (one for a tool to …/capture/&lt;id&gt;), attachments open in a viewer via content://…/a/&lt;id&gt;, and a file the
+ * user opens or shares from the Files screen goes out as content://…/f/&lt;id&gt;/&lt;name&gt;, read in place whatever its
+ * size.
  */
 public class FilesProvider extends ContentProvider {
-    static final String AUTHORITY = "app.buddy.assistant.files";
+    /**
+     * The application id and ".files", as the manifest declares it (${applicationId}.files): app.buddy.assistant.files
+     * in the full Buddy, app.buddy.code.files in Buddy Code. Two apps can't hold the same authority, so a fixed one
+     * would stop either from installing beside the other.
+     */
+    static String authority() {
+        return BuddyApp.context().getPackageName() + ".files";
+    }
 
     static Uri captureUri() {
-        return Uri.parse("content://" + AUTHORITY + "/capture");
+        return Uri.parse("content://" + authority() + "/capture");
     }
 
     static Uri attachmentUri(String id) {
-        return Uri.parse("content://" + AUTHORITY + "/a/" + id);
+        return Uri.parse("content://" + authority() + "/a/" + id);
     }
 
     /** A step's kept picture (Work.shot, under files/steps), for the picture viewer and what it shares to. */
     static Uri stepUri(String shot) {
-        return Uri.parse("content://" + AUTHORITY + "/s/" + Uri.encode(shot));
+        return Uri.parse("content://" + authority() + "/s/" + Uri.encode(shot));
     }
 
     static Uri apkUri() {
-        return Uri.parse("content://" + AUTHORITY + "/apk/app.apk");
+        return Uri.parse("content://" + authority() + "/apk/app.apk");
     }
 
     /** An app built in Buddy's Linux, copied here for Android's installer (install_apk). */
@@ -51,7 +59,7 @@ public class FilesProvider extends ContentProvider {
     }
 
     static Uri shareUri(String name) {
-        return Uri.parse("content://" + AUTHORITY + "/share/" + Uri.encode(name));
+        return Uri.parse("content://" + authority() + "/share/" + Uri.encode(name));
     }
 
     /** A file of Buddy's Linux handed out from the Files screen, with the chat whose folders it may be in (or null). */
@@ -89,7 +97,7 @@ public class FilesProvider extends ContentProvider {
         for (byte b : r) id.append(String.format("%02x", b));
         served.put(id.toString(), new Served(f, chat));
         // (the name is for the other app's eyes: Buddy goes by the id alone)
-        return Uri.parse("content://" + AUTHORITY + "/f/" + id + "/" + Uri.encode(f.getName()));
+        return Uri.parse("content://" + authority() + "/f/" + id + "/" + Uri.encode(f.getName()));
     }
 
     private static boolean linux(Uri uri) {
@@ -105,9 +113,19 @@ public class FilesProvider extends ContentProvider {
         return new File(c.getCacheDir(), "capture.jpg");
     }
 
+    /** The photo of one take_photo call: two chats' never share a file. id: the job's (PhoneToolActivity.Job). */
+    static File captureFile(android.content.Context c, String id) {
+        return new File(c.getCacheDir(), "capture-" + id + ".jpg");
+    }
+
+    static Uri captureUri(String id) {
+        return Uri.parse("content://" + authority() + "/capture/" + id);
+    }
+
     private File fileFor(Uri uri) {
         java.util.List<String> p = uri.getPathSegments();
         if (p.size() == 1 && "capture".equals(p.get(0))) return captureFile(getContext());
+        if (p.size() == 2 && "capture".equals(p.get(0)) && p.get(1).matches("[0-9a-f-]+")) return captureFile(getContext(), p.get(1));
         if (p.size() == 2 && "a".equals(p.get(0))) return Attachments.file(getContext(), p.get(1));
         if (p.size() == 2 && "apk".equals(p.get(0))) return apkFile(getContext());
         if (p.size() == 2 && "s".equals(p.get(0)) && !p.get(1).contains("..")) { // (only inside steps)
@@ -143,7 +161,7 @@ public class FilesProvider extends ContentProvider {
         }
         File f = fileFor(uri);
         if (f == null) throw new FileNotFoundException(uri.toString());
-        boolean capture = f.equals(captureFile(getContext()));
+        boolean capture = "capture".equals(uri.getPathSegments().get(0));
         if (!capture && !"r".equals(mode)) throw new FileNotFoundException("read-only");
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.parseMode(capture ? mode : "r"));
     }

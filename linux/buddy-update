@@ -10,7 +10,8 @@
 #                                              before it looks at or starts the agent. One that runs is waited for up
 #                                              to $BUDDY_UPDATE_WAIT seconds (60): exit 3 if it still runs, 4 if what
 #                                              was cut off couldn't be put back (the agent then isn't started)
-# On its output: "BUDDY_TO <version>" once it knows the version it brings, "BUDDY_STEP check" when that one is
+# On its output: "BUDDY_TO <version>" once it knows the version it brings, "BUDDY_PROGRESS ..." as it downloads and
+# puts it together (linux/buddy-progress), "BUDDY_STEP check" when that one is
 # installed and being tried, "BUDDY_STEP switch" as it goes in place, "BUDDY_FAIL <why>" when it fails (find, install,
 # start, back: in place it didn't answer and the old one is back, broken: the old one couldn't be put back), and at
 # the end "VER=<version>" of the one in place.
@@ -156,8 +157,18 @@ if [ "$have" = "$v" ] && { [ "$a" != copilot ] || [ -f "$C/$v/.extraction-comple
 fi
 
 mkdir -p "$NEW" || fail install "Couldn't make $NEW."
+# (beside npm, for as long as it runs: what it has fetched, of how much. Without it the update is the same)
+looks=""
+trap '[ -z "$looks" ] || kill "$looks" 2>/dev/null' EXIT
+if [ -z "${BUDDY_UPDATE_SPEC:-}" ] && [ -f "${0%/*}/buddy-progress" ]; then
+  sh "${0%/*}/buddy-progress" npm "$pkg@$v" $flags 2>/dev/null </dev/null 9>&- &
+  looks=$!
+fi
 npm install -g --prefix "$NEW" --no-fund --no-audit --loglevel http $flags "${BUDDY_UPDATE_SPEC:-$pkg@$v}" 2>&1 9>&- | tee -a "$LOG" \
   || fail install "npm couldn't install $pkg $v."
+[ -z "$looks" ] || kill "$looks" 2>/dev/null
+looks=""
+echo "BUDDY_PROGRESS install 0 0"
 [ -d "$NEW/lib/node_modules/$pkg" ] || fail install "npm didn't install $pkg $v."
 # npm also fetches OpenCode's glibc build; Buddy's Alpine only runs the musl one (~200 MB)
 [ "$a" != opencode ] || gone "$NEW/lib/node_modules/@opencode/cli/node_modules/@opencode/cli-linux-arm64"

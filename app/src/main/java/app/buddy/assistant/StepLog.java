@@ -1,6 +1,5 @@
 package app.buddy.assistant;
 
-import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.view.Display;
@@ -26,8 +25,7 @@ final class StepLog {
     /** The folder of each chat's run in progress. */
     private static final Map<String, File> current = new ConcurrentHashMap<>();
     private static final Map<String, Integer> counts = new ConcurrentHashMap<>();
-    private static final ExecutorService shots = Executors.newSingleThreadExecutor(), files = Executors.newSingleThreadExecutor(),
-            scaling = Executors.newSingleThreadExecutor();
+    private static final ExecutorService shots = Executors.newSingleThreadExecutor(), files = Executors.newSingleThreadExecutor();
     /** Each chat's pictures of its run, oldest first (the shots thread only). */
     private static final Map<String, java.util.ArrayDeque<File>> taken = new java.util.HashMap<>();
     /** Its last picture of a screen (not of a page), the display it is of, and when it was taken (the shots thread only). */
@@ -116,9 +114,10 @@ final class StepLog {
 
     /**
      * One action of a chat's run, and a screenshot of how the screen looks right after it. display: the one it was done
-     * on (NOWHERE: no picture).
+     * on (NOWHERE: no picture). The phone's screen is pictured through its layer (BuddyCore.screen); the background
+     * browser's pages need only the core, so they keep their pictures in a chat without phone control.
      */
-    static void record(BuddyService svc, String chat, String tool, JSONObject args, String result, int display, ChatHub.Seen seen) {
+    static void record(Context c, String chat, String tool, JSONObject args, String result, int display, ChatHub.Seen seen) {
         File d = chat == null ? null : current.get(chat);
         if (d == null) return;
         int n = counts.merge(chat, 1, Integer::sum);
@@ -135,7 +134,11 @@ final class StepLog {
             }
         } catch (Exception ignored) {
         }
-        if (display != NOWHERE) shot(svc, chat, tool, d, new File(d, n + ".jpg"), false, display, seen);
+        if (display == NOWHERE) return;
+        File out = new File(d, n + ".jpg");
+        Given lent = GIVEN.get();
+        if (lent != null) given(c, chat, d, out, display, seen, lent.jpg, lent.app);
+        else shot(c, chat, tool, d, out, false, display, seen);
     }
 
     /** Tools that only look (no line in View steps), whose picture the chat's live window shows (see Work). */
@@ -147,20 +150,43 @@ final class StepLog {
      * A step that looked at the screen, or used the background browser: a picture of it for the live window. display: the
      * one it looked at (NOWHERE: it was refused, or looked at the user's own screen).
      */
-    static void look(BuddyService svc, String chat, String tool, int display, ChatHub.Seen seen, byte[] image) {
+    static void look(Context c, String chat, String tool, int display, ChatHub.Seen seen, byte[] image) {
         File d = chat == null || display == NOWHERE || !LOOKS.contains(tool) ? null : current.get(chat);
         if (d == null) return;
         File out = new File(d, "s" + made.incrementAndGet() + ".jpg");
-        if (image != null) given(svc, chat, d, out, display, seen, image);
-        else shot(svc, chat, tool, d, out, true, display, seen);
+        Given lent = GIVEN.get(); // (smaller already, and with the app's name)
+        if (lent != null) given(c, chat, d, out, display, seen, lent.jpg, lent.app);
+        else if (image != null) given(c, chat, d, out, display, seen, image, null);
+        else shot(c, chat, tool, d, out, true, display, seen);
+    }
+
+    private static final class Given {
+        final byte[] jpg;
+        final String app;
+
+        Given(byte[] jpg, String app) {
+            this.jpg = jpg;
+            this.app = app;
+        }
+    }
+
+    /** The picture that came with this thread's call, where another app lends the screen: only that one can take it. */
+    private static final ThreadLocal<Given> GIVEN = new ThreadLocal<>();
+
+    /** The picture of the screen after this thread's call, and the name of the app on it. Null: there is none. */
+    static void given(byte[] jpg, String app) {
+        if (jpg == null) GIVEN.remove();
+        else GIVEN.set(new Given(jpg, app));
     }
 
     /**
-     * The picture the tool already made for the agent (screenshot), as the step's: the same screen at the same moment,
-     * no second capture. Smaller, as the step pictures are. (Only where a picture would be taken: not for the user's
-     * own screen, nor in an incognito chat.)
+     * The picture the tool already made for the agent (screenshot), or that came with its result, as the step's: the same
+     * screen at the same moment, no second capture. Smaller, as the step pictures are. of: the app on it, or null when that
+     * is still to be asked. (Only where a picture would be taken: not for the user's own screen, nor in an incognito chat.)
      */
-    private static void given(BuddyService svc, String chat, File run, File out, int display, ChatHub.Seen seen, byte[] jpg) {
+    private static void given(Context c, String chat, File run, File out, int display, ChatHub.Seen seen, byte[] jpg,
+                              String of) {
+        final ScreenLayer screen = BuddyCore.get().localScreen(); // (the one the step used, not one that connects later)
         shots.execute(() -> {
             if (!run.isDirectory()) return;
             try {
@@ -181,8 +207,8 @@ final class StepLog {
             all.add(out);
             screens.put(chat, new Object[]{out, display, android.os.SystemClock.elapsedRealtime()});
             while (all.size() > MAX_SHOTS) dropPicture(all.removeFirst());
-            final String path = chat + "/" + run.getName() + "/" + out.getName(), app = app(svc, chat, display);
-            svc.runOnMain(() -> ChatHub.get(svc).stepPicture(chat, seen, path, app, ""));
+            final String path = chat + "/" + run.getName() + "/" + out.getName(), app = of != null ? of : app(c, screen, chat, display);
+            BuddyCore.get().runOnMain(() -> ChatHub.get(c).stepPicture(chat, seen, path, app, ""));
         });
     }
 
@@ -192,9 +218,11 @@ final class StepLog {
     }
 
     /** look: the step changed nothing on the phone's screen, so a picture just taken is its picture too. */
-    private static void shot(BuddyService svc, String chat, String tool, File run, File shot, boolean look, int display, ChatHub.Seen seen) {
+    private static void shot(Context c, String chat, String tool, File run, File shot, boolean look, int display,
+                             ChatHub.Seen seen) {
         if (pending.get() >= 2) return; // the screen moves faster than screenshots: this step goes without
         pending.incrementAndGet();
+        final ScreenLayer screen = BuddyCore.get().localScreen(); // (the one the step used, not one that connects later)
         shots.execute(() -> {
             try {
                 // (the folder goes with the chat, and when it becomes incognito; a run just over keeps its last picture)
@@ -208,8 +236,8 @@ final class StepLog {
                 } else if (look && last != null && (Integer) last[1] == display && ((File) last[0]).isFile()
                         && android.os.SystemClock.elapsedRealtime() - (Long) last[2] < 1500) {
                     f = (File) last[0];
-                } else {
-                    shoot(svc, chat, display, shot);
+                } else if (screen != null) { // (the screen's picture needs its layer; a page's doesn't)
+                    shoot(c, screen, chat, display, shot);
                 }
                 if (!f.isFile()) return;
                 if (f == shot) {
@@ -219,8 +247,8 @@ final class StepLog {
                     while (all.size() > MAX_SHOTS) dropPicture(all.removeFirst()); // a long run keeps its latest screenshots
                 }
                 final String path = chat + "/" + run.getName() + "/" + f.getName(), url = at;
-                final String app = web ? "" : app(svc, chat, display);
-                svc.runOnMain(() -> ChatHub.get(svc).stepPicture(chat, seen, path, app, url));
+                final String app = web ? "" : app(c, screen, chat, display);
+                BuddyCore.get().runOnMain(() -> ChatHub.get(c).stepPicture(chat, seen, path, app, url));
             } finally {
                 pending.decrementAndGet();
             }
@@ -228,12 +256,12 @@ final class StepLog {
     }
 
     /** The name of the app on the screen the step used, or "". */
-    private static String app(BuddyService svc, String chat, int display) {
+    private static String app(Context c, ScreenLayer screen, String chat, int display) {
+        if (screen == null) return "";
         try {
-            String pkg = null;
-            if (display != Display.DEFAULT_DISPLAY) pkg = Background.displayOf(chat) == display ? Background.appOn(svc, chat) : null;
-            else if (svc.getRootInActiveWindow() != null) pkg = String.valueOf(svc.getRootInActiveWindow().getPackageName());
-            return pkg == null ? "" : String.valueOf(svc.getPackageManager().getApplicationLabel(svc.getPackageManager().getApplicationInfo(pkg, 0)));
+            // (a hidden screen only while it is still the chat's)
+            String pkg = display == Display.DEFAULT_DISPLAY || Hidden.displayOf(chat) == display ? screen.appOn(display) : null;
+            return pkg == null ? "" : String.valueOf(c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0)));
         } catch (Exception e) { // (gone meanwhile, or not to be seen)
             return "";
         }
@@ -291,64 +319,45 @@ final class StepLog {
     }
 
     /** A small JPEG of the screen, a moment after the action (the screen needs it to settle). */
-    private static void shoot(BuddyService svc, String chat, int display, File out) {
+    private static void shoot(Context c, ScreenLayer screen, String chat, int display, File out) {
         try {
             Thread.sleep(600);
             if (display != Display.DEFAULT_DISPLAY) {
                 // a background chat's steps happen on its own display: the picture comes from there, or from nowhere
-                String pkg = Prefs.webScreens(svc) ? Background.appOn(svc, chat) : null;
-                String before = eligible(svc, pkg) ? pkg : null;
-                byte[] jpg = Background.displayOf(chat) == display ? Background.frame(svc, chat, SHORT_SIDE, 60) : null;
+                String pkg = Prefs.webScreens(c) ? screen.appOn(display) : null;
+                String before = eligible(c, pkg) ? pkg : null;
+                byte[] jpg = Hidden.displayOf(chat) == display ? Hidden.frame(c, chat, SHORT_SIDE, 60) : null;
                 if (jpg != null) try (FileOutputStream o = new FileOutputStream(out)) {
                     o.write(jpg);
                 }
                 // Only a known hidden app, checked on both sides of this frame.
-                if (jpg != null && eligible(svc, before)
-                        && Background.displayOf(chat) == display && before.equals(Background.appOn(svc, chat)))
+                if (jpg != null && eligible(c, before)
+                        && Hidden.displayOf(chat) == display && before.equals(screen.appOn(display)))
                     new File(out + ".web").createNewFile();
                 return;
             }
-            java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-            String pkg = Prefs.webScreens(svc) ? svc.foregroundPkg() : null;
-            String before = eligible(svc, pkg) ? pkg : null;
-            svc.takeScreenshot(Display.DEFAULT_DISPLAY, scaling, new AccessibilityService.TakeScreenshotCallback() {
-                @Override
-                public void onSuccess(AccessibilityService.ScreenshotResult r) {
-                    try {
-                        Bitmap hw = Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace());
-                        r.getHardwareBuffer().close();
-                        if (hw != null) {
-                            float scale = Math.min(1f, (float) SHORT_SIDE / Math.min(hw.getWidth(), hw.getHeight()));
-                            Bitmap full = hw.copy(Bitmap.Config.ARGB_8888, false);
-                            hw.recycle();
-                            Bitmap small = Bitmap.createScaledBitmap(full,
-                                    Math.round(full.getWidth() * scale), Math.round(full.getHeight() * scale), true);
-                            try (FileOutputStream o = new FileOutputStream(out)) {
-                                small.compress(Bitmap.CompressFormat.JPEG, 60, o);
-                            }
-                            if (small != full) small.recycle(); // (at once, as in Tools.picture: one a step adds up)
-                            full.recycle();
-                            if (eligible(svc, before) && before.equals(svc.foregroundPkg()))
-                                new File(out + ".web").createNewFile();
-                        }
-                    } catch (Exception ignored) {
-                    }
-                    done.countDown();
-                }
-
-                @Override
-                public void onFailure(int code) { // too soon after another screenshot: this step goes without
-                    done.countDown();
-                }
-            });
-            done.await(3, java.util.concurrent.TimeUnit.SECONDS);
+            String pkg = Prefs.webScreens(c) ? screen.foregroundPkg() : null;
+            String before = eligible(c, pkg) ? pkg : null;
+            Bitmap full = screen.frame(Display.DEFAULT_DISPLAY);
+            if (full == null) return; // too soon after another screenshot: this step goes without
+            float scale = Math.min(1f, (float) SHORT_SIDE / Math.min(full.getWidth(), full.getHeight()));
+            Bitmap small = Bitmap.createScaledBitmap(full,
+                    Math.round(full.getWidth() * scale), Math.round(full.getHeight() * scale), true);
+            try (FileOutputStream o = new FileOutputStream(out)) {
+                small.compress(Bitmap.CompressFormat.JPEG, 60, o);
+            }
+            if (small != full) small.recycle(); // (at once, as the screenshot tool does: one a step adds up)
+            full.recycle();
+            if (eligible(c, before) && before.equals(screen.foregroundPkg()))
+                new File(out + ".web").createNewFile();
         } catch (Exception ignored) {
         }
     }
 
-    private static boolean eligible(BuddyService svc, String pkg) {
-        return pkg != null && !pkg.isEmpty() && !pkg.equals(svc.getPackageName())
-                && Prefs.webScreens(svc) && !Guard.moneyApp(svc, pkg)
-                && (svc.bubble() == null || svc.bubble().pendingConfirmText() == null);
+    /** May the web page show this picture: a known app that isn't Buddy or a money app, with no card waiting over it? */
+    private static boolean eligible(Context c, String pkg) {
+        return pkg != null && !pkg.isEmpty() && !Ids.ours(pkg)
+                && Prefs.webScreens(c) && !Guard.moneyApp(c, pkg)
+                && BuddyCore.get().cards().pendingConfirmText() == null;
     }
 }

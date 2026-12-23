@@ -1,0 +1,9 @@
+• Works without accessibility too: chats only, if you like
+• Background mode can start again without Wi-Fi (an option)
+• Reply to a chat from its notification
+• Short names for new chats; remove agents you don't use
+• Automatic cleanup of development caches
+• Buddy in Czech
+• Read replies aloud through your own speech server
+• Real progress while an agent installs
+• Fixed: Antigravity installs again, wide tables fit the screen

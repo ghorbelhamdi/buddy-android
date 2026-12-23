@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Ukrainian. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Довіра: агент працює тут самостійно, без запитів на схвалення.\nСуворий: вирішують ваші правила кнопок. «Надіслати», «Оплатити», «Видалити»… потребують вашого дозволу на картці.\nРозумний: спершу правила, потім ШІ-рецензент у Buddy Code перевіряє кожне інше натискання на відповідність вашому запиту. Сценарії, запущені тут, працюють як у режимі «Суворий».\nАгенти ніколи не можуть натискати в самому Buddy MCP.</string>
+    <string name="guard_why_setup">Рекомендовано: спершу питати</string>
+    <string name="routines_need_access">Доступ до екрана вимкнено.</string>
+    <string name="routine_saved_note">Сценарій «%1$s» збережено (Buddy MCP → Сценарії)</string>
+    <string name="pause_call_ended_title">Дзвінок завершено · Buddy MCP на паузі</string>
+</resources>

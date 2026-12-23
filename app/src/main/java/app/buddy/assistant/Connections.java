@@ -187,16 +187,33 @@ final class Connections {
         changed();
     }
 
-    /** Removes a service: its key, the chats that picked its models go back to Default, and what Buddy noted about it. */
+    /**
+     * Removes a service: its key, the chats and the teams' members that picked its models go back to Default, and what
+     * Buddy noted about it.
+     */
     static void remove(Context c, String id) {
         Providers.remove(c, id);
         ChatHub hub = ChatHub.get(c);
+        // the teams first, one that is off or waits for its start too: a member that has no chat yet isn't among the
+        // chats below, and its first message would go out with a model that is gone
+        for (Sessions.Session s : new ArrayList<>(hub.sessions.all)) {
+            boolean had = s.team != null && s.team.dropModels(id);
+            had |= s.lastTeam != null && s.lastTeam.dropModels(id);
+            if (s.teamDraft != null) s.teamDraft.team.dropModels(id); // (never saved)
+            if (had) hub.sessions.save(s);
+        }
         for (Sessions.Session s : new ArrayList<>(hub.sessions.all)) {
             if (!id.equals(Providers.idOf(s.model))) continue;
             if (s.auto) { // (a chat on Auto stays on it: its next message goes to a route still there)
                 s.model = "";
                 hub.sessions.save(s);
-            } else hub.setModel(s, "");
+                continue;
+            }
+            // a member's chat still on it while its team has another service's model for it (picked while it worked):
+            // that one, which its next message would take anyway, and which setModel must not clear
+            Sessions.Session lead = s.member.isEmpty() ? null : hub.sessions.find(s.parent);
+            Team.Member m = lead == null || lead.team == null ? null : lead.team.byId(s.member);
+            hub.setModel(s, m != null && m.agent.equals(s.backend) ? m.model : "");
         }
         sp(c).edit().remove("check_" + id).remove("oauth_" + id).apply();
         balances.remove(id);
@@ -398,13 +415,8 @@ final class Connections {
      * service isn't running (it holds the tool list).
      */
     static long buddyTokens(Context c) {
-        BuddyService svc = BuddyService.get();
-        if (svc == null) return 0;
         try {
-            long chars = svc.listTools().toString().length();
-            try (InputStream in = c.getAssets().open("linux/system-prompt.md")) {
-                chars += read(in).length();
-            }
+            long chars = BuddyCore.get().listTools().toString().length() + Helper.prompt(c, "system-prompt.md").length();
             return chars / 4;
         } catch (Exception e) {
             return 0;

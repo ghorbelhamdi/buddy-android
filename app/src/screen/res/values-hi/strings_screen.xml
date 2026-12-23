@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-hi/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">फिर शुरू करें</string>
+    <string name="control_title">Buddy आपका फ़ोन इस्तेमाल कर रहा है</string>
+    <string name="control_text">काम पूरा होने तक स्क्रीन को न छुएं, या कंट्रोल वापस लेने के लिए “रोकें” पर टैप करें.</string>
+    <string name="pause_call_ended_title">कॉल खत्म · Buddy पॉज़ है</string>
+    <string name="pause_call_ended_text">काम फिर शुरू करने के लिए टैप करें</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="service_paused_note">पॉज़ किया गया: जब तक आप फिर से शुरू नहीं करते, फ़ोन आपके हाथ में है</string>
+    <string name="service_paused_toast">पॉज़ किया गया. अपना फ़ोन इस्तेमाल करें, फिर दोबारा शुरू करने के लिए बबल के पास “पॉज़ है” पर टैप करें.</string>
+    <string name="service_autopaused_touch">पॉज़ किया गया, क्योंकि आपने स्क्रीन छुई. फिर शुरू करने के लिए बबल के पास “पॉज़ है” पर टैप करें.</string>
+    <string name="service_autopaused_call">कॉल की वजह से पॉज़ किया गया. फिर शुरू करने के लिए बबल के पास “पॉज़ है” पर टैप करें.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">कोई एजेंट पहली बार %1$s में काम कर रहा है. क्या वह वहाँ अपने आप काम करे, या पहले आपसे पूछे? इसे बाद में %2$s में बदल सकते हैं.</string>
+    <string name="first_app_trust">%1$s: अपने आप काम करे</string>
+    <string name="first_app_hard">%1$s: पहले मुझसे पूछे</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">आपकी स्क्रीन पर लाया गया: इस चरण के लिए आपकी ज़रूरत है. इस चैट के लिए बैकग्राउंड मोड अब बंद है.</string>
+    <string name="tool_read_screen">स्क्रीन पढ़ें</string>
+    <string name="tool_read_screen_info">स्क्रीन पर जो है वह पढ़ता है: टेक्स्ट, बटन और फ़ील्ड</string>
+    <string name="tool_screenshot">स्क्रीनशॉट</string>
+    <string name="tool_screenshot_info">स्क्रीन की तस्वीर लेता है, इमेज, मैप और गेम के लिए</string>
+    <string name="tool_tap">टैप</string>
+    <string name="tool_tap_info">किसी बटन, फ़ील्ड या स्क्रीन की किसी जगह पर टैप करता है</string>
+    <string name="tool_long_press">दबाकर रखें</string>
+    <string name="tool_long_press_info">दबाकर रखता है, जैसे कोई मेन्यू खोलने के लिए</string>
+    <string name="tool_type_text">टाइप करें</string>
+    <string name="tool_type_text_info">किसी फ़ील्ड में टेक्स्ट टाइप करता है</string>
+    <string name="tool_scroll">स्क्रोल</string>
+    <string name="tool_scroll_info">किसी सूची या पेज को स्क्रोल करता है</string>
+    <string name="tool_swipe">स्वाइप</string>
+    <string name="tool_swipe_info">स्क्रीन पर उंगली खींचता है</string>
+    <string name="tool_press">सिस्टम बटन</string>
+    <string name="tool_press_info">वापस जाएं, होम, हाल ही के ऐप और कीबोर्ड का Enter</string>
+    <string name="tool_find">स्क्रीन पर ढूंढें</string>
+    <string name="tool_find_info">कोई टेक्स्ट दिखने तक स्क्रोल करता है</string>
+    <string name="tool_collect">लंबी सूची पढ़ें</string>
+    <string name="tool_collect_info">किसी सूची या बातचीत को स्क्रोल करके उसका टेक्स्ट इकट्ठा करता है</string>
+    <string name="tool_do_steps">एक साथ कई स्टेप</string>
+    <string name="tool_do_steps_info">टैप, टाइपिंग और स्क्रोलिंग एक बार में, जैसे कोई फ़ॉर्म भरने के लिए</string>
+    <string name="tool_wait_for">किसी चीज़ का इंतज़ार</string>
+    <string name="tool_wait_for_info">कोई टेक्स्ट या स्क्रीन दिखने तक इंतज़ार करता है</string>
+    <string name="tool_point_out">चीज़ें दिखाएं</string>
+    <string name="tool_point_out_info">आपके लिए स्क्रीन पर कोई जगह बॉक्स, गोले या तीर से दिखाता है</string>
+    <string name="tool_open_app">ऐप खोलें</string>
+    <string name="tool_open_app_info">इंस्टॉल किए गए ऐप को उसके नाम से खोलता है</string>
+    <string name="tool_open_url">लिंक खोलें</string>
+    <string name="tool_open_url_info">लिंक को वैसे ही खोलता है जैसे उस पर टैप करने से खुलता</string>
+    <string name="routines_intro">एजेंट किया हुआ काम रूटीन के रूप में सहेज सकता है: काम ठीक से हो जाए तो उससे कहें “इसे रूटीन के रूप में सहेजो”। रूटीन वही चरण सेकंडों में एजेंट के बिना दोबारा करता है, और मंज़ूरी कार्ड फिर भी आते हैं। जो टेक्स्ट यह टाइप करता है, वह एक खाली जगह है जिसे आप हर बार भरते हैं।</string>
+    <string name="routines_none">अभी कोई रूटीन नहीं।</string>
+    <string name="routines_blanks">खाली जगहें: %1$s</string>
+    <string name="routines_last_run">%1$s चला</string>
+    <string name="routines_stopped_at">चरण %1$d पर रुका</string>
+    <string name="routines_card_waiting">एक कार्ड आपके जवाब का इंतज़ार कर रहा है: जवाब देते ही रूटीन शुरू होगा।</string>
+    <string name="routines_hidden">छिपी स्क्रीन पर चलाएँ</string>
+    <string name="routines_hidden_info">यहाँ से शुरू किए गए रूटीन अपनी अलग स्क्रीन पर चलते हैं, ताकि आप फ़ोन का उपयोग करते रहें। कार्ड और सवाल फिर भी आपके सामने आएँगे।</string>
+    <string name="routines_run">चलाएँ</string>
+    <string name="routines_running">चल रहा है…</string>
+    <string name="routines_delete">हटाएँ</string>
+    <string name="routines_delete_title">“%1$s” हटाएँ?</string>
+    <string name="routines_delete_text">इसके चरण हमेशा के लिए हट जाएँगे। एजेंट इसे फिर कभी दोबारा सहेज सकता है।</string>
+    <string name="routines_step_open">%1$s खोलें</string>
+    <string name="routines_step_tap">%1$s पर टैप करें</string>
+    <string name="routines_step_hold">%1$s को देर तक दबाएँ</string>
+    <string name="routines_step_type">%1$s टाइप करें%2$s</string>
+    <string name="routines_step_scroll">स्क्रॉल करें</string>
+    <string name="routines_step_swipe">स्वाइप करें</string>
+    <string name="routines_step_back">वापस दबाएँ</string>
+    <string name="routines_step_press">कोई बटन दबाएँ</string>
+    <string name="routines_step_find">“%1$s” तक स्क्रॉल करें</string>
+    <string name="routines_step_wait">रुकें</string>
+    <string name="routines_blanks_info">इस बार क्या टाइप करे?</string>
+    <string name="routines_blanks_need">हर खाली जगह भरें।</string>
+    <string name="routines_need_access">Buddy की सुलभता सेवा बंद है, इसलिए वह स्क्रीन का उपयोग नहीं कर सकता।</string>
+    <string name="routines_done_title">“%1$s” पूरा हुआ</string>
+    <string name="routines_done_text">सभी चरण सफल रहे।</string>
+    <string name="routines_stopped_title">“%1$s” रुक गया</string>
+    <string name="routines_finish">किसी एजेंट से पूरा करवाएँ</string>
+    <string name="shortcut_routine_gone">यह रूटीन हटा दिया गया।</string>
+    <string name="routines_home">होम स्क्रीन पर जोड़ें</string>
+    <string name="routines_started">“%1$s” चल रहा है…</string>
+    <string name="routines_busy">“%1$s” चल रहा है: एक बार में एक ही रूटीन।</string>
+    <string name="routines_agent_title">“%1$s” चलाएँ?</string>
+    <string name="routines_agent_text">अभी एक एजेंट फ़ोन का उपयोग कर रहा है। रूटीन उसके साथ स्क्रीन साझा करेगा।</string>
+    <string name="routines_changed">होम स्क्रीन पर जोड़ने के बाद से यह रूटीन बदल गया है। अब इसके चरण:</string>
+    <string name="routine_saved_note">रूटीन “%1$s” सहेजा गया (सेटिंग्स → रूटीन)</string>
+    <string name="activity_routine">“%1$s” कर रहा है</string>
+    <string name="tool_routine">रूटीन</string>
+    <string name="tool_routine_info">किसी काम के चरण सहेजता है और उन्हें फिर से सोचे बिना दोहराता है</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d चरण</item>
+        <item quantity="other">%d चरण</item>
+    </plurals>
+</resources>

@@ -70,6 +70,10 @@ final class TermSession implements TermEmulator.Host {
             shell = "cd /root; exec bash -l -c '" + (first + "; exec bash -l").replace("'", "'\\''") + "'";
         }
         TermSession s = launch(c, rows, cols, shell);
+        if (Edition.ON_DEMAND_SERVICE) { // what runs in it goes on while the user is elsewhere (until ended)
+            CoreService.need(c, CoreService.Why.TERMINAL, "shell " + s.number, c.getString(R.string.core_why_terminal));
+            if (s.exited) CoreService.release(c, CoreService.Why.TERMINAL, "shell " + s.number); // (over already)
+        }
         all.add(s);
         current = s;
         return s;
@@ -133,6 +137,7 @@ final class TermSession implements TermEmulator.Host {
     private void ended(int code) {
         if (exited) return;
         exited = true;
+        if (Edition.ON_DEMAND_SERVICE) CoreService.release(BuddyApp.context(), CoreService.Why.TERMINAL, "shell " + number);
         main.post(() -> {
             if (listener != null) listener.onExited(code);
         });

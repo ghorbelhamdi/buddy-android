@@ -16,19 +16,43 @@ import java.util.zip.ZipInputStream;
  * Skills shared by the agents (Settings → Skills): folders with a SKILL.md (a name and description up top, then the
  * instructions), the format Claude, ChatGPT and Codex use. They live in ~/.agents/skills in Buddy's Linux, where Codex
  * and OpenCode look; buddy-run links each into ~/.claude/skills for Claude Code. An agent uses one when a task fits, or
- * when the user picks it with / in the message box.
+ * when the user picks it with / in the message box. Agents know a skill by its SKILL.md: in the folder of one that is
+ * switched off that file is called SKILL.md.off, so nothing is lost and no agent finds it.
  */
 final class Skills {
     static final class Skill {
         final String name, description;
         final File dir;
+        final boolean on;
+        /** In Claude Code's own folder: no other agent has it. */
+        final boolean claude;
 
-        Skill(String name, String description, File dir) {
-            this.name = name;
-            this.description = description;
+        Skill(File dir, boolean claude) {
             this.dir = dir;
+            this.claude = claude;
+            name = dir.getName();
+            on = new File(dir, MD).isFile();
+            description = SkillText.frontMatter(text())[1];
+        }
+
+        /** Its SKILL.md, whether it's on or off. */
+        String text() {
+            File md = new File(dir, MD);
+            return read(md.isFile() ? md : new File(dir, OFF));
+        }
+
+        /** Buddy's own (see OWN). */
+        boolean buddys() {
+            return !claude && name.equals(OWN);
+        }
+
+        /** Not Buddy's own, which buddy-run names to the agents, nor a link: its files are kept in another place. */
+        boolean hasSwitch() {
+            return !buddys() && !isLink(dir);
         }
     }
+
+    private static final String MD = "SKILL.md", OFF = "SKILL.md.off";
 
     private Skills() {
     }
@@ -59,50 +83,63 @@ final class Skills {
         return new File(Linux.root(c), "root/.agents/skills");
     }
 
+    /** The shared skills, with those switched off: for the pages that manage them. Anything else takes enabled. */
     static List<Skill> all(Context c) {
+        return in(dir(c), false);
+    }
+
+    /** The shared skills the agents have. */
+    static List<Skill> enabled(Context c) {
+        List<Skill> out = all(c);
+        out.removeIf(s -> !s.on);
+        return out;
+    }
+
+    /** The skills Claude Code keeps itself, on and off: folders of its own next to the links buddy-run makes there. */
+    static List<Skill> claudeOnly(Context c) {
+        File own = new File(Linux.root(c), "root/.claude/skills");
+        return isLink(own) ? new ArrayList<>() : in(own, true);
+    }
+
+    private static List<Skill> in(File folder, boolean claude) {
         List<Skill> out = new ArrayList<>();
-        File[] ds = dir(c).listFiles();
+        File[] ds = folder.listFiles();
         if (ds == null) return out;
         java.util.Arrays.sort(ds);
         for (File d : ds) {
-            File md = new File(d, "SKILL.md");
-            if (!d.isDirectory() || !md.isFile()) continue;
-            String[] fm = frontMatter(read(md));
-            out.add(new Skill(d.getName(), fm[1], d));
+            // (Claude Code keeps what it deleted and what it got from the user's account there too)
+            if (claude && (isLink(d) || d.getName().startsWith(".") || d.getName().equals("synced"))) continue;
+            File md = new File(d, MD), off = new File(d, OFF);
+            if (!md.isFile() && !off.isFile()) continue;
+            // Both: a backup or an import brought it back, so it's on. (Off is looked at first: were it the other way
+            // round, a skill switched off between the two looks would lose its only file.)
+            if (off.isFile() && md.isFile() && !isLink(d)) off.delete();
+            out.add(new Skill(d, claude));
         }
         return out;
     }
 
     static Skill find(Context c, String name) {
-        for (Skill s : all(c)) if (s.name.equals(name)) return s;
+        for (Skill s : enabled(c)) if (s.name.equals(name)) return s;
         return null;
     }
 
-    /** {name, description, body} of a SKILL.md ("" for what's missing). */
-    static String[] frontMatter(String md) {
-        String name = "", desc = "", body = md;
-        if (md.startsWith("---")) {
-            int end = md.indexOf("\n---", 3);
-            if (end > 0) {
-                for (String line : md.substring(3, end).split("\n")) {
-                    int colon = line.indexOf(':');
-                    if (colon < 0) continue;
-                    String k = line.substring(0, colon).trim(), v = unquote(line.substring(colon + 1).trim());
-                    if (k.equals("name")) name = v;
-                    else if (k.equals("description")) desc = v;
-                }
-                int nl = md.indexOf('\n', end + 4);
-                body = nl < 0 ? "" : md.substring(nl + 1);
-            }
-        }
-        return new String[]{name, desc, body.trim()};
+    /** Switches a skill on or off. False when it couldn't. */
+    static boolean setOn(Skill s, boolean on) {
+        if (!s.hasSwitch()) return false;
+        File from = new File(s.dir, on ? OFF : MD), to = new File(s.dir, on ? MD : OFF);
+        if (to.isFile() && (on || !from.isFile())) return true; // (so already)
+        return from.isFile() && from.renameTo(to);
     }
 
-    private static String unquote(String v) {
-        if (v.length() >= 2 && (v.startsWith("\"") && v.endsWith("\"") || v.startsWith("'") && v.endsWith("'"))) {
-            return v.substring(1, v.length() - 1);
-        }
-        return v;
+    /** Moves one of Claude Code's own to the shared skills. Claude Code keeps it: buddy-run links it back there. */
+    static void share(Context c, Skill s) throws Exception {
+        File to = new File(dir(c), s.name);
+        if (s.name.equals(OWN) || to.exists() || isLink(to))
+            throw new IllegalArgumentException(c.getString(R.string.skills_exists, s.name));
+        dir(c).mkdirs();
+        if (!s.claude || isLink(s.dir) || !s.dir.renameTo(to))
+            throw new java.io.IOException(c.getString(R.string.web_unchanged));
     }
 
     /** "My Skill!" → "my-skill". */
@@ -144,7 +181,7 @@ final class Skills {
         boolean zip = data.length > 4 && data[0] == 'P' && data[1] == 'K';
         if (!zip) { // a SKILL.md
             String md = new String(data, StandardCharsets.UTF_8);
-            String[] fm = frontMatter(md);
+            String[] fm = SkillText.frontMatter(md);
             String n = slug(fm[0]);
             if (n.isEmpty() || fm[2].isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
             if (n.equals(OWN)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
@@ -167,7 +204,7 @@ final class Skills {
             }
         }
         if (md == null) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
-        String[] fm = frontMatter(md);
+        String[] fm = SkillText.frontMatter(md);
         String n = slug(!fm[0].isEmpty() ? fm[0] : prefix.replaceAll("/+$", "").replaceAll(".*/", ""));
         if (n.isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
         if (n.equals(OWN)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
@@ -231,7 +268,7 @@ final class Skills {
         Skill s = find(c, name);
         if (s == null) return null;
         String rest = sp < 0 ? "" : text.substring(sp + 1).trim();
-        String body = frontMatter(read(new File(s.dir, "SKILL.md")))[2];
+        String body = SkillText.frontMatter(s.text())[2];
         return "Use the skill \"" + s.name + "\" for this. Its instructions (from " + "/root/.agents/skills/" + s.name
                 + "/SKILL.md; other files it mentions are next to it):\n\n" + body + "\n\n---\n\n"
                 + (rest.isEmpty() ? "Go ahead." : "User message: " + rest);

@@ -17,6 +17,7 @@
 V=${BUDDY_HERMES_DIR:-/root/.local/share/buddy-hermes}
 REPO=https://github.com/NousResearch/hermes-agent
 UV_VERSION=0.13.15
+H=$(dirname "$(readlink -f "$0")")
 # what Buddy installs with it: changed here, an installed one is brought up to it at its next update check
 EXTRAS="mcp acp anthropic"
 
@@ -82,14 +83,25 @@ up_to_date() {
     && [ -x "$V/env/bin/hermes" ]
 }
 
+# What Buddy's update or install has fetched so far, on its output while it runs (linux/buddy-progress); one started by
+# hand, without the gate, says nothing of it
+looks=""
+look() { [ -n "${BUDDY_UPDATE_GATE:-}" ] && [ -f "$H/buddy-progress" ] || return 0; sh "$H/buddy-progress" "$@" 2>/dev/null </dev/null 7>&- 9>&- & looks=$!; }
+looked() { [ -z "$looks" ] || kill "$looks" 2>/dev/null; looks=""; }
+progress() { [ -z "${BUDDY_UPDATE_GATE:-}" ] || echo "BUDDY_PROGRESS $*"; }
+
 install_hermes() {
   put_back || return 1 # (under the lock, see the end of this file)
   want=$1 # (wanted, found before the lock was taken)
   up_to_date "$want" && return 0
   mkdir -p "$V" && rm -rf "$V/new" "$V/src.new" && mkdir -p "$V/src.new" || return 1
   # its apps (desktop, website), tests and pictures aren't needed to run it: about 120 MB less
+  # (GitHub doesn't say how big it is)
+  look file "$V/src.tgz"
   curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors "$REPO/archive/refs/tags/$want.tar.gz" -o "$V/src.tgz" \
-    || { rm -rf "$V/src.new" "$V/src.tgz"; say "Couldn't download Hermes $want from GitHub."; return 1; }
+    || { looked; rm -rf "$V/src.new" "$V/src.tgz"; say "Couldn't download Hermes $want from GitHub."; return 1; }
+  looked
+  progress install 0 0
   tar -xzf "$V/src.tgz" -C "$V/src.new" --strip-components=1 --exclude='*/apps' --exclude='*/tests' \
     --exclude='*/assets' --exclude='*/contributors' || { rm -rf "$V/src.new" "$V/src.tgz"; say "Couldn't unpack Hermes."; return 1; }
   rm -f "$V/src.tgz"
@@ -131,16 +143,30 @@ install_hermes() {
   fi
 }
 
-# The release in $V/src.new, with its packages, into its place
-build_hermes() {
-  rm -rf "$V/src" && mv "$V/src.new" "$V/src" || return 1
+# uv's part: the packages its lock file names, into $V/env ($1: --dry-run, only to say which)
+sync_hermes() {
   # (copies, not hard links: Buddy's Linux fakes those with symlinks)
   ( cd "$V/src" && UV_LINK_MODE=copy UV_CACHE_DIR="$V/cache" UV_PROJECT_ENVIRONMENT="$V/env" UV_PYTHON_DOWNLOADS=never \
       UV_CONCURRENT_DOWNLOADS=4 UV_CONCURRENT_INSTALLS=2 UV_CONCURRENT_BUILDS=1 \
-      "$V/uv/bin/uv" sync --frozen --no-dev --no-progress $(printf -- "--extra %s " $EXTRAS) --python "$(command -v python3)" >&2 ) || return 1
-  rm -rf "$V/cache"
+      "$V/uv/bin/uv" sync --frozen --no-dev --no-progress "$@" $(printf -- "--extra %s " $EXTRAS) --python "$(command -v python3)" )
+}
+
+# The release in $V/src.new, with its packages, into its place
+build_hermes() {
+  rm -rf "$V/src" && mv "$V/src.new" "$V/src" || return 1
+  if [ -n "${BUDDY_UPDATE_GATE:-}" ]; then # (which packages it is about to fetch, for the progress: their sizes are in uv.lock)
+    export BUDDY_UV_PYTHON="$V/uv/bin/python"
+    sync_hermes --dry-run >"$V/fetch" 2>&1 && look uv "$V/src/uv.lock" "$V/fetch" "$V/cache" "$V/env"
+  fi
+  sync_hermes >&2 || { looked; rm -f "$V/fetch"; return 1; }
+  looked
+  rm -rf "$V/cache" "$V/fetch"
   # (compiled now: its first start would do it otherwise, for minutes)
-  "$V/env/bin/python" -m compileall -q "$V/src" "$V/env/lib" >/dev/null 2>&1
+  if [ -n "${BUDDY_UPDATE_GATE:-}" ]; then
+    n=$(find "$V/src" "$V/env/lib" -name '*.py' -type f | wc -l)
+    "$V/env/bin/python" -u -m compileall "$V/src" "$V/env/lib" 2>/dev/null \
+      | awk -v n="$((n))" '/^Compiling / { if (++i % 100 == 0) { print "BUDDY_PROGRESS install " i " " n; fflush() } }'
+  else "$V/env/bin/python" -m compileall -q "$V/src" "$V/env/lib" >/dev/null 2>&1; fi
   # (it has to start, not only be there)
   echo "BUDDY_STEP check"
   out=$(HERMES_HOME=$V/try timeout 300 "$V/env/bin/hermes" --version 2>&1 </dev/null) \
@@ -180,7 +206,7 @@ case "${1:-}" in
     [ -d "$V" ] || exit 0
     exec 7>"$V/.install.lock" && exec 9>"$V/.recover.lock" || exit 1
     timeout 60 flock -x 7 && timeout 60 flock -x 9 || { say "Hermes is busy. Try again in a moment."; exit 1; }
-    rm -rf "$V/src.new" "$V/src.tgz" "$V/try" "$V/old.new"
+    rm -rf "$V/src.new" "$V/src.tgz" "$V/try" "$V/fetch" "$V/old.new"
     put_back
     exit $? ;;
   --buddy-stop) stop_gateways; exit 0 ;;

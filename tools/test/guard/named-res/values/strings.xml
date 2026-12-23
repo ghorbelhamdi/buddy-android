@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the self-test of tools/guard.py: texts that name Buddy MCP, one of them only in a translation. -->
+<resources>
+    <string name="connect">Connect Buddy MCP</string>
+    <string name="open">Open app.buddy.mcp</string>
+    <string name="translated">Connect the app</string>
+</resources>

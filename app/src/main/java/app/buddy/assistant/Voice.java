@@ -219,6 +219,7 @@ final class Voice {
             }
         }
         phonePartial = "";
+        final HeardWords heard = new HeardWords(); // (the recognizer forgets what came before a pause)
         l.onStatus(phoneCap != null ? null : c.getString(R.string.voice_starting));
         recognizer = SpeechRecognizer.createSpeechRecognizer(c.getApplicationContext());
         recognizer.setRecognitionListener(new RecognitionListener() {
@@ -226,6 +227,7 @@ final class Voice {
             public void onPartialResults(Bundle b) {
                 if (phoneRun != run) return; // (abandoned: started again on its own microphone)
                 String t = best(b);
+                if (t != null && current == l) t = heard.hear(t, android.os.SystemClock.uptimeMillis());
                 if (t != null && !t.trim().isEmpty() && current == l) {
                     if (!t.equals(phonePartial)) phonePartialAt = android.os.SystemClock.uptimeMillis();
                     phonePartial = t;
@@ -238,6 +240,7 @@ final class Voice {
                 if (phoneRun != run) return; // (abandoned: started again on its own microphone)
                 String t = best(b);
                 if ((t == null || t.trim().isEmpty()) && keepHeard && !phonePartial.trim().isEmpty()) t = phonePartial;
+                else if (t != null && !t.trim().isEmpty()) t = heard.hear(t, android.os.SystemClock.uptimeMillis());
                 finish();
                 if (t != null && !t.trim().isEmpty()) l.onFinal(t.trim());
                 else l.onEnd(c.getString(R.string.voice_didnt_catch));
@@ -382,12 +385,13 @@ final class Voice {
      * The screen stays on while Buddy listens. Nothing held it: a long message outlasted
      * the screen timeout, and the screen going off ended the listening (the panel closes, the chat pauses) with the
      * words lost. KeepAwake holds it while listening() (unlocked only); this asks it to look again, after the engine
-     * has taken or dropped the listening (posted).
+     * has taken or dropped the listening (posted). Without phone control there is no KeepAwake: the open chat holds it.
      */
     private static void screenHold() {
         ends.post(() -> {
-            BuddyService s = BuddyService.get();
-            if (s != null) s.keepAwake().update();
+            ScreenLayer s = BuddyCore.get().localScreen();
+            if (s != null) s.holdScreenChanged();
+            else ChatActivity.holdScreens();
         });
     }
 
@@ -625,11 +629,22 @@ final class Voice {
                 .replaceAll("https?://\\S+", link)
                 .trim();
         if (clean.isEmpty()) return;
+        if (Edition.ON_DEMAND_SERVICE) ReadAloud.begin(c.getApplicationContext());
         SpeechPause.begin(c);
         if ("elevenlabs".equals(Prefs.speechEngine(c)) && ElevenLabs.signedIn(c)) {
             final Context app = c.getApplicationContext();
             final int said = sayGen; // (stopped since: the phone's voice doesn't read it instead)
-            ElevenLabs.speak(app, clean, t -> { // the phone's voice if ElevenLabs' fails (its error shows)
+            CloudSpeech.speak(app, ElevenLabs.VOICE, clean, t -> { // the phone's voice if ElevenLabs' fails (its error shows)
+                if (said != sayGen) return;
+                SpeechPause.begin(app);
+                phoneSpeak(app, t);
+            });
+            return;
+        }
+        if ("server".equals(Prefs.speechEngine(c)) && SpeechServer.ready(c)) {
+            final Context app = c.getApplicationContext();
+            final int said = sayGen; // (stopped since: the phone's voice doesn't read it instead)
+            CloudSpeech.speak(app, SpeechServer.VOICE, clean, t -> { // the phone's voice reads what the server couldn't
                 if (said != sayGen) return;
                 SpeechPause.begin(app);
                 phoneSpeak(app, t);
@@ -850,6 +865,34 @@ final class Voice {
         }, "tts-language").start();
     }
 
+    /**
+     * Buddy Code: its service runs while a reply is read aloud, whatever app is in front. Nothing says when each of the
+     * voices is done, so it looks twice a second. Main thread.
+     */
+    private static final class ReadAloud implements Runnable {
+        /** How long the first word may take (a voice that is downloaded, an engine that starts). */
+        private static final long START_MS = 10_000;
+        /** Quiet this long is its end: another voice may take over from one that failed. */
+        private static final long QUIET_MS = 3000;
+        private static final ReadAloud ONE = new ReadAloud();
+        private long until;
+
+        static void begin(Context app) {
+            CoreService.need(app, CoreService.Why.SPEECH, "voice", app.getString(R.string.core_why_speech));
+            ONE.until = android.os.SystemClock.elapsedRealtime() + START_MS;
+            ends.removeCallbacks(ONE);
+            ends.postDelayed(ONE, 500);
+        }
+
+        @Override
+        public void run() {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (isSpeaking()) until = now + QUIET_MS;
+            if (now < until) ends.postDelayed(this, 500);
+            else CoreService.release(BuddyApp.context(), CoreService.Why.SPEECH, "voice");
+        }
+    }
+
     private static Context appCtx;
     /** Goes up at each stop: a reply whose language was still being found then isn't read (say). Main thread. */
     private static int sayGen, sayPending;
@@ -874,9 +917,9 @@ final class Voice {
         return null;
     }
 
-    /** Buddy is reading something aloud (phone voice or ChatGPT's). */
+    /** Buddy is reading something aloud (the phone's voice, ChatGPT's, ElevenLabs' or a speech server's). */
     static boolean isSpeaking() {
-        return CodexSpeech.active() || ElevenLabs.active() || pending != null || sayPending > 0
+        return CodexSpeech.active() || CloudSpeech.active() || pending != null || sayPending > 0
                 || (tts != null && ttsReady && tts.isSpeaking());
     }
 
@@ -885,7 +928,7 @@ final class Voice {
         sayPending = 0; // (the ones still finding their language belong to the stopped reading)
         pending = null;
         CodexSpeech.stop();
-        ElevenLabs.stop();
+        CloudSpeech.stop();
         if (tts != null && ttsReady) tts.stop();
     }
 

@@ -37,9 +37,10 @@ import java.util.concurrent.Executors;
  * the chat's agent answers and does the work with Buddy's phone tools, its approval cards and Guard exactly as always;
  * what the agent says goes back to the call for the voice to say. (The voice's own hand-off tool is unreliable for short
  * commands, and it then claims things it never did, so Buddy doesn't depend on it: a hand-off is taken like the rest.)
- * One call at a time; it ends with End (the chat's live bar or the notification), when the screen goes off, when Buddy
- * is paused or stopped, or after a while with nothing said. Every call logs what happens to ~/.buddy/live.log in
- * Buddy's Linux.
+ * One call at a time, which goes on when the user switches to another app: phone control's service lets Buddy hear them
+ * there, and without phone control CoreService does (its reason LIVE). It ends with End (the chat's live bar or the
+ * notification), when the screen goes off, when Buddy is paused or stopped, or after a while with nothing said. Every
+ * call logs what happens to ~/.buddy/live.log in Buddy's Linux.
  */
 final class CodexLive {
     static final String ACTION_END = "app.buddy.assistant.END_LIVE";
@@ -50,8 +51,8 @@ final class CodexLive {
     private static final long CONNECT_MS = 30_000, IDLE_MS = 5 * 60_000;
     /** No new words for this long after the user spoke: they're done, even if the call hasn't said so yet. */
     private static final long PAUSE_MS = 2_500;
-    private static final String PROMPT = "You are only the voice of Buddy, an assistant that operates the user's "
-            + "Android phone. You don't decide or do anything yourself: everything the user says goes to Buddy's phone "
+    /** What the voice is told, after what Buddy is. */
+    private static final String VOICE = " You don't decide or do anything yourself: everything the user says goes to Buddy's phone "
             + "agent automatically, and the agent does the work and gives the answers. So when the user asks for "
             + "something, don't answer it and never say it's done; call remain_silent, or say only a very short "
             + "acknowledgement such as \"On it\" or \"Okay\". Messages starting with " + AGENT.trim() + " are the agent "
@@ -61,6 +62,9 @@ final class CodexLive {
             + "is in a sentence and ask them to answer out loud (yes or no, or one of the choices) or on the screen. "
             + "Buddy takes their spoken answer itself: never say something is approved or chosen unless a "
             + AGENT.trim() + " message says so.";
+    /** While agents can use the phone's screen, and without it. */
+    private static final String PROMPT = "You are only the voice of Buddy, an assistant that operates the user's Android phone." + VOICE;
+    private static final String NO_SCREEN = "You are only the voice of Buddy, an assistant on the user's Android phone." + VOICE;
 
     /** The chat screen showing the live bar. */
     interface Ui {
@@ -179,7 +183,26 @@ final class CodexLive {
 
     // ------------------------------------------------------------------ start and end
 
-    /** Go live in this chat (main thread). Returns an error message, or null when starting. */
+    /** What CoreService knows the call by: there is one at a time. */
+    private static final String CALL = "call";
+
+    /**
+     * For a call that isn't started in a chat (the power button, the bubble's menu): the agent's latest chat, when the
+     * user chose to continue it (Settings → Voice), else null, for a new one.
+     */
+    static Sessions.Session last(Context c, String agent) {
+        if (!Prefs.liveContinue(c)) return null;
+        for (Sessions.Session s : new ArrayList<>(ChatHub.get(c).sessions.all)) { // most recent first
+            // not a notification rule's chat (⚡), nor one at work
+            if (s.backend.equals(agent) && !s.archived && s.parent.isEmpty() && !s.incognito && !s.running && !s.title.startsWith("⚡ ")) return s;
+        }
+        return null;
+    }
+
+    /**
+     * Go live in this chat (main thread). Returns an error message, or null when starting. Without phone control only
+     * while the chat's screen is in front (ChatActivity.startLive): Android gives the microphone to no other start.
+     */
     static String start(Context c, Sessions.Session s) {
         if (!available(c, s)) return c.getString(R.string.dictation_codex_sign_in);
         if (!Voice.micAllowed(c)) return c.getString(R.string.voice_mic_needed);
@@ -196,11 +219,14 @@ final class CodexLive {
         heard.setLength(0);
         saying.setLength(0);
         pending.clear();
+        if (BuddyCore.get().localScreen() == null && !Prefs.accessWanted(app))
+            CoreService.need(app, CoreService.Why.LIVE, CALL, title());
         try {
             openPage();
         } catch (Exception e) {
             log("start failed: " + e);
             ses = null;
+            CoreService.release(app, CoreService.Why.LIVE, CALL);
             return c.getString(R.string.dictation_chatgpt_start_failed, e.getMessage());
         }
         screenOff = new BroadcastReceiver() {
@@ -213,7 +239,7 @@ final class CodexLive {
         app.registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         notifyLive();
         main.postDelayed(watchdog, 250);
-        ChatHub.get(app).note(s, Bubble.Kind.STEP, app.getString(R.string.live_started, s.brainName()));
+        ChatHub.get(app).note(s, Kind.STEP, app.getString(R.string.live_started, s.brainName()));
         status();
         return null;
     }
@@ -229,6 +255,7 @@ final class CodexLive {
         ses = null;
         connected = false;
         main.removeCallbacks(watchdog);
+        CoreService.release(app, CoreService.Why.LIVE, CALL);
         ChatHub hub = ChatHub.get(app);
         try {
             hub.changed(); // the live bar goes now
@@ -283,8 +310,8 @@ final class CodexLive {
         heard.setLength(0);
         try {
             if (hub.sessions.find(s.id) != null) {
-                if (!left.isEmpty()) hub.note(s, Bubble.Kind.USER, left);
-                hub.note(s, Bubble.Kind.STEP, why == null ? app.getString(R.string.live_ended) : app.getString(R.string.live_ended_why, why));
+                if (!left.isEmpty()) hub.note(s, Kind.USER, left);
+                hub.note(s, Kind.STEP, why == null ? app.getString(R.string.live_ended) : app.getString(R.string.live_ended_why, why));
             }
         } catch (Exception e) {
             log("end: note " + e);
@@ -311,20 +338,39 @@ final class CodexLive {
         }
     };
 
+    /** The call's notice: its title. */
+    static String title() {
+        return app.getString(R.string.live_notification_title, ses.brainName());
+    }
+
+    /** When the call began (wall clock), for the notice's timer. */
+    static long since() {
+        return System.currentTimeMillis() - (SystemClock.elapsedRealtime() - started);
+    }
+
+    /** End, in the call's notice. */
+    static Notification.Action endAction() {
+        PendingIntent stop = PendingIntent.getBroadcast(app, NOTIFICATION_ID,
+                new Intent(app, CoreNotice.class).setAction(ACTION_END),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Action.Builder(null, app.getString(R.string.live_end), stop).build();
+    }
+
     private static void notifyLive() {
-        ControlIndicator.channel(app);
+        if (Edition.ON_DEMAND_SERVICE) { // the service's notice is the call's: two said the same, and one had no End
+            BuddyCore.get().workNotice.update();
+            return;
+        }
+        RunNotices.channel(app);
         PendingIntent open = PendingIntent.getActivity(app, NOTIFICATION_ID, new Intent(app, ChatActivity.class)
                         .putExtra("id", ses.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        PendingIntent stop = PendingIntent.getBroadcast(app, NOTIFICATION_ID,
-                new Intent(app, HiddenNotice.class).setAction(ACTION_END),
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(app, ControlIndicator.CHANNEL)
+        Notification n = new Notification.Builder(app, RunNotices.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(app.getString(R.string.live_notification_title, ses.brainName()))
+                .setContentTitle(title())
                 .setContentText(ses.label())
                 .setContentIntent(open)
-                .addAction(new Notification.Action.Builder(null, app.getString(R.string.live_end), stop).build())
+                .addAction(endAction())
                 .setOngoing(true)
                 .setUsesChronometer(true)
                 .setWhen(System.currentTimeMillis())
@@ -503,7 +549,7 @@ final class CodexLive {
                         return;
                     }
                     saying.setLength(0);
-                    if (!text.isEmpty()) ChatHub.get(app).note(ses, Bubble.Kind.BUDDY, VOICE_MARK + text);
+                    if (!text.isEmpty()) ChatHub.get(app).note(ses, Kind.BUDDY, VOICE_MARK + text);
                     // in the chat now: the bar's line goes, or it stayed under "Listening…" as if the user said it
                     if (heard.length() == 0 || sent) for (Ui u : new ArrayList<>(uis)) u.onLine("");
                     status();
@@ -547,7 +593,7 @@ final class CodexLive {
             awaiting = false;
             // (what was said isn't lost: it waits in the chat's message box, as typed words would)
             s.unsent = s.unsent == null || s.unsent.isEmpty() ? words : s.unsent + "\n" + words;
-            ChatHub.get(app).note(s, Bubble.Kind.ERROR, err);
+            ChatHub.get(app).note(s, Kind.ERROR, err);
             tell(AGENT + "That didn't start: " + err);
         }
         status();
@@ -566,16 +612,27 @@ final class CodexLive {
      * The user said something while this chat's approval or question waits (main thread): a clear answer answers it,
      * as a tap on the card would. Buddy decides from the transcript of what the user said, never from the voice. A
      * question takes a choice ("the second one", or its words) or, with more words, the user's own answer; an approval
-     * takes only a short clear yes (three words at most) or no, and a longer sentence asks for that change. Returns whether the words were
-     * taken (or the user is asked again), so they don't go to the chat as well.
+     * takes only a short clear yes (three words at most) or no, and a longer sentence asks for that change. A step that
+     * waits for the user's tap can be called off this way, but not started. Returns whether the words were taken (or the
+     * user is asked again), so they don't go to the chat as well.
      */
     private static boolean answerCard(Sessions.Session s, String words) {
-        BuddyService svc = BuddyService.get();
-        Bubble b = svc == null ? null : svc.bubble();
-        if (b == null || b.pendingChat() != s) return false;
+        Cards b = BuddyCore.get().cards();
+        if (b == null) return false;
+        // a step that waits for the user's tap isn't answered out loud: only the tap lets Buddy open its screen
+        final Cards.Card step = b.pendingChat() == s ? null : b.handOff(s);
+        if (b.pendingChat() != s && (step == null || !s.id.equals(step.chat))) return false;
         String w = " " + words.toLowerCase(java.util.Locale.ROOT).replaceAll("[\\p{Punct}¿¡。、！？，]+", " ")
                 .replaceAll("\\s+", " ").trim() + " ";
         int count = w.trim().isEmpty() ? 0 : w.trim().split(" ").length;
+        if (step != null) {
+            boolean go = YES.matcher(w).find();
+            if (go == NO.matcher(w).find() || count > (go ? 3 : 5)) return false; // (something else: it's for the chat)
+            log("voice " + (go ? "can't open" : "closed") + " the step: " + clip(words, 100));
+            if (!go) b.cancelHandOff(step);
+            tell(AGENT + (go ? "That one needs a tap on the phone." : "Okay, I won't."));
+            return true;
+        }
         List<String> options = b.pendingOptions();
         if (options != null) {
             String pick = null;
@@ -732,7 +789,7 @@ final class CodexLive {
                     .put("voice", Prefs.speechVoice(app))
                     .put("clientManagedHandoffs", true) // Codex's own turn is stopped: the chat does the work
                     .put("delegationAckFiller", false)
-                    .put("prompt", PROMPT)
+                    .put("prompt", Edition.screenReady() ? PROMPT : NO_SCREEN)
                     .put("includeStartupContext", false), 30_000);
             log("call: start -> " + clip(r.toString(), 300));
             if (r.has("error")) throw new Exception(r.getJSONObject("error").optString("message"));

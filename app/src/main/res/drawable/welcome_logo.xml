@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo on the setup guide's first page (OnboardingActivity), 88 dp wide and cut to round corners there: Buddy's face
+     on the ground of its launcher icon. Buddy Code has its own (app/src/play/res). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_background" />
+    <item android:drawable="@drawable/bubble_face" android:width="64dp" android:height="64dp" android:gravity="center" />
+</layer-list>

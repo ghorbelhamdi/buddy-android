@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-it/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Riprendi</string>
+    <string name="control_title">Buddy sta usando il telefono</string>
+    <!-- "Stop" is the notification's button (control_stop): use the same word. -->
+    <string name="control_text">Non toccare lo schermo finché non ha finito, oppure tocca Interrompi per riprendere il controllo.</string>
+    <string name="pause_call_ended_title">Chiamata terminata · Buddy è in pausa</string>
+    <string name="pause_call_ended_text">Tocca per riprendere l’attività</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <!-- Note in the chat when the user pauses the agent. -->
+    <string name="service_paused_note">In pausa: il telefono è tuo finché non riprendi</string>
+    <string name="service_paused_toast">In pausa. Usa il telefono, poi tocca «In pausa» accanto alla bolla per riprendere.</string>
+    <string name="service_autopaused_touch">In pausa perché hai toccato lo schermo. Tocca «In pausa» accanto alla bolla per riprendere.</string>
+    <string name="service_autopaused_call">In pausa per una chiamata. Tocca «In pausa» accanto alla bolla per riprendere.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">È la prima volta che un agente lavora in %1$s. Può lavorarci da solo o deve prima chiedere a te? Puoi cambiarlo più tardi in %2$s.</string>
+    <string name="first_app_trust">%1$s: lavora da solo</string>
+    <string name="first_app_hard">%1$s: prima chiede a me</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">Ora è sul tuo schermo: questo passaggio ha bisogno di te. La modalità background adesso è disattivata per questa chat.</string>
+    <string name="tool_read_screen">Leggere lo schermo</string>
+    <string name="tool_read_screen_info">Legge cosa c\'è sullo schermo: testi, pulsanti e campi</string>
+    <string name="tool_screenshot">Screenshot</string>
+    <string name="tool_screenshot_info">Fa una foto dello schermo, per immagini, mappe e giochi</string>
+    <string name="tool_tap">Toccare</string>
+    <string name="tool_tap_info">Tocca un pulsante, un campo o un punto dello schermo</string>
+    <string name="tool_long_press">Pressione prolungata</string>
+    <string name="tool_long_press_info">Tiene premuto, ad es. per aprire un menu</string>
+    <string name="tool_type_text">Scrivere</string>
+    <string name="tool_type_text_info">Scrive del testo in un campo</string>
+    <string name="tool_scroll">Scorrere</string>
+    <string name="tool_scroll_info">Scorre una lista o una pagina</string>
+    <string name="tool_swipe">Swipe</string>
+    <string name="tool_swipe_info">Trascina un dito sullo schermo</string>
+    <string name="tool_press">Tasti di sistema</string>
+    <string name="tool_press_info">Indietro, Home, app recenti e il tasto Invio della tastiera</string>
+    <string name="tool_find">Trovare sullo schermo</string>
+    <string name="tool_find_info">Scorre finché non compare un testo</string>
+    <string name="tool_collect">Leggere una lista lunga</string>
+    <string name="tool_collect_info">Scorre una lista o una conversazione e ne raccoglie il testo</string>
+    <string name="tool_do_steps">Più passi insieme</string>
+    <string name="tool_do_steps_info">Tocchi, scrittura e scorrimento in una volta, ad es. per compilare un modulo</string>
+    <string name="tool_wait_for">Attendere qualcosa</string>
+    <string name="tool_wait_for_info">Aspetta finché non compare un testo o una schermata</string>
+    <string name="tool_point_out">Indicare cose</string>
+    <string name="tool_point_out_info">Ti segna un punto dello schermo con un riquadro, un cerchio o una freccia</string>
+    <string name="tool_open_app">Aprire un\'app</string>
+    <string name="tool_open_app_info">Apre un\'app installata dal suo nome</string>
+    <string name="tool_open_url">Aprire un link</string>
+    <string name="tool_open_url_info">Apre un link come se lo toccassi</string>
+    <string name="routines_intro">Un agente può salvare un’attività che ha svolto come routine: quando è andata bene, chiedigli di “salvarla come routine”. Una routine rifà gli stessi passaggi in pochi secondi, senza l’agente, e le schede di approvazione compaiono comunque. Il testo che scrive è uno spazio vuoto che riempi ogni volta.</string>
+    <string name="routines_none">Nessuna routine per ora.</string>
+    <string name="routines_blanks">Spazi: %1$s</string>
+    <string name="routines_last_run">Eseguita %1$s</string>
+    <string name="routines_stopped_at">fermata al passaggio %1$d</string>
+    <string name="routines_card_waiting">Una scheda aspetta la tua risposta: la routine parte appena rispondi.</string>
+    <string name="routines_hidden">Esegui sullo schermo nascosto</string>
+    <string name="routines_hidden_info">Le routine avviate qui girano su uno schermo a parte, così puoi continuare a usare il telefono. Schede e domande compaiono comunque per te.</string>
+    <string name="routines_run">Esegui</string>
+    <string name="routines_running">In corso…</string>
+    <string name="routines_delete">Elimina</string>
+    <string name="routines_delete_title">Eliminare “%1$s”?</string>
+    <string name="routines_delete_text">I suoi passaggi spariscono per sempre. Un agente può salvarla di nuovo un’altra volta.</string>
+    <string name="routines_step_open">Apri %1$s</string>
+    <string name="routines_step_tap">Tocca %1$s</string>
+    <string name="routines_step_hold">Tieni premuto %1$s</string>
+    <string name="routines_step_type">Scrivi %1$s%2$s</string>
+    <string name="routines_step_scroll">Scorri</string>
+    <string name="routines_step_swipe">Scorri col dito</string>
+    <string name="routines_step_back">Premi Indietro</string>
+    <string name="routines_step_press">Premi un tasto</string>
+    <string name="routines_step_find">Scorri fino a “%1$s”</string>
+    <string name="routines_step_wait">Attendi</string>
+    <string name="routines_blanks_info">Cosa deve scrivere questa volta?</string>
+    <string name="routines_blanks_need">Compila ogni spazio.</string>
+    <string name="routines_need_access">Il servizio di accessibilità di Buddy è disattivato, quindi non può usare lo schermo.</string>
+    <string name="routines_done_title">“%1$s” è terminata</string>
+    <string name="routines_done_text">Tutti i passaggi sono andati a buon fine.</string>
+    <string name="routines_stopped_title">“%1$s” si è fermata</string>
+    <string name="routines_finish">Chiedi a un agente di finirla</string>
+    <string name="shortcut_routine_gone">Questa routine è stata eliminata.</string>
+    <string name="routines_home">Aggiungi alla schermata Home</string>
+    <string name="routines_started">“%1$s” in esecuzione…</string>
+    <string name="routines_busy">“%1$s” è in esecuzione: una routine alla volta.</string>
+    <string name="routines_agent_title">Eseguire “%1$s”?</string>
+    <string name="routines_agent_text">Un agente sta usando il telefono in questo momento. La routine condividerebbe lo schermo con lui.</string>
+    <string name="routines_changed">Questa routine è cambiata da quando l\'hai messa nella schermata Home. I suoi passaggi ora:</string>
+    <string name="routine_saved_note">Routine “%1$s” salvata (Impostazioni → Routine)</string>
+    <string name="activity_routine">Esegue “%1$s”</string>
+    <string name="tool_routine">Routine</string>
+    <string name="tool_routine_info">Salva i passaggi di un’attività e li rifà senza doverli ricostruire</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d passaggio</item>
+        <item quantity="other">%d passaggi</item>
+    </plurals>
+</resources>

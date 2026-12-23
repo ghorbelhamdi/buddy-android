@@ -1,0 +1,245 @@
+#!/bin/sh
+# How far an agent's update or install is, in bytes: Buddy's progress (UpdateSheet) shows what this prints and nothing
+# else, so it only says what it measured. A line a second, when it changed:
+#   BUDDY_PROGRESS download <bytes> <of how many, 0: not known>   the new version comes in
+#   BUDDY_PROGRESS tools <bytes> <of how many>                    Alpine's packages come in, before an agent's install
+#   BUDDY_PROGRESS packages <bytes> <of how many>                 the packages it needs come in
+#   BUDDY_PROGRESS place <packages> <of how many>                 they are put in place
+#   BUDDY_PROGRESS install 0 0                                    everything is here, it is being put together
+#   BUDDY_TO <version>                                            the version it brings, once its download says so
+# (linux/buddy-hermes counts the files it compiles, too: BUDDY_PROGRESS install <files> <of how many>)
+#   buddy-progress run <claude|grok|muse|vibe> <command...>   runs an agent's own updater and looks at the file it
+#                                                             writes; its last 8 lines and its exit status are kept
+#   buddy-progress run installer <command...>                 the same for an agent's own installer that fetches it with
+#                                                             curl (Claude Code's, Grok's)
+#   buddy-progress apk <apk's arguments>                      runs apk and says what it has fetched, as "tools"
+#   buddy-progress npm <package@version> [npm's flags]        what npm is to fetch, and has fetched into its cache
+#   buddy-progress uv <uv.lock> <uv sync --dry-run's output> <uv's cache> <its environment>   (by $BUDDY_UV_PYTHON)
+#   buddy-progress file <path> [bytes]                        a download, of that size if it is known
+# npm, uv and file run beside the update until they are ended, or the update is.
+
+said=""
+say() { [ "$*" = "$said" ] || { said=$*; echo "BUDDY_PROGRESS $*"; }; }
+to() { [ "$1" = "$ver" ] || { ver=$1; echo "BUDDY_TO $1"; }; }
+# (a folder: the pieces in it together)
+bytes() { [ ! -d "$1" ] || set -- "$1"/*; stat -c %s "$@" 2>/dev/null | awk '{s += $1} END {printf "%d", s}'; }
+number() { case "$1" in ''|*[!0-9]*) echo 0 ;; *) echo "$1" ;; esac; }
+get() { curl -fsSL -m 6 "$@" 2>/dev/null; }
+
+# Each agent's own updater writes its download into one file: file=its path, ver= and total= as far as they are known.
+# (the size is asked for a few times at most: without an answer it stays unknown)
+seek_claude() { # ~/.cache/claude/staging/<version>.<ids>/claude; its release's manifest has the size
+  file=$(find "$HOME/.cache/claude/staging" -maxdepth 2 -name claude -type f -newer "$mark" 2>/dev/null | sed -n 1p)
+  [ -n "$file" ] || return 0
+  v=${file%/claude}; v=$(printf '%s\n' "${v##*/}" | grep -oE '^[0-9]+[.][0-9]+[.][0-9]+') || return 0
+  to "$v"
+  p=linux-arm64; [ -e /lib/ld-musl-aarch64.so.1 ] && p=linux-arm64-musl
+  size() { get "https://downloads.claude.ai/claude-code-releases/$v/manifest.json" | jq -r --arg p "$p" '.platforms[$p].size // 0' 2>/dev/null; }
+}
+seek_grok() { # ~/.grok/downloads/grok-<version>-linux-aarch64.<ids>.tmp
+  file=$(find "$HOME/.grok/downloads" -maxdepth 1 -name 'grok-*-linux-aarch64*.tmp' -type f -newer "$mark" 2>/dev/null | sed -n 1p)
+  [ -n "$file" ] || return 0
+  v=${file##*/grok-}; v=${v%%-linux-*}
+  case "$v" in ''|*[!0-9.]*) return 0 ;; esac
+  to "$v"
+  size() { get -I "https://x.ai/cli/grok-$v-linux-aarch64" | tr -d '\r' | awk 'tolower($1) == "content-length:" {n = $2} END {print n}'; }
+}
+seek_muse() { # .muse-update.<id>/muse-bin, beside the release's own description
+  file=$(find "$HOME/.local/share/muse-code" -maxdepth 2 -path '*/.muse-update.*/muse-bin' -type f 2>/dev/null | sed -n 1p)
+  [ -n "$file" ] || return 0
+  r=${file%/*}/release.json
+  v=$(jq -r '.version // ""' "$r" 2>/dev/null | tr -cd '0-9A-Za-z._-')
+  [ -z "$v" ] || to "$v"
+  size() { jq -r '.artifacts.aarch64_linux.size // 0' "$r" 2>/dev/null; }
+}
+# An installer's curl says itself where it writes and what it fetches: one file, or (Grok's) eight pieces of it at once
+# in a folder of their own. Only from where these agents come: another chat may be running a curl too.
+seek_installer() {
+  l=$(pgrep -af 'curl .*-o [^ ]+ https://[^ ]+/(claude-code-releases/|cli/grok-)' | grep -v pgrep | sed -n '1s/.* -o \([^ ]*\) \(https:[^ ]*\).*/\1 \2/p')
+  file=${l% *}
+  [ -n "$file" ] || return 0
+  case "$file" in */chunk.[0-9]*) file=${file%/*} ;; esac
+  [ "${l#* }" = "$url" ] || { url=${l#* } total=0 asked=0 done=0; } # (another file, where the first try got none)
+  v=$(printf '%s\n' "$url" | grep -oE '[0-9]+[.][0-9]+[.][0-9]+' | sed -n 1p)
+  [ -z "$v" ] || to "$v"
+  size() { get -I "$url" | tr -d '\r' | awk 'tolower($1) == "content-length:" {n = $2} END {print n}'; }
+}
+
+watch() { # watch <agent>
+  file="" url="" ver="" total=0 asked=0 done=0
+  if [ "$1" = vibe ]; then
+    # pip keeps its wheels in folders of its own under /tmp until all are installed, and starts over for each one Buddy
+    # has to get for it. Each counts by its path, as big as it was seen: they go one by one at the end.
+    v=${BUDDY_VIBE_DIR:-$HOME/.local/share/buddy-vibe}
+    : >"$mark.seen"
+    while kill -0 "$parent" 2>/dev/null; do
+      # (once pip puts packages in place, nothing comes in any more: over a minute of the work)
+      if [ -n "$(find "$v"/venv/lib/python3*/site-packages -maxdepth 1 -name '*.dist-info' ! -name 'pip-*' -newer "$mark" 2>/dev/null | sed -n 1p)" ]; then
+        say install 0 0
+        return
+      fi
+      n=$(find "${TMPDIR:-/tmp}"/pip-* -name '*.whl' -type f -newer "$mark" -exec stat -c '%s %n' {} + 2>/dev/null \
+        | awk -v seen="$mark.seen" 'BEGIN { while ((getline l < seen) > 0) { split(l, w, " "); m[w[2]] = w[1] } }
+          $1 > m[$2] { m[$2] = $1 } END { for (f in m) { s += m[f]; print m[f], f > (seen ".new") } printf "%d", s }')
+      [ ! -f "$mark.seen.new" ] || mv "$mark.seen.new" "$mark.seen"
+      [ "$(number "$n")" -eq 0 ] || say download "$n" 0
+      sleep 1
+    done
+    return
+  fi
+  while kill -0 "$parent" 2>/dev/null; do
+    "seek_$1"
+    if [ -n "$file" ]; then
+      if [ "$total" = 0 ] && [ "$asked" -lt 3 ]; then asked=$((asked + 1)); total=$(number "$(size)"); fi
+      n=$(bytes "$file")
+      # (bigger than it was to be: it isn't the file the size is of)
+      [ "$total" = 0 ] || [ "$n" -le "$total" ] || { total=0 asked=3; }
+      [ "$n" -lt "$done" ] || done=$n
+      say download "$done" "$total"
+    elif [ "$done" -gt 0 ]; then say install 0 0; fi
+    sleep 1
+  done
+}
+
+case "${1:-}" in
+  run)
+    a=$2
+    shift 2
+    parent=$$
+    mark=$(mktemp) || mark=/dev/null
+    watch "$a" & w=$!
+    trap 'kill "$w" 2>/dev/null; rm -f "$mark" "$mark.seen" "$mark.seen.new"' EXIT
+    trap 'exit 143' TERM INT HUP
+    set -o pipefail
+    "$@" 2>&1 </dev/null | tail -n 8
+    exit $? ;;
+  apk)
+    shift
+    # (apk writes "<bytes>/<of how many> install" lines, hundreds of them, beside what it says: said a hundred times
+    # at most. Its own words and its exit status stay as they are.)
+    set -o pipefail
+    { apk --progress-fd 3 "$@" 3>&1 >&4 2>&4 | awk -F '[/ ]' '
+        $2 > 0 && int($1 * 100 / $2) != last { last = int($1 * 100 / $2); print "BUDDY_PROGRESS tools " $1 " " $2; fflush() }'
+    } 4>&1
+    exit $? ;;
+  file)
+    parent=$PPID
+    while kill -0 "$parent" 2>/dev/null; do
+      n=$(bytes "$2")
+      [ "$n" = 0 ] || say download "$n" "$(number "${3:-0}")"
+      sleep 1
+    done ;;
+  npm)
+    shift
+    exec node -e '
+const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
+const [spec, ...flags] = process.argv.slice(1), parent = process.ppid, began = Date.now();
+const cache = path.join(process.env.npm_config_cache || path.join(os.homedir(), ".npm"), "_cacache");
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "buddy-progress-"));
+let child, said = "", files = null, most = 0;
+const over = () => { if (child) child.kill(); try { fs.rmSync(dir, {recursive: true, force: true}); } catch (e) {} process.exit(0); };
+process.on("SIGTERM", over); process.on("SIGINT", over); process.on("SIGHUP", over);
+const say = s => { if (s !== said) { said = s; console.log("BUDDY_PROGRESS " + s); } };
+
+// The size of a file on a server, from asking for its first byte (npm`s registry gives no Content-Length)
+const size = (url, hops = 3) => new Promise(done => {
+  const r = require(url.startsWith("http:") ? "http" : "https").get(url, {headers: {Range: "bytes=0-0"}, timeout: 15000}, a => {
+    a.destroy();
+    if (a.statusCode > 300 && a.statusCode < 400 && a.headers.location && hops) return done(size(new URL(a.headers.location, url).href, hops - 1));
+    const n = a.statusCode === 206 ? /\/(\d+)$/.exec(a.headers["content-range"] || "") : a.statusCode === 200 ? [0, a.headers["content-length"]] : null;
+    done(n && n[1] ? Number(n[1]) : 0);
+  });
+  r.on("timeout", () => r.destroy()); r.on("error", () => done(0));
+});
+
+// What npm fetches for it: the packages its lock file would name, those for other systems left out as npm leaves them
+const plan = async () => {
+  fs.writeFileSync(path.join(dir, "package.json"), "{\"name\":\"plan\",\"version\":\"1.0.0\"}");
+  const ok = await new Promise(done => {
+    child = cp.spawn("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund", ...flags, spec], {cwd: dir, stdio: "ignore"});
+    child.on("error", () => done(false)); child.on("exit", c => done(c === 0));
+  });
+  child = null;
+  if (!ok) return;
+  const fits = (list, mine) => !list || !list.includes("!" + mine) && (list.every(x => x[0] === "!") || list.includes(mine));
+  const musl = fs.existsSync("/lib/ld-musl-" + (process.arch === "arm64" ? "aarch64" : "x86_64") + ".so.1") ? "musl" : "glibc";
+  const want = new Map();
+  for (const [k, p] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir, "package-lock.json"), "utf8")).packages || {})) {
+    if (!k || !p.resolved || !fits(p.os, process.platform) || !fits(p.cpu, process.arch) || !fits(p.libc, musl)) continue;
+    const i = /(?:^| )(sha\d+)-(\S+)/.exec(p.integrity || "");
+    if (!i) return;
+    const h = Buffer.from(i[2], "base64").toString("hex");
+    want.set(p.resolved, {url: p.resolved, at: path.join(cache, "content-v2", i[1], h.slice(0, 2), h.slice(2, 4), h.slice(4))});
+  }
+  const all = [...want.values()], todo = all.slice();
+  await Promise.all(Array.from({length: 12}, async () => { for (let f; (f = todo.pop()); ) f.size = await size(f.url); }));
+  if (all.length && all.every(f => f.size)) files = all; // (one that is not known: neither is the whole)
+};
+
+// The packages being fetched now lie in the cache`s tmp until they are whole (gzip, unlike the lists of versions there)
+const coming = () => {
+  let n = 0;
+  let names = [];
+  try { names = fs.readdirSync(path.join(cache, "tmp")); } catch (e) {}
+  for (const f of names) try {
+    const p = path.join(cache, "tmp", f), s = fs.statSync(p);
+    if (!s.isFile() || s.size < 2 || s.mtimeMs < began) continue;
+    const fd = fs.openSync(p, "r"), b = Buffer.alloc(2);
+    try { fs.readSync(fd, b, 0, 2, 0); } finally { fs.closeSync(fd); }
+    if (b[0] === 0x1f && b[1] === 0x8b) n += s.size;
+  } catch (e) {}
+  return n;
+};
+const look = () => {
+  if (process.ppid !== parent) over();
+  // (a whole one leaves the cache`s tmp: what has come is never said to be less than before)
+  if (!files) { most = Math.max(most, coming()); if (most) say("download " + most + " 0"); return; }
+  const total = files.reduce((s, f) => s + f.size, 0);
+  let have = 0, whole = 0;
+  for (const f of files) if (f.whole || (f.whole = fs.existsSync(f.at))) { have += f.size; whole++; }
+  if (whole === files.length) say("install 0 0");
+  else say("download " + Math.min(total, have + coming()) + " " + total);
+};
+plan().catch(() => {}).then(look);
+setInterval(look, 1000);
+' -- "$@" ;;
+  uv)
+    # (a wheel counts once it is whole: uv unpacks each as it comes, so what lies there isn't what was downloaded)
+    exec "${BUDDY_UV_PYTHON:-python3}" -I -u -c '
+import glob, os, re, sys, time, tomllib
+lock, dry, cache, env = sys.argv[1:5]
+parent = os.getppid()
+try:
+    from pip._vendor.packaging.tags import sys_tags
+    from pip._vendor.packaging.utils import canonicalize_name, parse_wheel_filename
+    rank = {t: i for i, t in reversed(list(enumerate(sys_tags())))}
+    packages = {(p["name"], p.get("version")): p for p in tomllib.load(open(lock, "rb")).get("package", [])}
+    want = {}
+    for l in open(dry, errors="replace"):
+        m = re.match(r" \+ ([A-Za-z0-9._-]+)==([^\s(]+)( \(from .*)?$", l.rstrip())
+        if not m or m[3]:
+            continue  # (one from a folder: the release itself, which is here already)
+        best = None
+        for w in packages[(canonicalize_name(m[1]), m[2])].get("wheels", []):
+            r = min((rank[t] for t in parse_wheel_filename(w["url"].rsplit("/", 1)[1])[3] if t in rank), default=None)
+            if r is not None and (best is None or r < best[0]):
+                best = (r, w["size"])
+        want[(canonicalize_name(m[1]), m[2])] = best[1]
+except Exception:
+    sys.exit(0)  # (a size that is not known: nothing is said rather than something wrong)
+total, said = sum(want.values()), None
+while want and os.getppid() == parent:
+    have = sum(n for (name, v), n in want.items()
+               if glob.glob(glob.escape(cache) + "/wheels-v*/pypi/" + name + "/" + glob.escape(v) + "-*.http"))
+    line = f"packages {have} {total}"
+    if have == total:
+        there = {os.path.basename(d)[:-10].rpartition("-") for d in glob.glob(glob.escape(env) + "/lib/python3*/site-packages/*.dist-info")}
+        there = {(canonicalize_name(n), v) for n, _, v in there}
+        line = f"place {len(want.keys() & there)} {len(want)}"
+    if line != said:
+        said = line
+        print("BUDDY_PROGRESS " + line, flush=True)
+    time.sleep(0.5)
+' "$2" "$3" "$4" "$5" ;;
+  *) echo "usage: buddy-progress run|npm|uv|file ..." >&2; exit 2 ;;
+esac

@@ -57,6 +57,10 @@ final class CodexRemote {
     private static void set(State s, String d) {
         state = s;
         detail = d == null ? "" : d;
+        if (Edition.ON_DEMAND_SERVICE) { // on until it is stopped or gives up (a restart of its own counts as on)
+            if (s == State.OFF || s == State.ERROR) CoreService.release(BuddyApp.context(), CoreService.Why.REMOTE, "codex");
+            else CoreService.need(BuddyApp.context(), CoreService.Why.REMOTE, "codex", BuddyApp.str(R.string.core_why_remote, "Codex"));
+        }
         main.post(() -> {
             for (Listener l : new ArrayList<>(listeners)) l.onCodexRemoteChanged();
         });

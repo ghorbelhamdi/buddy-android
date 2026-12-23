@@ -2,18 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Background mode only: never asked of the user; Buddy's own adb grants it when they pair it with Wireless
-         debugging, so Buddy can switch Wireless debugging on again after a restart of the phone. -->
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- A live voice call goes on hearing the user while they use another app (CoreService, only during the call) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Android 16 Live Updates: the "Buddy is using your phone" chip in the status bar -->
-    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <!-- Developer mode: open the installer for apps the agent builds (install_apk) -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Lets the setup screen ask Android to stop battery optimization for Buddy -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Notification rules: the agent keeps working (and an approval countdown keeps running) with the screen off -->
@@ -25,7 +22,7 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <!-- calendar_events: read the phone's calendars, asked for the first time it's used -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <!-- the location tool, asked for the first time it's used (not in the Play build) -->
+    <!-- the location tool, asked for the first time it's used -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- a scheduled task that starts when a Bluetooth device connects: asked when the user picks that event -->
@@ -36,11 +33,6 @@
 
     <!-- Needed on Android 11+ to see launchable apps for open_app / list_apps -->
     <queries>
-        <!-- the home app, to fold the bubble panel when Recents or Home opens -->
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.HOME" />
-        </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -195,10 +187,6 @@
             android:name=".SchedulesActivity"
             android:exported="false" />
 
-        <activity
-            android:name=".RoutinesActivity"
-            android:exported="false" />
-
         <!-- Files: what is in Buddy's Linux (the agents' workspace, a chat's own folders), uploads, open and share -->
         <activity
             android:name=".FilesActivity"
@@ -208,16 +196,6 @@
         <activity
             android:name=".OtherDevicesActivity"
             android:exported="false" />
-
-        <activity
-            android:name=".StepsActivity"
-            android:exported="false" />
-
-        <!-- Settings → Experience → Background mode: pairing with Wireless debugging, the helper's state -->
-        <activity
-            android:name=".BackgroundActivity"
-            android:exported="false"
-            android:launchMode="singleTop" />
 
         <!-- Settings → Experience → Backup and move (declared since 2.2.28: missing before, so the row crashed) -->
         <activity
@@ -278,18 +256,18 @@
             android:name=".OnboardingActivity"
             android:exported="false" />
 
+        <!-- The authority follows the application id (FilesProvider.authority): two apps can't hold the same one, so
+             Buddy Code installs beside the full Buddy. -->
         <provider
             android:name=".FilesProvider"
-            android:authorities="app.buddy.assistant.files"
+            android:authorities="${applicationId}.files"
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <!-- The buttons on the notices about Buddy's work: approval cards, Stop, Cancel on files sent to Linux, End on
+             live voice. -->
         <receiver
-            android:name=".HiddenNotice"
-            android:exported="false" />
-
-        <receiver
-            android:name=".Updates"
+            android:name=".CoreNotice"
             android:exported="false" />
 
         <!-- Scheduled tasks: their alarms (only Buddy's own) -->
@@ -310,27 +288,9 @@
             </intent-filter>
         </receiver>
 
-        <!-- A scheduled task that needs the screen, with "Wake the phone for this task" on -->
-        <activity
-            android:name=".WakeActivity"
-            android:exported="false"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true"
-            android:taskAffinity="" />
-
-        <service
-            android:name=".BuddyService"
-            android:exported="true"
-            android:label="@string/service_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_config" />
+        <service android:name=".CoreService" android:exported="false" android:foregroundServiceType="specialUse|microphone">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local coding agent server for interactive runs, scheduled tasks and user approvals" />
         </service>
 
         <!-- Notification rules: sees notifications from the apps the user's rules watch (Settings → Notification rules) -->
@@ -343,5 +303,8 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <service android:name=".Maintenance"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true" />
     </application>
 </manifest>

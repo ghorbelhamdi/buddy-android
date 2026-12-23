@@ -33,7 +33,7 @@ final class Turns {
         /** Says a text was copied. */
         void copied();
 
-        /** The page of a run's steps from 2.9.0 and older (StepsActivity). */
+        /** The page of a run's steps from 2.9.0 and older (FullFeatures.openSteps). */
         void oldSteps();
 
         /** Each step's row as the user left it, by its message (null: the chat screen's). */
@@ -100,7 +100,7 @@ final class Turns {
     Stream turn(Sessions.Msg m) {
         Sessions.Session ses = host.ses();
         // another run without a message of the user's before it (Auto's next agent): what it does is its own card
-        if (stream != null && m.kind == Bubble.Kind.STEP
+        if (stream != null && m.kind == Kind.STEP
                 && (stream.ended() && (m.work != null || m.thought != null) || ses.running && m.madeAt >= ses.runFrom && !streams.contains(stream))) endTurn();
         if (stream == null) {
             stream = new Stream();
@@ -332,8 +332,9 @@ final class Turns {
             Sessions.Session ses = host.ses();
             boolean known = ses.incognito;
             for (Sessions.Msg m : all) known |= m.work != null;
-            if (!known && open && StepLog.dir(c, ses.id).isDirectory()) {
-                // a run from before its steps were kept here (2.9.0 and older): their pictures are on a page of their own
+            if (!known && open && Edition.full() != null && StepLog.dir(c, ses.id).isDirectory()) {
+                // a run from before its steps were kept here (2.9.0 and older): their pictures are on a page of their own,
+                // which only the full Buddy has
                 TextView v = text(c, c.getString(R.string.steps_view), 15, ACCENT_TEXT);
                 v.setGravity(Gravity.CENTER_VERTICAL);
                 v.setMinHeight(dp(c, 48));

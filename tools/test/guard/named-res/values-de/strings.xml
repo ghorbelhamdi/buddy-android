@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the self-test of tools/guard.py: the translation. -->
+<resources>
+    <string name="translated">Buddy MCP verbinden</string>
+</resources>

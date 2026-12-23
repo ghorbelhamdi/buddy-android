@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own texts. The screen layer's (app/src/screen) and the shared code's (app/src/main) are in the app too. -->
+<resources>
+    <!-- Buddy MCP's name on the launcher and in Android's settings; a name, so it isn't translated -->
+    <string name="mcp_app_name" translatable="false">Buddy MCP</string>
+    <!-- The accessibility service's name in Android's settings: the app's, so the user finds what the first page names -->
+    <string name="mcp_service_label" translatable="false">Buddy MCP</string>
+    <!-- Under Buddy MCP's switch in Android's accessibility settings. "Buddy Code" is the app with the AI agents. -->
+    <string name="mcp_service_description">Lets the agents in Buddy Code read what is on your screen and tap, type and scroll for you, once you have connected that app here. What they read goes to the agent and its AI provider. Buddy MCP itself can\'t use the internet.</string>
+
+    <!-- ===== First open, before Android's accessibility settings ===== -->
+    <string name="mcp_setup_title">Let agents in Buddy Code use your phone</string>
+    <string name="mcp_setup_read">Reads your screen</string>
+    <string name="mcp_setup_read_info">While an agent works, what it reads goes to that agent and its AI provider.</string>
+    <string name="mcp_setup_tap">Taps, types and scrolls</string>
+    <!-- "it pauses": the agent's work, until the user lets it go on -->
+    <string name="mcp_setup_tap_info">Only for an app you connect. Touch the screen and it pauses.</string>
+    <string name="mcp_setup_ask">Asks before it matters</string>
+    <string name="mcp_setup_ask_info">Sending, paying and deleting need your OK.</string>
+    <!-- "accessibility access": the word Android's settings use for it in your language -->
+    <string name="mcp_setup_android">Android calls this accessibility access. Turn on Buddy MCP on the next screen.</string>
+    <!-- Button: opens Android's accessibility settings -->
+    <string name="mcp_turn_on">Turn on</string>
+    <!-- Under that button; opens what to do when Android doesn't let the user switch it on -->
+    <string name="mcp_greyed">Did Android deny it?</string>
+
+    <!-- ===== The main page ===== -->
+    <string name="mcp_access_on">Screen access is on</string>
+    <string name="mcp_access_on_info">No app can use it until you connect one.</string>
+    <string name="mcp_access_off">Screen access is off</string>
+    <string name="mcp_access_off_info">Agents can\'t see or use your screen.</string>
+    <string name="mcp_notices_title">Notifications are off</string>
+    <!-- "Stop" is the button on the notice (control_stop): use the same word -->
+    <string name="mcp_notices_info">You won\'t see Stop while an agent uses your phone, or that a question waits for you. Tap to allow them.</string>
+    <!-- "Buddy" is the full Buddy, another app that is installed beside this one -->
+    <string name="mcp_both_title">Buddy has screen access too</string>
+    <string name="mcp_both_info">Agents in both apps could use the screen at the same time. Tap to turn one of them off in Android\'s settings.</string>
+    <string name="mcp_connected_app">Connected app</string>
+    <!-- %1$s = "Settings", %2$s = "Tools and connections", both in Buddy Code's own words. "Connect" is the button there. -->
+    <string name="mcp_connected_none">None yet. In Buddy Code, open %1$s, then %2$s, and tap Connect.</string>
+    <string name="mcp_about">About</string>
+    <!-- %1$s = a version number like 2.9.1. Under "About"; it opens both. -->
+    <string name="mcp_about_info">Version %1$s, licences</string>
+
+    <!-- ===== The notice while an agent uses the phone ===== -->
+    <!-- %1$s = the app whose agent it is, "Buddy Code" -->
+    <string name="mcp_using_title">%1$s is using your phone</string>
+    <!-- "to pause": to pause the agent, so the user can use the phone -->
+    <string name="mcp_using_text">Touch the screen to pause.</string>
+    <!-- %1$s = the title of the chat, like "Reply to Sam" -->
+    <string name="mcp_using_text_chat">%1$s. Touch the screen to pause.</string>
+
+    <!-- ===== The card that asks before a step, over the app it is about ===== -->
+    <!-- %1$s = the button's label as the app has it, like "Send"; %2$s = the app's name. Asks the user: may the agent do it? -->
+    <string name="mcp_card_tap_in">Tap %1$s in %2$s?</string>
+    <!-- %1$s = the button's label, like "Send" -->
+    <string name="mcp_card_tap">Tap %1$s?</string>
+    <!-- A button without a label: it has an outline around it on the screen. %1$s = the app's name -->
+    <string name="mcp_card_tap_this_in">Tap the marked spot in %1$s?</string>
+    <string name="mcp_card_tap_this">Tap the marked spot?</string>
+    <!-- Enter = the keyboard's key. %1$s = the app's name -->
+    <string name="mcp_card_enter_in">Press Enter to send in %1$s?</string>
+    <string name="mcp_card_enter">Press Enter to send?</string>
+    <!-- The link is below it on the card -->
+    <string name="mcp_card_open">Open this link?</string>
+
+    <!-- ===== The card for an app no agent has worked in yet ===== -->
+    <!-- %1$s = the app's name -->
+    <string name="mcp_first_title">First time in %1$s</string>
+    <string name="mcp_first_question">How should agents work here?</string>
+    <!-- Under the choice "Hard" (perms_mode_hard) -->
+    <string name="mcp_first_hard_info">Asks you before Send, Pay or Delete.</string>
+    <!-- Under the choice "Trust" (perms_mode_trust) -->
+    <string name="mcp_first_trust_info">Works here without asking.</string>
+    <!-- Button: close the question without an answer -->
+    <string name="mcp_not_now">Not now</string>
+
+    <!-- ===== While the phone is locked, and while the agent is paused ===== -->
+    <!-- Title of a notification: a card waits for the user's yes or no. The question is below it. -->
+    <string name="mcp_waiting_title">Waiting for your OK</string>
+    <!-- On the pill over the app the user took the phone for: the agent waits. Keep it short, two buttons are beside it. -->
+    <string name="mcp_paused">Paused</string>
+
+    <!-- ===== The question whether Buddy Code may use the screen, after the user tapped Connect there ===== -->
+    <!-- %1$s = the app that asks, "Buddy Code". Also the title of Android's own question for the fingerprint. -->
+    <string name="mcp_pair_title">Let %1$s use your screen?</string>
+    <!-- Under the title: where the app that asks was installed from. Also on the page of the connected app. -->
+    <string name="mcp_pair_from_play">Installed from Google Play</string>
+    <string name="mcp_pair_from_other">Installed from another source</string>
+    <!-- The certificate the app is signed with. %1$s = the start of its number, like 5D9A B7EF 9518 2D6E, to compare -->
+    <string name="mcp_certificate">Certificate %1$s</string>
+    <!-- A warning in the question: the app that asks has another certificate than before. "allow": the button Allow -->
+    <string name="mcp_pair_changed">This app isn\'t signed like the Buddy Code you connected before. That is right if you now have it from another place, like Google Play instead of GitHub. If not, don\'t allow it.</string>
+    <!-- Three things its agents can do then, a line each -->
+    <string name="mcp_pair_see">See what is on your screen</string>
+    <string name="mcp_pair_tap">Tap, type and scroll</string>
+    <string name="mcp_pair_open">Open apps and links</string>
+    <string name="mcp_pair_when">Only while one of its agents works. Sending, paying and deleting still ask you first.</string>
+    <!-- "Linux tools": as Buddy Code calls them (chat_linux_tools) -->
+    <string name="mcp_pair_linux">This also covers every program that runs in Buddy Code\'s Linux tools.</string>
+    <!-- Under "Screen access is off" (mcp_access_off), with the button Turn on below -->
+    <string name="mcp_pair_off">Agents can\'t see or use your screen until you turn it on. You can allow the app first.</string>
+    <!-- Button, beside Allow -->
+    <string name="mcp_pair_no">Don\'t allow</string>
+    <!-- A short message after Allow. "Connect" is the button in Buddy Code. -->
+    <string name="mcp_pair_gone">Buddy Code was changed after it asked. Nothing was allowed. Tap Connect in Buddy Code again.</string>
+    <!-- A short message: the tap on Allow, Remove or Turn on didn't count -->
+    <string name="mcp_covered">Another app\'s window is over this screen. Close it and tap again.</string>
+
+    <!-- ===== The connected app, on the main page ===== -->
+    <!-- Under "Ready". %1$s = "Buddy Code" -->
+    <string name="mcp_ready_info">%1$s can use your screen.</string>
+    <!-- Where it was installed from; goes in front of the two below -->
+    <string name="mcp_from_play">From Google Play</string>
+    <string name="mcp_from_other">From another source</string>
+    <!-- %1$s = one of the two above, %2$s = a time like 21:40, or a day and a time like 22 Dec, 21:40 -->
+    <string name="mcp_used">%1$s · last used %2$s</string>
+    <string name="mcp_used_never">%1$s · not used yet</string>
+    <!-- %1$s = a day, like 22 December: when the user allowed it -->
+    <string name="mcp_connected_on">Connected on %1$s</string>
+    <!-- Above the buttons Remove and Close -->
+    <string name="mcp_remove_info">If you remove it, its agents can no longer see or use your screen. You can connect it again any time.</string>
+
+    <!-- ===== Steps that need the user's yes in Buddy Code, and the list of those that were done ===== -->
+    <!-- The label on the outline around a button, over the app in front: the question waits in the app %1$s, where the user approves it. Short. -->
+    <string name="mcp_mark_waiting">Approve in %1$s</string>
+    <!-- A line in the chat: the user (or a rule) approved a step, but the screen was another one by then, so nothing was tapped. -->
+    <string name="mcp_note_changed">Not done: the screen had changed by the time the step was approved.</string>
+    <!-- A row on the main page, and the title of the list it opens: the risky steps that were approved and done. -->
+    <string name="mcp_log_title">Approved actions</string>
+    <!-- Under that row, and in the list, while it is empty -->
+    <string name="mcp_log_none">None yet</string>
+    <!-- Over the list. "steps": like tapping Send or Pay. "incognito": as Buddy Code calls such chats. -->
+    <string name="mcp_log_info">The last 50 steps that needed an OK, and how Buddy Code says they were approved. What was typed isn\'t kept, nor anything from an incognito chat.</string>
+    <!-- An entry of the list. %1$s = the button that was tapped, like "Send"; %2$s = the app, like "Messages" -->
+    <string name="mcp_log_in">%1$s in %2$s</string>
+    <!-- An entry of the list, in place of a button: the keyboard's Enter key -->
+    <string name="mcp_log_enter">Enter</string>
+    <!-- An entry of the list, in place of a button that has no name -->
+    <string name="mcp_log_unnamed">Button without a name</string>
+    <!-- An entry of the list: a link was opened. %1$s = its site, like example.com -->
+    <string name="mcp_log_link">Link to %1$s</string>
+    <!-- How the step was approved: by the user, when they were asked -->
+    <string name="mcp_by_user">You approved it</string>
+    <!-- How it was approved: by the user, in the question the agent asked just before it -->
+    <string name="mcp_by_confirm">You approved it just before</string>
+    <!-- How it was approved: without asking, as the user set the chat so -->
+    <string name="mcp_by_rule">Allowed by the chat\'s settings</string>
+    <!-- How it was approved: by a notification rule the user made (its countdown ran out, or it never asks) -->
+    <string name="mcp_by_countdown">Approved by your notification rule</string>
+    <!-- How it was approved: by the reviewer, another AI agent that checks the steps -->
+    <string name="mcp_by_reviewer">Allowed by the reviewer</string>
+    <!-- How it was approved, when Buddy Code didn't say more -->
+    <string name="mcp_by_other">Approved in Buddy Code</string>
+
+    <!-- Heading over what the user lets agents do -->
+    <string name="mcp_may">What agents may do</string>
+    <!-- After the counts, as in "Trust: 2 · The others: Hard": the mode every other app has. %1$s = the mode's name -->
+    <string name="mcp_others">The others: %1$s</string>
+    <!-- Under Tools: none of the phone tools is switched off -->
+    <string name="mcp_tools_all">All on</string>
+    <!-- Under Tools: how many are switched off -->
+    <string name="mcp_tools_off">Off: %1$d</string>
+    <!-- Under Routines: how many there are -->
+    <string name="mcp_routines_saved">Saved: %1$d</string>
+    <!-- A row that opens a sheet with both buttons -->
+    <string name="mcp_move">Export and import</string>
+    <!-- Under Export and import: what goes into the file -->
+    <string name="mcp_move_info">App permissions and routines</string>
+    <!-- A switch -->
+    <string name="mcp_ask_new">Ask about each new app</string>
+    <!-- Under that switch. %1$s = the name of the mode Hard -->
+    <string name="mcp_ask_new_info">The first time an agent taps or types in an app, you choose how it may work there. Bank, payment and store apps and Settings stay on %1$s.</string>
+    <!-- Under the switch "Let agents tap Buddy's screens" -->
+    <string name="mcp_tap_buddy_info">Agents can then use the screens of Buddy Code. Its approval cards, everything that decides what agents may do, and Buddy MCP itself stay yours.</string>
+    <!-- A row that stops all agents at once -->
+    <string name="mcp_stop">Stop now</string>
+    <!-- Under Stop now -->
+    <string name="mcp_stop_info">Ends what agents are doing on your phone</string>
+    <!-- A row, and the title of the sheet it opens, with what agents need to work: screen access, notifications, a connected app -->
+    <string name="mcp_check">Is everything ready?</string>
+    <!-- Under it, when nothing is missing -->
+    <string name="mcp_check_good">Everything is ready</string>
+    <!-- Under it, when something is. %1$s = what, like "Notifications are off" -->
+    <string name="mcp_check_look">Needs a look: %1$s</string>
+    <!-- Under "Screen access is off", when Android's settings say otherwise -->
+    <string name="mcp_check_stuck">It is on in Android\'s settings, but isn\'t running. Turn it off and on again there.</string>
+    <!-- On that sheet, a line on its own -->
+    <string name="mcp_notices_on">Notifications are on</string>
+    <!-- Under "Battery optimization" -->
+    <string name="mcp_battery_on">On: Android may end Buddy MCP in the background. Tap to change it.</string>
+    <!-- On the sheet. Downloads/Buddy is a folder: keep it as is -->
+    <string name="mcp_move_text">Export saves App permissions, your button rules and your routines as a file in Downloads/Buddy. Import reads such a file, or a backup that Buddy made. The connected app isn\'t in it.</string>
+    <!-- A button -->
+    <string name="mcp_move_export">Export</string>
+    <!-- Title of the sheet that shows what a file holds, and of Android's question for the fingerprint or PIN -->
+    <string name="mcp_import_title">Import these settings?</string>
+    <!-- On that sheet -->
+    <string name="mcp_import_over">For the same apps, buttons and routines, the file replaces what is set here.</string>
+    <!-- On that sheet. %1$s = names of routines -->
+    <string name="mcp_import_replaces">Replaces your routines: %1$s</string>
+    <!-- On that sheet, above a list like "Messages: Hard → Trust" and "Never ask: Send" -->
+    <string name="mcp_import_looser">With these, agents ask you less often:</string>
+    <!-- A button: that list too -->
+    <string name="mcp_import_all">Import all</string>
+    <!-- A button: everything but that list -->
+    <string name="mcp_import_strict">Leave these out</string>
+    <!-- On a phone without a screen lock: the user ticks this before Import all -->
+    <string name="mcp_import_tick">Agents may ask me less often, as listed above</string>
+    <!-- A short message -->
+    <string name="mcp_import_done">Imported</string>
+    <!-- A message. %1$s = names of routines -->
+    <string name="mcp_import_left">Imported without these routines, as their steps don\'t work here: %1$s</string>
+    <!-- A message -->
+    <string name="mcp_import_none">Everything in this file is set here already.</string>
+    <!-- A message -->
+    <string name="mcp_import_bad">There are no Buddy MCP settings in this file.</string>
+</resources>

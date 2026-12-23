@@ -117,6 +117,8 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         Account.addListener(this);
         Connections.addListener(this);
         render();
+        String id = OpenRouterAuth.takeConnection();
+        if (id != null) startActivity(new Intent(this, ConnectionActivity.class).putExtra("id", id));
     }
 
     @Override
@@ -213,7 +215,7 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         fact(c, R.drawable.ms_speed, R.string.conn_fact_opencode_get);
         fact(c, R.drawable.ms_person, R.string.conn_fact_opencode_account);
         fact(c, R.drawable.ms_shield_person, R.string.conn_fact_opencode_privacy);
-        action(c, oc ? null : getString(R.string.background_setup), v -> agent("opencode"));
+        action(c, oc ? null : getString(R.string.common_set_up), v -> agent("opencode"));
 
         boolean agy = SetupState.signedIn(this, "agy");
         c = card(agentTile(this, "agy"), getString(R.string.conn_agy_free), runsIn("agy"),
@@ -611,18 +613,9 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         d[0].show();
     }
 
-    /**
-     * OpenRouter's page in the browser; it comes back to Buddy's own server on this phone, which runs with Buddy's
-     * accessibility service. Without it, a pasted key still works.
-     */
+    /** The browser sends the result to the core's local server. */
     private void openRouterSignIn(boolean free) {
-        String url = OpenRouterAuth.start(free);
-        if (url == null) {
-            confirmSheet(this, getString(R.string.conn_or_needs_service_title), getString(R.string.conn_or_needs_service),
-                    getString(R.string.conn_or_paste), false, () -> keys("OpenRouter"));
-            return;
-        }
-        openLink(this, url);
+        openLink(this, OpenRouterAuth.start(free));
     }
 
     private LinearLayout.LayoutParams gap(int top) {

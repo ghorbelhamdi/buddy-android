@@ -95,6 +95,8 @@ final class WarmUp {
         if (running) return;
         if (!charging(c)) {skip(c, "not charging"); return;}
         if (c.getSystemService(PowerManager.class).isInteractive()) {skip(c, "screen on"); return;}
+        // (Buddy Code: by itself only while its service runs anyway, or Android would put Buddy to sleep halfway)
+        if (Edition.ON_DEMAND_SERVICE && !CoreService.up()) {skip(c, "Buddy isn't kept running now"); return;}
         go(c, false);
     }
 
@@ -131,12 +133,14 @@ final class WarmUp {
 
     private static void go(Context c, boolean asked) {
         if (Account.OPENCODE.updating) return; // (it runs through OpenCode, which is being replaced)
+        dropped = false;
         givingWay = false; // (before running is set: a Stop or a chat from now on is this run's)
         problem = "";
         byHand = asked;
         final Boolean want = asked ? kind : null;
         kind = null;
         running = true;
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(c, CoreService.Why.DOWNLOAD, "preload", c.getString(R.string.onphone_prepare_title));
         new Thread(() -> {
             try {
                 Sessions.Session t = ChatHub.get(c).warmTemplate();
@@ -182,6 +186,7 @@ final class WarmUp {
                 if (asked) problem = String.valueOf(e.getMessage());
             } finally {
                 running = false;
+                if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.DOWNLOAD, "preload");
             }
         }, "onphone-warmup").start();
     }
@@ -197,6 +202,25 @@ final class WarmUp {
     /** This run is to end (a Stop, a chat, the charger): one that still loads the model looks here once it has. */
     static boolean givingWay() {
         return givingWay;
+    }
+
+    /** A chat was put on another model on this phone while this run goes on: the model it loads is given up at once. */
+    private static volatile boolean dropped;
+
+    static boolean dropped() {
+        return dropped;
+    }
+
+    /**
+     * The user put a chat on this model: a preload of another model on this phone that began by itself ends, before a
+     * message has to wait for it. One asked for with the button goes on until a message needs the room.
+     */
+    static void modelPicked(Context c, String ref) {
+        if (!running || byHand || !OnPhone.ID.equals(Providers.idOf(ref)) || BuddyEngine.ID.equals(Providers.model(ref))) return;
+        dropped = true;
+        OnPhone.warmUpLog(c, "a chat moved to another model on this phone");
+        giveWay(c);
+        OnPhone.makeRoom(Providers.model(ref));
     }
 
     /** A chat of the user's starts a run: the warm-up's run stops at once, the engine is the chat's. */

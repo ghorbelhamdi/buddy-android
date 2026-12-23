@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's line icons: routines. Tinted where it is used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M17 3l4 4-4 4M3 11V9.500A2.500 2.500 0 0 1 5.500 7H21M7 21l-4-4 4-4M21 13v1.500a2.500 2.500 0 0 1-2.500 2.500H3" />
+</vector>

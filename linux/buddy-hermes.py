@@ -400,7 +400,10 @@ class Gone(Exception):
     """The chat's side of the connection ended before the answer did. Its argument: the question still open, if any."""
 
 
-MARK = "\n\n---\n\nUser message from the Buddy bubble:\n"
+# What stands between Buddy's instructions and the user's own first message, as the app words it (as in buddy-run); a
+# conversation read back can have either app's
+MARK = "\n\n---\n\n" + (os.environ.get("BUDDY_MSG_MARK") or "User message from the Buddy bubble:") + "\n"
+MARKS = re.compile("\n\n---\n\nUser message from (?:the Buddy bubble|Buddy):\n")
 NAMES = {"terminal": "Bash", "process_manage": "Bash", "execute_code": "Bash", "read_file": "Read", "write_file": "Edit", "patch": "Edit",
          "search_files": "Grep", "web_search": "WebSearch", "web_extract": "WebFetch", "delegate_task": "Task"}
 
@@ -820,7 +823,7 @@ class Chat:
         a.open[self.sid] = {"how": self.how, "model": j.get("model") or "", "effort": ""}
         self.new, self.was = True, old  # (noted once its first message has gone: see keep)
         if before:  # (less Buddy's instructions, which led its first message)
-            before[0][1] = before[0][1].split(MARK, 1)[-1]
+            before[0][1] = MARKS.split(before[0][1], maxsplit=1)[-1]
             so_far = "\n\n".join(w + ": " + t.strip() for w, t in before)
         if so_far:
             text = "The chat so far:\n" + so_far[-24000:] + "\n\nThe user's new message:\n" + text

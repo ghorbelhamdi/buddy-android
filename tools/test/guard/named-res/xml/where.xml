@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the self-test of tools/guard.py: a file that names Buddy MCP's package. -->
+<where package="app.buddy.mcp" />

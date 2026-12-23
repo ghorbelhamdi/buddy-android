@@ -197,9 +197,18 @@ final class AgentUpdates {
         return false;
     }
 
-    /** One of these agents is being updated now (from a chat or its page): its runs wait. */
+    /** This agent is being updated or removed now (from a chat or its page): nothing starts on it. */
     static boolean updating(String a) {
-        return a != null && Account.of(a).updating;
+        return a != null && (Account.of(a).updating || removing(a));
+    }
+
+    private static boolean removing(String a) {
+        return Account.of(a).step == Account.Step.REMOVING;
+    }
+
+    /** Why nothing starts on it, once updating says so. */
+    static String wait(Context c, String a) {
+        return c.getString(removing(a) ? R.string.account_removing : R.string.agent_being_updated, Account.nameOf(a));
     }
 
     /** Is the update under way (or over and not closed) for this agent? */

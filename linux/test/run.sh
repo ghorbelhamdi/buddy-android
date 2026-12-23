@@ -79,6 +79,10 @@ AGENT=vibe run vibe-said 20 'echo "Error: Invalid API key (from env var MISTRAL_
 AGENT=muse run muse-ok 20 'exit 0' 'system,assistant,result,buddy_done'
 AGENT=muse MUSE_FIRST='{"stream":{"kind":"session","id":"abc12345"},"payload_type":"run.terminal.failed","payload":{"reason":"no credit left"}}' \
   run muse-failed 20 'echo "run ended with Failed: no credit left" >&2; exit 1' 'system,result,buddy_done'
+# Antigravity without the glibc it needs, which can't be put there either: the chat hears why, and nothing is run
+printf '#!%s\necho "No glibc: offline"; exit 1\n' "$H/bin/bash" > "$H/bin/buddy-agy"; chmod +x "$H/bin/buddy-agy"
+AGENT=agy run agy-no-glibc 20 'exit 0' 'buddy_error,buddy_done'
+rm -f "$H/bin/buddy-agy"
 # the helper itself is stopped from outside mid-run
 run term 20 'sleep 60' 'system,buddy_done'
 
@@ -220,6 +224,8 @@ pi_run() { # pi_run <case> <model> <what the stand-in must say>
 before=$(cat "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json")
 pi_run pi-service '@test/v:1' 'buddy-test/v:1 own buddy-test,mine http://127.0.0.1:8765/llm/test/o openai-completions $BUDDY_TOKEN [{"id":"m1","name":"One","contextWindow":32768,"maxTokens":8192},{"id":"v:1","name":"v:1","input":["text","image"]}] 900000 dark'
 pi_run pi-service-typed '@ant/typed' 'buddy-ant/typed own buddy-ant,mine http://127.0.0.1:8765/llm/ant/a anthropic-messages $BUDDY_TOKEN [{"id":"a1","name":"A","contextWindow":200000,"maxTokens":16384},{"id":"typed","name":"typed"}] - dark'
+# the app passes its own port (Buddy Code's differs from the full Buddy's): the relay address follows it
+BUDDY_PORT=8775 pi_run pi-service-port '@ant/typed' 'buddy-ant/typed own buddy-ant,mine http://127.0.0.1:8775/llm/ant/a anthropic-messages $BUDDY_TOKEN [{"id":"a1","name":"A","contextWindow":200000,"maxTokens":16384},{"id":"typed","name":"typed"}] - dark'
 pi_run pi-own-model 'mine/own' 'mine/own linked mine - - - [] - dark'
 n=$((n + 1))
 if [ "$before" = "$(cat "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json")" ]; then echo "ok   run pi-user-files"
@@ -281,13 +287,25 @@ rm -rf "$H/.local/bin/opencode" "$H/.local/lib" "$H/oc-log" "$H/oc-calls" "$H/.b
 n=$((n + 1))
 bash ./opencode-db.sh || failed=$((failed + 1))
 
+# Claude Code's links to the shared skills, with one switched off (link_skills)
+n=$((n + 1))
+bash ./skills.sh || failed=$((failed + 1))
+
 # linux/buddy-update: an npm agent's update beside the one in use, on a stand-in package (nothing downloaded)
 n=$((n + 1))
 bash ./update.sh || failed=$((failed + 1))
 
+# linux/buddy-progress: what an update says of its download, from a registry on this computer
+n=$((n + 1))
+bash ./progress.sh || failed=$((failed + 1))
+
 # onphone-get's downloads (Parakeet's libraries and model), with a stand-in curl
 n=$((n + 1))
 bash ./onphone-get.sh || failed=$((failed + 1))
+
+# Antigravity's install, update and glibc (linux/buddy-agy), offline
+n=$((n + 1))
+bash ./agy.sh || failed=$((failed + 1))
 
 # Auto's limit recogniser on these fixtures (limit_* are limits, error_* are not) and its switch against two stub
 # services: Java on this computer (tools/limits-test.sh); said, not failed, where there is no JDK
@@ -314,6 +332,141 @@ muse_model() { # muse_model <case> <models Muse lists, one a line> <the chat's m
 muse_model muse-default $'muse-spark-1.3\nmuse-spark-1.3-contributor\n' '' muse-spark-1.3
 muse_model muse-default-gone $'muse-spark-2.0\nmuse-spark-2.0-contributor\n' '' -
 muse_model muse-picked $'muse-spark-1.3\nmuse-wonder-1.0\n' muse-wonder-1.0 muse-wonder-1.0
+check() { # check <case> <got> <want>
+  n=$((n + 1))
+  if [ "$2" = "$3" ]; then echo "ok   run $1"
+  else echo "FAIL run $1: got '$2', expected '$3'"; failed=$((failed + 1)); fi
+}
+# Where Buddy's instructions come with the first message, a line stands before the user's own words: the full Buddy's by
+# default, the one the app passes otherwise. "recent" gives the user's words alone, whichever of the two a session has.
+for t in stat xargs uniq; do p=$(command -v "$t") && ln -sf "$p" "$H/bin/$t"; done
+recent_run() { # recent_run <the line in the session's file> → the title "recent" gives it
+  local d=$H/.codex/sessions/2026/12/01
+  mkdir -p "$d"
+  jq -cn --arg t "RULES"$'\n\n---\n\n'"$1"$'\n'"make a page"$'\n'"for my bakery" '
+    {type:"session_meta", payload:{id:"0f8fad5b", cwd:"/w"}},
+    {type:"response_item", payload:{type:"message", role:"user", content:[{type:"input_text", text:$t}]}}' > "$d/rollout-1.jsonl"
+  : > "$H/events-recent"
+  HOME=$H BUDDY_TEST_EVENTS="$H/events-recent" bash ../buddy-run test recent >/dev/null 2>&1
+  jq -r '.sessions[0].title' "$H/events-recent"
+  rm -rf "$H/.codex"
+}
+said=$'make a page\nfor my bakery'
+check recent-marker-full "$(recent_run 'User message from the Buddy bubble:')" "$said"
+check recent-marker-code "$(recent_run 'User message from Buddy:')" "$said"
+
+# Codex, Antigravity, Vibe, Muse and Hermes have Buddy's instructions from the first message only: when what they were
+# told of the phone's screen came or went since, the next message says so, once. A stand-in for Muse keeps the prompt it
+# was given; the app writes the prompts and, while agents can use the screen, screen-prompt.md.
+cat > "$H/.local/bin/muse" <<EOF
+#!$H/bin/bash
+while [ \$# -gt 0 ]; do [ "\$1" = --prompt-file ] && cat "\$2" > "$H/muse-got"; shift; done
+echo '{"stream":{"kind":"session","id":"abc12345"},"payload_type":"run.terminal.'"\${MUSE_END:-completed}"'","payload":{"text":"ok","reason":"no"}}'
+EOF
+printf 'RULES\n' > "$H/.buddy/system-prompt.md"
+screen_run() { # screen_run <on|off> <the message>: what the agent is given
+  if [ "$1" = on ]; then printf 'LOOK at it. [BUDDY_USER_UPDATE] marks an update.\n' > "$H/.buddy/screen-prompt.md"; else rm -f "$H/.buddy/screen-prompt.md"; fi
+  : > "$H/events-screen"
+  HOME=$H BUDDY_TEST_EVENTS="$H/events-screen" bash ../buddy-run test ask runscreen muse 1 "$2" >/dev/null 2>&1
+  cat "$H/muse-got"
+}
+told() { # told <the prompt>: which of the two it was told, and that the message is there whole at its end
+  case $1 in *'from now on you can see and use'*LOOK*) printf on ;; *'you have no tools for the phone'*) printf off ;; *) printf nothing ;; esac
+  case $1 in *$'\n'"$2"|"$2") printf ' whole' ;; esac
+}
+rm -rf "$H/.buddy/sessions/runscreen"
+got=$(screen_run on one)
+check screen-first "$(told "$got" one) $(grep -c RULES <<<"$got")" 'nothing whole 1'
+check screen-same "$(told "$(screen_run on two)" two)" 'nothing whole'
+check screen-went "$(told "$(screen_run off three)" three)" 'off whole'
+check screen-gone "$(told "$(screen_run off four)" four)" 'nothing whole'
+# (a run that failed may not have told it: said again)
+check screen-came-failed "$(told "$(MUSE_END=failed screen_run on five)" five)" 'on whole'
+printf 'abc123abc123' > "$H/.buddy/sessions/runscreen/update-code.told"
+got=$(screen_run on six)
+check screen-came "$(told "$got" six) $(grep -c 'BUDDY_USER_UPDATE abc123abc123\]' <<<"$got")" 'on whole 1'
+check screen-came-once "$(told "$(screen_run on seven)" seven)" 'nothing whole'
+# a conversation from before this was kept had it: told when it is gone, not while it is there
+rm -f "$H/.buddy/sessions/runscreen/screen-told-muse"
+check screen-older-on "$(told "$(screen_run on eight)" eight)" 'nothing whole'
+rm -f "$H/.buddy/sessions/runscreen/screen-told-muse"
+check screen-older-off "$(told "$(screen_run off nine)" nine)" 'off whole'
+# a new conversation has the instructions as they are, so there is nothing to tell
+rm -rf "$H/.buddy/sessions/runscreen"
+check screen-new-off "$(told "$(screen_run off ten)" ten) $(told "$(screen_run off eleven)" eleven)" 'nothing whole nothing whole'
+# the line before the user's words, as the app passes it
+rm -rf "$H/.buddy/sessions/runscreen"
+check marker-full "$(screen_run off 'my words' | tail -n 4)" $'---\n\nUser message from the Buddy bubble:\nmy words'
+rm -rf "$H/.buddy/sessions/runscreen"
+check marker-code "$(BUDDY_MSG_MARK='User message from Buddy:' screen_run off 'my words' | tail -n 4)" $'---\n\nUser message from Buddy:\nmy words'
+
+# The phone tools an agent is told of are those the app lists for the chat, or its last answer when it doesn't answer:
+# OpenCode's instructions name them, Antigravity may call them. A stand-in for curl gives the list, one for OpenCode 1
+# shows its instructions, one for agy its settings.
+cat > "$H/bin/curl" <<EOF
+#!$H/bin/bash
+[ -s "$H/tools.json" ] && [[ "\$*" == *tools/list* ]] && cat "$H/tools.json"
+EOF
+printf '#!%s\ncat "$(jq -r ".instructions[0]" <<<"$OPENCODE_CONFIG_CONTENT")" > "%s/oc-got"\n' "$H/bin/bash" "$H" > "$H/.local/bin/opencode"
+printf '#!%s\njq -c .permissions.allow "$HOME/.gemini/antigravity-cli/settings.json" > "%s/agy-got"\n[ "$1" = -p ] && printf "%%s" "$2" > "%s/agy-prompt"\n' \
+  "$H/bin/bash" "$H" "$H" > "$H/.local/bin/agy"
+chmod +x "$H/bin/curl" "$H/.local/bin/opencode" "$H/.local/bin/agy"
+tools_run() { # tools_run <agent>
+  rm -rf "$H/.buddy/sessions/runtools"
+  HOME=$H BUDDY_TEST_EVENTS="$H/events-tools" bash ../buddy-run test ask runtools "$1" 0 hi >/dev/null 2>&1
+}
+names() { tools_run opencode; grep -o 'phone_ prefix.*exact names' "$H/oc-got"; }
+allowed() { tools_run agy; jq -r '[.[] | select(startswith("mcp("))] | join(" ")' "$H/agy-got"; }
+rm -f "$H/.buddy/phone-tools" "$H/tools.json"
+check tools-none "$(names)" 'phone_ prefix. Always call them by these exact names'
+check tools-none-agy "$(allowed)$(grep -o 'its Arguments). You' "$H/agy-prompt")" 'its Arguments). You'
+echo '{"jsonrpc":"2.0","id":1,"result":{"tools":[{"name":"ask","inputSchema":{"properties":{"question":{},"options":{}},"required":["question"]}},{"name":"share"},{"name":"browser_open"},{"name":"browser_read"}]}}' > "$H/tools.json"
+check tools-listed "$(names)" 'phone_ prefix: phone_ask and phone_share. Always call them by these exact names'
+touch "$H/.buddy/browser-on"
+check tools-listed-browser "$(names)" \
+  'phone_ prefix: phone_ask and phone_share, and for the background browser phone_browser_open and phone_browser_read. Always call them by these exact names'
+rm -f "$H/.buddy/browser-on"
+check tools-listed-agy "$(allowed) $(grep -o 'one): .*browser_read()' "$H/agy-prompt")" \
+  'mcp(phone/ask) mcp(phone/share) mcp(phone/browser_open) mcp(phone/browser_read) one): ask(question, options?), share(), browser_open(), browser_read()'
+rm -f "$H/tools.json"
+check tools-last-answer "$(names)" 'phone_ prefix: phone_ask and phone_share. Always call them by these exact names'
+check tools-last-answer-agy "$(allowed)" 'mcp(phone/ask) mcp(phone/share) mcp(phone/browser_open) mcp(phone/browser_read)'
+
+# The build note of a model on the phone ends with how this app installs an app (~/.buddy/lite-install.md), and for one
+# that loads its tools, with the group those are in; a lite chat on another service has none. The command tool goes by the
+# name OpenCode has for it (2: shell, 1: bash), but for Qwen4, whose text stays as it was. A rule's run hears of no browser
+echo '{"name":"This phone","openai":"x","local":true,"models":{"qwen4-35b-a3b":{"name":"Q","window":49152},"gemma":{"name":"G","window":49152}}}' > "$H/.buddy/providers/onphone.json"
+sed 's/This phone/My PC/' "$H/.buddy/providers/onphone.json" > "$H/.buddy/providers/mypc.json"
+printf 'PHONE\n- phone_more_tools has more.\n- Web: phone_browser_open.\n' > "$H/.buddy/lite-prompt.md"
+echo 'Then hand it over.' > "$H/.buddy/lite-install.md"
+lite_run() { # lite_run <dev> [service/model]
+  rm -rf "$H/.buddy/sessions/runlite"
+  HOME=$H BUDDY_TEST_EVENTS="$H/events-tools" bash ../buddy-run test ask runlite opencode "$1" hi "@${2:-onphone/qwen4-35b-a3b}" "" "" "" lite >/dev/null 2>&1
+  cat "$H/oc-got"
+}
+got=$(lite_run 1)
+check lite-install "$(grep -o 'inside the folder you start in\. .*' <<<"$got") $(grep -c more_tools <<<"$got") $(grep -c browser <<<"$got")" \
+  'inside the folder you start in. Then hand it over. 0 1'
+check lite-rule "$(lite_run rule | grep -c browser)" 0
+lite_note() { # lite_note <dev> [service/model]: the command tool's name, the skill line's end, and if more_tools is named
+  local t; t=$(lite_run "$@")
+  echo "$(sed -n "s/^- \([a-z]*\) runs a command.*/\1/p" <<<"$t")|$(grep -o 'inside the folder you start in\. .*' <<<"$t")|$(grep -c '^- phone_more_tools' <<<"$t")"
+}
+more="inside the folder you start in. Then hand it over. If you don't have a phone tool named here, first call phone_more_tools with the group advanced."
+check lite-note-qwen4 "$(lite_note 1)" 'bash|inside the folder you start in. Then hand it over.|0'
+check lite-note-gemma "$(lite_note 1 onphone/gemma)" "bash|$more|1"
+check lite-note-gemma-no-tools "$(lite_note 0 onphone/gemma)" '||1'
+check lite-note-pc "$(lite_note 1 mypc/gemma)" 'bash||1'
+# the same with OpenCode 2, known by where its package is
+mkdir -p "$H/.local/lib/node_modules/@opencode/cli/bin"
+mv "$H/.local/bin/opencode" "$H/.local/lib/node_modules/@opencode/cli/bin/opencode"
+echo '{"name":"@opencode/cli","version":"2.6.6"}' > "$H/.local/lib/node_modules/@opencode/cli/package.json"
+ln -s "$H/.local/lib/node_modules/@opencode/cli/bin/opencode" "$H/.local/bin/opencode"
+check lite-note-gemma-2 "$(lite_note 1 onphone/gemma)" "shell|$more|1"
+check lite-note-pc-2 "$(lite_note 1 mypc/gemma)" 'shell||1'
+check lite-note-qwen4-2 "$(lite_note 1)" 'bash|inside the folder you start in. Then hand it over.|0'
+rm -rf "$H/.local/lib" "$H/.buddy/providers/mypc.json"
+rm -rf "$H/bin/curl" "$H/.local/bin/opencode" "$H/.local/bin/agy" "$H/.buddy/providers/onphone.json" "$H/.buddy/screen-prompt.md" "$H/.buddy/system-prompt.md"
 n=$((n + 1))
 if command -v javac >/dev/null && command -v java >/dev/null; then bash ../../tools/limits-test.sh || failed=$((failed + 1))
 else echo "skip limits-test (no JDK)"; fi

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-ar/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">استئناف</string>
+    <string name="control_title">يستخدم Buddy هاتفك</string>
+    <string name="control_text">لا تلمس الشاشة حتى ينتهي، أو انقر على «إيقاف» لتتولى التحكم.</string>
+    <string name="pause_call_ended_title">انتهت المكالمة · Buddy متوقف مؤقتًا</string>
+    <string name="pause_call_ended_text">اضغط لاستئناف المهمة</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="service_paused_note">متوقف مؤقتًا: الهاتف تحت تصرفك حتى تستأنف</string>
+    <string name="service_paused_toast">تم الإيقاف المؤقت. استخدم هاتفك، ثم اضغط على «متوقف مؤقتًا» بجانب الفقاعة للاستئناف.</string>
+    <string name="service_autopaused_touch">توقف مؤقتًا لأنك لمست الشاشة. اضغط على «متوقف مؤقتًا» بجانب الفقاعة للاستئناف.</string>
+    <string name="service_autopaused_call">توقف مؤقتًا بسبب مكالمة. اضغط على «متوقف مؤقتًا» بجانب الفقاعة للاستئناف.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">هذه أول مرة يعمل فيها وكيل في %1$s. هل يعمل هناك بمفرده أم يسألك أولًا؟ يمكنك تغيير ذلك لاحقًا في «%2$s».</string>
+    <string name="first_app_trust">%1$s: يعمل بمفرده</string>
+    <string name="first_app_hard">%1$s: يسألني أولًا</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">تم النقل إلى شاشتك: هذه الخطوة تحتاج إليك. وضع الخلفية متوقف الآن لهذه المحادثة.</string>
+    <string name="tool_read_screen">قراءة الشاشة</string>
+    <string name="tool_read_screen_info">تقرأ ما على الشاشة: النصوص والأزرار والحقول</string>
+    <string name="tool_screenshot">لقطة شاشة</string>
+    <string name="tool_screenshot_info">تلتقط صورة للشاشة، للصور والخرائط والألعاب</string>
+    <string name="tool_tap">نقر</string>
+    <string name="tool_tap_info">تنقر على زر أو حقل أو موضع على الشاشة</string>
+    <string name="tool_long_press">ضغط مطوّل</string>
+    <string name="tool_long_press_info">تضغط مع الاستمرار، مثلًا لفتح قائمة</string>
+    <string name="tool_type_text">كتابة</string>
+    <string name="tool_type_text_info">تكتب نصًا في حقل</string>
+    <string name="tool_scroll">تمرير</string>
+    <string name="tool_scroll_info">تمرّر قائمة أو صفحة</string>
+    <string name="tool_swipe">تمرير سريع</string>
+    <string name="tool_swipe_info">تسحب إصبعًا عبر الشاشة</string>
+    <string name="tool_press">أزرار النظام</string>
+    <string name="tool_press_info">الرجوع والشاشة الرئيسية والتطبيقات الأخيرة وزر الإدخال في لوحة المفاتيح</string>
+    <string name="tool_find">البحث في الشاشة</string>
+    <string name="tool_find_info">تمرّر حتى يظهر نص معيّن</string>
+    <string name="tool_collect">قراءة قائمة طويلة</string>
+    <string name="tool_collect_info">تمرّر قائمة أو محادثة وتجمع نصها</string>
+    <string name="tool_do_steps">عدة خطوات معًا</string>
+    <string name="tool_do_steps_info">نقر وكتابة وتمرير دفعة واحدة، مثلًا لملء نموذج</string>
+    <string name="tool_wait_for">انتظار شيء ما</string>
+    <string name="tool_wait_for_info">تنتظر حتى يظهر نص أو شاشة</string>
+    <string name="tool_point_out">الإشارة إلى الأشياء</string>
+    <string name="tool_point_out_info">تحدد لك موضعًا على الشاشة بمربع أو دائرة أو سهم</string>
+    <string name="tool_open_app">فتح تطبيق</string>
+    <string name="tool_open_app_info">تفتح تطبيقًا مثبّتًا باسمه</string>
+    <string name="tool_open_url">فتح رابط</string>
+    <string name="tool_open_url_info">تفتح رابطًا كما لو نقرت عليه</string>
+    <string name="routines_intro">يمكن للوكيل حفظ مهمة أنجزها كإجراء: عندما تنجح، اطلب منه «احفظ ذلك كإجراء». يعيد الإجراء الخطوات نفسها في ثوانٍ دون الوكيل، وتظل بطاقات الموافقة تظهر. النص الذي يكتبه فراغ تملؤه في كل مرة.</string>
+    <string name="routines_none">لا توجد إجراءات بعد.</string>
+    <string name="routines_blanks">الفراغات: %1$s</string>
+    <string name="routines_last_run">آخر تشغيل %1$s</string>
+    <string name="routines_stopped_at">توقف عند الخطوة %1$d</string>
+    <string name="routines_card_waiting">هناك بطاقة تنتظر ردك: يبدأ الإجراء بمجرد أن ترد عليها.</string>
+    <string name="routines_hidden">التشغيل على الشاشة المخفية</string>
+    <string name="routines_hidden_info">تعمل الإجراءات التي تبدؤها من هنا على شاشة خاصة بها، فتواصل استخدام الهاتف. وتظل البطاقات والأسئلة تظهر لك.</string>
+    <string name="routines_run">تشغيل</string>
+    <string name="routines_running">قيد التشغيل…</string>
+    <string name="routines_delete">حذف</string>
+    <string name="routines_delete_title">حذف «%1$s»؟</string>
+    <string name="routines_delete_text">ستُحذف خطواته نهائيًا. يمكن للوكيل حفظه مرة أخرى لاحقًا.</string>
+    <string name="routines_step_open">فتح %1$s</string>
+    <string name="routines_step_tap">النقر على %1$s</string>
+    <string name="routines_step_hold">الضغط مطولاً على %1$s</string>
+    <string name="routines_step_type">كتابة %1$s%2$s</string>
+    <string name="routines_step_scroll">تمرير</string>
+    <string name="routines_step_swipe">سحب</string>
+    <string name="routines_step_back">الضغط على رجوع</string>
+    <string name="routines_step_press">الضغط على زر</string>
+    <string name="routines_step_find">التمرير إلى «%1$s»</string>
+    <string name="routines_step_wait">انتظار</string>
+    <string name="routines_blanks_info">ماذا يكتب هذه المرة؟</string>
+    <string name="routines_blanks_need">املأ كل الفراغات.</string>
+    <string name="routines_need_access">خدمة إمكانية الوصول في Buddy متوقفة، لذا لا يمكنه استخدام الشاشة.</string>
+    <string name="routines_done_title">اكتمل «%1$s»</string>
+    <string name="routines_done_text">نجحت كل الخطوات.</string>
+    <string name="routines_stopped_title">توقف «%1$s»</string>
+    <string name="routines_finish">اطلب من وكيل إكماله</string>
+    <string name="shortcut_routine_gone">تم حذف هذا الإجراء.</string>
+    <string name="routines_home">إضافة إلى الشاشة الرئيسية</string>
+    <string name="routines_started">جارٍ تشغيل «%1$s»…</string>
+    <string name="routines_busy">«%1$s» قيد التشغيل: إجراء واحد في كل مرة.</string>
+    <string name="routines_agent_title">تشغيل «%1$s»؟</string>
+    <string name="routines_agent_text">هناك وكيل يستخدم الهاتف الآن. سيتشارك الإجراء الشاشة معه.</string>
+    <string name="routines_changed">تغيّر هذا الإجراء منذ أن أضفته إلى الشاشة الرئيسية. خطواته الآن:</string>
+    <string name="routine_saved_note">تم حفظ الإجراء «%1$s» (الإعدادات ← الإجراءات المحفوظة)</string>
+    <string name="activity_routine">يُنفّذ «%1$s»</string>
+    <string name="tool_routine">الإجراءات المحفوظة</string>
+    <string name="tool_routine_info">يحفظ خطوات مهمة ويعيدها دون التفكير فيها من جديد</string>
+    <plurals name="routines_steps">
+        <item quantity="zero">%d خطوة</item>
+        <item quantity="one">خطوة واحدة</item>
+        <item quantity="two">خطوتان</item>
+        <item quantity="few">%d خطوات</item>
+        <item quantity="many">%d خطوة</item>
+        <item quantity="other">%d خطوة</item>
+    </plurals>
+</resources>

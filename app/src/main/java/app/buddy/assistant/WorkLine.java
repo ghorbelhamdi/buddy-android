@@ -142,7 +142,7 @@ final class WorkLine {
     }
 
     static boolean needs(Sessions.Session h) {
-        return TakeOver.active(h.id) || BuddyService.cardWaiting(h.id);
+        return Hidden.takeOverActive(h.id) || BuddyCore.cardWaiting(h.id);
     }
 
     /** The first of the team's members at work while the chat's own agent isn't (the line and Stop are theirs), or null. */
@@ -155,14 +155,18 @@ final class WorkLine {
     /**
      * What the line says. A team member at work; or, when the agent has sent nothing for a while and runs no shell
      * command, no phone step and no card for the user is waiting, that it waits for its model's answer and for how
-     * long (its last step, still shown otherwise, was over long ago: seen with a slow model server).
+     * long (its last step, still shown otherwise, was over long ago: seen with a slow model server); or, instead of
+     * that wait, that its service's server can't be reached. After Stop, that it is stopping, whatever it waited for.
      */
     static String line(Context c, Sessions.Session ses, Sessions.Session busy) {
         if (busy != null) return c.getString(R.string.team_member_working, busy.title, busy.status.isEmpty() ? c.getString(R.string.chat_working) : busy.status);
+        if (stopping(ses)) return c.getString(R.string.hub_stopping);
         // a model on this phone: what its engine is doing (loading, reading the request, writing), not just a wait
         // (its own request's, as the card: while another chat's is answered this one waits, and says so below)
         String engine = OnPhone.chat(ses) && ses.open.isEmpty() ? OnPhone.workLine(c, ses.id) : null;
         if (engine != null) return engine;
+        String lost = cantReach(ses);
+        if (lost != null) return c.getString(R.string.chat_cant_reach, lost);
         long quiet = waitingModel(ses);
         if (quiet >= QUIET_MS)
             return c.getString(R.string.chat_waiting_model, ses.brainName(), Rules.Rule.duration(c, (int) (quiet / 1000)));
@@ -172,15 +176,24 @@ final class WorkLine {
     /** How long the chat's agent has been waiting for its model's answer (ms), or 0 when it isn't. */
     static long waitingModel(Sessions.Session ses) {
         if (!ses.running || ses.streamAt <= 0 || !ses.open.isEmpty()) return 0;
-        BuddyService svc = BuddyService.get();
-        if (svc != null && svc.bubble() != null && svc.bubble().pendingChat() == ses) return 0; // (a card waits for the user)
+        if (BuddyCore.get().cards().pendingChat() == ses) return 0; // (a card waits for the user)
         // (some agents tell of a call of Buddy's tools only once it is over)
         return Math.max(0, SystemClock.elapsedRealtime() - Math.max(ses.streamAt, Tools.lastCall(ses.id)));
     }
 
+    /** The service whose server the chat's agent can't reach, or null (also while a step runs: the line is that step's). */
+    private static String cantReach(Sessions.Session ses) {
+        return ses.running && ses.open.isEmpty() ? ses.unreachable : null;
+    }
+
+    /** The user pressed Stop and the run hasn't ended yet (see ChatHub.stop). */
+    private static boolean stopping(Sessions.Session ses) {
+        return ses.running && "stopped".equals(ses.outcome);
+    }
+
     /** How long it has worked goes after the line, unless the line says a wait of its own or the engine's work. */
     static boolean timed(Sessions.Session ses, Sessions.Session busy) {
-        return busy == null && !OnPhone.chat(ses) && waitingModel(ses) < QUIET_MS;
+        return busy == null && !OnPhone.chat(ses) && (stopping(ses) || cantReach(ses) == null && waitingModel(ses) < QUIET_MS);
     }
 
     /** Next shows in a chat set to Auto once its agent has waited a minute for its model (not a team's leader). */
@@ -190,7 +203,7 @@ final class WorkLine {
 
     /** When to paint the line again: a model on this phone at work, its progress and speed a few times a second. */
     static long tickMs(Sessions.Session ses) {
-        return OnPhone.chat(ses) && OnPhone.busy() ? LIVE_TICK_MS : STRIP_TICK_MS;
+        return OnPhone.chat(ses) && (OnPhone.busy() || OnPhone.waiting(ses.id)) ? LIVE_TICK_MS : STRIP_TICK_MS;
     }
 
     /** What Stop says: Stop all while the team's members work (they stop with the chat). */

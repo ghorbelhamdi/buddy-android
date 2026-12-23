@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy Code's own icon, in place of the full Buddy's: the same face on a dark ground, with a prompt mark. The full
+     Buddy's ground and face keep their names (ic_launcher_background, the face in the app): Buddy Code's screens show
+     them too. The themed version takes the place of ic_launcher_monochrome, which is also the notifications' small icon. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_code_background" />
+    <foreground android:drawable="@drawable/ic_code_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>

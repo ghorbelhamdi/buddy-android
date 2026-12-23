@@ -33,7 +33,7 @@ final class SshServer {
         void onSshChanged();
     }
 
-    static final int PORT = 8767;
+    static final int PORT = Edition.SSH_PORT;
     private static final String CONFIG = "/etc/buddy/sshd_config";
     /** How long a copied command's code works. */
     private static final long CODE_MS = 10 * 60_000;
@@ -67,6 +67,10 @@ final class SshServer {
     private static void set(State s, String d) {
         state = s;
         detail = d == null ? "" : d;
+        if (Edition.ON_DEMAND_SERVICE) { // on until it is stopped or gives up (a restart of its own counts as on)
+            if (s == State.OFF || s == State.ERROR) CoreService.release(BuddyApp.context(), CoreService.Why.SSH, "ssh");
+            else CoreService.need(BuddyApp.context(), CoreService.Why.SSH, "ssh", BuddyApp.str(R.string.core_why_ssh));
+        }
         main.post(() -> {
             for (Listener l : new ArrayList<>(listeners)) l.onSshChanged();
         });

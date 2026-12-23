@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-ko/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">재개</string>
+    <string name="control_title">Buddy가 휴대전화를 사용 중</string>
+    <string name="control_text">끝날 때까지 화면을 만지지 마세요. 직접 조작하려면 ‘중지’를 탭하세요.</string>
+    <string name="pause_call_ended_title">통화 종료 · Buddy 일시중지됨</string>
+    <string name="pause_call_ended_text">탭하여 작업 재개</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="service_paused_note">일시중지됨: 재개할 때까지 휴대전화를 직접 쓸 수 있어요</string>
+    <string name="service_paused_toast">일시중지했어요. 휴대전화를 쓴 다음 버블 옆의 ‘일시중지됨’을 탭해 재개하세요.</string>
+    <string name="service_autopaused_touch">화면을 터치해서 일시중지했어요. 버블 옆의 ‘일시중지됨’을 탭하면 재개해요.</string>
+    <string name="service_autopaused_call">전화 때문에 일시중지했어요. 버블 옆의 ‘일시중지됨’을 탭하면 재개해요.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">에이전트가 %1$s에서 처음 작업합니다. 알아서 작업하게 할까요, 먼저 물어보게 할까요? 나중에 %2$s에서 바꿀 수 있습니다.</string>
+    <string name="first_app_trust">%1$s: 알아서 작업</string>
+    <string name="first_app_hard">%1$s: 먼저 물어보기</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">내 화면으로 옮겼어요: 이 단계는 직접 해야 해요. 이제 이 채팅의 백그라운드 모드는 꺼졌어요.</string>
+    <string name="tool_read_screen">화면 읽기</string>
+    <string name="tool_read_screen_info">화면의 텍스트, 버튼, 입력란을 읽어요</string>
+    <string name="tool_screenshot">스크린샷</string>
+    <string name="tool_screenshot_info">화면을 찍어요. 이미지, 지도, 게임용</string>
+    <string name="tool_tap">탭</string>
+    <string name="tool_tap_info">버튼, 입력란, 화면의 한 지점을 탭해요</string>
+    <string name="tool_long_press">길게 누르기</string>
+    <string name="tool_long_press_info">누른 채로 있어요. 예: 메뉴 열기</string>
+    <string name="tool_type_text">입력</string>
+    <string name="tool_type_text_info">입력란에 텍스트를 입력해요</string>
+    <string name="tool_scroll">스크롤</string>
+    <string name="tool_scroll_info">목록이나 페이지를 스크롤해요</string>
+    <string name="tool_swipe">스와이프</string>
+    <string name="tool_swipe_info">화면 위로 손가락을 끌어요</string>
+    <string name="tool_press">시스템 버튼</string>
+    <string name="tool_press_info">뒤로, 홈, 최근 앱, 키보드의 Enter</string>
+    <string name="tool_find">화면에서 찾기</string>
+    <string name="tool_find_info">텍스트가 나타날 때까지 스크롤해요</string>
+    <string name="tool_collect">긴 목록 읽기</string>
+    <string name="tool_collect_info">목록이나 대화를 스크롤하며 텍스트를 모아요</string>
+    <string name="tool_do_steps">여러 단계 한 번에</string>
+    <string name="tool_do_steps_info">탭, 입력, 스크롤을 한 번에 해요. 예: 양식 작성</string>
+    <string name="tool_wait_for">나타날 때까지 기다리기</string>
+    <string name="tool_wait_for_info">텍스트나 화면이 나타날 때까지 기다려요</string>
+    <string name="tool_point_out">위치 표시</string>
+    <string name="tool_point_out_info">화면의 한 지점을 상자, 원, 화살표로 표시해 줘요</string>
+    <string name="tool_open_app">앱 열기</string>
+    <string name="tool_open_app_info">설치된 앱을 이름으로 열어요</string>
+    <string name="tool_open_url">링크 열기</string>
+    <string name="tool_open_url_info">링크를 탭했을 때처럼 열어요</string>
+    <string name="routines_intro">에이전트는 수행한 작업을 루틴으로 저장할 수 있습니다. 잘 끝났다면 \"그거 루틴으로 저장해 줘\"라고 요청하세요. 루틴은 에이전트 없이 같은 단계를 몇 초 만에 다시 수행하며, 승인 카드는 그대로 표시됩니다. 입력하는 텍스트는 매번 채우는 빈칸입니다.</string>
+    <string name="routines_none">아직 루틴이 없습니다.</string>
+    <string name="routines_blanks">빈칸: %1$s</string>
+    <string name="routines_last_run">%1$s 실행됨</string>
+    <string name="routines_stopped_at">%1$d단계에서 중단됨</string>
+    <string name="routines_card_waiting">카드가 답을 기다리고 있습니다. 답하면 루틴이 시작됩니다.</string>
+    <string name="routines_hidden">숨겨진 화면에서 실행</string>
+    <string name="routines_hidden_info">여기서 시작한 루틴은 별도 화면에서 실행되므로 휴대폰을 계속 쓸 수 있습니다. 카드와 질문은 그대로 표시됩니다.</string>
+    <string name="routines_run">실행</string>
+    <string name="routines_running">실행 중…</string>
+    <string name="routines_delete">삭제</string>
+    <string name="routines_delete_title">\"%1$s\"을(를) 삭제할까요?</string>
+    <string name="routines_delete_text">단계가 완전히 삭제됩니다. 에이전트가 다음에 다시 저장할 수 있습니다.</string>
+    <string name="routines_step_open">%1$s 열기</string>
+    <string name="routines_step_tap">%1$s 탭</string>
+    <string name="routines_step_hold">%1$s 길게 누르기</string>
+    <string name="routines_step_type">%1$s 입력%2$s</string>
+    <string name="routines_step_scroll">스크롤</string>
+    <string name="routines_step_swipe">스와이프</string>
+    <string name="routines_step_back">뒤로 누르기</string>
+    <string name="routines_step_press">버튼 누르기</string>
+    <string name="routines_step_find">\"%1$s\"까지 스크롤</string>
+    <string name="routines_step_wait">대기</string>
+    <string name="routines_blanks_info">이번에는 무엇을 입력할까요?</string>
+    <string name="routines_blanks_need">모든 빈칸을 채우세요.</string>
+    <string name="routines_need_access">Buddy의 접근성 서비스가 꺼져 있어 화면을 사용할 수 없습니다.</string>
+    <string name="routines_done_title">\"%1$s\" 완료</string>
+    <string name="routines_done_text">모든 단계가 성공했습니다.</string>
+    <string name="routines_stopped_title">\"%1$s\" 중단됨</string>
+    <string name="routines_finish">에이전트에게 마무리 요청</string>
+    <string name="shortcut_routine_gone">이 루틴은 삭제되었습니다.</string>
+    <string name="routines_home">홈 화면에 추가</string>
+    <string name="routines_started">\"%1$s\" 실행 중…</string>
+    <string name="routines_busy">\"%1$s\" 실행 중: 루틴은 한 번에 하나만 실행됩니다.</string>
+    <string name="routines_agent_title">\"%1$s\"을(를) 실행할까요?</string>
+    <string name="routines_agent_text">지금 에이전트가 휴대전화를 사용하고 있습니다. 루틴이 에이전트와 화면을 함께 쓰게 됩니다.</string>
+    <string name="routines_changed">홈 화면에 추가한 뒤 이 루틴이 바뀌었습니다. 지금 단계:</string>
+    <string name="routine_saved_note">루틴 \"%1$s\" 저장됨 (설정 → 루틴)</string>
+    <string name="activity_routine">\"%1$s\" 수행 중</string>
+    <string name="tool_routine">루틴</string>
+    <string name="tool_routine_info">작업 단계를 저장하고 다시 생각하지 않고 반복합니다</string>
+    <plurals name="routines_steps">
+        <item quantity="other">%d단계</item>
+    </plurals>
+</resources>

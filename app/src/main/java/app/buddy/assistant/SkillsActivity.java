@@ -16,8 +16,9 @@ import java.util.List;
 import static app.buddy.assistant.Ui.*;
 
 /**
- * Settings → Skills: the skills Claude Code, Codex and OpenCode share (see Skills). Import one (.zip, .skill or
- * SKILL.md, as Claude and ChatGPT export them), write one, look at one, or delete it.
+ * Settings → Skills: the skills Claude Code, Codex and OpenCode share (see Skills), and those Claude Code keeps itself.
+ * Import one (.zip, .skill or SKILL.md, as Claude and ChatGPT export them), write one, look at one, switch it off, or
+ * delete it.
  */
 public class SkillsActivity extends Screen {
     private static final int PICK = 41;
@@ -79,6 +80,11 @@ public class SkillsActivity extends Screen {
         btns.addView(write, wp);
         body.addView(btns, gap(14));
         body.addView(text(this, getString(R.string.skills_how), 13, MUTED), gap(12));
+        List<Skills.Skill> claude = Skills.claudeOnly(this);
+        if (claude.isEmpty()) return;
+        body.addView(title(this, getString(R.string.skills_claude_only), 15), gap(24));
+        body.addView(text(this, getString(R.string.skills_claude_info), 13, MUTED), gap(4)); // (Backup takes ~/.agents/skills)
+        for (int i = 0; i < claude.size(); i++) body.addView(skillRow(claude.get(i)), gap(i == 0 ? 10 : 4));
     }
 
     private LinearLayout skillRow(Skills.Skill s) {
@@ -86,9 +92,11 @@ public class SkillsActivity extends Screen {
         r.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 10), dp(this, 12));
         r.setBackground(outlined(this, CARD, 16, OUTLINE, 1));
         LinearLayout t = column(this);
-        t.addView(single(monoText(this, "/" + s.name, 14, TEXT)));
-        if (!s.description.isEmpty()) {
-            TextView d = text(this, s.description, 12, MUTED);
+        t.addView(single(monoText(this, "/" + s.name, 14, s.on ? TEXT : MUTED)));
+        String about = s.on ? s.description : getString(R.string.skills_off)
+                + (s.description.isEmpty() ? "" : " · " + s.description);
+        if (!about.isEmpty()) {
+            TextView d = text(this, about, 12, MUTED);
             d.setMaxLines(3);
             d.setEllipsize(android.text.TextUtils.TruncateAt.END);
             t.addView(d);
@@ -99,24 +107,52 @@ public class SkillsActivity extends Screen {
         return r;
     }
 
-    /** Its instructions, and Delete. */
+    /** Its switch, its instructions, and Delete; for one of Claude Code's own, also the way to every agent. */
     private void showSkill(Skills.Skill s) {
         LinearLayout c = column(this);
         c.addView(single(monoText(this, "/" + s.name, 18, TEXT)));
         if (!s.description.isEmpty()) c.addView(text(this, s.description, 13, MUTED), gap(4));
-        String bodyText = Skills.frontMatter(Skills.read(new java.io.File(s.dir, "SKILL.md")))[2];
+        Dialog[] sheet = {null};
+        if (s.hasSwitch()) {
+            LinearLayout use = switchRow(this, getString(R.string.skills_use), getString(R.string.skills_use_info), s.on, on -> {
+                if (!Skills.setOn(s, on)) { // (an agent moved or removed its file meanwhile)
+                    Toast.makeText(this, R.string.web_unchanged, Toast.LENGTH_LONG).show();
+                    sheet[0].dismiss();
+                }
+                render();
+            });
+            use.setPaddingRelative(0, dp(this, 8), 0, dp(this, 4));
+            c.addView(use, gap(8));
+        }
+        String bodyText = SkillText.frontMatter(s.text())[2];
         if (bodyText.length() > 4000) bodyText = bodyText.substring(0, 4000) + "…";
         TextView b = monoText(this, bodyText, 12, TEXT);
         b.setBackground(rounded(this, BG, 12));
         b.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
         b.setTextIsSelectable(true);
         c.addView(b, gap(12));
+        if (s.claude) {
+            Button share = button(this, getString(R.string.skills_share), true);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 48));
+            p.topMargin = dp(this, 14);
+            c.addView(share, p);
+            share.setOnClickListener(v -> {
+                try {
+                    Skills.share(this, s);
+                    Toast.makeText(this, getString(R.string.skills_added, s.name), Toast.LENGTH_LONG).show();
+                    sheet[0].dismiss();
+                } catch (Exception e) {
+                    Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+                render();
+            });
+        }
         Button del = button(this, getString(R.string.skills_delete), false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 48));
-        lp.topMargin = dp(this, 14);
-        if (s.name.equals(Skills.OWN)) c.addView(text(this, getString(R.string.skills_buddys), 13, MUTED), gap(12));
+        lp.topMargin = dp(this, s.claude ? 8 : 14);
+        if (s.buddys()) c.addView(text(this, getString(R.string.skills_buddys), 13, MUTED), gap(12));
         else c.addView(del, lp);
-        Dialog d = bottomSheet(this, protect(c));
+        Dialog d = sheet[0] = bottomSheet(this, protect(c));
         del.setOnClickListener(v -> confirmSheet(this, getString(R.string.skills_delete_title, s.name),
                 getString(R.string.skills_delete_text), getString(R.string.skills_delete), true, () -> {
                     Skills.delete(s);

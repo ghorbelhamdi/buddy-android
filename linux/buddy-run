@@ -5,7 +5,7 @@
 #     (folder: the chat's project folder, a path inside the workspace; none = the workspace itself)
 #     (rule: a notification rule's run, working for someone else's message: no shell, files or web tools;
 #      play: the Play version, which has no Linux tools at all)
-#                                    run the agent on the message in that session, streaming events to the bubble
+#                                    run the agent on the message in that session, streaming events to the app
 #   buddy-run <token> stop <session>       stop that session's running request
 #   buddy-run <token> reap <session>       end what is left of a run whose helper died, without a word to the chat
 #   buddy-run <token> delete <session> [forget]   remove that session's folder (forget: and its agents' own records)
@@ -19,8 +19,8 @@
 #   buddy-run <token> recent               list recent Claude Code / Codex sessions from their history (buddy_recent)
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
-# Every event sent to the bubble carries "buddy_session" so the app can route it.
-HELPER_VERSION=67
+# Every event sent to the app carries "buddy_session" so the app can route it.
+HELPER_VERSION=71
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -30,9 +30,13 @@ W=$D/work
 mkdir -p "$W" "$D/sessions"
 TOKEN=${1:-}
 CMD=${2:-}
-URL=http://127.0.0.1:8765
+# Buddy's server, on the port the app passes: each Buddy app on the phone has its own (the default is the full Buddy's)
+URL=http://127.0.0.1:${BUDDY_PORT:-8765}
+# The line before the user's own message where Buddy's instructions come with it, as the app words it (Edition.MSG_MARK;
+# the default is the full Buddy's). "recent" knows both apps' lines: a conversation can come from the other one.
+MARK=${BUDDY_MSG_MARK:-User message from the Buddy bubble:}
 
-post() { # post one JSON event to the bubble
+post() { # post one JSON event to the app
   curl -s -m 5 -o /dev/null -X POST -H "Authorization: Bearer $TOKEN" \
     -H 'Content-Type: application/json' --data-binary @- "$URL/event"
 }
@@ -41,6 +45,11 @@ post() { # post one JSON event to the bubble
 have() { command -v "$1" >/dev/null 2>&1; }
 # npm_settled <agent> [seconds]: no update of it runs, and none was left half done (see buddy-update --recover)
 npm_settled() { [ ! -x "$HOME/bin/buddy-update" ] || BUDDY_UPDATE_WAIT=${2:-0} "$HOME/bin/buddy-update" --recover "$1" >/dev/null 2>&1; }
+# agy_ready: the glibc Antigravity needs is there; put there when it is missing (see buddy-agy). It says why it can't be.
+agy_ready() { [ ! -x "$HOME/bin/buddy-agy" ] || "$HOME/bin/buddy-agy" --buddy-ready 2>&1; }
+# Whether agents can see and use the phone's screen now: Buddy writes what they are told of it (Helper.writePrompts), or
+# takes it away, before each run
+screen_now() { if [ -s "$D/screen-prompt.md" ]; then printf on; else printf off; fi; }
 valid_sid() { [[ "$1" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; }
 # OpenCode 2 (npm @opencode/cli) rather than 1.x (opencode-ai)? 2 needs --standalone, or it leaves a background service
 oc2() { [[ "$(readlink -f "$(command -v opencode)" 2>/dev/null)" == */@opencode/cli/* ]]; }
@@ -281,7 +290,7 @@ case "$CMD" in
     have opencode && npm_settled opencode && timeout 30 opencode models $(oc2 && echo --standalone) >"$D/opencode-models.new" 2>/dev/null \
       && [ -s "$D/opencode-models.new" ] && mv "$D/opencode-models.new" "$D/opencode-models"
     # Antigravity's models ("id<TAB>name" lines; the list depends on the account's plan)
-    if have agy && [ -s "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ]; then
+    if have agy && [ -s "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ] && agy_ready >/dev/null; then
       timeout 30 agy models >"$D/agy-models.new" 2>/dev/null && grep -q "$(printf '\t')" "$D/agy-models.new" \
         && mv "$D/agy-models.new" "$D/agy-models"
     fi
@@ -418,7 +427,7 @@ case "$CMD" in
           | ([.[] | select(.type=="response_item" and .payload.type=="message" and .payload.role=="user")
                 | .payload.content[]? | .text // empty
                 | select(startswith("<")|not)
-                | (if contains("User message from the Buddy bubble:\n") then split("User message from the Buddy bubble:\n")|last else . end)]
+                | reduce ("User message from the Buddy bubble:\n", "User message from Buddy:\n") as $m (.; split($m) | last // "")]
              | last // "") as $t
           | {agent:"codex", file:$f, id:($meta.id//""), cwd:($meta.cwd//""), title:($t|.[0:120]),
              mtime:($m|tonumber)}' 2>/dev/null
@@ -449,6 +458,7 @@ case "$CMD" in
     valid_sid "$SID" && [[ "$AID" =~ ^[A-Za-z0-9-]{8,64}$ ]] || exit 2
     mkdir -p "$D/sessions/$SID"
     if [ "$A" = codex ]; then printf '%s' "$AID" > "$D/sessions/$SID/codex-thread"
+      screen_now > "$D/sessions/$SID/screen-told-codex" # (nothing it was told of the screen changes with this)
     else printf '%s' "$AID" > "$D/sessions/$SID/claude-session"; fi
     exit 0 ;;
   stop)
@@ -863,6 +873,38 @@ $MSG"
     fi ;;
 esac
 
+# The same agents have what is said of the phone's screen from that first message only, and it is there only while they
+# can use the screen: when that came or went since, they are told with the message. A conversation without a note of it
+# is from before this was kept, when it was always there. A new one has the instructions as they are now.
+SCREEN_TELL=""
+case "$BACKEND" in
+  codex|agy|vibe|muse|hermes)
+    if [ ! -s "$conv" ]; then
+      screen_now > "$S/screen-told-$BACKEND"
+    else
+      SCREEN_TELL=$(screen_now)
+      was=$(cat "$S/screen-told-$BACKEND" 2>/dev/null)
+      if [ "${was:-on}" = "$SCREEN_TELL" ]; then
+        SCREEN_TELL=""
+      elif [ "$SCREEN_TELL" = on ]; then
+        screen=$(cat "$D/screen-prompt.md")
+        [ -n "$UPD" ] && screen=${screen//\[BUDDY_USER_UPDATE\]/[BUDDY_USER_UPDATE $UPD]}
+        MSG="[Buddy: from now on you can see and use the phone's screen, with the phone tools. In your instructions, this \
+replaces what was said about the same things:
+$screen${PERMS:+
+
+$PERMS}]
+
+$MSG"
+      else
+        MSG="[Buddy: you have no tools for the phone's screen now: you can't see it or use other apps. What you were told \
+earlier in this conversation about doing that no longer holds; what has to be done there, the user does.]
+
+$MSG"
+      fi
+    fi ;;
+esac
+
 # An npm agent's update cut off as it went in place (the phone restarted midway): the version before it comes back
 # first (linux/buddy-update; nothing when none was cut off). Not settled (one still runs, or putting back failed): no run.
 case "$BACKEND" in
@@ -881,7 +923,8 @@ if [ -d "$old_skill" ] && [ ! -L "$old_skill" ] && grep -qsF '$HOME/.buddy/work/
 fi
 
 # Buddy's shared skills (Settings, Skills) live in ~/.agents/skills, where Codex and OpenCode look: Claude Code gets a
-# link to each in its own folder (a skill of the same name already there wins), and links to removed ones go.
+# link to each in its own folder (a skill of the same name already there wins), and links to removed ones go. So do links
+# to ones that are switched off: their SKILL.md is called SKILL.md.off then.
 link_skills() {
   local d n l
   mkdir -p "$HOME/.claude/skills"
@@ -891,7 +934,9 @@ link_skills() {
     [ -e "$HOME/.claude/skills/$n" ] || [ -L "$HOME/.claude/skills/$n" ] || ln -s "${d%/}" "$HOME/.claude/skills/$n"
   done
   for l in "$HOME"/.claude/skills/*; do
-    [ -L "$l" ] && [ ! -e "$l" ] && rm -f "$l"
+    [ -L "$l" ] || continue
+    # ("$l/..": the folder that holds what the link points at)
+    if [ ! -e "$l" ] || { [ ! -f "$l/SKILL.md" ] && [ "$l/.." -ef "$HOME/.agents/skills" ]; }; then rm -f "$l"; fi
   done
   return 0
 }
@@ -911,6 +956,31 @@ mcp_extra_note() {
 }
 
 EXTRA=$(mcp_extra)
+
+# The phone's tools as Buddy's server lists them for this chat, a JSON array; nothing when it doesn't answer.
+phone_answer() {
+  curl -s -m 10 -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+    -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
+    "$URL/mcp?chat=$SID" | jq -c '.result.tools | select(type == "array" and length > 0)' 2>/dev/null
+}
+# The same, for the agents that can't do without: when it doesn't answer, its last answer (~/.buddy/phone-tools).
+phone_list() {
+  local l
+  l=$(phone_answer)
+  if [ -n "$l" ]; then
+    printf '%s\n' "$l" > "$D/.phone-tools.$$" && mv -f "$D/.phone-tools.$$" "$D/phone-tools"
+  else
+    l=$(jq -c 'select(type == "array")' "$D/phone-tools" 2>/dev/null)
+  fi
+  printf '%s\n' "${l:-[]}"
+}
+# Such a list (on stdin) as names with their arguments, "share(text?, path?, title?)", for the agents that only see the
+# names by themselves
+phone_sigs() {
+  jq -r '[.[] | (.inputSchema.required // []) as $req | "\(.name)(" + ((.inputSchema.properties // {})
+    | keys_unsorted | map(. as $k | if ($req | index($k)) != null then $k else $k + "?" end) | join(", ")) + ")"]
+    | join(", ")' 2>/dev/null
+}
 
 # ---------------------------------------------------------------- Claude Code
 run_claude() {
@@ -1048,7 +1118,7 @@ run_codex() {
       resume "${img[@]}" -- "$(cat "$S/codex-thread")" "$prompt" </dev/null 2>"$S/last-error.log"
   else
     # codex exec has no system-prompt flag, so Buddy's instructions lead the first message.
-    prompt="$SYSTEM"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+    prompt="$SYSTEM"$'\n\n---\n\n'"$MARK"$'\n'"$MSG"
     BUDDY_TOKEN=$TOKEN codex exec "${cfg[@]}" "${sandbox[@]}" "${img[@]}" --json --skip-git-repo-check \
       -- "$prompt" </dev/null 2>"$S/last-error.log"
   fi
@@ -1094,7 +1164,7 @@ codex_changes() {
   ls -t "$now" 2>/dev/null | tail -n +101 | while IFS= read -r f; do rm -f "$now/$f"; done
 }
 
-# Translate Codex's JSONL events into the Claude Code stream format the bubble understands.
+# Translate Codex's JSONL events into the Claude Code stream format the app understands.
 stream_codex() {
   local pics_since="$S/codex-pictures-since"
   : > "$pics_since"
@@ -1171,25 +1241,41 @@ run_opencode() {
   # MCP servers are left out. A small model reads its whole prompt again at every step.
   # Qwen4 on the phone's own engine: one fixed tool list, never changed during a chat (the engine starts every chat and
   # every step from a saved state of the prompt, and a list that grew by more_tools made it read ~9K tokens again:
-  # longer than the 15 minutes a request gets). With Linux tools on, OpenCode's shell and file tools are part of it,
-  # so it can build things: lite mode otherwise leaves them out.
+  # longer than the 15 minutes a request gets).
+  # With Linux tools on, OpenCode's shell and file tools are part of every lite chat's list: without them the chat said
+  # Linux tools were on while its model had no command line, and looked for a terminal app on the screen instead.
   local FIXED=0 BUILD=0
   [ "${LITE:-0}" = 1 ] && [ "${SVC:-}" = onphone ] && [ "${SVCM:-}" = qwen4-35b-a3b ] && FIXED=1
-  [ "$FIXED" = 1 ] && [ "$DEV" = 1 ] && BUILD=1
+  [ "${LITE:-0}" = 1 ] && [ "$DEV" = 1 ] && BUILD=1
+  # (building an Android app takes the skill and a way to hand the app over: lite-install.md says which, as this app does
+  # it. Its tools are in the fixed list; the other models on the phone load them first)
+  local app="" install sh=bash
+  install=$(cat "$D/lite-install.md" 2>/dev/null)
+  # OpenCode 2 calls its command tool shell, OpenCode 1 bash: a small model goes by the name it is told. (Qwen4 keeps the
+  # word it always had: any other text here, and the phone reads its whole prompt again.)
+  if [ "$FIXED" = 0 ]; then
+    oc2 && sh=shell
+    [ -n "$install" ] && install="$install If you don't have a phone tool named here, first call phone_more_tools with the group advanced."
+  fi
+  { [ "$FIXED" = 1 ] || [ "${LITE:-0}${SVC:-}" = 1onphone ]; } && app="- To make an Android app, first load the android-app skill with the skill tool (its text is all of ~/.agents/skills/android-app/SKILL.md: no need to look for the file or read it again) and follow it step by step: it has the project layout and the build script. Make the app in a folder of its own inside the folder you start in.${install:+ $install}
+"
   if [ "${LITE:-0}" = 1 ]; then
-    { if [ "$FIXED" = 1 ]; then grep -v 'phone_more_tools' "$D/lite-prompt.md"; else cat "$D/lite-prompt.md"; fi
+    # (the fixed list has no more_tools, and a notification rule's run no browser)
+    { if [ "$FIXED" = 1 ]; then grep -v 'phone_more_tools' "$D/lite-prompt.md"; else cat "$D/lite-prompt.md"; fi \
+        | { if [ "$DEV" = rule ]; then grep -v 'phone_browser_'; else cat; fi; }
       [ "$BUILD" = 1 ] && printf '\n%s\n' "Files and commands:
-- bash runs a command in Buddy's Linux (not on Android); read, write and edit work on files there. Your folder is the one you start in.
-- To make an Android app, first load the android-app skill with the skill tool (its text is all of ~/.agents/skills/android-app/SKILL.md: no need to look for the file or read it again) and follow it step by step: it has the project layout and the build script. Make the app in a folder of its own inside the folder you start in. Then install the built APK with phone_install_apk and wait with phone_wait_for_install.
-- After a command, read its output before the next step. If a build fails, fix what the error names and build again."
+- $sh runs a command in Buddy's Linux (not on Android); read, write and edit work on files there. Your folder is the one you start in.
+${app}- After a command, read its output before the next step. If a build fails, fix what the error names and build again."
       [ -n "$PERMS" ] && printf '\n%s\n' "$PERMS"; } > "$S/system.md"
   else
-  # OpenCode names MCP tools <server>_<tool>; small models otherwise call "read_screen" and give up
-  printf '%s\n\n%s\n' "$SYSTEM" "In this app the phone tools are named with a phone_ prefix: phone_read_screen, phone_tap, \
-phone_long_press, phone_type_text, phone_scroll, phone_swipe, phone_press, phone_open_app, phone_list_apps, phone_open_url, \
-phone_screenshot, phone_wait, phone_confirm, phone_ask, phone_notify, phone_reply_notification, phone_schedule_message, phone_list_scheduled, phone_cancel_scheduled, phone_update_buddy, phone_install_apk and phone_wait_for_install\
-$([ "$BROWSER" = 1 ] && printf '%s' ", and for the background browser phone_browser_open, phone_browser_read, phone_browser_click, \
-phone_browser_type, phone_browser_scroll, phone_browser_screenshot, phone_browser_back and phone_browser_tabs"). Always call them by \
+  # OpenCode names MCP tools <server>_<tool>; small models otherwise call them without the phone_ and give up
+  local names
+  names=$(phone_list | jq -r --arg browser "$BROWSER" '
+    def said: if length < 2 then join("") else (.[:-1] | join(", ")) + " and " + .[-1] end;
+    map("phone_" + .name) | (map(select(startswith("phone_browser_") | not)) | said) as $phone
+    | (map(select(startswith("phone_browser_"))) | said) as $web
+    | $phone + (if $browser == "1" and $web != "" then ", and for the background browser " + $web else "" end)' 2>/dev/null)
+  printf '%s\n\n%s\n' "$SYSTEM" "In this app the phone tools are named with a phone_ prefix${names:+: $names}. Always call them by \
 these exact names. Right at the start of a chat they can still be connecting: if one answers that there is no such \
 tool, it's not missing, call it again in your next step." > "$S/system.md"
   fi
@@ -1291,7 +1377,7 @@ post_thinking() {
     | while IFS= read -r ev; do printf '%s' "$ev" | post; done
 }
 
-# Translate OpenCode's JSON events into the Claude Code stream format the bubble understands.
+# Translate OpenCode's JSON events into the Claude Code stream format the app understands.
 # Only the text of the step that ends the turn is the answer. The chat shows the model's thinking, folded: its
 # reasoning (with --thinking), what it wrapped in <think>…</think> or wrote before a lone </think> (free models leak
 # their reasoning so), and the text of a step that went on to tool calls (the model thinking out loud), shown before
@@ -1337,7 +1423,9 @@ stream_opencode() {
             .part.state as $st | (.part.id // .part.partID // .part.callID // "") as $id | ($st.input // {}) as $in
             | ($st.error | if type == "object" then .message // .data.message else . end) as $error
             | ($error // $st.output // $st.content // "") as $out
-            | ($st.metadata.exit | tonumber? // 0) as $exit
+            # (OpenCode 2.6.7 has the metadata of the tool itself one level deeper)
+            | ($st.metadata | if (.metadata | type) == "object" then . + .metadata else . end) as $meta
+            | ($meta.exit | tonumber? // 0) as $exit
             | {type:"assistant", message:{content:[{type:"tool_use", id:$id,
                 name:(if ($t | startswith("phone_")) then "mcp__phone__" + ($t | ltrimstr("phone_"))
                       elif ($t == "bash" or $t == "shell") then "Bash" elif ($t == "edit" or $t == "write" or $t == "patch") then "Edit"
@@ -1348,9 +1436,9 @@ stream_opencode() {
                   then {_answer:($out | said)} else {} end))}]}},
               # A shell handed off to the background has no exit code yet. Leave out the instructions about polling.
               (res($id; $out; ($st.status == "error" or $exit != 0);
-                  (if $st.time.end and $st.time.start then $st.time.end - $st.time.start else null end)) | withdiff($st.metadata.diff)
+                  (if $st.time.end and $st.time.start then $st.time.end - $st.time.start else null end)) | withdiff($meta.diff)
                 | if ($t == "shell" or $t == "bash") and $st.status == "completed" and (.failed | not)
-                      and ($st.metadata.status == "running" or (.text | startswith("Command moved to the background (shell ID:")))
+                      and ($meta.status == "running" or (.text | startswith("Command moved to the background (shell ID:")))
                   then . + {background:true, text:""} else . end)
           else
             {type:"result", subtype:"error", is_error:true,
@@ -1371,9 +1459,6 @@ stream_opencode() {
 # with everything else (the sign-in, conversations) linked to the real ~/.gemini/antigravity-cli.
 # Only the phone tools (and the chat's attachments) are pre-approved; developer mode skips agy's permission checks,
 # like Codex's full access. timeoutSeconds: an approval card may wait for the user (10 minutes, as for the others).
-AGY_PHONE_TOOLS='["read_screen","tap","long_press","type_text","scroll","swipe","press","open_app","list_apps","open_url",
-"screenshot","wait","confirm","ask","notify","reply_notification","schedule_message","list_scheduled","cancel_scheduled",
-"update_buddy","install_apk","wait_for_install","point_out"]'
 run_agy() {
   local h=$S/agy-home g=$HOME/.gemini/antigravity-cli f list tools sigs
   mkdir -p "$h/.gemini/config" "$h/.gemini/antigravity-cli" "$g" "$HOME/.gemini/config"
@@ -1395,17 +1480,12 @@ run_agy() {
       '{mcpServers:({phone:{url:$url, headers:{Authorization:$auth}, timeoutSeconds:600}}
         + ($x | map({key:.name, value:{url:($base + .name), headers:{Authorization:$auth}, timeoutSeconds:600}}) | from_entries))}' \
       > "$h/.gemini/config/mcp_config.json" )
-  # the phone's tools as the server lists them (a newer Buddy may have more); the known list if that fails
-  list=$(curl -s -m 10 -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-    -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
-    "$URL/mcp?chat=$SID")
-  tools=$(jq -c '[.result.tools[].name] | select(length > 0)' <<<"$list" 2>/dev/null)
-  # and their arguments, "tap(element?, x?, y?)": agy itself only lists tool names, and reads a tool's description
-  # file before using it (a model round trip each), or guesses the arguments
-  sigs=$(jq -r '[.result.tools[] | (.inputSchema.required // []) as $req | "\(.name)(" + ((.inputSchema.properties // {})
-    | keys_unsorted | map(. as $k | if ($req | index($k)) != null then $k else $k + "?" end) | join(", ")) + ")"]
-    | join(", ")' <<<"$list" 2>/dev/null)
-  jq -n --argjson t "${tools:-$AGY_PHONE_TOOLS}" --arg files "$S/files" --arg brain "$h/.gemini/antigravity-cli/brain" \
+  # the phone's tools as the server lists them, and their arguments: agy itself only lists tool names, and reads a
+  # tool's description file before using it (a model round trip each), or guesses the arguments
+  list=$(phone_list)
+  tools=$(jq -c '[.[].name]' <<<"$list" 2>/dev/null)
+  sigs=$(phone_sigs <<<"$list")
+  jq -n --argjson t "${tools:-[]}" --arg files "$S/files" --arg brain "$h/.gemini/antigravity-cli/brain" \
     --argjson x "$EXTRA" \
     '{permissions:{allow:([$t[] | "mcp(phone/\(.))"] + [$x[] | .name as $n | (.tools // [])[] | "mcp(\($n)/\(.))"]
       + ["read_file(\($files))", "read_file(\($brain))"])}}' \
@@ -1414,13 +1494,12 @@ run_agy() {
   # agy has no system-prompt flag, so Buddy's instructions lead a new conversation's first message (as for Codex).
   # It also lists MCP tools only by file: say how to call the phone's, or it goes looking (e.g. with ls, which a
   # normal chat refuses, and then it stops).
-  [ -n "$sigs" ] || sigs=$(jq -r 'join(", ")' <<<"$AGY_PHONE_TOOLS" 2>/dev/null)
   note="In this app the phone tools are on the MCP server named \"phone\". Call them right away with call_mcp_tool \
-(ServerName \"phone\", the ToolName and its Arguments as listed here; ? marks an optional one): $sigs. You don't need \
+(ServerName \"phone\", the ToolName and its Arguments${sigs:+ as listed here; ? marks an optional one})${sigs:+: $sigs}. You don't need \
 to read their descriptions first; only if an argument is unclear, read_file \
 $h/.gemini/antigravity-cli/mcp/phone/<tool>.json.$(mcp_extra_note)"
   [ "$DEV" = 1 ] || note="$note Shell commands are not available in this chat; don't try them."
-  [ -s "$S/agy-conversation" ] || prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+  [ -s "$S/agy-conversation" ] || prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\n'"$MARK"$'\n'"$MSG"
   args=(-p "$prompt" --output-format stream-json)
   [ -s "$S/agy-conversation" ] && args+=(--conversation "$(cat "$S/agy-conversation")")
   [ -n "${MODEL:-}" ] && args+=(--model "$MODEL")
@@ -1642,14 +1721,10 @@ run_grok() {
           "$(grok_bundled_skills | sed 's/.*/"&"/' | paste -sd, -)"
       fi
     } > "$h/config.toml" )
-  # the phone's tools with their arguments, "tap(element?, x?, y?)": grok otherwise looks each one up first (search_tool)
-  sigs=$(curl -s -m 10 -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-    -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
-    "$URL/mcp?chat=$SID" | jq -r '[.result.tools[] | (.inputSchema.required // []) as $req | "\(.name)(" + ((.inputSchema.properties // {})
-    | keys_unsorted | map(. as $k | if ($req | index($k)) != null then $k else $k + "?" end) | join(", ")) + ")"]
-    | join(", ")' 2>/dev/null)
+  # the phone's tools with their arguments: grok otherwise looks each one up first (search_tool)
+  sigs=$(phone_answer | phone_sigs)
   note="In this app the phone tools are on the MCP server named \"phone\". Call them right away with use_tool \
-(tool_name \"phone__<tool>\", e.g. phone__read_screen, and tool_input with its arguments${sigs:+ as listed here; ? marks an \
+(tool_name \"phone__<tool>\", e.g. phone__confirm, and tool_input with its arguments${sigs:+ as listed here; ? marks an \
 optional one: $sigs}). You don't need search_tool for them.$(mcp_extra_note | sed 's/use their tools/call them with use_tool as "<server>__<tool>"/')"
   [ "$DEV" = 1 ] || note="$note Shell commands are not available in this chat; don't try them."
   # --rules adds Buddy's instructions to grok's own, on every run (as --append-system-prompt does for Claude Code)
@@ -1680,7 +1755,7 @@ optional one: $sigs}). You don't need search_tool for them.$(mcp_extra_note | se
 }
 
 # grok's streaming-messages-json is Claude Code's stream format; only the tool names differ. A phone tool comes as
-# use_tool {tool_name:"phone__tap", tool_input}; its lookups (search_tool) aren't shown, its thinking blocks go on
+# use_tool {tool_name:"phone__confirm", tool_input}; its lookups (search_tool) aren't shown, its thinking blocks go on
 # (without their signature; the chat shows them folded). A step the
 # run refused (headless grok can't ask) is only on stderr ("permission required: … was not run"): said under the steps.
 stream_grok() {
@@ -2108,15 +2183,11 @@ run_vibe() {
     args+=(--resume "$(cat "$S/vibe-session")")
   else
     # a new session: Buddy's instructions first, and the phone tools by name (Vibe otherwise searches for them first)
-    sigs=$(curl -s -m 10 -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-      -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
-      "$URL/mcp?chat=$SID" | jq -r '[.result.tools[] | (.inputSchema.required // []) as $req | "\(.name)(" + ((.inputSchema.properties // {})
-      | keys_unsorted | map(. as $k | if ($req | index($k)) != null then $k else $k + "?" end) | join(", ")) + ")"]
-      | join(", ")' 2>/dev/null)
+    sigs=$(phone_answer | phone_sigs)
     note="In this app the phone tools are on the MCP server named \"phone\" (mcp_phone.<tool>${sigs:+; ? marks an optional \
 argument: $sigs}).$(mcp_extra_note)"
     [ "$DEV" = 1 ] || note="$note Shell commands and file edits are not available in this chat; don't try them."
-    prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+    prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\n'"$MARK"$'\n'"$MSG"
     # (its model and thinking level are a new session's: a session goes on with the ones it started with)
     [ -n "${MODEL:-}" ] && args+=(--model "$MODEL")
     [ -n "${EFFORT:-}" ] && args+=(--thinking "$EFFORT")
@@ -2218,7 +2289,7 @@ run_muse() {
   else
     local note=""
     [ "$DEV" = 1 ] || note=$'\n\nShell commands and file edits are not available in this chat; don\'t try them.'
-    prompt="$SYSTEM$note"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+    prompt="$SYSTEM$note"$'\n\n---\n\n'"$MARK"$'\n'"$MSG"
   fi
   # a chat on Default runs on muse-spark-1.3, not Muse's own default (its "-contributor" twin, whose terms are Meta's),
   # as long as Muse lists it; a model the user picked always wins
@@ -2387,6 +2458,8 @@ fi
     if ! have agy; then event buddy_error "Antigravity isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
     # a rule's run must get no shell, files or web; agy's allow list can't promise that yet (see Account.runsRules)
     if [ "$DEV" = rule ]; then event buddy_error "Antigravity can't run notification rules yet. Pick another agent for this rule."; exit 0; fi
+    # (a new Linux around the old home folder has agy without its glibc)
+    if ! why=$(agy_ready); then event buddy_error "$why"; exit 0; fi
     # the last run's raw events stay in the session folder, for checking how agy reports its steps
     : > "$S/agy-last.jsonl"
     ended run_agy | stream_agy
@@ -2516,9 +2589,10 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     fi
     name="Claude Code"
   fi
-  # the agent has its message, and with it what it was told of Linux tools (see DEV_TELL): only when the run went
-  # through, not one whose failure was already said (its status is 0 then, so nothing is said twice)
+  # the agent has its message, and with it what it was told of Linux tools (see DEV_TELL) and of the screen (SCREEN_TELL):
+  # only when the run went through, not one whose failure was already said (its status is 0 then, so nothing is said twice)
   [ -n "$DEV_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$DEV" > "$S/dev-told-$BACKEND"
+  [ -n "$SCREEN_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$SCREEN_TELL" > "$S/screen-told-$BACKEND"
   if [ "$status" -ne 0 ] && [ "$status" -ne 143 ] && [ -s "$S/last-error.log" ]; then
     # the agent's own words: all of them, unless it wrote pages (then the end, and a mark that there was more)
     more=""; [ "$(wc -c < "$S/last-error.log")" -gt 4000 ] && more="… "

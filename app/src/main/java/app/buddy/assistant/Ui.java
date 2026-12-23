@@ -610,7 +610,7 @@ final class Ui {
     static final String PROTECTED = "app.buddy.protected";
 
     /**
-     * Agents may never tap or type in this view, even when "Let agents tap Buddy's screens" is on (see Guard).
+     * Agents may never tap or type in this view, even when "Let agents tap Buddy's screens" is on (see ScreenGuard.offLimits).
      * Invisible to the user and to screen readers: it's only an extra on the accessibility node.
      */
     static <T extends View> T protect(T v) {
@@ -770,6 +770,15 @@ final class Ui {
             box.addView(t, weight1());
         }
         return box;
+    }
+
+    /** The same choice with less room beside each label, for four longer ones on a narrow phone. */
+    static LinearLayout snug(LinearLayout segmented) {
+        for (int i = 0; i < segmented.getChildCount(); i++) {
+            View t = segmented.getChildAt(i);
+            t.setPaddingRelative(dp(t.getContext(), 4), t.getPaddingTop(), dp(t.getContext(), 4), t.getPaddingBottom());
+        }
+        return segmented;
     }
 
     /**
@@ -1163,10 +1172,11 @@ final class Ui {
 
     /**
      * What Buddy downloads, with F-Droid's notice in its build: downloaded programs (Buddy's Linux, the agents, the
-     * browser) come from their makers, not from F-Droid, and F-Droid asks that users know this before they agree.
+     * browser) come from their makers, not from F-Droid, and F-Droid asks that users know this before they agree. Buddy
+     * Code says the same of Google Play (its own text under the same name: app/src/play/res).
      */
     static String downloadNote(Context c, String s) {
-        return Flavor.FDROID ? s + "\n" + c.getString(R.string.fdroid_download_note) : s;
+        return Flavor.FDROID || Edition.PLAY ? s + "\n" + c.getString(R.string.fdroid_download_note) : s;
     }
 
     /**
@@ -1535,8 +1545,8 @@ final class Ui {
     }
 
     /**
-     * A table of a reply (one "table" part of tableParts) as a real one: a heading row, lines between the cells, each
-     * column as wide as its longest cell (a long cell wraps), and a sideways scroll when it is wider than the screen.
+     * A table of a reply (one "table" part of tableParts) as a real one: a heading row, lines between the cells, its
+     * columns sharing the screen's width (TableScroll), and a sideways scroll only when they can't fit.
      * Each cell's text is given to "each" for what the caller does with a reply's text (links, copying).
      */
     static View tableView(Context c, String table, Runnable then, java.util.function.Consumer<TextView> each) {
@@ -1559,7 +1569,6 @@ final class Ui {
                 if (i == 0) tv.setTypeface(sans(c, 600));
                 tv.setBackgroundColor(i == 0 ? CARD2 : BG);
                 tv.setPaddingRelative(dp(c, 10), dp(c, 7), dp(c, 10), dp(c, 7));
-                tv.setMaxWidth(dp(c, 240));
                 String a = k < align.length ? align[k] : "";
                 tv.setGravity((a.startsWith(":") && a.endsWith(":") ? Gravity.CENTER_HORIZONTAL
                         : a.endsWith(":") ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL);
@@ -1572,17 +1581,21 @@ final class Ui {
             }
             t.addView(row);
         }
-        return sideways(c, t);
+        return sideways(c, new TableScroll(c, t, cols, line));
+    }
+
+    private static View sideways(Context c, android.widget.HorizontalScrollView hs) {
+        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        hs.setHorizontalFadingEdgeEnabled(true);
+        hs.setFadingEdgeLength(dp(c, 24));
+        return hs;
     }
 
     /** v in a sideways scroll, for when it is wider than the screen: more to the side shows as a fade. */
     private static View sideways(Context c, View v) {
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
-        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        hs.setHorizontalFadingEdgeEnabled(true);
-        hs.setFadingEdgeLength(dp(c, 24));
         hs.addView(v, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return hs;
+        return sideways(c, hs);
     }
 
     /**
@@ -1846,10 +1859,8 @@ final class Ui {
                 String p = url.startsWith("~/") ? "/root" + url.substring(1) : url;
                 // (a file this chat got as an attachment: that, in the picture viewer or its app, not Files' top)
                 if (v.getContext() instanceof ChatActivity && ((ChatActivity) v.getContext()).openFileNamed(p)) return;
-                if (v.getContext() instanceof BuddyService) { // (the bubble's: the chat it shows)
-                    Bubble b = ((BuddyService) v.getContext()).bubble();
-                    if (b != null && b.openFileNamed(p)) return;
-                }
+                // (in the bubble, whose views have the screen's layer as their context: the chat it shows)
+                if (v.getContext() instanceof ScreenLayer && ((ScreenLayer) v.getContext()).openFileNamed(p)) return;
                 v.getContext().startActivity(new android.content.Intent(v.getContext(), FilesActivity.class)
                         .putExtra(FilesActivity.EXTRA_PATH, p).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                 return;
@@ -2070,63 +2081,8 @@ final class Ui {
         return d;
     }
 
-    static final String PRIVACY_URL = "https://github.com/ghorbelhamdi/buddy-android/blob/main/docs/PRIVACY.md";
-
-    /**
-     * Opens Android's accessibility settings, after the user has agreed to what Buddy's accessibility service does
-     * (Google Play's prominent disclosure: shown in the app, before the permission, with an explicit choice).
-     */
-    static void openAccessibilitySettings(Activity a) {
-        openAccessibilitySettings(a, null);
-    }
-
-    /** declined: run when the user says no to the disclosure (or closes it), so a setup walk can go on; may be null. */
-    static void openAccessibilitySettings(Activity a, Runnable declined) {
-        Runnable open = () -> a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
-        if (Prefs.a11yConsent(a)) {
-            open.run();
-            return;
-        }
-        LinearLayout c = column(a);
-        c.addView(title(a, a.getString(R.string.ui_a11y_title), 18));
-        String[] points = {
-                a.getString(R.string.ui_a11y_what),
-                a.getString(R.string.ui_a11y_data),
-                a.getString(R.string.ui_a11y_no_servers),
-                a.getString(R.string.ui_a11y_asks),
-        };
-        for (String pt : points) {
-            TextView t = text(a, pt, 14, MUTED);
-            t.setPaddingRelative(0, dp(a, 8), 0, 0);
-            c.addView(t);
-        }
-        TextView policy = text(a, a.getString(R.string.ui_privacy_policy), 14, ACCENT_TEXT);
-        policy.setPaddingRelative(0, dp(a, 10), 0, 0);
-        policy.setOnClickListener(v -> openLink(a, PRIVACY_URL));
-        c.addView(policy);
-        LinearLayout btns = row(a);
-        btns.setPaddingRelative(0, dp(a, 18), 0, 0);
-        Button no = button(a, a.getString(R.string.ui_no_thanks), false);
-        Button yes = button(a, a.getString(R.string.ui_agree_continue), true);
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
-        btns.addView(no, bp);
-        LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
-        yp.setMarginStart(dp(a, 10));
-        btns.addView(yes, yp);
-        c.addView(btns, full());
-        Dialog d = bottomSheet(a, c);
-        no.setOnClickListener(v -> {
-            d.dismiss();
-            if (declined != null) declined.run();
-        });
-        if (declined != null) d.setOnCancelListener(x -> declined.run());
-        yes.setOnClickListener(v -> {
-            Prefs.setA11yConsent(a);
-            d.dismiss();
-            open.run();
-        });
-        d.show();
-    }
+    /** Buddy's home on GitHub. */
+    static final String REPO = "https://github.com/ghorbelhamdi/buddy-android";
 
     /** A sheet asking to confirm; the action runs on the destructive button. */
     static void confirmSheet(Activity a, String title, String message, String action, boolean destructive, Runnable onYes) {
@@ -2188,7 +2144,7 @@ final class Ui {
         mp.bottomMargin = dp(a, 18);
         c.addView(m, mp);
         LinearLayout btns = row(a);
-        Button no = button(a, a.getString(R.string.bubble_close), false);
+        Button no = button(a, a.getString(R.string.common_close), false);
         Button yes = button(a, action, !destructive);
         if (destructive) {
             yes.setTextColor(ERR);
@@ -2302,7 +2258,8 @@ final class Ui {
                 a.overridePendingTransition(0, 0);
                 if (!(a instanceof MainActivity)) a.finish();
             });
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, dp(a, 56), 1);
+            // its own text's width and an equal share of the rest, so a long word gets the room short ones leave
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 56), 1);
             if (i > 0) ip.setMarginStart(dp(a, 4));
             bar.addView(it, ip);
         }

@@ -20,7 +20,7 @@ final class Limits {
     /**
      * A limit: until when (wall clock, ms) when the agent or service said so; timed false when it gave no time. busy:
      * not a limit of the plan but the model overloaded right now (free models often are, for seconds or minutes): Auto
-     * passes this message on and leaves the agent unmarked, so the next message tries it again. unavailable: not a
+     * passes this message on and leaves the agent unmarked, so the list can pick it again. unavailable: not a
      * limit either, the model isn't there for this account (issue #138): passed on and marked as a limit with no time,
      * so it isn't tried again for an hour.
      */

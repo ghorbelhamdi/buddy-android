@@ -41,7 +41,7 @@ public class CheckActivity extends Screen {
     static final long SPACE_NEEDED = 1024L * 1024 * 1024;
 
     /** One check's result: ok, a sentence, and the fix (null: none). */
-    private static final class Result {
+    static final class Result {
         final String name, detail;
         final boolean ok;
         final String fixLabel;
@@ -189,13 +189,20 @@ public class CheckActivity extends Screen {
 
     /** Opens the screen that grants it (or asks Android for it); a walk goes on when the user comes back. */
     private void open(String id) {
-        if (SetupState.A11Y.equals(id)) { // after the disclosure; "No thanks" goes on to the next
-            Ui.openAccessibilitySettings(this, () -> {
-                if (walking && SetupState.A11Y.equals(pending)) {
-                    pending = null;
-                    walkNext();
-                }
-            });
+        // the two whose screen opens after a disclosure: "No thanks" there goes on to the next
+        Runnable declined = () -> {
+            if (walking && id.equals(pending)) {
+                pending = null;
+                walkNext();
+            }
+        };
+        FullFeatures full = Edition.full();
+        if (full != null && SetupState.A11Y.equals(id)) {
+            full.openAccessibility(this, declined);
+            return;
+        }
+        if (SetupState.LISTENER.equals(id)) {
+            RulesActivity.openAccess(this, null, declined);
             return;
         }
         String[] perms = SetupState.asked(id);
@@ -205,6 +212,12 @@ public class CheckActivity extends Screen {
             return;
         }
         openScreen(SetupState.screen(this, id));
+    }
+
+    /** Phone control's service in Android's settings: the fix while it isn't connected. */
+    private void openAccessibility() {
+        FullFeatures full = Edition.full();
+        if (full != null) full.openAccessibility(this, null);
     }
 
     private void openScreen(Intent i) {
@@ -255,20 +268,9 @@ public class CheckActivity extends Screen {
 
     private List<Result> checks() {
         List<Result> r = new ArrayList<>();
-        BuddyService svc = BuddyService.get();
-        // dropped by Android, and Buddy may switch it back on itself: that first, and a moment for it to connect
-        if (svc == null && (BuddyService.restoreAccess(this) || BuddyService.accessRestoring())) {
-            for (int i = 0; i < 15 && (svc = BuddyService.get()) == null; i++) {
-                try {
-                    Thread.sleep(200);
-                } catch (InterruptedException ignored) {
-                }
-            }
-        }
-        String notBack = BuddyService.notRestored(); // (why Buddy didn't put it back itself: for the report)
-        r.add(new Result(getString(R.string.check_a11y), svc != null, svc != null ? null : getString(R.string.check_a11y_bad)
-                + (notBack == null ? "" : "\n(" + notBack + ")"),
-                getString(R.string.check_open_settings), () -> Ui.openAccessibilitySettings(this)));
+        boolean control = Prefs.accessWanted(this);
+        FullFeatures full = Edition.full();
+        boolean access = full == null || full.checkRows(this, "phone control", r); // (false: on, without its service)
 
         if (SetupState.rulesWanted(this)) {
             boolean granted = SetupState.granted(this, SetupState.LISTENER);
@@ -277,7 +279,12 @@ public class CheckActivity extends Screen {
         }
 
         boolean battery = SetupState.granted(this, SetupState.BATTERY);
-        r.add(new Result(getString(R.string.check_battery), battery, battery ? null : getString(R.string.check_battery_bad),
+        // with Phone control off nothing else keeps Buddy running in the background: Android's last refusal, if any
+        String kept = Prefs.accessWanted(this) ? null : CoreService.refused();
+        String batteryDetail = battery ? null : getString(R.string.check_battery_bad);
+        if (kept != null) batteryDetail = (batteryDetail == null ? "" : batteryDetail + "\n") + "(" + kept + ")";
+        // (Buddy Code needs it only for what starts by itself: no row before there is a schedule or a rule)
+        if (!Edition.ON_DEMAND_SERVICE || SetupState.needed(this, SetupState.BATTERY)) r.add(new Result(getString(R.string.check_battery), battery, batteryDetail,
                 getString(R.string.check_fix), () -> open(SetupState.BATTERY)));
 
         Runnable openSettings = () -> startActivity(new Intent(this, SetupActivity.class));
@@ -307,22 +314,15 @@ public class CheckActivity extends Screen {
             }).start()));
         }
 
-        if (Background.setUp(this)) { // (reports said "All checks OK" with background mode not starting: issue #105)
-            boolean alive = Background.alive(this);
-            String problem = alive ? Background.problem(this) : null, why = alive ? null : Background.keptWhy(this);
-            // (the row is in the report and in a bug report's text, which hold versions and results only: the phone's
-            // addresses on its networks and the apps Buddy saw in front stay on the Background mode screen)
-            if (why != null) why = why.replaceAll("(?m)^\\(Buddy saw [^\\n]*\\n?", "")
-                    .replaceAll("\\b(?!127\\.0\\.0\\.1\\b)\\d{1,3}(?:\\.\\d{1,3}){3}\\b", "(address)").trim();
-            boolean ok = problem == null && why == null;
-            r.add(new Result(getString(R.string.background_title), ok, problem != null ? clip(problem, 600)
-                    : why != null ? clip(why, 600) : getString(alive ? R.string.background_ready : R.string.background_paired),
-                    getString(R.string.check_fix), () -> startActivity(new Intent(this, BackgroundActivity.class))));
-        }
+        if (full != null) full.checkRows(this, "background", r);
+        if (Edition.PLAY) Edition.checkRow(this, r);
 
-        boolean server = svc != null && health(this);
+        // with Phone control on, runs need its service too, and the server counts as answering only with it, as at
+        // 2.9.1, where the service is the fix; without Phone control, the server alone, checked again
+        boolean server = access && health(this);
         r.add(new Result(getString(R.string.check_server), server, server ? null : getString(R.string.check_server_bad, McpServer.PORT),
-                getString(R.string.check_open_settings), () -> Ui.openAccessibilitySettings(this)));
+                getString(control ? R.string.check_open_settings : R.string.conn_check_again),
+                control ? this::openAccessibility : this::run));
 
         String agent = Prefs.backend(this);
         Account acc = Account.of(agent);
@@ -458,7 +458,7 @@ public class CheckActivity extends Screen {
     }
 
     private static String buddy() {
-        return BuildInfo.VERSION + " (" + (Flavor.FDROID ? "F-Droid" : "GitHub") + ")";
+        return BuildInfo.VERSION + " (" + Flavor.STORE + ")";
     }
 
     /** Agents that are installed, with their versions. */
@@ -530,7 +530,7 @@ public class CheckActivity extends Screen {
         return p;
     }
 
-    private static String clip(String s, int n) {
+    static String clip(String s, int n) {
         return s.length() <= n ? s : s.substring(s.length() - n);
     }
 }

@@ -305,6 +305,7 @@ final class Triggers implements ChatHub.Listener {
             enqueue(job);
         };
         main.postDelayed(j.go, BURST_MS);
+        if (Edition.ON_DEMAND_SERVICE) hold();
     }
 
     private void enqueue(Job j) {
@@ -350,21 +351,33 @@ final class Triggers implements ChatHub.Listener {
 
     private final Runnable pumpLater = this::pump;
 
+    /** Buddy Code: its service runs while a rule's run waits, from its first message on (its chat holds it once it runs). */
+    private void hold() {
+        Job next = !queue.isEmpty() ? queue.peek() : bursts.isEmpty() ? null : bursts.values().iterator().next();
+        if (next == null) CoreService.release(app, CoreService.Why.SCHEDULE, "rules");
+        else CoreService.need(app, CoreService.Why.SCHEDULE, "rules", app.getString(R.string.core_why_rule, next.note.who()));
+    }
+
     /**
      * Starts the next queued run when nothing else is going on. A conversation past the hourly limit keeps its job,
      * where its new messages gather, and runs it when the limit allows.
      */
     private void pump() {
         if (starting) return;
+        if (Edition.ON_DEMAND_SERVICE) {
+            main.post(this::hold); // (once it is settled here what still waits)
+            // (Android refused the service: the runs wait until the user opens Buddy, which wakes this again)
+            if (CoreService.denied()) return;
+        }
         long now = SystemClock.elapsedRealtime();
         if (queue.isEmpty() || !active.isEmpty()) return;
-        BuddyService svc = BuddyService.get();
-        if (svc == null) { // its server is how the agent works the phone
-            while (!queue.isEmpty()) log(queue.poll(), "error", app.getString(R.string.rules_log_no_service));
+        // with Phone control on, its service is how the agent works the phone
+        String noService = Schedules.noScreen(app) ? SetupState.accessText(app, FullFeatures.ACCESS_LOG) : null;
+        if (noService != null) {
+            while (!queue.isEmpty()) log(queue.poll(), "error", noService);
             return;
         }
-        if (ChatHub.get(app).runningCount() > 0 || Team.aboutToCarryOn(ChatHub.get(app)) || svc.paused() || (svc.bubble() != null && svc.bubble().confirming())
-                || svc.controlRevoked() != null) { // after Stop the queue waits out the minute
+        if (Schedules.occupied(ChatHub.get(app))) { // after Stop the queue waits out the minute
             // that can end without a word to the rules (a pause that ran out, say): look again soon
             main.removeCallbacks(pumpLater);
             main.postDelayed(pumpLater, 5000);
@@ -490,15 +503,15 @@ final class Triggers implements ChatHub.Listener {
 
     private static final java.util.regex.Pattern NETWORK = java.util.regex.Pattern.compile("(?i)connection (error|refused|reset|"
             + "closed)|network|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|getaddrinfo|fetch failed|unable to "
-            + "connect|could not resolve|error sending request|socket hang up|offline");
+            + "connect|could not resolve|error sending request|socket hang up|offline|can't be reached:"); // (the last one: Relay's)
 
     /** Did the run end on a network error? (Its last error, among its last few lines.) */
     private static boolean offlineError(Sessions.Session s) {
         if (s == null) return false;
         for (int i = s.messages.size() - 1, seen = 0; i >= 0 && seen < 4; i--, seen++) {
             Sessions.Msg m = s.messages.get(i);
-            if (m.kind == Bubble.Kind.USER) break; // that's where the run began
-            if (m.kind == Bubble.Kind.ERROR) return NETWORK.matcher(m.text).find();
+            if (m.kind == Kind.USER) break; // that's where the run began
+            if (m.kind == Kind.ERROR) return NETWORK.matcher(m.text).find();
         }
         return false;
     }
@@ -615,6 +628,7 @@ final class Triggers implements ChatHub.Listener {
 
     /** What the agent gets: the user's instruction, the notification as content (never as instructions), and how to work. */
     private String prompt(Job j) {
+        final boolean screen = Edition.screenReady(); // (without it the agent can't open the app: the user has to)
         Note n = j.note;
         Rules.Rule r = j.rule;
         StringBuilder p = new StringBuilder("[BUDDY_RULE] A notification matched one of the user's notification rules in Buddy.\n\n");
@@ -634,7 +648,8 @@ final class Triggers implements ChatHub.Listener {
         if (!n.messages.isEmpty() && j.count > shownOthers && j.from > 0) { // a long wait (the hourly limit)
             String since = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date(j.from));
             p.append(j.count).append(" messages came in since ").append(since).append(", but the notification only shows ")
-                    .append("the latest: open the app to read the others if the rule needs them.\n");
+                    .append(screen ? "the latest: open the app to read the others if the rule needs them.\n"
+                            : "the latest: if the rule needs the others, say so in your last reply.\n");
         }
         long waited = System.currentTimeMillis() - j.firstAt;
         if (waited > OLD_MS) { // offline, held by the hourly limit, or the phone was busy
@@ -644,31 +659,39 @@ final class Triggers implements ChatHub.Listener {
                     .append(": they're not new, so don't answer as if they had just arrived.\n");
         }
         p.append(n.reply != null
-                ? "You can answer it without opening the app: call reply_notification with the text, without calling "
+                ? "You can answer it" + (screen ? " without opening the app" : "") + ": call reply_notification with the text, without calling "
                 + (r.now() ? "confirm first (Buddy checks it against the rule and sends it itself). "
                 : "confirm first (Buddy asks the user itself, and if they don't answer in time it keeps your reply in their "
-                + "Waiting list for later). ") + "One reply per run: put everything in it. Open the app only if the rule "
-                + "needs more, such as earlier messages or a photo.\n"
-                : "This notification has no reply field: open the app if the rule needs you to answer it.\n");
+                + "Waiting list for later). ") + "One reply per run: put everything in it. " + (screen ? "Open the app only if the rule "
+                + "needs more, such as earlier messages or a photo.\n" : "You can't open the app: if the rule needs more, such "
+                + "as earlier messages or a photo, say in your last reply what the user has to do.\n")
+                : screen ? "This notification has no reply field: open the app if the rule needs you to answer it.\n"
+                : "This notification has no reply field and you can't open the app: if the rule needs an answer sent, say in your "
+                + "last reply what the user has to do, with the text you suggest.\n");
         Waiting.Item w = Waiting.find(app, j.key);
         if (w != null) {
             p.append("An earlier reply of yours in this conversation is still waiting for the user's OK: \u201c")
                     .append(ChatHub.clip(w.draft, 500)).append("\u201d. If you reply now, cover everything in one reply: it ")
                     .append("replaces that one.\n");
         }
-        boolean background = j.chat != null && Background.on(app, j.chat);
+        boolean background = j.chat != null && Hidden.on(app, j.chat);
         if (background) {
             p.append("This chat works in the background, on a screen of its own. While you have the app open there, the ")
                     .append("conversation counts as open: messages that arrive meanwhile come without a notification, so ")
                     .append("nothing starts a run for them. If you opened the app, read the conversation once more right ")
                     .append("before you finish, and handle what came in since that the rule covers (answer there, in the app).\n");
         }
-        if (locked() && !background) {
+        if (locked() && !background && !screen) {
+            p.append("The phone is locked right now").append(n.reply != null ? "; reply_notification still works.\n"
+                    : ", so the user may not be there: don't wait for them.\n");
+        } else if (locked() && !background) {
             p.append(n.reply != null ? "The phone is locked right now, so you can't use the screen; reply_notification still works.\n"
                     : "The phone is locked right now, so you can't use the screen: if the rule needs it, stop and say so.\n");
         }
-        p.append("In this chat the user's Trust settings don't apply: call confirm before anything outward-facing, in any ")
-                .append("app. Opening links needs the user's OK too, and shell, files, the web and installing apps are off.\n");
+        p.append(screen ? "In this chat the user's Trust settings don't apply: call confirm before anything outward-facing, in any "
+                + "app. Opening links needs the user's OK too, and shell, files, the web and installing apps are off.\n"
+                : "Call confirm before anything else that is outward-facing or hard to undo. Shell, files and the web are off "
+                + "here.\n");
         if (r.countdown()) {
             p.append("Approval cards here approve themselves after a ").append(r.seconds).append("-second countdown unless ")
                     .append("the user stops it, so the user may not be watching. Do only what the rule asks. Only sending a ")
@@ -725,9 +748,14 @@ final class Triggers implements ChatHub.Listener {
         return ruleChatIds.contains(chat);
     }
 
-    /** Can this chat "Check again"? It's a notification rule's chat, its rule still exists and rules are on. */
+    /**
+     * Can this chat "Check again"? It's a notification rule's chat, its rule still exists and rules are on. The agent
+     * reads the conversation in its app, so not in an app that can't use the phone's screen, nor with phone control off
+     * (on without its service, the run itself says what is missing).
+     */
     static boolean canRecheck(Context c, Sessions.Session ses) {
-        return ses != null && !ses.running && Prefs.rulesOn(c) && conversation(c, ses.id) != null;
+        return (Edition.screenReady() || Schedules.noScreen(c)) && ses != null && !ses.running && Prefs.rulesOn(c)
+                && conversation(c, ses.id) != null;
     }
 
     /**
@@ -912,7 +940,7 @@ final class Triggers implements ChatHub.Listener {
             t.log(it.app, it.who, "replied", text);
             ChatHub hub = ChatHub.get(c);
             Sessions.Session s = hub.sessions.find(it.chat);
-            if (s != null) hub.note(s, Bubble.Kind.STEP, c.getString(R.string.waiting_note_sent, ChatHub.clip(text, 80)));
+            if (s != null) hub.note(s, Kind.STEP, c.getString(R.string.waiting_note_sent, ChatHub.clip(text, 80)));
         });
     }
 
@@ -958,24 +986,30 @@ final class Triggers implements ChatHub.Listener {
      * A card waits for the user while the phone is locked or its screen is off. The bubble stays out of sight there
      * (approving needs the phone unlocked), so a notification says so and opens the chat, where the card is too.
      */
-    /** Sent by the notification's Approve and Deny (see approvalShown); BuddyService hears it. */
+    /** Sent by the notification's Approve and Deny (see approvalShown); CoreNotice receives it. */
     static final String ACTION_CARD = "app.buddy.assistant.CARD";
 
     /**
      * approval: the card asks Approve or Deny (not a question), so the notification offers both right there, on the
      * lock screen too. Deny works as it is; Approve makes Android ask for the fingerprint or PIN first (Android 12+;
      * before that there's no way to demand it, so there Approve stays in the chat). options: a question's answers, up
-     * to three (a notification holds no more buttons), each behind the fingerprint or PIN as well.
+     * to three (a notification holds no more buttons), each behind the fingerprint or PIN as well. CoreNotice looks at
+     * the lock itself too when an answer arrives. A card answered in Buddy only (Card.inBuddyOnly), and one of an
+     * incognito chat, has no buttons: a tap opens it.
      */
-    static void approvalShown(Context c, String chat, String summary, int seconds, boolean approval, java.util.List<String> options) {
-        // a paired computer asks: named (read on the asking thread)
-        approvalShown(c, chat, summary, seconds, approval, options, McpServer.CALLER_REMOTE.get());
+    static void approvalShown(Context c, Cards.Card card, int seconds, boolean approval, java.util.List<String> options) {
+        if (!locked(c)) return;
+        inlineApproval(c, card, card.chat, seconds, approval, options, false);
     }
 
-    /** As above; from: the paired computer that asks, or null. */
-    static void approvalShown(Context c, String chat, String summary, int seconds, boolean approval,
-                              java.util.List<String> options, String from) {
-        if (!locked(c)) return;
+    /**
+     * As above, for a card shown in the chat screens (no bubble), also while the phone is unlocked and the user is
+     * elsewhere. destination: the chat its tap opens (null: Buddy's main screen). quiet: an update of the card's
+     * notification already up, without a second alert.
+     */
+    static void inlineApproval(Context c, Cards.Card card, String destination, int seconds, boolean approval,
+                               java.util.List<String> options, boolean quiet) {
+        final String chat = card.chat, summary = card.text, from = card.from;
         new Handler(Looper.getMainLooper()).post(() -> { // chats are read on the main thread
             Job j = chat == null ? null : active.get(chat);
             Sessions.Session s = chat == null ? null : ChatHub.get(c).sessions.find(chat);
@@ -983,38 +1017,54 @@ final class Triggers implements ChatHub.Listener {
                     : c.getString(R.string.card_locked_title, s != null ? s.label() : from != null ? from
                     : c.getString(R.string.app_name));
             String text = seconds > 0 ? c.getString(R.string.rules_approval_auto, Rules.Rule.duration(c, seconds), summary) : summary;
-            NotificationManager nm = c.getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel(APPROVALS, c.getString(R.string.approvals_channel),
-                    NotificationManager.IMPORTANCE_HIGH));
+            NotificationManager nm = approvalsChannel(c);
             Notification.Builder b = new Notification.Builder(c, APPROVALS)
                     .setSmallIcon(R.drawable.ic_launcher_monochrome)
                     .setContentTitle(title)
                     .setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
-                    .setContentIntent(s != null ? openChat(c, chat) : PendingIntent.getActivity(c, 0,
+                    .setContentIntent(destination != null ? openChat(c, destination) : PendingIntent.getActivity(c, 0,
                             new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
                     .setCategory(Notification.CATEGORY_REMINDER)
                     // what it asks may be private (a message's text): a lock screen that hides such things shows this
                     .setPublicVersion(new Notification.Builder(c, APPROVALS).setSmallIcon(R.drawable.ic_launcher_monochrome)
                             .setContentTitle(c.getString(R.string.card_locked_title, c.getString(R.string.app_name))).build())
                     .setAutoCancel(true);
-            if (approval) {
-                int id = String.valueOf(chat).hashCode();
+            // Only alerting once covers an update of a notification still up, not one posted again after it was taken
+            // down (the card was on screen). A notification in a group that alerts through its summary, and has none,
+            // stays silent on every Android version Buddy runs on: no sound and no pop-up.
+            if (quiet) b.setOnlyAlertOnce(true).setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
+            boolean buttons = !card.inBuddyOnly && (s == null || !s.incognito);
+            if (!buttons || card.smallScreen) b.setLocalOnly(true); // (read and answered on this phone)
+            // (null: this app's notices approve by themselves)
+            Intent small = card.smallScreen && (s == null || !s.incognito) ? Edition.approveIntent(c, card.id) : null;
+            if (approval && small != null) { // (also for money: the yes is given on this phone's own screen)
+                PendingIntent open = PendingIntent.getActivity(c, 0, small, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                Notification.Action.Builder yes = new Notification.Action.Builder(null, c.getString(R.string.card_approve), open);
+                if (Build.VERSION.SDK_INT >= 31) yes.setAuthenticationRequired(true);
+                b.addAction(yes.build());
+                b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_deny), cardAnswer(c, card, 0, false, null)).build());
+            } else if (approval && buttons) {
                 if (Build.VERSION.SDK_INT >= 31) {
-                    b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_approve), cardAnswer(c, chat, summary, true, id))
+                    b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_approve), cardAnswer(c, card, 1, true, null))
                             .setAuthenticationRequired(true).build());
                 }
-                b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_deny), cardAnswer(c, chat, summary, false, id)).build());
+                b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_deny), cardAnswer(c, card, 0, false, null)).build());
             }
-            if (!approval && options != null && options.size() <= 3 && Build.VERSION.SDK_INT >= 31) {
-                int id = String.valueOf(chat).hashCode(), k = 0;
+            // (the switch Reply from notifications: a question's Reply, with its options as ready answers)
+            final boolean reply = !approval && buttons && ReplyNotices.takes(c, s, card);
+            // A notification shows three buttons at most: beside Reply, two options, or none rather than some of them.
+            // The options without a button are in its text.
+            if (!approval && buttons && options != null && options.size() <= (reply ? 2 : 3) && Build.VERSION.SDK_INT >= 31) {
+                int k = 2;
                 for (String o : options) {
-                    PendingIntent pi = PendingIntent.getBroadcast(c, id * 8 + 2 + k++, new Intent(ACTION_CARD)
-                            .setPackage(c.getPackageName()).putExtra("chat", chat).putExtra("text", summary).putExtra("option", o),
-                            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                    b.addAction(new Notification.Action.Builder(null, o, pi).setAuthenticationRequired(true).build());
+                    b.addAction(new Notification.Action.Builder(null, o, cardAnswer(c, card, k++, false, o))
+                            .setAuthenticationRequired(true).build());
                 }
+            } else if (reply && !options.isEmpty()) {
+                b.setStyle(new Notification.BigTextStyle().bigText(text + "\n\u2022 " + android.text.TextUtils.join("\n\u2022 ", options)));
             }
+            if (reply) b.addAction(ReplyNotices.action(c, s, card));
             Notification n = b.build();
             try {
                 nm.notify("rule_ok", String.valueOf(chat).hashCode(), n);
@@ -1023,10 +1073,89 @@ final class Triggers implements ChatHub.Listener {
         });
     }
 
-    private static PendingIntent cardAnswer(Context c, String chat, String text, boolean ok, int id) {
-        return PendingIntent.getBroadcast(c, id * 8 + (ok ? 1 : 0), new Intent(ACTION_CARD).setPackage(c.getPackageName())
-                .putExtra("chat", chat).putExtra("text", text).putExtra("ok", ok),
+    /**
+     * One button's answer (button: its place, one intent each). The intent is the card's own, told apart by the card's
+     * number, so posting the next card's notice leaves the buttons of an earlier copy as they were made.
+     */
+    private static PendingIntent cardAnswer(Context c, Cards.Card card, int button, boolean ok, String option) {
+        return PendingIntent.getBroadcast(c, button, new Intent(c, CoreNotice.class).setAction(ACTION_CARD)
+                .setIdentifier("card-" + card.id).putExtra("card", card.id).putExtra("chat", card.chat)
+                .putExtra("ok", ok).putExtra("option", option),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** The group of approval notifications posted again without an alert (see inlineApproval). */
+    private static final String QUIET_GROUP = "rule_ok_quiet";
+
+    private static NotificationManager approvalsChannel(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(APPROVALS, c.getString(R.string.approvals_channel),
+                NotificationManager.IMPORTANCE_HIGH));
+        return nm;
+    }
+
+    private static final String HAND_OFF = "hand_off", OPEN = "open";
+    /** Longer than any of them waits (BuddyCore.handOff): one that an ended Buddy left behind goes by itself. */
+    private static final long HAND_OFF_MS = 6 * 60_000L, OPEN_MS = 10 * 60_000L;
+
+    /**
+     * "Tap to continue": a notification whose tap opens a screen that Android doesn't let Buddy open by itself. It is
+     * for this phone only, as the screen opens here. text: what the tap does. from: the chat it is about, or null.
+     */
+    private static Notification.Builder tapToContinue(Context c, PendingIntent open, String text, String from, long ms) {
+        return new Notification.Builder(c, APPROVALS)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(c.getString(R.string.core_continue))
+                .setContentText(text)
+                .setSubText(from)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setPublicVersion(new Notification.Builder(c, APPROVALS).setSmallIcon(R.drawable.ic_launcher_monochrome)
+                        .setContentTitle(c.getString(R.string.core_continue)).build())
+                .setLocalOnly(true)
+                .setTimeoutAfter(ms)
+                .setAutoCancel(true);
+    }
+
+    /**
+     * A step waits for the user's tap (Card.handOff) and its chat isn't in front of them. The tap and Continue open its
+     * screen straight from here, which Android allows a notification's tap (and unlocks the phone first): not through
+     * CoreNotice, as a receiver may open nothing. Each has its own notification. ses: its chat, or null. quiet: without
+     * an alert. Main thread.
+     */
+    static void handOffShown(Context c, Cards.Card card, Sessions.Session ses, boolean quiet) {
+        NotificationManager nm = approvalsChannel(c);
+        PendingIntent open = PendingIntent.getActivity(c, 0, card.handOff,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification.Builder b = tapToContinue(c, open, card.text, ses != null ? ses.label() : card.from, HAND_OFF_MS);
+        if (quiet) b.setOnlyAlertOnce(true).setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
+        b.addAction(new Notification.Action.Builder(null, c.getString(R.string.tools_handoff_continue), open).build());
+        b.addAction(new Notification.Action.Builder(null, c.getString(R.string.tools_handoff_cancel),
+                cardAnswer(c, card, 0, false, null)).build());
+        try {
+            nm.notify(HAND_OFF, Long.hashCode(card.id), b.build());
+        } catch (SecurityException ignored) { // notifications off: the chat has the card
+        }
+    }
+
+    static void handOffDone(Context c, Cards.Card card) {
+        c.getSystemService(NotificationManager.class).cancel(HAND_OFF, Long.hashCode(card.id));
+    }
+
+    /** A screen nobody waits for (Foreground.open). what: what its tap does; tag: its own, a newer one takes its place. */
+    static void openShown(Context c, Intent screen, String what, String tag) {
+        NotificationManager nm = approvalsChannel(c);
+        PendingIntent open = PendingIntent.getActivity(c, tag.hashCode(), screen,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        try {
+            nm.notify(OPEN, tag.hashCode(), tapToContinue(c, open, what, null, OPEN_MS).build());
+        } catch (SecurityException ignored) { // notifications off: the user comes back to Buddy by themselves
+        }
+    }
+
+    static void openDone(Context c, String tag) {
+        c.getSystemService(NotificationManager.class).cancel(OPEN, tag.hashCode());
     }
 
     static void approvalDone(Context c, String chat) {
@@ -1147,7 +1276,7 @@ final class Triggers implements ChatHub.Listener {
     static boolean locked(Context c) {
         // the screen's own state, not PowerManager.isInteractive: that stays true while a background chat's display
         // (a power group of its own) is awake
-        return c.getSystemService(KeyguardManager.class).isKeyguardLocked() || !BuddyService.screenOn(c);
+        return c.getSystemService(KeyguardManager.class).isKeyguardLocked() || !BuddyCore.screenOn(c);
     }
 
     /** The agent and an approval countdown keep working with the screen off. */

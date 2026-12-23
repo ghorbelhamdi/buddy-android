@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts only the full Buddy shows (app/src/full), from app/src/main/res/values-tr/strings.xml. -->
+<resources>
+    <string name="service_label">Buddy asistanı</string>
+    <string name="service_description">Buddy sohbet baloncuğunu gösterir; bu telefonda Buddy içinde çalışan, seçtiğiniz ajanın (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot veya Pi) ekranı okumasını ve sizin yerinize dokunmasını, yazmasını ve kaydırmasını sağlar. Ajanın kendisinin yapay zeka hizmetine (Anthropic, OpenAI, Google, xAI, GitHub veya OpenCode ya da Pi modelinizin sağlayıcısı) gönderdikleri dışında hiçbir şey telefondan çıkmaz.</string>
+
+    <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
+    <string name="onboarding_access_privacy_local">Yerel modelde ajanın ekranınızda okudukları bir yapay zekâ şirketine değil, kendi sunucunuza gider. Gönderme, paylaşma, satın alma ve silme her zaman önce onayınızı ister.</string>
+    <!-- Guide, step: turn on Buddy's accessibility service. -->
+    <string name="onboarding_access_title">Buddy\'nin görmesine ve dokunmasına izin verin</string>
+    <string name="onboarding_access_done">Erişilebilirlik hizmeti açık.</string>
+    <string name="onboarding_access_text">Buddy\'nin erişilebilirlik hizmeti baloncuğu gösterir ve ajanın ekranı okumasına, dokunmasına ve yazmasına yalnızca siz bir şey istediğinizde izin verir.</string>
+    <string name="onboarding_access_privacy">Size yanıt vermek için %1$s tarafından %2$s şirketine gönderilenler dışında hiçbir şey telefondan çıkmaz. Gönderme, paylaşma, satın alma ve silme işlemleri için her zaman önce onayınız istenir.</string>
+    <string name="onboarding_access_privacy_both">Size yanıt vermek için Claude Code ve Codex tarafından Anthropic ve OpenAI\'a gönderilenler dışında hiçbir şey telefondan çıkmaz. Gönderme, paylaşma, satın alma ve silme işlemleri için her zaman önce onayınız istenir.</string>
+    <string name="onboarding_access_privacy_opencode">Size yanıt vermek için %1$s tarafından modelin sağlayıcısına gönderilenler dışında hiçbir şey telefondan çıkmaz. Gönderme, paylaşma, satın alma ve silme işlemleri için her zaman önce onayınız istenir.</string>
+    <string name="onboarding_access_list_hint">Listede: İndirilen uygulamalar → Buddy asistanı → açın.</string>
+    <string name="onboarding_access_open">Erişilebilirlik ayarlarını aç</string>
+    <string name="onboarding_access_greyed_title">Anahtar gri mi görünüyor?</string>
+    <string name="onboarding_access_greyed_text">Android, dosyadan yüklenen uygulamalarda bunu engeller. Aşağıdaki Uygulama bilgileri düğmesine, ardından sağ üstteki ⋮ → Kısıtlanmış ayarlara izin ver seçeneğine dokunun ve tekrar deneyin.</string>
+    <string name="onboarding_access_restricted_steps">1. Aşağıdaki Uygulama bilgileri düğmesine dokunun.\n2. Sağ üstteki ⋮ → Kısıtlanmış ayarlara izin ver seçeneğine dokunun.\n3. Geri dönüp erişilebilirlik ayarlarını yeniden açın.</string>
+    <string name="onboarding_app_info">Uygulama bilgileri</string>
+    <!-- Guide, step: how much the agent asks before acting. -->
+    <string name="onboarding_safety_title">Ne kadar sık sorsun?</string>
+    <string name="onboarding_safety_text">Mesajlaşma, sosyal medya, alışveriş, ödeme ve bankacılık uygulamalarında Buddy bir şey göndermeden, paylaşmadan, satın almadan veya silmeden önce her zaman onayınızı ister. Diğer uygulamalarınız için:</string>
+    <string name="onboarding_safety_ask_title">Önce bana sor</string>
+    <string name="onboarding_safety_ask_text">Ajan, bir ayarı değiştirmek gibi riskli her şeyden önce sorar. Daha güvenli ama daha çok açılır pencere çıkar.</string>
+    <string name="onboarding_safety_auto_title">Kendi başına çalış</string>
+    <string name="onboarding_safety_auto_text">Açılır pencere yok: ajan, bir kamerayı veya ışığı açmak gibi istediğiniz şeyi doğrudan yapar.</string>
+    <string name="onboarding_safety_note">Bunu istediğiniz zaman uygulama bazında değiştirebilirsiniz: Ayarlar → Güvenlik ve onaylar → Uygulama izinleri. Ajanın bir uygulamada açılır pencere olmadan çalışması için Güven modunu, Buddy\'nin size kendisinin sorması için Katı modu seçin.</string>
+    <string name="onboarding_try_text">İlk görevi deneyin. Buddy, Ayarlar\'ı açıp sizin için okuyacak.</string>
+    <string name="onboarding_try_prompt">Ayarlar\'ı aç ve Android sürümümü söyle</string>
+    <string name="onboarding_try_prompt_quoted">“%1$s”</string>
+    <string name="onboarding_try_tip">İpucu: baloncuk diğer uygulamaların üzerinde durur. Gizlemek için ✕ işaretine sürükleyin.</string>
+    <string name="onboarding_try_now">Şimdi dene</string>
+    <string name="main_setup_next_accessibility">Sıradaki: Buddy\'nin erişilebilirlik hizmetini açın</string>
+    <!-- Notification shown after the bubble is dragged away to hide it. -->
+    <string name="notice_channel_name">Gizli baloncuk</string>
+    <string name="notice_hidden_title">Buddy gizlendi</string>
+    <string name="notice_hidden_text">Baloncuğu yeniden göstermek için dokunun.</string>
+    <string name="notice_open_chats">Sohbetleri aç</string>
+    <!-- Buddy's own updates (GitHub version): notification, update sheet and messages. -->
+    <string name="update_channel_name">Buddy güncellemeleri</string>
+    <string name="update_available_title">Buddy %1$s kullanıma sunuldu</string>
+    <string name="update_notification_text">Sizdeki sürüm: %1$s. Yenilikleri görüp güncellemek için dokunun; sohbetleriniz korunur.</string>
+    <string name="update_action">Güncelle</string>
+    <string name="update_mute">Bildirme</string>
+    <string name="update_muted">Artık güncelleme bildirimi gelmeyecek. Ayarlar\'dan yeniden açabilirsiniz.</string>
+    <string name="update_checking">Güncellemeler kontrol ediliyor…</string>
+    <string name="update_check_failed">GitHub\'a ulaşılamadı. Daha sonra tekrar deneyin.</string>
+    <string name="update_up_to_date">Buddy %1$s güncel.</string>
+    <string name="update_sheet_text">Sizdeki sürüm: %1$s. Güncelleme sohbetlerinizi, ayarlarınızı ve hesap girişlerinizi korur.</string>
+    <string name="update_later">Sonra</string>
+    <string name="update_downloading">İndiriliyor…</string>
+    <string name="update_needs_permission">Buddy\'nin uygulama yüklemesine izin verin, ardından Güncelle düğmesine tekrar dokunun.</string>
+    <string name="update_error_no_apk">Bu sürümde henüz buddy.apk yok.</string>
+    <string name="update_error_download">İndirme başarısız oldu (%1$s).</string>
+    <string name="update_error_not_newer">İndirilen dosya daha yeni bir Buddy sürümü değil, bu yüzden açılmadı.</string>
+    <string name="update_failed_manual">%1$s Uygulamayı %2$s adresinden (buddy.apk) de indirebilir veya otomatik güncellemeler için Obtainium\'u kullanabilirsiniz (bkz. %3$s).</string>
+
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <!-- Floating bubble, read by TalkBack. -->
+    <string name="bubble_face_description">Buddy. Açmak için dokunun, işlemler için uzun basın</string>
+    <string name="bubble_show_actions">işlemleri göstermek</string>
+    <!-- Status pill beside the bubble: at most two lines. -->
+    <string name="bubble_pill_waiting_answer">Yanıtınız bekleniyor</string>
+    <string name="bubble_pill_waiting_approval">Onayınız bekleniyor</string>
+    <string name="bubble_pill_paused">Duraklatıldı · devam etmek için buraya dokunun</string>
+    <string name="bubble_pill_hands_on">%1$s · yanıtlamak için buraya dokunun</string>
+    <string name="bubble_using_phone_status">Telefonunuz kullanılıyor · %1$s</string>
+    <string name="bubble_pill_hold_hint">durdurmak ve diğer seçenekler için baloncuğa uzun basın</string>
+    <string name="bubble_pill_status_hold_hint">%1$s · durdurmak ve diğer seçenekler için baloncuğa uzun basın</string>
+    <!-- Hold menu: actions fanned out around the bubble while it is held. About 12 characters. -->
+    <string name="menu_stop_task">Durdur</string>
+    <string name="menu_pause">Duraklat</string>
+    <string name="menu_add_instruction">Talimat ekle</string>
+    <string name="menu_end_live">Canlı sesi bitir</string>
+    <string name="menu_stop_voice">Sesi durdur</string>
+    <string name="bubble_talk">Konuş</string>
+    <!-- Hold-menu preview: short forms of Stop task, Add instruction and Stop voice. -->
+    <string name="menu_peek_stop">Durdur</string>
+    <string name="menu_peek_add">Ekle</string>
+    <string name="menu_peek_voice">Ses</string>
+    <string name="menu_peek_hint">Bana uzun basın</string>
+    <!-- Toasts from the bubble. -->
+    <string name="bubble_tip_stop_voice">İpucu: sesi durdurmak için baloncuğa uzun basın</string>
+    <string name="bubble_tip_hold_menu">İpucu: duraklatmak, durdurmak veya talimat eklemek için baloncuğa uzun basın</string>
+    <string name="bubble_stopping">Durduruluyor…</string>
+    <string name="bubble_nothing_running">Buddy sohbetlerinde çalışan bir şey yok.</string>
+    <string name="bubble_nothing_running_chat">Bu sohbette çalışan bir şey yok.</string>
+    <string name="bubble_allow_mic_tap_mic">Buddy\'de mikrofona izin verin, ardından mikrofona tekrar dokunun.</string>
+    <string name="bubble_allow_mic_tap_bubble">Buddy\'de mikrofona izin verin, ardından baloncuğa tekrar dokunun.</string>
+    <string name="bubble_copied">Kopyalandı</string>
+    <!-- Voice input, shown in the status pill beside the bubble. -->
+    <string name="bubble_listening">Dinleniyor…</string>
+    <string name="bubble_listening_tap_done">Dinleniyor… bitirince baloncuğa dokunun</string>
+    <string name="bubble_heard">“%1$s”</string>
+    <!-- Chat panel opened from the bubble: header buttons (read by TalkBack) and titles. -->
+    <string name="bubble_new_chat">Yeni sohbet</string>
+    <string name="bubble_open_in_app">Uygulamada aç</string>
+    <string name="bubble_close">Kapat</string>
+    <string name="bubble_chats_title">Sohbetler</string>
+    <string name="bubble_model_effort_title">Model ve çaba</string>
+    <!-- Composer at the bottom of the chat panel. -->
+    <string name="bubble_attach">Fotoğraf veya dosya ekle</string>
+    <string name="bubble_paste">Yapıştır</string>
+    <string name="bubble_send">Gönder</string>
+    <!-- List of chats in the panel. -->
+    <string name="bubble_delete_chat">Bu sohbet silinsin mi?</string>
+    <string name="bubble_delete">Sil</string>
+    <!-- Agent picker for a new chat. -->
+    <string name="bubble_agent_default">varsayılan</string>
+    <string name="bubble_agent_not_signed_in">Giriş yapılmadı · kurmak için dokunun</string>
+    <string name="bubble_agent_not_installed">Yüklü değil · kurmak için dokunun</string>
+    <!-- Model and effort picker for the current chat. -->
+    <string name="bubble_model_note">Bu sohbet için. Konuşma devam eder; sonraki mesaj yeni seçimi kullanır.</string>
+    <string name="bubble_effort">Çaba</string>
+    <string name="bubble_effort_note">Oto seçeneğinde karar ajana kalır. Daha yüksek seviyeler daha uzun düşünür ve planınızdan daha fazla harcar.</string>
+    <string name="bubble_model">Model</string>
+    <!-- Card in the chat panel when the agent asks for approval or asks a question. -->
+    <string name="card_label_approval">ONAYINIZ GEREKİYOR</string>
+    <string name="card_label_question">SORU</string>
+    <string name="monitor_outside_hidden">Kendi gizli ekranında · son adım %1$s</string>
+    <string name="monitor_outside_screen">Sizin ekranınızda · son adım %1$s</string>
+    <string name="monitor_outside_bring">Ekranıma getir</string>
+    <string name="card_label_queue">%1$s · 1 / %2$d</string>
+    <string name="card_change">Değiştir</string>
+    <string name="card_change_hint">Ne değişmeli?</string>
+    <string name="card_answer_hint">Yanıtınız…</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="hub_accessibility_dead">Buddy\'nin erişilebilirlik hizmeti açık olduğu hâlde çalışmıyor: Android Buddy\'yi durdurdu ve hizmeti yeniden başlatmadı, bu yüzden ajanlar telefona ulaşamıyor. Android Ayarlar → Erişilebilirlik\'te Buddy\'yi kapatıp yeniden açın. Bir daha olmaması için: telefonun uygulama ayarlarında varsa Buddy\'nin otomatik başlamasına izin verin ve mikrofon ile konuma \"Yalnızca bu seferlik\" yerine \"Uygulamayı kullanırken\" izni verin. Bazı telefonlar ekran kilitlendiğinde ya da pil azaldığında da uygulamaları kapatır: Buddy\'yi son uygulamalarda kilitleyin ya da telefonun pil veya güvenlik ayarlarında temizlemenin dışında bırakın.</string>
+    <string name="hub_accessibility_off">Buddy\'nin erişilebilirlik hizmeti kapalı, bu yüzden ajanlar telefona erişemiyor. Android Ayarlar → Erişilebilirlik\'te Buddy\'yi açın.</string>
+    <string name="steps_title">Adımlar</string>
+    <string name="steps_intro">Aracının bu sohbetin son 3 çalıştırmasında telefonda yaptıkları ve her adımdan sonra ekranın görünümü. Yalnızca bu telefonda saklanır, sohbetle birlikte silinir. Büyütmek için bir resme dokunun.</string>
+    <string name="steps_none">Bu sohbette henüz adım yok.</string>
+    <string name="steps_run">%1$s · %2$s · %3$d adım · %4$s</string>
+    <string name="steps_run_live">%1$s · şu ana kadar %2$d adım</string>
+    <string name="steps_context">bağlam %1$s</string>
+    <string name="steps_no_actions">Bu çalıştırmada telefonda işlem yapılmadı.</string>
+    <string name="steps_earlier">Önceki %1$d adım gösterilmiyor.</string>
+    <string name="steps_done">tamamlandı</string>
+    <string name="steps_failed">başarısız</string>
+    <string name="steps_stopped">durduruldu</string>
+    <string name="hub_tool_update_download">Buddy güncellemesi indiriliyor</string>
+    <string name="hub_tool_update_check">Buddy güncellemesi kontrol ediliyor</string>
+    <!-- Accessibility disclosure, shown before Android's accessibility settings open (required by Google Play) -->
+    <string name="ui_a11y_title">Buddy erişilebilirliği nasıl kullanır?</string>
+    <string name="ui_a11y_what">Buddy, diğer uygulamalarda istediklerinizi yapmak için Android\'in erişilebilirlik hizmetini kullanır: ekranda ne olduğunu okur, sizin yerinize dokunur, yazar ve kaydırır. Ayrıca kayan baloncuğu da gösterir.</string>
+    <string name="ui_a11y_data">Bir görev çalışırken mesajlar, adlar veya adresler gibi kişisel bilgiler içerebilen ekran içeriği, yalnızca isteğinizi yerine getirmek için seçtiğiniz ajanın yapay zeka hizmetine (Claude Code için Anthropic, Codex için OpenAI, Antigravity için Google, Grok için xAI, Copilot için GitHub veya OpenCode ya da Pi modelinizin sağlayıcısı) gönderilir.</string>
+    <string name="ui_a11y_no_servers">Buddy\'nin kendine ait sunucusu yoktur. Bu verileri toplamaz, satmaz, paylaşmaz ve reklamlar için kullanmaz.</string>
+    <string name="ui_a11y_asks">Buddy, bir şey gönderen, paylaşan, satın alan veya silen her işlemden önce onayınızı ister. Hizmeti istediğiniz zaman Android\'in erişilebilirlik ayarlarından kapatabilirsiniz.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="setup_step_a11y_title">Buddy erişilebilirlik hizmetini açın</string>
+    <string name="setup_step_a11y_body">Bu, baloncuğu gösterir ve Buddy\'nin sizin için ekranı okumasına, dokunmasına ve yazmasına izin verir.</string>
+    <string name="setup_step_a11y_restricted">Anahtar gri mi görünüyor (“Kısıtlanmış ayar”)? Android, dosyadan yüklenen uygulamalarda bunu engeller. Uygulama bilgileri düğmesine, ardından sağ üstteki ⋮ → Kısıtlanmış ayarlara izin ver seçeneğine dokunun ve tekrar deneyin.</string>
+    <string name="setup_open_settings">Ayarları aç</string>
+    <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
+    <string name="setup_step_name_a11y">Erişilebilirlik hizmetini açın</string>
+    <string name="setup_outside_background">Arka planda çalış</string>
+    <string name="setup_outside_background_info">Kendi oturumlarındaki ajanlar, arka plan modundaki bir sohbet gibi gizli bir ekranda çalışır: telefonunu kullanmaya devam edersin, telefon kilitliyken de çalışmaya devam ederler. Kartlar ve sorular yine sana gelir. Giriş yapmak gibi senin görmen gereken bir adım, uygulamasını ekranına getirir. Arka plan modunun kurulu olması gerekir.</string>
+    <string name="setup_live_agent">Canlı ses şunu kullanır</string>
+    <string name="setup_live_agent_default">Varsayılan</string>
+    <string name="setup_live_agent_info">Baloncuğa veya güç tuşuna uzun basarak başlatılan canlı ses bu ajanla yeni bir sohbet açar. Varsayılan, varsayılan ajanındır (şu an %1$s).</string>
+    <string name="setup_live_continue">Son sohbete devam et</string>
+    <string name="setup_live_continue_info">Açık: canlı ses o ajanla son sohbetine devam eder. Kapalı: her seferinde yeni sohbet.</string>
+    <!-- Settings screen: Experience. -->
+    <string name="phone_control">Telefon kontrolü</string>
+    <string name="phone_control_info">Ajanların ekranı okumasına, dokunmasına ve yazı yazmasına izin ver ve kayan balonu göster. Bu seçenek kapalıyken de sohbet ve ekler çalışır.</string>
+    <string name="chat_only">Yalnızca sohbetle devam et</string>
+    <string name="phone_control_off">Buddy ayarlarında telefon kontrolü kapalı.</string>
+    <string name="setup_chat_bubble">Sohbet baloncuğu</string>
+    <string name="setup_chat_bubble_info">Diğer uygulamaların üzerinde durur. Gizlemek için ✕ işaretine sürükleyin; bir ajanın onayınıza ihtiyacı olduğunda onay kartları yine de açılır.</string>
+    <string name="setup_bubble_hide_in_app">Buddy açıkken gizle</string>
+    <string name="setup_bubble_hide_in_app_info">Buddy\'nin kendi ekranlarının üzerinde baloncuk olmaz. Bir onay kartı ya da soru için orada yine de belirir ve Buddy\'den çıktığınızda geri gelir.</string>
+    <string name="setup_tap_action">Baloncuğa dokununca</string>
+    <string name="setup_tap_panel">Panel</string>
+    <string name="setup_tap_talk">Konuş</string>
+    <string name="setup_tap_app">Uygulama</string>
+    <string name="setup_tap_panel_info">Kayan sohbeti, bulunduğunuz uygulamanın üzerinde açar. Daha fazlası için baloncuğa uzun basın.</string>
+    <string name="setup_tap_app_info">Sohbeti Buddy\'de tam ekran açar. Daha fazlası için baloncuğa uzun basın.</string>
+    <string name="setup_panel_size">Sohbet paneli boyutu</string>
+    <string name="setup_panel_full">Tam ekran</string>
+    <string name="setup_panel_compact">Kompakt</string>
+    <string name="setup_panel_size_info">Tam ekran, kenardan kenara uzanır. Kompakt daha küçüktür ve ekran kenarlarından uzak durur; böylece kenar hareketleri çalışmaya devam eder.</string>
+    <string name="setup_tap_to_talk_info">Tek dokunuş mikrofonu açar: ne istediğinizi söyleyin, duraklayınca gönderilir. Sohbet ve daha fazlası için baloncuğa uzun basın.</string>
+    <string name="setup_voice_cards">Kartları sesle yanıtla</string>
+    <string name="setup_voice_cards_info">Bir kart sesli okunduktan sonra Buddy dinler: “onayla” veya “reddet” ya da istediğiniz seçeneği söyleyin. “Yanıtları sesli oku” açık olmalıdır. Telefon kilitliyken çalışmaz. Duyabilecek mesafedeki herkes yanıt verebilir.</string>
+    <string name="voice_card_approval">Buddy onayınızı bekliyor. %1$s</string>
+    <string name="voice_card_question">Buddy soruyor: %1$s Seçenekler: %2$s</string>
+    <string name="voice_card_hint">Onayla veya reddet deyin.</string>
+    <string name="voice_card_yes">onayla,onaylıyorum,evet,tamam,olur,devam et</string>
+    <string name="voice_card_no">reddet,reddediyorum,hayır,dur,iptal</string>
+    <string name="setup_update_notices">Güncelleme bildirimleri</string>
+    <string name="setup_update_notices_info">Buddy günde bir kez GitHub\'ı kontrol eder ve yeni bir sürüm çıktığında sizi bilgilendirir.</string>
+    <string name="setup_check_updates">Güncellemeleri kontrol et</string>
+    <string name="setup_check_updates_info">Sizdeki sürüm: Buddy %1$s. Ya da herhangi bir ajana şunu söyleyin: “kendini güncelle”.</string>
+    <string name="setup_ask_new_apps">Her yeni uygulama için sor</string>
+    <string name="setup_ask_new_apps_info">Bir ajan, %1$s bölümünde ayarlamadığınız bir uygulamada ilk kez çalıştığında Buddy, orada kendi başına mı çalışacağını yoksa önce size mi soracağını sorar ve yanıtınızı o uygulama için saklar. Yalnızca Sor modundaki sohbetlerde; bankacılık ve ödeme uygulamaları, Ayarlar ve uygulama mağazaları için asla, onlar her zaman sorar.</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <!-- Status line in the bubble while the agent works. -->
+    <string name="tools_status_tap_install">Yükle düğmesine dokunun, ardından onaylayın</string>
+    <string name="tools_status_tap_update">Güncelle düğmesine dokunun, ardından onaylayın</string>
+    <string name="tools_status_installed">Yüklendi</string>
+    <string name="tools_status_downloading">Buddy %1$s indiriliyor…</string>
+    <!-- Notification rules -->
+    <string name="card_label_countdown">BİRAZDAN OTOMATİK ONAYLANACAK</string>
+    <string name="rules_log_no_service">Buddy\'nin erişilebilirlik hizmeti kapalı</string>
+    <string name="bubble_browser_thumb">Arka plan tarayıcısının canlı görünümü. Tam ekran açmak için dokunun.</string>
+    <string name="bubble_browser_thumb_hide">Gizle</string>
+    <string name="check_a11y">Erişilebilirlik hizmeti</string>
+    <string name="check_a11y_bad">Çalışmıyor, bu yüzden Buddy ekranı göremez ve kullanamaz. Erişilebilirlik ayarlarında Buddy\'yi aç.</string>
+    <!-- Background mode -->
+    <string name="background_title">Arka plan modu</string>
+    <string name="background_row">Siz telefonunuzu kullanırken ajanlar kendi ekranlarında çalışır</string>
+    <string name="background_intro">Arka plan modunda ajan, sizin görmediğiniz kendi ekranında çalışır. Ekranınız, klavyeniz ve Geri tuşunuz sizde kalır; telefon kilitliyken de çalışmaya devam eder.</string>
+    <string name="background_how">Android böyle bir ekranı oluşturmaya yalnızca Kablosuz hata ayıklama ile izin verir; bu yüzden Buddy onunla bir kez, bu telefonun üzerinde eşleşir. Bilgisayar gerekmez.</string>
+    <string name="background_step1">1. Kur\'a dokunun. Buddy, Geliştirici seçenekleri\'ni açar ve Kablosuz hata ayıklama\'yı sizin için bulur.</string>
+    <string name="background_step2">2. Kablosuz hata ayıklama\'yı etkinleştirir (Wi-Fi bağlı olmalı) ve “Eşleme kodu ile cihaz eşle” seçeneğini açar.</string>
+    <string name="background_step3">3. Kodu okur, eşleşir ve sizi buraya geri getirir. Bir yerde durursa o adımı kendiniz yapın, Buddy devam eder.</string>
+    <string name="background_setup">Kur</string>
+    <string name="background_open_options">Geliştirici seçeneklerini aç</string>
+    <string name="background_installing">Buddy\'nin Linux\'u için adb indiriliyor…</string>
+    <string name="background_waiting">Kablosuz hata ayıklama\'da “Eşleme kodu ile cihaz eşle” bekleniyor…</string>
+    <string name="background_pairing">Eşleniyor…</string>
+    <string name="background_starting">Yardımcı başlatılıyor…</string>
+    <string name="background_using_screen">Buddy kısa bir süre ekranı kullanıyor…</string>
+    <string name="background_ready">Hazır</string>
+    <string name="background_ready_info">Her sohbet için ayrı açın: Sohbet seçenekleri → Arka planda çalış.</string>
+    <string name="background_paired">Eşlendi</string>
+    <string name="background_asleep">Yardımcısı çalışmıyor. İlk arka plan göreviyle birlikte ya da şimdi başlar. Telefon yeniden başlatıldıktan sonra Şimdi başlat\'a dokunun: Buddy bunun için Kablosuz hata ayıklama\'yı açar (Wi-Fi bağlı olmalı).</string>
+    <string name="background_start_now">Şimdi başlat</string>
+    <string name="background_failed">Olmadı: %1$s</string>
+    <string name="background_needs_linux">Arka plan modu için Buddy\'nin Linux\'u gerekir. Önce bir ajan yükleyin.</string>
+    <string name="background_needs_service">Önce Buddy\'nin erişilebilirlik hizmetini açın.</string>
+    <string name="background_no_dialog">Buddy eşleme penceresini zamanında göremedi. Tekrar deneyin.</string>
+    <string name="background_remove">Kaldır</string>
+    <string name="background_remove_text">Buddy eşlemeyi unutur ve yardımcısını durdurur. Sohbetler yeniden gerçek ekranda çalışır.</string>
+    <string name="background_default">Yeni sohbetler arka planda çalışır</string>
+    <string name="background_default_info">Her sohbetin Sohbet seçenekleri\'nde yine kendi anahtarı vardır.</string>
+    <string name="background_restart">Yeniden başlatmadan sonra tekrar başlat</string>
+    <string name="background_restart_info">Telefon yeniden başlatıldıktan sonra, telefonun kilidi açılınca Buddy Kablosuz hata ayıklama\'yı kendisi açar ve yardımcıyı başlatır. Yeniden başlatmadan sonra Wi-Fi gerekir; Kablosuz hata ayıklama\'ya her zaman izin verilen bir ağ olmalıdır. İşe yaramadıysa Şimdi başlat\'a dokunun.</string>
+    <string name="background_restart_cant">Bu telefon Buddy\'nin Kablosuz hata ayıklama\'yı kendisinin açmasına izin vermiyor, bu yüzden burada çalışamaz: yeniden başlatmadan sonra Şimdi başlat\'a dokunun.</string>
+    <string name="chat_bg_connected">Bağlı</string>
+    <string name="chat_bg_disconnected">Bağlı değil</string>
+    <string name="chat_bg_not_set_up">Kurulmadı</string>
+    <string name="chat_bg_checking">Kontrol ediliyor…</string>
+    <string name="chat_bg_pair_again">Yeniden eşle</string>
+    <string name="chat_bg_more">Diğer ayarlar</string>
+    <string name="chat_bg_connected_info">Arka plan sohbetlerindeki ajanlar kendi ekranlarında çalışabilir.</string>
+    <string name="chat_bg_needs_control">Telefon kontrolü gerekiyor</string>
+    <string name="chat_bg_needs_control_info">Ajanlar gizli ekranlarını Telefon kontrolü üzerinden okur ve ona dokunur; şu anda çalışmıyor. Buddy\'nin ayarlarından açın, arka plan modu yeniden çalışır.</string>
+    <string name="chat_bg_setup_info">Siz telefonunuzu kullanırken ajanın uygulamalarınızda kendi ekranında çalışmasını sağlar. Kurulum yaklaşık bir dakika sürer ve Wi-Fi gerekir.</string>
+    <string name="background_security">Kablosuz hata ayıklama, eşlenen cihazların bu telefonu kontrol etmesine izin verir. Buddy yalnızca kendini, bu telefonun üzerinde eşler ve yardımcısı yalnızca burayı dinler.</string>
+    <string name="chat_background_info">Ajan kendi ekranını kullanır, siz de telefonunuzu kullanmaya devam edersiniz. Oturum açma gibi sizin yapmanız gereken bir adım ekranınıza gelir.</string>
+    <string name="background_preview">Arka plan ekranı</string>
+    <string name="background_show">Ekranımda göster</string>
+    <string name="background_usb_note">Buddy, USB hata ayıklama\'yı da açar. Böylece Wi-Fi kesilip Android Kablosuz hata ayıklama\'yı kapattığında yardımcı çalışmaya devam eder. Açık bırakın.</string>
+    <string name="background_shell">Telefon komutları</string>
+    <string name="background_shell_switch">Ajanlar telefonda komut çalıştırabilir</string>
+    <string name="background_shell_info">Linux araçları açık olan sohbetlerde ajan, “adb shell” gibi doğrudan telefonda komut çalıştırabilir: uygulama yükleyip başlatabilir, ayarları değiştirebilir, günlükleri ve dosyaları okuyabilir. Okuduğu bir mesaj veya web sayfası, onu komut çalıştırmaya kandırmaya çalışabilir.</string>
+    <string name="background_shell_ask">Her komuttan önce sor</string>
+    <string name="background_shell_ask_info">Önce bir onay kartı komutu gösterir. Bu olmadan, kandırılmış bir ajanla telefonunuz arasında hiçbir engel kalmaz: bir komut, onay kartına bile dokunabilir.</string>
+    <string name="background_install">Uygulamaları Android\'in penceresi olmadan yükle</string>
+    <string name="background_install_info">Buddy\'nin Linux\'undaki bir uygulamayı, Buddy\'nin kendi kartında evet dediğinizde yardımcı yükler. Android\'in yükleyicisi açılmaz, yani tek soru o karttır. Buddy\'nin kendi güncellemeleri de Güncelle\'ye dokunduktan sonra aynı şekilde yüklenir. Yardımcının çalışıyor olması gerekir.</string>
+    <string name="tools_card_install">Bu telefona, Android\'in kendi penceresi olmadan yüklensin mi?\n\n%1$s</string>
+    <string name="tools_card_shell">Telefonda çalıştır:\n%1$s</string>
+    <string name="activity_shell">Telefonda komut çalıştırıyor</string>
+    <string name="hub_tool_phone_shell">Telefon komutu: %1$s</string>
+    <string name="chat_background_short">Ajanın kendi ekranı olur; siz telefonunuzu kullanmaya devam edersiniz.</string>
+    <string name="chat_shell_ask_short">Bir onay kartı her telefon komutunu önce gösterir. Kapalıyken, kandırılmış bir ajanla telefonunuz arasında hiçbir şey kalmaz.</string>
+    <string name="tool_install_apk">Uygulama yükleme</string>
+    <string name="tool_install_apk_info">Bir ajanın oluşturduğu uygulama için Android yükleyicisini açar; Yükle\'ye siz dokunursunuz</string>
+    <string name="tool_wait_for_install">Yüklemeyi bekleme</string>
+    <string name="tool_wait_for_install_info">Bir uygulamayı yükleyene veya güncelleyene kadar bekler</string>
+    <string name="tool_update_buddy">Buddy\'yi güncelleme</string>
+    <string name="tool_update_buddy_info">Yeni bir Buddy olup olmadığına bakar ve güncellemesini açar</string>
+    <string name="tool_phone_shell">Telefon komutları</string>
+    <string name="tool_phone_shell_info">Telefonda komut çalıştırır; Arka plan modundaki Telefon komutları anahtarının da açık olması gerekir</string>
+    <string name="setup_face_anim">Animasyon</string>
+    <string name="setup_face_anim_once">Kilit açılınca</string>
+    <string name="setup_face_anim_loop">Her zaman</string>
+    <string name="setup_face_anim_off">Kapalı</string>
+    <string name="setup_face_anim_note">Telefonun kilidini her açışınızda bir kez, sürekli ya da hiç oynatılır. Sürekli oynatmak daha çok pil harcar.</string>
+    <string name="tool_call_log">Arama kaydını okuma</string>
+    <string name="tool_call_log_info">Son aramalar: kim, ne zaman, ne kadar; arka plan modu gerekir</string>
+    <string name="tool_sms_list">SMS okuma</string>
+    <string name="tool_sms_list_info">Son SMS\'ler; arka plan modu gerekir</string>
+    <string name="hub_tool_call_log">Arama kaydını okuyor</string>
+    <string name="hub_tool_sms_list">SMS\'leri okuyor</string>
+    <string name="background_older">Güncellemeden önceki yardımcı hâlâ çalışıyor, bu yüzden arka plan sohbetleri çalışabilir. Yenisini başlatmak için Buddy\'nin bir kez Kablosuz hata ayıklamaya ihtiyacı var: Şimdi başlat\'a dokunun.</string>
+    <string name="routines_row">Saniyeler içinde yeniden yapmak için kaydedilen görevler</string>
+    <plurals name="routines_row_saved">
+        <item quantity="one">%d rutin</item>
+        <item quantity="other">%d rutin</item>
+    </plurals>
+    <string name="background_mute">Gizli ekranlardaki uygulamaların sesini kapat</string>
+    <string name="background_mute_info">Gizli bir ekranda öndeki bir uygulama ses çıkarmaz (kendiliğinden başlayan bir video gibi), sizin ekranınızda da açık değilse. Buddy, uygulama gizli ekrandan ayrılınca sesini geri açar ve sizin kendiniz sessize aldığınız bir uygulamaya asla dokunmaz. Yardımcının çalışıyor olması gerekir.</string>
+    <!-- Keep Wireless debugging on (DebugLock). -->
+    <string name="debug_lock">Kablosuz hata ayıklamayı açık tut</string>
+    <string name="debug_lock_info">Telefon kapatırsa Buddy onu yeniden açar (Wi-Fi’de), böylece yardımcı her zaman yeniden başlayabilir.</string>
+    <string name="background_fixed">Wi-Fi olmadan tekrar başlat</string>
+    <string name="background_fixed_info">Bazı telefonlar kablo takılıp çıkarıldığında yardımcıyı durdurur ve onu tekrar başlatmak için normalde Wi-Fi gerekir. Bu açıkken telefonun hata ayıklaması, telefon yeniden başlatılana kadar sabit bir bağlantı noktasını da dinler; böylece Buddy yardımcıyı her yerde başlatabilir. Aynı ağdaki diğer cihazlar bu bağlantı noktasına ulaşabilir, ancak girmek için Buddy\'nin anahtarına ihtiyaç duyar. Telefon, tanımadığınız bir cihaz için hata ayıklamaya izin vermenizi isterse reddedin.</string>
+    <string name="background_fixed_on">Bağlantı noktası telefon yeniden başlatılana kadar açık. O zamana kadar kablosuz hata ayıklama kapalı kalabilir. Sonrasında yardımcının bir kez Wi-Fi\'ye ihtiyacı olur.</string>
+    <string name="background_fixed_later">Yardımcı bir dahaki sefere Wi-Fi\'de başladığında çalışmaya başlar.</string>
+    <string name="debug_lock_channel">Kablosuz hata ayıklama</string>
+    <string name="debug_lock_off_title">Kablosuz hata ayıklama kapalı</string>
+    <string name="debug_lock_off_text">Telefon onu kapattı ve Buddy yeniden açamadı. Arka plan modu, yeniden açılana kadar durur: başlatmak için dokunun.</string>
+    <string name="onboarding_pi_provider">ona bağladığınız sağlayıcı</string>
+    <string name="debug_lock_ask_title">Bu Wi-Fi’de kablosuz hata ayıklamaya izin verin</string>
+    <string name="debug_lock_ask_text">Telefonunuz bunu bu Wi-Fi erişim noktasında yine kapattı (mesh ağda birkaç tane vardır). Buraya dokunun ve Kablosuz hata ayıklamayı açın: telefonunuz o zaman sorar. “Bu ağda her zaman izin ver”i işaretleyip İzin ver\'e dokunun.</string>
+    <string name="debug_lock_settings_text">Açık olana kadar arka plan modu yeniden başlayamaz. Telefon sorarsa “Bu ağda her zaman izin ver”i işaretleyip İzin ver’e dokunun.</string>
+    <string name="debug_lock_turn_on">Aç</string>
+    <string name="debug_lock_by_hand">Kablosuz hata ayıklamayı burada açın, sonra Buddy\'ye dönün.</string>
+    <string name="background_type_code">Buddy eşleme kodunu alamadı. “Cihazı eşleme koduyla eşle” açıksa açık bırakın ve 6 haneli kodu buraya yazın.</string>
+    <string name="background_no_code">Henüz açık değil</string>
+    <string name="takeover_nothing">Gizli ekranında açık bir şey yok.</string>
+    <string name="takeover_bar_title">%1$s ekranı sende</string>
+    <string name="takeover_bar_paused">%1$s duraklatıldı ve seni bekliyor</string>
+    <string name="takeover_keep">Burada tut</string>
+    <string name="takeover_give_back">Geri ver</string>
+    <string name="takeover_more_time">Daha fazla zaman</string>
+    <string name="takeover_stop">Burada durdur</string>
+    <string name="takeover_reminder">%1$s, ekranı sendeyken bir dakikadır bekliyor. Ona bir şey yaz (ekranını bununla geri alır) ya da:</string>
+    <string name="takeover_note_back">Ekranı %1$s boyunca sendeydi ve geri verdin</string>
+    <string name="takeover_note_stopped">Onu kendi uygulamasında durdurdun</string>
+    <string name="takeover_failed">Uygulama geri taşınamadı: %1$s</string>
+    <string name="team_tab_members">Üyeler</string>
+    <string name="team_screens_none">Şu an hiçbir üyenin ekranı yok.</string>
+    <string name="team_filter_all">Tümü %1$d</string>
+    <string name="team_filter_working">Çalışıyor %1$d</string>
+    <string name="team_filter_needs">Seni bekliyor %1$d</string>
+    <string name="team_needs_you">Seni bekliyor</string>
+    <string name="team_screen_live">Canlı</string>
+    <string name="team_screen_done">Bitti</string>
+    <string name="team_screen_yours">Senin ekranında</string>
+    <string name="team_screen_on_yours">Uygulaması senin ekranında: geri verene kadar bekliyor.</string>
+    <string name="team_without_screen">Ekransız</string>
+    <string name="team_watch_hint">İzlemek için bir ekrana dokun. İzlemek ajanı asla rahatsız etmez.</string>
+    <string name="team_watch_only">Sadece izliyorsun. Dokunuşların bu ekrana ulaşmaz.</string>
+    <string name="team_take_over">Devral</string>
+    <string name="team_open_its_chat">Sohbetini aç</string>
+    <string name="team_watch_of">%1$s ekranını izle</string>
+    <string name="team_next_screen">Sonraki ekran</string>
+    <string name="team_previous_screen">Önceki ekran</string>
+</resources>

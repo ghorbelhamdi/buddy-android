@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Korean. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">신뢰: 이 앱에서는 에이전트가 승인 팝업 없이 알아서 작업해요.\n엄격: 버튼 규칙에 따라요. 보내기, 결제, 삭제 등의 버튼은 카드에서 승인해야 해요.\n스마트: 규칙을 적용한 뒤, Buddy Code의 검토 AI가 나머지 모든 탭을 요청 내용과 비교해 확인해요. 여기서 시작한 루틴은 \'엄격\'과 똑같이 작동해요.\n에이전트는 Buddy MCP 자체를 절대 탭할 수 없어요.</string>
+    <string name="guard_why_setup">추천: 먼저 물어보기</string>
+    <string name="routines_need_access">화면 액세스가 꺼져 있어요.</string>
+    <string name="routine_saved_note">루틴 \"%1$s\" 저장됨 (Buddy MCP → 루틴)</string>
+    <string name="pause_call_ended_title">통화 종료 · Buddy MCP 일시중지됨</string>
+</resources>

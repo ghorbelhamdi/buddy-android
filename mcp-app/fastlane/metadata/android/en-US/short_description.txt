@@ -1,0 +1,1 @@
+Lets the AI agents in Buddy Code see and use your phone's screen

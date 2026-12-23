@@ -24,6 +24,12 @@ final class Tailnet {
     private Tailnet() {
     }
 
+    /** Buddy Code: its service runs while the user's computers may use the phone tools (the switch as it is now). */
+    static void hold(Context c) {
+        if (Prefs.tailnetTools(c)) CoreService.need(c, CoreService.Why.DEVICES, "tailscale", c.getString(R.string.core_why_tailscale));
+        else CoreService.release(c, CoreService.Why.DEVICES, "tailscale");
+    }
+
     /** A paired computer: its name, its token, when it was added. */
     static final class Device {
         final String id, name, token;
@@ -90,8 +96,8 @@ final class Tailnet {
      * the JSON `claude mcp add-json` takes; null when it isn't paired.
      */
     static String pair(Context c, String name, InetAddress from, InetAddress phone) throws InterruptedException {
-        BuddyService svc = BuddyService.get();
-        if (svc == null || !Prefs.tailnetTools(c) || from == null || !cgnat(from.getAddress())) return null;
+        BuddyCore svc = BuddyCore.get();
+        if (!Prefs.tailnetTools(c) || from == null || !cgnat(from.getAddress())) return null;
         String n = name == null ? "" : name.replaceAll("[^A-Za-z0-9 ._-]", "").trim();
         if (n.length() > 40) n = n.substring(0, 40);
         if (n.isEmpty()) n = c.getString(R.string.setup_tailnet_computer, devices(c).size() + 1);

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the full Buddy (github and fdroid) adds to app/src/main/AndroidManifest.xml, the manifest Buddy Code also
+     uses. Entries are only ever added (tools/manifest.py on the phone, Gradle's merger in CI), so an entry forgotten
+     here goes missing from the full Buddy, where the checks see it, and never reaches Buddy Code.
+     Every activity, service and receiver under app/src/full and app/src/screen has its entry here, and none in the
+     main manifest: an activity started without an entry crashes, and Buddy Code would declare a class it doesn't
+     have. Buddy MCP, which compiles app/src/screen too, has a manifest of its own. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Background mode only: never asked of the user; Buddy's own adb grants it when they pair it with Wireless
+         debugging, so Buddy can switch Wireless debugging on again after a restart of the phone, and put phone
+         control's service back in Android's list when Android drops it. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- Android 16 Live Updates: the "Buddy is using your phone" chip in the status bar -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Developer mode: open the installer for apps the agent builds (install_apk) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <queries>
+        <!-- the home app, to fold the bubble panel when Recents or Home opens -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
+    <application>
+        <!-- Phone control. The class keeps its name, so the user's accessibility switch survives updates. -->
+        <service
+            android:name=".BuddyService"
+            android:exported="true"
+            android:label="@string/service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_config" />
+        </service>
+
+        <!-- The buttons on the hidden bubble's notice, the control chip and a paused task's notice. A notice an
+             earlier version posted, before CoreNotice took the buttons of Buddy's work, still sends those here, and
+             HiddenNotice passes them on. -->
+        <receiver
+            android:name=".HiddenNotice"
+            android:exported="false" />
+
+        <activity
+            android:name=".RoutinesActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".StepsActivity"
+            android:exported="false" />
+
+        <!-- Settings → Experience → Background mode: pairing with Wireless debugging, the helper's state -->
+        <activity
+            android:name=".BackgroundActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <!-- A scheduled task that needs the screen, with "Wake the phone for this task" on -->
+        <activity
+            android:name=".WakeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="" />
+
+        <receiver
+            android:name=".Updates"
+            android:exported="false" />
+    </application>
+</manifest>

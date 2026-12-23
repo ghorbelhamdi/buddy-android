@@ -122,7 +122,7 @@ final class WorkPane {
     private void paint(Sessions.Session s, Work live, Work drawn, boolean pictures) {
         String key = Browser.key(chat);
         boolean page = live != null && live.kind == Work.WEB && Browser.running() && Browser.hasTab(key);
-        screen = live != null && live.kind == Work.PHONE && Background.displayOf(chat) != Display.DEFAULT_DISPLAY;
+        screen = live != null && live.kind == Work.PHONE && Hidden.displayOf(chat) != Display.DEFAULT_DISPLAY;
         has = page || screen || drawn != null;
         if (!pictures) page = screen = false;
         if (page && watching == null) {
@@ -167,9 +167,8 @@ final class WorkPane {
         final boolean ask = !seen; // (which app is there: asked until it is known that one is, not every second)
         final int width = Math.max(480, view.getWidth()), g = gen;
         new Thread(() -> {
-            BuddyService svc = BuddyService.get();
-            boolean app = !ask || svc != null && Background.appOn(svc, chat) != null;
-            byte[] jpg = app ? Background.frame(BuddyApp.context(), chat, Math.min(width, 720), 70) : null;
+            boolean app = !ask || Hidden.appOn(chat) != null;
+            byte[] jpg = app ? Hidden.frame(BuddyApp.context(), chat, Math.min(width, 720), 70) : null;
             final Bitmap b = jpg == null ? null : BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
             main.post(() -> {
                 loading = false;

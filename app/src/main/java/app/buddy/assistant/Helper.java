@@ -8,6 +8,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -16,6 +17,8 @@ import java.util.concurrent.Executors;
  * the agent's progress back to the app over the local server (POST /event), like before.
  */
 final class Helper {
+    /** The assets each app has a version of its own of (app/src/full/assets, app/src/play/assets). */
+    private static final String EDITION = "linux-edition/";
     private static final String[][] FILES = {
             // asset, path inside Linux, mode
             {"linux/buddy-run", "/root/bin/buddy-run", "700"},
@@ -24,22 +27,21 @@ final class Helper {
             {"linux/buddy-copilot", "/root/bin/buddy-copilot", "755"}, // runs Copilot on Node (linked by Account.install)
             {"linux/buddy-claude-notes", "/root/bin/buddy-claude-notes", "755"}, // the user's notes to Claude Code between steps
             {"linux/buddy-vibe", "/root/bin/buddy-vibe", "755"}, // installs and runs Mistral Vibe (linked by Account.install)
+            {"linux/buddy-agy", "/root/bin/buddy-agy", "755"}, // installs and updates Antigravity, with its glibc
             {"linux/buddy-hermes", "/root/bin/buddy-hermes", "755"}, // installs and runs Hermes (linked by Account.install)
             {"linux/buddy-hermes.py", "/root/bin/buddy-hermes.py", "644"},
             {"linux/buddy-update", "/root/bin/buddy-update", "700"}, // updates an npm agent beside the one in use (Account.update)
+            {"linux/buddy-progress", "/root/bin/buddy-progress", "700"}, // what an update has downloaded, of how much
             {"linux/profile.sh", "/etc/profile.d/buddy.sh", "644"},
             {"linux/arecord", "/usr/local/bin/arecord", "755"},
             {"linux/asound-cards", "/etc/buddy/asound-cards", "644"},
             {"linux/arecord", "/usr/local/bin/rec", "755"}, // SoX's recorder, same arguments that matter (-r, -c)
-            {"linux/system-prompt.md", "/root/.buddy/system-prompt.md", "600"},
-            {"linux/GUIDE.md", "/root/.buddy/GUIDE.md", "644"}, // Buddy's user guide, for questions about Buddy itself
-            {"linux/browser-prompt.md", "/root/.buddy/browser-prompt.md", "600"},
-            {"linux/lite-prompt.md", "/root/.buddy/lite-prompt.md", "600"}, // a lite chat's short prompt (see Lite)
+            // (the agents' prompts aren't here: writePrompts puts them together before each run)
+            {EDITION + "GUIDE.md", "/root/.buddy/GUIDE.md", "644"}, // this app's user guide, for questions about Buddy itself
             {"linux/onphone-get", "/root/bin/onphone-get", "700"}, // fetches models on this phone (see OnPhone)
             {"linux/AGENTS.md", "/root/.buddy/work/AGENTS.md", "600"},
             // Buddy's own skill, with the user's shared ones (Settings, Skills): every agent reads it there by a neutral
             // path (it was in the workspace's .claude folder, which read oddly in a Codex or OpenCode chat's steps)
-            {"linux/android-app/SKILL.md", "/root/.agents/skills/android-app/SKILL.md", "600"},
             {"linux/android-app/build-apk.sh", "/root/.agents/skills/android-app/build-apk.sh", "700"},
             {"linux/android-app/setup-toolchain.sh", "/root/.agents/skills/android-app/setup-toolchain.sh", "700"},
             {"linux/android-app/new-app.sh", "/root/.agents/skills/android-app/new-app.sh", "700"},
@@ -52,9 +54,14 @@ final class Helper {
 
     /** This run ("ask", chat, agent, tools, text, model, …) is on a model on this phone, picked or the agent's default. */
     private static boolean onPhone(String[] args) {
-        if (args.length < 6 || !"ask".equals(args[0])) return false;
-        Providers.P p = Providers.of(args[5].isEmpty() ? Models.agentDefault(args[2]) : args[5]);
+        Providers.P p = Providers.of(model(args));
         return p != null && OnPhone.ID.equals(p.id);
+    }
+
+    /** The model of a run with these arguments ("" when they are not a run's). */
+    private static String model(String[] args) {
+        if (args.length < 6 || !"ask".equals(args[0])) return "";
+        return args[5].isEmpty() ? Models.agentDefault(args[2]) : args[5];
     }
 
     /** Whether chats can run: Linux is installed (each agent's own readiness is checked by Account). */
@@ -95,11 +102,16 @@ final class Helper {
         Untrusted.arm(app, chat); // (the code of the chat's "the user added this" mark: see Untrusted)
         cmd[2] = runToken != null ? runToken : Prefs.token(app);
         System.arraycopy(args, 0, cmd, 3, args.length);
+        // (last before it goes: from here on its end is seen below, which settles it)
+        final Object wait = chat != null && !Lite.WARM_ID.equals(chat) && onPhone(args) ? OnPhone.expect(chat, Providers.model(model(args))) : null;
         pool.execute(() -> {
             Process p = null;
             try {
                 sync(app);
+                ScreenLayer screen = chat == null ? null : BuddyCore.get().screen();
+                if (screen != null) screen.prepare(1000); // (what it is told below says whether it can use the screen now)
                 writePermissions(app);
+                writePrompts(app);
                 if (args.length > 2 && "ask".equals(args[0]) && "hermes".equals(args[2])) HermesServer.start(app);
                 p = Linux.builder(app, cmd).start();
                 p.getOutputStream().close();
@@ -119,6 +131,7 @@ final class Helper {
             } catch (Exception e) {
                 android.util.Log.w("Buddy", "helper failed", e);
             } finally {
+                if (wait != null) OnPhone.settled(wait);
                 // only a helper that has really ended (or never started) is reported as gone
                 // (refused first: revoke forgets which token was the chat's before this one)
                 if (p != null && !p.isAlive() && p.exitValue() == BUSY) McpServer.refused(chat, runToken);
@@ -126,6 +139,88 @@ final class Helper {
                 if (gone != null && (p == null || !p.isAlive())) gone.accept(p == null ? -1 : p.exitValue());
             }
         });
+    }
+
+    /**
+     * What goes in at the marks of the agents' instructions (PromptParts): what the screen's layer says while agents can
+     * use the screen (screen false: as if they couldn't), and the address of this app's guide.
+     */
+    private static Map<String, String> parts(Context c, boolean screen) {
+        BuddyCore core = BuddyCore.get();
+        ScreenLayer layer = core == null ? null : core.screen();
+        Map<String, String> parts = PromptParts.blocks(screen && layer != null && layer.ready() ? layer.prompt(c) : null);
+        parts.put("guide", Edition.GUIDE_URL);
+        // (a lite chat is told of the browser's tools only while it has them)
+        if (!Browser.available(c) && !parts.containsKey("lite-browser")) parts.put("lite-browser", "");
+        return parts;
+    }
+
+    /** An agent's instructions as they are now: a prompt of assets/linux with its marks filled (any thread). */
+    static String prompt(Context c, String name) throws IOException {
+        return PromptParts.fill(asset(c, "linux/" + name), parts(c, true));
+    }
+
+    /**
+     * The instructions buddy-run gives the agents, put together before each run: what they are told about the screen is
+     * there only while they can use it. screen-prompt.md is that part alone, for the agents that get their instructions
+     * only once: buddy-run tells them when it came or went. The skill and the lite chats' line on installing an app say
+     * what can be done now too.
+     */
+    private static synchronized void writePrompts(Context c) throws IOException {
+        Map<String, String> with = parts(c, true), without = parts(c, false);
+        for (String name : new String[]{"system-prompt.md", "lite-prompt.md", "browser-prompt.md"}) {
+            put(c, "root/.buddy/" + name, PromptParts.fill(asset(c, "linux/" + name), with), 0600);
+        }
+        String screen = PromptParts.added(asset(c, "linux/system-prompt.md"), with, without);
+        if (screen.isEmpty()) {
+            new File(Linux.root(c), "root/.buddy/screen-prompt.md").delete();
+        } else {
+            if (Browser.available(c)) screen += "\n" + PromptParts.added(asset(c, "linux/browser-prompt.md"), with, without);
+            put(c, "root/.buddy/screen-prompt.md", screen + "\n", 0600);
+        }
+        // (the full Buddy without phone control has no tool that installs an app: the user taps the file in the chat)
+        String how = Edition.FULL && !Edition.screenReady() ? "install-off.md" : "install.md";
+        put(c, "root/.buddy/lite-install.md", asset(c, EDITION + "lite-" + how), 0600);
+        String skill = asset(c, "linux/android-app/SKILL.md") + asset(c, EDITION + "android-app-" + how);
+        // (one of the user's by that name moves aside first; where it can't, Buddy's isn't written over it)
+        if (!same(c, SKILL, skill) && Skills.makeRoom(c)) put(c, SKILL, skill, 0600);
+    }
+
+    private static final String SKILL = "root/.agents/skills/" + Skills.OWN + "/SKILL.md";
+
+    /** Does this file in Linux hold exactly this text? */
+    private static boolean same(Context c, String path, String text) throws IOException {
+        File f = new File(Linux.root(c), path);
+        byte[] want = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        if (!f.isFile() || f.length() != want.length) return false;
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            return java.util.Arrays.equals(want, readAll(in));
+        }
+    }
+
+    /** Writes a text into Linux where it isn't there yet: beside its place, then renamed, so no run reads half of it. */
+    private static void put(Context c, String path, String text, int mode) throws IOException {
+        if (same(c, path, text)) return;
+        File out = new File(Linux.root(c), path), tmp = new File(out.getParentFile(), "." + out.getName() + ".buddy-tmp");
+        out.getParentFile().mkdirs();
+        try (FileOutputStream o = new FileOutputStream(tmp)) {
+            o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        try {
+            Os.chmod(tmp.getPath(), mode);
+        } catch (Exception ignored) {
+        }
+        if (!tmp.renameTo(out)) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            throw new IOException(out.getName() + " could not be written");
+        }
+    }
+
+    private static String asset(Context c, String name) throws IOException {
+        try (InputStream in = c.getAssets().open(name)) {
+            return new String(readAll(in), java.nio.charset.StandardCharsets.UTF_8);
+        }
     }
 
     /** The user's App permissions choices, which buddy-run appends to the agent's instructions. */
@@ -137,24 +232,45 @@ final class Helper {
             else on.delete();
         } catch (IOException ignored) {
         }
+        // what the user decided for other apps counts where agents can use them; a button's rule in the browser too
+        boolean ready = Edition.screenReady(), apps = ready && Edition.localScreen();
+        // where another app lends the screen, that one asks before steps in other apps, so its choices are the ones to know
+        ScreenLayer layer = ready && !apps ? BuddyCore.get().screen() : null;
+        org.json.JSONObject lent = layer == null ? null : layer.permissions();
+        if (lent == null) lent = new org.json.JSONObject();
         StringBuilder trusted = new StringBuilder();
-        for (java.util.Map.Entry<String, String> e : Prefs.appSafetyAll(c).entrySet()) {
-            if ("trust".equals(e.getValue())) trusted.append("- ").append(appName(c, e.getKey())).append(" (").append(e.getKey()).append(")\n");
+        for (Map.Entry<String, String> e : Prefs.appSafetyAll(c).entrySet()) {
+            if (apps && "trust".equals(e.getValue())) trusted.append("- ").append(appName(c, e.getKey())).append(" (").append(e.getKey()).append(")\n");
+        }
+        org.json.JSONArray list = lent.optJSONArray("trusted");
+        for (int i = 0; list != null && i < list.length(); i++) {
+            org.json.JSONObject app = list.optJSONObject(i);
+            if (app != null) trusted.append("- ").append(app.optString("name")).append(" (").append(app.optString("pkg")).append(")\n");
         }
         String text = "";
         if (trusted.length() > 0) text += "Apps the user set to Trust:\n" + trusted;
-        if (Prefs.autonomousDefault(c)) {
+        if (apps && Prefs.autonomousDefault(c) || lent.optBoolean("trustsRest")) {
             text += (text.isEmpty() ? "" : "\n") + "The user also trusts every app they haven't set, except messaging, "
                     + "social, calls, email, shopping, payment and banking apps.\n";
         }
         StringBuilder never = new StringBuilder();
-        for (Guard.Rule r : Guard.rules(c, "allow")) never.append("- “").append(r.label).append("” in ")
-                .append(r.pkg == null ? "all apps" : appName(c, r.pkg)).append("\n");
+        for (Guard.Rule r : Guard.rules(c, "allow")) {
+            if (apps) {
+                never.append("- “").append(r.label).append("” in ").append(r.pkg == null ? "all apps" : appName(c, r.pkg)).append("\n");
+            } else if (r.pkg == null) {
+                never.append("- “").append(r.label).append("” in the background browser\n");
+            }
+        }
+        list = lent.optJSONArray("neverAsk");
+        for (int i = 0; list != null && i < list.length(); i++) {
+            org.json.JSONObject b = list.optJSONObject(i);
+            if (b != null) never.append("- “").append(b.optString("label")).append("” in ").append(b.optString("app", "all apps")).append("\n");
+        }
         if (never.length() > 0) {
             text += (text.isEmpty() ? "" : "\n") + "Buttons the user marked \"Never ask\" (tap them without confirming "
                     + "when the task calls for it):\n" + never;
         }
-        if (Prefs.agentsTapBuddy(c)) {
+        if (apps && Prefs.agentsTapBuddy(c)) {
             text += (text.isEmpty() ? "" : "\n") + "The user switched on \"Let agents tap Buddy's screens\" in Buddy's "
                     + "Settings. So, unlike the rule above, you may open Buddy and use its screens when the user asks: "
                     + "the Chats list, a chat, and the main Settings screen. These parts stay the user's own, and a tap "
@@ -218,6 +334,7 @@ final class Helper {
             }
         }
         new File(root, "root/.buddy/sessions").mkdirs();
+        writePrompts(c); // (with the skill, which agents started outside Buddy's chats read too)
         syncedFor = BuildInfo.VERSION_CODE;
     }
 
@@ -231,10 +348,7 @@ final class Helper {
      * swapped for the marked part; one without it gets the part on top. Everything else is kept.
      */
     private static void mergeAgents(Context c, File out, String asset, int mode) throws IOException {
-        String template;
-        try (InputStream in = c.getAssets().open(asset)) {
-            template = new String(readAll(in), java.nio.charset.StandardCharsets.UTF_8).trim();
-        }
+        String template = asset(c, asset).trim();
         String ours = AGENTS_START + "\n" + template + "\n" + AGENTS_END;
         String now = null;
         if (out.exists()) {

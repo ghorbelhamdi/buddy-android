@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-ja/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">再開</string>
+    <string name="control_title">Buddy がスマートフォンを操作中</string>
+    <string name="control_text">完了するまで画面に触れないでください。自分で操作する場合は「停止」をタップしてください。</string>
+    <string name="pause_call_ended_title">通話終了 · Buddy は一時停止中</string>
+    <string name="pause_call_ended_text">タップしてタスクを再開</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="service_paused_note">一時停止中：再開するまでスマートフォンを自由に使えます</string>
+    <string name="service_paused_toast">一時停止しました。スマートフォンを使ったら、バブルの横の「一時停止中」をタップして再開してください。</string>
+    <string name="service_autopaused_touch">画面に触れたため一時停止しました。バブルの横の「一時停止中」をタップすると再開します。</string>
+    <string name="service_autopaused_call">通話のため一時停止しました。バブルの横の「一時停止中」をタップすると再開します。</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">エージェントが %1$s で初めて作業します。自分で作業させますか、それとも先に確認させますか？あとで「%2$s」で変更できます。</string>
+    <string name="first_app_trust">%1$s: 自分で作業する</string>
+    <string name="first_app_hard">%1$s: 先に確認する</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">あなたの画面に移しました：この手順はあなたの操作が必要です。このチャットのバックグラウンド モードはオフになりました。</string>
+    <string name="tool_read_screen">画面を読み取る</string>
+    <string name="tool_read_screen_info">画面上のテキスト、ボタン、入力欄を読み取ります</string>
+    <string name="tool_screenshot">スクリーンショット</string>
+    <string name="tool_screenshot_info">画面を撮影します。画像、地図、ゲーム向け</string>
+    <string name="tool_tap">タップ</string>
+    <string name="tool_tap_info">ボタン、入力欄、画面上の位置をタップします</string>
+    <string name="tool_long_press">長押し</string>
+    <string name="tool_long_press_info">押したままにします（メニューを開くときなど）</string>
+    <string name="tool_type_text">入力</string>
+    <string name="tool_type_text_info">入力欄にテキストを入力します</string>
+    <string name="tool_scroll">スクロール</string>
+    <string name="tool_scroll_info">リストやページをスクロールします</string>
+    <string name="tool_swipe">スワイプ</string>
+    <string name="tool_swipe_info">画面上で指をドラッグします</string>
+    <string name="tool_press">システムボタン</string>
+    <string name="tool_press_info">戻る、ホーム、最近使ったアプリ、キーボードの Enter</string>
+    <string name="tool_find">画面上で探す</string>
+    <string name="tool_find_info">テキストが表示されるまでスクロールします</string>
+    <string name="tool_collect">長いリストを読む</string>
+    <string name="tool_collect_info">リストや会話をスクロールしてテキストを集めます</string>
+    <string name="tool_do_steps">複数のステップを一度に</string>
+    <string name="tool_do_steps_info">タップ、入力、スクロールをまとめて実行します（フォームの入力など）</string>
+    <string name="tool_wait_for">表示を待つ</string>
+    <string name="tool_wait_for_info">テキストや画面が表示されるまで待ちます</string>
+    <string name="tool_point_out">場所を示す</string>
+    <string name="tool_point_out_info">画面上の位置を枠、丸、矢印で示します</string>
+    <string name="tool_open_app">アプリを開く</string>
+    <string name="tool_open_app_info">インストール済みのアプリを名前で開きます</string>
+    <string name="tool_open_url">リンクを開く</string>
+    <string name="tool_open_url_info">タップしたときと同じようにリンクを開きます</string>
+    <string name="routines_intro">エージェントは実行したタスクをルーティンとして保存できます。うまくいったら「それをルーティンとして保存して」と頼んでください。ルーティンはエージェントなしで同じ手順を数秒で繰り返し、承認カードはこれまでどおり表示されます。入力する文字は毎回あなたが埋める空欄です。</string>
+    <string name="routines_none">ルーティンはまだありません。</string>
+    <string name="routines_blanks">空欄: %1$s</string>
+    <string name="routines_last_run">%1$s に実行</string>
+    <string name="routines_stopped_at">手順 %1$d で停止</string>
+    <string name="routines_card_waiting">カードがあなたの回答を待っています。回答するとルーティンが始まります。</string>
+    <string name="routines_hidden">非表示の画面で実行</string>
+    <string name="routines_hidden_info">ここから始めたルーティンは専用の画面で動くので、スマホを使い続けられます。カードや質問はこれまでどおり表示されます。</string>
+    <string name="routines_run">実行</string>
+    <string name="routines_running">実行中…</string>
+    <string name="routines_delete">削除</string>
+    <string name="routines_delete_title">「%1$s」を削除しますか？</string>
+    <string name="routines_delete_text">手順は完全に削除されます。エージェントはまた別の機会に保存できます。</string>
+    <string name="routines_step_open">%1$s を開く</string>
+    <string name="routines_step_tap">%1$s をタップ</string>
+    <string name="routines_step_hold">%1$s を長押し</string>
+    <string name="routines_step_type">%1$s を入力%2$s</string>
+    <string name="routines_step_scroll">スクロール</string>
+    <string name="routines_step_swipe">スワイプ</string>
+    <string name="routines_step_back">戻るを押す</string>
+    <string name="routines_step_press">ボタンを押す</string>
+    <string name="routines_step_find">「%1$s」までスクロール</string>
+    <string name="routines_step_wait">待つ</string>
+    <string name="routines_blanks_info">今回は何を入力しますか？</string>
+    <string name="routines_blanks_need">すべての空欄を埋めてください。</string>
+    <string name="routines_need_access">Buddy のユーザー補助サービスがオフのため、画面を使えません。</string>
+    <string name="routines_done_title">「%1$s」が完了しました</string>
+    <string name="routines_done_text">すべての手順が成功しました。</string>
+    <string name="routines_stopped_title">「%1$s」が止まりました</string>
+    <string name="routines_finish">エージェントに仕上げを頼む</string>
+    <string name="shortcut_routine_gone">このルーティンは削除されました。</string>
+    <string name="routines_home">ホーム画面に追加</string>
+    <string name="routines_started">「%1$s」を実行中…</string>
+    <string name="routines_busy">「%1$s」を実行中です。ルーティンは一度に1つだけです。</string>
+    <string name="routines_agent_title">「%1$s」を実行しますか？</string>
+    <string name="routines_agent_text">いまエージェントがスマートフォンを使っています。ルーティンはエージェントと画面を共有することになります。</string>
+    <string name="routines_changed">ホーム画面に追加した後で、このルーティンは変更されました。現在の手順:</string>
+    <string name="routine_saved_note">ルーティン「%1$s」を保存しました（設定 → ルーティン）</string>
+    <string name="activity_routine">「%1$s」を実行中</string>
+    <string name="tool_routine">ルーティン</string>
+    <string name="tool_routine_info">タスクの手順を保存し、考え直さずに繰り返します</string>
+    <plurals name="routines_steps">
+        <item quantity="other">%d 手順</item>
+    </plurals>
+</resources>

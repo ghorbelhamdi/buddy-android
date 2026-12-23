@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-uk/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Продовжити</string>
+    <string name="control_title">Buddy керує вашим телефоном</string>
+    <!-- "Stop" is the notification's button (control_stop): use the same word. -->
+    <string name="control_text">Не торкайтеся екрана, доки все не завершиться, або натисніть «Зупинити», щоб узяти керування на себе.</string>
+    <string name="pause_call_ended_title">Дзвінок завершено · Buddy на паузі</string>
+    <string name="pause_call_ended_text">Торкніться, щоб продовжити завдання</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <!-- Note in the chat when the user pauses the agent. -->
+    <string name="service_paused_note">Пауза: телефон ваш, доки ви не продовжите</string>
+    <string name="service_paused_toast">Пауза. Користуйтеся телефоном, а потім торкніться «Пауза» поруч із бульбашкою, щоб продовжити.</string>
+    <string name="service_autopaused_touch">Пауза: ви торкнулися екрана. Торкніться «Пауза» поруч із бульбашкою, щоб продовжити.</string>
+    <string name="service_autopaused_call">Пауза через дзвінок. Торкніться «Пауза» поруч із бульбашкою, щоб продовжити.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">Агент уперше працює в застосунку %1$s. Чи може він працювати там сам, чи має спершу запитати? Це можна змінити пізніше в розділі «%2$s».</string>
+    <string name="first_app_trust">%1$s: працює сам</string>
+    <string name="first_app_hard">%1$s: спершу питає</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">Перенесено на ваш екран: цей крок маєте зробити ви. Фоновий режим для цього чату тепер вимкнено.</string>
+    <string name="tool_read_screen">Читання екрана</string>
+    <string name="tool_read_screen_info">Читає, що на екрані: тексти, кнопки й поля</string>
+    <string name="tool_screenshot">Знімок екрана</string>
+    <string name="tool_screenshot_info">Робить знімок екрана для зображень, карт та ігор</string>
+    <string name="tool_tap">Натискання</string>
+    <string name="tool_tap_info">Натискає кнопку, поле або місце на екрані</string>
+    <string name="tool_long_press">Довге натискання</string>
+    <string name="tool_long_press_info">Натискає й утримує, наприклад щоб відкрити меню</string>
+    <string name="tool_type_text">Введення тексту</string>
+    <string name="tool_type_text_info">Вводить текст у поле</string>
+    <string name="tool_scroll">Прокручування</string>
+    <string name="tool_scroll_info">Прокручує список або сторінку</string>
+    <string name="tool_swipe">Проведення</string>
+    <string name="tool_swipe_info">Проводить пальцем по екрану</string>
+    <string name="tool_press">Системні кнопки</string>
+    <string name="tool_press_info">Назад, Головний екран, недавні додатки й Enter на клавіатурі</string>
+    <string name="tool_find">Пошук на екрані</string>
+    <string name="tool_find_info">Прокручує, доки не з\'явиться потрібний текст</string>
+    <string name="tool_collect">Читання довгого списку</string>
+    <string name="tool_collect_info">Прокручує список або розмову й збирає текст</string>
+    <string name="tool_do_steps">Кілька кроків одразу</string>
+    <string name="tool_do_steps_info">Натискання, введення й прокручування за один раз, наприклад щоб заповнити форму</string>
+    <string name="tool_wait_for">Очікування події</string>
+    <string name="tool_wait_for_info">Чекає, доки не з\'явиться текст або екран</string>
+    <string name="tool_point_out">Вказати на екрані</string>
+    <string name="tool_point_out_info">Позначає для вас місце на екрані рамкою, колом або стрілкою</string>
+    <string name="tool_open_app">Відкрити додаток</string>
+    <string name="tool_open_app_info">Відкриває встановлений додаток за назвою</string>
+    <string name="tool_open_url">Відкрити посилання</string>
+    <string name="tool_open_url_info">Відкриває посилання так само, як натискання на нього</string>
+    <string name="routines_intro">Агент може зберегти виконане завдання як сценарій: якщо все вдалося, попросіть його «зберегти це як сценарій». Сценарій повторює ті самі кроки за секунди, без агента, а картки підтвердження все одно з’являються. Текст, який він вводить, — це поле, яке ви заповнюєте щоразу.</string>
+    <string name="routines_none">Сценаріїв поки немає.</string>
+    <string name="routines_blanks">Поля: %1$s</string>
+    <string name="routines_last_run">Запускався %1$s</string>
+    <string name="routines_stopped_at">зупинився на кроці %1$d</string>
+    <string name="routines_card_waiting">Картка чекає на вашу відповідь: сценарій почнеться, щойно ви відповісте.</string>
+    <string name="routines_hidden">Виконувати на прихованому екрані</string>
+    <string name="routines_hidden_info">Сценарії, запущені тут, виконуються на окремому екрані, тож ви можете користуватися телефоном. Картки й запитання все одно з’являться у вас.</string>
+    <string name="routines_run">Запустити</string>
+    <string name="routines_running">Виконується…</string>
+    <string name="routines_delete">Видалити</string>
+    <string name="routines_delete_title">Видалити «%1$s»?</string>
+    <string name="routines_delete_text">Його кроки зникнуть назавжди. Агент зможе зберегти його знову іншим разом.</string>
+    <string name="routines_step_open">Відкрити %1$s</string>
+    <string name="routines_step_tap">Торкнутися %1$s</string>
+    <string name="routines_step_hold">Довго натиснути %1$s</string>
+    <string name="routines_step_type">Ввести %1$s%2$s</string>
+    <string name="routines_step_scroll">Прокрутити</string>
+    <string name="routines_step_swipe">Провести</string>
+    <string name="routines_step_back">Натиснути «Назад»</string>
+    <string name="routines_step_press">Натиснути кнопку</string>
+    <string name="routines_step_find">Прокрутити до «%1$s»</string>
+    <string name="routines_step_wait">Зачекати</string>
+    <string name="routines_blanks_info">Що ввести цього разу?</string>
+    <string name="routines_blanks_need">Заповніть усі поля.</string>
+    <string name="routines_need_access">Службу спеціальних можливостей Buddy вимкнено, тому він не може працювати з екраном.</string>
+    <string name="routines_done_title">«%1$s» виконано</string>
+    <string name="routines_done_text">Усі кроки пройшли.</string>
+    <string name="routines_stopped_title">«%1$s» зупинився</string>
+    <string name="routines_finish">Попросити агента завершити</string>
+    <string name="shortcut_routine_gone">Цей сценарій видалено.</string>
+    <string name="routines_home">Додати на головний екран</string>
+    <string name="routines_started">Запускаю «%1$s»…</string>
+    <string name="routines_busy">«%1$s» уже виконується: лише один сценарій за раз.</string>
+    <string name="routines_agent_title">Запустити «%1$s»?</string>
+    <string name="routines_agent_text">Зараз телефоном користується агент. Сценарій ділитиме з ним екран.</string>
+    <string name="routines_changed">Цей сценарій змінився відтоді, як ви додали його на головний екран. Його кроки зараз:</string>
+    <string name="routine_saved_note">Сценарій «%1$s» збережено (Налаштування → Сценарії)</string>
+    <string name="activity_routine">Виконую «%1$s»</string>
+    <string name="tool_routine">Сценарії</string>
+    <string name="tool_routine_info">Зберігає кроки завдання й повторює їх, не продумуючи наново</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d крок</item>
+        <item quantity="few">%d кроки</item>
+        <item quantity="many">%d кроків</item>
+        <item quantity="other">%d кроку</item>
+    </plurals>
+</resources>

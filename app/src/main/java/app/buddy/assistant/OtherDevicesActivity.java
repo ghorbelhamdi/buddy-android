@@ -62,7 +62,7 @@ public class OtherDevicesActivity extends Screen {
                 });
         sw.setBackground(outlined(this, CARD, 16, OUTLINE, 1));
         body.addView(sw, gap(14));
-        if (WebDevices.on(this)) { // (only the phone turns this on: a paired device can only look)
+        if (WebDevices.on(this) && Edition.full() != null) { // (only the phone turns this on: a paired device can only look)
             LinearLayout scr = switchRow(this, getString(R.string.web_screens_switch), getString(R.string.web_screens_info),
                     Prefs.webScreens(this), on -> {
                         Prefs.setWebScreens(this, on);

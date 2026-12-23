@@ -30,13 +30,16 @@ import java.util.List;
  * then copied out of it to a folder only Buddy itself can reach (not in backups), checked against its own SHA-256 on
  * the way: the helper runs outside Linux, so code that an agent in Linux could change mustn't be loaded there, and the
  * model mustn't be one an agent could change either (tokens.txt alone decides what the transcript says).
+ *
+ * Not in Buddy Code, which downloads no program (Edition.DOWNLOADED_NATIVE): nothing there offers Parakeet, and what
+ * would download or start it refuses.
  */
 final class Parakeet {
     /** sherpa-onnx's release: native/stt.c is built with its header (third_party/sherpa-onnx), and checks it. */
     static final String SHERPA = "2.0.1";
     static final String NAME = "Parakeet TDT 0.6B v3", LICENSE = "CC BY 4.0";
-    private static final String LIB_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v" + SHERPA
-            + "/sherpa-onnx-v" + SHERPA + "-android.tar.bz2";
+    private static final String LIB_URL = Edition.DOWNLOADED_NATIVE ? "https://github.com/k2-fsa/sherpa-onnx/releases/download/v"
+            + SHERPA + "/sherpa-onnx-v" + SHERPA + "-android.tar.bz2" : "";
     private static final String LIB_SHA = "39003753ec293425ed56723ea9b972b98841a490af3311670c3060548d654330";
     private static final long LIB_SIZE = 45300379L;
     /** The two libraries the helper loads, from that archive: name, SHA-256. */
@@ -144,6 +147,7 @@ final class Parakeet {
      * the phone at a time: it waits for the models on this phone's (OnPhone's lock).
      */
     static String download(Context c) {
+        if (!Edition.DOWNLOADED_NATIVE) return "Parakeet isn't in Buddy Code.";
         synchronized (OnPhone.DOWNLOADS) {
             if (cancelled) return null;
             if (!libsReady(c)) {
@@ -303,6 +307,7 @@ final class Parakeet {
 
     /** The helper running with the model loaded: null when it is, else why not (its own words). Off the main thread. */
     static String ensure(Context c) {
+        if (!Edition.DOWNLOADED_NATIVE) return download(c); // (why not)
         synchronized (HELPER) {
             if (proc != null && proc.isAlive() && ready) return null;
             stop0();
@@ -433,6 +438,7 @@ final class Parakeet {
 
     /** Load the model ahead of time (a chat or the bubble opened), so the first tap on the mic is quick. */
     static void prepare(Context c) {
+        if (!Edition.DOWNLOADED_NATIVE) return;
         if (ready || preparing || !downloaded(c)) {
             if (ready) touch();
             return;
@@ -463,6 +469,7 @@ final class Parakeet {
 
     /** Start listening; the model loads meanwhile if it isn't yet (nothing said is lost). Main thread. */
     static String listen(Context c, Voice.Listener l) {
+        if (!Edition.DOWNLOADED_NATIVE) return download(c); // (why not)
         final Context app = c.getApplicationContext();
         if (!downloaded(app)) return app.getString(R.string.parakeet_not_downloaded);
         final SpeechPieces pieces = new SpeechPieces();

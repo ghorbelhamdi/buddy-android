@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Turkish. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Güven: ajan burada onay pencereleri olmadan kendi başına çalışır.\nKatı: düğme kurallarınız karar verir. Gönder, Öde, Sil… bir kartta onayınızı gerektirir.\nAkıllı: önce kurallar, ardından Buddy Code\'daki denetçi yapay zeka diğer her dokunmayı isteğinize göre kontrol eder. Buradan başlattığınız rutinler “Katı” gibi çalışır.\nAjanlar Buddy MCP\'nin kendisine asla dokunamaz.</string>
+    <string name="guard_why_setup">Önerilen: önce sor</string>
+    <string name="routines_need_access">Ekran erişimi kapalı.</string>
+    <string name="routine_saved_note">“%1$s” rutini kaydedildi (Buddy MCP → Rutinler)</string>
+    <string name="pause_call_ended_title">Arama bitti · Buddy MCP duraklatıldı</string>
+</resources>

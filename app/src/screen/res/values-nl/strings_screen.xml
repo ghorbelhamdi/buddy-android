@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-nl/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Hervatten</string>
+    <string name="control_title">Buddy bedient je telefoon</string>
+    <string name="control_text">Raak het scherm niet aan tot Buddy klaar is, of tik op Stoppen om het over te nemen.</string>
+    <string name="pause_call_ended_title">Gesprek beëindigd · Buddy is gepauzeerd</string>
+    <string name="pause_call_ended_text">Tik om de taak te hervatten</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="service_paused_note">Gepauzeerd: de telefoon is van jou tot je hervat</string>
+    <string name="service_paused_toast">Gepauzeerd. Gebruik je telefoon en tik daarna op ‘Gepauzeerd’ naast de bubbel om te hervatten.</string>
+    <string name="service_autopaused_touch">Gepauzeerd omdat je het scherm aanraakte. Tik op ‘Gepauzeerd’ naast de bubbel om te hervatten.</string>
+    <string name="service_autopaused_call">Gepauzeerd vanwege een oproep. Tik op ‘Gepauzeerd’ naast de bubbel om te hervatten.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">Voor het eerst werkt een agent in %1$s. Mag hij daar zelfstandig werken, of moet hij het eerst vragen? Je kunt dit later wijzigen bij %2$s.</string>
+    <string name="first_app_trust">%1$s: werkt zelfstandig</string>
+    <string name="first_app_hard">%1$s: vraagt het eerst</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">Naar je scherm verplaatst: deze stap heeft jou nodig. De achtergrondmodus staat nu uit voor deze chat.</string>
+    <string name="tool_read_screen">Scherm lezen</string>
+    <string name="tool_read_screen_info">Leest wat er op het scherm staat: teksten, knoppen en velden</string>
+    <string name="tool_screenshot">Screenshot</string>
+    <string name="tool_screenshot_info">Maakt een foto van het scherm, voor afbeeldingen, kaarten en games</string>
+    <string name="tool_tap">Tikken</string>
+    <string name="tool_tap_info">Tikt op een knop, een veld of een plek op het scherm</string>
+    <string name="tool_long_press">Lang indrukken</string>
+    <string name="tool_long_press_info">Houdt ingedrukt, bijv. om een menu te openen</string>
+    <string name="tool_type_text">Typen</string>
+    <string name="tool_type_text_info">Typt tekst in een veld</string>
+    <string name="tool_scroll">Scrollen</string>
+    <string name="tool_scroll_info">Scrolt door een lijst of een pagina</string>
+    <string name="tool_swipe">Vegen</string>
+    <string name="tool_swipe_info">Sleept een vinger over het scherm</string>
+    <string name="tool_press">Systeemknoppen</string>
+    <string name="tool_press_info">Terug, Home, recente apps en Enter op het toetsenbord</string>
+    <string name="tool_find">Zoeken op het scherm</string>
+    <string name="tool_find_info">Scrolt tot er een bepaalde tekst verschijnt</string>
+    <string name="tool_collect">Lange lijst lezen</string>
+    <string name="tool_collect_info">Scrolt door een lijst of gesprek en verzamelt de tekst</string>
+    <string name="tool_do_steps">Meerdere stappen tegelijk</string>
+    <string name="tool_do_steps_info">Tikken, typen en scrollen in één keer, bijv. om een formulier in te vullen</string>
+    <string name="tool_wait_for">Wachten op iets</string>
+    <string name="tool_wait_for_info">Wacht tot een tekst of scherm verschijnt</string>
+    <string name="tool_point_out">Iets aanwijzen</string>
+    <string name="tool_point_out_info">Markeert een plek op het scherm voor je, met een kader, cirkel of pijl</string>
+    <string name="tool_open_app">App openen</string>
+    <string name="tool_open_app_info">Opent een geïnstalleerde app op naam</string>
+    <string name="tool_open_url">Link openen</string>
+    <string name="tool_open_url_info">Opent een link zoals tikken erop zou doen</string>
+    <string name="routines_intro">Een agent kan een taak die hij deed als routine bewaren: vraag hem als het goed ging om “dat als routine te bewaren”. Een routine doet dezelfde stappen in seconden opnieuw, zonder de agent, en goedkeuringskaarten verschijnen nog steeds. Tekst die hij typt is een leeg veld dat je elke keer invult.</string>
+    <string name="routines_none">Nog geen routines.</string>
+    <string name="routines_blanks">Velden: %1$s</string>
+    <string name="routines_last_run">Gedaan %1$s</string>
+    <string name="routines_stopped_at">gestopt bij stap %1$d</string>
+    <string name="routines_card_waiting">Er wacht een kaart op je antwoord: de routine start zodra je hebt geantwoord.</string>
+    <string name="routines_hidden">Op het verborgen scherm uitvoeren</string>
+    <string name="routines_hidden_info">Routines die je hier start draaien op een eigen scherm, zodat je de telefoon kunt blijven gebruiken. Kaarten en vragen komen nog steeds bij jou.</string>
+    <string name="routines_run">Starten</string>
+    <string name="routines_running">Bezig…</string>
+    <string name="routines_delete">Verwijderen</string>
+    <string name="routines_delete_title">“%1$s” verwijderen?</string>
+    <string name="routines_delete_text">De stappen zijn voorgoed weg. Een agent kan hem een andere keer opnieuw bewaren.</string>
+    <string name="routines_step_open">%1$s openen</string>
+    <string name="routines_step_tap">Op %1$s tikken</string>
+    <string name="routines_step_hold">%1$s lang indrukken</string>
+    <string name="routines_step_type">%1$s typen%2$s</string>
+    <string name="routines_step_scroll">Scrollen</string>
+    <string name="routines_step_swipe">Vegen</string>
+    <string name="routines_step_back">Terug indrukken</string>
+    <string name="routines_step_press">Een knop indrukken</string>
+    <string name="routines_step_find">Scrollen naar “%1$s”</string>
+    <string name="routines_step_wait">Wachten</string>
+    <string name="routines_blanks_info">Wat moet hij deze keer typen?</string>
+    <string name="routines_blanks_need">Vul elk veld in.</string>
+    <string name="routines_need_access">De toegankelijkheidsservice van Buddy staat uit, dus hij kan het scherm niet gebruiken.</string>
+    <string name="routines_done_title">“%1$s” is klaar</string>
+    <string name="routines_done_text">Alle stappen zijn gelukt.</string>
+    <string name="routines_stopped_title">“%1$s” is gestopt</string>
+    <string name="routines_finish">Laat een agent het afmaken</string>
+    <string name="shortcut_routine_gone">Deze routine is verwijderd.</string>
+    <string name="routines_home">Toevoegen aan startscherm</string>
+    <string name="routines_started">“%1$s” wordt uitgevoerd…</string>
+    <string name="routines_busy">“%1$s” loopt al: één routine tegelijk.</string>
+    <string name="routines_agent_title">“%1$s” starten?</string>
+    <string name="routines_agent_text">Er gebruikt nu een agent de telefoon. De routine zou het scherm met hem delen.</string>
+    <string name="routines_changed">Deze routine is veranderd sinds je hem op het startscherm zette. De stappen nu:</string>
+    <string name="routine_saved_note">Routine “%1$s” bewaard (Instellingen → Routines)</string>
+    <string name="activity_routine">Bezig met “%1$s”</string>
+    <string name="tool_routine">Routines</string>
+    <string name="tool_routine_info">Bewaart de stappen van een taak en herhaalt ze zonder ze opnieuw uit te zoeken</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d stap</item>
+        <item quantity="other">%d stappen</item>
+    </plurals>
+</resources>

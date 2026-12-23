@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Nepali. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">विश्वास: एजेन्टले यहाँ स्वीकृति पपअप बिना आफैं काम गर्छ।\nकडा: तपाईंका बटन नियमहरूले निर्णय गर्छन्। पठाउने, तिर्ने, मेटाउने… का लागि कार्डमा तपाईंको स्वीकृति चाहिन्छ।\nस्मार्ट: नियमहरू, त्यसपछि Buddy Code को समीक्षक AI ले बाँकी हरेक ट्याप तपाईंको अनुरोधसँग जाँच्छ। यहाँबाट सुरु गरेका रुटिनहरू “कडा” जस्तै चल्छन्।\nएजेन्टहरूले Buddy MCP लाई नै कहिल्यै ट्याप गर्न सक्दैनन्।</string>
+    <string name="guard_why_setup">सुझाव गरिएको: पहिले सोध्ने</string>
+    <string name="routines_need_access">स्क्रिन पहुँच बन्द छ।</string>
+    <string name="routine_saved_note">रुटिन “%1$s” सेभ भयो (Buddy MCP → रुटिनहरू)</string>
+    <string name="pause_call_ended_title">कल सकियो · Buddy MCP रोकिएको छ</string>
+</resources>

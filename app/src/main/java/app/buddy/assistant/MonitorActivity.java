@@ -90,6 +90,8 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         tp.setMargins(dp(this, 16), dp(this, 12), dp(this, 16), 0);
         list.addView(tc, tp);
 
+        FullFeatures full = Edition.full();
+        outsideScreens = full == null ? null : full.outsideScreens(this);
         // sessions from outside Buddy (a paired computer, this phone's terminal) at work on the phone: what they see,
         // and Stop. Shown only while there is one
         outsideBox = column(this);
@@ -137,12 +139,10 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
 
     private LinearLayout outsideBox, outsideList;
     private String outsideShown = "";
-    /** Each outside session's row parts: {state line, picture, Bring to my screen}. */
-    private final java.util.Map<String, View[]> outsideRows = new java.util.HashMap<>();
-    /** Sessions whose picture is being fetched. */
-    private final java.util.Set<String> framing = java.util.concurrent.ConcurrentHashMap.newKeySet();
-    /** Per session: its last call when its picture was fetched, and when (elapsedRealtime). */
-    private final java.util.Map<String, long[]> framed = new java.util.HashMap<>();
+    /** Each outside session's line: when it last did something. */
+    private final java.util.Map<String, TextView> outsideRows = new java.util.HashMap<>();
+    /** Their hidden screens in those rows, or null in an app without them. */
+    private FullFeatures.OutsideScreens outsideScreens;
     private final Runnable outsidePoll = new Runnable() {
         @Override
         public void run() {
@@ -154,8 +154,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
 
     /** The outside sessions working now (or still on a hidden screen): rebuilt when that set changes, else refreshed. */
     private void refreshOutside() {
-        BuddyService svc = BuddyService.get();
-        java.util.List<String> keys = svc == null ? new java.util.ArrayList<>() : Background.outsideWorking();
+        java.util.List<String> keys = OutsideSessions.outsideWorking();
         java.util.List<String> sorted = new java.util.ArrayList<>(keys);
         java.util.Collections.sort(sorted); // which sessions, not their order: taking turns doesn't rebuild the rows
         String sig = TextUtils.join(",", sorted);
@@ -163,37 +162,16 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
             outsideShown = sig;
             outsideList.removeAllViews();
             outsideRows.clear();
-            framed.clear(); // new rows start blank
+            if (outsideScreens != null) outsideScreens.clear();
             for (String k : keys) outsideList.addView(outsideRow(k));
         }
         outsideBox.setVisibility(keys.isEmpty() ? View.GONE : View.VISIBLE);
         for (String k : keys) {
-            View[] v = outsideRows.get(k);
-            if (v == null) continue;
-            boolean hidden = Background.outsideHidden(k);
-            CharSequence when = DateUtils.getRelativeTimeSpanString(Background.outsideLastCall(k),
+            TextView line = outsideRows.get(k);
+            if (line == null) continue;
+            CharSequence when = DateUtils.getRelativeTimeSpanString(OutsideSessions.outsideLastCall(k),
                     System.currentTimeMillis(), DateUtils.SECOND_IN_MILLIS);
-            ((TextView) v[0]).setText(getString(hidden ? R.string.monitor_outside_hidden : R.string.monitor_outside_screen, when));
-            v[1].setVisibility(hidden ? View.VISIBLE : View.GONE);
-            v[2].setVisibility(hidden ? View.VISIBLE : View.GONE);
-            if (!hidden) continue;
-            final android.widget.ImageView pic = (android.widget.ImageView) v[1];
-            final android.content.Context app = getApplicationContext();
-            // a new picture every 3 s at most while the session works, every 6 s while it doesn't
-            long call = Background.outsideLastCall(k), t = android.os.SystemClock.elapsedRealtime();
-            long[] f = framed.get(k);
-            if (f != null && (t - f[1] < 3000 || f[0] == call && t - f[1] < 6000)) continue;
-            if (!framing.add(k)) continue; // the last picture is still on its way
-            framed.put(k, new long[]{call, t});
-            new Thread(() -> { // what its hidden screen shows now
-                try {
-                    byte[] jpg = Background.frame(app, k, 480, 60);
-                    android.graphics.Bitmap b = jpg == null ? null : android.graphics.BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
-                    if (b != null) runOnUiThread(() -> pic.setImageBitmap(b));
-                } finally {
-                    framing.remove(k);
-                }
-            }).start();
+            line.setText(outsideScreens == null ? when : outsideScreens.refresh(k, when));
         }
     }
 
@@ -204,44 +182,28 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         LinearLayout head = row(this);
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
         head.addView(dot(this, OK, 8));
-        TextView name = title(this, Background.outsideName(this, key), 15);
+        TextView name = title(this, OutsideSessions.outsideName(this, key), 15);
         name.setPaddingRelative(dp(this, 10), 0, 0, 0);
         head.addView(name, weight1());
         card.addView(head, full());
         TextView state = text(this, "", 13, MUTED);
         state.setPaddingRelative(0, dp(this, 4), 0, 0);
         card.addView(state, full());
-        android.widget.ImageView pic = new android.widget.ImageView(this);
-        pic.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        pic.setAdjustViewBounds(true);
-        pic.setBackground(rounded(this, CODE, 12));
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 260));
-        pp.topMargin = dp(this, 10);
-        card.addView(pic, pp);
         LinearLayout btns = row(this);
         btns.setPaddingRelative(0, dp(this, 10), 0, 0);
-        Button bring = button(this, getString(R.string.monitor_outside_bring), false);
-        bring.setOnClickListener(v -> {
-            BuddyService svc = BuddyService.get();
-            if (svc == null) return;
-            new Thread(() -> Background.bringOutsideToScreen(svc, key)).start();
-        });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(this, 44), 1);
-        btns.addView(bring, bp);
+        if (outsideScreens != null) outsideScreens.row(key, card, btns);
         Button stop = button(this, getString(R.string.control_stop), false);
         stop.setTextColor(ERR);
         stop.setOnClickListener(v -> {
-            BuddyService svc = BuddyService.get();
-            if (svc == null) return;
-            Background.stopOutside(svc, key);
+            OutsideSessions.stopOutside(BuddyCore.get(), key);
             Toast.makeText(this, R.string.monitor_outside_stopped, Toast.LENGTH_LONG).show();
             refreshOutside();
         });
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, dp(this, 44), 1);
-        sp.setMarginStart(dp(this, 10));
+        if (outsideScreens != null) sp.setMarginStart(dp(this, 10));
         btns.addView(stop, sp);
         card.addView(btns, full());
-        outsideRows.put(key, new View[]{state, pic, bring});
+        outsideRows.put(key, state);
         LinearLayout.LayoutParams cp = full();
         cp.topMargin = dp(this, 8);
         card.setLayoutParams(cp);
@@ -261,10 +223,6 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         visible = true;
         hub.monitor = this;
         pulse.start();
-        if (BuddyService.get() == null) {
-            runningEmpty.setText(R.string.monitor_service_off);
-            return;
-        }
         request("recent");
         running.post(poll);
         outsideList.post(outsidePoll);

@@ -9,7 +9,6 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -117,7 +116,7 @@ final class TeamUi {
             TextView mi = text(a, a.getString(R.string.team_q_members_info), 13, MUTED);
             mi.setPaddingRelative(dp(a, 2), 0, 0, 0);
             box.addView(mi);
-            diagram(a, box, t, leader, render[0]);
+            diagram(a, ses, box, t, leader, render[0]);
             section(a, box, a.getString(R.string.team_q_workspace), known[1]);
             segmented(a, box, new String[][]{{Team.SEP, a.getString(R.string.team_ws_sep), a.getString(R.string.team_ws_sep_info)},
                     {Team.SAME, a.getString(R.string.team_ws_same), a.getString(R.string.team_ws_same_info)},
@@ -125,21 +124,9 @@ final class TeamUi {
                 t.workspace = v;
                 render[0].run();
             });
-            boolean screens = Background.setUp(a);
-            section(a, box, a.getString(R.string.team_q_apps), known[2]);
-            if (!screens) { // (without background mode there is no screen to share)
-                t.apps = Team.NONE;
-                TextView no = text(a, a.getString(R.string.team_q_apps_no_background), 13, MUTED);
-                no.setPaddingRelative(dp(a, 2), 0, 0, 0);
-                box.addView(no);
-            } else {
-                segmented(a, box, new String[][]{{Team.DIFF, a.getString(R.string.team_apps_diff), a.getString(R.string.team_apps_diff_info)},
-                        {Team.TURN, a.getString(R.string.team_apps_turn), a.getString(R.string.team_apps_turn_info)},
-                        {Team.NONE, a.getString(R.string.team_apps_none), a.getString(R.string.team_apps_none_info)}}, t.apps, v -> {
-                    t.apps = v;
-                    render[0].run();
-                });
-            }
+            FullFeatures full = Edition.full();
+            if (full != null) full.teamApps(a, box, t, known[2], render[0]);
+            else t.apps = Team.NONE; // (no phone screen for the members to share)
             TextView then = text(a, a.getString(R.string.team_then_asks), 13, TEXT2);
             then.setPaddingRelative(dp(a, 2), dp(a, 16), 0, 0);
             box.addView(then);
@@ -168,7 +155,7 @@ final class TeamUi {
     }
 
     /** A section's name on the setup sheet; from: the user said it in the chat already (marked so). */
-    private static void section(Context c, LinearLayout box, String name, boolean from) {
+    static void section(Context c, LinearLayout box, String name, boolean from) {
         LinearLayout r = row(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPaddingRelative(dp(c, 2), dp(c, 18), 0, dp(c, 8));
@@ -184,7 +171,7 @@ final class TeamUi {
     }
 
     /** Three choices side by side ({value, name, what it means}), the one on filled; what it means under them. */
-    private static void segmented(Context c, LinearLayout box, String[][] o, String on, final Pick1 pick) {
+    static void segmented(Context c, LinearLayout box, String[][] o, String on, final Pick1 pick) {
         LinearLayout r = row(c);
         r.setBackground(rounded(c, CARD2, 22));
         r.setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4));
@@ -214,25 +201,34 @@ final class TeamUi {
     }
 
     /** The members in the structure's shape: the leader on top, then the others, each with its agent and model to pick. */
-    private static void diagram(final Activity a, LinearLayout box, final Team t, final String[] leader, final Runnable render) {
+    private static void diagram(final Activity a, Sessions.Session ses, LinearLayout box, final Team t, final String[] leader, final Runnable render) {
         // the leader: this chat's own agent (changing it here changes the chat's)
         View lead = node(a, a.getString(R.string.team_leader), Team.leaderColor(a), a.getString(R.string.team_this_chat), true,
-                leader[0], leader[1], agent -> {
+                leader[0], leader[1], null, agent -> {
                     leader[0] = agent;
                     leader[1] = "";
                     render.run();
                 }, model -> {
                     leader[1] = model;
                     render.run();
-                }, null, null);
+                }, null, null, null);
+        String leadEffort = Team.effortOn(ses, leader[0], leader[1]);
         List<View> cards = new ArrayList<>();
         for (final Team.Member m : t.members) {
-            cards.add(node(a, m.name, Team.color(a, m.color), null, false, m.agent, m.model, agent -> {
+            // (never picked: what it gets, from its own chat or the leader)
+            String effort = m.effort(Team.session(ChatHub.get(a), ses.id, m.id), leader[0], leader[1], leadEffort);
+            cards.add(node(a, m.name, Team.color(a, m.color), null, false, m.agent, m.model, effort, agent -> {
+                if (!agent.equals(m.agent)) m.effort = null; // (the levels are each agent's own)
                 m.agent = agent;
                 m.model = "";
+                m.modelChanged();
                 render.run();
             }, model -> {
                 m.model = model;
+                m.modelChanged();
+                render.run();
+            }, level -> {
+                m.effort = level;
                 render.run();
             }, () -> rename(a, m, t, render), () -> {
                 t.members.remove(m);
@@ -313,13 +309,6 @@ final class TeamUi {
         }
     }
 
-    /** Members' last pictures of their hidden screens, shown at once when the panel is drawn again. */
-    private static final java.util.Map<String, android.graphics.Bitmap> PICTURES = new java.util.concurrent.ConcurrentHashMap<>();
-    /** Where each member's picture shows now (the panel is drawn anew), when its last one was asked for, and which load. */
-    private static final java.util.Map<String, ImageView> PICTURE_VIEWS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<String, Long> PICTURE_AT = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Set<String> LOADING = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
     /**
      * The team panel (the team bar opens it): the team drawn in its shape, each one with its agent and model, what
      * it is for, what it does now and its last answer; a member with an app on its hidden screen shows that screen
@@ -354,37 +343,19 @@ final class TeamUi {
             name.setPaddingRelative(dp(a, 12), 0, 0, 0);
             head.addView(name, weight1());
             box.addView(head, full());
+            FullFeatures full = Edition.full();
             StringBuilder how = new StringBuilder(a.getString(Team.SEP.equals(t.workspace) ? R.string.team_ws_sep
-                    : Team.LOOK.equals(t.workspace) ? R.string.team_ws_look : R.string.team_ws_same))
-                    .append(" · ").append(a.getString(Team.TURN.equals(t.apps) ? R.string.team_apps_turn
-                            : Team.NONE.equals(t.apps) ? R.string.team_apps_none : R.string.team_apps_diff));
+                    : Team.LOOK.equals(t.workspace) ? R.string.team_ws_look : R.string.team_ws_same));
+            if (full != null) how.append(" · ").append(a.getString(Team.TURN.equals(t.apps) ? R.string.team_apps_turn
+                    : Team.NONE.equals(t.apps) ? R.string.team_apps_none : R.string.team_apps_diff));
             TextView hw = text(a, how.toString(), 13, MUTED);
             hw.setPaddingRelative(0, dp(a, 6), 0, 0);
             box.addView(hw);
-            // Screens | Members: the members' hidden screens live (TeamScreens), or their cards as before
-            boolean anyScreen = !TeamScreens.withScreens(a, hub, ses).isEmpty();
-            String tab = TeamScreens.TAB.containsKey(ses.id) ? TeamScreens.TAB.get(ses.id) : anyScreen ? "screens" : "members";
-            LinearLayout tabs = row(a);
-            tabs.setBackground(rounded(a, CARD2, 12));
-            tabs.setPadding(dp(a, 3), dp(a, 3), dp(a, 3), dp(a, 3));
-            for (String[] x : new String[][]{{"screens", a.getString(R.string.team_tab_screens)}, {"members", a.getString(R.string.team_tab_members)}}) {
-                boolean on = x[0].equals(tab);
-                TextView tb = text(a, x[1], 14, on ? TEXT : MUTED);
-                tb.setTypeface(sans(a, on ? 600 : 500));
-                tb.setGravity(Gravity.CENTER);
-                tb.setBackground(rounded(a, on ? CARD : 0x00000000, 10));
-                tb.setOnClickListener(v -> {
-                    TeamScreens.TAB.put(ses.id, x[0]);
-                    shown.refresh.run();
-                });
-                tabs.addView(tb, new LinearLayout.LayoutParams(0, dp(a, 40), 1));
-            }
-            LinearLayout.LayoutParams tbp = full();
-            tbp.topMargin = dp(a, 12);
-            box.addView(tabs, tbp);
+            // Screens | Members: the members' hidden screens live, or their cards (all there is without background mode)
+            String tab = full == null ? "members" : full.teamTabs(a, hub, ses, box, () -> shown.refresh.run());
             boolean screens = false;
             if ("screens".equals(tab)) {
-                screens = TeamScreens.build(a, hub, ses, box, h -> {
+                screens = Hidden.buildTeamScreens(a, hub, ses, box, h -> {
                     shown.dialog.dismiss();
                     if (h != here) ChatActivity.openInTeam(a, ses, here, h);
                 }, () -> shown.refresh.run());
@@ -400,10 +371,10 @@ final class TeamUi {
             for (Team.Member m : t.members) {
                 final Sessions.Session h = Team.session(hub, ses.id, m.id);
                 // (or its app is on the user's screen, taken over: its card is where it is given back)
-                boolean screen = h != null && h.background && (Background.hasApp(h.id) || TakeOver.active(h.id));
+                boolean screen = h != null && h.background && (Hidden.hasApp(h.id) || Hidden.takeOverActive(h.id));
                 // (one with a hidden screen at all: hasApp answers from its last look, so the panel looks again soon)
-                screens |= h != null && h.background && Background.displayOf(h.id) != android.view.Display.DEFAULT_DISPLAY;
-                cards.add(info(a, m.id, m.name, Team.color(a, m.color), m.on(), m.goal, h == null ? null : h.lastReply, state(a, h),
+                screens |= h != null && h.background && Hidden.displayOf(h.id) != android.view.Display.DEFAULT_DISPLAY;
+                cards.add(info(a, m.id, m.name, Team.color(a, m.color), m.shown(ses, h), m.goal, h == null ? null : h.lastReply, state(a, h),
                         h != null && h.running, false, h == here, screen ? h : null,
                         // (the one whose chat this is: the panel closes, back to it)
                         h == null ? null : h == here ? () -> shown.dialog.dismiss() : () -> {
@@ -460,10 +431,8 @@ final class TeamUi {
         };
         shown.dialog.setOnDismissListener(x -> {
             tick.removeCallbacksAndMessages(null);
-            PICTURES.clear();
-            PICTURE_VIEWS.clear();
-            PICTURE_AT.clear();
-            TeamScreens.forget();
+            FullFeatures full = Edition.full();
+            if (full != null) full.teamClosed();
         });
         shown.refresh.run();
         shown.dialog.show();
@@ -532,66 +501,13 @@ final class TeamUi {
             l.setPaddingRelative(0, dp(c, 4), 0, 0);
             card.addView(l);
         }
-        if (screen != null) { // its hidden screen, live, and the way to bring the app to the user's own
-            final ImageView pic = new ImageView(c);
-            pic.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            pic.setBackground(rounded(c, BG, 10));
-            pic.setClipToOutline(true);
-            pic.setContentDescription(c.getString(R.string.background_preview));
-            android.graphics.Bitmap had = PICTURES.get(screen.id);
-            if (had != null) pic.setImageBitmap(had);
-            android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
-            int w = dp(c, 72);
-            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(w, Math.round(w * (dm.heightPixels / (float) dm.widthPixels)));
-            pp.topMargin = dp(c, 8);
-            pp.gravity = Gravity.CENTER_HORIZONTAL;
-            card.addView(pic, pp);
-            final android.content.Context app = c.getApplicationContext();
-            final String id = screen.id;
-            PICTURE_VIEWS.put(id, pic);
-            Long at = PICTURE_AT.get(id);
-            long now = android.os.SystemClock.elapsedRealtime();
-            // one load at a time per member, and not more often than every two seconds; it lands in the panel as it is then
-            if ((at == null || now - at > 2000) && LOADING.add(id)) {
-                PICTURE_AT.put(id, now);
-                new Thread(() -> {
-                    try {
-                        byte[] jpg = Background.frame(app, id, w * 2, 70);
-                        final android.graphics.Bitmap b = jpg == null ? null : android.graphics.BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
-                        if (b == null) return;
-                        PICTURES.put(id, b);
-                        ImageView into = PICTURE_VIEWS.get(id);
-                        if (into != null) into.post(() -> into.setImageBitmap(b));
-                    } finally {
-                        LOADING.remove(id);
-                    }
-                }, "team-screen").start();
-            }
-            final boolean taken = TakeOver.active(screen.id);
-            Button bring = button(c, c.getString(taken ? R.string.takeover_give_back : R.string.team_take_over), false);
-            bring.setMinHeight(dp(c, 36));
-            bring.setMinimumHeight(dp(c, 36));
-            bring.setOnClickListener(v -> {
-                BuddyService svc = BuddyService.get();
-                if (svc == null) return;
-                bring.setEnabled(false);
-                new Thread(() -> { // (the member waits meanwhile, see TakeOver; no longer works on the real screen from here on)
-                    String err = taken ? TakeOver.giveBack(svc, screen.id, null) : TakeOver.take(svc, screen.id);
-                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { // (the card may be drawn anew meanwhile)
-                        bring.setEnabled(true);
-                        if (err != null) android.widget.Toast.makeText(c, err, android.widget.Toast.LENGTH_LONG).show();
-                    });
-                }).start();
-            });
-            LinearLayout.LayoutParams bp = full();
-            bp.topMargin = dp(c, 8);
-            card.addView(bring, bp);
-        }
+        FullFeatures full = Edition.full(); // (its hidden screen, live, and the way to bring the app to the user's own)
+        if (screen != null && full != null) full.memberScreen(c, screen.id, card);
         if (open != null) {
             card.setForeground(c.getDrawable(ripple(c, false)));
             card.setOnClickListener(v -> open.run());
             card.setContentDescription((here ? name : c.getString(leader ? R.string.team_back_to_team : R.string.team_open_chat_of, name)) + ", " + state
-                    + (here ? ", " + c.getString(R.string.bubble_close) : ""));
+                    + (here ? ", " + c.getString(R.string.common_close) : ""));
         }
         return card;
     }
@@ -713,9 +629,12 @@ final class TeamUi {
         void picked(String id);
     }
 
-    /** A member's card: its name (a tap renames it, a long press or the × removes it), its agent and its model. */
+    /**
+     * A member's card: its name (a tap renames it, a long press or the × removes it), its agent, its model and, where
+     * the model has levels, its effort. The leader's has no effort: that is the chat's own (null).
+     */
     private static View node(final Activity a, String name, int color, String sub, boolean leader, final String agent, final String model,
-                             final Pick onAgent, final Pick onModel, final Runnable rename, final Runnable remove) {
+                             String effort, final Pick onAgent, final Pick onModel, Pick onEffort, final Runnable rename, final Runnable remove) {
         LinearLayout card = column(a);
         card.setBackground(outlined(a, CARD2, 16, leader ? Team.leaderColor(a) : CARD2, 2));
         card.setPaddingRelative(dp(a, 10), dp(a, 8), dp(a, 10), dp(a, 10));
@@ -753,6 +672,13 @@ final class TeamUi {
         View mp = picker(a, Models.label(agent, model), new ArrayList<>(), onModel);
         mp.setOnClickListener(v -> Ui.modelSheet(a, agent, model, Models.defaultHint(agent), onModel::picked));
         card.addView(mp, full());
+        String[][] levels = effort == null ? null : Models.efforts(agent, model);
+        if (levels != null) {
+            TextView el = text(a, a.getString(R.string.chat_effort), 11, MUTED);
+            el.setPaddingRelative(0, dp(a, 6), 0, 0);
+            card.addView(el);
+            card.addView(picker(a, Models.effortLabel(effort), java.util.Arrays.asList(levels), onEffort), full());
+        }
         return card;
     }
 
@@ -919,7 +845,7 @@ final class TeamUi {
                 boolean leader = Team.LEADER.equals(id);
                 Team.Member m = leader ? null : t.byId(id);
                 Sessions.Session h = leader ? owner : Team.session(hub, owner.id, id);
-                String on = leader ? Account.nameOf(owner.backend) : m == null ? "" : m.on();
+                String on = leader ? Account.nameOf(owner.backend) : m == null ? "" : m.shown(owner, h);
                 String state = leader ? a.getString(owner.running ? R.string.helper_working : R.string.team_ready) : state(a, h);
                 boolean ticked = to.contains(id);
                 LinearLayout row = row(a);
@@ -1046,7 +972,7 @@ final class TeamUi {
 
     /** What the leader or a member said (a reply or an error under its name): drawn in its frame. */
     static boolean framed(Sessions.Msg m) {
-        return !m.fromName.isEmpty() && (m.kind == Bubble.Kind.BUDDY || m.kind == Bubble.Kind.ERROR);
+        return !m.fromName.isEmpty() && (m.kind == Kind.BUDDY || m.kind == Kind.ERROR);
     }
 
     /** The frame for m, in the leader's or its member's colour (null: m isn't framed). */

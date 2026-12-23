@@ -63,7 +63,7 @@ final class HeadsetMic {
 
     /**
      * Every half second: once listening has started and then stopped, back to the phone's microphone. It gives up
-     * waiting for it to start after 15 s (the bubble asked something first, or the microphone was refused).
+     * waiting for it to start after 15 s (Buddy asked something first, or the microphone was refused).
      */
     private static void watch(final BluetoothAdapter a, final int me, final boolean heard, final int ticks) {
         main.postDelayed(() -> {

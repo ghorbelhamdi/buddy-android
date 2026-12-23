@@ -34,6 +34,8 @@ public class SignInActivity extends Screen implements Account.Listener {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         acc = Account.of(getIntent().getStringExtra("agent"));
+        // (where Buddy can't read the page's code off the screen, the user brings it: the field for it is open)
+        if (!Edition.FULL && !Edition.localScreen()) pasteOpen = true;
         LinearLayout root = column(this);
         root.setBackgroundColor(BG);
         root.setFitsSystemWindows(true);
@@ -143,11 +145,17 @@ public class SignInActivity extends Screen implements Account.Listener {
                 break;
             case INSTALLING:
                 header(R.drawable.ms_terminal, getString(acc.updating ? R.string.signin_updating : R.string.signin_installing),
-                        acc.detail, false);
-                spinnerRow();
+                        acc.updating ? acc.detail : acc.name(), false);
+                LinearLayout.LayoutParams up = full();
+                up.topMargin = dp(this, 20);
+                body.addView(new UpdateSheet.Status(this, acc, null), up);
                 note(getString(R.string.signin_install_wait));
-                // (its steps, its last line and Cancel, as from a chat's agent chip)
+                // (the same with Cancel, as from a chat's agent chip)
                 if (acc.updating) secondary(getString(R.string.agent_update_show), v -> UpdateSheet.show(this, acc.agent));
+                break;
+            case REMOVING:
+                header(R.drawable.ms_terminal, getString(R.string.account_removing, acc.name()), acc.detail, false);
+                spinnerRow();
                 break;
             case SIGNED_OUT:
                 if (acc.opencode()) {
@@ -299,6 +307,29 @@ public class SignInActivity extends Screen implements Account.Listener {
                 }
                 break;
         }
+        // an installed agent can be removed here, whether or not it's signed in; not while a task is under way
+        if (acc.step == Account.Step.SIGNED_OUT || acc.step == Account.Step.SIGNED_IN) removeLink();
+    }
+
+    /** A red link in the scrolling part: remove this agent, after asking. Its screen already has Update/Sign out. */
+    private void removeLink() {
+        TextView t = title(this, getString(R.string.signin_remove, acc.name()), 14);
+        t.setTextColor(ERR);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMinHeight(dp(this, 48));
+        t.setBackgroundResource(ripple(this, false));
+        t.setOnClickListener(v -> {
+            String next = acc.agent.equals(Prefs.backend(this)) ? acc.nextReady(this) : null;
+            // (only the user removes one: agents that may tap Buddy's screens can't press it)
+            confirmSheet(this, getString(R.string.signin_remove_title, acc.name()), getString(R.string.signin_remove_text, acc.name())
+                            + (next == null ? "" : "\n\n" + getString(R.string.signin_remove_default, Account.nameOf(next))),
+                    getString(R.string.signin_remove, acc.name()), true, true, () -> {
+                        if (!acc.uninstall(this)) Toast.makeText(this, getString(R.string.signin_remove_later, acc.name()), Toast.LENGTH_LONG).show();
+                    });
+        });
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(this, 8);
+        body.addView(t, p);
     }
 
     /**
@@ -438,8 +469,8 @@ public class SignInActivity extends Screen implements Account.Listener {
         d.setOnDismissListener(x -> {
             piCode = null;
             piState = null;
-            BuddyService svc = BuddyService.get();
-            if (svc != null) svc.stopCodeWatch();
+            ScreenLayer screen = BuddyCore.get().localScreen();
+            if (screen != null) screen.stopCodeWatch();
             if (run[0] != null) run[0].cancel();
         });
         d.show();
@@ -482,8 +513,8 @@ public class SignInActivity extends Screen implements Account.Listener {
                         };
                         piCode = take; // copied on the page, back here: it goes by itself (see onWindowFocusChanged)
                         // or straight from Anthropic's page, as Claude Code's own sign-in does: Buddy reads the screen
-                        BuddyService svc = BuddyService.get();
-                        if (svc != null && piState != null) svc.watchForCode(java.util.regex.Pattern.compile(
+                        ScreenLayer screen = BuddyCore.get().localScreen();
+                        if (screen != null && piState != null) screen.watchForCode(java.util.regex.Pattern.compile(
                                 "[A-Za-z0-9_\\-]{16,}#" + java.util.regex.Pattern.quote(piState)), got -> {
                             take.accept(got);
                             // back to Buddy, where the sheet says how it went
@@ -636,8 +667,8 @@ public class SignInActivity extends Screen implements Account.Listener {
         String u = acc.url;
         if (u == null || u.equals(openedUrl)) return;
         openedUrl = u;
-        BuddyService svc = BuddyService.get();
-        if (svc != null) svc.watchForLoginCode();
+        ScreenLayer screen = BuddyCore.get().localScreen();
+        if (screen != null) screen.watchForLoginCode();
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u)));
         } catch (Exception e) {

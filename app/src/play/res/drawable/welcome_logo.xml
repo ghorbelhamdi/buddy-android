@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy Code's launcher icon on the setup guide's first page, as a launcher shows it: the middle 72 of its 108 units fill
+     the 88 dp, so all of it is 132 dp wide and the page cuts off the rest. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_code_background" android:width="132dp" android:height="132dp" android:gravity="center" />
+    <item android:drawable="@drawable/ic_code_foreground" android:width="132dp" android:height="132dp" android:gravity="center" />
+</layer-list>

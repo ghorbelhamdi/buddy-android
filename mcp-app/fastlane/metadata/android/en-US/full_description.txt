@@ -1,0 +1,17 @@
+Buddy MCP is a companion for Buddy Code, the app from Google Play that runs AI agents such as Claude Code, Codex and OpenCode in chats on your phone. Buddy Code can't see or use your other apps. Once you connect it to Buddy MCP, its agents can: they read the screen, tap, type, scroll and open apps to do what you ask.
+
+On its own Buddy MCP does nothing: it has no agents and no chats. If you use Buddy, which has both in one app, you don't need it.
+
+You stay in control:
+• Only Buddy Code can connect, and only after you allow it with your fingerprint or PIN
+• Touch the screen and the agent pauses; Stop is in the notification
+• Sending, paying and deleting ask you first, except in apps you set to Trust
+• A list of the last 50 steps that needed an OK, and how each was approved
+
+How it works: Buddy MCP has an Android accessibility service, which you turn on yourself. Buddy Code reaches it through a service on the phone, and Android tells Buddy MCP which app is asking. No root, no computer.
+
+Privacy: Buddy MCP has no internet permission. What it reads on the screen goes to Buddy Code on the same phone, and from there to the AI service of the agent you use.
+
+It needs Android 13 or newer, and Buddy Code on the same phone.
+
+Buddy MCP is an independent project, not made by or affiliated with Anthropic, OpenAI or Google.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Indonesian. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Percaya: agen bekerja sendiri di sini, tanpa pop-up persetujuan.\nKetat: aturan tombol Anda yang menentukan. Kirim, Bayar, Hapus… memerlukan persetujuan Anda di kartu.\nPintar: aturan dulu, lalu AI peninjau di Buddy Code memeriksa setiap ketukan lainnya berdasarkan permintaan Anda. Rutinitas yang Anda mulai di sini berjalan seperti pada Ketat.\nAgen tidak pernah bisa mengetuk Buddy MCP sendiri.</string>
+    <string name="guard_why_setup">Disarankan: tanya dulu</string>
+    <string name="routines_need_access">Akses layar nonaktif.</string>
+    <string name="routine_saved_note">Rutinitas “%1$s” disimpan (Buddy MCP → Rutinitas)</string>
+    <string name="pause_call_ended_title">Panggilan berakhir · Buddy MCP dijeda</string>
+</resources>

@@ -54,6 +54,10 @@ final class RemoteSession {
     private static void set(State s, String d) {
         state = s;
         detail = d == null ? "" : d;
+        if (Edition.ON_DEMAND_SERVICE) { // on until it is stopped or gives up (a restart of its own counts as on)
+            if (s == State.OFF || s == State.ERROR) CoreService.release(BuddyApp.context(), CoreService.Why.REMOTE, "claude");
+            else CoreService.need(BuddyApp.context(), CoreService.Why.REMOTE, "claude", BuddyApp.str(R.string.core_why_remote, "Claude Code"));
+        }
         main.post(() -> {
             for (Listener l : new ArrayList<>(listeners)) l.onRemoteChanged();
         });

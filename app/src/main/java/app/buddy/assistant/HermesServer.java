@@ -25,13 +25,13 @@ final class HermesServer {
         if (s == null) return "";
         java.util.List<Sessions.Msg> all = new java.util.ArrayList<>(s.messages);
         int end = all.size() - 1; // (the message being answered is the last one that started a run)
-        while (end >= 0 && all.get(end).kind != Bubble.Kind.USER && !all.get(end).turn) end--;
+        while (end >= 0 && all.get(end).kind != Kind.USER && !all.get(end).turn) end--;
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < end; i++) {
             Sessions.Msg m = all.get(i);
             // (a rule's line holds someone else's message)
-            if (m.rule || m.kind != Bubble.Kind.USER && m.kind != Bubble.Kind.BUDDY || m.text == null || m.text.trim().isEmpty()) continue;
-            b.append(m.kind == Bubble.Kind.USER ? "User: " : m.from.isEmpty() ? "You: " : m.fromName + " (team member): ")
+            if (m.rule || m.kind != Kind.USER && m.kind != Kind.BUDDY || m.text == null || m.text.trim().isEmpty()) continue;
+            b.append(m.kind == Kind.USER ? "User: " : m.from.isEmpty() ? "You: " : m.fromName + " (team member): ")
                     .append(m.text.trim()).append("\n\n");
         }
         return b.toString();

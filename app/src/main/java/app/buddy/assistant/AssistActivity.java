@@ -8,7 +8,8 @@ import android.os.Bundle;
 /**
  * Buddy picked as the phone's digital assistant (Settings → Apps → Default apps): long-pressing the power button or
  * the corner swipe lands here, and Buddy starts listening beside the bubble, as a tap does when set to talk. Nothing
- * listens before that: there's no wake word. No screen of its own; with Buddy's service off it opens the app.
+ * listens before that: there's no wake word. No screen of its own. Without phone control there is no bubble: a new chat
+ * opens and listens (ShortcutActivity.listen); where nothing can listen, the chat list opens.
  * The voice button of a Bluetooth headset or car sends VOICE_COMMAND (or VOICE_SEARCH_HANDS_FREE) instead (issue
  * #119): the same, through that headset's microphone (HeadsetMic). On the lock screen it follows "Only when
  * unlocked" like the power button: any app can send what these buttons send. A headset's long press (the button on a wired
@@ -30,7 +31,10 @@ public final class AssistActivity extends Activity {
         try {
             int want = held(c) ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                     : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-            android.content.ComponentName alias = new android.content.ComponentName(c, c.getPackageName() + ".AssistButtons");
+            // the alias is named in the Java package, the same in every app, not by the application id (app.buddy.code
+            // for Buddy Code), which would name a component that doesn't exist
+            android.content.ComponentName alias = new android.content.ComponentName(c,
+                    AssistActivity.class.getPackage().getName() + ".AssistButtons");
             android.content.pm.PackageManager pm = c.getPackageManager();
             if (pm.getComponentEnabledSetting(alias) != want) pm.setComponentEnabledSetting(alias, want, android.content.pm.PackageManager.DONT_KILL_APP);
         } catch (Exception ignored) {
@@ -68,11 +72,10 @@ public final class AssistActivity extends Activity {
             finish();
             return;
         }
-        BuddyService svc = BuddyService.get();
-        if (button && svc != null) HeadsetMic.start(this); // (before it listens: the headset's microphone, not the phone's)
-        Bubble bubble = svc == null ? null : svc.bubble();
-        if (bubble != null) bubble.assist(); // hidden or not: assist() opens the chat when it is
-        else startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        ScreenLayer screen = BuddyCore.get().localScreen();
+        if (button && screen != null) HeadsetMic.start(this); // (before it listens: the headset's microphone, not the phone's)
+        if (screen == null ? !ShortcutActivity.listen(this, button) : !screen.assist("live".equals(Prefs.assistMode(this))))
+            startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         finish();
     }
 }

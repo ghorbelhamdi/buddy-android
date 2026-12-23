@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Japanese. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">信頼：このアプリではエージェントが自分で操作し、承認のポップアップは表示されません。\n厳格：ボタンのルールで判断します。送信、支払い、削除などのボタンは、カードでの承認が必要です。\nスマート：ルールに加えて、それ以外のすべてのタップを Buddy Code のレビュー AI がリクエストと照らし合わせて確認します。ここから開始したルーティンは「厳格」と同じ扱いです。\nエージェントが Buddy MCP 自体をタップすることはできません。</string>
+    <string name="guard_why_setup">おすすめ：先に確認する</string>
+    <string name="routines_need_access">画面へのアクセスはオフです。</string>
+    <string name="routine_saved_note">ルーティン「%1$s」を保存しました（Buddy MCP → ルーティン）</string>
+    <string name="pause_call_ended_title">通話終了 · Buddy MCP は一時停止中</string>
+</resources>

@@ -282,7 +282,7 @@ final class WorkView extends FrameLayout {
         pictureKind = Work.PHONE;
         picture.setBackground(corners(c, BG, small ? 13 : 19, small ? 13 : 19, 0, 0));
         picture.setClipToOutline(true);
-        picture.setContentDescription(c.getString(R.string.background_preview));
+        picture.setContentDescription(c.getString(R.string.work_preview));
         body.addView(picture, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         wall.addView(body, new LayoutParams(0, 0, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         addView(wall, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));

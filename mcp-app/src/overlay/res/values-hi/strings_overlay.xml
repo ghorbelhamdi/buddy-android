@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Hindi. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">भरोसा: एजेंट यहां खुद काम करता है, मंज़ूरी के लिए कोई पॉप-अप नहीं आता.\nसख़्त: आपके बटन नियम तय करते हैं. Send, Pay, Delete… के लिए कार्ड पर आपकी मंज़ूरी चाहिए.\nस्मार्ट: पहले नियम, फिर Buddy Code का समीक्षक एआई बाकी हर टैप को आपके अनुरोध से मिलाकर जांचता है. यहां से शुरू किए गए रूटीन “सख़्त” की तरह चलते हैं.\nएजेंट कभी भी खुद Buddy MCP पर टैप नहीं कर सकते.</string>
+    <string name="guard_why_setup">सुझाया गया: पहले मुझसे पूछें</string>
+    <string name="routines_need_access">स्क्रीन का ऐक्सेस बंद है.</string>
+    <string name="routine_saved_note">रूटीन “%1$s” सहेजा गया (Buddy MCP → रूटीन)</string>
+    <string name="pause_call_ended_title">कॉल खत्म · Buddy MCP पॉज़ है</string>
+</resources>

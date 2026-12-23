@@ -15,7 +15,7 @@ Helpful details: your Buddy version (GitHub or Play), the agent and model, what 
 - A notification rule's run acts outside what its rule allows.
 - Private data (chats, screen text, sign-ins) leaves the phone other than to the AI service you chose.
 
-The files that decide what an agent may do without asking are `Guard.java`, `Reviewer.java`, the approval cards in `Bubble.java`, and `linux/system-prompt.md`.
+The files that decide what an agent may do without asking are `Guard.java`, `ScreenGuard.java`, `Reviewer.java`, the approval cards in `Bubble.java`, and the agents' instructions: `linux/system-prompt.md` with `app/src/screen/res/raw/screen_prompt.md`.
 
 ## Supported versions
 

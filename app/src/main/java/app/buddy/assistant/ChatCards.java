@@ -66,6 +66,25 @@ final class ChatCards {
         return card;
     }
 
+    /**
+     * The agents wait while the user has the phone: why, and Continue. Null without such a pause, and in an app that shows
+     * it over the other apps itself.
+     */
+    static View paused(Context c) {
+        ScreenLayer screen = BuddyCore.get().screen();
+        if (screen == null || screen.local() || !RunControl.paused() || RunControl.pausedForBrowser()) return null;
+        LinearLayout card = row(c);
+        card.setBackground(rounded(c, CARD, 14));
+        card.setPaddingRelative(dp(c, 14), dp(c, 8), dp(c, 8), dp(c, 8));
+        card.addView(text(c, c.getString(RunControl.pauseNote()), 14, TEXT), weight1());
+        Button go = button(c, c.getString(R.string.browser_continue), true);
+        go.setOnClickListener(v -> RunControl.resume());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 44));
+        p.setMarginStart(dp(c, 10));
+        card.addView(go, p);
+        return card;
+    }
+
     /** A chat on Auto waiting for a free agent: when Auto last tried, and Stop waiting. Null when it doesn't wait. */
     static View autoWait(Context c, ChatHub hub, Sessions.Session ses) {
         if (ses.autoWaitAt == 0 || ses.running || !Auto.applies(c, ses)) return null;

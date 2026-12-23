@@ -1,0 +1,64 @@
+# The one list of what goes into each app. build.sh, tools/check.sh and tools/same-classes.sh read it through
+# tools/editions.py, and the Gradle files read the same lines, so the phone build and Gradle can't drift apart.
+#
+# Apps: github and fdroid are the full Buddy (app.buddy.assistant), play is Buddy Code and mcp is Buddy MCP.
+#
+# Format, one entry per line, fields separated by spaces; '#' starts a comment:
+#   id    <app> <application id>
+#   apk   <app> <path of the APK that build.sh writes>
+#   min-sdk <app> <the oldest Android version it runs on, as its API level>
+#   <kind> <path> <app>...
+# Kinds: java, res, res-overlay (overrides the base res), assets (the first listed wins on a duplicate name),
+# assets-pick (only the files named, staged into one folder with the same relative paths), manifest (the base),
+# manifest-add (entries added to the base; never removals), jnilibs, engine (the on-phone engine may be added).
+# A token on a path line that names an app is an app; on an assets-pick line every other token is a file under the
+# path. Paths that don't exist yet are skipped, so a line may name a folder a later change creates.
+
+id           github app.buddy.assistant
+id           fdroid app.buddy.assistant
+id           play   app.buddy.code
+id           mcp    app.buddy.mcp
+
+# the github build is also copied to build/buddy-release.apk, where earlier builds put it
+apk          github build/github/buddy-release.apk
+apk          fdroid build/fdroid/buddy-fdroid-release.apk
+apk          play   build/play/buddy-code-release.apk
+apk          mcp    build/mcp/buddy-mcp-release.apk
+
+# Android 11. Buddy MCP needs 13: only from there can an accessibility service empty the copy of the screen Android keeps
+# for it, without which a touch could go by an old one.
+min-sdk      github 30
+min-sdk      fdroid 30
+min-sdk      play   30
+min-sdk      mcp    33
+
+java         app/src/main/java                    github fdroid play mcp
+java         app/src/screen/java                  github fdroid mcp
+java         app/src/full/java                    github fdroid
+java         app/src/pair/java                    play mcp
+java         app/src/github/java                  github
+java         app/src/fdroid/java                  fdroid
+java         app/src/play/java                    play
+java         mcp-app/src/main/java                mcp
+java         third_party/jlatexmath/java          github fdroid play mcp
+
+res          app/src/main/res                     github fdroid play mcp
+res          app/src/screen/res                   github fdroid mcp
+res          app/src/full/res                     github fdroid
+res          mcp-app/src/main/res                 mcp
+res-overlay  app/src/play/res                     play
+res-overlay  mcp-app/src/overlay/res              mcp
+
+# full and play assets share no file names with main
+assets       app/src/full/assets                  github fdroid
+assets       app/src/play/assets                  play
+assets       app/src/main/assets                  github fdroid play
+assets-pick  app/src/main/assets                  fonts/Geist.ttf fonts/GeistMono.ttf fonts/OFL-Geist.txt third_party/jlatexmath-LICENSE.txt mcp
+
+manifest     app/src/main/AndroidManifest.xml     github fdroid play
+manifest-add app/src/full/AndroidManifest.xml     github fdroid
+manifest-add app/src/play/AndroidManifest.xml     play
+manifest     mcp-app/src/main/AndroidManifest.xml mcp
+
+jnilibs      app/src/main/jniLibs                 github fdroid play
+engine       app/src/engine                       github play

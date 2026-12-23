@@ -1,25 +1,23 @@
 package app.buddy.assistant;
 
-import android.graphics.Rect;
-import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.accessibility.AccessibilityWindowInfo;
-
-import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
  * The hard limit behind "Buddy asks before anything risky", for the apps the user puts on it (Settings →
- * App permissions; trusted apps leave asking to the agent). Enforced here, in Buddy: before a tap lands on a
+ * App permissions; trusted apps leave asking to the agent). Enforced by Buddy itself: before a tap lands on a
  * send / pay / delete / … button (by its text, icon description or id), or text is typed with "submit", the
  * user must have approved it: either through the agent's own confirm call just
  * before (one approval covers one action), or on a card Buddy shows right then. The agent can't tap Buddy's
  * own bubble or approval card, so it can't approve for the user.
+ *
+ * This half needs no screen: the words, the apps' modes, the user's button lists and the approvals. ScreenGuard has the
+ * other one, what a touch would hit; Approvals puts a risky one to them, the reviewer or a card.
  */
 final class Guard {
     /** Words on buttons that send, pay, delete or otherwise can't be taken back, and add-to-cart buttons, so every
      * agent asks the same way before shopping, in each of Buddy's languages. */
-    private static final Pattern RISKY = Pattern.compile("(?iu)^[^\\p{L}]*(?:(?:proceed|continue|go) to |passer (?:à la|au) |weiter zur |zur )?("
+    static final Pattern RISKY = Pattern.compile("(?iu)^[^\\p{L}]*(?:(?:proceed|continue|go) to |passer (?:à la|au) |weiter zur |zur )?("
             + "send|post|publish|share now|tweet|reply all|submit|confirm|pay|pay now|buy|buy now|purchase|"
             + "order|place order|checkout|check out|payment|add to cart|add to basket|add to bag|add to trolley|subscribe|transfer|donate|delete|remove|erase|uninstall|"
             + "unfriend|block|report|unsubscribe|deactivate|factory reset|reset|sign out|log out|logout|call|"
@@ -62,22 +60,28 @@ final class Guard {
             // Vietnamese ("Đăng nhập" is logging in and "Đăng ký" signing up, not posting)
             + "gửi|gửi đi|đăng(?! nhập| ký| xuất)|đăng bài|chia sẻ ngay|thanh toán|thanh toán ngay|mua|mua ngay|mua hàng|đặt hàng|đặt mua|"
             + "thêm vào giỏ|thêm vào giỏ hàng|xóa|xoá|gỡ|gỡ bỏ|gỡ cài đặt|xác nhận|chuyển tiền|chuyển khoản|đăng ký|"
-            + "hủy đăng ký|huỷ đăng ký|chặn|báo cáo|đăng xuất|gọi|gọi điện"
+            + "hủy đăng ký|huỷ đăng ký|chặn|báo cáo|đăng xuất|gọi|gọi điện|"
+            // Czech
+            + "odeslat|poslat|publikovat|zveřejnit|sdílet nyní|odpovědět všem|potvrdit|zaplatit|platba|platit|koupit|nakoupit|"
+            + "objednat|dokončit objednávku|pokladna|k pokladně|přejít k pokladně|pokračovat k pokladně|do košíku|přidat do košíku|"
+            + "vložit do košíku|odebírat|předplatit|převést|darovat|přispět|smazat|odstranit|odebrat|vymazat|odinstalovat|"
+            + "zablokovat|blokovat|nahlásit|zrušit odběr|deaktivovat|resetovat|obnovit tovární nastavení|odhlásit|zavolat|volat"
             + ")(?![\\p{L}])");
     /** Of those, the ones that send or post a message, in each of Buddy's languages: a notification rule's countdown
      * may approve these (see Triggers), never paying, buying, deleting and the rest. */
-    private static final Pattern SEND = Pattern.compile("(?iu)^[^\\p{L}]*("
+    static final Pattern SEND = Pattern.compile("(?iu)^[^\\p{L}]*("
             + "send|send now|post|publish|share now|tweet|reply|reply all|"
             + "envoyer|envoi|publier|partager maintenant|répondre|répondre à tous|senden|absenden|posten|veröffentlichen|antworten|"
             + "enviar|publicar|responder|inviare|invia|pubblica|rispondi|verzenden|versturen|verstuur|plaatsen|publiceren|"
             + "beantwoorden|wyślij|opublikuj|odpowiedz|отправить|опубликовать|ответить|надіслати|відправити|опублікувати|"
             + "відповісти|gönder|paylaş|yayınla|yanıtla|भेजें|पोस्ट करें|जवाब दें|kirim|balas|送信|送信する|投稿|投稿する|返信|"
-            + "보내기|전송|게시|답장|发送|发布|回复|إرسال|ارسال|أرسل|رد|gửi|gửi đi|đăng(?! nhập| ký| xuất)|đăng bài|trả lời"
+            + "보내기|전송|게시|답장|发送|发布|回复|إرسال|ارسال|أرسل|رد|gửi|gửi đi|đăng(?! nhập| ký| xuất)|đăng bài|trả lời|"
+            + "odeslat|poslat|publikovat|zveřejnit|sdílet nyní|odpovědět|odpovědět všem"
             + ")(?![\\p{L}])");
-    /** A send button known only by its id (see RISKY_ID), as riskyLabel words it ("send", "btn send", "send button"). */
-    private static final Pattern SEND_ID = Pattern.compile("(?i)(^|\\s)(send|sendbutton|post|reply)(\\s|$)");
+    /** A send button known only by its id (see RISKY_ID), as ScreenGuard.riskyLabel words it ("send", "btn send", "send button"). */
+    static final Pattern SEND_ID = Pattern.compile("(?i)(^|\\s)(send|sendbutton|post|reply)(\\s|$)");
     /** Resource ids of send buttons that only have an icon (e.g. WhatsApp's "send"). */
-    private static final Pattern RISKY_ID = Pattern.compile("(?i)[:/_](send|send_button|sendbutton|btn_send|delete|pay|buy|post|submit|add-to-cart|add_to_cart|addtocart)\\b");
+    static final Pattern RISKY_ID = Pattern.compile("(?i)[:/_](send|send_button|sendbutton|btn_send|delete|pay|buy|post|submit|add-to-cart|add_to_cart|addtocart)\\b");
     // long enough for a slow multi-step task between the plan's approval and its risky tap
     private static final long APPROVAL_VALID_MS = 600_000;
     private static boolean approvedSendOnly;
@@ -87,6 +91,8 @@ final class Guard {
     private static long approvedAt, planAt;
     /** The pending approval came from a rule's countdown, not from the user: it covers sending only. */
     private static boolean approvedAuto;
+    /** The same, but as it was given: afterSearch narrows the user's own approvals too. For saying how it came about. */
+    private static boolean approvedItself;
     /** The last approved confirm's text: the plan the user OK'd, for the smart reviewer. */
     private static String plan;
     /**
@@ -208,67 +214,8 @@ final class Guard {
         return s == null ? "" : s.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
-    /** Labels that say nothing about what a button does (web form buttons are often just "Submit"). */
-    private static final Pattern GENERIC = Pattern.compile("(?i)submit|button|btn|input|ok|go|enter|envoyer|absenden|enviar|invia");
-
-    /** A short name for what a tap would press. A generic one ("Submit") is replaced by the button's id
-     * ("add-to-cart-button" → "add to cart") or the visible text next to it, so the card says what it does. */
-    static String buttonLabel(AccessibilityNodeInfo n) {
-        if (n == null) return null; // nothing under a tap's point (a screen changing)
-        String l = rawButtonLabel(n);
-        if (l != null && !GENERIC.matcher(l.trim()).matches()) return l;
-        AccessibilityNodeInfo cur = n;
-        for (int i = 0; cur != null && i < 4; i++) {
-            String id = cur.getViewIdResourceName();
-            if (id != null) {
-                String w = id.substring(id.lastIndexOf('/') + 1).replaceAll("[-_.]+", " ")
-                        .replaceAll("(?i)\\b(submit|button|btn|input)\\b", " ").trim().replaceAll("\\s+", " ");
-                if (w.matches("[\\p{L} ]{3,}") && !w.contains("autoid")) return w; // not generated ids ("a-autoid-3")
-            }
-            if (cur.isClickable()) break;
-            cur = cur.getParent();
-        }
-        AccessibilityNodeInfo p = n.getParent(); // the visible text beside it (a form button and its label)
-        for (int up = 0; p != null && up < 2; up++, p = p.getParent()) {
-            for (int c = 0; c < Math.min(p.getChildCount(), 8); c++) {
-                AccessibilityNodeInfo ch = p.getChild(c);
-                if (ch == null || ch.isClickable() || ch.equals(n)) continue; // another button ("Preview" beside "Submit") isn't its label
-                String h = shortLabel(ch);
-                if (h != null && !GENERIC.matcher(h).matches()) return h;
-            }
-        }
-        return l;
-    }
-
-    private static String rawButtonLabel(AccessibilityNodeInfo n) {
-        AccessibilityNodeInfo cur = n;
-        for (int i = 0; cur != null && i < 4; i++) {
-            String l = shortLabel(cur);
-            if (l != null) return l;
-            if (cur.isClickable()) {
-                for (int c = 0; c < Math.min(cur.getChildCount(), 6); c++) {
-                    AccessibilityNodeInfo ch = cur.getChild(c);
-                    String h = ch == null ? null : shortLabel(ch);
-                    if (h != null) return h;
-                }
-                String id = cur.getViewIdResourceName();
-                if (id != null) return id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
-                break;
-            }
-            cur = cur.getParent();
-        }
-        return null;
-    }
-
-    private static String shortLabel(AccessibilityNodeInfo n) {
-        for (CharSequence cs : new CharSequence[]{n.getText(), n.getContentDescription()}) {
-            if (cs == null) continue;
-            String s = cs.toString().trim().replaceAll("\\s+", " ");
-            if (s.isEmpty()) continue;
-            return s.length() > 40 ? s.substring(0, 40) + "…" : s;
-        }
-        return null;
-    }
+    /** Labels that say nothing about what a button does (web form buttons are often just "Submit"): see ScreenGuard.buttonLabel. */
+    static final Pattern GENERIC = Pattern.compile("(?i)submit|button|btn|input|ok|go|enter|envoyer|absenden|enviar|invia");
 
     /** "hard": Buddy enforces approval in this app; "smart": the lists, then a reviewer AI for every tap;
      *  "trust": the agent works on its own, without asking. */
@@ -304,67 +251,13 @@ final class Guard {
     private Guard() {
     }
 
-    /** "Search" at the start of a field's hint or name, in Buddy's languages (CJK puts it at either end). */
-    private static final java.util.regex.Pattern SEARCH_WORD = java.util.regex.Pattern.compile(
+    /** "Search" at the start of a field's hint or name, in Buddy's languages (CJK puts it at either end): see ScreenGuard.searchField. */
+    static final java.util.regex.Pattern SEARCH_WORD = java.util.regex.Pattern.compile(
             "^(search|suche|suchen|recherche|rechercher|buscar|pesquisar|cerca|zoeken|szukaj|поиск|найти|пошук|"
                     + "arama|telusuri|tìm kiếm|खोजें|بحث)\\b|^(検索|搜索|搜尋|검색)|(検索|搜索|搜尋|검색)$",
             java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
     /** "search" as a word of a view id: search_box, rs_search_src_text, searchBar; not research_note. */
-    private static final java.util.regex.Pattern SEARCH_ID = java.util.regex.Pattern.compile("(^|[^a-z])search");
-
-    /**
-     * A field that searches, so Enter in it looks something up and sends nothing to anyone: no password, and it says
-     * so itself, by its class (a search view's field), by "search" as a word of its id, or, for a one-line field, by
-     * a hint or name that begins with the word ("Search Amazon", not "Message #job-search"). Only what an app says of
-     * its own field counts: the caller leaves out web pages, whose ids and hints are the page's to write, and
-     * browsers, whose address bar says "search" and goes anywhere (see Tools.typeText). Kept narrow: a field wrongly
-     * taken for a search box loses the card before a message goes out.
-     */
-    static boolean searchField(android.view.accessibility.AccessibilityNodeInfo n) {
-        if (n == null || n.isPassword()) return false;
-        String cls = String.valueOf(n.getClassName());
-        String raw = n.getViewIdResourceName();
-        raw = raw == null ? "" : raw.substring(raw.indexOf('/') + 1);
-        String id = raw.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(java.util.Locale.ROOT); // searchBar: search_bar
-        if (id.contains("url") || id.contains("address")) return false; // an address bar, whatever else it says
-        CharSequence hint = n.getHintText(), desc = n.getContentDescription();
-        boolean word = !n.isMultiLine() && (SEARCH_WORD.matcher(hint == null ? "" : hint.toString().trim()).find()
-                || SEARCH_WORD.matcher(desc == null ? "" : desc.toString().trim()).find());
-        boolean search = cls.contains("Search") || SEARCH_ID.matcher(id).find() || word || (!n.isMultiLine() && searchInside(n));
-        // off unless the phone's owner turns it on (adb shell setprop log.tag.BuddyField DEBUG): how a field describes
-        // itself, to see why one was or wasn't taken for a search. Never its text, hint or name
-        if (android.util.Log.isLoggable("BuddyField", android.util.Log.DEBUG)) {
-            android.util.Log.d("BuddyField", "search=" + search + " class=" + cls + " id=" + id + " multiline="
-                    + n.isMultiLine() + " word=" + word + " pkg=" + n.getPackageName());
-        }
-        return search;
-    }
-
-    /**
-     * A Compose search bar: the field has no id and, once it holds text, no hint; what it is sits on a node inside
-     * it that covers the field and is named "Search" (F-Droid's). An icon in a corner of a message box
-     * ("Search GIFs") doesn't cover the field, so it doesn't count.
-     */
-    private static boolean searchInside(android.view.accessibility.AccessibilityNodeInfo n) {
-        android.graphics.Rect field = new android.graphics.Rect(), part = new android.graphics.Rect();
-        n.getBoundsInScreen(field);
-        boolean log = android.util.Log.isLoggable("BuddyField", android.util.Log.DEBUG);
-        for (int i = 0; i < n.getChildCount() && i < 8; i++) {
-            android.view.accessibility.AccessibilityNodeInfo c = n.getChild(i);
-            if (c == null) continue;
-            CharSequence d = c.getContentDescription();
-            c.getBoundsInScreen(part);
-            // "covers": over the field's middle and most of its width (the field's own padding and its clear button
-            // take the rest)
-            boolean covers = part.contains(field.centerX(), field.centerY()) && part.width() * 2 >= field.width();
-            boolean named = d != null && SEARCH_WORD.matcher(d.toString().trim()).find();
-            if (log) android.util.Log.d("BuddyField", "inside " + i + ": named=" + named + " covers=" + covers
-                    + " part=" + part.toShortString() + " field=" + field.toShortString());
-            if (named && covers) return true;
-        }
-        if (log) android.util.Log.d("BuddyField", "inside: none of " + n.getChildCount());
-        return false;
-    }
+    static final java.util.regex.Pattern SEARCH_ID = java.util.regex.Pattern.compile("(^|[^a-z])search");
 
     /** An app that opens any web link (a browser): what its fields say of themselves is no guide to where Enter goes. */
     static boolean browser(android.content.Context c, CharSequence pkg) {
@@ -391,6 +284,7 @@ final class Guard {
     static synchronized void approved(String summary, boolean auto) {
         approvedAt = System.currentTimeMillis();
         approvedAuto = auto;
+        approvedItself = auto;
         // what the user approved says what it covers: an OK for sending a message (its text says send, and nothing
         // in it pays, buys, deletes or installs) isn't spent on a Pay, Buy or Delete button or a Settings switch that
         // comes after (see takeApproval). An OK for anything else ("Turn on Bluetooth") covers the tap it was for
@@ -467,35 +361,18 @@ final class Guard {
         if (otherRisk && approvedSendOnly && approvedAt != 0) return false;
         if (approvedAt == 0 || !java.util.Objects.equals(approvedFor, who())
                 || !java.util.Objects.equals(approvedRun, McpServer.CALLER_RUN.get())) return false;
-        boolean ok = System.currentTimeMillis() - approvedAt < APPROVAL_USE_MS && (send || !approvedAuto)
-                && (content == null || approvedText != null && plain(approvedText).contains(plain(content)));
+        boolean ok = System.currentTimeMillis() - approvedAt < APPROVAL_USE_MS
+                && ApprovalOrder.covers(approvedText, approvedAuto, send, content);
         approvedAt = 0;
         return ok;
     }
 
-    /** For comparing what was approved with what's sent: case, spacing and quote styles don't matter. */
-    private static String plain(String s) {
-        return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[\u201c\u201d\u201e\u00ab\u00bb\u2018\u2019\"']", "")
-                .replaceAll("\\s+", " ").trim();
-    }
-
     /**
-     * Does tapping this send or post a message (and nothing more, like paying or deleting)? Never in a payment, bank or
-     * crypto app, where "Send" can mean sending money.
+     * As above, and how the approval that covered it came about: Risk.BY_CONFIRM, or BY_COUNTDOWN when a notification
+     * rule gave it without the user. Null: none covers it.
      */
-    static boolean sends(android.content.Context c, AccessibilityNodeInfo n) {
-        String l = n == null ? null : riskyLabel(n);
-        if (l == null || moneyApp(c, n.getPackageName())) return false;
-        return SEND.matcher(l.trim()).find() || SEND_ID.matcher(l.trim()).find();
-    }
-
-    /**
-     * A button whose own word does something other than send (pay, buy, delete…): what an approval given only for
-     * sending never covers. The app doesn't matter here: "Send" in a banking app is still the send the user's OK named.
-     */
-    static boolean otherRisk(AccessibilityNodeInfo n) {
-        String l = n == null ? null : riskyLabel(n);
-        return l != null && !SEND.matcher(l.trim()).find() && !SEND_ID.matcher(l.trim()).find();
+    static synchronized String takenApproval(boolean send, String content, boolean otherRisk) {
+        return !takeApproval(send, content, otherRisk) ? null : approvedItself ? Risk.BY_COUNTDOWN : Risk.BY_CONFIRM;
     }
 
     /** A payment, banking or crypto app by its name (or one Buddy can't tell). */
@@ -518,38 +395,9 @@ final class Guard {
     private static final Pattern NEVER_ALLOWED = Pattern.compile(
             "(?i)(settings|permission|security|installer|vending|store|market|fdroid|droidify|obtainium|aptoide|apkpure"
                     + "|uptodown|^com\\.google\\.android\\.gms$)");
-    private static final Pattern DECISION_APP = Pattern.compile("(?i)(permission|installer)");
-    private static final Pattern SETTINGS_APP = Pattern.compile("(?i)(settings|security)");
-
-    /**
-     * A tap that asks whatever its label says, in an app that isn't on Trust: anything in a permission dialog or an
-     * installer (their buttons are the decision: Allow, Install), and a switch or checkbox in Settings (accessibility
-     * services, unknown sources, a lock). The built-in words don't know "Allow" or "Install" in every language, and a
-     * switch has no word at all. Moving around in Settings stays free: headings, plain rows.
-     */
-    static boolean floor(String pkg, AccessibilityNodeInfo n) {
-        if (pkg == null || n == null) return false;
-        if (DECISION_APP.matcher(pkg).find()) return true;
-        if (!SETTINGS_APP.matcher(pkg).find()) return false;
-        // the row this tap is in: the tapped node or the nearest clickable thing around it (not the list itself)
-        AccessibilityNodeInfo row = n;
-        for (int i = 0; row != null && i < 8; i++, row = row.getParent()) {
-            if (row.isCheckable()) return true; // the switch itself, or a row that is one
-            if (row.isClickable()) break;
-            if (row.isScrollable()) return false; // reached the list: a heading, plain text
-        }
-        // a row with a switch inside. That also asks for a row that opens a page and has its switch beside it
-        // (Wi-Fi): Buddy can't tell from outside which of the two a tap on the row does, and asking is the safe side
-        return row != null && row.isClickable() && hasCheckable(row, 4);
-    }
-
-    private static boolean hasCheckable(AccessibilityNodeInfo n, int depth) {
-        if (n == null) return false;
-        if (n.isCheckable()) return true;
-        if (depth == 0) return false;
-        for (int i = 0; i < n.getChildCount() && i < 12; i++) if (hasCheckable(n.getChild(i), depth - 1)) return true;
-        return false;
-    }
+    /** Permission dialogs and installers, whose buttons are the decision, and the apps with the phone's settings: ScreenGuard.floor. */
+    static final Pattern DECISION_APP = Pattern.compile("(?i)(permission|installer)");
+    static final Pattern SETTINGS_APP = Pattern.compile("(?i)(settings|security)");
 
     /** Words in a confirm's text that a run rule never approves (the rest of RISKY is checked too). */
     private static final Pattern NEVER_WORDS = Pattern.compile(
@@ -557,17 +405,17 @@ final class Guard {
 
     /**
      * Can this app go on a chat's "Allowed without asking"? Not payment, bank or crypto apps (see moneyApp), nor
-     * Settings, permission screens, app stores or installers: those approvals are always the user's.
+     * Settings, permission screens, app stores or installers: those approvals are always the user's. Nor any of
+     * Buddy's apps (Ids).
      */
     static boolean allowable(android.content.Context c, String pkg) {
-        return pkg != null && !NEVER_ALLOWED.matcher(pkg).find() && !moneyApp(c, pkg)
-                && !BuildInfo.class.getPackage().getName().equals(pkg);
+        return pkg != null && !NEVER_ALLOWED.matcher(pkg).find() && !moneyApp(c, pkg) && !Ids.ours(pkg);
     }
 
     /**
      * The calling chat's run rule: the user allowed this app without asking until the run ends (ChatHub.allowedFor).
      * It covers only what a notification rule's countdown may approve (sending a message) and a smart reviewer's
-     * "ask" on a tap that isn't a risky button; Tools decides which an action is. Never in a notification rule's run.
+     * "ask" on a tap that isn't a risky button; the caller decides which an action is. Never in a notification rule's run.
      * A chat set to "Routine allowed" has it for every app such a rule may cover (not money apps, Settings, stores).
      */
     static boolean runRule(android.content.Context c, String pkg) {
@@ -582,9 +430,7 @@ final class Guard {
         String chat = McpServer.CALLER_CHAT.get();
         if (chat == null || Triggers.ruleRun(chat) || !allowable(c, pkg)) return false;
         ChatHub hub = ChatHub.get(c);
-        String choice = hub.approvalsFor(chat);
-        if ("strict".equals(choice)) return false; // "Always ask" is over the chat's own list of allowed apps too
-        return (!listedOnly && "routine".equals(choice)) || hub.allowedFor(chat).contains(pkg);
+        return ApprovalOrder.ruleCovers(hub.approvalsFor(chat), hub.allowedFor(chat).contains(pkg), listedOnly);
     }
 
     /** Does this text (a confirm's) speak of sending: a send word at the start of one of its words? */
@@ -618,83 +464,6 @@ final class Guard {
         return true;
     }
 
-    /** What a tap at (x, y) would hit: the topmost app window's deepest node there. */
-    static AccessibilityNodeInfo nodeAt(List<AccessibilityWindowInfo> windows, int x, int y) {
-        AccessibilityWindowInfo top = null;
-        Rect r = new Rect();
-        for (AccessibilityWindowInfo w : windows) {
-            // Buddy's floating bubble and panel let taps through while a gesture runs (see
-            // BuddyService.setBubblePassThrough), so what counts is the app underneath
-            if (w.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
-            w.getBoundsInScreen(r);
-            if (!r.contains(x, y)) continue;
-            if (top == null || w.getLayer() > top.getLayer()) top = w;
-        }
-        if (top == null) return null;
-        AccessibilityNodeInfo n = top.getRoot();
-        if (n == null) return null;
-        for (int depth = 0; depth < 60; depth++) {
-            AccessibilityNodeInfo next = null;
-            for (int i = n.getChildCount() - 1; i >= 0; i--) { // later children draw on top
-                AccessibilityNodeInfo ch = n.getChild(i);
-                if (ch == null || !ch.isVisibleToUser()) continue;
-                ch.getBoundsInScreen(r);
-                if (r.contains(x, y)) {
-                    next = ch;
-                    break;
-                }
-            }
-            if (next == null) break;
-            n = next;
-        }
-        return n;
-    }
-
-    /** Is this Buddy's own UI (its screens, the bubble, its approval card)? */
-    static boolean isBuddy(AccessibilityNodeInfo n) {
-        return n != null && n.getPackageName() != null
-                && BuildInfo.class.getPackage().getName().contentEquals(n.getPackageName());
-    }
-
-    /**
-     * Must the agent keep out of this node? All of Buddy's UI, unless the user turned on "Let agents tap Buddy's
-     * screens"; even then the protected parts (Ui.protect: approval cards, App permissions, the developer
-     * switches) stay off-limits. The bubble and its card are overlays that taps never land on (see nodeAt).
-     */
-    static boolean offLimits(android.content.Context c, AccessibilityNodeInfo n) {
-        if (!isBuddy(n)) return false;
-        if (!Prefs.agentsTapBuddy(c)) return true;
-        AccessibilityNodeInfo cur = n;
-        for (int i = 0; cur != null && i < 60; i++) {
-            if (cur.getExtras().getBoolean(Ui.PROTECTED, false)) return true;
-            if (cur.getWindow() != null && cur.getWindow().getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) return true;
-            cur = cur.getParent();
-        }
-        return false;
-    }
-
-    /**
-     * The risky label of what would be tapped (the node, the button it belongs to, and that button's own
-     * labels), or null when it looks harmless.
-     */
-    static String riskyLabel(AccessibilityNodeInfo n) {
-        AccessibilityNodeInfo cur = n;
-        for (int i = 0; cur != null && i < 4; i++) {
-            String hit = risky(cur);
-            if (hit != null) return hit;
-            if (cur.isClickable()) {
-                for (int c = 0; c < Math.min(cur.getChildCount(), 6); c++) { // an icon button's label child
-                    AccessibilityNodeInfo ch = cur.getChild(c);
-                    String h = ch == null ? null : risky(ch);
-                    if (h != null) return h;
-                }
-                break; // the button itself: don't look at its surroundings
-            }
-            cur = cur.getParent();
-        }
-        return null;
-    }
-
     /** A web page's button label (the background browser, see BrowserTools), when it's a risky one; else null. */
     static String riskyText(String label) {
         if (label == null) return null;
@@ -712,25 +481,9 @@ final class Guard {
         return false;
     }
 
-    /** A web page button that sends or posts a message (see sends). */
+    /** A web page button that sends or posts a message (see ScreenGuard.sends). */
     static boolean sendsText(String label) {
         String l = riskyText(label);
         return l != null && SEND.matcher(l).find();
-    }
-
-    private static String risky(AccessibilityNodeInfo n) {
-        for (CharSequence cs : new CharSequence[]{n.getText(), n.getContentDescription(), n.getTooltipText()}) {
-            if (cs == null) continue;
-            String s = cs.toString().trim();
-            // a button label ("Send", "Pay now", "Delete chat"): starts with the word and is short, so a chat
-            // preview like "Sarah, the audio call ended" isn't mistaken for a Call button
-            if (s.isEmpty() || s.length() > 30 || s.split("\\s+").length > 4) continue;
-            if (RISKY.matcher(s).find()) return s;
-        }
-        String id = n.getViewIdResourceName();
-        if (id != null && RISKY_ID.matcher(id.toLowerCase(Locale.ROOT)).find()) {
-            return id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
-        }
-        return null;
     }
 }

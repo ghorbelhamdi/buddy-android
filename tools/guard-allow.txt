@@ -1,0 +1,4 @@
+# Components tools/guard.py's declared rule lets the code load as a class constant (X.class) without a manifest entry,
+# for a use that never starts them (a class name in a log line, a ComponentName that is only compared). One per line:
+#   <class> [<app>...]     a name without a package is in app.buddy.assistant; no app means every app
+# Say why after a '#'. Anything that really starts the component needs its manifest entry instead.

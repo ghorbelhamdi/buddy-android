@@ -1,0 +1,20 @@
+# The report endpoint's set-up for Cloudflare Workers, the host the plan recommends (README.md). Another host needs its
+# own file; worker.js itself only uses what browsers and servers share, and a key-value store.
+name = "buddy-code-reports"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Requests are not logged: a log would keep addresses.
+[observability]
+enabled = false
+
+[[kv_namespaces]]
+binding = "REPORTS"
+# What `npx wrangler kv namespace create REPORTS` printed: an id, not a key
+id = "7491e52239e34557ac582553b0764725"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }

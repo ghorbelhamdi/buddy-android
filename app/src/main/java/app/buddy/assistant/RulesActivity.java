@@ -1,5 +1,6 @@
 package app.buddy.assistant;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -121,8 +122,8 @@ public class RulesActivity extends Screen {
             head.addView(wt, weight1());
             warn.addView(head);
             String why = getString(R.string.rules_access_off_text);
-            boolean restricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
-            if (restricted) why += "\n\n" + getString(R.string.setup_step_a11y_restricted);
+            boolean restricted = restricted(this);
+            if (restricted) why += "\n\n" + getString(R.string.rules_access_restricted);
             warn.addView(text(this, why, 13, MUTED), gap(6));
             LinearLayout btns = row(this);
             if (restricted) {
@@ -132,7 +133,7 @@ public class RulesActivity extends Screen {
                 btns.addView(info);
             }
             Button on = button(this, getString(R.string.rules_access_turn_on), true);
-            on.setOnClickListener(v -> openAccess());
+            on.setOnClickListener(v -> openAccess(this, null, null));
             LinearLayout.LayoutParams op = wrap();
             op.setMarginStart(dp(this, restricted ? 8 : 0));
             btns.addView(on, op);
@@ -141,7 +142,10 @@ public class RulesActivity extends Screen {
         }
 
         LinearLayout sw = switchRow(this, getString(R.string.rules_run), getString(R.string.rules_run_info),
-                Prefs.rulesOn(this), on -> Prefs.setRulesOn(this, on));
+                Prefs.rulesOn(this), on -> {
+                    Prefs.setRulesOn(this, on);
+                    if (Edition.ON_DEMAND_SERVICE && on) OnDemandUi.batteryForRules(this, this::renderList);
+                });
         sw.setPaddingRelative(0, dp(this, 14), 0, dp(this, 14));
         body.addView(sw, gap(8));
 
@@ -467,8 +471,13 @@ public class RulesActivity extends Screen {
         draft.words = draft.words.trim();
         Rules.put(this, draft);
         Triggers.get(this).rulesChanged();
+        if (Edition.ON_DEMAND_SERVICE && draft.on) OnDemandUi.batteryForRules(this, this::saved);
+        else saved();
+    }
+
+    private void saved() {
         if (NotificationWatcher.enabled(this)) finish();
-        else openAccess(); // the rule can't see anything yet
+        else openAccess(this, this::finish, this::finish); // the rule is saved, and starts working once access is on
     }
 
     /** Pick the app whose notifications the rule watches: a sheet with every app, and a search box. */
@@ -535,7 +544,7 @@ public class RulesActivity extends Screen {
             java.util.Set<String> seen = new java.util.HashSet<>();
             for (ResolveInfo ri : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
                 String pkg = ri.activityInfo.packageName;
-                if (pkg.equals(getPackageName()) || !seen.add(pkg)) continue;
+                if (Ids.ours(pkg) || !seen.add(pkg)) continue;
                 App a = new App();
                 a.pkg = pkg;
                 a.label = String.valueOf(ri.loadLabel(pm));
@@ -555,54 +564,84 @@ public class RulesActivity extends Screen {
 
     /**
      * Opens Android's notification access page for Buddy, after the user has agreed to what it's for (Google Play's
-     * prominent disclosure: shown in the app, before the permission, with an explicit choice).
+     * prominent disclosure: shown in the app, before the permission, with an explicit choice). Every way to that page
+     * goes through here. opened: run once the page was asked for; declined: when the user says no, closes the sheet, or
+     * the phone has no such page, so a setup walk can go on. Either may be null.
      */
-    private void openAccess() {
+    static void openAccess(Activity a, Runnable opened, Runnable declined) {
         Runnable open = () -> {
-            try {
-                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
-                        Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                        new ComponentName(this, NotificationWatcher.class).flattenToString()));
-            } catch (Exception e) {
-                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-            }
+            Runnable next = openAccessPage(a) ? opened : declined;
+            if (next != null) next.run();
         };
-        if (Prefs.noticeConsent(this)) {
+        if (Prefs.noticeConsent(a)) {
             open.run();
             return;
         }
-        LinearLayout c = column(this);
-        c.addView(title(this, getString(R.string.rules_access_title), 18));
+        LinearLayout c = column(a);
+        c.addView(title(a, a.getString(R.string.rules_access_title), 18));
         for (int s : new int[]{R.string.rules_access_what, R.string.rules_access_data, R.string.rules_access_reply}) {
-            TextView t = text(this, getString(s), 14, MUTED);
-            t.setPaddingRelative(0, dp(this, 8), 0, 0);
+            TextView t = text(a, a.getString(s), 14, MUTED);
+            t.setPaddingRelative(0, dp(a, 8), 0, 0);
             c.addView(t);
         }
-        TextView policy = text(this, getString(R.string.ui_privacy_policy), 14, ACCENT_TEXT);
-        policy.setPaddingRelative(0, dp(this, 10), 0, 0);
-        policy.setOnClickListener(v -> Ui.openLink(this, Ui.PRIVACY_URL));
+        TextView policy = text(a, a.getString(R.string.ui_privacy_policy), 14, ACCENT_TEXT);
+        policy.setPaddingRelative(0, dp(a, 10), 0, 0);
+        policy.setOnClickListener(v -> Ui.openLink(a, Edition.PRIVACY_URL));
         c.addView(policy);
-        LinearLayout btns = row(this);
-        btns.setPaddingRelative(0, dp(this, 18), 0, 0);
-        Button no = button(this, getString(R.string.ui_no_thanks), false);
-        Button yes = button(this, getString(R.string.ui_agree_continue), true);
-        btns.addView(no, new LinearLayout.LayoutParams(0, dp(this, 48), 1));
-        LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0, dp(this, 48), 1);
-        yp.setMarginStart(dp(this, 10));
+        LinearLayout btns = row(a);
+        btns.setPaddingRelative(0, dp(a, 18), 0, 0);
+        Button no = button(a, a.getString(R.string.ui_no_thanks), false);
+        Button yes = button(a, a.getString(R.string.ui_agree_continue), true);
+        btns.addView(no, new LinearLayout.LayoutParams(0, dp(a, 48), 1));
+        LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
+        yp.setMarginStart(dp(a, 10));
         btns.addView(yes, yp);
         c.addView(btns, full());
-        Dialog d = bottomSheet(this, c);
+        Dialog d = bottomSheet(a, c);
         no.setOnClickListener(v -> {
             d.dismiss();
-            if (draft != null) finish(); // the rule is saved; it starts working once access is on
+            if (declined != null) declined.run();
         });
+        if (declined != null) d.setOnCancelListener(x -> declined.run());
         yes.setOnClickListener(v -> {
-            Prefs.setNoticeConsent(this);
+            Prefs.setNoticeConsent(a);
             d.dismiss();
             open.run();
-            if (draft != null) finish();
         });
         d.show();
+    }
+
+    /** Buddy's own page of Android's notification access, or the list of apps; false: this phone has neither. */
+    private static boolean openAccessPage(Activity a) {
+        try {
+            a.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                    Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    new ComponentName(a, NotificationWatcher.class).flattenToString()));
+            return true;
+        } catch (Exception noPageOfItsOwn) {
+            try {
+                a.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+                return true;
+            } catch (Exception neither) { // (a phone with little memory may leave it out)
+                Toast.makeText(a, R.string.rules_access_off_title, Toast.LENGTH_LONG).show();
+                return false;
+            }
+        }
+    }
+
+    /**
+     * Android greys out the switch for notification access ("Restricted setting") in an app installed from a file: the
+     * full Buddy is one, and Buddy Code only when Google Play didn't install it.
+     */
+    private static boolean restricted(Activity a) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false;
+        if (Edition.FULL) return true;
+        try {
+            return !"com.android.vending".equals(a.getPackageManager().getInstallSourceInfo(a.getPackageName())
+                    .getInstallingPackageName());
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------- helpers

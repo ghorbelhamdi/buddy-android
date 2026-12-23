@@ -31,9 +31,15 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent.getBooleanExtra("update", false)) Updates.showSheet(this);
+        updateFromNotice(intent);
         if (intent.getBooleanExtra("newChat", false) && list != null) list.post(this::newChat);
         reopenLeftChat(intent);
+    }
+
+    /** Opened from the "update available" notification: what's new, and Update. */
+    private void updateFromNotice(Intent intent) {
+        Sideload updates = Sideload.get();
+        if (updates != null && intent.getBooleanExtra("update", false)) updates.openUpdateSheet(this);
     }
 
     /**
@@ -60,12 +66,12 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         hub = ChatHub.get(this);
         if (!Prefs.onboarded(this)) {
             // already set up: no need for the guide
-            if (new SetupState(this).count() >= 3) Prefs.setOnboarded(this, true);
+            SetupState setup = new SetupState(this);
+            if (setup.count() >= 3 || setup.canRun()) Prefs.setOnboarded(this, true);
             else startActivity(new Intent(this, OnboardingActivity.class));
         }
         // Needed for the "Buddy is hidden" notification after dragging the bubble away.
-        // from the "update available" notification
-        if (state == null && getIntent().getBooleanExtra("update", false)) Updates.showSheet(this);
+        if (state == null) updateFromNotice(getIntent());
         if (state == null && Prefs.onboarded(this)) reopenLeftChat(getIntent()); // (also when Android had closed the app)
         if (getIntent().getBooleanExtra("askMic", false) && !Voice.micAllowed(this)) {
             Voice.askMic(this, 3);
@@ -143,8 +149,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     private final Runnable waitingChanged = this::render;
 
     private static void bubbleFollows() {
-        BuddyService svc = BuddyService.get();
-        if (svc != null && svc.bubble() != null) svc.bubble().applyEnabled();
+        ScreenLayer screen = BuddyCore.get().screen();
+        if (screen != null) screen.uiSettingsChanged();
     }
 
     @Override
@@ -239,7 +245,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         LinearLayout top = row(this);
         top.setPaddingRelative(dp(this, 20), dp(this, 12), dp(this, 20), 0);
         FrameLayout tile = new FrameLayout(this);
-        tile.setBackgroundResource(R.drawable.ic_launcher_background);
+        tile.setBackgroundResource(R.drawable.header_ground);
         tile.setClipToOutline(true);
         tile.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
@@ -258,7 +264,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         LinearLayout status = row(this);
         status.addView(dot(this, ready ? OK : ACCENT, 7));
         TextView st = monoText(this, ready ? getString(R.string.main_status_ready, "127.0.0.1:" + McpServer.PORT)
-                : getString(R.string.main_status_setup, setup.count(), 5), 12, MUTED);
+                : getString(R.string.main_status_setup, setup.count(), setup.total), 12, MUTED);
         st.setPaddingRelative(dp(this, 6), 0, 0, 0);
         status.addView(st);
         name.addView(status);
@@ -295,8 +301,9 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             wt.setPaddingRelative(dp(this, 12), 0, dp(this, 8), 0);
             wt.addView(title(this, getString(R.string.main_setup_title), 15));
             int n = setup.next();
+            // with every step done, what is missing is the connection of phone control's service
             wt.addView(text(this, n >= 0 ? getString(R.string.main_setup_next, SetupState.step(n))
-                    : getString(R.string.main_setup_next_accessibility), 13, MUTED));
+                    : SetupState.accessText(this, FullFeatures.ACCESS_HEADER), 13, MUTED));
             warn.addView(wt, weight1());
             warn.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
             warn.setOnClickListener(v -> go(SetupActivity.class));
@@ -331,7 +338,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         }
 
         // approvals and questions waiting in the bubble, one row each: a tap opens the chat with its card
-        Bubble bubble = BuddyService.get() == null ? null : BuddyService.get().bubble();
+        Cards bubble = BuddyCore.get().cards();
         List<String[]> cards = bubble == null ? new ArrayList<>() : bubble.openCards();
         if (!cards.isEmpty()) {
             list.addView(sectionHeader(getString(R.string.waiting_title), cards.size()));
@@ -397,7 +404,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     }
 
     /** A card waiting in the bubble ({chat id, text, "ask" or ""}, see Bubble.openCards). */
-    private View cardRow(String[] card, Bubble bubble) {
+    private View cardRow(String[] card, Cards bubble) {
         Sessions.Session ses = card[0] == null ? null : hub.sessions.find(card[0]);
         LinearLayout r = listRow(this);
         r.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
@@ -415,7 +422,9 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         r.setOnClickListener(v -> {
             bubble.bringForward(card[0], card[1]);
             if (ses != null) open(ses);
-            else bubble.expand(); // another session's card has no chat: it is answered in the bubble
+            else if (bubble.ownsNotices()) bubble.expand(); // the bubble: the card is there
+            else if (bubble.pendingChat() != null) open(bubble.pendingChat());
+            else if (hub.sessions.current != null) open(hub.sessions.current); // (a card of no chat shows in any)
         });
         return r;
     }
@@ -428,7 +437,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     }
 
     private View chatRow(final Sessions.Session ses) {
-        Bubble b = BuddyService.get() == null ? null : BuddyService.get().bubble();
+        Cards b = BuddyCore.get().cards();
         String sig = System.identityHashCode(ses) + "|" + ses.label() + "|" + ses.pinned + ses.archived + (ses.schedule != null)
                 + ses.unread + ses.running + "|" + ses.updated + "|" + ago(ses.updated) + "|" + ses.backend + "|"
                 + Models.shownModel(ses) + "|" + ses.status + "|" + (b != null && b.waitingIn(ses)) + "|" + ses.messages.size();
@@ -448,7 +457,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         LinearLayout r = listRow(this);
         r.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
         r.addView(agentTile(this, ses.backend));
-        r.addView(chatColumn(this, ses, BuddyService.get() == null ? null : BuddyService.get().bubble()), weight1());
+        r.addView(chatColumn(this, ses, BuddyCore.get().cards()), weight1());
         r.setOnClickListener(v -> open(ses));
         r.setOnLongClickListener(v -> {
             chatMenu(ses);
@@ -720,7 +729,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     static final class ChatLists {
         final List<Sessions.Session> working = new ArrayList<>(), pinned = new ArrayList<>(), recent = new ArrayList<>();
 
-        ChatLists(Sessions sessions, Bubble bubble) {
+        ChatLists(Sessions sessions, Cards bubble) {
             for (Sessions.Session ses : sessions.all) {
                 if (!ses.parent.isEmpty()) continue; // a helper: its parent's chat lists it
                 if (ses.running) working.add(ses);
@@ -739,7 +748,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
      * A chat's row next to its agent tile, the same in the Chats tab and the bubble's list: title, pin, clock, time and
      * unread dot; agent · model; what it does now, or its last message.
      */
-    static LinearLayout chatColumn(Context c, Sessions.Session ses, Bubble b) {
+    static LinearLayout chatColumn(Context c, Sessions.Session ses, Cards b) {
         LinearLayout col = column(c);
         col.setPaddingRelative(dp(c, 14), 0, 0, 0);
 
@@ -787,9 +796,9 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             String last = "";
             for (int i = ses.messages.size() - 1; i >= 0; i--) {
                 Sessions.Msg m = ses.messages.get(i);
-                if ((m.kind == Bubble.Kind.BUDDY || m.kind == Bubble.Kind.USER) && !m.preview().isEmpty()) {
+                if ((m.kind == Kind.BUDDY || m.kind == Kind.USER) && !m.preview().isEmpty()) {
                     String preview = Ui.linkText(m.preview()).replace('\n', ' ');
-                    last = m.kind == Bubble.Kind.USER ? c.getString(R.string.main_chat_last_you, preview) : preview;
+                    last = m.kind == Kind.USER ? c.getString(R.string.main_chat_last_you, preview) : preview;
                     break;
                 }
             }

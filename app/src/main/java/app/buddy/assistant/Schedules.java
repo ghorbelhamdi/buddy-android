@@ -35,9 +35,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * At its time the task starts, also with the phone locked: the background browser and Linux tools work without the
  * screen, and a partial wake lock lets the run finish with the screen off. Only when the agent needs the screen while
  * the phone is locked does the run wait (see awaitUnlock): a notification asks the user to unlock (with "Wake the
- * phone for this task" the screen comes on too, see WakeActivity), and after an hour without that the run stops. A chat that's still working, an agent that isn't signed in, or Buddy's service being
- * off skips the task, with a notification; another chat at work, a pause or no internet make it wait, for an hour at
- * most. Main thread, except awaitUnlock (a phone tool's thread).
+ * phone for this task" the screen comes on too, see WakeActivity), and after an hour without that the run stops.
+ * A chat that's still working, an agent that isn't signed in, or Buddy's service being off while Phone control is on
+ * skips the task with a notification. Another chat at work, a pause or no internet make it wait for an hour at most.
+ * Main thread, except awaitUnlock (a phone tool's thread).
  *
  * A schedule can also start on events instead of, or as well as, times (see Events): the charger, Wi-Fi, a Bluetooth
  * device, the first unlock of the day. Those runs take the same way, within a daily cap and 10 minutes apart.
@@ -104,6 +105,8 @@ public final class Schedules extends BroadcastReceiver {
         final java.util.Set<String> events = new java.util.LinkedHashSet<>();
         /** Wi-Fi connected: only this network's name ("" any); Bluetooth: only this device's address ("" any), its name. */
         String wifi = "", bt = "", btName = "";
+        /** First unlock of the day: only one from this time on counts (minutes after midnight; 0: any, see FirstUnlock). */
+        int unlockFrom = 0;
         /** Runs from events a day at most. */
         int cap = Events.CAP_DEFAULT;
 
@@ -120,6 +123,7 @@ public final class Schedules extends BroadcastReceiver {
             p.wifi = wifi;
             p.bt = bt;
             p.btName = btName;
+            p.unlockFrom = unlockFrom;
             p.cap = cap;
             return p;
         }
@@ -130,7 +134,7 @@ public final class Schedules extends BroadcastReceiver {
                 return new JSONObject().put("minute", minutes[0]).put("minutes", new org.json.JSONArray(minutes))
                         .put("days", days).put("text", text).put("wake", wake).put("quiet", quiet).put("paused", paused)
                         .put("timed", timed).put("events", new org.json.JSONArray(events)).put("wifi", wifi).put("bt", bt)
-                        .put("bt_name", btName).put("cap", cap);
+                        .put("bt_name", btName).put("unlock_from", unlockFrom).put("cap", cap);
             } catch (Exception e) {
                 return new JSONObject();
             }
@@ -148,6 +152,7 @@ public final class Schedules extends BroadcastReceiver {
             p.wifi = o.optString("wifi");
             p.bt = o.optString("bt");
             p.btName = o.optString("bt_name", p.bt);
+            p.unlockFrom = Math.max(0, Math.min(24 * 60 - 1, o.optInt("unlock_from")));
             p.cap = Math.max(Events.CAP_MIN, Math.min(Events.CAP_MAX, o.optInt("cap", Events.CAP_DEFAULT)));
             org.json.JSONArray ms = o.optJSONArray("minutes");
             int[] in = new int[ms == null || ms.length() == 0 ? 1 : ms.length()];
@@ -160,6 +165,11 @@ public final class Schedules extends BroadcastReceiver {
             p.wake = o.optBoolean("wake");
             p.quiet = o.optBoolean("quiet");
             p.paused = o.optBoolean("paused");
+            if (!Events.NAMED_WIFI && !p.wifi.isEmpty()) { // (from the full Buddy's backup)
+                p.wifi = "";
+                // kept but paused: it was never meant to run on every network
+                if (p.events.contains(Events.WIFI_ON)) p.paused = true;
+            }
             return p;
         }
 
@@ -282,7 +292,9 @@ public final class Schedules extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         if (!ACTION_FIRE.equals(i.getAction())) return;
-        if (i.getBooleanExtra("auto", false)) ChatHub.get(c.getApplicationContext()).autoWake(i.getStringExtra("id"));
+        BuddyCore.get().keepRunning(); // (an exact alarm may start a foreground service, and the run may wait its turn)
+        if (Edition.ON_DEMAND_SERVICE && i.getBooleanExtra("auto", false)) autoWake(c.getApplicationContext(), i.getStringExtra("id"));
+        else if (i.getBooleanExtra("auto", false)) ChatHub.get(c.getApplicationContext()).autoWake(i.getStringExtra("id"));
         else if (i.hasExtra("later")) fireLater(c.getApplicationContext(), i.getStringExtra("id"), i.getStringExtra("later"));
         else fire(c.getApplicationContext(), i.getStringExtra("id"), i.getLongExtra("at", 0));
     }
@@ -291,6 +303,7 @@ public final class Schedules extends BroadcastReceiver {
     public static final class Boot extends BroadcastReceiver {
         @Override
         public void onReceive(Context c, Intent i) {
+            BuddyCore.get().keepRunning();
             sync(c.getApplicationContext());
         }
     }
@@ -309,6 +322,7 @@ public final class Schedules extends BroadcastReceiver {
     /** Sets the chat's next alarm, or cancels it when the chat has no schedule. */
     static void set(Context c, Sessions.Session s) {
         set(c, s, System.currentTimeMillis());
+        if (Edition.ON_DEMAND_SERVICE) Events.hold(c, null); // (set, removed, paused or resumed: its events may be too)
     }
 
     private static void set(Context c, Sessions.Session s, long after) {
@@ -342,6 +356,7 @@ public final class Schedules extends BroadcastReceiver {
         c.getSystemService(AlarmManager.class).cancel(alarm(c, id, 0));
         waiting.remove(id);
         because.remove(id);
+        if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.SCHEDULE, id);
         clearNotice(c, id);
     }
 
@@ -350,6 +365,7 @@ public final class Schedules extends BroadcastReceiver {
         cancel(c, s.id);
         for (Later l : s.later) cancelLater(c, s, l);
         Auto.cancel(c, s.id);
+        if (Edition.ON_DEMAND_SERVICE) Events.hold(c, s);
     }
 
     private static void setLater(Context c, Sessions.Session s, Later l) {
@@ -359,6 +375,7 @@ public final class Schedules extends BroadcastReceiver {
     private static void cancelLater(Context c, Sessions.Session s, Later l) {
         c.getSystemService(AlarmManager.class).cancel(laterAlarm(c, s.id, l.id));
         waiting.remove(s.id + "/" + l.id);
+        if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.SCHEDULE, s.id + "/" + l.id);
     }
 
     private static PendingIntent laterAlarm(Context c, String chat, String later) {
@@ -409,8 +426,49 @@ public final class Schedules extends BroadcastReceiver {
         // an earlier time of this chat may still wait (several times a day): one run does for both, and it gets
         // this time's full hour before it is given up
         waiting.put(id, SystemClock.elapsedRealtime() + WAIT_MS);
+        if (Edition.ON_DEMAND_SERVICE) hold(c, s, id);
         listen(c);
         pump();
+    }
+
+    /** Buddy Code: its service runs from a task's time on, until the task starts (its run holds it then) or is given up. */
+    private static void hold(Context c, Sessions.Session s, String key) {
+        CoreService.need(c, CoreService.Why.SCHEDULE, key, c.getString(R.string.core_why_schedule, s.label()));
+    }
+
+    /**
+     * Buddy Code: Android refused the service a task that is due needs, so it waits until the user opens Buddy (the
+     * notice asks them to). Android may end Buddy before that: the chats are saved, and serviceStarted takes them up.
+     * A message the agent scheduled isn't: it stays in its chat until it is sent, and sync sets its alarm again.
+     */
+    private static void saveDue(Set<String> keys) {
+        Set<String> chats = new java.util.HashSet<>();
+        for (String k : keys) if (k.indexOf('/') < 0) chats.add(k);
+        android.content.SharedPreferences p = due(app);
+        if (!chats.equals(p.getStringSet("chats", new java.util.HashSet<>()))) p.edit().putStringSet("chats", chats).apply();
+    }
+
+    private static android.content.SharedPreferences due(Context c) {
+        return c.getSharedPreferences("due_tasks", Context.MODE_PRIVATE);
+    }
+
+    /** Buddy Code: the service refused before runs now, so what waited for it starts, with its full hour again. */
+    static void serviceReady(Context c) {
+        listen(c);
+        for (String key : new ArrayList<>(waiting.keySet())) waiting.put(key, SystemClock.elapsedRealtime() + WAIT_MS);
+        pump();
+        for (String key : CoreService.holders(CoreService.Why.SCHEDULE)) if (key.startsWith(AUTO)) autoWake(c, key.substring(AUTO.length()));
+    }
+
+    private static final String AUTO = "auto ";
+
+    /** Buddy Code: a chat on Auto tries again, once the service may run (its run holds it from there). */
+    private static void autoWake(Context c, String id) {
+        Sessions.Session s = ChatHub.get(c).sessions.find(id);
+        if (s != null && s.autoWaitAt > 0) hold(c, s, AUTO + id);
+        if (s != null && CoreService.denied()) return; // (it goes on waiting: see serviceReady)
+        ChatHub.get(c).autoWake(id);
+        CoreService.release(c, CoreService.Why.SCHEDULE, AUTO + id);
     }
 
     /** The Scheduled page's Run now: the chat's task starts as at its time (or waits, as it would then). */
@@ -418,6 +476,7 @@ public final class Schedules extends BroadcastReceiver {
         if (s.schedule == null || waiting.containsKey(s.id)) return;
         app = c.getApplicationContext();
         waiting.put(s.id, SystemClock.elapsedRealtime() + WAIT_MS);
+        if (Edition.ON_DEMAND_SERVICE) hold(c, s, s.id);
         listen(c);
         pump();
     }
@@ -432,6 +491,7 @@ public final class Schedules extends BroadcastReceiver {
         Events.tried(c, s.id);
         because.put(s.id, english);
         waiting.put(s.id, SystemClock.elapsedRealtime() + WAIT_MS);
+        if (Edition.ON_DEMAND_SERVICE) hold(c, s, s.id);
         listen(c);
         pump();
         return true; // (taken: it runs, or waits its turn)
@@ -455,11 +515,12 @@ public final class Schedules extends BroadcastReceiver {
             ChatHub hub = ChatHub.get(c);
             s.later.remove(l);
             hub.sessions.save(s);
-            hub.note(s, Bubble.Kind.STEP, c.getString(R.string.schedule_reminder_line, l.text));
+            hub.note(s, Kind.STEP, c.getString(R.string.schedule_reminder_line, l.text));
             notice(c, s, c.getString(R.string.schedule_reminder_title), l.text);
             return;
         }
         waiting.put(chat + "/" + id, SystemClock.elapsedRealtime() + WAIT_MS);
+        if (Edition.ON_DEMAND_SERVICE) hold(c, s, chat + "/" + id);
         listen(c);
         pump();
     }
@@ -476,6 +537,10 @@ public final class Schedules extends BroadcastReceiver {
         if (pumping || app == null) return;
         pumping = true;
         try {
+            if (Edition.ON_DEMAND_SERVICE) {
+                saveDue(CoreService.denied() ? waiting.keySet() : java.util.Collections.<String>emptySet());
+                if (CoreService.denied()) return; // (serviceReady comes back here)
+            }
             ChatHub hub = ChatHub.get(app);
             long now = SystemClock.elapsedRealtime();
             for (String key : new ArrayList<>(waiting.keySet())) {
@@ -486,18 +551,19 @@ public final class Schedules extends BroadcastReceiver {
                 if (until == null || s == null || (slash < 0 ? s.schedule == null : l == null)) {
                     waiting.remove(key);
                     because.remove(key);
+                    if (Edition.ON_DEMAND_SERVICE) CoreService.release(app, CoreService.Why.SCHEDULE, key);
                     continue;
                 }
-                BuddyService svc = BuddyService.get();
-                String skip = svc == null ? app.getString(R.string.rules_log_no_service) // its server is how the agent works
+                String skip = noScreen(app) ? SetupState.accessText(app, FullFeatures.ACCESS_LOG) // its screen is how the agent works
                         : !SetupState.signedIn(app, s.backend) ? app.getString(R.string.rules_log_not_signed_in, s.brainName())
                         : s.running && l == null ? app.getString(R.string.schedule_skip_running) : null;
-                if (skip == null && busy(hub, svc)) { // the agent's own message waits for its chat to finish, too
+                if (skip == null && busy(hub)) { // the agent's own message waits for its chat to finish, too
                     if (now < until) continue;
                     skip = app.getString(R.string.schedule_skip_busy);
                 }
                 waiting.remove(key);
                 String event = because.remove(key);
+                if (Edition.ON_DEMAND_SERVICE) CoreService.release(app, CoreService.Why.SCHEDULE, key); // (its run holds it now)
                 if (l != null) {
                     s.later.remove(l); // sent once, whatever happens now
                     hub.sessions.save(s);
@@ -517,9 +583,21 @@ public final class Schedules extends BroadcastReceiver {
      * Another chat at work (they'd share the screen), a pause, Stop's minute, a card waiting for the user or no
      * internet: the task waits, as notification rules' runs do.
      */
-    static boolean busy(ChatHub hub, BuddyService svc) {
-        return hub.runningCount() > 0 || Team.aboutToCarryOn(hub) || svc.paused() || (svc.bubble() != null && svc.bubble().confirming())
-                || svc.controlRevoked() != null || !online();
+    static boolean busy(ChatHub hub) {
+        return occupied(hub) || !online();
+    }
+
+    /**
+     * Phone control is on but Buddy's accessibility service isn't connected: runs are refused or skipped, as they
+     * were before chats could work without it. With Phone control off they go ahead without the screen.
+     */
+    static boolean noScreen(Context c) {
+        return Prefs.accessWanted(c) && BuddyCore.get().localScreen() == null;
+    }
+
+    static boolean occupied(ChatHub hub) {
+        return hub.runningCount() > 0 || Team.aboutToCarryOn(hub) || BuddyCore.get().cards().confirming()
+                || RunControl.paused() || RunControl.revoked() != null;
     }
 
     /** event: what started it, when an event did (for the agent: "the charger is connected"), else null. */
@@ -536,15 +614,17 @@ public final class Schedules extends BroadcastReceiver {
                 : "[BUDDY_SCHEDULED] The user set this chat to send the message below " + s.schedule.english()
                 + ", and Buddy sent it now on its own: they may not be watching. Do it as if they had just typed it; "
                 + "approval cards still wait for them.\n");
-        if (locked && Background.on(app, s.id)) {
+        if (locked && Hidden.on(app, s.id)) {
             // this chat works on a screen of its own: the lock doesn't stop its phone tools (issue #35: told
             // otherwise, the agent gave up without trying)
             prompt.append("The phone is locked right now, but this chat works in the background, on a screen of its ")
                     .append("own: the phone tools work there as usual. Only an approval or a question waits for the user.\n");
         } else if (locked) {
-            prompt.append("The phone is locked right now. The background browser and Linux tools work as usual; a ")
-                    .append("phone tool that needs the screen asks the user to unlock and waits for them, so use the ")
-                    .append("screen only when the task needs it.\n");
+            prompt.append(Edition.screenReady() ? "The phone is locked right now. The background browser and Linux tools work as usual; a "
+                    + "phone tool that needs the screen asks the user to unlock and waits for them, so use the "
+                    + "screen only when the task needs it.\n"
+                    : "The phone is locked right now. The background browser and Linux tools work as usual; a question, an "
+                    + "approval, and what opens on the user's screen (the camera, the share sheet) wait for them.\n");
         }
         boolean quiet = l != null ? l.quiet : s.schedule.quiet;
         if (quiet) {
@@ -592,7 +672,7 @@ public final class Schedules extends BroadcastReceiver {
                 }
                 if (running.isEmpty()) {
                     releaseWake();
-                    WakeActivity.close();
+                    wakeOver();
                 }
             }
             if (!waiting.isEmpty()) pump();
@@ -613,6 +693,18 @@ public final class Schedules extends BroadcastReceiver {
     static void serviceStarted(Context c) {
         listen(c);
         sync(c);
+        if (Edition.ON_DEMAND_SERVICE) takeUpDue(c);
+    }
+
+    /** Buddy Code: tasks whose time came while Android refused the service, before it ended Buddy (saveDue). */
+    private static void takeUpDue(Context c) {
+        for (String id : new ArrayList<>(due(c).getStringSet("chats", new java.util.HashSet<>()))) {
+            Sessions.Session s = ChatHub.get(c).sessions.find(id);
+            if (s == null || s.schedule == null || s.schedule.paused || waiting.containsKey(id)) continue;
+            waiting.put(id, SystemClock.elapsedRealtime() + WAIT_MS);
+            hold(c, s, id);
+        }
+        pump();
     }
 
     // --------------------------------------------------- the screen while locked
@@ -633,7 +725,8 @@ public final class Schedules extends BroadcastReceiver {
             main.post(() -> {
                 Sessions.Session s = ChatHub.get(c).sessions.find(chat);
                 if (s != null && needScreen.containsKey(chat)) {
-                    if (s.schedule != null && s.schedule.wake) wakeScreen(c);
+                    FullFeatures full = Edition.full();
+                    if (full != null && s.schedule != null && s.schedule.wake) full.wakeForTask(c);
                     notice(c, s, c.getString(R.string.schedule_screen_title),
                             c.getString(R.string.schedule_screen_text, s.label(), android.text.format.DateFormat.getTimeFormat(c)
                                     .format(new java.util.Date(end))));
@@ -649,7 +742,7 @@ public final class Schedules extends BroadcastReceiver {
             needScreen.remove(chat);
             main.post(() -> {
                 clearNotice(c, chat);
-                WakeActivity.close(); // still over the screen the agent is about to use
+                wakeOver(); // still over the screen the agent is about to use
             });
             return null;
         }
@@ -794,16 +887,10 @@ public final class Schedules extends BroadcastReceiver {
 
     // ---------------------------------------------------------------- helpers
 
-    /**
-     * Turns the screen on for a run that needs it (WakeActivity). Buddy's accessibility service lets it start an
-     * activity from the background; it never unlocks a PIN, pattern or fingerprint itself.
-     */
-    private static void wakeScreen(Context c) {
-        try {
-            c.startActivity(new Intent(c, WakeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                    | Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
-        } catch (Exception ignored) { // the notification still asks the user to unlock
-        }
+    /** The screen that woke the phone for a task goes: the run ended, or the user unlocked. */
+    private static void wakeOver() {
+        FullFeatures full = Edition.full();
+        if (full != null) full.wakeOver();
     }
 
     /**
@@ -831,7 +918,7 @@ public final class Schedules extends BroadcastReceiver {
     /** The chat's first message of the user's, to offer as the schedule's message (or ""). */
     static String firstMessage(Sessions.Session s) {
         List<Sessions.Msg> ms = s.messages;
-        for (Sessions.Msg m : ms) if (m.kind == Bubble.Kind.USER && !m.text.trim().isEmpty()) return m.text.trim();
+        for (Sessions.Msg m : ms) if (m.kind == Kind.USER && !m.text.trim().isEmpty()) return m.text.trim();
         return "";
     }
 }

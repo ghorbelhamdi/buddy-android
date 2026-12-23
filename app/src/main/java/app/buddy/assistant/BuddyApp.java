@@ -11,10 +11,7 @@ public class BuddyApp extends Application {
     public void onCreate() {
         super.onCreate();
         ctx = this;
-        // Buddy starts (opened, or woken by the phone after a restart or an update): its accessibility service, if
-        // Android dropped it and Buddy may put it back
-        BuddyService.restoreAccess(this);
-        HomeShortcuts.routinesChanged(this); // routine buttons on the home screen: those of deleted routines greyed out
+        Edition.onAppCreate(this); // what starts with the process: each app has its own
     }
 
     static Context context() {

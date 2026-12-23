@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-tr/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Devam et</string>
+    <string name="control_title">Buddy telefonunuzu kullanıyor</string>
+    <string name="control_text">İşlem bitene kadar ekrana dokunmayın ya da kontrolü almak için Durdur düğmesine dokunun.</string>
+    <string name="pause_call_ended_title">Arama bitti · Buddy duraklatıldı</string>
+    <string name="pause_call_ended_text">Göreve devam etmek için dokunun</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="service_paused_note">Duraklatıldı: devam ettirene kadar telefon sizde</string>
+    <string name="service_paused_toast">Duraklatıldı. Telefonunuzu kullanın, ardından devam etmek için baloncuğun yanındaki “Duraklatıldı” yazısına dokunun.</string>
+    <string name="service_autopaused_touch">Ekrana dokunduğunuz için duraklatıldı. Devam etmek için baloncuğun yanındaki “Duraklatıldı” yazısına dokunun.</string>
+    <string name="service_autopaused_call">Bir arama nedeniyle duraklatıldı. Devam etmek için baloncuğun yanındaki “Duraklatıldı” yazısına dokunun.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">Bir ajan %1$s uygulamasında ilk kez çalışıyor. Orada kendi başına mı çalışsın, yoksa önce size mi sorsun? Bunu daha sonra %2$s bölümünde değiştirebilirsiniz.</string>
+    <string name="first_app_trust">%1$s: kendi başına çalışır</string>
+    <string name="first_app_hard">%1$s: önce bana sorar</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">Ekranınıza taşındı: bu adımı sizin yapmanız gerekiyor. Arka plan modu bu sohbet için artık kapalı.</string>
+    <string name="tool_read_screen">Ekranı okuma</string>
+    <string name="tool_read_screen_info">Ekrandakileri okur: metinler, düğmeler ve alanlar</string>
+    <string name="tool_screenshot">Ekran görüntüsü</string>
+    <string name="tool_screenshot_info">Görseller, haritalar ve oyunlar için ekranın resmini çeker</string>
+    <string name="tool_tap">Dokunma</string>
+    <string name="tool_tap_info">Bir düğmeye, alana veya ekrandaki bir noktaya dokunur</string>
+    <string name="tool_long_press">Uzun basma</string>
+    <string name="tool_long_press_info">Basılı tutar, ör. bir menüyü açmak için</string>
+    <string name="tool_type_text">Yazma</string>
+    <string name="tool_type_text_info">Bir alana metin yazar</string>
+    <string name="tool_scroll">Kaydırma</string>
+    <string name="tool_scroll_info">Bir listeyi veya sayfayı kaydırır</string>
+    <string name="tool_swipe">Parmakla kaydırma</string>
+    <string name="tool_swipe_info">Ekranda parmakla sürükleme yapar</string>
+    <string name="tool_press">Sistem düğmeleri</string>
+    <string name="tool_press_info">Geri, Ana ekran, son uygulamalar ve klavyenin Enter tuşu</string>
+    <string name="tool_find">Ekranda bulma</string>
+    <string name="tool_find_info">Bir metin görünene kadar kaydırır</string>
+    <string name="tool_collect">Uzun liste okuma</string>
+    <string name="tool_collect_info">Bir listeyi veya konuşmayı kaydırıp metnini toplar</string>
+    <string name="tool_do_steps">Birkaç adım birden</string>
+    <string name="tool_do_steps_info">Dokunma, yazma ve kaydırmayı tek seferde yapar, ör. form doldurmak için</string>
+    <string name="tool_wait_for">Bir şeyi bekleme</string>
+    <string name="tool_wait_for_info">Bir metin veya ekran görünene kadar bekler</string>
+    <string name="tool_point_out">Bir şey gösterme</string>
+    <string name="tool_point_out_info">Ekranda bir yeri sizin için kutu, daire veya okla işaretler</string>
+    <string name="tool_open_app">Uygulama açma</string>
+    <string name="tool_open_app_info">Yüklü bir uygulamayı adıyla açar</string>
+    <string name="tool_open_url">Bağlantı açma</string>
+    <string name="tool_open_url_info">Bir bağlantıyı, ona dokunulmuş gibi açar</string>
+    <string name="routines_intro">Bir ajan yaptığı görevi rutin olarak kaydedebilir: iyi gittiyse ondan “bunu rutin olarak kaydetmesini” iste. Rutin aynı adımları ajan olmadan saniyeler içinde yeniden yapar ve onay kartları yine çıkar. Yazdığı metin, her seferinde doldurduğun bir boşluktur.</string>
+    <string name="routines_none">Henüz rutin yok.</string>
+    <string name="routines_blanks">Boşluklar: %1$s</string>
+    <string name="routines_last_run">%1$s çalıştı</string>
+    <string name="routines_stopped_at">%1$d. adımda durdu</string>
+    <string name="routines_card_waiting">Bir kart cevabını bekliyor: cevapladığında rutin başlar.</string>
+    <string name="routines_hidden">Gizli ekranda çalıştır</string>
+    <string name="routines_hidden_info">Buradan başlattığın rutinler kendi ekranlarında çalışır, böylece telefonu kullanmaya devam edebilirsin. Kartlar ve sorular yine sana gelir.</string>
+    <string name="routines_run">Çalıştır</string>
+    <string name="routines_running">Çalışıyor…</string>
+    <string name="routines_delete">Sil</string>
+    <string name="routines_delete_title">“%1$s” silinsin mi?</string>
+    <string name="routines_delete_text">Adımları tamamen silinir. Bir ajan onu başka bir zaman yeniden kaydedebilir.</string>
+    <string name="routines_step_open">%1$s aç</string>
+    <string name="routines_step_tap">%1$s öğesine dokun</string>
+    <string name="routines_step_hold">%1$s öğesine uzun bas</string>
+    <string name="routines_step_type">%1$s yaz%2$s</string>
+    <string name="routines_step_scroll">Kaydır</string>
+    <string name="routines_step_swipe">Parmakla kaydır</string>
+    <string name="routines_step_back">Geri tuşuna bas</string>
+    <string name="routines_step_press">Bir tuşa bas</string>
+    <string name="routines_step_find">“%1$s” öğesine kaydır</string>
+    <string name="routines_step_wait">Bekle</string>
+    <string name="routines_blanks_info">Bu sefer ne yazsın?</string>
+    <string name="routines_blanks_need">Her boşluğu doldur.</string>
+    <string name="routines_need_access">Buddy’nin erişilebilirlik hizmeti kapalı, bu yüzden ekranı kullanamıyor.</string>
+    <string name="routines_done_title">“%1$s” tamamlandı</string>
+    <string name="routines_done_text">Tüm adımlar başarılı oldu.</string>
+    <string name="routines_stopped_title">“%1$s” durdu</string>
+    <string name="routines_finish">Bir ajandan bitirmesini iste</string>
+    <string name="shortcut_routine_gone">Bu rutin silindi.</string>
+    <string name="routines_home">Ana ekrana ekle</string>
+    <string name="routines_started">“%1$s” çalışıyor…</string>
+    <string name="routines_busy">“%1$s” çalışıyor: aynı anda tek rutin.</string>
+    <string name="routines_agent_title">“%1$s” çalıştırılsın mı?</string>
+    <string name="routines_agent_text">Şu anda bir ajan telefonu kullanıyor. Rutin ekranı onunla paylaşır.</string>
+    <string name="routines_changed">Bu rutin, ana ekrana eklediğinden beri değişti. Şimdiki adımları:</string>
+    <string name="routine_saved_note">“%1$s” rutini kaydedildi (Ayarlar → Rutinler)</string>
+    <string name="activity_routine">“%1$s” yapılıyor</string>
+    <string name="tool_routine">Rutinler</string>
+    <string name="tool_routine_info">Bir görevin adımlarını kaydeder ve yeniden çözmeden tekrar yapar</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d adım</item>
+        <item quantity="other">%d adım</item>
+    </plurals>
+</resources>

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-fr/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Reprendre</string>
+    <string name="control_title">Buddy utilise votre téléphone</string>
+    <!-- "Stop" is the notification's button (control_stop): use the same word. -->
+    <string name="control_text">Ne touchez pas l\'écran avant la fin, ou appuyez sur Arrêter pour reprendre la main.</string>
+    <string name="pause_call_ended_title">Appel terminé · Buddy est en pause</string>
+    <string name="pause_call_ended_text">Appuyez pour reprendre la tâche</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <!-- Note in the chat when the user pauses the agent. -->
+    <string name="service_paused_note">En pause : le téléphone est à vous jusqu\'à la reprise</string>
+    <string name="service_paused_toast">En pause. Utilisez votre téléphone, puis appuyez sur « En pause » à côté de la bulle pour reprendre.</string>
+    <string name="service_autopaused_touch">En pause, car vous avez touché l’écran. Appuyez sur « En pause » à côté de la bulle pour reprendre.</string>
+    <string name="service_autopaused_call">En pause à cause d’un appel. Appuyez sur « En pause » à côté de la bulle pour reprendre.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">C\'est la première fois qu\'un agent travaille dans %1$s. Peut-il y travailler seul, ou doit-il d\'abord vous demander ? Vous pourrez changer cela dans %2$s.</string>
+    <string name="first_app_trust">%1$s : il travaille seul</string>
+    <string name="first_app_hard">%1$s : il me demande d\'abord</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">Passé sur votre écran : cette étape a besoin de vous. Le mode arrière-plan est maintenant désactivé pour cette discussion.</string>
+    <string name="tool_read_screen">Lire l\'écran</string>
+    <string name="tool_read_screen_info">Lit ce qui est à l\'écran : textes, boutons et champs</string>
+    <string name="tool_screenshot">Capture d\'écran</string>
+    <string name="tool_screenshot_info">Prend une image de l\'écran, pour les images, cartes et jeux</string>
+    <string name="tool_tap">Appuyer</string>
+    <string name="tool_tap_info">Appuie sur un bouton, un champ ou un endroit de l\'écran</string>
+    <string name="tool_long_press">Appui long</string>
+    <string name="tool_long_press_info">Appuie longuement, par ex. pour ouvrir un menu</string>
+    <string name="tool_type_text">Saisir</string>
+    <string name="tool_type_text_info">Saisit du texte dans un champ</string>
+    <string name="tool_scroll">Faire défiler</string>
+    <string name="tool_scroll_info">Fait défiler une liste ou une page</string>
+    <string name="tool_swipe">Balayer</string>
+    <string name="tool_swipe_info">Fait glisser un doigt sur l\'écran</string>
+    <string name="tool_press">Boutons système</string>
+    <string name="tool_press_info">Retour, Accueil, applis récentes et la touche Entrée du clavier</string>
+    <string name="tool_find">Chercher à l\'écran</string>
+    <string name="tool_find_info">Fait défiler jusqu\'à ce qu\'un texte apparaisse</string>
+    <string name="tool_collect">Lire une longue liste</string>
+    <string name="tool_collect_info">Fait défiler une liste ou une conversation et en récupère le texte</string>
+    <string name="tool_do_steps">Plusieurs étapes d\'un coup</string>
+    <string name="tool_do_steps_info">Appuis, saisie et défilement en une fois, par ex. pour remplir un formulaire</string>
+    <string name="tool_wait_for">Attendre quelque chose</string>
+    <string name="tool_wait_for_info">Attend qu\'un texte ou un écran apparaisse</string>
+    <string name="tool_point_out">Montrer des choses</string>
+    <string name="tool_point_out_info">Vous signale un endroit de l\'écran avec un cadre, un cercle ou une flèche</string>
+    <string name="tool_open_app">Ouvrir une appli</string>
+    <string name="tool_open_app_info">Ouvre une appli installée par son nom</string>
+    <string name="tool_open_url">Ouvrir un lien</string>
+    <string name="tool_open_url_info">Ouvre un lien comme si vous appuyiez dessus</string>
+    <string name="routines_intro">Un agent peut enregistrer une tâche qu’il a faite comme routine : quand elle s’est bien passée, demande-lui de « l’enregistrer comme routine ». Une routine refait les mêmes étapes en quelques secondes, sans l’agent, et les cartes d’approbation s’affichent toujours. Le texte qu’elle saisit est un champ à remplir à chaque fois.</string>
+    <string name="routines_none">Aucune routine pour l’instant.</string>
+    <string name="routines_blanks">Champs : %1$s</string>
+    <string name="routines_last_run">Lancée %1$s</string>
+    <string name="routines_stopped_at">arrêtée à l’étape %1$d</string>
+    <string name="routines_card_waiting">Une carte attend ta réponse : la routine démarre dès que tu y as répondu.</string>
+    <string name="routines_hidden">Exécuter sur l’écran caché</string>
+    <string name="routines_hidden_info">Les routines lancées ici tournent sur un écran à part, tu peux donc continuer à utiliser le téléphone. Les cartes et questions s’affichent quand même pour toi.</string>
+    <string name="routines_run">Lancer</string>
+    <string name="routines_running">En cours…</string>
+    <string name="routines_delete">Supprimer</string>
+    <string name="routines_delete_title">Supprimer « %1$s » ?</string>
+    <string name="routines_delete_text">Ses étapes disparaissent pour de bon. Un agent pourra l’enregistrer à nouveau une autre fois.</string>
+    <string name="routines_step_open">Ouvrir %1$s</string>
+    <string name="routines_step_tap">Toucher %1$s</string>
+    <string name="routines_step_hold">Appui long sur %1$s</string>
+    <string name="routines_step_type">Saisir %1$s%2$s</string>
+    <string name="routines_step_scroll">Faire défiler</string>
+    <string name="routines_step_swipe">Balayer</string>
+    <string name="routines_step_back">Appuyer sur Retour</string>
+    <string name="routines_step_press">Appuyer sur un bouton</string>
+    <string name="routines_step_find">Faire défiler jusqu’à « %1$s »</string>
+    <string name="routines_step_wait">Attendre</string>
+    <string name="routines_blanks_info">Que doit-elle saisir cette fois ?</string>
+    <string name="routines_blanks_need">Remplis chaque champ.</string>
+    <string name="routines_need_access">Le service d’accessibilité de Buddy est désactivé, il ne peut donc pas utiliser l’écran.</string>
+    <string name="routines_done_title">« %1$s » est terminée</string>
+    <string name="routines_done_text">Toutes les étapes sont passées.</string>
+    <string name="routines_stopped_title">« %1$s » s’est arrêtée</string>
+    <string name="routines_finish">Demander à un agent de finir</string>
+    <string name="shortcut_routine_gone">Cette routine a été supprimée.</string>
+    <string name="routines_home">Ajouter à l’écran d’accueil</string>
+    <string name="routines_started">« %1$s » en cours…</string>
+    <string name="routines_busy">« %1$s » est en cours : une routine à la fois.</string>
+    <string name="routines_agent_title">Lancer « %1$s » ?</string>
+    <string name="routines_agent_text">Un agent utilise le téléphone en ce moment. La routine partagerait l’écran avec lui.</string>
+    <string name="routines_changed">Cette routine a changé depuis que tu l’as mise sur l’écran d’accueil. Ses étapes maintenant :</string>
+    <string name="routine_saved_note">Routine « %1$s » enregistrée (Paramètres → Routines)</string>
+    <string name="activity_routine">Exécute « %1$s »</string>
+    <string name="tool_routine">Routines</string>
+    <string name="tool_routine_info">Enregistre les étapes d’une tâche et les refait sans les rechercher</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d étape</item>
+        <item quantity="other">%d étapes</item>
+    </plurals>
+</resources>

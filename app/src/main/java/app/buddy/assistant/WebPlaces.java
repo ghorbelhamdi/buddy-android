@@ -1,6 +1,5 @@
 package app.buddy.assistant;
 
-import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.ParcelFileDescriptor;
@@ -22,9 +21,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -301,30 +297,23 @@ final class WebPlaces {
                 sch.put(new JSONObject().put("chat", s.id).put("title", s.label()).put("text", p.text).put("when", when)
                         .put("paused", p.paused).put("running", s.running).put("timed", p.timed)
                         .put("minutes", new JSONArray(p.minutes)).put("days", p.days).put("quiet", p.quiet)
-                        .put("events", !p.events.isEmpty()).put("wake", p.wake).put("triggers", new JSONArray(p.events))
-                        .put("wifi", p.wifi).put("btName", p.btName).put("cap", p.cap)
+                        .put("events", !p.events.isEmpty()).put("wake", Edition.full() == null ? null : p.wake).put("triggers", new JSONArray(p.events))
+                        .put("wifi", p.wifi).put("btName", p.btName).put("unlockFrom", p.unlockFrom).put("cap", p.cap)
                         .put("today", p.events.isEmpty() ? "" : c.getString(R.string.schedule_events_today, Events.runsToday(c, s.id), p.cap)));
             }
             return new JSONObject().put("schedules", sch).put("later", later).put("events", events)
-                    .put("exact", Schedules.exact(c)).put("location", Events.locationAllowed(c)).put("bluetooth", Events.bluetoothAllowed(c))
+                    .put("exact", Schedules.exact(c)).put("namedWifi", Events.NAMED_WIFI).put("location", Events.locationAllowed(c)).put("bluetooth", Events.bluetoothAllowed(c))
                     .put("min", Events.CAP_MIN).put("max", Events.CAP_MAX).put("cap", Events.CAP_DEFAULT);
         });
         if (out == null) out = new JSONObject().put("schedules", new JSONArray());
-        JSONArray rs = new JSONArray();
-        for (JSONObject r : Routines.all(c)) {
-            JSONArray steps = r.optJSONArray("steps");
-            List<String> blanks = steps == null ? new ArrayList<>() : Routines.blanks(steps);
-            rs.put(new JSONObject().put("name", r.optString("name")).put("about", r.optString("about"))
-                    .put("summary", RoutinesActivity.summary(c, r, blanks)).put("detail", RoutinesActivity.stepsText(c, r, true))
-                    .put("steps", steps == null ? 0 : steps.length()).put("blanks", new JSONArray(blanks)));
-        }
-        return out.put("routines", rs);
+        FullFeatures full = Edition.full();
+        return out.put("routines", full == null ? new JSONArray() : full.webRoutines(c));
     }
 
     private static String prompt(Context c, Sessions.Session s, Schedules.Plan p) {
         return c.getString(R.string.schedule_title) + " · " + s.label() + "\n" + p.summary(c)
                 + (p.events.isEmpty() ? "" : "\n" + c.getString(R.string.schedule_cap) + " · " + p.cap)
-                + (p.wake ? "\n" + c.getString(R.string.schedule_wake_info) : "")
+                + (p.wake && Edition.full() != null ? "\n" + c.getString(R.string.schedule_wake_info) : "")
                 // (a quiet run can end without a notification: the card says so)
                 + (p.quiet ? "\n" + c.getString(R.string.schedule_quiet) + "\n" + c.getString(R.string.schedule_quiet_info) : "")
                 + "\n\n" + p.text;
@@ -339,8 +328,11 @@ final class WebPlaces {
         if (old == null) return error;
         boolean fresh = old.text.isEmpty();
         JSONObject fields = old.toJson();
-        for (String k : new String[]{"text", "minutes", "days", "quiet", "timed", "wake", "wifi", "cap"})
+        for (String k : new String[]{"text", "minutes", "days", "quiet", "timed", "wake", "wifi", "unlock_from", "cap"}) {
+            if ("wake".equals(k) && Edition.full() == null) continue; // (only the full Buddy wakes the phone for a task)
+            if ("wifi".equals(k) && !Events.NAMED_WIFI) continue;
             if (in.has(k)) fields.put(k, in.get(k));
+        }
         if (in.has("triggers")) fields.put("events", in.getJSONArray("triggers"));
         if (!in.has("timed")) fields.put("timed", true);
         if (fields.getString("text").trim().isEmpty()) return c.getString(R.string.schedule_no_message);
@@ -349,12 +341,16 @@ final class WebPlaces {
         if (minutes.length() == 0 || minutes.length() > 24) return c.getString(R.string.schedule_need_start);
         for (int i = 0; i < minutes.length(); i++)
             if (minutes.getInt(i) < 0 || minutes.getInt(i) >= 1440) return error;
+        int unlockFrom = fields.getInt("unlock_from");
+        if (unlockFrom < 0 || unlockFrom >= 1440) return error;
         Schedules.Plan p = Schedules.Plan.of(fields);
         if (p == null) return c.getString(R.string.schedule_need_start);
         if (p.text.length() > 8000 || p.wifi.length() > 128) return error;
         boolean ask = fresh || !old.text.equals(p.text) || p.wake && !old.wake || p.quiet && !old.quiet
                 || !old.events.containsAll(p.events) || !p.events.isEmpty() && p.cap > old.cap
                 || p.events.contains(Events.WIFI_ON) && !old.wifi.equals(p.wifi)
+                // (a later time too: with one still to come, today's run can come a second time)
+                || p.events.contains(Events.UNLOCK) && old.unlockFrom != p.unlockFrom
                 || p.timed && (!old.timed || WebPolicy.moreTimes(old.days, old.minutes, p.days, p.minutes));
         if (ask && !WebDevices.confirm(c, device, key, prompt(c, s, p))) return error;
         Boolean saved = WebDevices.onMain(() -> {
@@ -397,42 +393,18 @@ final class WebPlaces {
         return done == Boolean.TRUE ? null : error;
     }
 
-    /** A routine runs on the phone as from the Routines screen (its cards and checks as always); how it went is a notification there. */
-    static String runRoutine(Context c, JSONObject in) {
-        String name = in.optString("name");
-        if (Routines.find(c, name) == null) return "that routine isn’t there any more";
-        BuddyService svc = BuddyService.get();
-        if (svc == null || svc.tools() == null) return "Buddy’s accessibility isn’t on on the phone";
-        if (!Routines.RUNNING.compareAndSet(null, name)) return "“" + Routines.RUNNING.get() + "” is running: one routine at a time";
-        Context app = c.getApplicationContext();
-        JSONObject values = in.optJSONObject("values");
-        new Thread(() -> {
-            String result;
-            try {
-                result = svc.tools().runFromPage(name, values, Background.setUp(app) && Prefs.routinesHidden(app));
-            } finally {
-                Routines.RUNNING.set(null);
-            }
-            RoutinesActivity.done(app, name, result);
-            Routines.Listeners.changed();
-        }, "routine-web").start();
-        return null;
-    }
-
     // ------------------------------------------------------------------ screens: to look at, never to touch
 
     /** The screens there are to look at: the phone's own, and each chat's hidden one. */
     static JSONObject screens(Context c) throws Exception {
         JSONObject out = WebDevices.onMain(() -> {
             JSONArray a = new JSONArray();
-            BuddyService svc = BuddyService.get();
             for (Sessions.Session s : new ArrayList<>(ChatHub.get(c).sessions.all)) {
-                if (s.incognito || Background.displayOf(s.id) == Display.DEFAULT_DISPLAY) continue;
-                String pkg = svc == null ? null : Background.appOn(svc, s.id);
+                if (s.incognito || Hidden.displayOf(s.id) == Display.DEFAULT_DISPLAY) continue;
                 a.put(new JSONObject().put("chat", s.id).put("title", s.parent.isEmpty() ? s.label() : "Sub-agent · " + s.label())
-                        .put("app", appName(c, pkg)).put("running", s.running));
+                        .put("app", appName(c, Hidden.appOn(s.id))).put("running", s.running));
             }
-            return new JSONObject().put("phone", svc != null).put("screens", a);
+            return new JSONObject().put("phone", BuddyCore.get().localScreen() != null).put("screens", a);
         });
         return out == null ? new JSONObject().put("phone", false).put("screens", new JSONArray()) : out;
     }
@@ -448,11 +420,14 @@ final class WebPlaces {
 
     /** Keep setup, sign-in and phone-only cards out of live pictures too. */
     static String hiddenWhy(Context c, String which) {
-        BuddyService svc = BuddyService.get();
-        if (svc == null) return c.getString(R.string.routines_need_access);
-        String pkg = "phone".equals(which) ? svc.foregroundPkg() : Background.appOn(svc, which);
-        if (pkg == null || pkg.isEmpty() || pkg.equals(c.getPackageName()) || !Prefs.webScreens(c)
-                || WebDevices.privateCard(svc)) return c.getString(R.string.web_on_phone);
+        ScreenLayer screen = BuddyCore.get().localScreen();
+        if (screen == null) {
+            String why = SetupState.accessText(c, FullFeatures.ACCESS_PICTURE);
+            return why != null ? why : c.getString(R.string.web_on_phone);
+        }
+        String pkg = "phone".equals(which) ? screen.foregroundPkg() : Hidden.appOn(which);
+        if (pkg == null || pkg.isEmpty() || Ids.ours(pkg) || !Prefs.webScreens(c)
+                || WebDevices.privateCard()) return c.getString(R.string.web_on_phone);
         return Guard.moneyApp(c, pkg) ? "A money app is in front: that screen is only shown on the phone." : null;
     }
 
@@ -465,41 +440,18 @@ final class WebPlaces {
     /**
      * A picture of the phone's own screen, as JPEG at most width px wide. Android lets an app take about one a second:
      * a newer one than 1.2 s is shared by everyone who asks (several open pages), and an agent's screenshot meanwhile
-     * waits and tries again on its own (Tools.screenshot).
+     * waits and tries again on its own.
      */
-    static byte[] phone(int width) throws Exception {
-        BuddyService svc = BuddyService.get();
-        if (svc == null) return null;
+    static byte[] phone(Context c, int width) {
+        ScreenLayer screen = BuddyCore.get().localScreen();
+        if (screen == null) return null;
         synchronized (shotLock) {
-            String pkg = svc.foregroundPkg();
-            if (pkg == null || hiddenWhy(svc, "phone") != null) return null;
+            String pkg = screen.foregroundPkg();
+            if (pkg == null || hiddenWhy(c, "phone") != null) return null;
             if (!pkg.equals(lastPackage)) lastShot = null;
             long now = android.os.SystemClock.elapsedRealtime();
             if (lastShot != null && now - shotAt < 1200 && lastWidth == width) return lastShot;
-            CountDownLatch done = new CountDownLatch(1);
-            AtomicReference<Bitmap> shot = new AtomicReference<>();
-            svc.takeScreenshot(Display.DEFAULT_DISPLAY, svc.getMainExecutor(), new AccessibilityService.TakeScreenshotCallback() {
-                @Override
-                public void onSuccess(AccessibilityService.ScreenshotResult r) {
-                    try {
-                        Bitmap hw = Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace());
-                        if (hw != null) {
-                            shot.set(hw.copy(Bitmap.Config.ARGB_8888, false));
-                            hw.recycle();
-                        }
-                        r.getHardwareBuffer().close();
-                    } catch (Exception ignored) {
-                    }
-                    done.countDown();
-                }
-
-                @Override
-                public void onFailure(int code) {
-                    done.countDown();
-                }
-            });
-            done.await(5, TimeUnit.SECONDS);
-            Bitmap full = shot.get();
+            Bitmap full = screen.frame(Display.DEFAULT_DISPLAY);
             // (too soon after another one: the one before, if it's from just now; never an old one as if it were now)
             if (full == null) return lastShot != null && android.os.SystemClock.elapsedRealtime() - shotAt < 4000 ? lastShot : null;
             float scale = Math.min(1f, (float) width / full.getWidth());
@@ -507,9 +459,9 @@ final class WebPlaces {
                     Math.round(full.getHeight() * scale), true) : full;
             ByteArrayOutputStream jpg = new ByteArrayOutputStream();
             small.compress(Bitmap.CompressFormat.JPEG, 72, jpg);
-            if (small != full) small.recycle(); // (at once, as in Tools.picture)
+            if (small != full) small.recycle(); // (at once, as the screenshot tool does)
             full.recycle();
-            if (!pkg.equals(svc.foregroundPkg()) || hiddenWhy(svc, "phone") != null) return null;
+            if (!pkg.equals(screen.foregroundPkg()) || hiddenWhy(c, "phone") != null) return null;
             lastPackage = pkg;
             lastShot = jpg.toByteArray();
             lastWidth = width;

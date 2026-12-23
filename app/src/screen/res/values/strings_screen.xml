@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Resume</string>
+    <string name="control_title">Buddy is using your phone</string>
+    <!-- "Stop" is the notification's button (control_stop): use the same word. -->
+    <string name="control_text">Don\'t touch the screen until it\'s done, or tap Stop to take over.</string>
+    <string name="pause_call_ended_title">Call ended · Buddy is paused</string>
+    <string name="pause_call_ended_text">Tap to resume the task</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <!-- Note in the chat when the user pauses the agent. -->
+    <string name="service_paused_note">Paused: the phone is yours until you resume</string>
+    <string name="service_paused_toast">Paused. Use your phone, then tap Paused next to the bubble to resume.</string>
+    <string name="service_autopaused_touch">Paused because you touched the screen. Tap Paused next to the bubble to resume.</string>
+    <string name="service_autopaused_call">Paused because of a call. Tap Paused next to the bubble to resume.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">First time an agent works in %1$s. May it work there on its own, or should it ask you first? You can change this later in %2$s.</string>
+    <string name="first_app_trust">%1$s: it works on its own</string>
+    <string name="first_app_hard">%1$s: it asks me first</string>
+
+    <!-- ===== Background mode (BackgroundActivity, Background): an agent works on a screen of its own that the user doesn't see ===== -->
+    <!-- Note in the chat when a step needs the user and the app moves from the background screen to the real one. -->
+    <string name="background_brought">Moved to your screen: this step needs you. Background mode is off for this chat now.</string>
+    <string name="tool_read_screen">Read the screen</string>
+    <string name="tool_read_screen_info">Reads what\'s on the screen: texts, buttons and fields</string>
+    <string name="tool_screenshot">Screenshot</string>
+    <string name="tool_screenshot_info">Takes a picture of the screen, for images, maps and games</string>
+    <string name="tool_tap">Tap</string>
+    <string name="tool_tap_info">Taps a button, a field or a spot on the screen</string>
+    <string name="tool_long_press">Long press</string>
+    <string name="tool_long_press_info">Presses and holds, e.g. to open a menu</string>
+    <string name="tool_type_text">Type</string>
+    <string name="tool_type_text_info">Types text into a field</string>
+    <string name="tool_scroll">Scroll</string>
+    <string name="tool_scroll_info">Scrolls a list or a page</string>
+    <string name="tool_swipe">Swipe</string>
+    <string name="tool_swipe_info">Drags a finger across the screen</string>
+    <string name="tool_press">System buttons</string>
+    <string name="tool_press_info">Back, Home, recent apps and the keyboard\'s Enter</string>
+    <string name="tool_find">Find on screen</string>
+    <string name="tool_find_info">Scrolls until some text shows up</string>
+    <string name="tool_collect">Read a long list</string>
+    <string name="tool_collect_info">Scrolls a list or a conversation and gathers its text</string>
+    <string name="tool_do_steps">Several steps at once</string>
+    <string name="tool_do_steps_info">Taps, typing and scrolling in one go, e.g. to fill in a form</string>
+    <string name="tool_wait_for">Wait for something</string>
+    <string name="tool_wait_for_info">Waits until a text or a screen shows up</string>
+    <string name="tool_point_out">Point things out</string>
+    <string name="tool_point_out_info">Marks a spot on the screen for you, with a box, circle or arrow</string>
+    <string name="tool_open_app">Open an app</string>
+    <string name="tool_open_app_info">Opens an installed app by its name</string>
+    <string name="tool_open_url">Open a link</string>
+    <string name="tool_open_url_info">Opens a link the way tapping it would</string>
+    <string name="routines_intro">An agent can save a task it did as a routine: after it went well, ask it to “save that as a routine”. A routine does the same steps again in seconds, without the agent, and approval cards still come up. Text it types is a blank you fill in each time.</string>
+    <string name="routines_none">No routines yet.</string>
+    <string name="routines_blanks">Blanks: %1$s</string>
+    <string name="routines_last_run">Ran %1$s</string>
+    <string name="routines_stopped_at">stopped at step %1$d</string>
+    <string name="routines_card_waiting">A card is waiting for your answer: the routine starts once you’ve answered it.</string>
+    <string name="routines_hidden">Run on the hidden screen</string>
+    <string name="routines_hidden_info">Routines you start here run on a screen of their own, so you can keep using the phone. A card or a question still comes up for you.</string>
+    <string name="routines_run">Run</string>
+    <string name="routines_running">Running…</string>
+    <string name="routines_delete">Delete</string>
+    <string name="routines_delete_title">Delete “%1$s”?</string>
+    <string name="routines_delete_text">Its steps are gone for good. An agent can save it again another time.</string>
+    <string name="routines_step_open">Open %1$s</string>
+    <string name="routines_step_tap">Tap %1$s</string>
+    <string name="routines_step_hold">Long-press %1$s</string>
+    <string name="routines_step_type">Type %1$s%2$s</string>
+    <string name="routines_step_scroll">Scroll</string>
+    <string name="routines_step_swipe">Swipe</string>
+    <string name="routines_step_back">Press Back</string>
+    <string name="routines_step_press">Press a button</string>
+    <string name="routines_step_find">Scroll to “%1$s”</string>
+    <string name="routines_step_wait">Wait</string>
+    <string name="routines_blanks_info">What should it type this time?</string>
+    <string name="routines_blanks_need">Fill in every blank.</string>
+    <string name="routines_need_access">Buddy’s accessibility service is off, so it can’t use the screen.</string>
+    <string name="routines_done_title">“%1$s” is done</string>
+    <string name="routines_done_text">Every step went through.</string>
+    <string name="routines_stopped_title">“%1$s” stopped</string>
+    <string name="routines_finish">Ask an agent to finish</string>
+    <string name="shortcut_routine_gone">This routine was deleted.</string>
+    <string name="routines_home">Add to home screen</string>
+    <string name="routines_started">Running “%1$s”…</string>
+    <string name="routines_busy">“%1$s” is running: one routine at a time.</string>
+    <string name="routines_agent_title">Run “%1$s”?</string>
+    <string name="routines_agent_text">An agent is using the phone right now. The routine would share the screen with it.</string>
+    <string name="routines_changed">This routine changed since you put it on the home screen. Its steps now:</string>
+    <string name="routine_saved_note">Saved the routine “%1$s” (Settings → Routines)</string>
+    <string name="activity_routine">Doing “%1$s”</string>
+    <string name="tool_routine">Routines</string>
+    <string name="tool_routine_info">Saves a task’s steps, and does them again without working them out</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
+</resources>

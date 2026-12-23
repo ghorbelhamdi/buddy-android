@@ -56,7 +56,48 @@ public final class VoiceTest {
         return sb.append("────────────────────\n  listening…\n").toString();
     }
 
+    /** All that was heard after these texts from the phone's recognizer, each so many ms after the one before. */
+    private static String heard(Object... textsAndGaps) {
+        HeardWords h = new HeardWords();
+        long now = 5000;
+        String all = "";
+        for (int i = 0; i < textsAndGaps.length; i += 2) {
+            now += (Integer) textsAndGaps[i + 1];
+            all = h.hear((String) textsAndGaps[i], now);
+        }
+        return all;
+    }
+
+    private static void heardWords() {
+        String team = "start a team of 3 agents to get the current population of France Germany";
+        same("words before a pause stay", heard("start", 0, "start a team", 300, team, 900, "and", 1500, "and Netherlands", 300,
+                "and Netherlands", 700), team + " and Netherlands");
+        same("a next part that comes at once", heard(team, 0, "and Netherlands", 100), team + " and Netherlands");
+        same("only a final after the pause", heard("open the settings", 0, "turn on the light", 1400),
+                "open the settings turn on the light");
+        same("three parts", heard("first buy the milk", 0, "then", 1500, "then call Anna", 300, "and write it down", 1500),
+                "first buy the milk then call Anna and write it down");
+        same("a longer text replaces the shorter", heard("what", 0, "what is", 200, "what is the time", 200), "what is the time");
+        same("a correction isn't said twice", heard("recognize beach on my phone", 0, "Recognise speech on my phone.", 200),
+                "Recognise speech on my phone.");
+        same("a quick first guess is replaced", heard("for", 0, "4 agents", 200), "4 agents");
+        same("a first word that grows", heard("Nether", 0, "Netherlands", 1200), "Netherlands");
+        same("a short part, a pause, the next", heard("hello", 0, "write a poem", 1600), "hello write a poem");
+        same("the next part begins with the same word", heard("start a team of three agents for me", 0, "start", 1500, "start now", 200),
+                "start a team of three agents for me start now");
+        same("a final with the whole speech", heard("open the settings", 0, "turn on the light", 1500,
+                "Open the settings. Turn on the light.", 300), "Open the settings. Turn on the light.");
+        same("empty texts change nothing", heard("open the settings", 0, "", 500, null, 500, "  ", 500), "open the settings");
+        same("nothing heard", heard("", 0), "");
+        same("Japanese", heard("\u4eca\u65e5\u306e\u5929\u6c17\u306f", 0, "\u660e\u65e5\u3082", 1500),
+                "\u4eca\u65e5\u306e\u5929\u6c17\u306f\u660e\u65e5\u3082");
+        same("Arabic", heard("\u0627\u0641\u062a\u062d \u0627\u0644\u0628\u0627\u0628 \u0627\u0644\u0622\u0646", 0,
+                "\u0645\u0646 \u0641\u0636\u0644\u0643", 1500),
+                "\u0627\u0641\u062a\u062d \u0627\u0644\u0628\u0627\u0628 \u0627\u0644\u0622\u0646 \u0645\u0646 \u0641\u0636\u0644\u0643");
+    }
+
     public static void main(String[] a) {
+        heardWords();
         double quiet = 0.05, speech = 0.6;
 
         // the pause is the chosen one: 3 s, 1 s, and 1.8 s on Auto

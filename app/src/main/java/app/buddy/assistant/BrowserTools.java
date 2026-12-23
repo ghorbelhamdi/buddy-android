@@ -28,11 +28,11 @@ final class BrowserTools {
     private static final Pattern RISKY_DIALOG = Pattern.compile("(?iu)\\b(delete|remove|pay|purchase|buy|order|send|post|publish|"
             + "unsubscribe|cancel|transfer|erase|supprimer|payer|envoyer|löschen|bezahlen|senden|eliminar|pagar|enviar)\\b");
 
-    private final BuddyService svc;
+    private final BuddyCore svc;
     /** When the agent was told a page warns that leaving loses what's typed, by chat: going again within 5 min leaves. */
     private final Map<String, Long> leaveWarned = new ConcurrentHashMap<>();
 
-    BrowserTools(BuddyService svc) {
+    BrowserTools(BuddyCore svc) {
         this.svc = svc;
     }
 
@@ -110,11 +110,11 @@ final class BrowserTools {
             return text("The background browser isn't available in a notification rule's run.");
         }
         if (!Browser.available(svc)) {
-            return text("The background browser is off. Use the phone instead, or ask the user to turn on Background "
-                    + "browser in Buddy's Settings.");
+            return text("The background browser is off. " + (Edition.screenReady() ? "Use the phone instead, or ask" : "Ask")
+                    + " the user to turn on Background browser in Buddy's Settings.");
         }
         // the user took over (the live view, or the phone): wait like the phone tools do
-        String held = svc.awaitResume(name, false);
+        String held = RunControl.awaitResume(name, false);
         if (held != null) return text(held);
         String key = Browser.key(chat);
         if (Browser.takeTouched(key) && !"browser_read".equals(name) && !"browser_screenshot".equals(name)
@@ -169,7 +169,8 @@ final class BrowserTools {
             Browser.useTab(key, t);
         }
         String err = Browser.navigate(key, url);
-        if (err != null) return "Couldn't open " + url + ": " + err + ". Check the address, or use the phone instead.";
+        if (err != null) return "Couldn't open " + url + ": " + err + ". Check the address"
+                + (Edition.screenReady() ? ", or use the phone instead." : ".");
         String dialog = pendingDialog(key, false);
         return (dialog == null ? "" : dialog + "\n\n") + read(key, 0, false);
     }
@@ -206,26 +207,41 @@ final class BrowserTools {
         return sb.toString();
     }
 
-    /** What the page asks of the agent: a sign-in or a bot check (both are the user's to do), or null. */
+    /** What an agent does where a site doesn't work here, when it can't use the phone's own browser itself. */
+    private static final String THEIR_BROWSER = "give the user the link, to do it in their own browser";
+
+    /** What the page asks: a sign-in or a bot check (both are the user's to do), Cloudflare's check it waits for, or null. */
     private String signals(String key) {
         try {
             JSONObject s = (JSONObject) Browser.eval(key, "__buddy.signals()");
             String site = host(key);
+            final boolean screen = Edition.screenReady(); // (then the agent can go on in the phone's browser)
             if (s.optBoolean("bot")) {
                 return "BOT CHECK: " + site + " shows a captcha or a robot check. Don't try to solve it. Ask the user (ask) to "
                         + "solve it, with browser_highlight on the captcha's item (Buddy opens the browser for them with it "
-                        + "marked) and options like [\"Done\", \"Use the phone instead\"], or switch to the phone (open_url).";
+                        + "marked) and options like [\"Done\", " + (screen ? "\"Use the phone instead\"], or switch to the phone (open_url)."
+                        : "\"I can't\"], or " + THEIR_BROWSER + ".");
             }
             if (s.optBoolean("blocked")) {
-                return "BLOCKED BY THE SITE: " + site + " refuses this browser. Use the phone instead (open_url).";
+                return "BLOCKED BY THE SITE: " + site + " refuses this browser. "
+                        + (screen ? "Use the phone instead (open_url)." : "Look for it elsewhere, or " + THEIR_BROWSER + ".");
+            }
+            if (s.optBoolean("check")) { // (buttons that stay off until Cloudflare's check passes: by hand they're off as well)
+                return "CLOUDFLARE CHECK: " + site + " is still waiting for Cloudflare's check of this browser, and buttons "
+                        + "here can stay disabled until it passes. Cloudflare doesn't support automated browsers, so it may "
+                        + "never pass here, for the user either. If a button you need is (disabled), read the page once "
+                        + "more; if it still is, don't hand this page to the user: "
+                        + (screen ? "do it on the phone (open_url), where they may be signed in already."
+                        : "tell them to open it in their phone's own browser.");
             }
             if (s.optBoolean("login")) {
                 return "SIGN-IN: this page asks to sign in. Never type passwords or codes. Ask the user (ask) to sign in "
-                        + "themselves, e.g. \"Please sign in to " + site + ", then tap Done\" with options [\"Done\", \"Use "
-                        + "the phone instead\"] and browser_highlight on the fields and the sign-in button (call browser_read "
+                        + "themselves, e.g. \"Please sign in to " + site + ", then tap Done\" with options [\"Done\", \""
+                        + (screen ? "Use the phone instead" : "I can't") + "\"] and browser_highlight on the fields and the sign-in button (call browser_read "
                         + "for their numbers): Buddy opens the browser for them with those marked. Signing in "
-                        + "with Google often fails in this browser: email and password works better. Or do this on the "
-                        + "phone (open_url), where the user may be signed in already.";
+                        + "with Google often fails in this browser: email and password works better. Or " + (screen
+                        ? "do this on the phone (open_url), where the user may be signed in already."
+                        : THEIR_BROWSER + ", where they may be signed in already.");
             }
         } catch (Exception ignored) {
         }
@@ -233,7 +249,7 @@ final class BrowserTools {
     }
 
     private String click(String key, int ref) throws Exception {
-        if (svc.bubble() != null && svc.bubble().confirming()) {
+        if (svc.cards().confirming()) {
             return "BLOCKED: a card is waiting for the user's answer. Wait for it; don't tap anything.";
         }
         Object o = Browser.eval(key, "__buddy.target(" + ref + ")");
@@ -261,7 +277,9 @@ final class BrowserTools {
         Browser.eval(key, "__buddy.armClick(" + ref + ")");
         Browser.click(key, t.getDouble("x"), t.getDouble("y"));
         Thread.sleep(500);
-        String dialog = pendingDialog(key, approved), again = "";
+        boolean off = t.optBoolean("off"); // (tapped all the same: some sites show items that work that way)
+        String dialog = pendingDialog(key, approved),
+                again = off ? " The page shows it as disabled, so the tap may have done nothing." : "";
         if (dialog == null && lostClick(key, before)) {
             // the page re-drew under the pointer (a text box losing its focus re-renders the form), so the item never
             // got the click: once more where it is now (drawn again as a new element, it's the one with the same role
@@ -278,7 +296,7 @@ final class BrowserTools {
                 again = dialog == null && lostClick(key, before)
                         ? " The tap didn't reach it, twice (the page moved under it); take a browser_screenshot to see why."
                         : " (The first tap didn't reach it, as the page moved under it, so Buddy tapped once more.)";
-            } else {
+            } else if (!off) {
                 again = " The tap may not have reached it (the page changed under it): check with browser_read before trying again.";
             }
         }
@@ -331,7 +349,8 @@ final class BrowserTools {
             return "BLOCKED: [" + ref + "] is a " + f.optString("sensitive") + " field. Agents never type passwords, one-time "
                     + "codes or payment details. Ask the user (ask) to fill it in themselves, e.g. \"Please type "
                     + "it, then tap Done\" with options [\"Done\", \"I can't\"] and browser_highlight [{\"ref\": " + ref
-                    + "}] (Buddy opens the browser for them with it marked), or do this step on the phone.";
+                    + "}] (Buddy opens the browser for them with it marked)"
+                    + (Edition.screenReady() ? ", or do this step on the phone." : ".");
         }
         if (!text.isEmpty()) Browser.insertText(key, text);
         else if (!append) Browser.key(key, "Backspace"); // empties the selected text

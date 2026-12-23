@@ -12,6 +12,7 @@ abstract class Screen extends Activity {
         Theme.apply(this);
         themeKey = Theme.key();
         super.onCreate(state);
+        if (Edition.MCP) getWindow().setHideOverlayWindows(true); // (what agents may do is decided on its screens)
         STACK.add(this);
     }
 
@@ -31,9 +32,22 @@ abstract class Screen extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        BuddyService.restoreAccess(this); // before the screen says the service is off: Buddy may switch it back on itself
+        foreground = this;
+        Foreground.seen(this);
+        if (!Edition.MCP) BuddyCore.get().keepRunning(); // (Buddy MCP has the screens, not the core)
+        Edition.restoreAccess(this); // before the screen says the service is off: Buddy may switch it back on itself
+        Edition.checkOffList(this); // (an Off saved while Android still listed the service: does it still stand?)
         Theme.load(this);
         if (!Theme.key().equals(themeKey)) recreate();
+    }
+
+    /** A web change approved in chat may still need Android's permission screen. */
+    static volatile Screen foreground;
+
+    @Override
+    protected void onPause() {
+        if (foreground == this) foreground = null;
+        super.onPause();
     }
 
     /** How many of Buddy's screens the user sees right now (started ones; main thread). */
@@ -88,9 +102,11 @@ abstract class Screen extends Activity {
     }
 
     private static void bubbleFollows(long ms) {
-        BuddyService svc = BuddyService.get();
-        if (svc != null) svc.mainHandler().postDelayed(() -> {
-            if (BuddyService.get() == svc) svc.applyBubbleSetting();
+        if (Edition.MCP) return; // no bubble there, and no core to ask for it
+        BuddyCore core = BuddyCore.get();
+        ScreenLayer screen = core.screen();
+        if (screen != null) core.mainHandler().postDelayed(() -> {
+            if (core.screen() == screen) screen.uiSettingsChanged();
         }, ms);
     }
 

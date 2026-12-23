@@ -19,7 +19,8 @@ import static app.buddy.assistant.Ui.*;
 /**
  * What the model on this phone is doing, drawn instead of written out (the one line of text said less and read worse):
  * a bar for the request (the part a saved state gave, the part read, what is left), the speed as a line, the phone's
- * temperature on a scale with where the engine slows and pauses, and that limit as a slider. The chat's card, the
+ * temperature on a scale with where the engine slows and pauses, and that limit as a slider (Buddy's engine only: one
+ * that does neither gets the scale alone). The chat's card, the
  * Running now sheet's panel, and the Models page's cards (temperature, "Get ready now") are built from these.
  */
 final class EngineUi {
@@ -139,6 +140,7 @@ final class EngineUi {
             super(c);
         }
 
+        /** limit 0: the engine neither slows nor pauses, so the scale has no marks for it. */
         void set(double skin, int limit) {
             now = skin;
             this.limit = limit;
@@ -157,13 +159,16 @@ final class EngineUi {
             clip.addRoundRect(new RectF(0, top, w, top + bar), bar / 2, bar / 2, Path.Direction.CW);
             c.save();
             c.clipPath(clip);
-            float slow = at(limit - 6), pause = at(limit);
             paint.setColor(Theme.withAlpha(AMBER, 0x40));
-            c.drawRect(0, top, slow - gap, top + bar, paint);
-            paint.setColor(Theme.withAlpha(AMBER, 0x99));
-            c.drawRect(slow, top, pause - gap, top + bar, paint);
-            paint.setColor(AMBER);
-            c.drawRect(pause, top, w, top + bar, paint);
+            if (limit <= 0) c.drawRect(0, top, w, top + bar, paint);
+            else {
+                float slow = at(limit - 6), pause = at(limit);
+                c.drawRect(0, top, slow - gap, top + bar, paint);
+                paint.setColor(Theme.withAlpha(AMBER, 0x99));
+                c.drawRect(slow, top, pause - gap, top + bar, paint);
+                paint.setColor(AMBER);
+                c.drawRect(pause, top, w, top + bar, paint);
+            }
             c.restore();
             if (Double.isNaN(now)) return;
             float x = Math.max(dp(getContext(), 2), Math.min(w - dp(getContext(), 2), at(now))), half = dp(getContext(), 2);
@@ -297,7 +302,7 @@ final class EngineUi {
 
         Status(Context c, OnPhone.Progress p) {
             boolean loading = "loading".equals(p.phase), reading = !loading && !"writing".equals(p.phase);
-            warm = !Double.isNaN(p.skin) && p.skin >= p.limit - 6;
+            warm = p.limit > 0 && !Double.isNaN(p.skin) && p.skin >= p.limit - 6;
             note = p.cooling ? c.getString(R.string.engine_note_cooling) : warm ? c.getString(R.string.engine_note_warm) : "";
             // The slim line uses the ring for progress, leaving room for the rate and heat in both phases.
             String phase = c.getString(p.cooling ? R.string.onphone_work_cooling : loading ? R.string.engine_title_loading
@@ -469,9 +474,7 @@ final class EngineUi {
             // that flickered through a task of ten steps.
             // (not while a card waits for the user: the dimmed card, the background picture and the question together
             // were taller than the screen, and the question's buttons were below its edge until the picture was closed)
-            // (Buddy's engine only: another one tells nothing after it has loaded, and its card would stand there all
-            // run)
-            boolean kept = !live && shown && p != null && !asking && OnPhone.ownRuns();
+            boolean kept = !live && shown && p != null && !asking;
             waiting(kept);
             if (live) update(p);
             shown = live || kept || (asking && shown);
@@ -564,7 +567,10 @@ final class EngineUi {
 
     // ------------------------------------------------------------------ temperature, with the limit's slider
 
-    /** The phone's temperature on its scale, and how warm it may get (the engine slows 6 °C below, pauses at it). */
+    /**
+     * The phone's temperature on its scale, and how warm it may get (the engine slows 6 °C below, pauses at it). For an
+     * engine that does neither, the temperature alone (see temperatureOnly).
+     */
     static final class HeatCard {
         private boolean held;
         final LinearLayout view;
@@ -573,6 +579,9 @@ final class EngineUi {
         private final Heat heat;
         private double skin = Double.NaN;
         private boolean cooling;
+        /** The marks and the slider: what only means something for an engine that goes by the limit. */
+        private final View[] limits;
+        private boolean limited = true;
 
         HeatCard(Context c, int bg) {
             this.c = c;
@@ -635,24 +644,37 @@ final class EngineUi {
             ends.addView(text(c, c.getString(R.string.heat_cooler), 11, MUTED), weight1());
             ends.addView(text(c, c.getString(R.string.heat_warmer), 11, MUTED));
             view.addView(ends, full());
+            limits = new View[]{marks, line, sh, sb, ends};
             paint();
+        }
+
+        /** The engine at work neither slows down nor pauses by the limit: no marks and no slider that would do nothing. */
+        void temperatureOnly(boolean on) {
+            if (on != limited) return;
+            limited = !on;
+            for (View v : limits) v.setVisibility(on ? View.GONE : View.VISIBLE);
         }
 
         /** p null: no model is loaded (the temperature isn't known then: only the limit shows). */
         void update(OnPhone.Progress p) {
-            skin = p == null ? Double.NaN : p.skin;
+            // (the Models page's card is Qwen4's: another engine's temperature isn't told there, its limit isn't kept)
+            skin = p == null || limited && p.limit <= 0 ? Double.NaN : p.skin;
             cooling = p != null && p.cooling;
             paint();
         }
 
         private void paint() {
             int limit = OnPhone.skinLimit(c);
-            heat.set(skin, limit);
+            heat.set(skin, limited ? limit : 0);
             slows.setText(c.getString(R.string.heat_slows, limit - 6));
             pauses.setText(c.getString(R.string.heat_pauses, limit));
             limitText.setText(valueUnit(c, String.valueOf(limit), "°C"));
             if (Double.isNaN(skin)) {
                 value.setText("");
+                return;
+            }
+            if (!limited) {
+                value.setText(valueUnit(c, num(skin, 1), "°C"));
                 return;
             }
             String word = c.getString(cooling || skin >= limit ? R.string.heat_state_pause
@@ -776,7 +798,9 @@ final class EngineUi {
                 speedValue.setText(valueUnit(c, num(p.tps, 1), c.getString(R.string.engine_unit_tps)));
                 spark.set(p.speeds);
             }
+            heat.temperatureOnly(p.limit <= 0);
             heat.update(p);
+            heat.view.setVisibility(p.limit <= 0 && Double.isNaN(p.skin) ? View.GONE : View.VISIBLE);
         }
     }
 

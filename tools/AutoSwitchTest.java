@@ -155,12 +155,12 @@ public final class AutoSwitchTest {
         LimitsTest.check("A expired at once, B next", p.kind == AutoPlan.Outcome.SWITCH && p.to.key.equals("svc:b"));
         AutoPlan.Outcome q = AutoPlan.afterLimit(routes, m2, t2, routes.get(1), new Limits.Limit(0, false), now);
         LimitsTest.check("not back to A in the same message", q.kind == AutoPlan.Outcome.WAIT);
-        // overloaded: the message moves on at once, nothing is marked, the next message tries A again
+        // overloaded: the message moves on at once, nothing is marked, so the list can pick A again
         Map<String, AutoPlan.Mark> m3 = new HashMap<>();
         Set<String> t3 = new HashSet<>();
         AutoPlan.Outcome b1 = AutoPlan.afterLimit(routes, m3, t3, routes.get(0), Limits.Limit.busy(), now);
         LimitsTest.check("busy A: B now", b1.kind == AutoPlan.Outcome.SWITCH && b1.to.key.equals("svc:b") && m3.isEmpty());
-        LimitsTest.check("busy A: next message tries A", AutoPlan.next(routes, m3, new HashSet<>(), now).key.equals("svc:a"));
+        LimitsTest.check("busy A: not marked, the list picks it again", AutoPlan.next(routes, m3, new HashSet<>(), now).key.equals("svc:a"));
         AutoPlan.Outcome b2 = AutoPlan.afterLimit(routes, m3, t3, routes.get(1), Limits.Limit.busy(), now);
         LimitsTest.check("both busy: wait a minute", b2.kind == AutoPlan.Outcome.WAIT && b2.busy && !b2.hourly
                 && b2.wakeAt == now + Limits.MINUTE && m3.isEmpty());

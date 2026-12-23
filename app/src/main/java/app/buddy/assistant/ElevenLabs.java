@@ -2,18 +2,13 @@ package app.buddy.assistant;
 
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioAttributes;
-import android.media.MediaPlayer;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -22,7 +17,6 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -33,7 +27,9 @@ import java.util.regex.Pattern;
  * made for this: the user approves on ElevenLabs' page, and it creates an API key); Buddy then keeps that key in its
  * encrypted store and deletes the tool's copy, so no agent can read it. A key can also be pasted.
  */
-final class ElevenLabs {
+final class ElevenLabs implements CloudSpeech.Source {
+    static final ElevenLabs VOICE = new ElevenLabs();
+
     private ElevenLabs() {
     }
 
@@ -44,7 +40,6 @@ final class ElevenLabs {
     /** The tool's version, pinned: what was looked at is what runs. */
     private static final String CLI_VERSION = "1.14.2";
     private static final String DIR = "/root/.buddy/elevenlabs";
-    private static final Handler main = new Handler(Looper.getMainLooper());
 
     static boolean signedIn(Context c) {
         return Secrets.has(c, KEY);
@@ -58,7 +53,7 @@ final class ElevenLabs {
     static void signOut(Context c) {
         Secrets.remove(c, KEY);
         Prefs.setElevenVoice(c, "", "");
-        stop();
+        CloudSpeech.stop();
     }
 
     // ------------------------------------------------------------------ signing in
@@ -149,10 +144,13 @@ final class ElevenLabs {
     /** After begin(): the sign-in itself. Not the main thread. */
     static String signIn(Context c) {
         busySigning.set(true);
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(c, CoreService.Why.SIGNIN, "elevenlabs",
+                c.getString(R.string.core_why_signin, "ElevenLabs"));
         try {
             return signInNow(c);
         } finally {
             busySigning.set(false);
+            if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.SIGNIN, "elevenlabs");
         }
     }
 
@@ -185,8 +183,8 @@ final class ElevenLabs {
                         String url = m.group().replaceAll("[)>.,]+$", "");
                         if (Uri.parse(url).getHost() != null && Uri.parse(url).getHost().endsWith("elevenlabs.io")) {
                             opened = true;
-                            Background.startOnUserScreen(c, new Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                            Hidden.startOnUserScreen(c, new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), c.getString(R.string.tools_handoff_approve, "ElevenLabs"));
                         }
                     }
                 }
@@ -198,8 +196,9 @@ final class ElevenLabs {
             // taken from the clipboard
             if (opened && signing == p) {
                 try {
-                    Background.startOnUserScreen(c, new Intent(c, SetupActivity.class).putExtra("page", "voice")
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                    Hidden.startOnUserScreen(c, new Intent(c, SetupActivity.class).putExtra("page", "voice")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                            c.getString(R.string.tools_handoff_signed_in, "ElevenLabs"));
                 } catch (Exception ignored) {
                 }
             }
@@ -302,142 +301,29 @@ final class ElevenLabs {
         return b.toByteArray();
     }
 
-    // ------------------------------------------------------------------ speaking
+    // ------------------------------------------------------------------ speaking (CloudSpeech)
 
-    /** A reading: its text, what reads it if this voice can't, and the stop count it was asked under (generation). */
-    private static final class Reading {
-        final String text;
-        final CodexSpeech.Fallback fallback;
-        final int gen;
+    /** The reply whole, as ElevenLabs reads it best. */
+    @Override
+    public List<String> pieces(String text) {
+        return java.util.Collections.singletonList(text);
+    }
 
-        Reading(String text, CodexSpeech.Fallback fallback, int gen) {
-            this.text = text;
-            this.fallback = fallback;
-            this.gen = gen;
+    @Override
+    public byte[] audio(Context app, String text) throws Exception {
+        String voice = Prefs.elevenVoiceId(app);
+        if (voice.isEmpty()) {
+            List<String[]> vs = voices(app);
+            if (vs.isEmpty()) throw new Exception("this ElevenLabs account has no voices");
+            voice = vs.get(0)[0];
+            Prefs.setElevenVoice(app, vs.get(0)[0], vs.get(0)[1]);
         }
+        return request(app, "POST", "/v1/text-to-speech/" + Uri.encode(voice) + "?output_format=mp3_44100_128",
+                new JSONObject().put("text", text).put("model_id", MODEL));
     }
 
-    private static final LinkedBlockingQueue<Reading> queue = new LinkedBlockingQueue<>();
-    private static Thread worker;
-    private static volatile MediaPlayer player;
-    private static volatile boolean busy;
-    private static volatile int generation;
-
-    static boolean active() {
-        return busy || !queue.isEmpty();
-    }
-
-    /** Read aloud in the chosen voice; what can't be (an error) goes to the fallback, with ElevenLabs' error shown. */
-    static synchronized void speak(Context c, String text, CodexSpeech.Fallback fallback) {
-        final Context app = c.getApplicationContext();
-        queue.add(new Reading(text, fallback, generation));
-        if (worker != null) return; // (it reads this too: it ends only under this lock, with nothing left)
-        worker = new Thread(() -> {
-            while (true) {
-                Reading r = queue.poll();
-                if (r == null) {
-                    synchronized (ElevenLabs.class) {
-                        if (queue.isEmpty()) {
-                            worker = null;
-                            return;
-                        }
-                    }
-                    continue;
-                }
-                final String t = r.text;
-                final int gen = r.gen;
-                if (gen != generation) continue; // (asked before a Stop)
-                busy = true;
-                try {
-                    String voice = Prefs.elevenVoiceId(app);
-                    if (voice.isEmpty()) {
-                        List<String[]> vs = voices(app);
-                        if (vs.isEmpty()) throw new Exception("this ElevenLabs account has no voices");
-                        voice = vs.get(0)[0];
-                        Prefs.setElevenVoice(app, vs.get(0)[0], vs.get(0)[1]);
-                    }
-                    byte[] mp3 = request(app, "POST", "/v1/text-to-speech/" + Uri.encode(voice) + "?output_format=mp3_44100_128",
-                            new JSONObject().put("text", t).put("model_id", MODEL));
-                    if (gen != generation) continue; // stopped meanwhile
-                    File f = new File(app.getCacheDir(), "elevenlabs.mp3");
-                    try (FileOutputStream o = new FileOutputStream(f)) {
-                        o.write(mp3);
-                    }
-                    play(f, gen);
-                } catch (Exception e) {
-                    final String why = e.getMessage(), said = t;
-                    if (gen != generation) continue;
-                    main.post(() -> {
-                        if (gen != generation) return; // (stopped while this waited its turn: not read after all)
-                        android.widget.Toast.makeText(app, app.getString(R.string.voice_elevenlabs_failed, why),
-                                android.widget.Toast.LENGTH_LONG).show();
-                        if (r.fallback != null) r.fallback.say(said);
-                    });
-                } finally {
-                    busy = false;
-                }
-            }
-        }, "elevenlabs-speech");
-        worker.start();
-    }
-
-    /** Plays it and waits until it has been heard (or stopped). */
-    private static void play(File f, int gen) throws Exception {
-        final Object done = new Object();
-        final boolean[] over = {false};
-        main.post(() -> {
-            try {
-                MediaPlayer mp = new MediaPlayer();
-                mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
-                mp.setDataSource(f.getAbsolutePath());
-                mp.setOnCompletionListener(m -> finish(m, done, over));
-                mp.setOnErrorListener((m, what, extra) -> {
-                    finish(m, done, over);
-                    return true;
-                });
-                mp.prepare();
-                if (gen != generation) {
-                    finish(mp, done, over);
-                    return;
-                }
-                player = mp;
-                mp.start();
-            } catch (Exception e) {
-                synchronized (done) {
-                    over[0] = true;
-                    done.notifyAll();
-                }
-            }
-        });
-        synchronized (done) {
-            while (!over[0] && gen == generation) done.wait(500);
-        }
-    }
-
-    private static void finish(MediaPlayer m, Object done, boolean[] over) {
-        try {
-            m.release();
-        } catch (Exception ignored) {
-        }
-        if (player == m) player = null;
-        synchronized (done) {
-            over[0] = true;
-            done.notifyAll();
-        }
-    }
-
-    static void stop() {
-        queue.clear();
-        generation++;
-        main.post(() -> {
-            MediaPlayer p = player;
-            player = null;
-            if (p != null) try {
-                p.stop();
-                p.release();
-            } catch (Exception ignored) {
-            }
-        });
+    @Override
+    public int failed() {
+        return R.string.voice_elevenlabs_failed;
     }
 }

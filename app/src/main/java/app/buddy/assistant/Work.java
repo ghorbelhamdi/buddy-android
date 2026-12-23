@@ -263,8 +263,11 @@ final class Work {
                         kind = PHONE;
                         past = str(R.string.work_opened, host(in.optString("url")));
                         break;
-                    case "press":
                     case "do_steps":
+                        kind = PHONE;
+                        if (in.optJSONArray("steps") != null) past = str(R.string.work_did_steps, in.optJSONArray("steps").length());
+                        break;
+                    case "press":
                     case "collect":
                     case "wait_for":
                     case "take_photo":
@@ -367,7 +370,7 @@ final class Work {
         if (!failed && tool.contains("install") && out.trim().toLowerCase(java.util.Locale.ROOT).startsWith("installed")) past = str(R.string.work_installed);
         if (buddys && !failed) {
             // the app by its name, as Buddy found it, not the package the agent may have asked for
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^Opened (.+?) \\([\\w.]+\\)").matcher(out.trim());
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^Opened (.+?) (?:\\([\\w.]+\\)|for the user)").matcher(out.trim());
             if ("open_app".equals(tool) && m.find()) past = str(R.string.work_opened, m.group(1));
             // the user's own screen, read only (never kept as a picture): said so
             if ("read_screen".equals(tool) && out.contains("This is the user's real screen")) past = str(R.string.work_looked_yours);
@@ -395,8 +398,10 @@ final class Work {
     /** Buddy refused it, or it failed there (ChatHub.stepFailed). */
     void refused(String reason) {
         failed = true;
-        if (buddysPhone()) {
-            refusal = phoneReason(reason);
+        // (a step that waited for the user's tap: any of the phone's, also the clock's or the calendar's)
+        boolean missed = reason != null && reason.startsWith(BuddyCore.NOT_STARTED);
+        if (missed || buddysPhone()) {
+            refusal = missed ? str(R.string.tools_handoff_missed) : phoneReason(reason);
             if (!refusal.isEmpty()) sub = refusal;
         }
         version++;
@@ -452,7 +457,8 @@ final class Work {
             first = l.trim();
             break;
         }
-        if (failed && buddysPhone()) return refusal.isEmpty() ? phoneReason(out) : refusal;
+        if (failed && !refusal.isEmpty()) return refusal;
+        if (failed && buddysPhone()) return phoneReason(out);
         if (failed) return brief(WorkText.why(out), 160);
         android.content.res.Resources r = BuddyApp.context().getResources();
         switch (kind) {

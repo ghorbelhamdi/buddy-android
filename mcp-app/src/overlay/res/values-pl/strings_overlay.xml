@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Polish. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Zaufany: agent działa tu samodzielnie, bez okienek z prośbą o zgodę.\nŚcisły: decydują twoje reguły przycisków. Wyślij, Zapłać, Usuń… wymagają twojej zgody na karcie.\nSmart: najpierw reguły, a potem weryfikator AI w Buddy Code sprawdza każde inne kliknięcie pod kątem twojej prośby. Rutyny uruchomione tutaj działają jak w trybie Ścisły.\nAgenci nigdy nie mogą klikać w samym Buddy MCP.</string>
+    <string name="guard_why_setup">Sugerowany: najpierw pytaj</string>
+    <string name="routines_need_access">Dostęp do ekranu jest wyłączony.</string>
+    <string name="routine_saved_note">Zapisano rutynę „%1$s” (Buddy MCP → Rutyny)</string>
+    <string name="pause_call_ended_title">Połączenie zakończone · Buddy MCP wstrzymany</string>
+</resources>

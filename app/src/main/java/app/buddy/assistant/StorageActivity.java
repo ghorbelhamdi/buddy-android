@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
+import android.icu.util.MeasureUnit;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -42,12 +43,14 @@ import static app.buddy.assistant.Ui.*;
 public class StorageActivity extends Screen {
     /** Chats shown before "Show all chats". */
     private static final int FIRST = 20;
+    /** What Buddy may use before it tells the user, in GB (0: never; CachePolicy.over knows them). */
+    private static final int[] LIMITS = {0, 5, 8, 10, 15};
     private static final ExecutorService measurer = Executors.newSingleThreadExecutor();
     private static final ExecutorService clearer = Executors.newSingleThreadExecutor();
 
     private ChatHub hub;
     private TextView uses, freeText, progress, chatsHead;
-    private LinearLayout chatsCard, sharedCard;
+    private LinearLayout chatsCard, sharedCard, upkeepCard, upkeep;
     private FilePlaces.Tally stop = new FilePlaces.Tally();
     /** The measuring under way: what an earlier one still posts is dropped. */
     private int gen;
@@ -60,7 +63,7 @@ public class StorageActivity extends Screen {
      * A Clear or Delete under way (on clearer). Static, as the job: a page made again meanwhile (rotation, dark mode)
      * waits for it too, and is the one measured again when it ends (live).
      */
-    private static boolean clearing;
+    static volatile boolean clearing; // (read by the automatic cleanup's thread too)
     /** The page open now (main thread only): what a job that ended measures again. */
     private static StorageActivity live;
 
@@ -122,6 +125,12 @@ public class StorageActivity extends Screen {
         head.addView(progress, full());
         body.addView(head, full());
 
+        upkeepCard = card(this);
+        LinearLayout.LayoutParams up = full();
+        up.topMargin = dp(this, 12);
+        body.addView(upkeepCard, up);
+        renderUpkeep();
+
         chatsHead = section(this, getString(R.string.storage_chats));
         body.addView(chatsHead, full());
         chatsCard = card(this);
@@ -147,7 +156,7 @@ public class StorageActivity extends Screen {
     }
 
     /** Measures again on the page open now, if one is (not on one that's gone: its walk would never be stopped). */
-    private static void remeasure() {
+    static void remeasure() {
         StorageActivity a = live;
         if (a != null && !a.isFinishing() && !a.isDestroyed()) a.measure();
     }
@@ -165,6 +174,7 @@ public class StorageActivity extends Screen {
         final List<Storage.Chat> snap = Storage.snapshot(hub);
         final Context app = getApplicationContext();
         render();
+        renderUpkeepOptions();
         measurer.execute(() -> {
             if (st.stop) return;
             final long t = Storage.total(app), f = Storage.free(app);
@@ -229,6 +239,62 @@ public class StorageActivity extends Screen {
         renderShared();
     }
 
+    // ---------------------------------------------------------------- the automatic cleanup (Maintenance)
+
+    private void renderUpkeep() {
+        upkeepCard.removeAllViews();
+        upkeepCard.addView(switchRow(this, getString(R.string.maint_title), getString(R.string.maint_info),
+                Maintenance.enabled(this), on -> {
+                    if (Maintenance.set(this, on)) {
+                        renderUpkeepOptions();
+                        return;
+                    }
+                    Toast.makeText(this, R.string.maint_failed, Toast.LENGTH_LONG).show();
+                    renderUpkeep(); // (the switch goes back)
+                }), full());
+        upkeep = column(this);
+        upkeepCard.addView(upkeep, full());
+        renderUpkeepOptions();
+    }
+
+    /** Only while it is on: what it does, what it tells the user, and what it did. */
+    private void renderUpkeepOptions() {
+        upkeep.removeAllViews();
+        if (!Maintenance.enabled(this)) return;
+        final android.content.SharedPreferences p = Maintenance.prefs(this);
+        TextView about = text(this, getString(R.string.maint_details,
+                Maintenance.unit(this, CachePolicy.CLEAR / 1_000_000, MeasureUnit.MEGABYTE)), 13, MUTED);
+        about.setPaddingRelative(dp(this, 16), 0, dp(this, 16), dp(this, 14));
+        upkeep.addView(about, full());
+        upkeep.addView(divider(this), lineParams(this));
+        upkeep.addView(switchRow(this, getString(R.string.maint_growth), getString(R.string.maint_rate,
+                        Maintenance.unit(this, 1, MeasureUnit.GIGABYTE)),
+                p.getBoolean("growth", true), v -> p.edit().putBoolean("growth", v).apply()), full());
+        upkeep.addView(divider(this), lineParams(this));
+        upkeep.addView(switchRow(this, getString(R.string.maint_residue), getString(R.string.maint_residue_info,
+                        Maintenance.unit(this, CachePolicy.LEFT / 1_000_000, MeasureUnit.MEGABYTE)),
+                p.getBoolean("left", true), v -> p.edit().putBoolean("left", v).apply()), full());
+        upkeep.addView(divider(this), lineParams(this));
+        LinearLayout limit = column(this);
+        limit.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
+        limit.addView(title(this, getString(R.string.maint_limit), 15), full());
+        String[][] options = new String[LIMITS.length][];
+        for (int i = 0; i < LIMITS.length; i++) options[i] = new String[]{"" + LIMITS[i], LIMITS[i] == 0
+                ? getString(R.string.maint_off) : Maintenance.unit(this, LIMITS[i], MeasureUnit.GIGABYTE)};
+        LinearLayout.LayoutParams lp = full();
+        lp.topMargin = dp(this, 10);
+        limit.addView(segmented(this, options, "" + p.getInt("limit", 0), false, v -> {
+            p.edit().putInt("limit", Integer.parseInt(v)).apply();
+            renderUpkeepOptions();
+        }), lp);
+        upkeep.addView(limit, full());
+        upkeep.addView(divider(this), lineParams(this));
+        String status = Maintenance.status(this);
+        TextView did = text(this, (status.isEmpty() ? "" : status + "\n") + p.getString("history", getString(R.string.maint_empty)), 13, MUTED);
+        did.setPaddingRelative(dp(this, 16), dp(this, 12), dp(this, 16), dp(this, 14));
+        upkeep.addView(did, full());
+    }
+
     private void renderChats() {
         chatsCard.removeAllViews();
         List<ChatRow> l = new ArrayList<>(chats);
@@ -268,7 +334,7 @@ public class StorageActivity extends Screen {
 
     private void renderShared() {
         sharedCard.removeAllViews();
-        final boolean busy = clearing || Storage.busy(hub);
+        final boolean busy = clearing || Maintenance.cleaning.get() || Storage.busy(hub);
         final boolean remote = !busy && Storage.remoteBusy();
         List<Map.Entry<String, Long>> l = new ArrayList<>(shared.entrySet());
         Collections.sort(l, (a, b) -> Long.compare(b.getValue(), a.getValue()));
@@ -359,6 +425,10 @@ public class StorageActivity extends Screen {
      */
     private void clear(final String key, final boolean guarded, final Job job) {
         if (clearing) return;
+        if (Maintenance.cleaning.get()) { // (the automatic cleanup, at the same files)
+            Toast.makeText(this, R.string.storage_busy, Toast.LENGTH_LONG).show();
+            return;
+        }
         final boolean tmp = "tmp".equals(key);
         if (guarded && (Storage.busy(hub) || tmp && Storage.remoteBusy())) {
             Toast.makeText(this, Storage.busy(hub) ? R.string.storage_busy : R.string.storage_busy_remote, Toast.LENGTH_LONG).show();

@@ -146,6 +146,9 @@ final class LinuxFiles {
                 final Job j = new Job(chat, forChat, to, name, (Long) a[1], in);
                 synchronized (jobs) {
                     jobs.add(j);
+                    // (in the lock, as is the release: a copy that ends now must not let go of this one)
+                    if (Edition.ON_DEMAND_SERVICE) CoreService.need(app, CoreService.Why.FILES, "linux",
+                            app.getString(R.string.core_why_files_linux));
                 }
                 worker.execute(() -> copy(app, j));
             } catch (Exception e) {
@@ -392,6 +395,7 @@ final class LinuxFiles {
             if (wake != null && wake.isHeld()) wake.release();
             synchronized (jobs) {
                 jobs.remove(j);
+                if (Edition.ON_DEMAND_SERVICE && jobs.isEmpty()) CoreService.release(c, CoreService.Why.FILES, "linux");
                 if (noted) Prefs.setLinuxPart(c, ""); // (its part is the file now, or gone)
             }
             final String text = line;
@@ -400,7 +404,7 @@ final class LinuxFiles {
                 if (j.forChat) { // the chat says how it went
                     ChatHub hub = ChatHub.get(c);
                     Sessions.Session s = hub.sessions.find(j.chat); // (gone: the chat was deleted meanwhile)
-                    if (s != null && text != null) hub.note(s, Bubble.Kind.NOTE, text);
+                    if (s != null && text != null) hub.note(s, Kind.NOTE, text);
                 } else if (text != null) {
                     // the Files screen shows the file once it's there, and says what went wrong; when it isn't in
                     // front, a notification says how it ended either way
@@ -462,14 +466,14 @@ final class LinuxFiles {
             nm.cancel(TAG, 1);
             return;
         }
-        ControlIndicator.channel(c);
-        PendingIntent cancel = PendingIntent.getBroadcast(c, 41, new Intent(c, HiddenNotice.class).setAction(ACTION_CANCEL),
+        RunNotices.channel(c);
+        PendingIntent cancel = PendingIntent.getBroadcast(c, 41, new Intent(c, CoreNotice.class).setAction(ACTION_CANCEL),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent open = PendingIntent.getActivity(c, j.forChat ? 41 : 42, where(c, j),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String text = progress(c, j);
         if (left > 1) text += " · " + c.getResources().getQuantityString(R.plurals.linux_file_more, left - 1, left - 1);
-        Notification.Builder b = new Notification.Builder(c, ControlIndicator.CHANNEL)
+        Notification.Builder b = new Notification.Builder(c, RunNotices.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.linux_file_sending, j.name))
                 .setContentText(text)
@@ -496,9 +500,9 @@ final class LinuxFiles {
 
     /** How an upload from the Files screen ended, when that screen isn't in front any more. */
     private static void result(Context c, Job j, String text) {
-        ControlIndicator.channel(c);
+        RunNotices.channel(c);
         int id = results++;
-        Notification.Builder b = new Notification.Builder(c, ControlIndicator.CHANNEL)
+        Notification.Builder b = new Notification.Builder(c, RunNotices.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.files_title))
                 .setContentText(text)

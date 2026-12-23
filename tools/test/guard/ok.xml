@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the self-test of tools/guard.py: an activity (with an alias), a service and a receiver, all of them in the code. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.buddy.fixture">
+    <application android:label="Fixture">
+        <activity android:name=".Home" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity-alias android:name=".HomeAlias" android:targetActivity=".Home" android:exported="false" />
+        <service android:name=".Worker" android:exported="false" />
+        <receiver android:name=".Ping" android:exported="false" />
+    </application>
+</manifest>

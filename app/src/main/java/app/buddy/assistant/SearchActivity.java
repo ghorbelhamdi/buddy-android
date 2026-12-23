@@ -117,12 +117,12 @@ public class SearchActivity extends Screen {
             boolean inTitle = s.label().toLowerCase(loc).contains(needle);
             for (int i = s.messages.size() - 1; i >= 0; i--) { // the newest message that has it is the one shown
                 Sessions.Msg m = s.messages.get(i);
-                if (m.kind != Bubble.Kind.USER && m.kind != Bubble.Kind.BUDDY) continue;
+                if (m.kind != Kind.USER && m.kind != Kind.BUDDY) continue;
                 if (!m.text.toLowerCase(loc).contains(needle)) continue;
                 if (h.count++ == 0) {
                     h.at = i;
                     h.text = m.text;
-                    h.mine = m.kind == Bubble.Kind.USER;
+                    h.mine = m.kind == Kind.USER;
                 }
             }
             if (inTitle || h.count > 0) hits.add(h);

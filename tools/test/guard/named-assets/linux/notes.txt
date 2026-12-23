@@ -1,0 +1,1 @@
+The self-test of tools/guard.py: a text that names app.buddy.mcp.

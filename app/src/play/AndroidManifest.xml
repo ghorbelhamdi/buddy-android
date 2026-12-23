@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Buddy Code adds to app/src/main/AndroidManifest.xml (tools/editions.list, manifest-add). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The small screen of an approval keeps other apps' windows off itself (ScreenApprovalActivity) -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
+    <queries>
+        <!-- An app that offers the phone's screen to agents, found by what its service does (McpLink) -->
+        <intent>
+            <action android:name="app.buddy.action.TOOL_SERVER" />
+        </intent>
+    </queries>
+
+    <application>
+        <!-- Approve on the notice of a step on the screen: over the app in front, in a task of its own, as PhoneToolActivity -->
+        <activity
+            android:name=".ScreenApprovalActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

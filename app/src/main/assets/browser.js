@@ -42,18 +42,30 @@
       return ty === 'search' ? 'searchbox' : 'textbox';
     }
     if (el.isContentEditable && !(el.parentElement && el.parentElement.isContentEditable)) return 'textbox';
-    if (el.hasAttribute('onclick') || (el.tabIndex >= 0 && getComputedStyle(el).cursor === 'pointer' && t !== 'BODY')) return 'button';
+    if (el.hasAttribute('onclick') || (el.tabIndex >= 0 && hand(el) && t !== 'BODY')) return 'button';
     if (iconButton(el)) return 'button';
     return null;
   }
 
+  // The pointer of a thing that's clicked, or of one the page switched off for now ('' for any other)
+  function hand(el) {
+    var c = getComputedStyle(el).cursor;
+    return c === 'pointer' || c === 'not-allowed' ? c : '';
+  }
+
+  // Switched off by the page: many sites draw their buttons themselves and say so only with the pointer
+  function disabled(el) {
+    return !!(el.disabled || el.getAttribute('aria-disabled') === 'true' || hand(el) === 'not-allowed');
+  }
+
   // A small thing that's clicked but can't be focused (a banner's ✕, an icon with a click handler): it shows the
-  // hand pointer, its parent doesn't (or it's just a part of a bigger clickable thing), it has few words and nothing
-  // usable inside
+  // hand pointer (or the "not allowed" one while it's switched off), its parent doesn't (or it's just a part of a
+  // bigger clickable thing), it has few words and nothing usable inside
   function iconButton(el) {
-    if (el === document.body || el === document.documentElement || getComputedStyle(el).cursor !== 'pointer') return false;
+    var c = el === document.body || el === document.documentElement ? '' : hand(el);
+    if (!c) return false;
     var p = el.parentElement || (el.parentNode && el.parentNode.host);
-    if (p && getComputedStyle(p).cursor === 'pointer') return false;
+    if (p && getComputedStyle(p).cursor === c) return false;
     if (clean(el.innerText || el.textContent).length > 30) return false;
     if (el.querySelector('a[href],button,input,select,textarea,[onclick],[tabindex]:not([tabindex="-1"]),'
       + '[role=button],[role=link],[role=checkbox],[role=menuitem],[role=tab],[role=switch]')) return false;
@@ -184,7 +196,10 @@
       var h = el.getAttribute('href') || '';
       if (h && !/^(#|javascript:)/i.test(h)) out += ' -> ' + clean(h, 100);
     }
-    if (el.disabled || el.getAttribute('aria-disabled') === 'true') out += ' (disabled)';
+    if (disabled(el)) {
+      out += ' (disabled)';
+      B.off = true;
+    }
     return out;
   }
 
@@ -192,6 +207,7 @@
   // images: each picture's address too (its src), for an agent that has to use the photos themselves
   B.read = function (images) {
     var lines = [], cur = '';
+    B.off = false; // (whether this reading has a disabled item, for signals)
     function imgSrc(img) { // (not "src": walk's own var src, for frames, would hide it)
       var s = img.currentSrc || img.getAttribute('src') || img.getAttribute('data-src') || '';
       if (!s || /^data:/i.test(s)) return '';
@@ -266,7 +282,7 @@
     return out.join('\n');
   };
 
-  // What the page asks for: a sign-in, a bot check
+  // What the page asks for: a sign-in, a bot check, or that it still waits for Cloudflare's check
   B.signals = function () {
     var pw = false, f = document.querySelectorAll('input[type=password]');
     for (var i = 0; i < f.length; i++) if (shown(f[i]) && f[i].getBoundingClientRect().width > 0) pw = true;
@@ -284,7 +300,10 @@
       || /^just a moment/i.test(document.title) || widget
       || /verify (that )?you are (a )?human|are you a robot|unusual traffic|pardon our interruption|press (&|and) hold|checking your browser|confirm you are not a robot|bot detection/i.test(text);
     var blocked = /^(access denied|forbidden|403)/i.test(document.title) || /you don't have permission to access|request blocked|access to this page has been denied/i.test(text.slice(0, 600));
-    return {login: pw, bot: bot, blocked: blocked};
+    // Cloudflare's own check of the browser (Turnstile), not passed yet: it leaves its answer in this field. Many pages
+    // have one and work all the same, so it counts only when the page also has something switched off
+    var check = !!B.off && Array.prototype.some.call(document.querySelectorAll('input[name="cf-turnstile-response"]'), function (x) { return !x.value; });
+    return {login: pw, bot: bot, blocked: blocked, check: check};
   };
 
   // An item for a tap: where it is now (scrolled into view) and what it does
@@ -327,7 +346,7 @@
       title: clean(el.getAttribute('title') || el.getAttribute('aria-label') || el.value || '', 60),
       submits: submits, payForm: pay, form: form ? clean((form.getAttribute('action') || '') + ' ' + (form.id || '') + ' ' + (form.getAttribute('name') || ''), 200) : '',
       href: el.getAttribute('href') || '',
-      disabled: !!(el.disabled || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-busy') === 'true'),
+      off: disabled(el), disabled: disabled(el) || el.getAttribute('aria-busy') === 'true',
       // what's typed in the field that has the focus (a comment about to be posted), for the approval card
       draft: (function (a) {
         if (!a || a === document.body || a === el) return '';

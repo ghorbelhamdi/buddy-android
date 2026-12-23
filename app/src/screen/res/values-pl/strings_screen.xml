@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-pl/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Wznów</string>
+    <string name="control_title">Buddy używa twojego telefonu</string>
+    <string name="control_text">Nie dotykaj ekranu, dopóki nie skończy, albo kliknij Zatrzymaj, by przejąć kontrolę.</string>
+    <string name="pause_call_ended_title">Połączenie zakończone · Buddy wstrzymany</string>
+    <string name="pause_call_ended_text">Dotknij, by wznowić zadanie</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="service_paused_note">Wstrzymano: telefon jest twój, dopóki nie wznowisz</string>
+    <string name="service_paused_toast">Wstrzymano. Korzystaj z telefonu, a potem dotknij „Wstrzymano” obok dymka, by wznowić.</string>
+    <string name="service_autopaused_touch">Wstrzymano, bo dotknięto ekranu. Dotknij „Wstrzymano” obok dymka, by wznowić.</string>
+    <string name="service_autopaused_call">Wstrzymano z powodu połączenia. Dotknij „Wstrzymano” obok dymka, by wznowić.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">Agent pierwszy raz działa w aplikacji %1$s. Może działać tam samodzielnie, czy ma najpierw zapytać? Możesz to później zmienić w sekcji %2$s.</string>
+    <string name="first_app_trust">%1$s: działa samodzielnie</string>
+    <string name="first_app_hard">%1$s: najpierw pyta</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">Przeniesiono na twój ekran: ten krok wymaga ciebie. Tryb w tle jest teraz wyłączony w tym czacie.</string>
+    <string name="tool_read_screen">Czytanie ekranu</string>
+    <string name="tool_read_screen_info">Czyta, co jest na ekranie: teksty, przyciski i pola</string>
+    <string name="tool_screenshot">Zrzut ekranu</string>
+    <string name="tool_screenshot_info">Robi zdjęcie ekranu, dla obrazów, map i gier</string>
+    <string name="tool_tap">Dotknięcie</string>
+    <string name="tool_tap_info">Dotyka przycisku, pola lub miejsca na ekranie</string>
+    <string name="tool_long_press">Przytrzymanie</string>
+    <string name="tool_long_press_info">Naciska i przytrzymuje, np. by otworzyć menu</string>
+    <string name="tool_type_text">Pisanie</string>
+    <string name="tool_type_text_info">Wpisuje tekst w pole</string>
+    <string name="tool_scroll">Przewijanie</string>
+    <string name="tool_scroll_info">Przewija listę lub stronę</string>
+    <string name="tool_swipe">Przesunięcie</string>
+    <string name="tool_swipe_info">Przeciąga palcem po ekranie</string>
+    <string name="tool_press">Przyciski systemowe</string>
+    <string name="tool_press_info">Wstecz, Ekran główny, ostatnie aplikacje i Enter na klawiaturze</string>
+    <string name="tool_find">Szukanie na ekranie</string>
+    <string name="tool_find_info">Przewija, aż pojawi się dany tekst</string>
+    <string name="tool_collect">Czytanie długiej listy</string>
+    <string name="tool_collect_info">Przewija listę lub rozmowę i zbiera jej tekst</string>
+    <string name="tool_do_steps">Kilka kroków naraz</string>
+    <string name="tool_do_steps_info">Dotknięcia, pisanie i przewijanie za jednym razem, np. by wypełnić formularz</string>
+    <string name="tool_wait_for">Czekanie na coś</string>
+    <string name="tool_wait_for_info">Czeka, aż pojawi się tekst lub ekran</string>
+    <string name="tool_point_out">Wskazywanie</string>
+    <string name="tool_point_out_info">Zaznacza ci miejsce na ekranie ramką, kółkiem lub strzałką</string>
+    <string name="tool_open_app">Otwieranie aplikacji</string>
+    <string name="tool_open_app_info">Otwiera zainstalowaną aplikację po nazwie</string>
+    <string name="tool_open_url">Otwieranie linku</string>
+    <string name="tool_open_url_info">Otwiera link tak, jak po jego dotknięciu</string>
+    <string name="routines_intro">Agent może zapisać wykonane zadanie jako rutynę: gdy wszystko pójdzie dobrze, poproś go, by „zapisał to jako rutynę”. Rutyna powtarza te same kroki w kilka sekund, bez agenta, a karty zatwierdzania nadal się pojawiają. Tekst, który wpisuje, to puste pole wypełniane za każdym razem.</string>
+    <string name="routines_none">Na razie brak rutyn.</string>
+    <string name="routines_blanks">Pola: %1$s</string>
+    <string name="routines_last_run">Uruchomiona %1$s</string>
+    <string name="routines_stopped_at">zatrzymana na kroku %1$d</string>
+    <string name="routines_card_waiting">Karta czeka na Twoją odpowiedź: rutyna ruszy, gdy odpowiesz.</string>
+    <string name="routines_hidden">Uruchamiaj na ukrytym ekranie</string>
+    <string name="routines_hidden_info">Rutyny uruchomione tutaj działają na własnym ekranie, więc możesz dalej korzystać z telefonu. Karty i pytania nadal się pojawiają.</string>
+    <string name="routines_run">Uruchom</string>
+    <string name="routines_running">Trwa…</string>
+    <string name="routines_delete">Usuń</string>
+    <string name="routines_delete_title">Usunąć „%1$s”?</string>
+    <string name="routines_delete_text">Jej kroki znikną na dobre. Agent może zapisać ją ponownie innym razem.</string>
+    <string name="routines_step_open">Otwórz %1$s</string>
+    <string name="routines_step_tap">Dotknij %1$s</string>
+    <string name="routines_step_hold">Przytrzymaj %1$s</string>
+    <string name="routines_step_type">Wpisz %1$s%2$s</string>
+    <string name="routines_step_scroll">Przewiń</string>
+    <string name="routines_step_swipe">Przesuń</string>
+    <string name="routines_step_back">Naciśnij Wstecz</string>
+    <string name="routines_step_press">Naciśnij przycisk</string>
+    <string name="routines_step_find">Przewiń do „%1$s”</string>
+    <string name="routines_step_wait">Czekaj</string>
+    <string name="routines_blanks_info">Co ma wpisać tym razem?</string>
+    <string name="routines_blanks_need">Wypełnij każde pole.</string>
+    <string name="routines_need_access">Usługa ułatwień dostępu Buddy jest wyłączona, więc nie może on używać ekranu.</string>
+    <string name="routines_done_title">„%1$s” gotowa</string>
+    <string name="routines_done_text">Wszystkie kroki się udały.</string>
+    <string name="routines_stopped_title">„%1$s” zatrzymała się</string>
+    <string name="routines_finish">Poproś agenta o dokończenie</string>
+    <string name="shortcut_routine_gone">Ta rutyna została usunięta.</string>
+    <string name="routines_home">Dodaj do ekranu głównego</string>
+    <string name="routines_started">Uruchamiam „%1$s”…</string>
+    <string name="routines_busy">„%1$s” już działa: tylko jedna rutyna naraz.</string>
+    <string name="routines_agent_title">Uruchomić „%1$s”?</string>
+    <string name="routines_agent_text">Agent właśnie używa telefonu. Rutyna dzieliłaby z nim ekran.</string>
+    <string name="routines_changed">Ta rutyna zmieniła się, odkąd dodano ją do ekranu głównego. Jej kroki teraz:</string>
+    <string name="routine_saved_note">Zapisano rutynę „%1$s” (Ustawienia → Rutyny)</string>
+    <string name="activity_routine">Wykonuje „%1$s”</string>
+    <string name="tool_routine">Rutyny</string>
+    <string name="tool_routine_info">Zapisuje kroki zadania i powtarza je bez ponownego wymyślania</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d krok</item>
+        <item quantity="few">%d kroki</item>
+        <item quantity="many">%d kroków</item>
+        <item quantity="other">%d kroku</item>
+    </plurals>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the self-test of tools/guard.py: mcp.xml with an accessibility service that any app may bind. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.buddy.mcp">
+    <application android:label="Fixture">
+        <activity android:name="app.buddy.assistant.McpMainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name="app.buddy.assistant.McpPairActivity" android:exported="true" />
+        <service android:name="app.buddy.assistant.McpToolService" android:exported="true">
+            <intent-filter>
+                <action android:name="app.buddy.action.TOOL_SERVER" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="app.buddy.assistant.McpAccessService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

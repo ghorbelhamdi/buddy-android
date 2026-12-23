@@ -1,0 +1,186 @@
+#!/bin/sh
+# Antigravity in Buddy's Linux: Settings > Antigravity installs and updates it with this script.
+#   buddy-agy --buddy-install   install it, or bring it to the newest version
+#   buddy-agy --buddy-update    the same, and say how far it is (BUDDY_PROGRESS, BUDDY_TO, BUDDY_FAIL): what Buddy itself
+#                               runs (Account.install, Account.update)
+#   buddy-agy --buddy-ready     before a run: put the glibc it needs in place if that is missing (quick when it isn't)
+# Since version 1.6.2 (December 2026) Google builds Antigravity for glibc only, and its installer refuses Alpine (musl).
+# The program needs glibc's loader at its fixed place, /lib/ld-linux-aarch64.so.1: started through a loader elsewhere,
+# it couldn't start itself again, which it does. So Debian's glibc goes in there, its libraries in
+# /lib/aarch64-linux-gnu, where only glibc programs look: Alpine's own programs don't see them.
+# The copies from before 1.6.2 are static and need none of this. Their own update asks for an Alpine build that is gone
+# (404), so they stay as they are until this script brings the newest one.
+R=${BUDDY_AGY_ROOT:-} # (for the tests: a folder that stands for /)
+BIN=$HOME/.local/bin/agy
+WORK=$HOME/.cache/buddy-agy
+MANIFEST=https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_arm64.json
+LOADER=$R/lib/ld-linux-aarch64.so.1
+LIBS=$R/lib/aarch64-linux-gnu
+# What the loader was when it was last seen to work, and whose it is: when that still holds, nothing else is looked at.
+# Outside the home folder on purpose: a new Linux around the same home (Linux.install) has neither glibc nor this.
+MARK=$R/etc/buddy/glibc
+# Debian 12's glibc and the one library of GCC's that it loads. Each file by its SHA-256: from Debian's servers, or,
+# once a newer one has taken its place there, from Debian's archive, which has files by their SHA-1.
+GLIBC=2.36-9+deb12u14
+LIBC_PATH=pool/main/g/glibc/libc6_2.36-9+deb12u14_arm64.deb
+LIBC_SHA256=01f4330719fd4f65580e16ea5a0527f372fca750e8f588d26deaf09f2d3b1cf4
+LIBC_SHA1=85af57bf1f9fa075163e51c99d9536154c21ab7e
+LIBGCC_PATH=pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_arm64.deb
+LIBGCC_SHA256=576926b283613db80168ddf76380a3bd877602778cf0d226caa7bfbfa71eacf3
+LIBGCC_SHA1=6534755fbb89e7bd0ef86c53fce6f34b4f7bfbd4
+
+telling="" # (--buddy-update says how far it is)
+say() { printf '%s\n' "$*" >&2; }
+tell() { [ -z "$telling" ] || echo "$*"; }
+fail() { say "$1"; exit 1; }
+# (a connection that stands still for a minute is given up)
+get() { curl -fsSL --connect-timeout 20 --speed-limit 1 --speed-time 60 "$@"; }
+
+# One at a time: two chats can start at once, and an update can run beside them. Kept until this script ends.
+lock() {
+  mkdir -p "$R/tmp" && exec 9>"$R/tmp/buddy-agy.lock" || exit 1
+  timeout "$1" flock -x 9 || fail "Antigravity is being installed or updated already."
+}
+
+# The loader a program asks for (its PT_INTERP), or nothing when it needs none
+loader_of() {
+  at=$(od -An -v -tu4 -N 4096 "$1" 2>/dev/null | awk '{for (i = 1; i <= NF; i++) w[n++] = $i}
+    END {if (w[0] != 1179403647) exit
+      for (k = 0; k < w[14] % 65536; k++) {p = w[8] / 4 + 14 * k; if (w[p] == 3) {printf "%.0f %d", w[p + 2] + w[p + 3] * 4294967296, w[p + 8]; exit}}}')
+  [ -n "$at" ] && tail -c +$((${at% *} + 1)) "$1" 2>/dev/null | head -c "${at#* }" | tr -d '\0'
+}
+
+# Does this copy of Antigravity start? $said: its version, or why not
+starts() {
+  mkdir -p "$WORK/home"
+  said=$(HOME=$WORK/home AGY_CLI_DISABLE_AUTO_UPDATE=1 timeout 60 "$1" --version 2>&1 9>&-) || return 1
+  case $said in *[0-9].[0-9]*) return 0 ;; *) return 1 ;; esac
+}
+
+seen() { stat -L -c '%s %Y' "$LOADER" "$LIBS/libc.so.6" 2>/dev/null; }
+marked() { [ -s "$MARK" ] && [ -e "$LOADER" ] && [ "$(sed 1d "$MARK")" = "$(seen)" ]; }
+mark() { mkdir -p "$R/etc/buddy" && { echo "$1"; seen; } >"$MARK.new" && mv -f "$MARK.new" "$MARK"; }
+
+# gcompat's stand-in loader is at the same place. Antigravity doesn't run with it, and what the user runs with it may
+# not run with another one: it stays, and the user decides.
+gcompat() {
+  apk info -W "$LOADER" 2>/dev/null | grep -q gcompat || return 1
+  say "Antigravity needs glibc's own $LOADER, and Alpine's gcompat package has another one there."
+  say "To use Antigravity, remove that package in Buddy's terminal (apk del gcompat) and try again."
+}
+
+deb() { # deb <its path at Debian's> <SHA-256> <SHA-1>: its libraries into $WORK/glibc
+  for from in "https://deb.debian.org/debian/$1" "https://snapshot.debian.org/file/$3"; do
+    if get "$from" -o "$WORK/deb" 2>"$WORK/err"; then
+      if [ "$(sha256sum "$WORK/deb" | cut -d' ' -f1)" = "$2" ]; then
+        # (a .deb is an ar archive with a tar in it; bsdtar reads both)
+        bsdtar -xOf "$WORK/deb" data.tar.xz | bsdtar -xf - -C "$WORK/glibc" ./lib && return 0
+        say "Couldn't unpack ${1##*/}."
+        return 1
+      fi
+      echo "The file from $from isn't the expected one." >"$WORK/err"
+    fi
+  done
+  say "Couldn't download Debian's ${1##*/}: $(cat "$WORK/err")"
+  return 1
+}
+
+put_glibc() {
+  [ "$(uname -m)" = aarch64 ] || { say "Buddy has glibc for arm64 phones only."; return 1; }
+  if ! command -v bsdtar >/dev/null; then
+    out=$(apk --wait 120 add -q libarchive-tools 2>&1) || { say "Couldn't install libarchive-tools: $out"; return 1; }
+  fi
+  rm -rf "$WORK/glibc" && mkdir -p "$WORK/glibc" "$LIBS" || return 1
+  deb "$LIBC_PATH" "$LIBC_SHA256" "$LIBC_SHA1" && deb "$LIBGCC_PATH" "$LIBGCC_SHA256" "$LIBGCC_SHA1" || return 1
+  # Everything is here and checked. The libraries first and the loader last, each put in place whole: cut off anywhere,
+  # there is no loader yet or one that has its libraries, and the next run does the rest.
+  rm -f "$MARK"
+  for f in "$WORK"/glibc/lib/aarch64-linux-gnu/*; do mv -f "$f" "$LIBS/" || return 1; done
+  # (one from elsewhere that doesn't work is kept beside it)
+  if [ -e "$LOADER" ] || [ -L "$LOADER" ]; then
+    [ "$(readlink "$LOADER")" = aarch64-linux-gnu/ld-linux-aarch64.so.1 ] || mv -f "$LOADER" "$LOADER.before-buddy" || return 1
+  fi
+  ln -sfn aarch64-linux-gnu/ld-linux-aarch64.so.1 "$LOADER"
+}
+
+# The glibc for this copy of Antigravity, unless it starts with what is there (a glibc the user put in, say). With the
+# lock held.
+runtime() {
+  case $(loader_of "$1") in */ld-linux-*) ;; *) starts "$1" && return 0; say "Antigravity doesn't start: $said"; return 1 ;; esac
+  old=""
+  marked && case $(head -n 1 "$MARK") in "debian $GLIBC") ;; debian*) old=1 ;; esac
+  if [ -z "$old" ] && starts "$1"; then
+    marked || mark "$([ "$(readlink "$LOADER")" = aarch64-linux-gnu/ld-linux-aarch64.so.1 ] && "$LOADER" --version 2>/dev/null \
+      | grep -qF "Debian GLIBC $GLIBC)" && echo "debian $GLIBC" || echo other)"
+    return 0
+  fi
+  if marked && [ "$(head -n 1 "$MARK")" = "debian $GLIBC" ]; then # (it has all Buddy can give it)
+    say "Antigravity doesn't start: $said"
+    return 1
+  fi
+  gcompat && return 1
+  put_glibc || return 1
+  starts "$1" || { say "Antigravity doesn't start: $said"; return 1; }
+  mark "debian $GLIBC"
+}
+
+install_agy() {
+  lock 900
+  # (what a try that was cut off left)
+  rm -rf "$WORK" && mkdir -p "$WORK" "$HOME/.local/bin" || exit 1
+  watch=""
+  trap '[ -z "$watch" ] || kill "$watch" 2>/dev/null; rm -rf "$WORK"' EXIT
+  trap 'exit 143' TERM INT HUP
+  m=$(get "$MANIFEST" 2>"$WORK/err") || { tell BUDDY_FAIL find; fail "Couldn't ask Google for Antigravity's newest version: $(cat "$WORK/err")"; }
+  new=$(printf '%s' "$m" | jq -r '.version // empty' 2>/dev/null)
+  url=$(printf '%s' "$m" | jq -r '.url // empty' 2>/dev/null)
+  sum=$(printf '%s' "$m" | jq -r '.sha512 // empty' 2>/dev/null)
+  case $new:$url:$sum in
+    [0-9]*:https://*.tar.gz:????????*) ;;
+    *) tell BUDDY_FAIL find; fail "Google's answer about Antigravity's newest version isn't one Buddy knows: $(printf '%s' "$m" | head -c 200)" ;;
+  esac
+  tell "BUDDY_TO $new"
+  if [ -x "$BIN" ]; then
+    # (it may only lack its glibc)
+    if runtime "$BIN" 2>/dev/null; then
+      have=$(printf '%s\n' "$said" | grep -oE '[0-9]+([.][0-9]+)+' | head -n 1)
+      if [ "$(printf '%s\n%s\n' "$new" "$have" | sort -V | tail -n 1)" = "$have" ]; then
+        echo "Antigravity $have is the newest version."
+        return 0
+      fi
+    fi
+  fi
+  # (said before 120 MB come in, not after)
+  if ! marked && gcompat; then exit 1; fi
+  if [ -n "$telling" ]; then
+    size=$(get -I "$url" 2>/dev/null | tr -d '\r' | awk 'tolower($1) == "content-length:" {n = $2} END {print n + 0}')
+    sh "${0%/*}/buddy-progress" file "$WORK/agy.tar.gz" "$size" 2>/dev/null </dev/null 9>&- & watch=$!
+  fi
+  get "$url" -o "$WORK/agy.tar.gz" 2>"$WORK/err" || fail "Couldn't download Antigravity $new: $(cat "$WORK/err")"
+  [ -z "$watch" ] || { kill "$watch" 2>/dev/null; watch=""; }
+  tell "BUDDY_PROGRESS install 0 0"
+  [ "$(sha512sum "$WORK/agy.tar.gz" | cut -d' ' -f1)" = "$sum" ] || fail "The download of Antigravity $new didn't match its checksum. Try again."
+  tar xzf "$WORK/agy.tar.gz" -C "$WORK" antigravity || fail "Couldn't unpack Antigravity $new."
+  rm -f "$WORK/agy.tar.gz"
+  chmod 755 "$WORK/antigravity"
+  runtime "$WORK/antigravity" || { tell BUDDY_FAIL start; exit 1; }
+  # (only a copy that starts takes the old one's place; a chat still running on the old one goes on with it)
+  mv -f "$WORK/antigravity" "$BIN" || exit 1
+  echo "Antigravity $new is installed."
+}
+
+case "${1:-}" in
+  --buddy-install) install_agy ;;
+  --buddy-update) telling=1; install_agy ;;
+  --buddy-ready)
+    [ -x "$BIN" ] || exit 0
+    marked && exit 0
+    case $(loader_of "$BIN") in */ld-linux-*) ;; *) exit 0 ;; esac
+    lock 300
+    marked && exit 0 # (another run has just done it)
+    trap 'rm -rf "$WORK"' EXIT
+    trap 'exit 143' TERM INT HUP
+    rm -rf "$WORK" && mkdir -p "$WORK" || exit 1
+    runtime "$BIN" ;;
+  *) say "usage: buddy-agy --buddy-install | --buddy-update | --buddy-ready"; exit 2 ;;
+esac

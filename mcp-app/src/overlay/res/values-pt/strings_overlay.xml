@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Portuguese. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">Livre: o agente trabalha sozinho aqui, sem pedir aprovação.\nRigoroso: suas regras de botões decidem. Enviar, Pagar, Excluir… precisam do seu OK em um cartão.\nIA: primeiro as regras; depois, a IA revisora do Buddy Code confere cada um dos outros toques com o seu pedido. As rotinas que você inicia aqui funcionam como em Rigoroso.\nOs agentes nunca podem tocar no próprio Buddy MCP.</string>
+    <string name="guard_why_setup">Sugerido: perguntar antes</string>
+    <string name="routines_need_access">O acesso à tela está desativado.</string>
+    <string name="routine_saved_note">Rotina “%1$s” guardada (Buddy MCP → Rotinas)</string>
+    <string name="pause_call_ended_title">Chamada encerrada · O Buddy MCP está pausado</string>
+</resources>

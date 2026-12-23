@@ -111,9 +111,9 @@ final class OnPhonePanel {
             body.addView(hint, full());
         }
 
-        boolean sd = OnPhone.snapdragon();
+        boolean sd = Edition.DOWNLOADED_NATIVE && OnPhone.snapdragon();
         String ran = OnPhone.ranOn(a);
-        body.addView(header(a.getString(R.string.onphone_runs_on), !sd || ran.isEmpty() ? null : a.getString(R.string.onphone_ran_on, label(ran))), full());
+        body.addView(header(a.getString(R.string.onphone_runs_on), Edition.DOWNLOADED_NATIVE && !sd || ran.isEmpty() ? null : a.getString(R.string.onphone_ran_on, label(ran))), full());
         // why the NPU and GPU are off: an old graphics driver, an older Snapdragon, or not a Snapdragon
         int why = OnPhone.plainOnly() ? R.string.onphone_old_driver
                 : OnPhone.qualcomm() && !OnPhone.i8mm() ? R.string.onphone_old_snapdragon : R.string.onphone_not_snapdragon;
@@ -121,14 +121,16 @@ final class OnPhonePanel {
                 {"npu", a.getString(R.string.onphone_dev_npu), R.drawable.ms_memory},
                 {"gpu", a.getString(R.string.onphone_dev_gpu), R.drawable.bd_gpu}, {"cpu", a.getString(R.string.onphone_dev_cpu), R.drawable.bd_cpu}};
         // Qwen4 runs on Buddy's own engine, which can use the GPU of other phones too: the pick holds for it there
+        // (in Buddy Code it is the only engine, so its choices show before Qwen4 is downloaded too, without the NPU)
         OnPhone.Model q = sd ? null : OnPhone.model(BuddyEngine.ID);
-        boolean own = q != null && OnPhone.downloaded(a, q) && OnPhone.buddyEngine(a, q);
+        boolean own = !Edition.DOWNLOADED_NATIVE || q != null && OnPhone.downloaded(a, q) && OnPhone.buddyEngine(a, q);
         String picked = sd || own ? OnPhone.device(a) : "cpu";
         LinearLayout box = row(a);
         box.setPaddingRelative(dp(a, 4), dp(a, 4), dp(a, 4), dp(a, 4));
         box.setBackground(rounded(a, CARD, 16));
         for (Object[] o : devs) {
             String id = (String) o[0];
+            if (!Edition.DOWNLOADED_NATIVE && "npu".equals(id)) continue;
             boolean on = id.equals(picked), off = !on && !sd && !(own ? !"npu".equals(id) : "cpu".equals(id));
             LinearLayout cell = column(a);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -174,7 +176,7 @@ final class OnPhonePanel {
             LinearLayout.LayoutParams hp = full();
             hp.topMargin = dp(a, 10);
             body.addView(heat.view, hp);
-            body.addView(freeRow(), hp);
+            if (Edition.FULL) body.addView(freeRow(), hp); // (closing other apps takes background mode's helper)
             if (shown) main.postDelayed(live, 1000);
         }
 
@@ -398,12 +400,15 @@ final class OnPhonePanel {
         failed.remove(m.id);
         OnPhone.cancelled = false;
         final android.content.Context app = c.getApplicationContext();
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(app, CoreService.Why.DOWNLOAD, m.id,
+                app.getString(R.string.account_downloading, m.name));
         new Thread(() -> {
             try {
                 String err = OnPhone.download(app, m);
                 if (err != null && !OnPhone.downloaded(app, m) && !OnPhone.cancelled) failed.put(m.id, err);
             } finally {
                 busy = null;
+                if (Edition.ON_DEMAND_SERVICE) CoreService.release(app, CoreService.Why.DOWNLOAD, m.id);
                 app.getMainExecutor().execute(done);
             }
         }, "onphone-download").start();

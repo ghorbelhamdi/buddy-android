@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts only the full Buddy shows (app/src/full), from app/src/main/res/values-in/strings.xml. -->
+<resources>
+    <string name="service_label">Asisten Buddy</string>
+    <string name="service_description">Menampilkan balon chat Buddy dan memungkinkan agen yang Anda pilih (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, atau Pi), yang berjalan di dalam Buddy di ponsel ini, membaca layar serta mengetuk, mengetik, dan menggulir untuk Anda. Tidak ada data yang keluar dari ponsel kecuali yang dikirim agen itu sendiri ke layanan AI-nya (Anthropic, OpenAI, Google, xAI, GitHub, atau penyedia model OpenCode atau Pi Anda).</string>
+
+    <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
+    <string name="onboarding_access_privacy_local">Dengan model lokal, apa yang dibaca agen di layar Anda dikirim ke server Anda sendiri, bukan ke perusahaan AI. Mengirim, memposting, membeli, dan menghapus selalu meminta persetujuan Anda dulu.</string>
+    <!-- Guide, step: turn on Buddy's accessibility service. -->
+    <string name="onboarding_access_title">Izinkan Buddy melihat dan mengetuk</string>
+    <string name="onboarding_access_done">Aksesibilitas aktif.</string>
+    <string name="onboarding_access_text">Layanan aksesibilitas Buddy menampilkan balon dan memungkinkan agen membaca layar, mengetuk, dan mengetik, hanya saat Anda memintanya melakukan sesuatu.</string>
+    <!-- %1$s = the agent's name (Claude Code or Codex); %2$s = the company it sends to (Anthropic or OpenAI). -->
+    <string name="onboarding_access_privacy">Tidak ada data yang keluar dari ponsel kecuali yang dikirim %1$s ke %2$s untuk menjawab Anda. Mengirim, memposting, membeli, dan menghapus selalu meminta persetujuan Anda terlebih dahulu.</string>
+    <!-- Same as onboarding_access_privacy, when both Claude Code and Codex are set up. -->
+    <string name="onboarding_access_privacy_both">Tidak ada data yang keluar dari ponsel kecuali yang dikirim Claude Code dan Codex ke Anthropic dan OpenAI untuk menjawab Anda. Mengirim, memposting, membeli, dan menghapus selalu meminta persetujuan Anda terlebih dahulu.</string>
+    <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
+    <string name="onboarding_access_privacy_opencode">Tidak ada data yang keluar dari ponsel kecuali yang dikirim %1$s ke penyedia model untuk menjawab Anda. Mengirim, memposting, membeli, dan menghapus selalu meminta persetujuan Anda terlebih dahulu.</string>
+    <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
+    <string name="onboarding_access_list_hint">Di daftar: Aplikasi yang didownload → Asisten Buddy → aktifkan.</string>
+    <string name="onboarding_access_open">Buka setelan aksesibilitas</string>
+    <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
+    <string name="onboarding_access_greyed_title">Tombol berwarna abu-abu?</string>
+    <!-- "App info" = the button below (onboarding_app_info). "Allow restricted settings" = Android's own menu item; ⋮ = the three-dot menu. -->
+    <string name="onboarding_access_greyed_text">Android memblokir ini untuk aplikasi yang diinstal dari file. Ketuk Info aplikasi (di bawah), lalu ⋮ di kanan atas → Izinkan setelan terbatas, dan coba lagi.</string>
+    <!-- Numbered steps, one per line. Same names as in onboarding_access_greyed_text. -->
+    <string name="onboarding_access_restricted_steps">1. Ketuk Info aplikasi di bawah.\n2. Ketuk ⋮ di kanan atas → Izinkan setelan terbatas.\n3. Kembali ke sini dan buka setelan aksesibilitas lagi.</string>
+    <!-- Button: opens Android's App info page for Buddy. Use Android's name for that page. -->
+    <string name="onboarding_app_info">Info aplikasi</string>
+    <!-- Guide, step: how much the agent asks before acting. -->
+    <string name="onboarding_safety_title">Seberapa sering agen harus bertanya?</string>
+    <!-- Ends with a colon: the two options follow. -->
+    <string name="onboarding_safety_text">Aplikasi pesan, media sosial, belanja, pembayaran, dan perbankan selalu memerlukan persetujuan Anda sebelum Buddy mengirim, memposting, membeli, atau menghapus. Untuk aplikasi lainnya:</string>
+    <string name="onboarding_safety_ask_title">Tanya saya dulu</string>
+    <string name="onboarding_safety_ask_text">Agen bertanya sebelum melakukan hal berisiko, seperti mengubah setelan. Lebih aman, tetapi lebih banyak pop-up.</string>
+    <string name="onboarding_safety_auto_title">Bekerja sendiri</string>
+    <string name="onboarding_safety_auto_text">Tanpa pop-up: agen langsung melakukan apa yang Anda minta, seperti menyalakan kamera atau lampu.</string>
+    <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
+    <string name="onboarding_safety_note">Anda dapat mengubahnya per aplikasi kapan saja: Setelan → Keamanan dan persetujuan → Izin aplikasi. Setel aplikasi ke Percaya agar agen bisa bekerja di sana tanpa pop-up, atau ke Ketat agar Buddy sendiri yang bertanya kepada Anda.</string>
+    <!-- "Settings" = Android's Settings app. -->
+    <string name="onboarding_try_text">Coba tugas pertama. Buddy akan membuka Setelan dan membacanya untuk Anda.</string>
+    <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
+    <string name="onboarding_try_prompt">Buka Setelan dan beri tahu versi Android saya</string>
+    <!-- onboarding_try_prompt in quotation marks (%1$s). Use your language's quotation marks. -->
+    <string name="onboarding_try_prompt_quoted">“%1$s”</string>
+    <!-- ✕ = the close target that appears while dragging the bubble. -->
+    <string name="onboarding_try_tip">Tips: balon mengambang di atas aplikasi lain. Tarik ke ✕ untuk menyembunyikannya.</string>
+    <string name="onboarding_try_now">Coba sekarang</string>
+    <string name="main_setup_next_accessibility">Berikutnya: buka layanan aksesibilitas Buddy</string>
+    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <string name="notice_channel_name">Balon tersembunyi</string>
+    <string name="notice_hidden_title">Buddy disembunyikan</string>
+    <string name="notice_hidden_text">Ketuk untuk menampilkan balon lagi.</string>
+    <!-- Notification button: opens Buddy's chat list. Keep short. -->
+    <string name="notice_open_chats">Buka chat</string>
+    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <string name="update_channel_name">Update Buddy</string>
+    <!-- Notification and sheet title. %1$s = the new version number, e.g. 2.1.14. -->
+    <string name="update_available_title">Buddy %1$s tersedia</string>
+    <!-- %1$s = the installed version number. -->
+    <string name="update_notification_text">Versi Anda %1$s. Ketuk untuk melihat yang baru dan mengupdate; chat Anda tetap tersimpan.</string>
+    <!-- Verb: download and install the new version. Notification button and sheet button (half width). Keep short. -->
+    <string name="update_action">Update</string>
+    <!-- Notification button: stop update notifications. Keep short. -->
+    <string name="update_mute">Jangan beri tahu</string>
+    <!-- "Settings" = Buddy's own Settings tab (its Update notices switch). -->
+    <string name="update_muted">Tidak ada lagi notifikasi update. Aktifkan kembali di Setelan.</string>
+    <string name="update_checking">Memeriksa update…</string>
+    <string name="update_check_failed">Tidak dapat menghubungi GitHub. Coba lagi nanti.</string>
+    <!-- %1$s = the installed version number. -->
+    <string name="update_up_to_date">Buddy %1$s sudah versi terbaru.</string>
+    <!-- Under the sheet title. %1$s = the installed version number. -->
+    <string name="update_sheet_text">Versi Anda %1$s. Chat, setelan, dan login Anda tetap tersimpan setelah update.</string>
+    <!-- Sheet button (half width): close without updating. -->
+    <string name="update_later">Nanti</string>
+    <!-- On the Update button while the new version downloads. -->
+    <string name="update_downloading">Mendownload…</string>
+    <!-- "Update" = the button (update_action). -->
+    <string name="update_needs_permission">Izinkan Buddy menginstal aplikasi, lalu ketuk Update lagi.</string>
+    <!-- Why an update failed (%1$s of update_failed_manual). buddy.apk is a file name. -->
+    <string name="update_error_no_apk">Rilis ini belum memiliki buddy.apk.</string>
+    <!-- %1$s = the system's technical error message (usually English). -->
+    <string name="update_error_download">Download gagal (%1$s).</string>
+    <string name="update_error_not_newer">File yang didownload bukan versi Buddy yang lebih baru, jadi tidak dibuka.</string>
+    <!-- Message after a failed update. %1$s = what went wrong (an update_error_ sentence); %2$s = the web address of the latest release; %3$s = the web address of the update instructions. Obtainium is an app name. -->
+    <string name="update_failed_manual">%1$s Anda juga bisa mendapatkannya di %2$s (buddy.apk), atau dengan Obtainium untuk update otomatis (lihat %3$s).</string>
+
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <!-- Floating bubble, read by TalkBack. -->
+    <string name="bubble_face_description">Buddy. Ketuk untuk membuka, tekan lama untuk melihat tindakan</string>
+    <!-- TalkBack action on the bubble, read as "Double-tap and hold to show actions". Lowercase. -->
+    <string name="bubble_show_actions">tampilkan tindakan</string>
+    <!-- Status pill beside the bubble: at most two lines, about 250dp wide; longer text is cut off with "…".
+         "hold" = long-press the bubble, which opens the hold menu. -->
+    <string name="bubble_pill_waiting_answer">Menunggu jawaban Anda</string>
+    <string name="bubble_pill_waiting_approval">Menunggu persetujuan Anda</string>
+    <string name="bubble_pill_paused">Dijeda · ketuk di sini untuk melanjutkan</string>
+    <string name="bubble_pill_hands_on">%1$s · ketuk di sini untuk menjawab</string>
+    <!-- %1$s: what the agent is doing right now (its own status text). -->
+    <string name="bubble_using_phone_status">Menggunakan ponsel Anda · %1$s</string>
+    <!-- Shown until the user has opened the hold menu once; this one when there is no status text, otherwise the
+         next string. "Stop" is the hold menu's Stop task action. -->
+    <string name="bubble_pill_hold_hint">tekan lama balon untuk Akhiri tugas dan lainnya</string>
+    <!-- %1$s: the current status text. -->
+    <string name="bubble_pill_status_hold_hint">%1$s · tekan lama balon untuk Akhiri tugas dan lainnya</string>
+    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide
+         (about 12 characters); longer labels are cut off. -->
+    <string name="menu_stop_task">Akhiri tugas</string>
+    <string name="menu_pause">Jeda</string>
+    <!-- Dictate an extra instruction for the agent while it works. -->
+    <string name="menu_add_instruction">Beri arahan</string>
+    <string name="menu_end_live">Akhiri suara langsung</string>
+    <!-- Stops Buddy reading a reply aloud. -->
+    <string name="menu_stop_voice">Bisukan</string>
+    <!-- Verb: starts voice input to the agent. A hold-menu label (keep under ~12 characters) and the chat panel's
+         mic button (read by TalkBack). -->
+    <string name="bubble_talk">Bicara</string>
+    <!-- Hold-menu preview: the first few times a task starts, three actions peek out of the bubble for a moment.
+         Short forms of Stop task, Add instruction and Stop voice; keep them very short. -->
+    <string name="menu_peek_stop">Akhiri</string>
+    <!-- Verb. -->
+    <string name="menu_peek_add">Arahan</string>
+    <!-- Noun: Buddy's spoken voice (the action silences it). -->
+    <string name="menu_peek_voice">Suara</string>
+    <!-- Badge under the preview: long-press the bubble; "me" is the bubble. -->
+    <string name="menu_peek_hint">Tekan lama saya</string>
+    <!-- Toasts from the bubble. "hold" = long-press. -->
+    <string name="bubble_tip_stop_voice">Tips: tekan lama balon untuk menghentikan suara</string>
+    <string name="bubble_tip_hold_menu">Tips: tekan lama balon untuk menjeda, menghentikan, atau memberi arahan</string>
+    <string name="bubble_stopping">Menghentikan…</string>
+    <string name="bubble_nothing_running">Tidak ada yang berjalan di chat Buddy.</string>
+    <string name="bubble_nothing_running_chat">Tidak ada yang berjalan di chat ini.</string>
+    <string name="bubble_allow_mic_tap_mic">Izinkan mikrofon di Buddy, lalu ketuk mikrofon lagi.</string>
+    <string name="bubble_allow_mic_tap_bubble">Izinkan mikrofon di Buddy, lalu ketuk balon lagi.</string>
+    <!-- A message was copied to the clipboard. -->
+    <string name="bubble_copied">Disalin</string>
+    <!-- Voice input, shown in the status pill beside the bubble. -->
+    <string name="bubble_listening">Mendengarkan…</string>
+    <string name="bubble_listening_tap_done">Mendengarkan… ketuk balon jika sudah selesai</string>
+    <!-- The words heard so far. %1$s: the words. Use your language's quotation marks. -->
+    <string name="bubble_heard">“%1$s”</string>
+    <!-- Starts a new chat: the + button, and the title of the agent picker it opens. -->
+    <string name="bubble_new_chat">Chat baru</string>
+    <string name="bubble_open_in_app">Buka di aplikasi</string>
+    <!-- Closes the chat panel. -->
+    <string name="bubble_close">Tutup</string>
+    <!-- Panel title while the list of chats shows. -->
+    <string name="bubble_chats_title">Chat</string>
+    <!-- Panel title while picking this chat's model and effort (how hard the agent thinks). -->
+    <string name="bubble_model_effort_title">Model &amp; upaya</string>
+    <!-- Composer at the bottom of the chat panel. -->
+    <string name="bubble_attach">Lampirkan foto atau file</string>
+    <!-- Verb: pastes copied text into the field. -->
+    <string name="bubble_paste">Tempel</string>
+    <!-- Verb: sends the message (read by TalkBack). -->
+    <string name="bubble_send">Kirim</string>
+    <!-- Asked in the chat's row after a long press, next to Cancel and Delete buttons. -->
+    <string name="bubble_delete_chat">Hapus chat ini?</string>
+    <!-- Button: deletes the chat. -->
+    <string name="bubble_delete">Hapus</string>
+    <!-- Small tag next to the agent that new chats use by default. Lowercase. -->
+    <string name="bubble_agent_default">default</string>
+    <string name="bubble_agent_not_signed_in">Belum login · ketuk untuk menyiapkan</string>
+    <string name="bubble_agent_not_installed">Belum terinstal · ketuk untuk menyiapkan</string>
+    <!-- Model and effort picker for the current chat. -->
+    <string name="bubble_model_note">Untuk chat ini. Percakapan berlanjut; pesan berikutnya memakai pilihan baru.</string>
+    <!-- Section heading, shown in capitals: how hard the agent thinks. -->
+    <string name="bubble_effort">Upaya</string>
+    <!-- "Auto" is the name of the first effort choice below it; "Higher" = the higher effort levels; "plan" = the
+         user's subscription plan. -->
+    <string name="bubble_effort_note">Auto membiarkan agen memutuskan. Makin tinggi, makin lama agen berpikir dan makin banyak kuota paket Anda terpakai.</string>
+    <!-- Section heading, shown in capitals: the AI model. -->
+    <string name="bubble_model">Model</string>
+    <!-- Small all-caps label at the top of an approval card. -->
+    <string name="card_label_approval">PERLU PERSETUJUAN</string>
+    <!-- Small all-caps label at the top of a question card. -->
+    <string name="card_label_question">PERTANYAAN</string>
+    <string name="monitor_outside_hidden">Di layar tersembunyinya sendiri · langkah terakhir %1$s</string>
+    <string name="monitor_outside_screen">Di layar Anda · langkah terakhir %1$s</string>
+    <string name="monitor_outside_bring">Bawa ke layar saya</string>
+    <string name="card_label_queue">%1$s · 1 DARI %2$d</string>
+    <!-- Verb: the user says what the agent should change instead of approving. -->
+    <string name="card_change">Ubah</string>
+    <!-- Hint in the text field after tapping Change. -->
+    <string name="card_change_hint">Apa yang perlu diubah?</string>
+    <!-- Hint in the text field when typing an answer to a question. -->
+    <string name="card_answer_hint">Jawaban Anda…</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="hub_accessibility_dead">Layanan aksesibilitas Buddy tidak berjalan, padahal sudah aktif: Android menghentikan Buddy dan tidak memulai ulang layanannya, jadi agen tidak bisa menjangkau ponsel. Matikan lalu nyalakan lagi Buddy di Setelan Android → Aksesibilitas. Agar tidak terulang: izinkan Buddy mulai otomatis di setelan aplikasi ponsel, jika ada, dan beri mikrofon serta lokasi \"Saat aplikasi digunakan\", bukan \"Hanya kali ini\". Beberapa ponsel juga menutup aplikasi saat layar terkunci atau baterai lemah: kunci Buddy di aplikasi terbaru, atau keluarkan dari pembersihan ponsel di setelan baterai atau keamanannya.</string>
+    <string name="hub_accessibility_off">Layanan aksesibilitas Buddy nonaktif, jadi agen tidak bisa menjangkau ponsel. Aktifkan Buddy di Setelan Android → Aksesibilitas.</string>
+    <string name="steps_title">Langkah</string>
+    <string name="steps_intro">Apa yang dilakukan agen di ponsel dalam 3 eksekusi terakhir chat ini, beserta tampilan layar setelah setiap langkah. Hanya disimpan di ponsel ini, dihapus bersama chat. Ketuk gambar untuk melihatnya lebih besar.</string>
+    <string name="steps_none">Belum ada langkah untuk chat ini.</string>
+    <string name="steps_run">%1$s · %2$s · %3$d langkah · %4$s</string>
+    <string name="steps_run_live">%1$s · %2$d langkah sejauh ini</string>
+    <string name="steps_context">konteks %1$s</string>
+    <string name="steps_no_actions">Tidak ada tindakan di ponsel dalam eksekusi ini.</string>
+    <string name="steps_earlier">%1$d langkah sebelumnya tidak ditampilkan.</string>
+    <string name="steps_done">selesai</string>
+    <string name="steps_failed">gagal</string>
+    <string name="steps_stopped">dihentikan</string>
+    <string name="hub_tool_update_download">Mendownload update Buddy</string>
+    <string name="hub_tool_update_check">Memeriksa update Buddy</string>
+    <!-- Accessibility disclosure, shown before Android's accessibility settings open (required by Google Play) -->
+    <string name="ui_a11y_title">Cara Buddy menggunakan aksesibilitas</string>
+    <string name="ui_a11y_what">Buddy menggunakan layanan aksesibilitas Android untuk melakukan apa yang Anda minta di aplikasi lain: Buddy membaca isi layar serta mengetuk, mengetik, dan menggulir untuk Anda. Buddy juga menampilkan balon mengambang.</string>
+    <string name="ui_a11y_data">Selama tugas berjalan, konten layar, yang dapat berisi informasi pribadi seperti pesan, nama, atau alamat, dikirim ke layanan AI dari agen yang Anda pilih (Anthropic untuk Claude Code, OpenAI untuk Codex, Google untuk Antigravity, xAI untuk Grok, GitHub untuk Copilot, atau penyedia model OpenCode atau Pi Anda), hanya untuk menjalankan permintaan Anda.</string>
+    <string name="ui_a11y_no_servers">Buddy tidak memiliki server sendiri. Buddy tidak mengumpulkan, menjual, atau membagikan data ini, dan tidak menggunakannya untuk iklan.</string>
+    <string name="ui_a11y_asks">Sebelum melakukan apa pun yang mengirim, memposting, membeli, atau menghapus, Buddy meminta persetujuan Anda. Anda dapat menonaktifkan layanan ini kapan saja di setelan aksesibilitas Android.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="setup_step_a11y_title">Aktifkan layanan aksesibilitas Buddy</string>
+    <string name="setup_step_a11y_body">Layanan ini menampilkan balon dan memungkinkan Buddy membaca layar, mengetuk, dan mengetik untuk Anda.</string>
+    <!-- Second paragraph of the accessibility step on Android 13+. "Restricted setting", "App info" and "Allow restricted settings" are Android's own labels: use the wording Android uses in your language. ⋮ is the three-dot menu icon. -->
+    <string name="setup_step_a11y_restricted">Tombol berwarna abu-abu (“Setelan terbatas”)? Android memblokir ini untuk aplikasi yang diinstal dari file. Ketuk Info aplikasi, lalu ⋮ di kanan atas → Izinkan setelan terbatas, dan coba lagi.</string>
+    <!-- Button: opens Android's accessibility settings. -->
+    <string name="setup_open_settings">Buka setelan</string>
+    <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
+    <string name="setup_step_name_a11y">Aktifkan layanan aksesibilitas</string>
+    <string name="setup_outside_background">Bekerja di latar belakang</string>
+    <string name="setup_outside_background_info">Agen di sesi Anda sendiri bekerja di layar tersembunyi, seperti chat dalam mode latar belakang: Anda tetap memakai ponsel, dan mereka terus berjalan saat ponsel terkunci. Kartu dan pertanyaan tetap datang kepada Anda. Langkah yang perlu mata Anda, seperti masuk akun, membawa aplikasinya ke layar Anda. Perlu mode latar belakang yang sudah disiapkan.</string>
+    <string name="setup_live_agent">Suara langsung memakai</string>
+    <string name="setup_live_agent_default">Default</string>
+    <string name="setup_live_agent_info">Suara langsung dari menahan gelembung atau tombol daya memulai chat baru dengan agen ini. Default adalah agen default-mu (sekarang %1$s).</string>
+    <string name="setup_live_continue">Lanjutkan chat terakhir</string>
+    <string name="setup_live_continue_info">Aktif: suara langsung melanjutkan chat terbarumu dengan agen itu. Nonaktif: chat baru setiap kali.</string>
+    <!-- Settings screen: Experience. -->
+    <string name="phone_control">Kontrol ponsel</string>
+    <string name="phone_control_info">Izinkan agen membaca, mengetuk, dan mengetik di layar serta tampilkan gelembung mengambang. Chat dan lampiran tetap berfungsi saat opsi ini nonaktif.</string>
+    <string name="chat_only">Lanjutkan hanya dengan chat</string>
+    <string name="phone_control_off">Kontrol ponsel dinonaktifkan di setelan Buddy.</string>
+    <string name="setup_chat_bubble">Balon chat</string>
+    <!-- ✕ is the close target that appears while dragging the bubble. -->
+    <string name="setup_chat_bubble_info">Mengambang di atas aplikasi lain. Tarik ke ✕ untuk menyembunyikannya; kartu persetujuan tetap muncul saat agen memerlukan persetujuan Anda.</string>
+    <string name="setup_bubble_hide_in_app">Sembunyikan saat Buddy terbuka</string>
+    <string name="setup_bubble_hide_in_app_info">Tidak ada balon di atas layar Buddy sendiri. Balon tetap muncul di sana untuk kartu persetujuan atau pertanyaan, dan kembali saat Anda keluar dari Buddy.</string>
+    <!-- Setting: what a tap on the floating bubble does. Title above three short choices. -->
+    <string name="setup_tap_action">Saat balon diketuk</string>
+    <!-- Choice: a tap opens the floating chat panel. Keep it short (it shares a row with two more). -->
+    <string name="setup_tap_panel">Panel chat</string>
+    <!-- Choice: a tap starts the microphone. Keep it short. -->
+    <string name="setup_tap_talk">Bicara</string>
+    <!-- Choice: a tap opens the chat full screen in the app. Keep it short. -->
+    <string name="setup_tap_app">Aplikasi</string>
+    <!-- Explains the "Chat panel" choice. -->
+    <string name="setup_tap_panel_info">Membuka chat mengambang di atas aplikasi yang sedang Anda gunakan. Tekan lama balon untuk opsi lainnya.</string>
+    <!-- Explains the "Full app" choice. -->
+    <string name="setup_tap_app_info">Membuka chat dalam layar penuh di Buddy. Tekan lama balon untuk opsi lainnya.</string>
+    <!-- Setting: the size of the floating chat panel. Title above two short choices. -->
+    <string name="setup_panel_size">Ukuran panel chat</string>
+    <!-- Choice: the panel fills the screen. Keep it short. -->
+    <string name="setup_panel_full">Layar penuh</string>
+    <!-- Choice: a smaller panel. Keep it short. -->
+    <string name="setup_panel_compact">Ringkas</string>
+    <string name="setup_panel_size_info">Layar penuh membentang dari tepi ke tepi. Ringkas lebih kecil dan tidak menutupi tepi layar, sehingga gestur samping tetap berfungsi.</string>
+    <!-- Explains the "Talk" choice of setup_tap_action. -->
+    <string name="setup_tap_to_talk_info">Satu ketukan membuka mikrofon: ucapkan keinginan Anda dan pesan terkirim saat Anda berhenti sejenak. Tekan lama balon untuk membuka chat dan lainnya.</string>
+    <string name="setup_voice_cards">Jawab kartu dengan suara</string>
+    <string name="setup_voice_cards_info">Setelah kartu dibacakan, Buddy mendengarkan: ucapkan “setujui” atau “tolak”, atau opsi yang Anda inginkan. Memerlukan “Bacakan balasan”. Tidak saat ponsel terkunci. Siapa pun yang berada dalam jangkauan suara bisa menjawab.</string>
+    <string name="voice_card_approval">Buddy memerlukan persetujuan Anda. %1$s</string>
+    <string name="voice_card_question">Buddy bertanya: %1$s Opsi: %2$s</string>
+    <string name="voice_card_hint">Ucapkan setujui atau tolak.</string>
+    <string name="voice_card_yes">setujui,setuju,ya,oke,ok,lanjutkan,lakukan</string>
+    <string name="voice_card_no">tolak,tidak,jangan,berhenti,batal,batalkan</string>
+    <string name="setup_update_notices">Notifikasi update</string>
+    <string name="setup_update_notices_info">Buddy memeriksa GitHub sekali sehari dan memberi tahu Anda saat ada versi baru.</string>
+    <string name="setup_check_updates">Periksa update</string>
+    <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
+    <string name="setup_check_updates_info">Anda memakai Buddy %1$s. Atau minta agen mana pun: “update dirimu”.</string>
+    <string name="setup_ask_new_apps">Tanyakan untuk setiap aplikasi baru</string>
+    <string name="setup_ask_new_apps_info">Saat pertama kali agen bekerja di aplikasi yang belum Anda atur di %1$s, Buddy bertanya apakah agen boleh bekerja sendiri di sana atau harus bertanya dulu, dan menyimpan jawaban Anda untuk aplikasi itu. Hanya di chat dengan mode Tanya, dan tidak pernah untuk aplikasi perbankan dan pembayaran, Setelan, dan toko aplikasi, yang selalu bertanya.</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <!-- Android's installer is open. Install is the installer's button: use the label Android shows in your language. -->
+    <string name="tools_status_tap_install">Ketuk Instal, lalu konfirmasi</string>
+    <!-- Android's installer is open. Update is the installer's button: use the label Android shows in your language. -->
+    <string name="tools_status_tap_update">Ketuk Update, lalu konfirmasi</string>
+    <!-- An app the agent opened the installer for is now installed (adjective). -->
+    <string name="tools_status_installed">Terinstal</string>
+    <!-- Downloading Buddy's update. %1$s = version number, e.g. 2.1.13 -->
+    <string name="tools_status_downloading">Mendownload Buddy %1$s…</string>
+    <!-- Notification rules -->
+    <string name="card_label_countdown">SEGERA DISETUJUI OTOMATIS</string>
+    <string name="rules_log_no_service">layanan aksesibilitas Buddy nonaktif</string>
+    <string name="bubble_browser_thumb">Tampilan langsung browser latar belakang. Ketuk untuk membukanya di layar penuh.</string>
+    <string name="bubble_browser_thumb_hide">Sembunyikan</string>
+    <string name="check_a11y">Layanan aksesibilitas</string>
+    <string name="check_a11y_bad">Tidak berjalan, jadi Buddy tidak bisa melihat atau memakai layar. Aktifkan Buddy di setelan aksesibilitas.</string>
+    <!-- Background mode -->
+    <string name="background_title">Mode latar belakang</string>
+    <string name="background_row">Agen bekerja di layarnya sendiri selagi Anda memakai ponsel</string>
+    <string name="background_intro">Dalam mode latar belakang, agen bekerja di layarnya sendiri yang tidak Anda lihat. Layar, keyboard, dan tombol Kembali tetap milik Anda, dan agen terus bekerja saat ponsel terkunci.</string>
+    <string name="background_how">Android hanya mengizinkan Proses debug nirkabel membuat layar seperti itu, jadi Buddy menyambungkan diri dengannya satu kali, langsung di ponsel ini. Tidak perlu komputer.</string>
+    <string name="background_step1">1. Ketuk Siapkan. Buddy membuka Opsi developer dan mencarikan Proses debug nirkabel untuk Anda.</string>
+    <string name="background_step2">2. Buddy mengaktifkan Proses debug nirkabel (Wi-Fi harus terhubung) dan membuka “Sambungkan perangkat dengan kode penyambungan”.</string>
+    <string name="background_step3">3. Buddy membaca kodenya, menyambungkan, lalu membawa Anda kembali ke sini. Jika terhenti di suatu langkah, lakukan langkah itu sendiri dan Buddy akan melanjutkan.</string>
+    <string name="background_setup">Siapkan</string>
+    <string name="background_open_options">Buka Opsi developer</string>
+    <string name="background_installing">Mengambil adb untuk Linux Buddy…</string>
+    <string name="background_waiting">Menunggu “Sambungkan perangkat dengan kode penyambungan” di Proses debug nirkabel…</string>
+    <string name="background_pairing">Menyambungkan…</string>
+    <string name="background_starting">Memulai pembantu…</string>
+    <string name="background_using_screen">Buddy sedang memakai layar sebentar…</string>
+    <string name="background_ready">Siap</string>
+    <string name="background_ready_info">Aktifkan per chat: Opsi chat → Bekerja di latar belakang.</string>
+    <string name="background_paired">Tersambung</string>
+    <string name="background_asleep">Pembantunya tidak berjalan. Pembantu dimulai bersama tugas latar belakang pertama, atau sekarang. Setelah ponsel dimulai ulang, ketuk Mulai sekarang: Buddy mengaktifkan Proses debug nirkabel untuk itu (Wi-Fi harus terhubung).</string>
+    <string name="background_start_now">Mulai sekarang</string>
+    <string name="background_failed">Tidak berhasil: %1$s</string>
+    <string name="background_needs_linux">Mode latar belakang memerlukan Linux Buddy. Instal agen dulu.</string>
+    <string name="background_needs_service">Aktifkan layanan aksesibilitas Buddy dulu.</string>
+    <string name="background_no_dialog">Buddy tidak melihat dialog penyambungan tepat waktu. Coba lagi.</string>
+    <string name="background_remove">Hapus</string>
+    <string name="background_remove_text">Buddy melupakan penyambungan dan menghentikan pembantunya. Chat kembali bekerja di layar asli.</string>
+    <string name="background_default">Chat baru bekerja di latar belakang</string>
+    <string name="background_default_info">Setiap chat tetap punya tombolnya sendiri di Opsi chat.</string>
+    <string name="background_restart">Mulai lagi setelah ponsel dimulai ulang</string>
+    <string name="background_restart_info">Setelah ponsel dimulai ulang, Buddy mengaktifkan Proses debug nirkabel dan memulai pembantunya sendiri, begitu kunci ponsel dibuka. Ini memerlukan Wi-Fi setelah mulai ulang, di jaringan yang selalu mengizinkan Proses debug nirkabel. Jika tidak berhasil, ketuk Mulai sekarang.</string>
+    <string name="background_restart_cant">Ponsel ini tidak mengizinkan Buddy mengaktifkan Proses debug nirkabel sendiri, jadi fitur ini tidak bisa berfungsi di sini: setelah mulai ulang, ketuk Mulai sekarang.</string>
+    <string name="chat_bg_connected">Terhubung</string>
+    <string name="chat_bg_disconnected">Tidak terhubung</string>
+    <string name="chat_bg_not_set_up">Belum disiapkan</string>
+    <string name="chat_bg_checking">Memeriksa…</string>
+    <string name="chat_bg_pair_again">Sandingkan lagi</string>
+    <string name="chat_bg_more">Setelan lainnya</string>
+    <string name="chat_bg_connected_info">Agen di chat latar belakang dapat bekerja di layarnya sendiri.</string>
+    <string name="chat_bg_needs_control">Memerlukan Kontrol ponsel</string>
+    <string name="chat_bg_needs_control_info">Agen membaca dan mengetuk layar tersembunyinya melalui Kontrol ponsel, yang sekarang tidak berjalan. Aktifkan di Setelan Buddy agar mode latar belakang berfungsi lagi.</string>
+    <string name="chat_bg_setup_info">Memungkinkan agen bekerja di aplikasi Anda pada layarnya sendiri saat Anda memakai ponsel. Penyiapan butuh sekitar satu menit dan memerlukan Wi-Fi.</string>
+    <string name="background_security">Proses debug nirkabel memungkinkan perangkat yang tersambung mengendalikan ponsel ini. Buddy hanya menyambungkan dirinya sendiri, di ponsel ini, dan pembantunya hanya mendengarkan di sini.</string>
+    <string name="chat_background_info">Agen memakai layarnya sendiri dan Anda tetap bisa memakai ponsel. Langkah yang memerlukan Anda, seperti login, akan muncul di layar Anda.</string>
+    <string name="background_preview">Layar latar belakang</string>
+    <string name="background_show">Tampilkan di layar saya</string>
+    <string name="background_usb_note">Buddy juga mengaktifkan Proses debug USB. Dengan begitu, pembantu tetap berjalan saat Wi-Fi terputus dan Android menonaktifkan Proses debug nirkabel. Biarkan tetap aktif.</string>
+    <string name="background_shell">Perintah ponsel</string>
+    <string name="background_shell_switch">Agen boleh menjalankan perintah di ponsel</string>
+    <string name="background_shell_info">Di chat dengan alat Linux, agen bisa menjalankan perintah langsung di ponsel, seperti “adb shell”: menginstal dan membuka aplikasi, mengubah setelan, membaca log dan file. Pesan atau halaman web yang dibacanya bisa mencoba menipunya agar menjalankan perintah.</string>
+    <string name="background_shell_ask">Tanya sebelum setiap perintah</string>
+    <string name="background_shell_ask_info">Kartu persetujuan menampilkan perintahnya lebih dulu. Tanpa itu, tidak ada yang menghalangi agen yang tertipu dari ponsel Anda: sebuah perintah bahkan bisa mengetuk kartu persetujuan.</string>
+    <string name="background_install">Instal aplikasi tanpa dialog Android</string>
+    <string name="background_install_info">Aplikasi dari Linux milik Buddy diinstal oleh helper setelah Anda menyetujui di kartu Buddy sendiri. Penginstal Android tidak terbuka, jadi kartu itu satu-satunya pertanyaan. Pembaruan Buddy sendiri diinstal dengan cara yang sama setelah Anda mengetuk Perbarui. Helper harus sedang berjalan.</string>
+    <string name="tools_card_install">Instal di ponsel ini, tanpa dialog Android sendiri?\n\n%1$s</string>
+    <string name="tools_card_shell">Jalankan di ponsel:\n%1$s</string>
+    <string name="activity_shell">Menjalankan perintah ponsel</string>
+    <string name="hub_tool_phone_shell">Perintah ponsel: %1$s</string>
+    <string name="chat_background_short">Agen punya layar sendiri; Anda tetap bisa memakai ponsel.</string>
+    <string name="chat_shell_ask_short">Kartu persetujuan menampilkan setiap perintah ponsel lebih dulu. Jika nonaktif, tidak ada penghalang antara agen yang tertipu dan ponsel Anda.</string>
+    <string name="tool_install_apk">Instal aplikasi</string>
+    <string name="tool_install_apk_info">Membuka penginstal Android untuk aplikasi buatan agen; Anda yang mengetuk Instal</string>
+    <string name="tool_wait_for_install">Tunggu instalasi</string>
+    <string name="tool_wait_for_install_info">Menunggu sampai Anda menginstal atau mengupdate aplikasi</string>
+    <string name="tool_update_buddy">Update Buddy</string>
+    <string name="tool_update_buddy_info">Memeriksa versi Buddy baru dan membuka update-nya</string>
+    <string name="tool_phone_shell">Perintah ponsel</string>
+    <string name="tool_phone_shell_info">Menjalankan perintah di ponsel; juga perlu tombol Perintah ponsel di Mode latar belakang</string>
+    <string name="setup_face_anim">Animasi</string>
+    <string name="setup_face_anim_once">Saat dibuka</string>
+    <string name="setup_face_anim_loop">Selalu</string>
+    <string name="setup_face_anim_off">Nonaktif</string>
+    <string name="setup_face_anim_note">Diputar sekali setiap kali Anda membuka kunci ponsel, terus-menerus, atau tidak sama sekali. Terus-menerus memakai lebih banyak baterai.</string>
+    <string name="tool_call_log">Baca log panggilan</string>
+    <string name="tool_call_log_info">Panggilan terbaru: siapa, kapan, berapa lama; perlu Mode latar belakang</string>
+    <string name="tool_sms_list">Baca SMS</string>
+    <string name="tool_sms_list_info">SMS terbaru; perlu Mode latar belakang</string>
+    <string name="hub_tool_call_log">Membaca log panggilan</string>
+    <string name="hub_tool_sms_list">Membaca SMS</string>
+    <string name="background_older">Pembantu dari sebelum pembaruan masih berjalan, jadi chat latar belakang mungkin masih berfungsi. Untuk memulai yang baru, Buddy perlu Debugging nirkabel sekali: ketuk Mulai sekarang.</string>
+    <string name="routines_row">Tugas yang disimpan untuk diulang dalam hitungan detik</string>
+    <plurals name="routines_row_saved">
+        <item quantity="other">%d rutinitas</item>
+    </plurals>
+    <string name="background_mute">Bisukan aplikasi di layar tersembunyi</string>
+    <string name="background_mute_info">Aplikasi yang tampil di depan pada layar tersembunyi tidak mengeluarkan suara (misalnya video yang mulai sendiri), kecuali juga ada di layar Anda. Buddy mengembalikan suaranya saat aplikasi itu meninggalkan layar tersembunyi, dan tidak pernah menyentuh aplikasi yang Anda bisukan sendiri. Pembantu harus berjalan.</string>
+    <!-- Keep Wireless debugging on (DebugLock). -->
+    <string name="debug_lock">Biarkan debugging nirkabel tetap aktif</string>
+    <string name="debug_lock_info">Saat ponsel mematikannya, Buddy menyalakannya lagi (di Wi-Fi), agar helper selalu bisa dimulai lagi.</string>
+    <string name="background_fixed">Mulai lagi tanpa Wi-Fi</string>
+    <string name="background_fixed_info">Beberapa ponsel menghentikan pembantu saat kabel dicolokkan atau dicabut, dan biasanya perlu Wi-Fi untuk memulainya lagi. Jika ini aktif, proses debug ponsel juga menerima koneksi di port tetap sampai ponsel dimulai ulang, sehingga Buddy bisa memulai pembantu di mana saja. Perangkat lain di jaringan yang sama bisa menjangkau port ini, tetapi memerlukan kunci Buddy untuk masuk. Jika ponsel meminta izin proses debug untuk perangkat yang tidak Anda kenal, tolaklah.</string>
+    <string name="background_fixed_on">Port terbuka sampai ponsel dimulai ulang. Sampai saat itu, debugging nirkabel boleh tetap mati. Setelah itu, pembantu memerlukan Wi-Fi satu kali.</string>
+    <string name="background_fixed_later">Mulai berlaku saat pembantu dimulai lagi di Wi-Fi.</string>
+    <string name="debug_lock_channel">Debugging nirkabel</string>
+    <string name="debug_lock_off_title">Debugging nirkabel mati</string>
+    <string name="debug_lock_off_text">Ponsel mematikannya dan Buddy tidak bisa menyalakannya lagi. Mode latar belakang berhenti sampai aktif lagi: ketuk untuk memulainya.</string>
+    <string name="onboarding_pi_provider">penyedia yang Anda hubungkan ke sana</string>
+    <string name="debug_lock_ask_title">Izinkan debugging nirkabel di Wi-Fi ini</string>
+    <string name="debug_lock_ask_text">Ponsel Anda mematikannya lagi di titik akses Wi-Fi ini (jaringan mesh punya beberapa). Ketuk di sini dan aktifkan Debugging nirkabel: ponsel Anda lalu bertanya. Centang “Selalu izinkan di jaringan ini” dan ketuk Izinkan.</string>
+    <string name="debug_lock_settings_text">Mode latar belakang tidak bisa dimulai lagi sampai ini aktif. Jika ponsel bertanya, centang “Selalu izinkan di jaringan ini”, lalu ketuk Izinkan.</string>
+    <string name="debug_lock_turn_on">Aktifkan</string>
+    <string name="debug_lock_by_hand">Aktifkan Debugging nirkabel di sini, lalu kembali ke Buddy.</string>
+    <string name="background_type_code">Buddy belum mendapatkan kode penyambungan. Jika “Sambungkan perangkat dengan kode penyambungan” terbuka, biarkan terbuka dan ketik kode 6 digitnya di sini.</string>
+    <string name="background_no_code">Belum terbuka</string>
+    <string name="takeover_nothing">Tidak ada yang terbuka di layar tersembunyinya.</string>
+    <string name="takeover_bar_title">Layar %1$s ada padamu</string>
+    <string name="takeover_bar_paused">%1$s dijeda dan menunggumu</string>
+    <string name="takeover_keep">Simpan di sini</string>
+    <string name="takeover_give_back">Kembalikan</string>
+    <string name="takeover_more_time">Tambah waktu</string>
+    <string name="takeover_stop">Hentikan di sini</string>
+    <string name="takeover_reminder">%1$s sudah menunggu satu menit selagi layarnya ada padamu. Tulis sesuatu untuknya (layarnya kembali bersama pesan itu), atau:</string>
+    <string name="takeover_note_back">Layarnya ada padamu selama %1$s lalu kamu kembalikan</string>
+    <string name="takeover_note_stopped">Kamu menghentikannya di aplikasinya</string>
+    <string name="takeover_failed">Aplikasi tidak bisa dikembalikan: %1$s</string>
+    <string name="team_tab_members">Anggota</string>
+    <string name="team_screens_none">Belum ada anggota yang punya layar.</string>
+    <string name="team_filter_all">Semua %1$d</string>
+    <string name="team_filter_working">Bekerja %1$d</string>
+    <string name="team_filter_needs">Butuh kamu %1$d</string>
+    <string name="team_needs_you">Butuh kamu</string>
+    <string name="team_screen_live">Langsung</string>
+    <string name="team_screen_done">Selesai</string>
+    <string name="team_screen_yours">Di layarmu</string>
+    <string name="team_screen_on_yours">Aplikasinya ada di layarmu: ia menunggu sampai kamu mengembalikannya.</string>
+    <string name="team_without_screen">Tanpa layar</string>
+    <string name="team_watch_hint">Ketuk layar untuk menontonnya. Menonton tidak pernah mengganggu agen.</string>
+    <string name="team_watch_only">Kamu hanya menonton. Sentuhanmu tidak sampai ke layar ini.</string>
+    <string name="team_take_over">Ambil alih</string>
+    <string name="team_open_its_chat">Buka obrolannya</string>
+    <string name="team_watch_of">Tonton layar %1$s</string>
+    <string name="team_next_screen">Layar berikutnya</string>
+    <string name="team_previous_screen">Layar sebelumnya</string>
+</resources>

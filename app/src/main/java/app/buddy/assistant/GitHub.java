@@ -61,6 +61,8 @@ final class GitHub {
         code = "";
         error = "";
         changed();
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(app, CoreService.Why.SIGNIN, "github",
+                app.getString(R.string.core_why_signin, "GitHub"));
         new Thread(() -> {
             try {
                 String inst = Linux.exec(app, "command -v gh >/dev/null && command -v git >/dev/null || " + Linux.apk(240) + "add -q git github-cli 2>&1; "
@@ -105,6 +107,7 @@ final class GitHub {
                 synchronized (GitHub.class) {
                     process = null;
                 }
+                if (Edition.ON_DEMAND_SERVICE) CoreService.release(app, CoreService.Why.SIGNIN, "github");
             }
         }, "github-login").start();
     }

@@ -23,11 +23,14 @@ final class Lite {
     static final String WARM_ID = "warmup-chat";
     static volatile Sessions.Session warm;
 
-    /** Always there. */
-    private static final Set<String> CORE = new HashSet<>(Arrays.asList("read_screen", "tap", "type_text", "scroll",
-            "swipe", "press", "open_app", "wait_for", "ask", "confirm", "notify", "device_status", MORE));
+    /** Always there, with the tools a provider marks so (the screen's: ToolProvider.list) and what isCore adds. */
+    private static final Set<String> CORE = new HashSet<>(Arrays.asList("ask", "confirm", "notify", "device_status", MORE));
 
-    /** {name, what it's for, its tools}; a tool in none of them goes with "advanced". */
+    /**
+     * {name, what it's for, its tools} while agents can use the phone's screen; a tool in none of them goes with
+     * "advanced". The engine on the phone starts a chat from a saved state of these texts, so they never change with what
+     * is switched on or off.
+     */
     private static final String[][] GROUPS = {
             {"screen", "more screen tools: long press, screenshot, scroll until some text shows or gather a long list, "
                     + "several steps in one call, saved routines, open a link, list the apps, point something out to the user",
@@ -46,6 +49,46 @@ final class Lite {
                     "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"},
             {"advanced", "a team of other agents, phone commands, installing an app, saving a file to Downloads, updating Buddy"},
     };
+
+    /**
+     * The same without the phone's screen: {name, a tool, what it's for, a tool, what it's for, ...}, where "" is said
+     * with another tool or needs no word. A group is told as what it still has (groups).
+     */
+    private static final String[][] PLAIN = {
+            {"info", "device_status", "", "notifications", "", "reply_notification", "answer a notification",
+                    "location", "the phone's location", "calendar_events", "calendar events", "call_log", "recent calls",
+                    "sms_list", "text messages", "media", "what's playing", "clipboard_read", "read the clipboard",
+                    "clipboard_write", "copy a text to the clipboard", "list_apps", "the names of the installed apps"},
+            {"quick", "set_alarm", "set an alarm", "set_timer", "set a timer", "add_calendar_event", "add a calendar event",
+                    "share", "share something", "take_photo", "take a photo", "wait", "wait a moment"},
+            {"browser", "browser_open", "the background browser, for web pages", "browser_read", "", "browser_click", "",
+                    "browser_type", "", "browser_scroll", "", "browser_back", "", "browser_screenshot", "", "browser_tabs", ""},
+            {"schedule", "schedule_message", "messages to yourself at a later time", "list_scheduled", "",
+                    "cancel_scheduled", "", "add_notification_rule", "rules for incoming notifications"},
+            {"advanced", "team", "a team of other agents", "team_start", "", "team_change", "",
+                    "run_on_computer", "commands on the user's own computers", "save_to_downloads", "saving a file to Downloads"},
+    };
+
+    /** The group the same list starts with where another app lends the screen (this app's own has the groups above). */
+    private static final String[] LENT = {"screen", "long_press", "long press", "screenshot", "a picture of the screen",
+            "find", "scroll until some text shows", "collect", "gather a long list", "do_steps", "several steps in one call",
+            "routine", "saved routines", "open_url", "open a link", "point_out", "point something out to the user"};
+
+    /** GROUPS where this app has a screen of its own to use, else the lists that name only what the app has. */
+    private static String[][] groups(boolean own) {
+        if (own) return GROUPS;
+        ScreenLayer screen = BuddyCore.get().screen();
+        if (screen == null || screen.provider() == null) return PLAIN;
+        String[][] all = new String[PLAIN.length + 1][];
+        all[0] = LENT;
+        System.arraycopy(PLAIN, 0, all, 1, PLAIN.length);
+        return all;
+    }
+
+    /** The screen can be used now, and it is this app's own. */
+    private static boolean own() {
+        return Edition.screenReady() && Edition.localScreen();
+    }
 
     /** Set while a call loaded tools: the reply tells the agent's client the list changed (see McpServer). */
     static final ThreadLocal<Boolean> CHANGED = new ThreadLocal<>();
@@ -86,15 +129,40 @@ final class Lite {
         return on(ses) ? ses : null;
     }
 
-    private static String group(String tool) {
-        for (String[] g : GROUPS) for (int i = 2; i < g.length; i++) if (g[i].equals(tool)) return g[0];
+    private static String group(String tool, boolean own) {
+        for (String[] g : groups(own)) {
+            for (int i = own ? 2 : 1; i < g.length; i += own ? 1 : 2) if (g[i].equals(tool)) return g[0];
+        }
         return "advanced";
+    }
+
+    /** What more_tools says a group is for; without a screen of its own, of the tools in this list. */
+    private static String about(String[] g, JSONArray all, boolean own) {
+        if (own) return g[1];
+        Set<String> there = new HashSet<>();
+        for (int i = 0; i < all.length(); i++) there.add(all.optJSONObject(i).optString("name"));
+        StringBuilder b = new StringBuilder();
+        for (int i = 1; i < g.length; i += 2) {
+            if (there.contains(g[i]) && !g[i + 1].isEmpty()) b.append(b.length() > 0 ? ", " : "").append(g[i + 1]);
+        }
+        return b.toString();
+    }
+
+    /**
+     * Is this one always there? Without the phone's screen the notifications and the browser are too: they are what such
+     * a chat's phone tools mostly do.
+     */
+    private static boolean isCore(JSONObject tool, boolean screen) {
+        String n = tool.optString("name");
+        return CORE.contains(n) || "core".equals(ToolProvider.meta(tool).optString("lite"))
+                || !screen && ("notifications".equals(n) || n.startsWith("browser_"));
     }
 
     /**
      * Qwen4 on the phone's own engine gets one fixed list (see buddy-run): the core without more_tools, and what
-     * installing a built app takes. The engine starts every step from a saved state of the prompt; a list that grows
-     * during a chat made it read the whole prompt again.
+     * installing a built app takes (liteFixed, see ToolProvider.list; where Buddy can't install one, the tool that saves
+     * it for the user). The engine starts every step from a saved state of the prompt; a list that grows during a chat
+     * made it read the whole prompt again.
      */
     static boolean fixed(Sessions.Session ses) {
         String ref = Models.effective(ses);
@@ -102,17 +170,24 @@ final class Lite {
         return p != null && OnPhone.ID.equals(p.id) && BuddyEngine.ID.equals(Providers.model(ref));
     }
 
-    private static final Set<String> FIXED_EXTRA = new HashSet<>(Arrays.asList("install_apk", "wait_for_install"));
-
     /** What a lite chat's agent sees of all: the core, the groups it loaded, more_tools; read_screen without "screen". */
     static JSONArray filter(JSONArray all, Sessions.Session ses) throws JSONException {
         JSONArray out = new JSONArray();
+        final boolean screen = Edition.screenReady(), own = own();
+        if (!screen && Tools.ruleRun()) { // (the browser isn't for a notification rule's run)
+            JSONArray some = new JSONArray();
+            for (int i = 0; i < all.length(); i++) {
+                if (!all.getJSONObject(i).optString("name").startsWith("browser_")) some.put(all.getJSONObject(i));
+            }
+            all = some;
+        }
         if (fixed(ses)) {
-            boolean team = ses.team != null;
+            boolean team = ses.team != null, installs = Edition.FULL && screen;
             for (int i = 0; i < all.length(); i++) {
                 JSONObject t = all.getJSONObject(i);
                 String n = t.optString("name");
-                if (MORE.equals(n) || !(CORE.contains(n) || FIXED_EXTRA.contains(n) || (team && "team".equals(n)))) continue;
+                boolean extra = ToolProvider.meta(t).optBoolean("liteFixed") || !installs && "save_to_downloads".equals(n);
+                if (MORE.equals(n) || !(isCore(t, screen) || extra || (team && "team".equals(n)))) continue;
                 if ("read_screen".equals(n)) { // it reads its own screen, never the user's
                     t = new JSONObject(t.toString());
                     JSONObject props = t.getJSONObject("inputSchema").optJSONObject("properties");
@@ -130,13 +205,13 @@ final class Lite {
         // every group, loaded ones too: the list (and so this tool's text) stays the same in every chat, so the engine
         // on the phone can start a new chat from the saved start of an earlier one (a loaded group's tools come in
         // their place among the others; this text changing too would part the chats sooner)
-        for (String[] g : GROUPS) {
+        for (String[] g : groups(own)) {
             boolean any = false; // (the browser's group only while the browser is on)
             for (int i = 0; i < all.length() && !any; i++) {
-                String n = all.getJSONObject(i).optString("name");
-                any = !CORE.contains(n) && group(n).equals(g[0]);
+                JSONObject t = all.getJSONObject(i);
+                any = !isCore(t, screen) && group(t.optString("name"), own).equals(g[0]);
             }
-            if (any) groups.append(groups.length() > 0 ? "; " : "").append(g[0]).append(": ").append(g[1]);
+            if (any) groups.append(groups.length() > 0 ? "; " : "").append(g[0]).append(": ").append(about(g, all, own));
         }
         // a chat with a team has the team's tool at hand: a small model didn't load "advanced" for it, and gave its
         // hand-off to "ask" instead (the user's question card), so no member ever started
@@ -144,7 +219,7 @@ final class Lite {
         for (int i = 0; i < all.length(); i++) {
             JSONObject t = all.getJSONObject(i);
             String n = t.optString("name");
-            if (!CORE.contains(n) && !loaded.contains(group(n)) && !(team && "team".equals(n))) continue;
+            if (!isCore(t, screen) && !loaded.contains(group(n, own)) && !(team && "team".equals(n))) continue;
             if ("read_screen".equals(n) || "screenshot".equals(n)) { // it reads its own screen, never the user's
                 t = new JSONObject(t.toString());
                 JSONObject props = t.getJSONObject("inputSchema").optJSONObject("properties");
@@ -173,42 +248,52 @@ final class Lite {
         return out;
     }
 
-    /** more_tools: adds the group to the chat's tools. */
-    static String more(Context c, JSONObject a) {
+    /** more_tools: adds the group to the chat's tools. all: every tool there is (Tools.list). */
+    static String more(Context c, JSONObject a, JSONArray all) {
         Sessions.Session ses = caller(c);
         if (ses == null) return "Every tool is already there in this chat.";
         String want = a.optString("group").trim().toLowerCase(java.util.Locale.ROOT);
+        final boolean screen = Edition.screenReady(), own = own();
+        final String[][] known = groups(own);
         String[] g = null;
-        for (String[] x : GROUPS) if (x[0].equals(want)) g = x;
+        for (String[] x : known) if (x[0].equals(want)) g = x;
         // small models copy more of the description ("quick: set an alarm…"): the group named first
         if (g == null) for (String w : want.split("[^a-z]+")) {
-            for (String[] x : GROUPS) if (g == null && x[0].equals(w)) g = x;
+            for (String[] x : known) if (g == null && x[0].equals(w)) g = x;
             if (g != null || !w.isEmpty()) break;
         }
         if (g == null) {
             StringBuilder names = new StringBuilder();
-            for (String[] x : GROUPS) names.append(names.length() > 0 ? ", " : "").append(x[0]);
+            for (String[] x : known) names.append(names.length() > 0 ? ", " : "").append(x[0]);
             return "No group \"" + want + "\". The groups: " + names + ".";
         }
         if ("browser".equals(g[0]) && !Browser.available(c)) {
-            return "The background browser is off in Buddy's Settings, so there are no browser tools. Open web pages "
-                    + "in the phone's browser with phone_open_app instead.";
+            return "The background browser is off in Buddy's Settings, so there are no browser tools. " + (screen
+                    ? "Open web pages in the phone's browser with phone_open_app instead."
+                    : "Give the user the page's address to open themselves.");
+        }
+        if ("browser".equals(g[0]) && !screen && Tools.ruleRun()) {
+            return "The background browser isn't available in a notification rule's run.";
         }
         // the group's tools that are on for this chat (Settings, or its Chat options → Tools); "advanced" is every
         // tool in no other group
         StringBuilder names = new StringBuilder();
         java.util.List<String> members = new java.util.ArrayList<>();
-        if (g.length > 2) {
-            for (int i = 2; i < g.length; i++) members.add(g[i]);
+        if (!"advanced".equals(g[0])) {
+            for (int i = own ? 2 : 1; i < g.length; i += own ? 1 : 2) members.add(g[i]);
         } else {
             for (String[] sg : ToolSwitch.GROUPS) {
-                for (int i = 1; i < sg.length; i++) {
-                    if (!CORE.contains(sg[i]) && group(sg[i]).equals(g[0])) members.add(sg[i]);
-                }
+                for (int i = 1; i < sg.length; i++) if (group(sg[i], own).equals(g[0])) members.add(sg[i]);
             }
         }
+        java.util.Map<String, JSONObject> schemas = new java.util.HashMap<>();
+        for (int i = 0; i < all.length(); i++) schemas.put(all.optJSONObject(i).optString("name"), all.optJSONObject(i));
+        boolean more = false; // (has it a tool that isn't always there?)
         for (String t : members) {
-            if (!ToolSwitch.offered(c, t, ses)) continue;
+            JSONObject schema = schemas.get(t);
+            if (schema == null || !ToolSwitch.offered(c, schema, ses)) continue; // (null: not in this app)
+            if ("advanced".equals(g[0]) && isCore(schema, screen)) continue;
+            more |= !isCore(schema, screen);
             if ("browser".equals(g[0]) || !t.startsWith("browser_")) {
                 names.append(names.length() > 0 ? ", " : "").append("phone_").append(t);
             }
@@ -217,6 +302,7 @@ final class Lite {
             return "The user turned the " + g[0] + " tools off (Buddy's Settings → Tools and connections → Tools, or "
                     + "this chat's Chat options → Tools).";
         }
+        if (!own && !more) return "You have the " + g[0] + " tools already: " + names + ".";
         boolean added = ses.liteGroups.add(g[0]);
         if (added) { // saved where the chat is (the main thread owns its messages)
             final ChatHub hub = ChatHub.get(c);

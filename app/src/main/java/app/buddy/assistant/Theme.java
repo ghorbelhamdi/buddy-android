@@ -58,7 +58,7 @@ final class Theme {
     /** Fill Ui's palette for the current settings. Cheap; returns whether anything changed. */
     static boolean load(Context c) {
         boolean dark = isDark(c);
-        int accent = Prefs.accent(c);
+        int accent = Edition.MCP ? 0xFF2F6BE0 : Prefs.accent(c); // Buddy MCP has its own blue and no choice of another
         String surface = Prefs.surface(c);
         String key = dark + "|" + accent + "|" + surface;
         if (key.equals(applied)) return false;
@@ -94,7 +94,7 @@ final class Theme {
         }
         Ui.ACCENT = accent;
         Ui.ON_ACCENT = luminance(accent) > 0.45 ? 0xFF1A1714 : 0xFFFFFFFF;
-        Ui.ACCENT_TEXT = dark ? accent : darken(accent, luminance(accent) > 0.45 ? 0.62f : 0.85f);
+        Ui.ACCENT_TEXT = dark ? (Edition.MCP ? 0xFF8FB5FF : accent) : darken(accent, luminance(accent) > 0.45 ? 0.62f : 0.85f);
         Ui.LINE = withAlpha(Ui.TEXT, 0x10);
         Ui.OUTLINE = withAlpha(Ui.TEXT, 0x22);
         Ui.ACCENT_SOFT = withAlpha(accent, 0x29);
@@ -131,8 +131,9 @@ final class Theme {
     static void changed(Context c) {
         applied = "";
         load(c);
-        BuddyService s = BuddyService.get();
-        if (s != null) s.applyTheme();
+        if (Edition.MCP) return; // no bubble there, and no core to ask for it
+        ScreenLayer s = BuddyCore.get().screen();
+        if (s != null) s.themeChanged();
     }
 
     static String key() {

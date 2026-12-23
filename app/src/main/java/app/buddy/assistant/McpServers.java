@@ -20,9 +20,9 @@ import java.util.Map;
 /**
  * The user's own MCP servers (Settings → MCP servers, issue #25): servers reached over HTTP whose tools the agents
  * get next to the phone's. Buddy stands between an agent and a server: every agent is given the same kind of
- * address on Buddy itself (http://127.0.0.1:8765/mcpx/&lt;name&gt;, with Buddy's own token), and Buddy passes the
- * requests on with the server's key. So a key never enters Buddy's Linux, the five agents need no setup of their
- * own, and a server switched off is off for all of them at once. Not for a notification rule's run.
+ * address on Buddy itself (http://127.0.0.1:&lt;McpServer.PORT&gt;/mcpx/&lt;name&gt;, with Buddy's own token), and
+ * Buddy passes the requests on with the server's key. So a key never enters Buddy's Linux, the five agents need no
+ * setup of their own, and a server switched off is off for all of them at once. Not for a notification rule's run.
  */
 final class McpServers {
     static final String PATH = "/mcpx/";

@@ -1012,9 +1012,13 @@ public class FilesActivity extends Screen {
 
     /**
      * Opens the file in another app, by an address that app can only read (FilesProvider). An APK goes to Android's
-     * installer this way, as from any file manager.
+     * installer this way, as from any file manager; in Buddy Code the user is told where to install it from.
      */
     private void open(FilePlaces.Entry e) {
+        if (!Edition.FULL && Attachments.isApk(e.name)) {
+            Attachments.apkSheet(this, e.name, e.file, () -> save(java.util.Collections.singletonList(e)));
+            return;
+        }
         Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(FilesProvider.linuxUri(e.file, chat), FilesProvider.type(e.name))
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
@@ -1150,6 +1154,8 @@ public class FilesActivity extends Screen {
         op = o;
         if (selecting) endSelection();
         paintOp();
+        if (Edition.ON_DEMAND_SERVICE) CoreService.need(this, CoreService.Why.FILES, "files",
+                getString(o.save ? R.string.core_why_files_save : R.string.core_why_files_delete));
         worker.execute(() -> {
             String said = null;
             try {
@@ -1157,6 +1163,7 @@ public class FilesActivity extends Screen {
             } catch (Exception e) {
                 said = FilePlaces.why(e);
             }
+            if (Edition.ON_DEMAND_SERVICE) CoreService.release(BuddyApp.context(), CoreService.Why.FILES, "files");
             final String text = said;
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 op = null;

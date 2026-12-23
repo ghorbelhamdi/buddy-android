@@ -79,7 +79,7 @@ final class CommandSheet {
         LinearLayout c = protect(column(a)); // its Stop is the user's own
         c.addView(title(a, a.getString(R.string.cmd_sheet_title), 18));
         c.addView(s.body, full());
-        Button close = button(a, a.getString(R.string.bubble_close), false);
+        Button close = button(a, a.getString(R.string.common_close), false);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(a, 48));
         cp.topMargin = dp(a, 16);
         c.addView(close, cp);

@@ -1,0 +1,38 @@
+Buddy Code runs AI agents on your Android phone. Claude Code, Codex, OpenCode, Antigravity, Grok, GitHub Copilot, Pi, Mistral Vibe, Muse Code and Hermes work in chats, in a small Linux inside the app. Use the plan or key you already have, or OpenCode's free models with no account.
+
+WHAT YOU CAN ASK FOR
+• Write code, web pages and small Android apps, right on the phone
+• Look something up on the web, compare prices, read a long page for you
+• Work on your GitHub projects, or on your own computer over SSH
+• Sum up the notifications that came in, set an alarm, prepare a calendar event
+• Do the same task every morning, or when a message arrives
+
+CHATS
+• Several chats at the same time, each with its own agent, model and folder
+• Switch a chat to another agent and carry on
+• Teams: one agent leads, others build and check
+• Auto moves on to the next free agent when one hits its limit
+• See each step, the agent's thinking and the command that runs now
+
+TOOLS IN THE APP
+• A terminal and a file browser for the app's Linux
+• A background browser that agents use while you watch, and that you can take over
+• Voice input, replies read aloud, and live voice conversations
+• Schedules, and notification rules you write in your own words
+• Skills, MCP servers and your chats in a browser on your computer
+• Qwen4 on the phone itself, without internet: a 31 GB download that needs a recent phone with a lot of memory
+
+YOU DECIDE
+Agents ask on a card before they send, post, buy or delete something on a web page, answer a message or read your location or clipboard. Linux tools are off in a new chat until you turn them on. Passwords, one-time codes and payment details are left to you.
+
+PRIVACY
+What you write goes from your phone to the AI service you chose, and not through us. No ads, no analytics, no Buddy account. The app is open source under the Apache 2.0 license.
+
+WHAT IT DOWNLOADS
+When you set it up, the app downloads Alpine Linux and the agents you pick, from their makers. Chromium for the background browser and the model for the phone come only if you turn them on. An agent takes a few hundred MB.
+
+AI answers can be wrong or unsuitable, so check what matters.
+
+You need an account with the service an agent uses, and its limits and prices apply. OpenCode's free models work without one.
+
+Buddy Code is an independent project. It is not made by, affiliated with or endorsed by Anthropic, OpenAI, Google, xAI, GitHub, Mistral AI, Meta, Alibaba or the makers of the other agents. Their names are used only to say what works with the app.

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-vi/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Tiếp tục</string>
+    <string name="control_title">Buddy đang dùng điện thoại của bạn</string>
+    <!-- "Stop" is the notification's button (control_stop): use the same word. -->
+    <string name="control_text">Đừng chạm vào màn hình cho đến khi xong, hoặc nhấn Dừng để tự làm.</string>
+    <string name="pause_call_ended_title">Cuộc gọi đã kết thúc · Buddy đang tạm dừng</string>
+    <string name="pause_call_ended_text">Nhấn để tiếp tục việc đang làm</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <!-- Note in the chat when the user pauses the agent. -->
+    <string name="service_paused_note">Đã tạm dừng: bạn dùng điện thoại cho đến khi tiếp tục</string>
+    <string name="service_paused_toast">Đã tạm dừng. Hãy dùng điện thoại, rồi nhấn Đã tạm dừng cạnh bong bóng để tiếp tục.</string>
+    <string name="service_autopaused_touch">Đã tạm dừng vì bạn chạm vào màn hình. Nhấn Đã tạm dừng cạnh bong bóng để tiếp tục.</string>
+    <string name="service_autopaused_call">Đã tạm dừng vì có cuộc gọi. Nhấn Đã tạm dừng cạnh bong bóng để tiếp tục.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">Đây là lần đầu một tác nhân làm việc trong %1$s. Nó được tự làm ở đó, hay phải hỏi bạn trước? Bạn có thể đổi sau trong %2$s.</string>
+    <string name="first_app_trust">%1$s: tự làm việc</string>
+    <string name="first_app_hard">%1$s: hỏi tôi trước</string>
+
+    <!-- ===== The background browser: its live view in a chat, its cards and Settings (Browser, BrowserTools, BrowserPanel, BrowserActivity) ===== -->
+    <string name="background_brought">Đã chuyển sang màn hình của bạn: bước này cần bạn. Chế độ nền hiện đã tắt cho cuộc trò chuyện này.</string>
+    <string name="tool_read_screen">Đọc màn hình</string>
+    <string name="tool_read_screen_info">Đọc nội dung trên màn hình: chữ, nút và ô nhập</string>
+    <string name="tool_screenshot">Chụp màn hình</string>
+    <string name="tool_screenshot_info">Chụp ảnh màn hình, cho hình ảnh, bản đồ và trò chơi</string>
+    <string name="tool_tap">Nhấn</string>
+    <string name="tool_tap_info">Nhấn vào một nút, một ô nhập hoặc một điểm trên màn hình</string>
+    <string name="tool_long_press">Nhấn giữ</string>
+    <string name="tool_long_press_info">Nhấn và giữ, ví dụ để mở menu</string>
+    <string name="tool_type_text">Gõ</string>
+    <string name="tool_type_text_info">Gõ chữ vào một ô nhập</string>
+    <string name="tool_scroll">Cuộn</string>
+    <string name="tool_scroll_info">Cuộn một danh sách hoặc một trang</string>
+    <string name="tool_swipe">Vuốt</string>
+    <string name="tool_swipe_info">Kéo ngón tay trên màn hình</string>
+    <string name="tool_press">Nút hệ thống</string>
+    <string name="tool_press_info">Quay lại, Màn hình chính, ứng dụng gần đây và phím Enter của bàn phím</string>
+    <string name="tool_find">Tìm trên màn hình</string>
+    <string name="tool_find_info">Cuộn cho đến khi một đoạn chữ hiện ra</string>
+    <string name="tool_collect">Đọc danh sách dài</string>
+    <string name="tool_collect_info">Cuộn một danh sách hoặc cuộc hội thoại và gom chữ của nó</string>
+    <string name="tool_do_steps">Nhiều bước một lúc</string>
+    <string name="tool_do_steps_info">Nhấn, gõ và cuộn trong một lần, ví dụ để điền biểu mẫu</string>
+    <string name="tool_wait_for">Chờ một thứ gì đó</string>
+    <string name="tool_wait_for_info">Chờ đến khi một đoạn chữ hoặc một màn hình hiện ra</string>
+    <string name="tool_point_out">Chỉ ra cho bạn</string>
+    <string name="tool_point_out_info">Đánh dấu một chỗ trên màn hình cho bạn, bằng khung, vòng tròn hoặc mũi tên</string>
+    <string name="tool_open_app">Mở ứng dụng</string>
+    <string name="tool_open_app_info">Mở một ứng dụng đã cài theo tên</string>
+    <string name="tool_open_url">Mở liên kết</string>
+    <string name="tool_open_url_info">Mở liên kết như khi bạn nhấn vào nó</string>
+    <string name="routines_intro">Tác nhân có thể lưu một tác vụ đã làm thành quy trình: khi xong suôn sẻ, hãy bảo nó “lưu cái đó thành quy trình”. Quy trình làm lại đúng các bước đó trong vài giây, không cần tác nhân, và thẻ phê duyệt vẫn hiện ra. Chữ nó gõ là một ô trống bạn điền mỗi lần.</string>
+    <string name="routines_none">Chưa có quy trình nào.</string>
+    <string name="routines_blanks">Ô trống: %1$s</string>
+    <string name="routines_last_run">Đã chạy %1$s</string>
+    <string name="routines_stopped_at">dừng ở bước %1$d</string>
+    <string name="routines_card_waiting">Có một thẻ đang chờ bạn trả lời: quy trình sẽ bắt đầu khi bạn trả lời xong.</string>
+    <string name="routines_hidden">Chạy trên màn hình ẩn</string>
+    <string name="routines_hidden_info">Quy trình bắt đầu từ đây chạy trên màn hình riêng, nên bạn vẫn dùng điện thoại được. Thẻ và câu hỏi vẫn hiện cho bạn.</string>
+    <string name="routines_run">Chạy</string>
+    <string name="routines_running">Đang chạy…</string>
+    <string name="routines_delete">Xóa</string>
+    <string name="routines_delete_title">Xóa “%1$s”?</string>
+    <string name="routines_delete_text">Các bước của nó sẽ mất hẳn. Tác nhân có thể lưu lại vào lần khác.</string>
+    <string name="routines_step_open">Mở %1$s</string>
+    <string name="routines_step_tap">Chạm %1$s</string>
+    <string name="routines_step_hold">Nhấn giữ %1$s</string>
+    <string name="routines_step_type">Gõ %1$s%2$s</string>
+    <string name="routines_step_scroll">Cuộn</string>
+    <string name="routines_step_swipe">Vuốt</string>
+    <string name="routines_step_back">Nhấn Quay lại</string>
+    <string name="routines_step_press">Nhấn một nút</string>
+    <string name="routines_step_find">Cuộn tới “%1$s”</string>
+    <string name="routines_step_wait">Chờ</string>
+    <string name="routines_blanks_info">Lần này nó nên gõ gì?</string>
+    <string name="routines_blanks_need">Hãy điền mọi ô trống.</string>
+    <string name="routines_need_access">Dịch vụ hỗ trợ tiếp cận của Buddy đang tắt nên nó không dùng được màn hình.</string>
+    <string name="routines_done_title">“%1$s” đã xong</string>
+    <string name="routines_done_text">Mọi bước đều thành công.</string>
+    <string name="routines_stopped_title">“%1$s” đã dừng</string>
+    <string name="routines_finish">Nhờ tác nhân làm nốt</string>
+    <string name="shortcut_routine_gone">Quy trình này đã bị xóa.</string>
+    <string name="routines_home">Thêm vào màn hình chính</string>
+    <string name="routines_started">Đang chạy “%1$s”…</string>
+    <string name="routines_busy">“%1$s” đang chạy: mỗi lần chỉ một quy trình.</string>
+    <string name="routines_agent_title">Chạy “%1$s”?</string>
+    <string name="routines_agent_text">Một tác nhân đang dùng điện thoại. Quy trình sẽ dùng chung màn hình với nó.</string>
+    <string name="routines_changed">Quy trình này đã thay đổi từ khi bạn đưa nó ra màn hình chính. Các bước hiện tại:</string>
+    <string name="routine_saved_note">Đã lưu quy trình “%1$s” (Cài đặt → Quy trình)</string>
+    <string name="activity_routine">Đang làm “%1$s”</string>
+    <string name="tool_routine">Quy trình</string>
+    <string name="tool_routine_info">Lưu các bước của một tác vụ và làm lại mà không cần nghĩ lại</string>
+    <plurals name="routines_steps">
+        <item quantity="other">%d bước</item>
+    </plurals>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy Code's launcher shortcuts, in place of app/src/main/res/xml/shortcuts.xml: Talk and New chat (ShortcutActivity
+     does them). The intents name Buddy Code's application id; the class keeps the Java package, which is the same in
+     every app. No Bubble: Buddy Code has none. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="talk"
+        android:icon="@drawable/sc_talk"
+        android:shortcutShortLabel="@string/shortcut_talk"
+        android:shortcutLongLabel="@string/shortcut_talk_long">
+        <intent
+            android:action="app.buddy.assistant.shortcut.TALK"
+            android:targetPackage="app.buddy.code"
+            android:targetClass="app.buddy.assistant.ShortcutActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_chat"
+        android:icon="@drawable/sc_new_chat"
+        android:shortcutShortLabel="@string/main_new_chat"
+        android:shortcutLongLabel="@string/main_new_chat">
+        <intent
+            android:action="app.buddy.assistant.shortcut.NEW_CHAT"
+            android:targetPackage="app.buddy.code"
+            android:targetClass="app.buddy.assistant.ShortcutActivity" />
+    </shortcut>
+</shortcuts>

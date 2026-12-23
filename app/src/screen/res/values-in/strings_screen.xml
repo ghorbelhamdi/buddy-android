@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-in/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Lanjutkan</string>
+    <string name="control_title">Buddy sedang menggunakan ponsel Anda</string>
+    <!-- "Stop" is the notification's button (control_stop): use the same word. -->
+    <string name="control_text">Jangan sentuh layar sampai selesai, atau ketuk Hentikan untuk mengambil alih.</string>
+    <string name="pause_call_ended_title">Panggilan berakhir · Buddy dijeda</string>
+    <string name="pause_call_ended_text">Ketuk untuk melanjutkan tugas</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <!-- Note in the chat when the user pauses the agent. -->
+    <string name="service_paused_note">Dijeda: ponsel bisa Anda pakai sampai tugas dilanjutkan</string>
+    <string name="service_paused_toast">Dijeda. Gunakan ponsel Anda, lalu ketuk “Dijeda” di samping balon untuk melanjutkan.</string>
+    <string name="service_autopaused_touch">Dijeda karena Anda menyentuh layar. Ketuk “Dijeda” di samping balon untuk melanjutkan.</string>
+    <string name="service_autopaused_call">Dijeda karena ada panggilan. Ketuk “Dijeda” di samping balon untuk melanjutkan.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">Ini pertama kalinya agen bekerja di %1$s. Bolehkah ia bekerja sendiri di sana, atau harus bertanya dulu? Anda bisa mengubahnya nanti di %2$s.</string>
+    <string name="first_app_trust">%1$s: bekerja sendiri</string>
+    <string name="first_app_hard">%1$s: bertanya dulu</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">Dipindahkan ke layar Anda: langkah ini memerlukan Anda. Mode latar belakang kini nonaktif untuk chat ini.</string>
+    <string name="tool_read_screen">Baca layar</string>
+    <string name="tool_read_screen_info">Membaca isi layar: teks, tombol, dan kolom</string>
+    <string name="tool_screenshot">Screenshot</string>
+    <string name="tool_screenshot_info">Mengambil gambar layar, untuk gambar, peta, dan game</string>
+    <string name="tool_tap">Ketuk</string>
+    <string name="tool_tap_info">Mengetuk tombol, kolom, atau titik di layar</string>
+    <string name="tool_long_press">Tekan lama</string>
+    <string name="tool_long_press_info">Menekan dan menahan, mis. untuk membuka menu</string>
+    <string name="tool_type_text">Ketik</string>
+    <string name="tool_type_text_info">Mengetik teks ke dalam kolom</string>
+    <string name="tool_scroll">Gulir</string>
+    <string name="tool_scroll_info">Menggulir daftar atau halaman</string>
+    <string name="tool_swipe">Geser</string>
+    <string name="tool_swipe_info">Menggeser jari di layar</string>
+    <string name="tool_press">Tombol sistem</string>
+    <string name="tool_press_info">Kembali, Beranda, aplikasi terbaru, dan Enter di keyboard</string>
+    <string name="tool_find">Cari di layar</string>
+    <string name="tool_find_info">Menggulir sampai teks tertentu muncul</string>
+    <string name="tool_collect">Baca daftar panjang</string>
+    <string name="tool_collect_info">Menggulir daftar atau percakapan dan mengumpulkan teksnya</string>
+    <string name="tool_do_steps">Beberapa langkah sekaligus</string>
+    <string name="tool_do_steps_info">Ketukan, ketikan, dan guliran sekaligus, mis. untuk mengisi formulir</string>
+    <string name="tool_wait_for">Tunggu sesuatu</string>
+    <string name="tool_wait_for_info">Menunggu sampai teks atau layar tertentu muncul</string>
+    <string name="tool_point_out">Tunjukkan sesuatu</string>
+    <string name="tool_point_out_info">Menandai titik di layar untuk Anda, dengan kotak, lingkaran, atau panah</string>
+    <string name="tool_open_app">Buka aplikasi</string>
+    <string name="tool_open_app_info">Membuka aplikasi terinstal berdasarkan namanya</string>
+    <string name="tool_open_url">Buka link</string>
+    <string name="tool_open_url_info">Membuka link seperti saat diketuk</string>
+    <string name="routines_intro">Agen bisa menyimpan tugas yang sudah dikerjakan sebagai rutinitas: kalau berhasil, minta ia “menyimpannya sebagai rutinitas”. Rutinitas mengulang langkah yang sama dalam hitungan detik tanpa agen, dan kartu persetujuan tetap muncul. Teks yang diketiknya adalah isian kosong yang Anda isi setiap kali.</string>
+    <string name="routines_none">Belum ada rutinitas.</string>
+    <string name="routines_blanks">Isian: %1$s</string>
+    <string name="routines_last_run">Dijalankan %1$s</string>
+    <string name="routines_stopped_at">berhenti di langkah %1$d</string>
+    <string name="routines_card_waiting">Ada kartu yang menunggu jawaban Anda: rutinitas mulai setelah Anda menjawabnya.</string>
+    <string name="routines_hidden">Jalankan di layar tersembunyi</string>
+    <string name="routines_hidden_info">Rutinitas yang dimulai di sini berjalan di layarnya sendiri, jadi Anda tetap bisa memakai ponsel. Kartu dan pertanyaan tetap muncul untuk Anda.</string>
+    <string name="routines_run">Jalankan</string>
+    <string name="routines_running">Berjalan…</string>
+    <string name="routines_delete">Hapus</string>
+    <string name="routines_delete_title">Hapus “%1$s”?</string>
+    <string name="routines_delete_text">Langkah-langkahnya hilang selamanya. Agen bisa menyimpannya lagi lain kali.</string>
+    <string name="routines_step_open">Buka %1$s</string>
+    <string name="routines_step_tap">Ketuk %1$s</string>
+    <string name="routines_step_hold">Tekan lama %1$s</string>
+    <string name="routines_step_type">Ketik %1$s%2$s</string>
+    <string name="routines_step_scroll">Gulir</string>
+    <string name="routines_step_swipe">Geser</string>
+    <string name="routines_step_back">Tekan Kembali</string>
+    <string name="routines_step_press">Tekan tombol</string>
+    <string name="routines_step_find">Gulir ke “%1$s”</string>
+    <string name="routines_step_wait">Tunggu</string>
+    <string name="routines_blanks_info">Apa yang harus diketik kali ini?</string>
+    <string name="routines_blanks_need">Isi setiap isian.</string>
+    <string name="routines_need_access">Layanan aksesibilitas Buddy mati, jadi ia tidak bisa memakai layar.</string>
+    <string name="routines_done_title">“%1$s” selesai</string>
+    <string name="routines_done_text">Semua langkah berhasil.</string>
+    <string name="routines_stopped_title">“%1$s” berhenti</string>
+    <string name="routines_finish">Minta agen menyelesaikannya</string>
+    <string name="shortcut_routine_gone">Rutinitas ini sudah dihapus.</string>
+    <string name="routines_home">Tambahkan ke layar utama</string>
+    <string name="routines_started">Menjalankan “%1$s”…</string>
+    <string name="routines_busy">“%1$s” sedang berjalan: satu rutinitas dalam satu waktu.</string>
+    <string name="routines_agent_title">Jalankan “%1$s”?</string>
+    <string name="routines_agent_text">Ada agen yang sedang memakai ponsel. Rutinitas ini akan berbagi layar dengannya.</string>
+    <string name="routines_changed">Rutinitas ini berubah sejak Anda menaruhnya di layar utama. Langkahnya sekarang:</string>
+    <string name="routine_saved_note">Rutinitas “%1$s” disimpan (Setelan → Rutinitas)</string>
+    <string name="activity_routine">Menjalankan “%1$s”</string>
+    <string name="tool_routine">Rutinitas</string>
+    <string name="tool_routine_info">Menyimpan langkah-langkah tugas dan mengulanginya tanpa memikirkannya lagi</string>
+    <plurals name="routines_steps">
+        <item quantity="other">%d langkah</item>
+    </plurals>
+</resources>

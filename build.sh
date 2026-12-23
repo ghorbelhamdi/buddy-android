@@ -1,71 +1,88 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Builds a signed release APK on-device with aapt2 + javac + d8 + apksigner.
-# Output: build/buddy-release.apk
+# Builds a signed release APK of one app on-device with aapt2 + javac + d8 + apksigner:
+#   APP=github|fdroid|play|mcp ./build.sh     (FLAVOR=... works too; github when neither is set)
+# tools/editions.list says what goes into each app and where its APK goes (build/<app>/...). Only build/<app> is
+# wiped, so the other apps' builds stay. The github build is also copied to build/buddy-release.apk.
+#   BUDDY_DEBUG=1 APP=mcp ./build.sh        Buddy MCP for testing: debuggable, with "Try it" on its page. Never release it.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-SDK_JAR=${SDK_JAR:-$HOME/android-sdk/android-36/android.jar}
 KEYSTORE=${KEYSTORE:-$HOME/.buddy-keys/release.jks}
-PACKAGE=app.buddy.assistant
-INFO=app/src/main/java/app/buddy/assistant/BuildInfo.java
-VERSION_NAME=$(sed -n 's/.*VERSION = "\(.*\)";/\1/p' "$INFO")
-VERSION_CODE=$(sed -n 's/.*VERSION_CODE = \([0-9]*\);/\1/p' "$INFO")
-SRC=app/src/main
-FLAVOR=${FLAVOR:-github} # github or fdroid (see app/build.gradle.kts)
-OUT=build
+APP=${APP:-${FLAVOR:-github}}
+source tools/build-steps.sh
+APK=$(editions apk "$APP")
+OUT=build/$APP
+
+# The on-phone engine goes only into the apps the list allows (github and Buddy Code). The optional Hexagon module goes
+# only into the GitHub APK: it is built for the phone's DSP, not its CPU, and Play's checks may not accept it.
+paths --all engine "$APP"
+if [[ -n ${BUDDY_ENGINE_DIR:-} ]] && (( ${#PATHS[@]} == 0 )); then
+  echo "BUDDY_ENGINE_DIR: the $APP build carries no engine (tools/editions.list)" >&2
+  exit 1
+fi
+if [[ -n ${BUDDY_DSP_DIR:-} && -z ${BUDDY_ENGINE_DIR:-} ]]; then
+  echo "BUDDY_DSP_DIR requires BUDDY_ENGINE_DIR" >&2
+  exit 1
+fi
+if [[ -n ${BUDDY_DSP_DIR:-} && $APP != github ]]; then
+  echo "BUDDY_DSP_DIR: only the github build may carry the Hexagon module" >&2
+  exit 1
+fi
+
+if [[ ${BUDDY_DEBUG:-} == 1 && $APP != mcp ]]; then # (before the last build is wiped; steps_resources refuses it too)
+  echo "BUDDY_DEBUG: only the mcp build can be made debuggable" >&2
+  exit 1
+fi
 
 rm -rf "$OUT"
-mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
+mkdir -p "$OUT/dex"
 
 # proot and the other native libraries are built from source, not kept in git (a checkout that has them but not the
-# newer speech helper builds just that)
-if [[ ! -f $SRC/jniLibs/arm64-v8a/libproot.so ]]; then bash native/build.sh
-elif [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddystt.so ]]; then bash native/build.sh stt; fi
-if [[ ! -f $SRC/jniLibs/arm64-v8a/libbuddyopencl.so ]]; then bash native/build.sh clshim; fi
+# newer speech helper builds just that); only for the apps that carry them
+paths --all jnilibs "$APP"
+JNI=("${PATHS[@]}")
+LEAVE_OUT=$(leave_out "$APP")
+if (( ${#JNI[@]} )); then
+  LIBS=app/src/main/jniLibs/arm64-v8a # where native/build.sh writes
+  if [[ ! -f $LIBS/libproot.so ]]; then bash native/build.sh
+  elif [[ ! -f $LIBS/libbuddystt.so ]]; then bash native/build.sh stt; fi
+  if [[ ! -f $LIBS/libbuddyopencl.so ]]; then bash native/build.sh clshim; fi
+fi
 
-echo "1/6 Compiling resources"
-aapt2 compile --dir "$SRC/res" -o "$OUT/res.zip"
+echo "1/5 Compiling and linking resources and the manifest"
+steps_resources "$APP" "$OUT"
 
-echo "2/6 Linking resources and manifest"
-# The manifest has no package attribute (Gradle uses `namespace`), so add it for aapt2.
-sed "s|<manifest |<manifest package=\"$PACKAGE\" |" "$SRC/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
-aapt2 link -I "$SDK_JAR" --manifest "$OUT/AndroidManifest.xml" \
-  --min-sdk-version 30 --target-sdk-version 36 \
-  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
-  -A "$SRC/assets" --java "$OUT/gen" -o "$OUT/base.apk" "$OUT/res.zip"
+echo "2/5 Compiling Java"
+steps_java "$APP" "$OUT"
 
-echo "3/6 Compiling Java"
-javac --release 8 -classpath "$SDK_JAR" -Xlint:-options -encoding UTF-8 \
-  -d "$OUT/classes" $(find "$SRC/java" "app/src/$FLAVOR/java" third_party/jlatexmath/java "$OUT/gen" -name '*.java')
+echo "3/5 Dexing"
+MIN_SDK=$(min_sdk "$APP")
+d8 --release --min-api "$MIN_SDK" --lib "$SDK_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
 
-echo "4/6 Dexing"
-d8 --release --min-api 30 --lib "$SDK_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
-
-echo "5/6 Packaging and aligning"
+echo "4/5 Packaging and aligning"
 cp "$OUT/base.apk" "$OUT/unaligned.apk"
-python3 - "$OUT/unaligned.apk" "$OUT/dex/classes.dex" "$SRC/jniLibs" <<'EOF'
+LEAVE_OUT=$LEAVE_OUT python3 - "$OUT/unaligned.apk" "$OUT/dex/classes.dex" "${JNI[@]}" <<'EOF'
 import os, sys, zipfile
+leave_out = set(os.environ["LEAVE_OUT"].split())
 with zipfile.ZipFile(sys.argv[1], "a", zipfile.ZIP_DEFLATED) as z:
     z.write(sys.argv[2], "classes.dex")
     # native libraries (proot for the built-in Linux): lib/<abi>/lib*.so
-    jni = sys.argv[3]
-    if os.path.isdir(jni):
-        for abi in sorted(os.listdir(jni)):
-            for name in sorted(os.listdir(os.path.join(jni, abi))):
-                z.write(os.path.join(jni, abi, name), "lib/%s/%s" % (abi, name))
+    for jni in sys.argv[3:]:
+        if os.path.isdir(jni):
+            for abi in sorted(os.listdir(jni)):
+                for name in sorted(os.listdir(os.path.join(jni, abi))):
+                    if name not in leave_out:
+                        z.write(os.path.join(jni, abi, name), "lib/%s/%s" % (abi, name))
 EOF
 # Local Qwen4 developer builds only. Leave jniLibs and normal packages untouched.
 if [[ -n ${BUDDY_ENGINE_DIR:-} ]]; then
   engine_args=("$OUT/unaligned.apk" "$BUDDY_ENGINE_DIR" "${BUDDY_ENGINE_SRC:?Set BUDDY_ENGINE_SRC to the engine checkout}")
   if [[ -n ${BUDDY_DSP_DIR:-} ]]; then engine_args+=(--dsp "$BUDDY_DSP_DIR"); fi
   python3 tools/pack_buddy_engine.py "${engine_args[@]}"
-elif [[ -n ${BUDDY_DSP_DIR:-} ]]; then
-  echo "BUDDY_DSP_DIR requires BUDDY_ENGINE_DIR" >&2
-  exit 1
 fi
 python3 tools/zipalign.py "$OUT/unaligned.apk" "$OUT/aligned.apk"
 
-echo "6/6 Signing"
+echo "5/5 Signing"
 if [ ! -f "$KEYSTORE" ]; then
   echo "Creating release keystore at $KEYSTORE (keep it safe; updates need the same key)"
   mkdir -p "$(dirname "$KEYSTORE")"
@@ -78,8 +95,23 @@ if [ ! -f "$KEYSTORE" ]; then
 fi
 apksigner sign --ks "$KEYSTORE" --ks-key-alias buddy \
   --ks-pass "file:$(dirname "$KEYSTORE")/password" \
-  --out "$OUT/buddy-release.apk" "$OUT/aligned.apk"
-apksigner verify "$OUT/buddy-release.apk"
+  --out "$APK" "$OUT/aligned.apk"
+apksigner verify "$APK"
+# where the github APK has always been, for the scripts and habits that pick it up there
+if [[ $APP == github ]]; then
+  cp "$APK" build/buddy-release.apk
+  if [[ -f $APK.idsig ]]; then cp "$APK.idsig" build/buddy-release.apk.idsig; fi
+fi
 
-ls -l "$OUT/buddy-release.apk"
-echo "Built $OUT/buddy-release.apk (version $VERSION_NAME, code $VERSION_CODE)"
+# Buddy Code's rules on the finished APK: nothing of the screen, adb or updater code, or of its permissions, may be in
+# it, nor any of the full Buddy's strings or what its agents are told.
+# And Buddy MCP's: no permission to install or to use the internet, no native code, and nothing of the full Buddy.
+if [[ $APP == play || $APP == mcp ]]; then
+  if ! python3 tools/guard.py "$APP" "$APK" --summary; then
+    echo "$APK breaks the rules of its app (above): don't use it" >&2
+    exit 1
+  fi
+fi
+
+ls -l "$APK"
+echo "Built $APK ($APP, $(editions id "$APP"), version $VERSION_NAME, code $VERSION_CODE)"

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A test app that tries to use Buddy MCP as an app it doesn't know (tools/stranger-app.sh). Never part of an app or a
+     release. The flood runs in a foreground service, so that it goes on while Buddy MCP is in front. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${applicationId}">
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <queries>
+        <intent>
+            <action android:name="app.buddy.action.TOOL_SERVER" />
+        </intent>
+    </queries>
+
+    <application
+        android:label="Stranger"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.DayNight">
+
+        <activity
+            android:name=".StrangerActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|keyboard|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".StrangerActivity$Flood"
+            android:exported="false" />
+    </application>
+</manifest>

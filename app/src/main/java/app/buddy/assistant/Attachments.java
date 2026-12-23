@@ -249,10 +249,83 @@ final class Attachments {
         return v;
     }
 
+    /** An app to install. Only the full Buddy may hand one to Android's installer, which closes without a word for another. */
+    static boolean isApk(String name) {
+        return name.toLowerCase(java.util.Locale.ROOT).endsWith(".apk");
+    }
+
+    /**
+     * Is this APK in the phone's Downloads/Buddy? Told by its size: a second file of the same name gets another name there,
+     * and an attachment's name has lost its spaces. Android shows Buddy only the files Buddy saved, which is what counts.
+     */
+    private static boolean inDownloads(Context c, File f) {
+        if (f == null || !f.isFile()) return false;
+        try (Cursor q = c.getContentResolver().query(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                new String[]{OpenableColumns.DISPLAY_NAME}, "relative_path = ? AND _size = ? AND is_pending = 0",
+                new String[]{"Download/Buddy/", String.valueOf(f.length())}, null)) {
+            while (q != null && q.moveToNext()) if (isApk(String.valueOf(q.getString(0)))) return true;
+        } catch (Exception ignored) { // (not told: the sheet offers to save it)
+        }
+        return false;
+    }
+
+    /**
+     * What a tap on an APK shows in an app that may not install: where to install it from, and a button that goes there,
+     * or one that saves it there first (an agent's is there already, one the user attached is only in Buddy).
+     */
+    static void apkSheet(android.app.Activity a, String name, File f, Runnable save) {
+        boolean there = inDownloads(a, f);
+        Ui.messageSheet(a, name, a.getString(R.string.files_apk_install),
+                a.getString(there ? R.string.files_show_downloads : R.string.files_save), false, there ? () -> showDownloads(a) : save);
+    }
+
+    /** The phone's own files app at Downloads/Buddy; Android's Downloads when it doesn't open folders for others. */
+    private static void showDownloads(android.app.Activity a) {
+        Uri folder = android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download/Buddy");
+        android.content.Intent[] ways = {
+                new android.content.Intent(android.content.Intent.ACTION_VIEW)
+                        .setDataAndType(folder, android.provider.DocumentsContract.Document.MIME_TYPE_DIR),
+                new android.content.Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)};
+        for (android.content.Intent i : ways) {
+            try {
+                a.startActivity(i);
+                return;
+            } catch (Exception ignored) { // (no such app, or not for others: the next way)
+            }
+        }
+        android.widget.Toast.makeText(a, R.string.chat_no_app_for_action, android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    /** Save to Downloads on an attachment, as on the Files screen. */
+    private static void saveToDownloads(Context c, String id) {
+        final Context app = c.getApplicationContext();
+        final String n = name(id);
+        new Thread(() -> {
+            String said;
+            try {
+                Uri u = PhoneTools.toDownloads(app, new java.io.FileInputStream(file(app, id)), n, null);
+                said = u == null ? app.getString(R.string.files_save_failed, n, "") : app.getString(R.string.backup_made, n);
+            } catch (Exception e) {
+                said = app.getString(R.string.files_save_failed, n, String.valueOf(e.getMessage()));
+            }
+            final String s = said;
+            new android.os.Handler(android.os.Looper.getMainLooper())
+                    .post(() -> android.widget.Toast.makeText(app, s, android.widget.Toast.LENGTH_LONG).show());
+        }, "attachment-save").start();
+    }
+
     /** A picture opens in Buddy's own viewer (PictureActivity); another file in the app the user picks for it. */
     static void open(Context c, String id) {
         if (isImage(id)) {
             PictureActivity.open(c, id);
+            return;
+        }
+        if (!Edition.FULL && isApk(id)) {
+            if (c instanceof android.app.Activity) {
+                apkSheet((android.app.Activity) c, name(id), file(c, id), () -> saveToDownloads(c, id));
+            } else {
+                android.widget.Toast.makeText(c, R.string.files_apk_install, android.widget.Toast.LENGTH_LONG).show();
+            }
             return;
         }
         Uri u = FilesProvider.attachmentUri(id);

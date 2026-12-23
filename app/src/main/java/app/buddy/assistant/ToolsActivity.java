@@ -60,6 +60,8 @@ public class ToolsActivity extends Screen {
         build();
     }
 
+    /** The tools another app lends this one, as the page shows them now. */
+    private java.util.List<org.json.JSONObject> lent = java.util.Collections.emptyList();
     /** The groups shown open (each starts folded: 57 switches in one list were a long scroll to find one). */
     private final java.util.Set<String> open = new java.util.HashSet<>();
 
@@ -67,6 +69,7 @@ public class ToolsActivity extends Screen {
     private Object[] look(String group) {
         int violet = DARK ? 0xFFB9A8F0 : 0xFF6A52C8;
         switch (group) {
+            case ToolSwitch.LENT:
             case "screen": return new Object[]{R.drawable.ms_smartphone, ACCENT_TEXT};
             case "apps": return new Object[]{R.drawable.ms_open_in_new, OK};
             case "info": return new Object[]{R.drawable.ms_notifications, EngineUi.AMBER};
@@ -80,9 +83,11 @@ public class ToolsActivity extends Screen {
 
     private void build() {
         body.removeAllViews();
+        lent = Tools.lent();
+        final String[][] groups = ToolSwitch.groups(lent);
         // all of them at a glance: how many are on, and in a chat the way back to what Settings says
         int all = 0, allOn = 0;
-        for (String[] g : ToolSwitch.GROUPS) {
+        for (String[] g : groups) {
             for (int i = 1; i < g.length; i++) {
                 all++;
                 if (ToolSwitch.on(this, g[i], chat)) allOn++;
@@ -123,7 +128,7 @@ public class ToolsActivity extends Screen {
         }
         body.addView(sum, full());
 
-        for (String[] g : ToolSwitch.GROUPS) {
+        for (String[] g : groups) {
             int on = 0, own = 0;
             for (int i = 1; i < g.length; i++) {
                 if (ToolSwitch.on(this, g[i], chat)) on++;
@@ -141,7 +146,8 @@ public class ToolsActivity extends Screen {
             head.addView(tintTile(this, (Integer) look[0], color));
             LinearLayout names = column(this);
             LinearLayout nh = row(this);
-            String label = str("tools_group_" + g[0], g[0]);
+            String label = ToolSwitch.LENT.equals(g[0]) ? Tools.lentHeading(this)
+                    : str("tools_group_" + g[0], g[0]);
             nh.addView(title(this, label, 15), weight1());
             nh.addView(text(this, getString(R.string.tools_group_on, on, n)
                     + (own > 0 ? " · " + getString(R.string.tools_chat_own) : ""), 12, own > 0 ? ACCENT_TEXT : MUTED));
@@ -169,7 +175,8 @@ public class ToolsActivity extends Screen {
                     box.addView(note, full());
                 }
                 for (int i = 1; i < g.length; i++) addToGroup(this, box, toolRow(g[i]), 16);
-                if ("info".equals(g[0]) && chat == null) { // codes in SMS: hidden unless the user wants them (issue #39)
+                // codes in SMS: hidden unless the user wants them (issue #39). Only the full Buddy reads SMS
+                if (Edition.FULL && "info".equals(g[0]) && chat == null) {
                     addToGroup(this, box, switchRow(this, getString(R.string.tools_sms_codes),
                             getString(R.string.tools_sms_codes_info), Prefs.smsCodes(this), on2 -> Prefs.setSmsCodes(this, on2)), 16);
                 }
@@ -182,7 +189,10 @@ public class ToolsActivity extends Screen {
 
     private View toolRow(String tool) {
         boolean locked = ToolSwitch.LOCKED.contains(tool);
-        LinearLayout r = switchRow(this, str("tool_" + tool, tool), str("tool_" + tool + "_info", ""),
+        // (one that another app lends brings its own words)
+        String said = ToolSwitch.said(lent, tool, "label");
+        String name = said.isEmpty() ? str("tool_" + tool, tool) : said;
+        LinearLayout r = switchRow(this, name, str("tool_" + tool + "_info", ToolSwitch.said(lent, tool, "info")),
                 ToolSwitch.on(this, tool, chat), on -> {
                     save(tool, on);
                 });
@@ -191,7 +201,7 @@ public class ToolsActivity extends Screen {
         // choice is its own
         boolean own = chat != null && chat.tools.containsKey(tool);
         TextView title = (TextView) ((LinearLayout) r.getChildAt(0)).getChildAt(0);
-        String name = str("tool_" + tool, tool), id = "  " + (own ? tool + " · " + getString(R.string.tools_chat_own) : tool);
+        String id = "  " + (own ? tool + " · " + getString(R.string.tools_chat_own) : tool);
         android.text.SpannableString t = new android.text.SpannableString(name + id);
         t.setSpan(new android.text.style.TypefaceSpan("monospace"), name.length(), t.length(), 0);
         t.setSpan(new android.text.style.RelativeSizeSpan(0.72f), name.length(), t.length(), 0);

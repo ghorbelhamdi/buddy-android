@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts only the full Buddy shows (app/src/full), from app/src/main/res/values-ja/strings.xml. -->
+<resources>
+    <string name="service_label">Buddy アシスタント</string>
+    <string name="service_description">Buddy のチャットバブルを表示し、このスマートフォンの Buddy 内で動作する、選択したエージェント（Claude Code、Codex、OpenCode、Antigravity、Grok、Copilot、または Pi）が、画面を読み取って、あなたの代わりにタップ、入力、スクロールできるようにします。エージェント自身がその AI サービス（Anthropic、OpenAI、Google、xAI、GitHub、または OpenCode や Pi で選択したモデルのプロバイダー）に送信する内容以外は、スマートフォンの外に出ません。</string>
+
+    <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
+    <string name="onboarding_access_privacy_local">ローカルモデルでは、エージェントが画面で読んだ内容は AI 企業ではなく自分のサーバーに送られます。送信・投稿・購入・削除の前には必ず確認します。</string>
+    <!-- Guide, step: turn on Buddy's accessibility service. -->
+    <string name="onboarding_access_title">Buddy に画面の操作を許可</string>
+    <string name="onboarding_access_done">ユーザー補助がオンになっています。</string>
+    <string name="onboarding_access_text">Buddy のユーザー補助サービスはバブルを表示し、あなたが何かを頼んだときだけ、エージェントが画面を読み取ってタップや入力をできるようにします。</string>
+    <string name="onboarding_access_privacy">%1$s が応答のために %2$s に送信する内容以外は、スマートフォンの外に出ません。送信、投稿、購入、削除の前には必ず承認を求めます。</string>
+    <string name="onboarding_access_privacy_both">Claude Code と Codex が応答のために Anthropic と OpenAI に送信する内容以外は、スマートフォンの外に出ません。送信、投稿、購入、削除の前には必ず承認を求めます。</string>
+    <string name="onboarding_access_privacy_opencode">%1$s が応答のためにモデルのプロバイダーに送信する内容以外は、スマートフォンの外に出ません。送信、投稿、購入、削除の前には必ず承認を求めます。</string>
+    <string name="onboarding_access_list_hint">一覧で「ダウンロードしたアプリ」→「Buddy アシスタント」を開き、オンにします。</string>
+    <string name="onboarding_access_open">ユーザー補助の設定を開く</string>
+    <string name="onboarding_access_greyed_title">スイッチがグレー表示ですか？</string>
+    <string name="onboarding_access_greyed_text">Android では、ファイルからインストールしたアプリに対してこの設定がブロックされます。下の「アプリ情報」をタップし、右上の ⋮ →「制限付き設定を許可」をタップしてから、もう一度お試しください。</string>
+    <string name="onboarding_access_restricted_steps">1. 下の「アプリ情報」をタップします。\n2. 右上の ⋮ →「制限付き設定を許可」をタップします。\n3. 戻って、もう一度ユーザー補助の設定を開きます。</string>
+    <string name="onboarding_app_info">アプリ情報</string>
+    <!-- Guide, step: how much the agent asks before acting. -->
+    <string name="onboarding_safety_title">どこまで確認しますか？</string>
+    <string name="onboarding_safety_text">メッセージ、SNS、ショッピング、決済、銀行のアプリでは、Buddy が送信、投稿、購入、削除をする前に必ず承認が必要です。その他のアプリでは：</string>
+    <string name="onboarding_safety_ask_title">先に確認する</string>
+    <string name="onboarding_safety_ask_text">設定の変更など、リスクのある操作の前にエージェントが確認します。より安全ですが、ポップアップが増えます。</string>
+    <string name="onboarding_safety_auto_title">自動で進める</string>
+    <string name="onboarding_safety_auto_text">ポップアップなし：カメラや照明をオンにするなど、頼んだことをエージェントがそのまま実行します。</string>
+    <string name="onboarding_safety_note">アプリごとにいつでも変更できます（設定 → 安全と承認 → アプリの権限）。アプリを「信頼」にするとエージェントがポップアップなしで操作し、「厳格」にすると Buddy 自身があなたに確認します。</string>
+    <string name="onboarding_try_text">最初のタスクを試してみましょう。Buddy が設定アプリを開いて、代わりに確認します。</string>
+    <string name="onboarding_try_prompt">設定を開いて、Android のバージョンを教えて</string>
+    <string name="onboarding_try_prompt_quoted">「%1$s」</string>
+    <string name="onboarding_try_tip">ヒント：バブルは他のアプリの上に表示されます。✕ までドラッグすると非表示になります。</string>
+    <string name="onboarding_try_now">今すぐ試す</string>
+    <string name="main_setup_next_accessibility">次：Buddy のユーザー補助サービスを開く</string>
+    <!-- Notification shown after the bubble is dragged away to hide it. -->
+    <string name="notice_channel_name">非表示のバブル</string>
+    <string name="notice_hidden_title">Buddy は非表示です</string>
+    <string name="notice_hidden_text">タップするとバブルを再表示します。</string>
+    <string name="notice_open_chats">チャットを開く</string>
+    <!-- Buddy's own updates (GitHub version): notification, update sheet and messages. -->
+    <string name="update_channel_name">Buddy のアップデート</string>
+    <string name="update_available_title">Buddy %1$s を利用できます</string>
+    <string name="update_notification_text">現在のバージョンは %1$s です。タップすると新機能を確認してアップデートできます。チャットはそのまま残ります。</string>
+    <string name="update_action">アップデート</string>
+    <string name="update_mute">通知しない</string>
+    <string name="update_muted">アップデートの通知をオフにしました。「設定」の「アップデートの通知」で再びオンにできます。</string>
+    <string name="update_checking">アップデートを確認中…</string>
+    <string name="update_check_failed">GitHub に接続できませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="update_up_to_date">Buddy %1$s は最新バージョンです。</string>
+    <string name="update_sheet_text">現在のバージョンは %1$s です。アップデートしても、チャット、設定、ログイン状態はそのまま残ります。</string>
+    <string name="update_later">後で</string>
+    <string name="update_downloading">ダウンロード中…</string>
+    <string name="update_needs_permission">Buddy に「不明なアプリのインストール」を許可してから、もう一度「アップデート」をタップしてください。</string>
+    <string name="update_error_no_apk">このリリースにはまだ buddy.apk がありません。</string>
+    <string name="update_error_download">ダウンロードに失敗しました（%1$s）。</string>
+    <string name="update_error_not_newer">ダウンロードしたファイルは新しいバージョンの Buddy ではないため、開きませんでした。</string>
+    <string name="update_failed_manual">%1$s %2$s（buddy.apk）から入手することもできます。Obtainium を使うと自動でアップデートできます（%3$s を参照）。</string>
+
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <!-- Floating bubble, read by TalkBack. -->
+    <string name="bubble_face_description">Buddy。タップで開く、長押しでメニューを表示</string>
+    <string name="bubble_show_actions">メニューを表示</string>
+    <!-- Status pill beside the bubble: at most two lines, about 250dp wide; longer text is cut off with "…". -->
+    <string name="bubble_pill_waiting_answer">回答を待っています</string>
+    <string name="bubble_pill_waiting_approval">承認を待っています</string>
+    <string name="bubble_pill_paused">一時停止中 · ここをタップして再開</string>
+    <string name="bubble_pill_hands_on">%1$s · ここをタップして回答</string>
+    <string name="bubble_using_phone_status">スマートフォンを操作中 · %1$s</string>
+    <string name="bubble_pill_hold_hint">バブルを長押しで「タスク停止」など</string>
+    <string name="bubble_pill_status_hold_hint">%1$s · バブルを長押しで「タスク停止」など</string>
+    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide. -->
+    <string name="menu_stop_task">タスク停止</string>
+    <string name="menu_pause">一時停止</string>
+    <string name="menu_add_instruction">指示を追加</string>
+    <string name="menu_end_live">ライブ音声を終了</string>
+    <string name="menu_stop_voice">音声停止</string>
+    <string name="bubble_talk">話す</string>
+    <!-- Hold-menu preview: the first few times a task starts, three actions peek out of the bubble for a moment. -->
+    <string name="menu_peek_stop">停止</string>
+    <string name="menu_peek_add">追加</string>
+    <string name="menu_peek_voice">音声</string>
+    <string name="menu_peek_hint">長押ししてね</string>
+    <!-- Toasts from the bubble. "hold" = long-press. -->
+    <string name="bubble_tip_stop_voice">ヒント：バブルを長押しすると音声を停止できます</string>
+    <string name="bubble_tip_hold_menu">ヒント：バブルを長押しすると、一時停止、停止、指示の追加ができます</string>
+    <string name="bubble_stopping">停止中…</string>
+    <string name="bubble_nothing_running">Buddy のチャットで実行中のタスクはありません。</string>
+    <string name="bubble_nothing_running_chat">このチャットで実行中のタスクはありません。</string>
+    <string name="bubble_allow_mic_tap_mic">Buddy でマイクを許可してから、もう一度マイクをタップしてください。</string>
+    <string name="bubble_allow_mic_tap_bubble">Buddy でマイクを許可してから、もう一度バブルをタップしてください。</string>
+    <string name="bubble_copied">コピーしました</string>
+    <!-- Voice input, shown in the status pill beside the bubble. -->
+    <string name="bubble_listening">聞き取り中…</string>
+    <string name="bubble_listening_tap_done">聞き取り中… 話し終えたらバブルをタップ</string>
+    <string name="bubble_heard">「%1$s」</string>
+    <!-- Chat panel opened from the bubble: header buttons (read by TalkBack) and titles. -->
+    <string name="bubble_new_chat">新しいチャット</string>
+    <string name="bubble_open_in_app">アプリで開く</string>
+    <string name="bubble_close">閉じる</string>
+    <string name="bubble_chats_title">チャット</string>
+    <string name="bubble_model_effort_title">モデルと思考レベル</string>
+    <!-- Composer at the bottom of the chat panel. -->
+    <string name="bubble_attach">写真やファイルを添付</string>
+    <string name="bubble_paste">貼り付け</string>
+    <string name="bubble_send">送信</string>
+    <!-- List of chats in the panel. -->
+    <string name="bubble_delete_chat">このチャットを削除しますか？</string>
+    <string name="bubble_delete">削除</string>
+    <!-- Agent picker for a new chat (its title is bubble_new_chat). -->
+    <string name="bubble_agent_default">デフォルト</string>
+    <string name="bubble_agent_not_signed_in">未ログイン · タップして設定</string>
+    <string name="bubble_agent_not_installed">未インストール · タップして設定</string>
+    <!-- Model and effort picker for the current chat. -->
+    <string name="bubble_model_note">このチャットのみに適用されます。会話はそのまま続き、次のメッセージから新しい設定が使われます。</string>
+    <string name="bubble_effort">思考レベル</string>
+    <string name="bubble_effort_note">「自動」ではエージェントが判断します。高くするほど長く考え、プランの使用量も増えます。</string>
+    <string name="bubble_model">モデル</string>
+    <!-- Card in the chat panel when the agent asks for approval or asks a question. -->
+    <string name="card_label_approval">承認が必要</string>
+    <string name="card_label_question">質問</string>
+    <string name="monitor_outside_hidden">専用の隠れた画面で作業中 · 最後の操作 %1$s</string>
+    <string name="monitor_outside_screen">あなたの画面で作業中 · 最後の操作 %1$s</string>
+    <string name="monitor_outside_bring">自分の画面に移す</string>
+    <string name="card_label_queue">%1$s · 1 / %2$d 件</string>
+    <string name="card_change">変更</string>
+    <string name="card_change_hint">何を変更しますか？</string>
+    <string name="card_answer_hint">回答を入力…</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="hub_accessibility_dead">Buddy のユーザー補助サービスがオンなのに動いていません。Android が Buddy を停止し、サービスを再開しなかったため、エージェントがスマホを操作できません。Android の設定 → ユーザー補助 で Buddy をオフにしてからオンに戻してください。再発を防ぐには、スマホのアプリ設定に自動起動があれば Buddy に許可し、マイクと位置情報には「今回のみ」ではなく「アプリの使用中のみ」を選んでください。画面のロック時や電池残量が少ないときにアプリを閉じるスマホもあります。最近使ったアプリで Buddy をロックするか、スマホの電池やセキュリティの設定でクリーンアップの対象から外してください。</string>
+    <string name="hub_accessibility_off">Buddy のユーザー補助サービスがオフのため、エージェントがスマホを操作できません。Android の設定 → ユーザー補助 で Buddy をオンにしてください。</string>
+    <string name="steps_title">ステップ</string>
+    <string name="steps_intro">このチャットの直近 3 回の実行でエージェントがスマートフォンで行ったことと、各ステップ後の画面です。このスマートフォンにのみ保存され、チャットと一緒に削除されます。画像をタップすると拡大します。</string>
+    <string name="steps_none">このチャットにはまだステップがありません。</string>
+    <string name="steps_run">%1$s · %2$s · %3$d ステップ · %4$s</string>
+    <string name="steps_run_live">%1$s · これまで %2$d ステップ</string>
+    <string name="steps_context">コンテキスト %1$s</string>
+    <string name="steps_no_actions">この実行ではスマートフォンの操作はありませんでした。</string>
+    <string name="steps_earlier">それ以前の%1$d件のステップは表示していません。</string>
+    <string name="steps_done">完了</string>
+    <string name="steps_failed">失敗</string>
+    <string name="steps_stopped">停止</string>
+    <string name="hub_tool_update_download">Buddy のアップデートをダウンロード中</string>
+    <string name="hub_tool_update_check">Buddy のアップデートを確認中</string>
+    <!-- Accessibility disclosure, shown before Android's accessibility settings open (required by Google Play) -->
+    <string name="ui_a11y_title">Buddy によるユーザー補助の使用について</string>
+    <string name="ui_a11y_what">Buddy は Android のユーザー補助サービスを使って、他のアプリであなたが頼んだことを実行します。画面に表示されている内容を読み取り、あなたの代わりにタップ、入力、スクロールを行います。フローティングバブルの表示にも使用します。</string>
+    <string name="ui_a11y_data">タスクの実行中は、画面の内容（メッセージ、名前、住所などの個人情報が含まれる場合があります）が、リクエストを実行する目的でのみ、選択したエージェントの AI サービス（Claude Code は Anthropic、Codex は OpenAI、Antigravity は Google、Grok は xAI、Copilot は GitHub、OpenCode と Pi は選択したモデルのプロバイダー）に送信されます。</string>
+    <string name="ui_a11y_no_servers">Buddy は独自のサーバーを持っていません。このデータを収集、販売、共有することはなく、広告に使用することもありません。</string>
+    <string name="ui_a11y_asks">送信、投稿、購入、削除を行う前に、Buddy は承認を求めます。このサービスは Android のユーザー補助の設定でいつでもオフにできます。</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="setup_step_a11y_title">Buddy のユーザー補助サービスをオンにする</string>
+    <string name="setup_step_a11y_body">バブルを表示し、Buddy があなたの代わりに画面を読み取ってタップや入力をできるようにします。</string>
+    <string name="setup_step_a11y_restricted">スイッチがグレー表示（「制限付き設定」）になっていますか？Android では、ファイルからインストールしたアプリに対してこの設定がブロックされます。「アプリ情報」をタップし、右上の ⋮ →「制限付き設定を許可」をタップしてから、もう一度お試しください。</string>
+    <string name="setup_open_settings">設定を開く</string>
+    <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
+    <string name="setup_step_name_a11y">ユーザー補助サービスをオンにする</string>
+    <string name="setup_outside_background">バックグラウンドで作業</string>
+    <string name="setup_outside_background_info">自分のセッションのエージェントが、バックグラウンドモードのチャットと同じく隠れた画面で作業します。スマートフォンはそのまま使え、ロック中も作業が続きます。カードや質問はこれまでどおり届きます。ログインなど自分の目で見る手順では、そのアプリがあなたの画面に移ります。バックグラウンドモードの設定が必要です。</string>
+    <string name="setup_live_agent">ライブ音声で使うエージェント</string>
+    <string name="setup_live_agent_default">デフォルト</string>
+    <string name="setup_live_agent_info">バブルや電源ボタンの長押しから始めるライブ音声は、このエージェントで新しいチャットを開きます。デフォルトは既定のエージェント（現在は%1$s）です。</string>
+    <string name="setup_live_continue">最後のチャットを続ける</string>
+    <string name="setup_live_continue_info">オン：ライブ音声はそのエージェントとの最新のチャットを続けます。オフ：毎回新しいチャット。</string>
+    <!-- Settings screen: Experience. -->
+    <string name="phone_control">スマートフォンの操作</string>
+    <string name="phone_control_info">エージェントに画面の読み取り、タップ、文字入力を許可し、フローティングバブルを表示します。オフでもチャットと添付ファイルは使えます。</string>
+    <string name="chat_only">チャットのみで続ける</string>
+    <string name="phone_control_off">Buddy の設定でスマートフォンの操作がオフになっています。</string>
+    <string name="setup_chat_bubble">チャットバブル</string>
+    <string name="setup_chat_bubble_info">他のアプリの上に表示されます。✕ までドラッグすると非表示になりますが、エージェントが承認を必要とするときは承認カードが表示されます。</string>
+    <string name="setup_bubble_hide_in_app">Buddy を開いている間は非表示</string>
+    <string name="setup_bubble_hide_in_app_info">Buddy 自身の画面の上にはバブルを表示しません。承認カードや質問があるときはそこにも表示され、Buddy を離れると元に戻ります。</string>
+    <string name="setup_tap_action">バブルをタップしたとき</string>
+    <string name="setup_tap_panel">パネル</string>
+    <string name="setup_tap_talk">話す</string>
+    <string name="setup_tap_app">アプリ</string>
+    <string name="setup_tap_panel_info">使用中のアプリの上に、フローティングのチャットを開きます。バブルを長押しすると、ほかの操作もできます。</string>
+    <string name="setup_tap_app_info">Buddy でチャットを全画面で開きます。バブルを長押しすると、ほかの操作もできます。</string>
+    <string name="setup_panel_size">チャットパネルのサイズ</string>
+    <string name="setup_panel_full">全画面</string>
+    <string name="setup_panel_compact">コンパクト</string>
+    <string name="setup_panel_size_info">「全画面」は画面の端から端まで広がります。「コンパクト」は小さめで画面の端を空けるので、端からのジェスチャーも引き続き使えます。</string>
+    <string name="setup_tap_to_talk_info">1 回タップするとマイクがオンになります。話して少し間を置くと送信されます。バブルを長押しすると、チャットなどを開けます。</string>
+    <string name="setup_voice_cards">カードに声で答える</string>
+    <string name="setup_voice_cards_info">カードを読み上げたあと、Buddy が聞き取ります。「承認」か「拒否」、または選びたい選択肢を言ってください。「返信を読み上げる」がオンのときに使えます。スマートフォンがロック中は使えません。声の届く範囲にいる人なら誰でも答えられます。</string>
+    <string name="voice_card_approval">Buddy が承認を求めています。%1$s</string>
+    <string name="voice_card_question">Buddy からの質問：%1$s 選択肢：%2$s</string>
+    <string name="voice_card_hint">承認か拒否と言ってください。</string>
+    <string name="voice_card_yes">承認,しょうにん,はい,オーケー,ok,お願い</string>
+    <string name="voice_card_no">拒否,きょひ,いいえ,だめ,ストップ,キャンセル</string>
+    <string name="setup_update_notices">アップデートの通知</string>
+    <string name="setup_update_notices_info">Buddy が 1 日 1 回 GitHub を確認し、新しいバージョンが公開されたらお知らせします。</string>
+    <string name="setup_check_updates">アップデートを確認</string>
+    <string name="setup_check_updates_info">現在のバージョンは Buddy %1$s です。どのエージェントにも「アップデートして」と頼めます。</string>
+    <string name="setup_ask_new_apps">新しいアプリごとに確認する</string>
+    <string name="setup_ask_new_apps_info">「%1$s」で設定していないアプリでエージェントが初めて作業するとき、そこで自分で作業してよいか、先に確認するかを Buddy が尋ね、そのアプリの答えを保存します。「確認する」のチャットのみで、常に確認する銀行・決済アプリ、設定、アプリストアは対象外です。</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <!-- Status line in the bubble while the agent works. -->
+    <string name="tools_status_tap_install">「インストール」をタップしてから確定してください</string>
+    <string name="tools_status_tap_update">「更新」をタップしてから確定してください</string>
+    <string name="tools_status_installed">インストール済み</string>
+    <string name="tools_status_downloading">Buddy %1$s をダウンロード中…</string>
+    <!-- Notification rules -->
+    <string name="card_label_countdown">まもなく自動承認</string>
+    <string name="rules_log_no_service">Buddy のユーザー補助サービスがオフです</string>
+    <string name="bubble_browser_thumb">バックグラウンドブラウザのライブ表示。タップすると全画面で開きます。</string>
+    <string name="bubble_browser_thumb_hide">非表示</string>
+    <string name="check_a11y">ユーザー補助サービス</string>
+    <string name="check_a11y_bad">動いていないため、Buddy は画面を見たり操作したりできません。ユーザー補助の設定で Buddy をオンにしてください。</string>
+    <!-- Background mode -->
+    <string name="background_title">バックグラウンド モード</string>
+    <string name="background_row">スマートフォンを使っている間、エージェントは専用の画面で作業します</string>
+    <string name="background_intro">バックグラウンド モードでは、エージェントはあなたには見えない専用の画面で作業します。画面もキーボードも戻るボタンもあなたがそのまま使え、スマートフォンをロックしていても作業は続きます。</string>
+    <string name="background_how">Android でこのような画面を作れるのは「ワイヤレス デバッグ」だけなので、Buddy がこのスマートフォン上で一度だけペア設定します。パソコンは不要です。</string>
+    <string name="background_step1">1. 「セットアップ」をタップします。Buddy が「開発者向けオプション」を開き、「ワイヤレス デバッグ」を探します。</string>
+    <string name="background_step2">2. Buddy が「ワイヤレス デバッグ」をオンにして（Wi-Fi に接続している必要があります）、「ペア設定コードによるデバイスのペア設定」を開きます。</string>
+    <string name="background_step3">3. Buddy がコードを読み取ってペア設定し、この画面に戻ります。途中で止まったら、その手順だけ自分で行ってください。続きは Buddy が進めます。</string>
+    <string name="background_setup">セットアップ</string>
+    <string name="background_open_options">開発者向けオプションを開く</string>
+    <string name="background_installing">Buddy の Linux 用の adb を取得中…</string>
+    <string name="background_waiting">「ワイヤレス デバッグ」で「ペア設定コードによるデバイスのペア設定」が開くのを待っています…</string>
+    <string name="background_pairing">ペア設定中…</string>
+    <string name="background_starting">ヘルパーを起動中…</string>
+    <string name="background_using_screen">Buddy が少しの間、画面を操作しています…</string>
+    <string name="background_ready">準備完了</string>
+    <string name="background_ready_info">チャットごとにオンにします：チャットのオプション →「バックグラウンドで作業する」</string>
+    <string name="background_paired">ペア設定済み</string>
+    <string name="background_asleep">ヘルパーが動いていません。最初のバックグラウンド作業のときに起動しますが、今すぐ起動することもできます。スマートフォンを再起動した後は「今すぐ起動」をタップしてください。Buddy がそのために「ワイヤレス デバッグ」をオンにします（Wi-Fi に接続している必要があります）。</string>
+    <string name="background_start_now">今すぐ起動</string>
+    <string name="background_failed">うまくいきませんでした：%1$s</string>
+    <string name="background_needs_linux">バックグラウンド モードには Buddy の Linux が必要です。先にエージェントをインストールしてください。</string>
+    <string name="background_needs_service">先に Buddy のユーザー補助サービスをオンにしてください。</string>
+    <string name="background_no_dialog">Buddy がペア設定のダイアログを時間内に見つけられませんでした。もう一度お試しください。</string>
+    <string name="background_remove">解除</string>
+    <string name="background_remove_text">Buddy はペア設定を破棄し、ヘルパーを停止します。チャットは再び実際の画面で作業します。</string>
+    <string name="background_default">新しいチャットはバックグラウンドで作業する</string>
+    <string name="background_default_info">チャットごとのスイッチは、これまでどおりチャットのオプションにあります。</string>
+    <string name="background_restart">再起動後に自動で起動し直す</string>
+    <string name="background_restart_info">スマートフォンの再起動後、ロックが解除されると、Buddy が自分で「ワイヤレス デバッグ」をオンにしてヘルパーを起動します。再起動後に Wi-Fi が必要で、ワイヤレス デバッグが常に許可されているネットワークに限ります。うまくいかなかった場合は「今すぐ起動」をタップしてください。</string>
+    <string name="background_restart_cant">このスマートフォンでは Buddy が自分で「ワイヤレス デバッグ」をオンにできないため、ここでは使えません。再起動後は「今すぐ起動」をタップしてください。</string>
+    <string name="chat_bg_connected">接続中</string>
+    <string name="chat_bg_disconnected">未接続</string>
+    <string name="chat_bg_not_set_up">未設定</string>
+    <string name="chat_bg_checking">確認中…</string>
+    <string name="chat_bg_pair_again">もう一度ペア設定</string>
+    <string name="chat_bg_more">その他の設定</string>
+    <string name="chat_bg_connected_info">バックグラウンドのチャットのエージェントは専用の画面で作業できます。</string>
+    <string name="chat_bg_needs_control">「スマートフォンの操作」が必要です</string>
+    <string name="chat_bg_needs_control_info">エージェントは「スマートフォンの操作」を通じて非表示の画面を読み取り、タップしますが、今は動いていません。Buddy の設定でオンにすると、バックグラウンド モードがまた使えます。</string>
+    <string name="chat_bg_setup_info">スマホを使っている間、エージェントが専用の画面でアプリを操作します。セットアップは約1分で、Wi-Fi が必要です。</string>
+    <string name="background_security">「ワイヤレス デバッグ」では、ペア設定したデバイスがこのスマートフォンを操作できます。Buddy がペア設定するのはこのスマートフォン上の Buddy 自身だけで、ヘルパーもこのスマートフォン内からの接続しか受け付けません。</string>
+    <string name="chat_background_info">エージェントは専用の画面を使い、あなたはスマートフォンをそのまま使えます。ログインなど、あなたの操作が必要な手順はあなたの画面に表示されます。</string>
+    <string name="background_preview">バックグラウンドの画面</string>
+    <string name="background_show">自分の画面に表示</string>
+    <string name="background_usb_note">Buddy は「USB デバッグ」もオンにします。これにより、Wi-Fi が切れて Android が「ワイヤレス デバッグ」をオフにしても、ヘルパーは動き続けます。オンのままにしてください。</string>
+    <string name="background_shell">スマートフォンのコマンド</string>
+    <string name="background_shell_switch">エージェントにスマートフォンでのコマンド実行を許可</string>
+    <string name="background_shell_info">Linux ツールを使うチャットでは、エージェントが「adb shell」と同じように、スマートフォン本体でコマンドを実行できます。アプリのインストールや起動、設定の変更、ログやファイルの読み取りなどです。エージェントが読んだメッセージやウェブページが、だましてコマンドを実行させようとするおそれがあります。</string>
+    <string name="background_shell_ask">コマンドごとに確認する</string>
+    <string name="background_shell_ask_info">実行前に承認カードでコマンドを表示します。オフにすると、だまされたエージェントとあなたのスマートフォンの間に歯止めがなくなります。コマンドは承認カードをタップすることさえできます。</string>
+    <string name="background_install">Android のダイアログなしでアプリをインストール</string>
+    <string name="background_install_info">Buddy の Linux にあるアプリは、Buddy 自身のカードで「はい」と答えるとヘルパーがインストールします。Android のインストーラーは開かないので、そのカードが唯一の確認です。Buddy 自身のアップデートも、「更新」をタップした後に同じ方法でインストールされます。ヘルパーが動いている必要があります。</string>
+    <string name="tools_card_install">Android 自身のダイアログなしで、このスマートフォンにインストールしますか?\n\n%1$s</string>
+    <string name="tools_card_shell">スマートフォンで実行：\n%1$s</string>
+    <string name="activity_shell">スマートフォンでコマンドを実行中</string>
+    <string name="hub_tool_phone_shell">スマートフォンのコマンド：%1$s</string>
+    <string name="chat_background_short">エージェントは専用の画面を使うので、スマホはそのまま使えます。</string>
+    <string name="chat_shell_ask_short">スマホのコマンドを、実行前に承認カードで1つずつ表示します。オフにすると、だまされたエージェントからスマホを守るものがなくなります。</string>
+    <string name="tool_install_apk">アプリをインストール</string>
+    <string name="tool_install_apk_info">エージェントが作ったアプリの Android インストーラを開きます。「インストール」はあなたがタップします</string>
+    <string name="tool_wait_for_install">インストールを待つ</string>
+    <string name="tool_wait_for_install_info">アプリのインストールや更新が終わるまで待ちます</string>
+    <string name="tool_update_buddy">Buddy をアップデート</string>
+    <string name="tool_update_buddy_info">新しい Buddy を確認し、アップデートを開きます</string>
+    <string name="tool_phone_shell">スマートフォンのコマンド</string>
+    <string name="tool_phone_shell_info">スマートフォンでコマンドを実行します。バックグラウンド モードの「スマートフォンのコマンド」スイッチも必要です</string>
+    <string name="setup_face_anim">アニメーション</string>
+    <string name="setup_face_anim_once">ロック解除時</string>
+    <string name="setup_face_anim_loop">常に</string>
+    <string name="setup_face_anim_off">オフ</string>
+    <string name="setup_face_anim_note">スマートフォンのロックを解除するたびに 1 回再生、常に再生、または再生しません。常に再生するとバッテリーを多く使います。</string>
+    <string name="tool_call_log">通話履歴を読む</string>
+    <string name="tool_call_log_info">最近の通話: 相手、日時、通話時間。バックグラウンド モードが必要です</string>
+    <string name="tool_sms_list">SMS を読む</string>
+    <string name="tool_sms_list_info">最近の SMS。バックグラウンド モードが必要です</string>
+    <string name="hub_tool_call_log">通話履歴を読み取り中</string>
+    <string name="hub_tool_sms_list">SMS を読み取り中</string>
+    <string name="background_older">アップデート前のヘルパーがまだ動いているため、バックグラウンドのチャットは動くことがあります。新しいヘルパーを起動するには、一度だけワイヤレス デバッグが必要です: 「今すぐ起動」をタップしてください。</string>
+    <string name="routines_row">数秒でやり直せるよう保存したタスク</string>
+    <plurals name="routines_row_saved">
+        <item quantity="other">%d 件のルーティン</item>
+    </plurals>
+    <string name="background_mute">隠れた画面のアプリをミュート</string>
+    <string name="background_mute_info">隠れた画面で前面にあるアプリは音を出しません（勝手に再生が始まる動画など）。ただし、あなたの画面にも表示されている場合は除きます。アプリが隠れた画面を離れると Buddy は音を元に戻し、自分でミュートしたアプリには触れません。ヘルパーの実行が必要です。</string>
+    <!-- Keep Wireless debugging on (DebugLock). -->
+    <string name="debug_lock">ワイヤレス デバッグをオンに保つ</string>
+    <string name="debug_lock_info">スマホがオフにしても Buddy が（Wi-Fi 接続中に）オンに戻すので、ヘルパーはいつでも再開できます。</string>
+    <string name="background_fixed">Wi-Fi なしで起動し直す</string>
+    <string name="background_fixed_info">ケーブルを抜き差しするとヘルパーが止まるスマートフォンがあり、起動し直すには通常 Wi-Fi が必要です。これをオンにすると、スマートフォンのデバッグが再起動するまで固定ポートでも待ち受けるため、Buddy はどこでもヘルパーを起動できます。同じネットワークの他のデバイスもこのポートに到達できますが、入るには Buddy の鍵が必要です。知らないデバイスのデバッグを許可するか聞かれたら、許可しないでください。</string>
+    <string name="background_fixed_on">ポートはスマートフォンを再起動するまで開いています。それまでは、ワイヤレス デバッグはオフのままでかまいません。再起動後は、ヘルパーの起動に一度 Wi-Fi が必要です。</string>
+    <string name="background_fixed_later">次に Wi-Fi でヘルパーが起動したときから有効になります。</string>
+    <string name="debug_lock_channel">ワイヤレス デバッグ</string>
+    <string name="debug_lock_off_title">ワイヤレス デバッグがオフです</string>
+    <string name="debug_lock_off_text">スマホがオフにし、Buddy はオンに戻せませんでした。オンになるまでバックグラウンド モードは止まります。タップして開始してください。</string>
+    <string name="onboarding_pi_provider">接続したプロバイダー</string>
+    <string name="debug_lock_ask_title">この Wi-Fi でワイヤレス デバッグを許可</string>
+    <string name="debug_lock_ask_text">このWi-Fiアクセスポイントで、スマホが再びオフにしました（メッシュネットワークには複数あります）。ここをタップしてワイヤレス デバッグをオンにすると、スマホが確認します。「このネットワークで常に許可」にチェックを入れて「許可」をタップしてください。</string>
+    <string name="debug_lock_settings_text">オンになるまでバックグラウンド モードは再開できません。スマホに確認されたら「このネットワークで常に許可する」にチェックを入れて「許可」をタップしてください。</string>
+    <string name="debug_lock_turn_on">オンにする</string>
+    <string name="debug_lock_by_hand">ここでワイヤレス デバッグをオンにしてから、Buddy に戻ってください。</string>
+    <string name="background_type_code">Buddy がペア設定コードを取得できていません。「ペア設定コードによるデバイスのペア設定」が開いている場合は、開いたままにして 6 桁のコードをここに入力してください。</string>
+    <string name="background_no_code">まだ開いていません</string>
+    <string name="takeover_nothing">隠し画面では何も開いていません。</string>
+    <string name="takeover_bar_title">%1$s の画面を使用中</string>
+    <string name="takeover_bar_paused">%1$s は一時停止して待っています</string>
+    <string name="takeover_keep">ここで使い続ける</string>
+    <string name="takeover_give_back">返す</string>
+    <string name="takeover_more_time">もっと時間を</string>
+    <string name="takeover_stop">ここで止める</string>
+    <string name="takeover_reminder">あなたが画面を使っている間、%1$s は1分待っています。メッセージを書く(画面と一緒に届きます)か、次から選んでください:</string>
+    <string name="takeover_note_back">%1$s 画面を使って返しました</string>
+    <string name="takeover_note_stopped">アプリ内で停止しました</string>
+    <string name="takeover_failed">アプリを戻せませんでした: %1$s</string>
+    <string name="team_tab_members">メンバー</string>
+    <string name="team_screens_none">今は画面を持つメンバーがいません。</string>
+    <string name="team_filter_all">すべて %1$d</string>
+    <string name="team_filter_working">作業中 %1$d</string>
+    <string name="team_filter_needs">要対応 %1$d</string>
+    <string name="team_needs_you">要対応</string>
+    <string name="team_screen_live">ライブ</string>
+    <string name="team_screen_done">完了</string>
+    <string name="team_screen_yours">あなたの画面</string>
+    <string name="team_screen_on_yours">アプリはあなたの画面にあります。返すまで待っています。</string>
+    <string name="team_without_screen">画面なし</string>
+    <string name="team_watch_hint">画面をタップして見る。見てもエージェントの邪魔にはなりません。</string>
+    <string name="team_watch_only">見ているだけです。タッチはこの画面に届きません。</string>
+    <string name="team_take_over">引き継ぐ</string>
+    <string name="team_open_its_chat">チャットを開く</string>
+    <string name="team_watch_of">%1$s の画面を見る</string>
+    <string name="team_next_screen">次の画面</string>
+    <string name="team_previous_screen">前の画面</string>
+</resources>

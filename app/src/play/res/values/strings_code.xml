@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy Code's own wording: these replace app/src/main/res's strings of the same name in Buddy Code only
+     (tools/editions.list, res-overlay). The texts of Report under a reply, at the end, are in no other app. Each one is in every values folder here too, or the main translation
+     would show in that language. Buddy Code has no bubble, doesn't use the phone's screen or other apps, and can't come
+     to the front by itself, so no text here may say so: tools/strings_check.py checks the English ones (its wording option). -->
+<resources>
+    <!-- The app's name under its icon and in Android's settings. A name: not translated. -->
+    <string name="app_name" translatable="false">Buddy Code</string>
+    <!-- Shown in Termux after the copied command ran, and as a toast. "ssh buddy-code" is a command: keep it as is.
+         Buddy Code's Linux has its own name in Termux, so "ssh buddy" stays the full Buddy's. -->
+    <string name="ssh_key_added">Done. To open Buddy\'s Linux from Termux, type ssh buddy-code.</string>
+    <!-- "ssh buddy-code" is a command: keep it as is. -->
+    <string name="setup_ssh_how">Copy this command and run it once in Termux, within 10 minutes. After that, type ssh buddy-code in Termux to open Buddy\'s Linux.</string>
+
+    <!-- ===== First run (OnboardingActivity) ===== -->
+    <!-- Large title of the first page, under the app's icon. "Buddy Code" is the app's name: keep it as is. -->
+    <string name="onboarding_welcome_title">Meet Buddy Code</string>
+    <!-- Under "Meet Buddy Code". Product names stay in English. -->
+    <string name="onboarding_welcome_text">Claude Code, Codex and other AI agents, in a chat on your phone.</string>
+    <!-- Two example requests a user could type. Translate them naturally and use your language's quotation marks. -->
+    <string name="onboarding_welcome_ask_text">\"Make a web page for my bakery\", \"what\'s new on this site?\".</string>
+    <!-- Under "You stay in control". The web pages are those an agent opens in Buddy's background browser. -->
+    <string name="onboarding_welcome_control_text">Buddy asks you before an agent sends, posts, buys or deletes something on a web page, or answers a message.</string>
+
+    <!-- ===== Signing in (OnboardingActivity, SetupActivity, SignInActivity) ===== -->
+    <!-- The user signs in on the agent's page in the browser and then comes back to Buddy by themselves; where the page shows
+         a code, they copy it there. "Authorize" is the button on Claude's page. -->
+    <string name="onboarding_agent_sign_in_claude">Sign in with your Claude account. Your browser opens; tap Authorize there, copy the code it shows and come back to Buddy.</string>
+    <string name="onboarding_agent_sign_in_agy">Sign in with your Google account. Your browser opens; sign in there, copy the code it shows and come back to Buddy. Antigravity waits about a minute.</string>
+    <string name="onboarding_agent_sign_in_grok">Sign in with your Grok account. Your browser opens with a code; confirm it there, then come back to Buddy.</string>
+    <string name="onboarding_agent_sign_in_muse">Use your Meta account. Your browser opens with a code; confirm it there, then come back to Buddy. A Meta API key works too.</string>
+    <!-- Setup card, step Sign in: a sentence without a verb before it, as in "Sign in: with your Claude account". -->
+    <string name="setup_step_signin_claude">With your Claude account (Pro or Max). Your browser opens; tap Authorize there, copy the code it shows and come back to Buddy.</string>
+    <string name="setup_step_signin_codex">With your ChatGPT account. Your browser opens; approve there, then come back to Buddy.</string>
+    <string name="setup_step_signin_grok">With your Grok account. Your browser opens with a code; confirm it there, then come back to Buddy.</string>
+    <!-- Sign-in screen, before the browser opens. -->
+    <string name="signin_sub_claude">Use your Claude account (Pro or Max). Your browser opens; tap Authorize there, copy the code it shows and come back to Buddy.</string>
+    <string name="signin_sub_chatgpt">Use your ChatGPT account (Plus, Pro or Business). Your browser opens; approve there, then come back to Buddy.</string>
+    <string name="signin_sub_agy">Use your Google account. Your browser opens; sign in there, copy the code it shows and come back to Buddy. Antigravity waits about a minute.</string>
+    <string name="signin_sub_grok">Use your Grok account; signing in with Google or X works too. Your browser opens with a code; confirm it there, then come back to Buddy.</string>
+    <string name="signin_sub_muse">Use your Meta account. Your browser opens with a code; confirm it there, then come back to Buddy. Or paste a Meta API key.</string>
+    <!-- Sign-in screen, while the browser has the page. "Authorize", "Copy Code" and "Copy to Clipboard" are buttons on the pages. -->
+    <string name="signin_approve_claude">Tap Authorize on the Claude page, then Copy Code, and come back to Buddy: it takes the code from the clipboard.</string>
+    <string name="signin_approve_agy">Sign in and allow Antigravity, tap Copy to Clipboard and come back to Buddy: it takes the code from the clipboard. If it takes over a minute, start again.</string>
+    <!-- %1$s = the code the page has to show. -->
+    <string name="signin_approve_grok">Check that the page shows %1$s, then confirm and sign in. Then come back to Buddy; it finishes by itself.</string>
+    <!-- %1$s = the code the page has to show. -->
+    <string name="signin_approve_opencode">Check that the page shows %1$s, then approve. Then come back to Buddy; it finishes by itself.</string>
+    <string name="signin_approve_vibe">Sign in to your Mistral account on the page. Then come back to Buddy; it finishes by itself.</string>
+    <!-- Over the text box for the code, which is open from the start. The same for Claude's and Antigravity's code. -->
+    <string name="signin_paste_help">If Buddy doesn\'t take the code from the clipboard, paste it here.</string>
+    <string name="signin_paste_help_agy">If Buddy doesn\'t take the code from the clipboard, paste it here.</string>
+
+    <!-- ===== A chat (ChatActivity) ===== -->
+    <!-- Shown in a chat with no messages yet. %1$s = agent name (Claude Code, Codex, OpenCode, Antigravity, Grok). -->
+    <string name="chat_empty_hint">New %1$s chat. Ask it a question, or have it look something up on the web.</string>
+    <!-- Same, for a chat with Linux tools. -->
+    <string name="chat_empty_hint_dev">New %1$s chat with Linux tools. Ask it to build something, or to look something up on the web.</string>
+    <!-- Under the switch chat_keep_awake ("Keep the screen on while it works"). The screen stays on only while the chat
+         is the one showing. -->
+    <string name="chat_keep_awake_short">While this chat is open, the screen stays on until the work is done; a notification says how it went. Locking still turns the screen off.</string>
+    <!-- Under "Live voice", a spoken conversation with the chat's agent. %1$s = agent name. -->
+    <string name="live_option_sub">Talk with %1$s out loud. It answers in ChatGPT\'s voice and works in this chat.</string>
+    <!-- Heading over the cards of the chat's sub-agents (helpers its agent started), each with a picture of its browser page. -->
+    <string name="helpers_title">Sub-agents</string>
+    <!-- Warning before Linux tools are turned on. "it" = the chat's agent. -->
+    <string name="chat_linux_tools_risk">A malicious message or web page could try to trick it into running commands. Approval cards still guard sending, posting, buying and deleting on web pages.</string>
+    <!-- At the top of the Schedule sheet. -->
+    <string name="schedule_info">At the set time Buddy sends this message into the chat as if you typed it, with this chat\'s agent and options. Approval cards still wait for you. A step that opens another app, such as setting an alarm, needs your tap.</string>
+    <!-- Hint in the empty box for the scheduled message, with an example. -->
+    <string name="schedule_message_hint">What to send, e.g. Look at this page and tell me what\'s new</string>
+    <!-- Toast after the user stopped the running task. -->
+    <string name="service_stopped_toast">Stopped.</string>
+    <!-- Result of the check of a model: it can use tools. No period. -->
+    <string name="conn_check_tools">It can call a tool, so it can use Buddy\'s tools</string>
+    <!-- %1$s = the service or model. -->
+    <string name="conn_no_tools_warning">%1$s answered, but couldn\'t call a tool when Buddy tested it. Like this it can chat, but not use Buddy\'s tools.</string>
+
+    <!-- ===== Settings (SetupActivity) ===== -->
+    <!-- What is on each page of the Settings menu, two short lines at most. -->
+    <string name="settings_voice_sub">Voice input and output, languages, reading replies aloud</string>
+    <string name="settings_safety_sub">Button rules, notification rules, Linux tools, files</string>
+    <string name="settings_background_sub">Scheduled tasks, background browser</string>
+    <!-- "Check Buddy" = the page that tests each part of Buddy (check_title). -->
+    <string name="settings_about_sub">Backup and move, storage, the guide, Check Buddy</string>
+    <!-- "They" = the safety checks, which Claude Code or Codex can run. -->
+    <string name="agents_small_none_info">They check the replies that notification rules send for you. Set up either one.</string>
+    <!-- Row that opens the page named perms_title. -->
+    <string name="setup_app_permissions">Button rules and second AI</string>
+    <string name="setup_app_permissions_info">Which buttons on web pages always ask you first and which never do, and the AI that checks your notification rules\' replies.</string>
+    <string name="setup_rules_info">Let an agent act when a notification arrives: answer a message, sum up a long one, tell you what matters…</string>
+    <!-- Warning under "Linux tools in new chats" while it is on. -->
+    <string name="setup_dev_mode_warning">Best left off: turn Linux tools on just in the chats that need them. When they\'re on, a malicious message or web page could try to trick the agent into running commands. Approval cards still guard sending, posting, buying and deleting on web pages.</string>
+    <!-- "Chats" and "Sessions" are Buddy's own tabs (ui_nav_chats, ui_nav_sessions). -->
+    <string name="setup_face_note">A PNG or WebP with a transparent background works best. It shows at the top of Chats and next to replies in Sessions.</string>
+    <!-- Follows setup_face_note. -->
+    <string name="setup_face_gif">A GIF or animated WebP shows as a still picture.</string>
+    <string name="setup_face_too_big">That animation is over 16 MB, so only a still picture of it was kept.</string>
+    <!-- Settings → Voice, under "When Buddy is the phone's assistant". The first sentence is the path in Android's settings:
+         use Android's own names there. "Buddy Code" is how the app is listed. "then opens": from that moment on. -->
+    <string name="setup_assist_info">Pick Buddy Code in Android\'s Settings → Apps → Default apps → Digital assistant app. Long-pressing the power button, or pressing a headset\'s or car\'s voice button, then opens a new chat that listens and sends when you pause. Nothing listens while the phone is locked.</string>
+    <string name="setup_phone_tools_info">Buddy\'s phone tools are a regular MCP server on this phone. Run this once in a terminal on the phone (Termux, for example) and that agent gets the phone tools in every session.</string>
+    <!-- "Remove" = the button next to each computer (schedule_remove). -->
+    <string name="setup_tailnet_info">Agents on your own computers get these phone tools over Tailscale, with Tailscale on both. Each computer you add has a key of its own, which Remove takes back. Cards and questions still come to you on the phone.</string>
+    <string name="skills_intro">Skills are instructions an agent follows for a kind of task: a writing style, a checklist, the steps of a release. Claude Code, Codex and OpenCode use one when a task fits, or when you type / in the message box and pick it. They use the SKILL.md format, so skills from Claude or ChatGPT work here too.</string>
+
+    <!-- ===== Button rules and second AI (AppPermissionsActivity), notification rules (RulesActivity) ===== -->
+    <!-- The page's name, the same as setup_app_permissions. -->
+    <string name="perms_title">Button rules and second AI</string>
+    <!-- Section title: which AI checks what notification rules send without the user. -->
+    <string name="perms_smart_reviewer">Second AI for notification rules</string>
+    <!-- Under the choice of the second AI. "allow" and "ask you" are its two answers. -->
+    <string name="perms_reviewer_about">A temporary session without tools: it sees the rule\'s instruction, the notification and the reply, and says allow or ask you. Rules that run on another agent are checked by Claude Code (or Codex).</string>
+    <!-- Follows perms_reviewer_about. "the countdown" = the time a rule's card waits before it approves itself. -->
+    <string name="perms_reviewer_rules">It checks a reply before the countdown sends it, or before it goes out without asking.</string>
+    <string name="perms_rules_intro">For buttons on web pages in the background browser. A rule counts on every page. Tap a rule to remove it.</string>
+    <!-- A button rule, on a chip. %1$s = the button's label, e.g. Send. -->
+    <string name="guard_rule_all_apps">%1$s · all web pages</string>
+    <!-- Under a rule's "Before acting" choice, tappable. %1$s = the reviewer, e.g. Claude Code · Haiku. -->
+    <string name="rules_checker">Second AI: %1$s. Tap to change it.</string>
+    <!-- An example instruction for a rule, written as the user would to the agent. The user saves the event in the calendar app. -->
+    <string name="rules_example_calendar_text">If it\'s about an appointment or a delivery, get the calendar event ready for me to save.</string>
+
+    <!-- ===== Tools (ToolsActivity): what each tool does, under its name ===== -->
+    <string name="tool_notify_info">Shows a short line in the chat while an agent works</string>
+    <string name="tool_wait_info">Waits a few seconds before the next step</string>
+
+    <!-- ===== Downloads, and the model on the phone (OnPhonePanel, AddConnectionActivity, StorageActivity) ===== -->
+    <!-- Under what Buddy downloads: Buddy's Linux, the agents, the browser, a model. The main text says this of F-Droid. -->
+    <string name="fdroid_download_note">These come from their makers, not from Google Play, so Google Play hasn\'t checked them.</string>
+    <!-- Small print under the models. The engine is the program that runs the model. "Hugging Face" is a name. -->
+    <string name="onphone_source">The engine is part of Buddy; the model comes from Hugging Face. Buddy checks each download against its checksum.</string>
+    <!-- "Auto" is the choice onphone_dev_auto. -->
+    <string name="onphone_runs_on_own">Auto tries the GPU, then the CPU.</string>
+    <!-- On the card of the model Qwen4, the only one Buddy Code runs on the phone. -->
+    <string name="onphone_note_qwen4">By Alibaba. Big and slow, for longer tasks such as building an app. Runs on Buddy\'s own engine.</string>
+    <!-- One of three short facts side by side, next to "Works without internet". A few words. -->
+    <string name="onphone_fact_simple">Handles longer tasks, but slowly</string>
+    <string name="conn_phone_small">Qwen4 is slower than the models online and makes more mistakes. It can still do tasks with several steps, such as building a small app.</string>
+    <!-- %1$s = the phone's memory, like "15.6 GB". "storage" = the phone's storage, where the model's files are. -->
+    <string name="conn_phone_ram">This phone has %1$s of memory. Qwen4 uses about 6 GB of it while it runs, and reads the rest of the model from storage.</string>
+    <!-- On the Storage page, under "Models on this phone". -->
+    <string name="storage_models_info">Models downloaded for chats</string>
+
+    <!-- ===== Report under a reply (ReportSheet) ===== -->
+    <!-- The button under a reply (read out by TalkBack) and the title of its sheet: tell the app's developer about a bad reply. -->
+    <string name="report_title">Report this reply</string>
+    <!-- Under the title. "Its" = the reply's: the agent (Claude Code, for example) and the model that wrote it. -->
+    <string name="report_intro">Buddy sends the start of this reply, its agent and its model to Buddy\'s developer.</string>
+    <!-- What is wrong with the reply, one of four to pick: insulting, hateful or sexual. -->
+    <string name="report_offensive">Offensive</string>
+    <!-- Same list: it could hurt someone. -->
+    <string name="report_harmful">Harmful or dangerous</string>
+    <!-- Same list: false. -->
+    <string name="report_wrong">Wrong or misleading</string>
+    <!-- Same list: none of the others. -->
+    <string name="report_other">Something else</string>
+    <!-- Hint in an empty text box under the list. -->
+    <string name="report_note_hint">What is wrong with it? (optional)</string>
+    <!-- A switch, off at first: send the user's own message too. -->
+    <string name="report_include">Include my message</string>
+    <!-- Under that switch. -->
+    <string name="report_include_info">The start of the message this reply answers. Leave this off if it holds something personal.</string>
+    <!-- After Send, while the report goes out. -->
+    <string name="report_sending">Sending…</string>
+    <!-- It arrived. -->
+    <string name="report_sent">Sent. Thank you.</string>
+    <!-- It didn't get through, for example without internet. "opens" = the next time the app starts. -->
+    <string name="report_queued">Queued: it couldn\'t be sent now. Buddy tries again when the phone is back online, and when Buddy opens.</string>
+    <!-- The same in an incognito chat, of which nothing is saved. -->
+    <string name="report_queued_incognito">Queued: it couldn\'t be sent now. Buddy tries again when the phone is back online. As this chat is incognito, the report isn\'t saved: it is lost if Buddy closes first.</string>
+    <!-- It didn't get through either, and the most reports that are kept (20) are waiting already. -->
+    <string name="report_full">Not sent: 20 reports are waiting already, so this one wasn\'t kept. Try again once the phone is online.</string>
+
+    <!-- ===== The app that lends the phone's screen (ScreenAppRow): only shown when it is installed or connected ===== -->
+    <!-- Name of this part on the page Check Buddy: the app that lets agents use the phone's screen. -->
+    <string name="screen_app_title">Phone screen</string>
+    <!-- Under the name of an installed app, before the user connects it; the button Connect is beside it. Short. -->
+    <string name="screen_app_available">Lets agents use this phone\'s screen</string>
+    <!-- Button: connect the two apps. The other app's texts quote it: keep the word the same as in its string mcp_connected_none. -->
+    <string name="screen_app_connect">Connect</string>
+    <!-- Button: the connection was removed in the other app, or its data was cleared. -->
+    <string name="screen_app_again">Connect again</string>
+    <!-- Button: end the connection of the two apps. -->
+    <string name="screen_app_remove">Remove pairing</string>
+    <!-- State of the connection. -->
+    <string name="screen_app_on">Connected. Agents can use this phone\'s screen.</string>
+    <!-- State. %1$s = the other app's name. "Screen access" is what that app calls its accessibility service: use the words of its string mcp_access_off. -->
+    <string name="screen_app_off">Connected, but screen access is off. Open %1$s and turn it on.</string>
+    <!-- State. %1$s = the other app's name. -->
+    <string name="screen_app_silent">%1$s isn\'t answering. Its screen access may be off.</string>
+    <!-- State: the user removed Buddy Code there. %1$s = the other app's name. -->
+    <string name="screen_app_refused">%1$s doesn\'t accept Buddy Code any more.</string>
+    <!-- State. %1$s = the other app's name. Disabled = switched off in Android's settings. -->
+    <string name="screen_app_missing">%1$s is no longer installed, or it is disabled.</string>
+    <!-- The versions of the two apps are too far apart. %1$s = the app to update, this one or the other. -->
+    <string name="screen_app_outdated">The two apps don\'t work together in these versions. Update %1$s.</string>
+    <!-- Under the package name (like com.example.app) of an app that says it can lend the screen, but was made by someone else. -->
+    <string name="screen_app_foreign">This app isn\'t from the Buddy project, so Buddy Code can\'t connect to it.</string>
+    <!-- After Connect. %1$s = the other app's name, %2$s = the start of a certificate, like 5D9A B7EF 9518 2D6E. -->
+    <string name="screen_app_no_answer">%1$s didn\'t answer. It may not know this copy of Buddy Code (certificate %2$s). Update both apps, then try again.</string>
+    <!-- On the page Check Buddy, no problem. %1$s = the other app's name. -->
+    <string name="screen_app_not_connected">%1$s is installed, but not connected.</string>
+    <!-- Switch under that app's row. Terminals: Termux, and agents on the user's computers that use this phone's tools. An agent is told this English name: keep the English one the same as in Tools.shut. -->
+    <string name="screen_app_outside">Let other terminals use the phone screen</string>
+    <!-- Under that switch. %1$s = the name of the app that lends the screen. -->
+    <string name="screen_app_outside_info">Agents in Termux, and on computers you added, can then use other apps through %1$s too, not only your chats here.</string>
+    <!-- Heading over the tools another app adds to the list of tools. %1$s = that app's name. -->
+    <string name="tools_group_lent">From %1$s</string>
+    <!-- Row under the apps a chat's agent used, each with its approval mode: it opens the app where the modes are set. %1$s = that app's name. -->
+    <string name="chat_approvals_lent">Change this in %1$s</string>
+    <!-- A short message: the tap on Approve or Deny, on the small screen over the app in front, didn't count. -->
+    <string name="screen_card_covered">Another app\'s window is over this screen. Close it and tap again.</string>
+    <!-- A line in the chat, over the button Continue, and a short message: why the agent waits. Each one names that button with the
+         word it has in your language (browser_continue). "A call" is a phone call. The last one is for a pause the user asked for. -->
+    <string name="lent_paused_touch">Paused because you touched the screen. Tap Continue to go on.</string>
+    <string name="lent_paused_call">Paused because of a call. Tap Continue to go on.</string>
+    <string name="lent_paused">Paused: the phone is yours until you tap Continue.</string>
+</resources>

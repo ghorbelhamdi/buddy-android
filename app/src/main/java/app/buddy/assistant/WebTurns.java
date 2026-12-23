@@ -17,17 +17,18 @@ final class WebTurns {
         int start = first, limit = first + rows.length(), repeatedUntil = first;
         for (int i = first; i < limit; ) {
             Sessions.Msg m = all.get(i);
-            if (m.kind == Bubble.Kind.USER || m.turn) {
+            if (m.kind == Kind.USER || m.turn) {
                 if (start < i) turn(c, s, rows, first, start, i);
-                start = m.kind == Bubble.Kind.USER ? i + 1 : i;
+                start = m.kind == Kind.USER ? i + 1 : i;
             }
-            if (m.kind != Bubble.Kind.STEP) {
+            if (m.kind != Kind.STEP) {
                 i++;
                 continue;
             }
             JSONObject row = rows.getJSONObject(i - first);
             if (m.thought != null) {
-                row.put("k", "thought").put("title", ThoughtRow.label(c, m)).put("t", m.thought).put("thinking", m.thinking);
+                row.put("k", "thought").put("title", ThoughtRow.label(c, m)).put("t", m.thought).put("thinking", m.thinking)
+                        .put("open", Prefs.thinkingOpen(c));
                 i++;
                 continue;
             }
@@ -69,7 +70,7 @@ final class WebTurns {
         boolean live = false, ended = false;
         for (int i = start; i < end; i++) {
             Sessions.Msg m = s.messages.get(i);
-            if (m.kind == Bubble.Kind.STEP) {
+            if (m.kind == Kind.STEP) {
                 if (top >= 0 && (ended && (m.work != null || m.thought != null) || !live && s.running && m.madeAt >= s.runFrom)) {
                     turn(c, s, rows, first, start, i);
                     turn(c, s, rows, first, i, end);
@@ -78,7 +79,7 @@ final class WebTurns {
                 steps.add(m);
                 if (m.thought == null) acted = i;
                 ended = m.ranMs > 0;
-            } else if (m.kind == Bubble.Kind.BUDDY && m.fromName.isEmpty()) last = i;
+            } else if (m.kind == Kind.BUDDY && m.fromName.isEmpty()) last = i;
             else continue;
             if (top < 0) {
                 top = i;
@@ -91,7 +92,7 @@ final class WebTurns {
                 .put("bad", done.bad).put("stopped", done.stopped).put("kinds", new JSONArray(done.kinds)));
         for (int i = top; i < end; i++) {
             Sessions.Msg m = s.messages.get(i);
-            if (m.kind == Bubble.Kind.STEP || m.kind == Bubble.Kind.BUDDY && m.fromName.isEmpty()
+            if (m.kind == Kind.STEP || m.kind == Kind.BUDDY && m.fromName.isEmpty()
                     && i < acted && i != last && Turns.folds(m)) rows.getJSONObject(i - first).put("fold", top);
         }
     }
@@ -122,7 +123,8 @@ final class WebTurns {
                     .put("read", c.getString(R.string.engine_read, EngineUi.whole(p.done - saved)))
                     .put("left", c.getString(R.string.engine_left, EngineUi.whole(total - p.done)))
                     .put("written", c.getString(R.string.engine_tokens_in, EngineUi.whole(p.done), time));
-            if (!Double.isNaN(p.skin)) e.put("temp", EngineUi.num(p.skin, 1) + " °C").put("skin", p.skin).put("limit", p.limit);
+            if (!Double.isNaN(p.skin)) e.put("temp", EngineUi.num(p.skin, 1) + " °C").put("skin", p.skin);
+            if (p.limit > 0) e.put("limit", p.limit); // (an engine that goes by it)
             o.put("engine", e);
         }
         return o;

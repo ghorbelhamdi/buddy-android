@@ -1,0 +1,24 @@
+# The tools only the full Buddy's providers (SideloadTools, ScreenTools) declare, one per line: Buddy Code may not
+# carry their tool_<name> and tool_<name>_info strings (tools/guard.py). Made by: python3 tools/move_strings.py --full-tools
+call_log
+collect
+do_steps
+find
+install_apk
+long_press
+open_app
+open_url
+phone_shell
+point_out
+press
+read_screen
+routine
+screenshot
+scroll
+sms_list
+swipe
+tap
+type_text
+update_buddy
+wait_for
+wait_for_install

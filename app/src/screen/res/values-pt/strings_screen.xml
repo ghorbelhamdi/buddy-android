@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-pt/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">Retomar</string>
+    <string name="control_title">O Buddy está usando seu telefone</string>
+    <!-- "Stop" is the notification's button (control_stop): use the same word. -->
+    <string name="control_text">Não toque na tela até terminar, ou toque em Parar para assumir o controle.</string>
+    <string name="pause_call_ended_title">Chamada encerrada · O Buddy está pausado</string>
+    <string name="pause_call_ended_text">Toque para retomar a tarefa</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <!-- Note in the chat when the user pauses the agent. -->
+    <string name="service_paused_note">Pausado: o telefone é seu até você retomar</string>
+    <string name="service_paused_toast">Pausado. Use o telefone e depois toque em “Pausado” ao lado do balão para retomar.</string>
+    <string name="service_autopaused_touch">Pausado porque você tocou na tela. Toque em “Pausado” ao lado do balão para retomar.</string>
+    <string name="service_autopaused_call">Pausado por causa de uma chamada. Toque em “Pausado” ao lado do balão para retomar.</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">É a primeira vez que um agente trabalha em %1$s. Ele pode trabalhar ali sozinho ou deve perguntar antes? Você pode mudar isso depois em %2$s.</string>
+    <string name="first_app_trust">%1$s: trabalha sozinho</string>
+    <string name="first_app_hard">%1$s: pergunta antes</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">Movido para a sua tela: este passo precisa de você. O modo em segundo plano agora está desativado neste chat.</string>
+    <string name="tool_read_screen">Ler a tela</string>
+    <string name="tool_read_screen_info">Lê o que está na tela: textos, botões e campos</string>
+    <string name="tool_screenshot">Captura de tela</string>
+    <string name="tool_screenshot_info">Tira uma foto da tela, para imagens, mapas e jogos</string>
+    <string name="tool_tap">Tocar</string>
+    <string name="tool_tap_info">Toca em um botão, um campo ou um ponto da tela</string>
+    <string name="tool_long_press">Tocar e segurar</string>
+    <string name="tool_long_press_info">Toca e segura, por ex. para abrir um menu</string>
+    <string name="tool_type_text">Digitar</string>
+    <string name="tool_type_text_info">Digita texto em um campo</string>
+    <string name="tool_scroll">Rolar</string>
+    <string name="tool_scroll_info">Rola uma lista ou uma página</string>
+    <string name="tool_swipe">Deslizar</string>
+    <string name="tool_swipe_info">Arrasta um dedo pela tela</string>
+    <string name="tool_press">Botões do sistema</string>
+    <string name="tool_press_info">Voltar, Início, apps recentes e a tecla Enter do teclado</string>
+    <string name="tool_find">Procurar na tela</string>
+    <string name="tool_find_info">Rola até um texto aparecer</string>
+    <string name="tool_collect">Ler uma lista longa</string>
+    <string name="tool_collect_info">Rola uma lista ou uma conversa e junta o texto</string>
+    <string name="tool_do_steps">Várias etapas de uma vez</string>
+    <string name="tool_do_steps_info">Toques, digitação e rolagem de uma só vez, por ex. para preencher um formulário</string>
+    <string name="tool_wait_for">Esperar algo</string>
+    <string name="tool_wait_for_info">Espera até um texto ou uma tela aparecer</string>
+    <string name="tool_point_out">Mostrar coisas</string>
+    <string name="tool_point_out_info">Marca um ponto da tela para você, com um quadro, um círculo ou uma seta</string>
+    <string name="tool_open_app">Abrir um app</string>
+    <string name="tool_open_app_info">Abre um app instalado pelo nome</string>
+    <string name="tool_open_url">Abrir um link</string>
+    <string name="tool_open_url_info">Abre um link como se você tocasse nele</string>
+    <string name="routines_intro">Um agente pode guardar uma tarefa que fez como rotina: quando correr bem, peça-lhe para “guardar isso como rotina”. Uma rotina repete os mesmos passos em segundos, sem o agente, e os cartões de aprovação continuam a aparecer. O texto que escreve é um espaço que preenche de cada vez.</string>
+    <string name="routines_none">Ainda não há rotinas.</string>
+    <string name="routines_blanks">Espaços: %1$s</string>
+    <string name="routines_last_run">Executada %1$s</string>
+    <string name="routines_stopped_at">parou no passo %1$d</string>
+    <string name="routines_card_waiting">Há um cartão à espera da sua resposta: a rotina começa assim que responder.</string>
+    <string name="routines_hidden">Executar no ecrã oculto</string>
+    <string name="routines_hidden_info">As rotinas iniciadas aqui correm num ecrã próprio, para poder continuar a usar o telemóvel. Cartões e perguntas continuam a aparecer-lhe.</string>
+    <string name="routines_run">Executar</string>
+    <string name="routines_running">A executar…</string>
+    <string name="routines_delete">Apagar</string>
+    <string name="routines_delete_title">Apagar “%1$s”?</string>
+    <string name="routines_delete_text">Os passos desaparecem de vez. Um agente pode voltar a guardá-la noutra altura.</string>
+    <string name="routines_step_open">Abrir %1$s</string>
+    <string name="routines_step_tap">Tocar em %1$s</string>
+    <string name="routines_step_hold">Manter premido %1$s</string>
+    <string name="routines_step_type">Escrever %1$s%2$s</string>
+    <string name="routines_step_scroll">Deslocar</string>
+    <string name="routines_step_swipe">Deslizar</string>
+    <string name="routines_step_back">Premir Voltar</string>
+    <string name="routines_step_press">Premir um botão</string>
+    <string name="routines_step_find">Deslocar até “%1$s”</string>
+    <string name="routines_step_wait">Esperar</string>
+    <string name="routines_blanks_info">O que deve escrever desta vez?</string>
+    <string name="routines_blanks_need">Preencha todos os espaços.</string>
+    <string name="routines_need_access">O serviço de acessibilidade do Buddy está desligado, por isso não pode usar o ecrã.</string>
+    <string name="routines_done_title">“%1$s” terminou</string>
+    <string name="routines_done_text">Todos os passos correram bem.</string>
+    <string name="routines_stopped_title">“%1$s” parou</string>
+    <string name="routines_finish">Pedir a um agente para terminar</string>
+    <string name="shortcut_routine_gone">Esta rotina foi apagada.</string>
+    <string name="routines_home">Adicionar ao ecrã principal</string>
+    <string name="routines_started">A executar “%1$s”…</string>
+    <string name="routines_busy">“%1$s” está a ser executada: uma rotina de cada vez.</string>
+    <string name="routines_agent_title">Executar “%1$s”?</string>
+    <string name="routines_agent_text">Um agente está a usar o telefone neste momento. A rotina partilharia o ecrã com ele.</string>
+    <string name="routines_changed">Esta rotina mudou desde que a pôs no ecrã principal. Os passos agora:</string>
+    <string name="routine_saved_note">Rotina “%1$s” guardada (Definições → Rotinas)</string>
+    <string name="activity_routine">A fazer “%1$s”</string>
+    <string name="tool_routine">Rotinas</string>
+    <string name="tool_routine_info">Guarda os passos de uma tarefa e repete-os sem os voltar a descobrir</string>
+    <plurals name="routines_steps">
+        <item quantity="one">%d passo</item>
+        <item quantity="other">%d passos</item>
+    </plurals>
+</resources>

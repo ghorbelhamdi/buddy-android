@@ -26,7 +26,7 @@ final class Sessions {
     static final int PAGE = 150;
 
     static final class Msg {
-        final Bubble.Kind kind;
+        final Kind kind;
         String text;
         /** Attachment ids (see Attachments); empty for most messages. */
         final List<String> files;
@@ -69,7 +69,7 @@ final class Sessions {
          * message that went to members too, or only to them, would reach only the leader again).
          */
         boolean editable() {
-            return kind == Bubble.Kind.USER && (to.isEmpty() || toLeader && !to.contains(","));
+            return kind == Kind.USER && (to.isEmpty() || toLeader && !to.contains(","));
         }
 
         /**
@@ -103,11 +103,11 @@ final class Sessions {
         long thoughtFrom;
         String thoughtWhole = "", thoughtLive = "";
 
-        Msg(Bubble.Kind kind, String text) {
+        Msg(Kind kind, String text) {
             this(kind, text, null);
         }
 
-        Msg(Bubble.Kind kind, String text, List<String> files) {
+        Msg(Kind kind, String text, List<String> files) {
             this.kind = kind;
             this.text = text;
             this.files = files == null ? new ArrayList<>() : files;
@@ -115,7 +115,7 @@ final class Sessions {
 
         /** For a chat list row: a reply's words only, without the names of its pictures; empty if it has none. */
         String preview() {
-            return kind == Bubble.Kind.BUDDY ? text : label();
+            return kind == Kind.BUDDY ? text : label();
         }
 
         /** Text for places that can't show attachments (bubble panel). */
@@ -124,7 +124,7 @@ final class Sessions {
             int count = files.size() + linux.size();
             String one = !files.isEmpty() ? Attachments.name(files.get(0)) : linux.get(0).substring(linux.get(0).lastIndexOf('/') + 1);
             String n = count == 1 ? "📎 " + one : BuddyApp.plural(R.plurals.attach_count, count, count);
-            return text.isEmpty() ? n : kind == Bubble.Kind.BUDDY ? text + "\n" + n : n + "\n" + text;
+            return text.isEmpty() ? n : kind == Kind.BUDDY ? text + "\n" + n : n + "\n" + text;
         }
     }
 
@@ -191,6 +191,10 @@ final class Sessions {
          * while untouched: brought back from the archive, pinned or written in, it is a chat like any (ChatHub).
          */
         boolean editCopy;
+        /** Its name was made by a model from its first message, not given by the user (saved): editing that message renews it. */
+        boolean autoNamed;
+        /** Its first message, while its name is still to be made from it (see ChatHub.nameNow); not saved. */
+        String nameFrom;
         /** The own folder Buddy once made for this chat ("" when none): going back to "its own folder" returns there. */
         String madeFolder = "";
         /** Files sent to Linux tools (LinuxFiles) stay, in ~/.buddy/work/incoming, when the chat is deleted. */
@@ -286,6 +290,8 @@ final class Sessions {
          */
         volatile long streamAt;
         volatile boolean phoneStep;
+        /** The service whose server its agent's latest request couldn't connect to (ChatHub.unreachable), or null. Not saved. */
+        volatile String unreachable;
         /** The user skipped its agent in this run (Auto: the message goes on to the next route). Not saved. */
         volatile boolean autoSkip;
         /** Steps begun whose end hasn't come, and the latest ones with their details in memory (see ChatHub.addStep). */
@@ -330,7 +336,7 @@ final class Sessions {
         /**
          * How this chat asks before its agent's actions, until the user changes it (the line under the chat's header):
          * "" as App permissions say; "routine": routine approvals go ahead in every app (what "Allowed without asking"
-         * does for chosen apps, see Guard.runRule); "strict": apps on Trust ask like the others (see Tools.mode).
+         * does for chosen apps, see Guard.runRule); "strict": apps on Trust ask like the others.
          */
         volatile String approvals = "";
         /** Phone commands in this chat (issue #101): "" as Settings → Background mode says, "ask" or "never". */
@@ -343,6 +349,11 @@ final class Sessions {
         final java.util.Set<String> apps = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
         /** The current run is a scheduled task's: its end is a notification, as in long-task mode. */
         boolean scheduledRun;
+        /**
+         * The user wrote to this chat from its notice (ReplyNotices): the answer is a notification too, whether or not the
+         * phone is in use, as they may be looking at a watch. Runtime, until that answer.
+         */
+        boolean answerNotice;
         /** How the current run ended so far: null (fine), "stopped" or "failed". */
         String outcome;
 
@@ -353,6 +364,11 @@ final class Sessions {
         boolean auto;
         final java.util.Set<String> autoOff = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
         String autoRoute = "";
+        /**
+         * The order of Auto's list decides where the next message goes, not the agent that answered last: the user
+         * moved a row since the last message, or no agent answered that one. Saved: it holds after a restart too.
+         */
+        boolean autoAnew;
         /**
          * The user's message Auto carries (saved, for a wait across a restart): what its agent got (before any
          * hand-over), its attachments, where its bubble is, the routes it went to and hit their limit with, and the
@@ -466,7 +482,7 @@ final class Sessions {
                     .put("archived", false).put("interrupted", false).put("parent", "").put("slot", 0)
                     .put("ctx_used", 0).put("updated", System.currentTimeMillis())
                     // (it works in the first chat's folder, as before, but the folder stays that chat's own)
-                    .put("own_folder", false).put("wants_own", false).put("made_folder", "").put("edit_copy", false);
+                    .put("own_folder", false).put("wants_own", false).put("made_folder", "").put("edit_copy", false).put("auto_named", false);
             o.remove("schedule");
             o.remove("allowed");
             o.remove("later");
@@ -545,17 +561,17 @@ final class Sessions {
         return false;
     }
 
-    void add(Session s, Bubble.Kind kind, String text) {
+    void add(Session s, Kind kind, String text) {
         add(s, kind, text, null);
     }
 
-    void add(Session s, Bubble.Kind kind, String text, List<String> files) {
+    void add(Session s, Kind kind, String text, List<String> files) {
         add(s, new Msg(kind, text, files));
     }
 
     /** A message made beforehand (a thinking step, see ChatHub.think). */
     void add(Session s, Msg m) {
-        final Bubble.Kind kind = m.kind;
+        final Kind kind = m.kind;
         final String text = m.text;
         final List<String> files = m.files;
         s.messages.add(m);
@@ -566,11 +582,11 @@ final class Sessions {
             s.cut = true; // the chat says so, and offers the agent's own record of the start where there is one
         }
         s.updated = System.currentTimeMillis();
-        if (kind == Bubble.Kind.USER && s.title.isEmpty()) s.title = autoTitle(text, files);
+        if (kind == Kind.USER && s.title.isEmpty()) s.title = autoTitle(text, files);
         // keep most recently used first
         all.remove(s);
         all.add(0, s);
-        if (kind == Bubble.Kind.STEP) saveSoon(s);
+        if (kind == Kind.STEP) saveSoon(s);
         else save(s);
     }
 
@@ -723,7 +739,7 @@ final class Sessions {
         }
         JSONObject o = new JSONObject().put("id", s.id).put("backend", s.backend).put("title", s.title).put("model", s.model)
                 .put("effort", s.effort).put("actual_model", s.actualModel).put("ctx_used", s.ctxUsed).put("ctx_window", s.ctxWindow)
-                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
+                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("auto_named", s.autoNamed).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
                 .put("next_agent", s.nextAgent).put("next_model", s.nextModel == null ? JSONObject.NULL : s.nextModel)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
@@ -754,6 +770,7 @@ final class Sessions {
             if (!s.autoOff.isEmpty()) o.put("auto_off", new JSONArray(s.autoOff));
         }
         if (!s.autoRoute.isEmpty()) o.put("auto_route", s.autoRoute);
+        if (s.autoAnew) o.put("auto_anew", true);
         if (!s.autoPrompt.isEmpty()) {
             o.put("auto_prompt", s.autoPrompt).put("auto_steps", s.autoSteps).put("auto_msg_at", s.autoMsgAt)
                     .put("auto_files", new JSONArray(s.autoFiles)).put("auto_tried", new JSONArray(s.autoTried));
@@ -784,6 +801,7 @@ final class Sessions {
         s.ownFolder = o.optBoolean("own_folder") && FilePlaces.isOwnPath(s.folder);
         s.wantsOwn = o.optBoolean("wants_own") && s.folder.isEmpty();
         s.editCopy = o.optBoolean("edit_copy");
+        s.autoNamed = o.optBoolean("auto_named");
         s.madeFolder = FilePlaces.isOwnPath(o.optString("made_folder")) ? o.optString("made_folder") : s.ownFolder ? s.folder : "";
         s.background = o.optBoolean("background");
         if (o.has("lite")) s.lite = o.optBoolean("lite");
@@ -833,6 +851,7 @@ final class Sessions {
         JSONArray ao = o.optJSONArray("auto_off");
         for (int j = 0; ao != null && j < ao.length(); j++) s.autoOff.add(ao.optString(j));
         s.autoRoute = o.optString("auto_route", "");
+        s.autoAnew = o.optBoolean("auto_anew");
         s.autoPrompt = o.optString("auto_prompt", "");
         s.liteAsk = o.optString("lite_ask", "");
         s.liteEarlier = o.optString("lite_earlier", "");
@@ -853,7 +872,7 @@ final class Sessions {
             List<String> files = new ArrayList<>();
             JSONArray f = m.optJSONArray("f");
             if (f != null) for (int k = 0; k < f.length(); k++) files.add(f.getString(k));
-            Msg msg = new Msg(Bubble.Kind.valueOf(m.getString("k")), m.getString("t"), files);
+            Msg msg = new Msg(Kind.valueOf(m.getString("k")), m.getString("t"), files);
             JSONArray lx = m.optJSONArray("lx");
             if (lx != null) for (int k = 0; k < lx.length(); k++) msg.linux.add(lx.getString(k));
             msg.scheduled = m.optBoolean("s");
@@ -880,7 +899,7 @@ final class Sessions {
                 msg.thoughtMs = m.optLong("tms");
             }
             // Older versions saved waiting and stopping as tools. Keep the time on the last real step.
-            if (msg.kind == Bubble.Kind.STEP && msg.work == null && msg.thought == null
+            if (msg.kind == Kind.STEP && msg.work == null && msg.thought == null
                     && (msg.text.equals(app.getString(R.string.hub_still_reading_phone))
                     || msg.text.equals(app.getString(R.string.hub_still_reading_local))
                     || msg.text.equals(app.getString(R.string.hub_still_waiting))
@@ -889,8 +908,8 @@ final class Sessions {
                 if (s.autoMsgAt > s.messages.size()) s.autoMsgAt--;
                 if (msg.ranMs > 0) for (int i = s.messages.size() - 1; i >= 0; i--) {
                     Msg before = s.messages.get(i);
-                    if (before.kind == Bubble.Kind.USER || before.ranMs > 0) break;
-                    if (before.kind != Bubble.Kind.STEP) continue;
+                    if (before.kind == Kind.USER || before.ranMs > 0) break;
+                    if (before.kind != Kind.STEP) continue;
                     before.ranMs = msg.ranMs;
                     before.ranEnd = msg.ranEnd;
                     break;

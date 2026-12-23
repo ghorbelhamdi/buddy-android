@@ -48,8 +48,10 @@ echo "BUDDY_STATUS starting" >&2
 # As few processes as works (5 instead of 9): Android 12+ kills app child processes once all apps together run
 # more than about 32 (the phantom process limit), and Termux's are often the ones it picks. One renderer where
 # possible, the network service in the browser process, no spare renderer, no built-in extensions.
+# The cache of web pages keeps to 100 MB (Chromium's own limit goes by the free space: it had grown past 800 MB on a
+# phone). Sign-ins aren't in it.
 exec chromium --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-zygote \
-  --user-data-dir="$PROFILE" --remote-debugging-pipe --no-first-run --no-default-browser-check \
+  --user-data-dir="$PROFILE" --disk-cache-size=104857600 --remote-debugging-pipe --no-first-run --no-default-browser-check \
   --renderer-process-limit=1 --disable-extensions --disable-component-extensions-with-background-pages \
   --disable-background-networking --enable-features=NetworkServiceInProcess2 \
   --disable-features=Translate,MediaRouter,OptimizationHints,SpareRendererForSitePerProcess \

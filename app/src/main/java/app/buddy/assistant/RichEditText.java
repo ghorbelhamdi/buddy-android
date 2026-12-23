@@ -6,7 +6,9 @@ import android.content.Context;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.method.MetaKeyKeyListener;
 import android.view.ContentInfo;
+import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
@@ -19,6 +21,7 @@ import java.util.List;
 /**
  * The chat composers' text field (the bubble's and the chat screen's): it also takes images, from the keyboard (its
  * clipboard, stickers, GIFs) and from Paste, and hands them over to be attached instead of pasting text (issue #6).
+ * Enter on a real keyboard sends (issue #181).
  */
 final class RichEditText extends EditText {
     interface Images {
@@ -30,9 +33,68 @@ final class RichEditText extends EditText {
     private Images images;
     /** What came from the keyboard while its images are copied: the access it granted lasts while it's kept. */
     private final List<Object> holding = new ArrayList<>();
+    private Runnable enter;
+    /** When the Enter that was taken here went down (each press has its own time): the rest of that press is taken too. */
+    private long taken = -1;
+    /** That Enter hasn't done its work yet: it does it as the key comes up. */
+    private boolean due;
 
     RichEditText(Context c) {
         super(c);
+    }
+
+    /**
+     * What Enter on a real keyboard does (built in, Bluetooth, USB) instead of a new line, once a press. Shift+Enter
+     * still makes one, and so does the on-screen keyboard's Enter. It is done as the key comes up: sending folds the
+     * bubble's panel, and a key still held down then goes on in the app behind it, with new lines.
+     */
+    void onEnter(Runnable r) {
+        enter = r;
+    }
+
+    @Override
+    public boolean onKeyDown(int code, KeyEvent e) {
+        if (enter != null && isEnter(code)) {
+            if (e.getRepeatCount() > 0 && e.getDownTime() == taken) return true; // (held down: no new lines)
+            if (e.getRepeatCount() == 0 && real(e)) {
+                taken = e.getDownTime();
+                due = true;
+                return true;
+            }
+        } else if (due && e.getUnicodeChar() != 0 && e.getEventTime() - taken < 500) {
+            entered(); // (typing fast, the next letter comes before Enter is up: it isn't part of the message)
+        }
+        return super.onKeyDown(code, e);
+    }
+
+    /** Only the key whose press was taken: a keyboard app can use Enter to accept a word and pass on just its release. */
+    @Override
+    public boolean onKeyUp(int code, KeyEvent e) {
+        if (isEnter(code) && e.getDownTime() == taken) {
+            taken = -1;
+            if (e.isCanceled()) due = false; // (another window came up while it was held: it wasn't let go here)
+            entered();
+            return true;
+        }
+        return super.onKeyUp(code, e);
+    }
+
+    private void entered() {
+        if (!due) return;
+        due = false;
+        enter.run();
+    }
+
+    private static boolean isEnter(int code) {
+        return code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
+    }
+
+    /** Enter alone, on a keyboard with keys: not the on-screen one's, nor one an app typed (their device is virtual). */
+    private boolean real(KeyEvent e) {
+        return e.hasNoModifiers() && (e.getFlags() & KeyEvent.FLAG_SOFT_KEYBOARD) == 0
+                && e.getDevice() != null && !e.getDevice().isVirtual()
+                // (Shift tapped just before instead of held, as on a phone's small keyboard)
+                && MetaKeyKeyListener.getMetaState(getText(), KeyEvent.META_SHIFT_ON) != 1;
     }
 
     void onImages(Images l) {

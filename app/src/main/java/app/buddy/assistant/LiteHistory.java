@@ -61,8 +61,8 @@ final class LiteHistory {
     private LiteHistory() {
     }
 
-    /** The history to put before the new message, or "" when there is none. */
-    static String of(List<Item> items) {
+    /** The history to put before the new message, or "" when there is none. screen: the agent can use the phone's screen. */
+    static String of(List<Item> items, boolean screen) {
         // exchanges: each user's message with what follows it, up to the next one (anything before the first is
         // Buddy's own and stays out)
         List<List<Item>> ex = new ArrayList<>();
@@ -85,8 +85,9 @@ final class LiteHistory {
                 .append(" exchanges: the older ones are left out)");
         // ("done: don't do them again": without it, an on-phone model given "You have browser" after a question went
         // back to the task before it 7 times in 20, with it once; measured on the investigation's replays)
-        b.append(". Those tasks are done: don't do them again. Their steps, screens and tool results are not here, and "
-                + "the screen has changed since, so read it again before you act on it. Use this to understand the new "
+        b.append(". Those tasks are done: don't do them again. " + (screen ? "Their steps, screens and tool results are not here, and "
+                + "the screen has changed since, so read it again before you act on it."
+                : "Their steps and tool results are not here.") + " Use this to understand the new "
                 + "message (what \"it\", \"her\" or \"tomorrow\" refer to); the new message is your task now.]\n\n");
         for (int i = from; i < total; i++) b.append(parts.get(i));
         return b.append("[End of the earlier conversation. The new message follows.]\n\n").toString();

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy MCP's own wording, in Arabic. Source and translator notes: mcp-app/src/overlay/res/values/strings_overlay.xml. -->
+<resources>
+    <string name="perms_modes_intro">موثوق: يعمل الوكيل هنا بمفرده، دون نوافذ منبثقة للموافقة.\nصارم: قواعد الأزرار التي وضعتها هي التي تقرر. تتطلب أزرار مثل «إرسال» و«دفع» و«حذف»… موافقتك على بطاقة.\nذكي: القواعد أولًا، ثم يفحص الذكاء الاصطناعي المراجِع في Buddy Code كل نقرة أخرى مقارنةً بطلبك. الإجراءات التي تشغّلها من هنا تعمل كما في «صارم».\nلا يمكن للوكلاء أبدًا النقر على Buddy MCP نفسه.</string>
+    <string name="guard_why_setup">مقترَح: اسألني أولًا</string>
+    <string name="routines_need_access">الوصول إلى الشاشة متوقف.</string>
+    <string name="routine_saved_note">تم حفظ الإجراء «%1$s» (Buddy MCP ← الإجراءات المحفوظة)</string>
+    <string name="pause_call_ended_title">انتهت المكالمة · Buddy MCP متوقف مؤقتًا</string>
+</resources>
