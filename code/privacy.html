@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buddy Code privacy policy</title>
+<meta name="description" content="What data Buddy Code handles, where it goes and why.">
+<link rel="canonical" href="https://ghorbelhamdi.github.io/buddy-android/code/privacy.html">
+<style>
+:root{--bg:#f7f7fa;--card:#fff;--text:#16161d;--muted:#5d5d6e;--line:#e3e3ea;--accent:#a84a2b}
+@media (prefers-color-scheme:dark){:root{--bg:#121218;--card:#1c1c24;--text:#ececf1;--muted:#a3a3b3;--line:#2c2c37;--accent:#e38a6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:clamp(28px,6vw,38px);line-height:1.2;margin:0 0 16px}
+h2{font-size:24px;line-height:1.3;margin:40px 0 8px}
+h3{font-size:19px;margin:28px 0 8px}
+a{color:var(--accent);overflow-wrap:anywhere}
+li{margin:6px 0}
+code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em;overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
+pre code{border:0;padding:0}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+blockquote{margin:16px 0;padding:2px 16px;border-left:3px solid var(--line);color:var(--muted)}
+.draft{background:#b3261e;color:#fff;padding:10px 16px;text-align:center}
+nav{margin-bottom:24px;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="guide.html">Buddy Code guide</a> · <span>Privacy policy</span></nav>
+<h1 id="buddy-code-privacy-policy">Buddy Code privacy policy</h1>
+<p><em>Last updated: 23 December 2026</em></p>
+<p>Buddy Code is an open-source Android app (Apache 2.0) by Hamdi Ghorbel, on Google Play as <code>app.buddy.code</code>. In the app it is called Buddy. It runs AI agents of your choice in chats on your phone. This policy says what data it handles, where that data goes and why. The source code is public at <a href="https://github.com/ghorbelhamdi/buddy-android">https://github.com/ghorbelhamdi/buddy-android</a>, so every statement here can be checked.</p>
+<h2 id="in-short">In short</h2>
+<ul>
+<li>What you write to an agent, and what the agent reads for you, goes from your phone to the AI service you chose. It doesn't pass through us.
+</li>
+<li>We get only what you send us yourself: with <strong>Report</strong> under a reply, or as a bug report on GitHub, which is public.
+</li>
+<li>There are no ads, no analytics, no advertising ID and no Buddy account. We don't sell data.
+</li></ul>
+<h2 id="data-sent-to-the-ai-service-you-choose">Data sent to the AI service you choose</h2>
+<p>The agents run inside the app, in a small Linux, and talk to their own service, encrypted (HTTPS). What you type or say, the files and photos you attach, what tools return to the agent (see below) and the notifications your rules pass on are sent to:</p>
+<ul>
+<li><strong>Claude Code:</strong> Anthropic, under your Claude account. <a href="https://www.anthropic.com/legal/privacy">https://www.anthropic.com/legal/privacy</a>
+</li>
+<li><strong>Codex:</strong> OpenAI, under your ChatGPT account. <a href="https://openai.com/policies/privacy-policy">https://openai.com/policies/privacy-policy</a>
+</li>
+<li><strong>OpenCode:</strong> the provider of the model you pick; by default OpenCode's free models, which need no account. With an OpenCode account, OpenCode also loads that account's settings, and its web search sends search queries to OpenCode. <a href="https://opencode.ai/legal/privacy-policy">https://opencode.ai/legal/privacy-policy</a>
+</li>
+<li><strong>Antigravity:</strong> Google, under your Google account. <a href="https://policies.google.com/privacy">https://policies.google.com/privacy</a>
+</li>
+<li><strong>Grok:</strong> xAI, under your Grok account. <a href="https://x.ai/legal/privacy-policy">https://x.ai/legal/privacy-policy</a>
+</li>
+<li><strong>Copilot:</strong> GitHub, under your GitHub account. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement</a>
+</li>
+<li><strong>Pi:</strong> the provider you connect to it, under that account or key. That provider's policy applies.
+</li>
+<li><strong>Mistral Vibe:</strong> Mistral AI, under your Mistral account or key. <a href="https://legal.mistral.ai/terms/privacy-policy">https://legal.mistral.ai/terms/privacy-policy</a>
+</li>
+<li><strong>Muse Code:</strong> Meta, under your Meta account or key. <a href="https://www.facebook.com/privacy/policy">https://www.facebook.com/privacy/policy</a>
+</li>
+<li><strong>Hermes:</strong> the provider you connect to it (ChatGPT, Claude or a service you added), under that account or key.
+</li></ul>
+<p>You can also connect other services with a key (for example OpenRouter, <a href="https://openrouter.ai/privacy">https://openrouter.ai/privacy</a>) or a model server of your own. Then the same data goes there. A server of your own on your network may not use encryption; that is up to how you set it up.</p>
+<p>You sign in to these services on their own pages. Buddy never sees your passwords. The sign-ins stay in the app's private storage on your phone. What the services do with what they receive, how long they keep it and whether they learn from it is in their policies and in your settings there. The agents are programs by those companies, and some send their maker usage or error data of their own under the same policies.</p>
+<p>Buddy sends a few small extra requests of its own:</p>
+<ul>
+<li>a new chat's first message, once, to give the chat a short name (Claude Code and Codex chats only, not incognito ones);
+</li>
+<li>for a notification rule that may answer without you, the rule, the notification and the reply, to Claude Code or Codex, which checks the reply first;
+</li>
+<li>with an app that lends the phone's screen connected (see below), and only for apps you set to <strong>Smart</strong> there: your request, the step and the text on the screen, to Claude Code or Codex, which checks the step first.
+</li></ul>
+<h2 id="what-agents-can-read-and-when">What agents can read, and when</h2>
+<p>Agents get data from your phone only through the tools below. Each has a switch in Settings → Tools and connections → Tools. What a tool returns goes to the agent, and so to its AI service.</p>
+<ul>
+<li><strong>Notifications:</strong> optional, and only after you agree in the app and give Buddy Code notification access in Android's settings.
+<ul>
+<li><em>Notification rules:</em> Buddy compares each new notification with your rules on the phone. One that matches goes to the agent you picked for the rule, with the app's name, the sender, the text and your instruction. Others are ignored: not stored and not sent.
+</li>
+<li><em>The notifications tool:</em> an agent can read the notifications that show now, for example when you ask what came in: app, sender and text.
+</li>
+<li><em>Answering:</em> an agent can answer through a notification's Reply button. You approve it first, unless you gave the rule a countdown or "Don't ask".
+</li>
+<li><em>Reply from notifications:</em> a switch of its own, off unless you turn it on, which needs no notification access. A chat's notifications then have a Reply button, and what is written there goes to that chat's agent like a message you type. Android lets every app with notification access press such a button, so while the switch is on, such an app can write to Buddy too. A paired watch shows the phone's notifications, with the end of an answer in them, through the watch's own app. Incognito chats' notifications carry no text and have no Reply.
+</li>
+<li>The access also lets Buddy see what is playing, to control it and to pause it while a reply is read aloud.
+</li></ul>
+</li>
+<li><strong>Location:</strong> only when an agent asks for it, only while Buddy Code is open, and only after you allow it on a card, every time. The agent gets the coordinates, the accuracy and the address, which your phone's own address service looks up. Location access is also needed to start a scheduled message on a Wi-Fi network you name, as Android shows network names only with it. The chat's agent can be told that network's name, as part of its schedule.
+</li>
+<li><strong>Calendar:</strong> an agent can read events (title, time, place and which calendar) once you allow it. To add one, it opens your calendar app with the event filled in, and you save it.
+</li>
+<li><strong>Photos and files:</strong> only what you attach, share to Buddy, or photograph when an agent asks you to. Buddy can't read your photo library or your other files.
+</li>
+<li><strong>Clipboard:</strong> read only after you allow it on a card, every time. Agents can also put a text on it.
+</li>
+<li><strong>The phone:</strong> battery, network, storage, time, and the names of the installed apps, when an agent asks.
+</li>
+<li><strong>Background browser:</strong> optional. A web browser (Chromium) inside the app, which agents use and you can watch. The websites it opens see it as they see any browser, and get what is typed there. The agent reads the pages. Its cookies and sign-ins stay in the app until you tap <strong>Wipe browser data</strong>. Agents never type passwords, one-time codes or payment details.
+</li>
+<li><strong>The phone's screen:</strong> optional. Buddy Code can't read your screen itself. A separate app from the Buddy project can lend it the screen, once you connect the two and confirm it in that app with your fingerprint or PIN. Then, while an agent works on a task that needs it:
+<ul>
+<li><em>What is read:</em> the text, buttons and fields of the apps on the screen, and pictures of it. That can include personal information that shows there, such as messages, names, addresses or order details.
+</li>
+<li><em>Where it goes:</em> from that app to Buddy Code, on the phone, and from there to the agent and its AI service, like everything else a tool returns.
+</li>
+<li><em>What stays:</em> what the agent read is in the chat's steps. Buddy Code also keeps a small picture of the screen after a step, for a chat's last 3 runs, only on the phone. They are deleted with the chat, and there are none for incognito chats.
+</li>
+<li><em>Who can use it:</em> the agents in Buddy Code, and with them every program that runs in its Linux. Agents in your own terminals and on your computers get the screen only if you turn on <strong>Let other terminals use the phone screen</strong>. <strong>Remove pairing</strong> ends the connection.
+</li></ul>
+</li>
+<li><strong>Your own MCP servers and computers:</strong> if you add any, agents send them what the task needs.
+</li></ul>
+<h2 id="voice">Voice</h2>
+<p>The microphone is used only after you tap the mic, start live voice, or open Buddy with the assistant gesture, a headset's button or <strong>Talk</strong>.</p>
+<ul>
+<li><strong>Voice input</strong> goes to the engine you pick in Settings: your phone's speech recognizer (often Google's, under its own policy), Claude's dictation (Anthropic) or ChatGPT's (OpenAI).
+</li>
+<li><strong>Live voice</strong> sends the conversation's sound to OpenAI, under your ChatGPT account, and plays ChatGPT's voice. It can go on while you use another app, with a notification that ends it.
+</li>
+<li><strong>Reading replies aloud:</strong> in the phone's own voice, in ChatGPT's voices (the text goes to OpenAI), in a voice of your ElevenLabs account (the text goes to ElevenLabs, <a href="https://elevenlabs.io/privacy-policy">https://elevenlabs.io/privacy-policy</a>), or through a speech server you set up yourself (the text goes to the address you entered, with the key if you gave one). A server of your own on your network may not use encryption; that is up to how you set it up.
+</li></ul>
+<p>Buddy doesn't keep recordings.</p>
+<h2 id="reports-you-send-us">Reports you send us</h2>
+<p>Under each reply is <strong>Report</strong>. When you send one, we get:</p>
+<ul>
+<li>the reason you picked and the note you may add;
+</li>
+<li>the start of the reply (at most 4 KB);
+</li>
+<li>the names of the agent and the model, and Buddy Code's version;
+</li>
+<li>the start of your message (at most 4 KB), only if you switch that on.
+</li></ul>
+<p>A report has no name, account or device identifier in it. It is sent over HTTPS and stored privately with Cloudflare (Workers and Workers KV), which runs the server for us. That server sees your IP address, as any server does, uses it for a minute to limit how many reports come from one place, and doesn't store it with the report. We read reports to find harmful answers and to improve how Buddy Code guards against them. We don't share them.</p>
+<p>Reports are deleted after 90 days. To have one deleted earlier, write to the address at the end, with about when you sent it and a few words of the reply.</p>
+<p>A report that can't be sent waits in the app and goes out later. One from an incognito chat is never written to storage.</p>
+<p><strong>Bug reports</strong> are separate. <strong>Report a bug on GitHub</strong> in Settings → Check Buddy first shows you what goes in: the phone's model and Android version, Buddy Code's version, the default agent, the installed agents with their versions and whether they are signed in, and the checks that failed. No chats or notifications are in it. If you go on, your browser opens a new issue on our GitHub page with this filled in, so GitHub gets it then. We get it only once you submit the issue there, under your GitHub account. You can change it first. An issue is public, and stays until it is deleted on GitHub.</p>
+<h2 id="other-devices-tailscale-and-terminals">Other devices, Tailscale and terminals</h2>
+<p>These are all off until you turn them on.</p>
+<ul>
+<li><strong>Other devices</strong> shows your chats in a browser on a device you pair. The data goes from your phone to that device over Tailscale, a private network you set up yourself (<a href="https://tailscale.com/privacy-policy">https://tailscale.com/privacy-policy</a>), not through us.
+</li>
+<li><strong>Phone tools on Tailscale</strong> and <strong>phone tools in your own sessions</strong> let agents on your computers, or in a terminal app on this phone, use the tools above. Each needs a key that Buddy makes. What they read goes to those agents' AI services.
+</li>
+<li><strong>Remote Control</strong> connects a session in Buddy with your Claude app (through Anthropic) or the ChatGPT app (through OpenAI).
+</li>
+<li><strong>SSH</strong> into Buddy's Linux works from this phone only.
+</li></ul>
+<h2 id="what-is-stored-on-your-phone">What is stored on your phone</h2>
+<p>Your chats, settings, sign-ins, keys, rules and the agents' files are in the app's private storage. API keys that Buddy holds are encrypted. An incognito chat is deleted when Buddy restarts. You can delete each chat in the app, and uninstalling Buddy Code deletes everything. Android's own cloud backup is off for it.</p>
+<p>A backup is a file you make yourself, in Downloads/Buddy. It holds your chats and settings, and no sign-ins or keys. Files you save to Downloads stay there until you delete them.</p>
+<h2 id="downloads">Downloads</h2>
+<p>Buddy Code downloads programs and models when you set them up: a small Linux from Alpine Linux (alpinelinux.org, or the server you choose), the agents from their makers or npm and PyPI (for Antigravity also a system library from Debian, deb.debian.org or snapshot.debian.org), Chromium for the background browser, and a model for this phone from Hugging Face (<a href="https://huggingface.co/privacy">https://huggingface.co/privacy</a>). Those servers see your IP address and what is downloaded, and nothing else about you.</p>
+<p>About once a day, on a network that isn't metered, Buddy Code also asks npm (registry.npmjs.org) and GitHub (github.com) for the newest version of some of the agents you installed, to tell you about updates. They see your IP address and which agent is asked about. Some agents look for their own updates with their makers too.</p>
+<p>With <strong>a model on this phone</strong>, chats don't leave the phone.</p>
+<h2 id="permissions">Permissions</h2>
+<p>Every permission of Buddy Code, what it is for, and what happens without it:</p>
+<div class="table"><table><tr><th>Permission</th><th>What it is for</th></tr>
+<tr><td><code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code></td><td>Reaching the services above; waiting while the phone is offline</td></tr>
+<tr><td><code>HIDE_OVERLAY_WINDOWS</code></td><td>Keeping other apps' windows off the small card on which you approve a step</td></tr>
+<tr><td><code>ACCESS_WIFI_STATE</code></td><td>Offering the Wi-Fi network you are on when you set a scheduled message to start there</td></tr>
+<tr><td><code>POST_NOTIFICATIONS</code></td><td>Approvals, finished tasks and work in progress. Without it, you see them only in the app</td></tr>
+<tr><td><code>VIBRATE</code></td><td>A short buzz with an approval card or a reply</td></tr>
+<tr><td><code>RECORD_AUDIO</code>, <code>MODIFY_AUDIO_SETTINGS</code></td><td>Voice input and live voice. Without them, you type</td></tr>
+<tr><td><code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code></td><td>Finishing the work you started (a task, an install, a download) while you use other apps, with a notification that says so</td></tr>
+<tr><td><code>FOREGROUND_SERVICE_MICROPHONE</code></td><td>Keeping a live voice call going while you use another app</td></tr>
+<tr><td><code>WAKE_LOCK</code></td><td>Finishing a rule's or a scheduled message's work with the screen off</td></tr>
+<tr><td><code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code></td><td>Asking Android not to hold back rules and scheduled messages. Without it, they may run late</td></tr>
+<tr><td><code>SCHEDULE_EXACT_ALARM</code>, <code>RECEIVE_BOOT_COMPLETED</code></td><td>Scheduled messages at their time, also after a restart. Without exact alarms, they come a few minutes late</td></tr>
+<tr><td><code>SET_ALARM</code></td><td>Setting an alarm or a timer in your clock app when you ask for one</td></tr>
+<tr><td><code>READ_CALENDAR</code></td><td>Reading your calendar, as above. Without it, agents can't</td></tr>
+<tr><td><code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_FINE_LOCATION</code></td><td>Your location, as above, never in the background. Without them, agents can't get it</td></tr>
+<tr><td><code>BLUETOOTH_CONNECT</code>, <code>BLUETOOTH</code> (Android 11 and older)</td><td>Starting a scheduled message when a Bluetooth device you pick connects</td></tr>
+<tr><td>Notification access</td><td>Notification rules, the notifications tool and what is playing, as above</td></tr>
+<tr><td>Seeing installed apps</td><td>Naming apps in rules and for agents. Buddy Code sees only apps that have an icon to open them, and an app that lends the screen</td></tr>
+</table></div>
+<h2 id="children">Children</h2>
+<p>Buddy Code is for adults. It isn't directed at children, and we don't knowingly get data from them.</p>
+<h2 id="changes-and-contact">Changes and contact</h2>
+<p>Changes to this policy are published here, with their history in the public repository. Questions, and requests to delete a report: <a href="mailto:buddy.android.app@gmail.com">buddy.android.app@gmail.com</a>.</p>
+</main>
+</body>
+</html>

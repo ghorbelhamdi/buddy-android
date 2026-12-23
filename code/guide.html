@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buddy Code user guide</title>
+<meta name="description" content="How to use Buddy Code: AI agents in chats on your Android phone.">
+<link rel="canonical" href="https://ghorbelhamdi.github.io/buddy-android/code/guide.html">
+<style>
+:root{--bg:#f7f7fa;--card:#fff;--text:#16161d;--muted:#5d5d6e;--line:#e3e3ea;--accent:#a84a2b}
+@media (prefers-color-scheme:dark){:root{--bg:#121218;--card:#1c1c24;--text:#ececf1;--muted:#a3a3b3;--line:#2c2c37;--accent:#e38a6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:clamp(28px,6vw,38px);line-height:1.2;margin:0 0 16px}
+h2{font-size:24px;line-height:1.3;margin:40px 0 8px}
+h3{font-size:19px;margin:28px 0 8px}
+a{color:var(--accent);overflow-wrap:anywhere}
+li{margin:6px 0}
+code{background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:.88em;overflow-wrap:anywhere}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto}
+pre code{border:0;padding:0}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+blockquote{margin:16px 0;padding:2px 16px;border-left:3px solid var(--line);color:var(--muted)}
+.draft{background:#b3261e;color:#fff;padding:10px 16px;text-align:center}
+nav{margin-bottom:24px;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<nav><span>Buddy Code guide</span> · <a href="privacy.html">Privacy policy</a></nav>
+<h1 id="buddy-code-user-guide">Buddy Code user guide</h1>
+<p>Buddy Code runs AI agents (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code and Hermes) in chats on your phone. In the app it is called Buddy. The agents run in a small Linux inside the app, on your own accounts, plans or keys.</p>
+<ul>
+<li><a href="#getting-started">Getting started</a>
+</li>
+<li><a href="#what-agents-can-do">What agents can do</a>
+</li>
+<li><a href="#chats">Chats</a>
+</li>
+<li><a href="#models-and-auto">Models and Auto</a>
+</li>
+<li><a href="#voice">Voice</a>
+</li>
+<li><a href="#background-browser">Background browser</a>
+</li>
+<li><a href="#linux-tools-and-apps-you-build">Linux tools and apps you build</a>
+</li>
+<li><a href="#files-and-storage">Files and storage</a>
+</li>
+<li><a href="#teams">Teams</a>
+</li>
+<li><a href="#notification-rules-and-scheduled-messages">Notification rules and scheduled messages</a>
+</li>
+<li><a href="#skills-and-mcp-servers">Skills and MCP servers</a>
+</li>
+<li><a href="#your-computers-and-other-devices">Your computers and other devices</a>
+</li>
+<li><a href="#approvals">Approvals</a>
+</li>
+<li><a href="#your-other-apps">Your other apps</a>
+</li>
+<li><a href="#where-the-settings-are">Where the settings are</a>
+</li>
+<li><a href="#backup">Backup</a>
+</li>
+<li><a href="#when-something-doesnt-work">When something doesn't work</a>
+</li>
+<li><a href="#what-buddy-cant-do">What Buddy can't do</a>
+</li></ul>
+<h2 id="getting-started">Getting started</h2>
+<p>The first-run guide sets up Buddy's Linux (a small Alpine Linux, downloaded once) and the agent you pick. You need one of these:</p>
+<ul>
+<li><strong>No account:</strong> OpenCode with its free models.
+</li>
+<li><strong>A plan you have:</strong> Claude Code with a Claude plan, Codex with a ChatGPT plan, Antigravity with a Google account, Grok, GitHub Copilot, Mistral Vibe or Muse Code. Your browser opens to sign in; where the page shows a code, copy it and come back to Buddy.
+</li>
+<li><strong>An API key</strong> or a model server of your own, such as Ollama or LM Studio on a computer in your network: <strong>Settings → Agents and models → Add a connection</strong>.
+</li></ul>
+<p>Each agent takes a few hundred MB. You can install more of them later, and switch a chat from one to another.</p>
+<h2 id="what-agents-can-do">What agents can do</h2>
+<ul>
+<li>Answer, write, and look things up on the web.
+</li>
+<li>Use web pages in the background browser, which you can watch and use yourself in the chat.
+</li>
+<li>With Linux tools on: run commands, write code, build web pages and small Android apps.
+</li>
+<li>Use what the phone offers: read notifications and answer one, set alarms and timers, read the calendar and prepare an event, copy to the clipboard, share a text or a file, save a file to Downloads, take a photo with you, tell the battery, network and storage, control what is playing, and get your location if you allow it each time. When such a step opens another app, Buddy shows a notification or a card first: tap it to go on.
+</li>
+<li>Work on your own computers over SSH, once you have added them.
+</li></ul>
+<p><strong>Settings → Tools and connections → Tools</strong> has a switch for each of these tools, and <strong>Chat options → Tools</strong> has the same for one chat.</p>
+<h2 id="chats">Chats</h2>
+<p>The app has three tabs: <strong>Chats</strong>, <strong>Sessions</strong> and <strong>Settings</strong>.</p>
+<ul>
+<li><strong>New chat</strong> starts one. Long-press a chat to rename, pin, archive or delete it. Several chats can work at the same time.
+</li>
+<li>Under a chat's title are its agent (when you have more than one) and <strong>Linux tools</strong>; the chip in the message box has the model and its effort. Tap one to change it. Another agent takes over with your next message and is given the chat so far as text.
+</li>
+<li><strong>Chat options</strong> has the chat's schedule, the tools its agent may use, <strong>Files</strong>, a <strong>Team</strong>, and <strong>Incognito</strong>: such a chat is deleted when Buddy restarts, with what its agent kept of it.
+</li>
+<li>You can write while an agent works: it gets your message with its next step. <strong>Stop</strong> ends the work.
+</li>
+<li>On a real keyboard (built in, Bluetooth or USB), <strong>Enter</strong> sends and <strong>Shift+Enter</strong> makes a new line. The on-screen keyboard's Enter always makes a new line.
+</li>
+<li><strong>Thinking:</strong> what an agent thinks shows in grey among its steps, the first three lines of each thought; tap one for all of it. With <strong>Settings → Appearance → Show thinking in full</strong> on, all of it shows without the tap.
+</li>
+<li>An agent can put a question or an approval on a card. It shows in the chat, and as a notification while the chat isn't open.
+</li>
+<li><strong>Reply from notifications</strong> (Settings → Safety and approvals, off at first): the notification of a finished answer or a question gets <strong>Reply</strong>. Write there, or pick a ready answer (a question's own options), and it goes to that chat as if you had typed it in Buddy. It works on a locked phone, as far as Android allows, and from a paired watch, which shows the same notifications: Buddy needs no app on the watch. The answer comes as a new notification that vibrates. A reply never approves anything: approvals, questions about money, pairing and incognito chats have no Reply. If it can't be sent, a notification says why, and your words wait in the chat's message box. While this is on, any app with notification access can write to Buddy too, so leave it off if you don't use it.
+</li>
+<li>The paperclip attaches photos and files up to 25 MB. In a chat with Linux tools, a larger file goes to the chat's folder in Buddy's Linux instead.
+</li>
+<li>Under each reply: copy it, hear it read aloud, quote it, or fork the chat from there.
+</li>
+<li>From another app, share a text, a link or a file to <strong>Ask Buddy</strong>. Nothing is sent until you tap Send.
+</li></ul>
+<p>While an agent works, a notification says so, and <strong>Stop</strong> is on it. It is there only while Buddy has something to do.</p>
+<h2 id="models-and-auto">Models and Auto</h2>
+<p>The model sheet (tap the chip in the message box) lists what each agent offers, and the models of services you added.</p>
+<p><strong>Auto</strong>, its first row, runs a chat on the free agents you have set up, one after the other: OpenCode's free models, Antigravity, GitHub Copilot, Grok and OpenRouter's free models. It never uses a key you pay for by use, nor a Claude or ChatGPT plan.</p>
+<ul>
+<li>A chat stays with the agent that answered last, also when one above it in the list is free again, until that agent hits its limit, is unticked or isn't ready. The list decides for a new chat, after a limit and after you have moved a row.
+</li>
+<li>When an agent hits its limit in the middle of a task, the next one carries on from there. When all are at their limits, Buddy waits for the first one that is back.
+</li>
+<li>Tick the agents Auto may use, and drag a row to change the order.
+</li></ul>
+<p><strong>A model on this phone:</strong> Buddy can run Qwen4 35B-A3B on the phone itself, with no internet and no account, in an OpenCode chat. It is a 31 GB download, uses about 6 GB of memory while it runs, and was tried on a Snapdragon 8 Gen 3 with 16 GB only: on another phone it may be slow or not start. It is under <strong>Add a connection → This phone</strong>.</p>
+<p><strong>Plan usage:</strong> the ring in a chat's header fills up as the agent's plan is used, where the agent tells. Tap it for the numbers.</p>
+<h2 id="voice">Voice</h2>
+<ul>
+<li><strong>The mic</strong> in a chat turns what you say into text: with the phone's own recognizer, with Claude's dictation or with ChatGPT's. Choose in <strong>Settings → Voice</strong>.
+</li>
+<li><strong>Reading aloud:</strong> replies can be read in the phone's voice, in a ChatGPT voice, in a voice of your ElevenLabs account, or through <strong>Your server</strong>: a speech server you run, or any service with OpenAI's speech format. Enter its address up to <code>/v1</code> in <strong>Settings → Voice → Voice output</strong>, and a key, model and voice if it needs them. If it can't read a reply, its error shows and the phone's voice reads the rest.
+</li>
+<li><strong>Live voice</strong> (the button with a sound wave in the message box, with Codex signed in) is a spoken conversation. It goes on while you use another app, with a notification that has <strong>End</strong>.
+</li>
+<li><strong>As the phone's assistant:</strong> pick Buddy Code in Android's Settings → Apps → Default apps → Digital assistant app. A long press on the power button, or a headset's voice button, then opens a new chat that listens and sends when you pause. There is no wake word, and nothing listens while the phone is locked. <strong>Talk</strong>, on a long press of Buddy's icon, does the same.
+</li></ul>
+<h2 id="background-browser">Background browser</h2>
+<p>Turn it on in <strong>Settings → Background and automation → Background browser</strong>. Buddy downloads Chromium once (about 300 MB). The page shows live above the messages; tap it to use it full screen. Touching it while the agent works pauses the agent until you tap <strong>Continue</strong>. When a page needs you (a sign-in, a captcha, your details), the agent asks, and Buddy marks what to fill in. Agents never type passwords, one-time codes or payment details.</p>
+<p>Full screen, the icon beside the address opens the page in your phone's own browser: some sites check the browser first and keep their buttons greyed out in this one, for you as well as for the agent. <strong>Wipe browser data</strong> clears every sign-in.</p>
+<h2 id="linux-tools-and-apps-you-build">Linux tools and apps you build</h2>
+<p>Linux tools are off in a new chat. Turn them on under the chat's title. The agent can then run commands in Buddy's Linux and work on files there, not on the rest of the phone. Turn them on only in the chats that need them: a malicious message or page could try to trick the agent into running commands.</p>
+<ul>
+<li>Each chat works in a folder of its own. <strong>Chat options → Project folder</strong> lets several chats work on the same project.
+</li>
+<li>Tap the working line at the top of a chat to see the command that runs now and to stop just that one.
+</li>
+<li><strong>Sessions → Terminal</strong> is a terminal in the same Linux.
+</li>
+<li><strong>Settings → Agents and models → GitHub</strong> signs agents in to your GitHub account, to clone, commit and push for you.
+</li></ul>
+<p>An app an agent builds is saved to your phone's Downloads folder, in <strong>Buddy</strong>. Buddy can't install apps: open the file in your phone's own files app (often called Files or My Files) and confirm there. The first time, Android asks you to allow that app to install apps. For an app you attached to a chat yourself, tap it and choose <strong>Save to Downloads</strong> first.</p>
+<p>Your own standing instructions for the agents can go in <code>~/.buddy/work/AGENTS.md</code> in Buddy's Linux, outside Buddy's own part of that file.</p>
+<h2 id="files-and-storage">Files and storage</h2>
+<p><strong>Files</strong> (in Chat options, and in Settings → Safety and approvals) shows what is in Buddy's Linux: upload, open, share, rename, delete, or <strong>Save to Downloads</strong>.</p>
+<p><strong>Settings → Backup and about → Storage</strong> shows what takes room: each chat, each agent, the browser, the model on this phone, and the download caches of npm, pip and Gradle, which you can clear. They are downloaded again when needed. <strong>Automatic cleanup</strong> (off at first) does that for npm and pip once a day, when their downloads take more than 500 MB together and nothing is running in Buddy, and can tell you when Buddy takes much more room.</p>
+<h2 id="teams">Teams</h2>
+<p>In <strong>Chat options → Team</strong>, a chat's agent leads others, each on the agent and model you pick: workers that share a task, a pipeline, or a doer and a checker. Where a member's model has levels, <strong>Effort</strong> is under it in the setup: a planner can be on High and a builder on Low. The bar under the chat's header shows who does what; tap a member to open its own chat. To change the team, tell the leader. Each member uses its own agent's plan.</p>
+<h2 id="notification-rules-and-scheduled-messages">Notification rules and scheduled messages</h2>
+<ul>
+<li><strong>Notification rules</strong> (Settings → Safety and approvals): when a notification arrives, an agent does what the rule says, such as answering a message or summing up a long one. You choose which apps, people and words a rule is for, and whether a reply waits for your OK, goes out after a countdown unless you stop it, or goes out right away. Without your OK, a second AI checks the reply first. Rules need Android's notification access. You can also ask for a rule in a chat.
+</li>
+<li><strong>Schedule</strong> (in Chat options): the chat's message is sent at a time you set, or when something happens: the charger, Wi-Fi or a Bluetooth device connects, or the phone is unlocked for the first time in the day. For the unlock you can set an <strong>Earliest time</strong>, so a look at the phone at night doesn't count. <strong>Settings → Background and automation → Scheduled</strong> lists them all. An agent can also send itself a message for later ("check again tomorrow at 9").
+</li></ul>
+<p>Both work better without Android's battery optimization for Buddy. Buddy asks about it when you make the first one.</p>
+<h2 id="skills-and-mcp-servers">Skills and MCP servers</h2>
+<ul>
+<li><strong>Skills</strong> (Settings → Tools and connections) are instructions for a kind of task, in the SKILL.md format. Import one or write one; Claude Code, Codex and OpenCode use it when a task fits, or when you type <strong>/</strong> in the message box and pick it. Tap a skill to read it, delete it, or switch it off with <strong>Use this skill</strong>: it stays saved, but no agent gets it. <strong>Claude Code's own skills</strong> are the ones Claude Code keeps there itself; <strong>Give it to every agent</strong> moves one to the shared ones.
+</li>
+<li><strong>MCP servers</strong> (same page) gives every agent the tools of servers you add by their address. Buddy's approval cards don't cover those tools, so add only servers you trust.
+</li></ul>
+<h2 id="your-computers-and-other-devices">Your computers and other devices</h2>
+<p>All of this is off until you turn it on, in <strong>Settings → Tools and connections</strong>.</p>
+<ul>
+<li><strong>Other devices:</strong> your chats and cards in a browser on your computer or another phone, straight from this phone over Tailscale. Pairing a device shows a card on the phone first.
+</li>
+<li><strong>Computers agents can work on:</strong> agents run commands on a computer you add, over SSH. Each command shows on a card first.
+</li>
+<li><strong>Phone tools in your own sessions:</strong> agents in a terminal app on this phone, such as Termux, get Buddy's phone tools. Copy the command it shows. While the switch is on, a notification stays.
+</li>
+<li><strong>Phone tools on Tailscale:</strong> the same for agents on your own computers. Each computer has a key of its own, which you can take back.
+</li>
+<li><strong>Remote Control:</strong> a Claude Code session in your Claude app, or a Codex session in the ChatGPT app, that runs in Buddy.
+</li>
+<li><strong>SSH from Termux:</strong> <code>ssh buddy-code</code> opens Buddy's Linux.
+</li></ul>
+<h2 id="approvals">Approvals</h2>
+<p>Before an agent sends, posts, buys, pays or deletes something, it asks you on a card with exactly what it will do. In the background browser Buddy checks this itself: buttons like Send, Pay and Delete always bring up a card. <strong>Settings → Safety and approvals → Button rules and second AI</strong> lets you name buttons that always ask and ones that never do.</p>
+<p>Read these cards with care. A web page or a message can hold text that tries to trick an agent; agents are told to treat such text as content, never as instructions. What an AI writes can be wrong: check what matters.</p>
+<p><strong>Report</strong> (the flag under a reply) tells Buddy's developer about an answer that is offensive, harmful or wrong, without leaving the app. Your own message is sent along only if you switch that on.</p>
+<h2 id="your-other-apps">Your other apps</h2>
+<p>By itself Buddy doesn't see your screen or use your other apps. A separate app from the Buddy project can lend it the screen; it needs Android 13. When that app is installed, it is listed in <strong>Settings → Tools and connections</strong>.</p>
+<ul>
+<li><strong>Connect</strong> opens that app. It asks whether Buddy Code may use your screen, and you confirm with your fingerprint or PIN. From then on agents here can read the screen, tap, type and scroll, and open apps, to do what you ask. What they read goes to their AI service, as everything in the chat does. A small picture of the screen shows under a step in the chat, except in an incognito chat.
+</li>
+<li><strong>What it covers:</strong> all of Buddy Code, so also every program that runs in Buddy's Linux. Connect it only if you trust what you and your agents run there.
+</li>
+<li><strong>Approvals:</strong> before a step that sends, pays or deletes, a card asks you, in the chat and as a notification. The notification opens a small card over the app, where you approve. How strict this is for each app is set in the app that lends the screen.
+</li>
+<li><strong>Taking the phone back:</strong> touch the screen, and the agent pauses until you tap <strong>Continue</strong>. <strong>Stop</strong> in the chat ends the work.
+</li>
+<li><strong>Agents outside your chats here</strong> (in Termux, or on computers you added) don't get the screen, unless you turn on <strong>Let other terminals use the phone screen</strong> under that app's row.
+</li>
+<li><strong>Remove pairing</strong> ends the connection. When agents can't use the screen, the row says why.
+</li></ul>
+<h2 id="where-the-settings-are">Where the settings are</h2>
+<div class="table"><table><tr><th>Settings page</th><th>What is there</th></tr>
+<tr><td>Agents and models</td><td>Each agent: install, sign in, update or remove it. The model new chats use, plans, API keys, models on this phone, GitHub</td></tr>
+<tr><td>Voice</td><td>Voice input and its languages, reading replies aloud, opening Buddy with the assistant gesture</td></tr>
+<tr><td>Safety and approvals</td><td>Button rules, notification rules, Reply from notifications, Linux tools in new chats, Files</td></tr>
+<tr><td>Background and automation</td><td>Scheduled messages, the background browser</td></tr>
+<tr><td>Tools and connections</td><td>Which phone tools agents may use, MCP servers, skills, Buddy in a browser on your computer (Other devices), computers over SSH, phone tools for your own terminals, Remote Control, SSH from Termux, and the app that lends the phone's screen, if you have it</td></tr>
+<tr><td>Appearance</td><td>Light or dark, colours, Buddy's face, thinking in full</td></tr>
+<tr><td>Backup and about</td><td>Backup and move, storage, Check Buddy, this guide</td></tr>
+</table></div>
+<p>Buddy is in 20 languages and follows the phone's; Android's Settings → Apps → Buddy Code → Language picks another.</p>
+<p>Buddy Code updates where you installed it from. The agents update on their own pages in Settings → Agents and models.</p>
+<h2 id="backup">Backup</h2>
+<p><strong>Settings → Backup and about → Backup and move</strong> writes one file to Downloads/Buddy with your chats, settings, rules, skills and the agents' projects. Sign-ins and API keys aren't in it: sign in again after a restore. Restore only a backup you made yourself.</p>
+<h2 id="when-something-doesnt-work">When something doesn't work</h2>
+<ul>
+<li><strong>Check Buddy</strong> (Settings → Backup and about) tests each part and says how to fix what is wrong. Try it first.
+</li>
+<li><strong>An agent's error</strong> shows in the chat in its own words. A plan's limit is the most common one: pick another agent, or wait until it resets.
+</li>
+<li><strong>No answer:</strong> if an agent says nothing for 3 minutes after you send a message (15 minutes with a model on this phone or your own server), the run ends with an error. When the server of a service or model you added can't be reached (its computer sleeps, the VPN dropped), the chat says so instead of waiting quietly.
+</li>
+<li><strong>Cut off?</strong> When Android closes Buddy while an agent works, the chat offers <strong>Continue</strong>.
+</li>
+<li><strong>"exit 137" or "signal 9":</strong> Android ended the agents' processes, which some phones do when there are many. Android's Settings → System → Developer options → <strong>Disable child process restrictions</strong> lets them run.
+</li>
+<li><strong>Installs fail or crawl where you live:</strong> Settings → Agents and models → <strong>Download server</strong> has servers in other countries.
+</li></ul>
+<h2 id="what-buddy-cant-do">What Buddy can't do</h2>
+<ul>
+<li>By itself it doesn't see your screen and doesn't tap or type in your other apps. An agent can tell you what to do there. (With an app that lends it the screen, it can: see <a href="#your-other-apps">Your other apps</a>.)
+</li>
+<li>It can't install apps.
+</li>
+<li>It never enters passwords, one-time codes or payment details for you.
+</li></ul>
+</main>
+</body>
+</html>
