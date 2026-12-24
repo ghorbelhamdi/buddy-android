@@ -131,6 +131,8 @@ public class StorageActivity extends Screen {
         body.addView(upkeepCard, up);
         renderUpkeep();
 
+        StorageReview.addCard(this, body);
+
         chatsHead = section(this, getString(R.string.storage_chats));
         body.addView(chatsHead, full());
         chatsCard = card(this);
@@ -793,7 +795,7 @@ public class StorageActivity extends Screen {
         return r;
     }
 
-    private static LinearLayout card(Context c) {
+    static LinearLayout card(Context c) {
         LinearLayout l = column(c);
         l.setBackground(rounded(c, CARD, 20));
         l.setClipToOutline(true);
