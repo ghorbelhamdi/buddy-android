@@ -72,6 +72,9 @@ final class CodexSpeech {
         opened = System.currentTimeMillis();
         web = new WebView(app);
         web.getSettings().setJavaScriptEnabled(true);
+        // the page carries a JavaScript interface: keep it away from file:// and content:// anything
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         final WebView mine = web;
         web.addJavascriptInterface(new Object() {

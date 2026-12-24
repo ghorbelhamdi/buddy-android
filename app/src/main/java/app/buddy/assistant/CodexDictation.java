@@ -166,6 +166,9 @@ final class CodexDictation {
         if (web != null) web.destroy();
         web = new WebView(c.getApplicationContext());
         web.getSettings().setJavaScriptEnabled(true);
+        // the page carries a JavaScript interface: keep it away from file:// and content:// anything
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -340,12 +343,6 @@ final class CodexDictation {
         } finally {
             reviews.remove(tid);
         }
-    }
-
-    /** Ends the app server, when Codex is removed: it would go on without its files, still signed in. */
-    static void stopServer() {
-        Process p = server;
-        if (p != null) Linux.killTree(p);
     }
 
     /** The running app server (a new one means conversations made on the old one are gone). */
