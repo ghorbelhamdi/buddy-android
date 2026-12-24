@@ -126,12 +126,21 @@ final class Backup {
 
     /** Writes the backup to Downloads/Buddy and returns its name. */
     static String create(Context c) throws Exception {
+        return create(c, null);
+    }
+
+    /** As above, reporting phase progress for the manual storage review. */
+    static String create(Context c, BackupProgress progress) throws Exception {
         runs.incrementAndGet();
         if (Edition.ON_DEMAND_SERVICE) CoreService.need(c, CoreService.Why.BACKUP,
                 "backup " + Thread.currentThread().getId(), c.getString(R.string.core_why_backup));
+        boolean ok = false;
         try {
-            return make(c);
+            String name = make(c, progress);
+            ok = true;
+            return name;
         } finally {
+            if (progress != null) progress.finish(ok);
             runs.decrementAndGet();
             if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.BACKUP, "backup " + Thread.currentThread().getId());
         }
@@ -209,7 +218,7 @@ final class Backup {
         for (String id : oc) ocWithout.append(' ').append(id);
     }
 
-    private static String make(Context c) throws Exception {
+    private static String make(Context c, BackupProgress progress) throws Exception {
         String name = "buddy-backup-" + new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(new Date()) + ".zip";
         File tmp = new File(c.getCacheDir(), "backup.zip");
         File linux = new File(c.getCacheDir(), "linux.tar.gz"), ocLinux = new File(c.getCacheDir(), "linux-opencode.tar.gz");
@@ -249,6 +258,8 @@ final class Backup {
             for (String f : e.folders) without.append(exclude("root/.buddy/work/" + f));
         }
         if (Linux.installed(c)) {
+            if (progress != null) progress.phase(R.string.backup_phase_linux,
+                    new File(Linux.root(c), "tmp/buddy-backup.tar.gz"), 0);
             String out = Linux.exec(c, "cd / && rm -f /tmp/buddy-backup.tar.gz; p=$(ls -d " + TAR_PARTS + " 2>/dev/null); "
                     + "[ -z \"$p\" ] || tar czf /tmp/buddy-backup.tar.gz --exclude=node_modules --exclude=build "
                     + "--exclude=.gradle --exclude=.cxx "
@@ -276,6 +287,8 @@ final class Backup {
             // OpenCode's database, without its sign-ins, in an archive of its own (busybox tar takes no -C between
             // files). It can't be made (an old Node without node:sqlite): it stays out, never the file as it is
             writeScript(c);
+            if (progress != null) progress.phase(R.string.backup_phase_opencode,
+                    new File(Linux.root(c), "tmp/buddy-oc.tar.gz"), 0);
             String oc = Linux.exec(c, "o=/tmp/buddy-oc; rm -rf $o /tmp/buddy-oc.tar.gz; if [ -f /" + OC_DB + " ]; then "
                     + "mkdir -p $o/" + OC_DB.substring(0, OC_DB.lastIndexOf('/')) + " && r=$(node --no-warnings " + OC_SCRIPT
                     + " copy /" + OC_DB + " $o/" + OC_DB + ocWithout + " 2>&1) && [ \"$(printf '%s\\n' \"$r\" | tail -1)\" = OK ] "
@@ -291,6 +304,7 @@ final class Backup {
             ocMade.delete();
         }
         File prefsDir = new File(c.getApplicationInfo().dataDir, "shared_prefs");
+        if (progress != null) progress.phase(R.string.backup_phase_chats, tmp, 0);
         try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(tmp))) {
             z.putNextEntry(new ZipEntry("buddy-backup.txt"));
             z.write(("Buddy " + BuildInfo.VERSION + " backup\n").getBytes());
@@ -335,8 +349,10 @@ final class Backup {
             if (anim.isFile()) addFile(z, anim, "files/face.anim");
             File animCrop = new File(c.getFilesDir(), "face.anim.crop"); // (where the bubble crops it)
             if (animCrop.isFile()) addFile(z, animCrop, "files/face.anim.crop");
-            if (linux.isFile()) addFile(z, linux, "linux.tar.gz");
-            if (ocLinux.isFile()) addFile(z, ocLinux, "linux-opencode.tar.gz");
+            if (progress != null) progress.phase(R.string.backup_phase_archives, null,
+                    linux.length() + ocLinux.length());
+            if (linux.isFile()) addFile(z, linux, "linux.tar.gz", progress);
+            if (ocLinux.isFile()) addFile(z, ocLinux, "linux-opencode.tar.gz", progress);
         } finally {
             linux.delete();
             ocLinux.delete();
@@ -354,7 +370,8 @@ final class Backup {
         Uri u = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
         if (u == null) throw new Exception("Couldn't write to Downloads.");
         try (OutputStream o = c.getContentResolver().openOutputStream(u); InputStream in = new FileInputStream(tmp)) {
-            pump(in, o);
+            if (progress != null) progress.phase(R.string.backup_phase_saving, null, tmp.length());
+            pump(in, o, progress);
         } finally {
             tmp.delete();
         }
@@ -678,18 +695,29 @@ final class Backup {
     }
 
     private static void addFile(ZipOutputStream z, File f, String name) throws Exception {
+        addFile(z, f, name, null);
+    }
+
+    private static void addFile(ZipOutputStream z, File f, String name, BackupProgress progress) throws Exception {
         z.putNextEntry(new ZipEntry(name));
         try (InputStream in = new FileInputStream(f)) {
-            pump(in, z);
+            pump(in, z, progress);
         }
         z.closeEntry();
     }
 
     /** in to out; neither is closed. */
     private static void pump(InputStream in, OutputStream out) throws Exception {
+        pump(in, out, null);
+    }
+
+    private static void pump(InputStream in, OutputStream out, BackupProgress progress) throws Exception {
         byte[] buf = new byte[64 * 1024];
         int n;
-        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+            if (progress != null) progress.add(n);
+        }
     }
 
     private static void copyFile(File from, File to) throws Exception {

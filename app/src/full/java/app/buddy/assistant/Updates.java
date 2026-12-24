@@ -145,6 +145,8 @@ public final class Updates extends BroadcastReceiver {
         installerOpenedAt = System.currentTimeMillis();
         android.content.pm.PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
         pendingPkg = pi == null ? null : pi.packageName;
+        c.getSharedPreferences("installer_guard", 0).edit().putString("package", pendingPkg)
+                .putLong("opened", installerOpenedAt).commit();
     }
 
     // ------------------------------------------------------------ daily check
