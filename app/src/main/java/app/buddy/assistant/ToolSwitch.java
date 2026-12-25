@@ -61,6 +61,7 @@ final class ToolSwitch {
             {"browser", "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll",
                     "browser_back", "browser_screenshot", "browser_tabs"},
             {"schedule", "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"},
+            {"memory", "memory_search", "memory_save", "memory_forget"},
             {"advanced", "team", "team_change", "team_start", "phone_shell", "run_on_computer"},
     } : new String[][]{
             {"apps", "list_apps", "share", "save_to_downloads"},
@@ -71,6 +72,7 @@ final class ToolSwitch {
             {"browser", "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll",
                     "browser_back", "browser_screenshot", "browser_tabs"},
             {"schedule", "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"},
+            {"memory", "memory_search", "memory_save", "memory_forget"},
             {"advanced", "team", "team_change", "team_start", "run_on_computer"},
     };
 

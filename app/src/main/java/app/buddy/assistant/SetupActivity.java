@@ -1486,6 +1486,11 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 SchedulesActivity.class);
         sch.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
         ex.addView(sch, full());
+        ex.addView(divider(), lineParams());
+        View mem = navRow(R.drawable.ms_memory, getString(R.string.memory_title), getString(R.string.memory_row),
+                Prefs.memoryEnabled(this), MemoryActivity.class);
+        mem.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
+        ex.addView(mem, full());
         fullRows("routines", ex);
         addCard(ex);
     }

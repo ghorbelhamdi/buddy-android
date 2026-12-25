@@ -71,6 +71,21 @@ public final class MemoryManager {
     }
 
     /**
+     * Closes and clears the singleton instance (used before restoring {@code memory.db} from backup).
+     */
+    public static void closeInstance() {
+        synchronized (MemoryManager.class) {
+            if (instance != null) {
+                try {
+                    instance.close();
+                } catch (Exception ignored) {
+                }
+                instance = null;
+            }
+        }
+    }
+
+    /**
      * Creates an isolated manager instance (useful for tests or custom database names).
      */
     public MemoryManager(Context context, String dbName) {
@@ -273,6 +288,10 @@ public final class MemoryManager {
         return repository.list(category, projectId, agentId, status, limit);
     }
 
+    public int countByStatus(Status status, Category category) {
+        return repository.countByStatus(status, category);
+    }
+
     public void approvePending(long id) {
         synchronized (writeLock) {
             MemoryItem item = repository.getById(id);
@@ -369,6 +388,13 @@ public final class MemoryManager {
      * Non-blocking hook called at a compaction boundary before older context is discarded.
      */
     public void onCompaction(ExtractionRequest request, LlmClient client, Fencer fencer) {
+        enqueueExtraction(request, client, fencer);
+    }
+
+    /**
+     * Non-blocking hook called when Lite mode drops older exchanges from the prompt window.
+     */
+    public void onHistoryDropped(ExtractionRequest request, LlmClient client, Fencer fencer) {
         enqueueExtraction(request, client, fencer);
     }
 
@@ -669,5 +695,67 @@ public final class MemoryManager {
             sb.append(t);
         }
         return sb.toString();
+    }
+
+    /** Summary of an import operation. */
+    public static final class ImportResult {
+        public final int imported;
+        public final int confirmed;
+        public final int rejected;
+        public final int totalParsed;
+
+        public ImportResult(int imported, int confirmed, int rejected, int totalParsed) {
+            this.imported = imported;
+            this.confirmed = confirmed;
+            this.rejected = rejected;
+            this.totalParsed = totalParsed;
+        }
+    }
+
+    /** Exports all active memories as a human-readable JSON document. */
+    public String exportJson() throws org.json.JSONException {
+        List<MemoryItem> items = repository.list(null, null, null, Status.ACTIVE, 10_000);
+        return MemoryPort.exportJson(items, System.currentTimeMillis());
+    }
+
+    /** Exports all active memories as a human-readable Markdown document. */
+    public String exportMarkdown() {
+        List<MemoryItem> items = repository.list(null, null, null, Status.ACTIVE, 10_000);
+        return MemoryPort.exportMarkdown(items, System.currentTimeMillis());
+    }
+
+    /** Imports memories from JSON or Markdown, applying secret/policy-override and length validation. */
+    public ImportResult importMemories(String raw) throws org.json.JSONException {
+        List<MemoryDraft> drafts = MemoryPort.parseImport(raw);
+        int imported = 0;
+        int confirmed = 0;
+        int rejected = 0;
+        long now = System.currentTimeMillis();
+        for (MemoryDraft d : drafts) {
+            if (d == null || d.content == null) {
+                rejected++;
+                continue;
+            }
+            if (MemoryExtractor.containsSecret(d.content)
+                    || MemoryExtractor.containsSecret(d.summary)
+                    || MemoryExtractor.containsSecret(d.tags)
+                    || MemoryExtractor.containsPolicyOverride(d.content)
+                    || MemoryExtractor.containsPolicyOverride(d.summary)
+                    || MemoryExtractor.containsPolicyOverride(d.tags)) {
+                rejected++;
+                continue;
+            }
+            SaveResult res = save(d, now);
+            if (res.outcome == SaveOutcome.INSERTED) {
+                imported++;
+            } else if (res.outcome == SaveOutcome.CONFIRMED
+                    || res.outcome == SaveOutcome.MERGED
+                    || res.outcome == SaveOutcome.SUPERSEDED) {
+                confirmed++;
+            } else {
+                rejected++;
+            }
+        }
+        return new ImportResult(imported, confirmed, rejected, drafts.size());
     }
 }

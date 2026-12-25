@@ -207,6 +207,12 @@
             android:name=".StorageActivity"
             android:exported="false" />
 
+        <!-- Settings → Experience → Memory: persistent SQLite + FTS5 memory manager -->
+        <activity
+            android:name=".MemoryActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".SearchActivity"
             android:exported="false" />

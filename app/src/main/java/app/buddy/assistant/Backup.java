@@ -335,6 +335,16 @@ final class Backup {
             if (anim.isFile()) addFile(z, anim, "files/face.anim");
             File animCrop = new File(c.getFilesDir(), "face.anim.crop"); // (where the bubble crops it)
             if (animCrop.isFile()) addFile(z, animCrop, "files/face.anim.crop");
+            if (Prefs.memoryEnabled(c)) {
+                File memDb = c.getDatabasePath(app.buddy.assistant.memory.MemoryDatabase.DB_NAME);
+                if (memDb.isFile()) {
+                    try {
+                        app.buddy.assistant.memory.MemoryManager.get(c).checkpointForBackup();
+                    } catch (Exception ignored) {
+                    }
+                    addFile(z, memDb, "databases/" + app.buddy.assistant.memory.MemoryDatabase.DB_NAME);
+                }
+            }
             if (linux.isFile()) addFile(z, linux, "linux.tar.gz");
             if (ocLinux.isFile()) addFile(z, ocLinux, "linux-opencode.tar.gz");
         } finally {
@@ -475,6 +485,17 @@ final class Backup {
         File crop = new File(staging, "files/face.anim.crop"), myCrop = new File(c.getFilesDir(), "face.anim.crop");
         if (crop.isFile()) copyFile(crop, myCrop);
         else if (face.isFile()) myCrop.delete();
+        File memBackup = new File(staging, "databases/" + app.buddy.assistant.memory.MemoryDatabase.DB_NAME);
+        if (memBackup.isFile()) {
+            app.buddy.assistant.memory.MemoryManager.closeInstance();
+            File memTarget = c.getDatabasePath(app.buddy.assistant.memory.MemoryDatabase.DB_NAME);
+            File dbDir = memTarget.getParentFile();
+            if (dbDir != null) dbDir.mkdirs();
+            // Remove old WAL/SHM so SQLite never replays stale frames onto the restored snapshot.
+            new File(memTarget.getPath() + "-wal").delete();
+            new File(memTarget.getPath() + "-shm").delete();
+            copyFile(memBackup, memTarget);
+        }
         // the chats are the backup's: its chat files (2.2.26 on), or none, and then the chats in its settings (before);
         // the chats in memory save nothing more until the restart, so they can't write over them
         ChatHub.get(c).sessions.freeze();
