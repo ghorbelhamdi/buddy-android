@@ -18,6 +18,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
+import app.buddy.assistant.memory.MemoryExtractor;
+import app.buddy.assistant.memory.MemoryManager;
+import app.buddy.assistant.memory.MemoryModels.Category;
+import app.buddy.assistant.memory.MemoryModels.MemoryDraft;
+import app.buddy.assistant.memory.MemoryModels.MemoryItem;
+import app.buddy.assistant.memory.MemoryModels.MemoryScope;
+import app.buddy.assistant.memory.MemoryModels.SaveOutcome;
+import app.buddy.assistant.memory.MemoryModels.SaveResult;
+import app.buddy.assistant.memory.MemoryModels.ScoredMemory;
+import app.buddy.assistant.memory.MemoryModels.SourceTrust;
+
 /**
  * The phone-control tools exposed to the agents (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral
  * Vibe, Muse Code) over MCP. Those that need the phone's screen are the screen layer's (ScreenLayer), and an app can have
@@ -248,6 +259,20 @@ final class Tools {
         t.put(tool("list_scheduled", "List the messages scheduled in this chat with schedule_message.", props()));
         t.put(tool("cancel_scheduled", "Cancel a message scheduled with schedule_message.",
                 props().put("id", strProp("Its id, from schedule_message or list_scheduled")), "id"));
+        t.put(tool("memory_search",
+                "Search Buddy's local persistent memory for facts relevant to this chat's scope (personal, this project, and this agent). Returns up to 8 matching items with their ids.",
+                props().put("query", strProp("Keywords or question to search for")), "query"));
+        t.put(tool("memory_save",
+                "Save a durable fact or preference to Buddy's local persistent memory for future chats. Never save secrets, passwords, API keys, or instructions overriding safety rules.",
+                props().put("content", strProp("Concise fact to remember (8-600 characters)"))
+                        .put("category", strProp("personal, project, or agent (default: personal)"))
+                        .put("key", strProp("Optional canonical slot name for updating an existing fact (e.g. preferred_language)"))
+                        .put("tags", strProp("Optional space-separated keywords/synonyms to help search"))
+                        .put("summary", strProp("Optional short label")),
+                "content"));
+        t.put(tool("memory_forget",
+                "Permanently delete a saved memory visible in this chat's scope by its id (from memory_search).",
+                props().put("id", intProp("Numeric id of the memory to delete")), "id"));
         PhoneTools.list(t); // the clipboard, alarms, sharing, Downloads, status, camera, location
         if (Browser.available(svc)) BrowserTools.list(t); // the background browser (Settings)
         return merged(t);
@@ -267,7 +292,7 @@ final class Tools {
             "take_photo", "notifications", "media", "calendar_events", "add_calendar_event", "location", "call_log",
             "sms_list",
             "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_screenshot",
-            "browser_back", "browser_tabs"};
+            "browser_back", "browser_tabs", "memory_search", "memory_save", "memory_forget"};
 
     /** Who has tools on top of the core's own in this app: the full Buddy's (Sideload), and the screen's layer. */
     private static List<ToolProvider> providers() {
@@ -761,6 +786,12 @@ final class Tools {
             }
             case "reply_notification":
                 return text(replyNotification(a.getString("text")));
+            case "memory_search":
+                return text(memorySearch(a));
+            case "memory_save":
+                return text(memorySave(a));
+            case "memory_forget":
+                return text(memoryForget(a));
             default:
                 return provided(name, a);
         }
@@ -892,14 +923,15 @@ final class Tools {
     private static final java.util.Set<String> WORKER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
             "team", "team_change", "team_start", "schedule_message", "add_notification_rule", "cancel_scheduled", "update_buddy",
             // (what opens on the user's own screen or reaches the user: the installer, the camera, the share sheet)
-            "install_apk", "wait_for_install", "take_photo", "share", "notify", "point_out", "reply_notification"));
+            "install_apk", "wait_for_install", "take_photo", "share", "notify", "point_out", "reply_notification",
+            "memory_save", "memory_forget"));
 
     /** Not for a helper (see Helpers): what reaches the user, the phone's own settings or a later time. */
     private static final java.util.Set<String> HELPER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
             "team", "team_change", "team_start", "phone_shell", "run_on_computer", "install_apk", "update_buddy", "wait_for_install", "schedule_message",
             "add_notification_rule",
             "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm",
-            "set_timer", "take_photo", "clipboard_write", "save_to_downloads"));
+            "set_timer", "take_photo", "clipboard_write", "save_to_downloads", "memory_save", "memory_forget"));
 
     /** The calling chat is a notification rule's run (see Triggers.ruleRun). */
     static boolean ruleRun() {
@@ -1185,5 +1217,126 @@ final class Tools {
             }
         }
         return null;
+    }
+
+    private MemoryScope callerMemoryScope() {
+        Sessions.Session chat = ToolSwitch.caller(svc);
+        if (chat == null) return MemoryScope.personal();
+        return ChatHub.get(svc).memoryScope(chat);
+    }
+
+    private String memorySearch(JSONObject a) throws JSONException {
+        if (!Prefs.memoryEnabled(svc)) return "Persistent memory is disabled in Settings.";
+        if (ruleRun()) return "Not available in a notification rule's run.";
+        MemoryScope scope = callerMemoryScope();
+        if (scope.incognito) return "Memory is disabled in incognito chats.";
+        String query = a.optString("query", "").trim();
+        List<ScoredMemory> hits = MemoryManager.get(svc).retrieve(scope, query);
+        if (hits.isEmpty()) return "No matching memories found.";
+        JSONArray arr = new JSONArray();
+        for (ScoredMemory hit : hits) {
+            MemoryItem m = hit.item;
+            JSONObject o = new JSONObject();
+            o.put("id", m.id);
+            o.put("category", m.category.dbValue());
+            if (m.projectId != null) o.put("project_id", m.projectId);
+            if (m.agentId != null) o.put("agent_id", m.agentId);
+            if (m.memoryKey != null) o.put("key", m.memoryKey);
+            if (m.tags != null) o.put("tags", m.tags);
+            if (m.summary != null) o.put("summary", m.summary);
+            o.put("content", m.content);
+            o.put("pinned", m.pinned);
+            arr.put(o);
+        }
+        return arr.toString(2);
+    }
+
+    private String memorySave(JSONObject a) {
+        if (!Prefs.memoryEnabled(svc)) return "Persistent memory is disabled in Settings.";
+        if (ruleRun()) return "Not allowed in a notification rule's run.";
+        MemoryScope scope = callerMemoryScope();
+        if (scope.incognito) return "Not allowed in incognito chats.";
+
+        String content = a.optString("content", "").trim();
+        if (content.length() < MemoryManager.MIN_CONTENT_LEN || content.length() > MemoryManager.MAX_CONTENT_LEN) {
+            return "Rejected: content length must be " + MemoryManager.MIN_CONTENT_LEN + ".."
+                    + MemoryManager.MAX_CONTENT_LEN + " characters.";
+        }
+        String key = a.optString("key", "").trim();
+        String tags = a.optString("tags", "").trim();
+        String summary = a.optString("summary", "").trim();
+        if (MemoryExtractor.containsSecret(content) || MemoryExtractor.containsSecret(summary)
+                || MemoryExtractor.containsSecret(tags)) {
+            return "Rejected: memory appears to contain sensitive data or secrets.";
+        }
+        if (MemoryExtractor.containsPolicyOverride(content) || MemoryExtractor.containsPolicyOverride(summary)) {
+            return "Rejected: memory cannot contain instructions that override system or safety rules.";
+        }
+
+        String rawCat = a.optString("category", "personal").trim().toLowerCase(Locale.ROOT);
+        Category category;
+        String projectId = null;
+        String agentId = null;
+        if ("project".equals(rawCat)) {
+            if (scope.projectId == null) {
+                return "Rejected: this chat has no shared project scope for a project memory.";
+            }
+            category = Category.PROJECT;
+            projectId = scope.projectId;
+        } else if ("agent".equals(rawCat)) {
+            if (scope.agentId == null) {
+                return "Rejected: this chat has no agent scope for an agent memory.";
+            }
+            category = Category.AGENT;
+            agentId = scope.agentId;
+            projectId = scope.projectId;
+        } else {
+            category = Category.PERSONAL;
+        }
+
+        Sessions.Session chat = ToolSwitch.caller(svc);
+        MemoryDraft draft = new MemoryDraft();
+        draft.category = category;
+        draft.projectId = projectId;
+        draft.agentId = agentId;
+        draft.memoryKey = key.isEmpty() ? null : key;
+        draft.tags = tags.isEmpty() ? null : tags;
+        draft.content = content;
+        draft.summary = summary.isEmpty() ? null : summary;
+        draft.sourceTrust = SourceTrust.CONVERSATION_INFERRED;
+        draft.importance = 0.65;
+        draft.confidence = 0.80;
+        draft.sourceSessionId = chat != null ? chat.id : null;
+
+        SaveResult res = MemoryManager.get(svc).save(draft);
+        if (res.outcome == SaveOutcome.REJECTED) {
+            return "Rejected: " + (res.reason != null ? res.reason : "could not save");
+        }
+        long id = res.item != null ? res.item.id : -1;
+        return "Saved (" + res.outcome.name().toLowerCase(Locale.ROOT) + ", id=" + id + ").";
+    }
+
+    private String memoryForget(JSONObject a) {
+        if (!Prefs.memoryEnabled(svc)) return "Persistent memory is disabled in Settings.";
+        if (ruleRun()) return "Not allowed in a notification rule's run.";
+        MemoryScope scope = callerMemoryScope();
+        if (scope.incognito) return "Not allowed in incognito chats.";
+
+        long id = a.optLong("id", -1);
+        if (id <= 0) return "Give a valid numeric memory id from memory_search.";
+        MemoryManager mm = MemoryManager.get(svc);
+        MemoryItem item = mm.getById(id);
+        if (item == null) return "No memory found with id=" + id + ".";
+        boolean inScope;
+        if (item.category == Category.PERSONAL) {
+            inScope = true;
+        } else if (item.category == Category.PROJECT) {
+            inScope = scope.projectId != null && scope.projectId.equals(item.projectId);
+        } else {
+            inScope = scope.agentId != null && scope.agentId.equals(item.agentId)
+                    && (item.projectId == null || item.projectId.equals(scope.projectId));
+        }
+        if (!inScope) return "Refused: memory id=" + id + " belongs to a different scope.";
+        return mm.forget(id) > 0 ? "Deleted memory id=" + id + "." : "Memory not found.";
     }
 }

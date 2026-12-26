@@ -1369,4 +1369,47 @@ final class Prefs {
     static void setWaiting(Context c, String json) {
         sp(c).edit().putString("waiting", json).apply();
     }
+
+    /** Persistent SQLite + FTS5 memory system: master switch for retrieval and storage. */
+    static boolean memoryEnabled(Context c) {
+        return sp(c).getBoolean("memory_enabled", true);
+    }
+
+    static void setMemoryEnabled(Context c, boolean on) {
+        sp(c).edit().putBoolean("memory_enabled", on).apply();
+    }
+
+    /** Automatic background extraction of memories after completed runs and compactions. */
+    static boolean memoryAutoExtract(Context c) {
+        return sp(c).getBoolean("memory_auto_extract", true);
+    }
+
+    static void setMemoryAutoExtract(Context c, boolean on) {
+        sp(c).edit().putBoolean("memory_auto_extract", on).apply();
+    }
+
+    /** Retention TTL in days for newly extracted memories (0 = never expire). */
+    static int memoryRetentionDaysPersonal(Context c) {
+        return sp(c).getInt("memory_ttl_personal_days", 0);
+    }
+
+    static void setMemoryRetentionDaysPersonal(Context c, int days) {
+        sp(c).edit().putInt("memory_ttl_personal_days", Math.max(0, days)).apply();
+    }
+
+    static int memoryRetentionDaysProject(Context c) {
+        return sp(c).getInt("memory_ttl_project_days", 90);
+    }
+
+    static void setMemoryRetentionDaysProject(Context c, int days) {
+        sp(c).edit().putInt("memory_ttl_project_days", Math.max(0, days)).apply();
+    }
+
+    static int memoryRetentionDaysAgent(Context c) {
+        return sp(c).getInt("memory_ttl_agent_days", 120);
+    }
+
+    static void setMemoryRetentionDaysAgent(Context c, int days) {
+        sp(c).edit().putInt("memory_ttl_agent_days", Math.max(0, days)).apply();
+    }
 }

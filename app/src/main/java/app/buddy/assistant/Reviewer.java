@@ -132,6 +132,16 @@ final class Reviewer {
         }
     }
 
+    /**
+     * One-off, tool-free prompt on the given harness (used by memory extraction on the chat's own service).
+     */
+    static String rawPrompt(Context c, String harness, String system, String prompt, long timeoutMs) throws Exception {
+        if ("codex".equals(harness)) return CodexDictation.review(c, system, prompt, timeoutMs);
+        String out = claude(c, system, prompt).trim();
+        if (out.endsWith("\n[exit 0]")) return out.substring(0, out.length() - "\n[exit 0]".length()).trim();
+        throw new Exception(out.length() > 160 ? out.substring(0, 160) : out);
+    }
+
     private static Decision decide(Context c, String harness, String system, String prompt) {
         String name = "codex".equals(harness) ? "Codex" : "Claude";
         // (it may have begun updating since it was picked: the user decides on the card then)

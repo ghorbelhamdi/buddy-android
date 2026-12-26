@@ -168,6 +168,12 @@ final class Storage {
         LinkedHashMap<String, File[]> m = new LinkedHashMap<>();
         File files = c.getFilesDir();
         m.put("steps", new File[]{new File(files, "steps")});
+        File memDb = c.getDatabasePath(app.buddy.assistant.memory.MemoryDatabase.DB_NAME);
+        m.put("memory", new File[]{
+                memDb,
+                new File(memDb.getPath() + "-wal"),
+                new File(memDb.getPath() + "-shm")
+        });
         if (!Linux.installed(c)) return m;
         File r = Linux.root(c);
         m.put("models", new File[]{new File(r, "root/.buddy/onphone"), new File(c.getNoBackupFilesDir(), "parakeet")});

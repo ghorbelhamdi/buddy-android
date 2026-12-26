@@ -369,6 +369,10 @@ public class StorageActivity extends Screen {
             case "models":
                 return partRow(this, getString(R.string.storage_models), getString(R.string.storage_models_info), bytes,
                         null, true, null, () -> startActivity(new Intent(this, OnPhoneActivity.class)));
+            case "memory":
+                return partRow(this, getString(R.string.storage_memory), getString(R.string.storage_memory_info), bytes,
+                        getString(R.string.storage_open), true, () -> startActivity(new Intent(this, MemoryActivity.class)),
+                        () -> startActivity(new Intent(this, MemoryActivity.class)));
             case "browser":
                 return partRow(this, getString(R.string.storage_browser), busy ? busyInfo : getString(R.string.storage_browser_info),
                         bytes, getString(R.string.browser_wipe_action), !busy, () -> confirmSheet(this,

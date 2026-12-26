@@ -77,6 +77,7 @@ public class ToolsActivity extends Screen {
             case "talk": return new Object[]{R.drawable.ms_chat_bubble, violet};
             case "browser": return new Object[]{R.drawable.ms_public, ACCENT_TEXT};
             case "schedule": return new Object[]{R.drawable.ms_schedule, violet};
+            case "memory": return new Object[]{R.drawable.ms_memory, OK};
             default: return new Object[]{R.drawable.ms_terminal, OK};
         }
     }

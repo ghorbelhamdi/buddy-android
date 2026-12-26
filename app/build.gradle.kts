@@ -60,6 +60,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Release signing comes from environment variables (set as GitHub Actions secrets).
@@ -172,6 +173,12 @@ android {
     buildFeatures {
         buildConfig = false
     }
+}
+
+dependencies {
+    androidTestImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
 
 androidComponents {

@@ -48,13 +48,34 @@ final class LiteHistory {
     static final class Item {
         final Kind kind;
         final String who, text, files;
+        final int sourceIndex;
 
         /** files: names of what came with it ("" none): named only, their contents aren't in the history. */
         Item(Kind kind, String who, String text, String files) {
+            this(kind, who, text, files, -1);
+        }
+
+        Item(Kind kind, String who, String text, String files, int sourceIndex) {
             this.kind = kind;
             this.who = who == null ? "" : who;
             this.text = text == null ? "" : text.trim();
             this.files = files == null ? "" : files;
+            this.sourceIndex = sourceIndex;
+        }
+    }
+
+    /** Result of slicing a lite chat history, including any older exchanges that were dropped. */
+    static final class Slice {
+        final String text;
+        final int droppedExchanges;
+        final List<Item> droppedItems;
+        final int droppedEndIndex;
+
+        Slice(String text, int droppedExchanges, List<Item> droppedItems, int droppedEndIndex) {
+            this.text = text;
+            this.droppedExchanges = droppedExchanges;
+            this.droppedItems = droppedItems;
+            this.droppedEndIndex = droppedEndIndex;
         }
     }
 
@@ -63,6 +84,11 @@ final class LiteHistory {
 
     /** The history to put before the new message, or "" when there is none. screen: the agent can use the phone's screen. */
     static String of(List<Item> items, boolean screen) {
+        return slice(items, screen).text;
+    }
+
+    /** Slices the history to the lite window and returns both the formatted text and any dropped exchanges. */
+    static Slice slice(List<Item> items, boolean screen) {
         // exchanges: each user's message with what follows it, up to the next one (anything before the first is
         // Buddy's own and stays out)
         List<List<Item>> ex = new ArrayList<>();
@@ -78,7 +104,15 @@ final class LiteHistory {
         int total = parts.size(), from = Math.max(0, total - MAX_EXCHANGES), bytes = 0;
         for (int i = from; i < total; i++) bytes += utf8(parts.get(i));
         while (from < total - 1 && bytes > MAX_BYTES) bytes -= utf8(parts.get(from++));
-        if (from >= total) return "";
+        List<Item> dropped = new ArrayList<>();
+        int droppedEndIndex = 0;
+        for (int i = 0; i < from; i++) {
+            for (Item it : ex.get(i)) {
+                dropped.add(it);
+                if (it.sourceIndex >= droppedEndIndex) droppedEndIndex = it.sourceIndex + 1;
+            }
+        }
+        if (from >= total) return new Slice("", from, dropped, droppedEndIndex);
         StringBuilder b = new StringBuilder("[Earlier in this chat, oldest first: the user's messages and your answers, "
                 + "in words only");
         if (from > 0) b.append(" (the last ").append(total - from).append(" of ").append(total)
@@ -90,7 +124,8 @@ final class LiteHistory {
                 : "Their steps and tool results are not here.") + " Use this to understand the new "
                 + "message (what \"it\", \"her\" or \"tomorrow\" refer to); the new message is your task now.]\n\n");
         for (int i = from; i < total; i++) b.append(parts.get(i));
-        return b.append("[End of the earlier conversation. The new message follows.]\n\n").toString();
+        b.append("[End of the earlier conversation. The new message follows.]\n\n");
+        return new Slice(b.toString(), from, dropped, droppedEndIndex);
     }
 
     /** One exchange: the user's message, then the members' answers and the agent's own, as the chat had them. */

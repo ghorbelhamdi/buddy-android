@@ -11,6 +11,10 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.buddy.assistant.memory.MemoryExtractor;
+import app.buddy.assistant.memory.MemoryManager;
+import app.buddy.assistant.memory.MemoryModels;
+
 /** Chats shared by the app screens and the bubble. Runs on the main thread. */
 final class ChatHub {
     interface Listener {
@@ -446,6 +450,10 @@ final class ChatHub {
         }
         if (CodexLive.on(s)) CodexLive.end(null);
         StepLog.deleteChat(app, s.id);
+        try {
+            MemoryManager.get(app).onChatDeleted(s.id);
+        } catch (Throwable ignored) {
+        }
         FullFeatures full = Edition.full();
         if (full != null) full.chatDeleted(s.id);
         ScreenLayer screen = BuddyCore.get().screen();
@@ -967,6 +975,9 @@ final class ChatHub {
                     + (sendingAlso == null ? "" : "[This message also went to " + sendingAlso + " directly: what they "
                     + "answer shows in the chat, so don't pass it on to them.]\n\n") + forAgent;
         }
+        // Append/inject bounded local memory context per turn (never mutates static system prompt prefix / cache cut).
+        String memBlock = memoryContext(ses, text.isEmpty() ? ask : text, rule);
+        if (!memBlock.isEmpty()) forAgent = memBlock + "\n\n" + forAgent;
         // a new chat gets a folder of its own with its first message, named after it: until now every chat without a
         // project worked in the one shared workspace, where one chat's files got in another's way
         if (!rule) settleOwn(ses, text, files);
@@ -1830,9 +1841,13 @@ final class ChatHub {
                 for (String f : m.linux) files.append(files.length() > 0 ? ", " : "").append(f);
             }
             items.add(new LiteHistory.Item(k, who, k == LiteHistory.Kind.STEP || k == LiteHistory.Kind.RULE ? "" : m.text,
-                    files.toString()));
+                    files.toString(), i));
         }
-        return LiteHistory.of(items, Edition.screenReady());
+        LiteHistory.Slice slice = LiteHistory.slice(items, Edition.screenReady());
+        if (slice.droppedExchanges > 0) {
+            extractDroppedMemories(ses, slice.droppedItems, slice.droppedEndIndex);
+        }
+        return slice.text;
     }
 
     /** Buddy's "Added while working" line after a note of the user's (noted: that line's text around the name). */
@@ -2515,6 +2530,7 @@ final class ChatHub {
                         add(ses, Kind.STEP, app.getString(R.string.hub_compacted,
                                 Models.tokens(cm.optLong("pre_tokens")), Models.tokens(ses.ctxUsed)));
                     }
+                    extractMemories(ses, true);
                 } else if ("init".equals(ev.optString("subtype"))) {
                     ses.status = app.getString(R.string.hub_thinking);
                     // the model really in use (Claude Code says it here), shown when the chat is on "Default"
@@ -3294,6 +3310,7 @@ final class ChatHub {
         if (!handed) CodexLive.agentDone(ses, ses.outcome, !ses.lastReply.isEmpty());
         if (!handed) switchSoon(ses);
         if (!handed) nameNow(ses);
+        if (!handed) extractMemories(ses, false);
         // a quiet scheduled run that found nothing new ends without a notification (a failed one always says so)
         boolean quiet = ses.quietRun && ses.quietSaid && ses.outcome == null;
         // nobody is looking: the phone is locked, or the chat worked in the background and isn't the one on screen.
@@ -4008,5 +4025,153 @@ final class ChatHub {
     static String clip(String s, int n) {
         s = s.replace('\n', ' ');
         return s.length() > n ? s.substring(0, n - 1) + "…" : s;
+    }
+
+    /** Computes the strict memory scope for a chat session (never leaks incognito, ownFolder, or sibling agents). */
+    MemoryModels.MemoryScope memoryScope(Sessions.Session ses) {
+        Sessions.Session top = ses.parent.isEmpty() ? ses : sessions.find(ses.parent);
+        if (ses.incognito || (top != null && top.incognito)) {
+            return MemoryModels.MemoryScope.forIncognito();
+        }
+        String projectId = ses.folder != null && !ses.folder.isEmpty() && !ses.ownFolder ? ses.folder : null;
+        String agentId = !ses.member.isEmpty() && !ses.parent.isEmpty()
+                ? "team:" + ses.parent + ":" + ses.member
+                : ses.backend;
+        return MemoryModels.MemoryScope.of(projectId, agentId);
+    }
+
+    /** Retrieves a bounded, local-only memory block for per-turn context injection (zero network calls). */
+    private String memoryContext(Sessions.Session ses, String query, boolean rule) {
+        if (rule || !Prefs.memoryEnabled(app)) return "";
+        MemoryModels.MemoryScope scope = memoryScope(ses);
+        if (scope.incognito) return "";
+        try {
+            return MemoryManager.get(app).buildContextBlock(scope, query);
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /** Snapshots eligible turns and schedules non-blocking extraction on the chat's own configured service. */
+    private void extractMemories(final Sessions.Session ses, boolean compaction) {
+        if (ses == null || !Prefs.memoryEnabled(app) || !Prefs.memoryAutoExtract(app)) return;
+        if (Triggers.ruleRun(ses.id)) return;
+        if (!compaction && ("failed".equals(ses.outcome) || "stopped".equals(ses.outcome))) return;
+        MemoryModels.MemoryScope scope = memoryScope(ses);
+        if (scope.incognito) return;
+        // Privacy rule: only send chat excerpts to the chat's own configured service (mirrors Reviewer.names).
+        if (!Reviewer.names(app, ses)) return;
+
+        int endIndex = ses.messages.size();
+        if (endIndex == 0) return;
+        List<MemoryExtractor.Turn> turns = new ArrayList<>();
+        String lastText = "";
+        for (int i = 0; i < endIndex; i++) {
+            Sessions.Msg m = ses.messages.get(i);
+            if (m == null || (m.kind != Kind.USER && m.kind != Kind.BUDDY)) continue;
+            if (m.rule || m.cut) continue;
+            String t = m.text == null ? "" : m.text.trim();
+            if (t.isEmpty()) continue;
+            turns.add(new MemoryExtractor.Turn(i, m.kind == Kind.USER, false, false, t));
+            lastText = t;
+        }
+        if (turns.isEmpty()) return;
+
+        String lastHash = MemoryModels.sha256Hex(MemoryModels.normalizeContent(lastText));
+        MemoryExtractor.ExtractionRequest req = buildExtractionRequest(
+                ses, scope, turns, endIndex, lastHash, compaction);
+        try {
+            MemoryManager mm = MemoryManager.get(app);
+            if (compaction) mm.onCompaction(req, memoryClient(ses.backend), memoryFencer());
+            else mm.onRunEnded(req, memoryClient(ses.backend), memoryFencer());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Schedules non-blocking extraction for older Lite-mode exchanges before they are dropped from context. */
+    private void extractDroppedMemories(final Sessions.Session ses,
+                                        List<LiteHistory.Item> droppedItems,
+                                        int endIndex) {
+        if (ses == null || droppedItems == null || droppedItems.isEmpty()) return;
+        if (!Prefs.memoryEnabled(app) || !Prefs.memoryAutoExtract(app)) return;
+        if (Triggers.ruleRun(ses.id)) return;
+        MemoryModels.MemoryScope scope = memoryScope(ses);
+        if (scope.incognito) return;
+        if (!Reviewer.names(app, ses)) return;
+
+        List<MemoryExtractor.Turn> turns = new ArrayList<>();
+        String lastText = "";
+        int maxIdx = endIndex;
+        for (int i = 0; i < droppedItems.size(); i++) {
+            LiteHistory.Item item = droppedItems.get(i);
+            if (item == null) continue;
+            if (item.kind != LiteHistory.Kind.USER
+                    && item.kind != LiteHistory.Kind.NOTE
+                    && item.kind != LiteHistory.Kind.AGENT
+                    && item.kind != LiteHistory.Kind.MEMBER) {
+                continue;
+            }
+            if (item.text.isEmpty()) continue;
+            boolean isUser = item.kind == LiteHistory.Kind.USER || item.kind == LiteHistory.Kind.NOTE;
+            int idx = item.sourceIndex >= 0 ? item.sourceIndex : i;
+            if (idx + 1 > maxIdx) maxIdx = idx + 1;
+            turns.add(new MemoryExtractor.Turn(idx, isUser, false, false, item.text));
+            lastText = item.text;
+        }
+        if (turns.isEmpty() || maxIdx <= 0) return;
+
+        String lastHash = MemoryModels.sha256Hex(MemoryModels.normalizeContent(lastText));
+        MemoryExtractor.ExtractionRequest req = buildExtractionRequest(
+                ses, scope, turns, maxIdx, lastHash, false);
+        try {
+            MemoryManager.get(app).onHistoryDropped(req, memoryClient(ses.backend), memoryFencer());
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private MemoryExtractor.ExtractionRequest buildExtractionRequest(
+            Sessions.Session ses,
+            MemoryModels.MemoryScope scope,
+            List<MemoryExtractor.Turn> turns,
+            int endIndex,
+            String lastHash,
+            boolean compaction) {
+        return new MemoryExtractor.ExtractionRequest(
+                ses.id,
+                scope,
+                ses.ownFolder,
+                turns,
+                0,
+                endIndex,
+                lastHash,
+                compaction,
+                Prefs.memoryRetentionDaysPersonal(app),
+                Prefs.memoryRetentionDaysProject(app),
+                Prefs.memoryRetentionDaysAgent(app)
+        );
+    }
+
+    private MemoryExtractor.LlmClient memoryClient(final String harness) {
+        return (system, prompt) ->
+                Reviewer.rawPrompt(app, harness, system, prompt, MemoryExtractor.DEFAULT_TIMEOUT_MS);
+    }
+
+    private static MemoryExtractor.Fencer memoryFencer() {
+        return new MemoryExtractor.Fencer() {
+            @Override
+            public String newCode() {
+                return Untrusted.code();
+            }
+
+            @Override
+            public String defuse(String text) {
+                return Untrusted.defuse(text);
+            }
+
+            @Override
+            public String fenced(String code, String content) {
+                return Untrusted.fenced(code, content);
+            }
+        };
     }
 }
