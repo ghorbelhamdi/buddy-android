@@ -319,10 +319,11 @@ public class CheckActivity extends Screen {
 
         // with Phone control on, runs need its service too, and the server counts as answering only with it, as at
         // 2.9.1, where the service is the fix; without Phone control, the server alone, checked again
-        boolean server = access && health(this);
+        BuddyCore core = BuddyCore.get();
+        if (core != null) core.ensureServer();
+        boolean server = health(this);
         r.add(new Result(getString(R.string.check_server), server, server ? null : getString(R.string.check_server_bad, McpServer.PORT),
-                getString(control ? R.string.check_open_settings : R.string.conn_check_again),
-                control ? this::openAccessibility : this::run));
+                getString(R.string.conn_check_again), this::run));
 
         String agent = Prefs.backend(this);
         Account acc = Account.of(agent);
