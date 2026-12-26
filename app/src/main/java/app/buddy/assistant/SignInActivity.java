@@ -311,10 +311,13 @@ public class SignInActivity extends Screen implements Account.Listener {
         if (acc.step == Account.Step.SIGNED_OUT || acc.step == Account.Step.SIGNED_IN) removeLink();
     }
 
-    /** A red link in the scrolling part: remove this agent, after asking. Its screen already has Update/Sign out. */
+    /**
+     * The last line of the scrolling part: remove this agent, after asking. Quiet and apart, as it's not what someone
+     * comes here for; the sheet that asks is red.
+     */
     private void removeLink() {
         TextView t = title(this, getString(R.string.signin_remove, acc.name()), 14);
-        t.setTextColor(ERR);
+        t.setTextColor(MUTED);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setMinHeight(dp(this, 48));
         t.setBackgroundResource(ripple(this, false));
@@ -323,12 +326,12 @@ public class SignInActivity extends Screen implements Account.Listener {
             // (only the user removes one: agents that may tap Buddy's screens can't press it)
             confirmSheet(this, getString(R.string.signin_remove_title, acc.name()), getString(R.string.signin_remove_text, acc.name())
                             + (next == null ? "" : "\n\n" + getString(R.string.signin_remove_default, Account.nameOf(next))),
-                    getString(R.string.signin_remove, acc.name()), true, true, () -> {
+                    getString(R.string.api_keys_remove), true, true, () -> {
                         if (!acc.uninstall(this)) Toast.makeText(this, getString(R.string.signin_remove_later, acc.name()), Toast.LENGTH_LONG).show();
                     });
         });
         LinearLayout.LayoutParams p = full();
-        p.topMargin = dp(this, 8);
+        p.topMargin = dp(this, 32);
         body.addView(t, p);
     }
 
@@ -349,7 +352,9 @@ public class SignInActivity extends Screen implements Account.Listener {
         if (signs && acc.goIn) note(getString(R.string.go_key_on));
         if (signs) note(getString(R.string.signin_opencode_account_note));
         else if (acc.oldOpencode() || !acc.version.isEmpty()) note(getString(R.string.signin_opencode_needs_update));
-        note(getString(R.string.signin_opencode_connect_note, "opencode auth login", "opencode auth logout"));
+        // (what opens is `opencode auth login`; nothing else in Buddy removes a provider, so that command is named)
+        note(getString(R.string.signin_opencode_connect_short)
+                + (free ? "" : " " + getString(R.string.signin_opencode_remove, "opencode auth logout")));
         Runnable connect = () -> { // (a Zen key may come: Auto keeps to marked-free models until the next check)
             Prefs.setOpencodeFreeOnly(this, false);
             startActivity(new Intent(this, TerminalActivity.class)
@@ -372,7 +377,8 @@ public class SignInActivity extends Screen implements Account.Listener {
     private void link(String label, Runnable onTap) {
         TextView t = title(this, label, 14);
         t.setTextColor(ACCENT_TEXT);
-        t.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
+        t.setMinHeight(dp(this, 48));
+        t.setGravity(Gravity.CENTER_VERTICAL);
         t.setBackgroundResource(ripple(this, false));
         t.setOnClickListener(v -> onTap.run());
         LinearLayout.LayoutParams p = full();
@@ -388,14 +394,19 @@ public class SignInActivity extends Screen implements Account.Listener {
         header(connected ? R.drawable.ms_check : R.drawable.ms_shield_person,
                 getString(connected ? R.string.signin_pi_ready : R.string.signin_pi_connect_title),
                 connected ? getString(R.string.signin_pi_connected, acc.plan) : getString(R.string.signin_pi_connect_text), connected);
-        note(getString(R.string.signin_pi_connect_note, "/login", "/logout"));
+        note(getString(R.string.signin_pi_other_note, "/login")
+                + (connected ? " " + getString(R.string.signin_pi_remove_note, "/logout") : ""));
         if (ready && acc.apiKey) note(getString(connected ? R.string.signin_services_also : R.string.signin_api_key_on, acc.name()));
         versionNote();
         Runnable open = () -> startActivity(new Intent(this, TerminalActivity.class).putExtra("run", "pi"));
         if (ready) primary(getString(R.string.signin_done), v -> finish());
         // the plans Pi signs in to with a page and a code: here, without Pi's own screen (see PiSignIn)
         // (one it's signed in to already isn't offered again: /logout in Pi's own screen removes it)
-        if (!acc.piPlan("anthropic")) secondary(getString(R.string.signin_pi_with, "Claude"), v -> piSheet("anthropic", "Claude"));
+        if (!acc.piPlan("anthropic")) {
+            View.OnClickListener go = v -> piSheet("anthropic", "Claude");
+            if (ready) secondary(getString(R.string.signin_pi_with, "Claude"), go);
+            else primary(getString(R.string.signin_pi_with, "Claude"), go);
+        }
         if (!acc.piPlan("openai-codex")) secondary(getString(R.string.signin_pi_with, "ChatGPT"), v -> piSheet("openai-codex", "ChatGPT"));
         if (!acc.piPlan("github-copilot"))
             secondary(getString(R.string.signin_pi_with, "GitHub Copilot"), v -> piSheet("github-copilot", "GitHub Copilot"));
@@ -433,6 +444,24 @@ public class SignInActivity extends Screen implements Account.Listener {
                 getString(R.string.signin_sign_out), true, () -> acc.logout(this)));
     }
 
+    /** Orange or grey, for a button that is there already. */
+    private void look(Button b, boolean primary) {
+        b.setTextColor(primary ? ON_ACCENT : TEXT);
+        b.setBackground(rounded(this, primary ? ACCENT : CARD2, 14));
+    }
+
+    /** A code to type on a page, large, in a panel of its own. */
+    private TextView codeCard(int bg) {
+        TextView code = monoText(this, "", 34, TEXT);
+        code.setTypeface(mono(this, 600));
+        code.setLetterSpacing(0.08f);
+        code.setTextIsSelectable(true);
+        code.setGravity(Gravity.CENTER);
+        code.setPaddingRelative(dp(this, 12), dp(this, 18), dp(this, 12), dp(this, 18));
+        code.setBackground(rounded(this, bg, 16));
+        return code;
+    }
+
     private LinearLayout.LayoutParams piGap(int top) {
         LinearLayout.LayoutParams p = full();
         p.topMargin = dp(this, top);
@@ -445,12 +474,14 @@ public class SignInActivity extends Screen implements Account.Listener {
         c.addView(title(this, getString(R.string.signin_pi_with, name), 18));
         TextView status = text(this, getString(R.string.signin_pi_starting), 14, MUTED);
         c.addView(status, piGap(8));
-        TextView code = monoText(this, "", 30, TEXT);
+        TextView code = codeCard(BG);
         code.setVisibility(View.GONE);
         c.addView(code, piGap(10));
         android.widget.Button openPage = button(this, getString(R.string.signin_pi_open_page), true);
         openPage.setVisibility(View.GONE);
-        c.addView(openPage, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52)));
+        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52));
+        op.topMargin = dp(this, 16);
+        c.addView(openPage, op);
         android.widget.EditText paste = new android.widget.EditText(this);
         Ui.caret(paste);
         paste.setHint(R.string.signin_pi_paste_hint);
@@ -461,9 +492,25 @@ public class SignInActivity extends Screen implements Account.Listener {
         paste.setPaddingRelative(dp(this, 12), dp(this, 12), dp(this, 12), dp(this, 12));
         paste.setVisibility(View.GONE);
         c.addView(paste, piGap(10));
-        android.widget.Button sendCode = button(this, getString(R.string.signin_pi_send_code), true);
+        // grey until there is a code to send: mostly Buddy takes it by itself, and the page comes first
+        android.widget.Button sendCode = button(this, getString(R.string.signin_pi_send_code), false);
         sendCode.setVisibility(View.GONE);
-        c.addView(sendCode, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52)));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52));
+        sp.topMargin = dp(this, 10);
+        c.addView(sendCode, sp);
+        paste.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int n) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b, int n) {
+            }
+
+            public void afterTextChanged(android.text.Editable e) {
+                boolean typed = !e.toString().trim().isEmpty();
+                look(sendCode, typed);
+                look(openPage, !typed);
+            }
+        });
         android.app.Dialog d = bottomSheet(this, protect(c));
         final PiSignIn[] run = new PiSignIn[1];
         d.setOnDismissListener(x -> {
@@ -596,13 +643,8 @@ public class SignInActivity extends Screen implements Account.Listener {
                     getString(acc.grok() ? R.string.signin_remote_grok : acc.muse() ? R.string.signin_remote_muse
                             : acc.copilot() ? R.string.signin_remote_copilot
                             : acc.opencode() ? R.string.signin_remote_opencode : R.string.signin_remote_codex), false);
-            TextView code = monoText(this, acc.userCode == null ? "…" : acc.userCode, 34, TEXT);
-            code.setTypeface(mono(this, 600));
-            code.setLetterSpacing(0.08f);
-            code.setTextIsSelectable(true);
-            code.setGravity(Gravity.CENTER);
-            code.setPaddingRelative(dp(this, 12), dp(this, 18), dp(this, 12), dp(this, 18));
-            code.setBackground(rounded(this, CARD, 16));
+            TextView code = codeCard(CARD);
+            code.setText(acc.userCode == null ? "…" : acc.userCode);
             LinearLayout.LayoutParams cp = full();
             cp.topMargin = dp(this, 20);
             body.addView(code, cp);
@@ -620,23 +662,22 @@ public class SignInActivity extends Screen implements Account.Listener {
         }
         TextView l = monoText(this, link, 13, ACCENT_TEXT);
         l.setTextIsSelectable(true);
-        l.setMaxLines(acc.pastesCode() ? 3 : 2);
+        l.setMaxLines(acc.pastesCode() ? 1 : 2); // (a long address nobody reads: it's copied or shared)
         l.setEllipsize(android.text.TextUtils.TruncateAt.END);
         l.setPaddingRelative(dp(this, 12), dp(this, 12), dp(this, 12), dp(this, 12));
         l.setBackground(outlined(this, BG, 12, OUTLINE, 1));
         LinearLayout.LayoutParams lp = full();
         lp.topMargin = dp(this, 20);
         body.addView(l, lp);
-        LinearLayout btns = row(this);
-        Button copyLink = button(this, getString(R.string.signin_copy_link), false);
+        Flow btns = new Flow(this, 8); // (a long translation goes to the next line)
+        // where the code has to come back here, the link is what to take along: the other agents finish by themselves
+        Button copyLink = button(this, getString(R.string.signin_copy_link), acc.pastesCode());
         copyLink.setOnClickListener(v -> copy(link, getString(R.string.signin_link_copied)));
-        btns.addView(copyLink, wrap());
+        btns.addView(copyLink);
         Button share = button(this, getString(R.string.signin_share), false);
         share.setOnClickListener(v -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
                 .setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null)));
-        LinearLayout.LayoutParams sp = wrap();
-        sp.setMarginStart(dp(this, 8));
-        btns.addView(share, sp);
+        btns.addView(share);
         Button here = button(this, getString(R.string.signin_open_here), false);
         here.setOnClickListener(v -> {
             // GitHub's page asks for the code: have it ready to paste
@@ -647,9 +688,7 @@ public class SignInActivity extends Screen implements Account.Listener {
                 Toast.makeText(this, R.string.signin_no_browser, Toast.LENGTH_SHORT).show();
             }
         });
-        LinearLayout.LayoutParams hp = wrap();
-        hp.setMarginStart(dp(this, 8));
-        btns.addView(here, hp);
+        btns.addView(here);
         LinearLayout.LayoutParams bp = full();
         bp.topMargin = dp(this, 10);
         body.addView(btns, bp);
@@ -676,22 +715,30 @@ public class SignInActivity extends Screen implements Account.Listener {
         }
     }
 
+    /**
+     * The field for the page's code. In the browser on this phone it's the way out when Buddy doesn't take the code by
+     * itself, folded under its heading; on another device the code can only come this way: always open.
+     */
     private void pasteBox() {
         LinearLayout c = column(this);
-        LinearLayout head = row(this);
-        head.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
-        head.setBackgroundResource(ripple(this, false));
-        TextView h = title(this, getString(R.string.signin_paste_instead), 14);
-        h.setTextColor(ACCENT_TEXT);
-        head.addView(h, weight1());
-        head.addView(icon(this, pasteOpen ? R.drawable.ms_expand_less : R.drawable.ms_expand_more, ACCENT_TEXT, 20));
-        head.setOnClickListener(v -> {
-            pasteOpen = !pasteOpen;
-            render();
-        });
-        c.addView(head, full());
-        if (pasteOpen) {
-            c.addView(text(this, getString(acc.agy() ? R.string.signin_paste_help_agy : R.string.signin_paste_help), 14, MUTED));
+        if (acc.remote) {
+            c.addView(title(this, getString(R.string.signin_paste_then), 15), full());
+        } else {
+            LinearLayout head = row(this);
+            head.setMinimumHeight(dp(this, 44));
+            head.setBackgroundResource(ripple(this, false));
+            TextView h = title(this, getString(R.string.signin_paste_instead), 14);
+            h.setTextColor(ACCENT_TEXT);
+            head.addView(h, weight1());
+            head.addView(icon(this, pasteOpen ? R.drawable.ms_expand_less : R.drawable.ms_expand_more, ACCENT_TEXT, 20));
+            head.setOnClickListener(v -> {
+                pasteOpen = !pasteOpen;
+                render();
+            });
+            c.addView(head, full());
+        }
+        if (acc.remote || pasteOpen) {
+            if (!acc.remote) c.addView(text(this, getString(acc.agy() ? R.string.signin_paste_help_agy : R.string.signin_paste_help), 14, MUTED));
             LinearLayout r = row(this);
             r.setPaddingRelative(0, dp(this, 10), 0, 0);
             EditText et = new EditText(this);

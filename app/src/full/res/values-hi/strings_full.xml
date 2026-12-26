@@ -26,7 +26,7 @@
     <string name="onboarding_safety_ask_text">एजेंट कोई भी जोखिम वाला काम करने से पहले पूछता है, जैसे कोई सेटिंग बदलना. ज़्यादा सुरक्षित, लेकिन पॉप-अप भी ज़्यादा.</string>
     <string name="onboarding_safety_auto_title">खुद काम करे</string>
     <string name="onboarding_safety_auto_text">कोई पॉप-अप नहीं: एजेंट बस वही करता है जो आपने कहा है, जैसे कैमरा या लाइट चालू करना.</string>
-    <string name="onboarding_safety_note">आप इसे किसी भी समय हर ऐप के लिए बदल सकते हैं: सेटिंग → सुरक्षा और स्वीकृतियाँ → ऐप अनुमतियां. किसी ऐप को “भरोसा” पर सेट करें, ताकि एजेंट वहां बिना पॉप-अप के काम करे. या “सख़्त” पर सेट करें, ताकि Buddy खुद आपसे पूछे.</string>
+    <string name="onboarding_safety_note">आप इसे किसी भी समय हर ऐप के लिए बदल सकते हैं: सेटिंग → सुरक्षा और स्वीकृतियाँ → ऐप अनुमतियां. किसी ऐप को “भरोसा” पर सेट करें, ताकि एजेंट वहां बिना पॉप-अप के काम करे. या “पहले पूछें” पर सेट करें, ताकि Buddy खुद आपसे पूछे.</string>
     <string name="onboarding_try_text">पहला टास्क आज़माएं. Buddy सेटिंग खोलेगा और आपके लिए उसे पढ़ेगा.</string>
     <string name="onboarding_try_prompt">सेटिंग खोलें और मुझे मेरा Android वर्शन बताएं</string>
     <string name="onboarding_try_prompt_quoted">“%1$s”</string>
@@ -69,7 +69,7 @@
     <string name="bubble_using_phone_status">आपका फ़ोन इस्तेमाल कर रहा है · %1$s</string>
     <string name="bubble_pill_hold_hint">रोकने और दूसरे विकल्पों के लिए बबल को दबाकर रखें</string>
     <string name="bubble_pill_status_hold_hint">%1$s · रोकने और दूसरे विकल्पों के लिए बबल को दबाकर रखें</string>
-    <!-- Hold menu: actions fanned out around the bubble while it is held (about 12 characters). -->
+    <!-- Hold menu: the actions in a column out of the bubble while it is held, each with its name beside it. Keep them short. -->
     <string name="menu_stop_task">टास्क रोकें</string>
     <string name="menu_pause">पॉज़ करें</string>
     <string name="menu_add_instruction">निर्देश जोड़ें</string>
@@ -135,7 +135,6 @@
     <string name="steps_none">इस चैट में अभी कोई चरण नहीं है.</string>
     <string name="steps_run">%1$s · %2$s · %3$d चरण · %4$s</string>
     <string name="steps_run_live">%1$s · अब तक %2$d चरण</string>
-    <string name="steps_context">संदर्भ %1$s</string>
     <string name="steps_no_actions">इस बार फ़ोन पर कोई कार्रवाई नहीं हुई.</string>
     <string name="steps_earlier">%1$d पिछले कदम नहीं दिखाए गए।</string>
     <string name="steps_done">पूरा हुआ</string>
@@ -157,8 +156,10 @@
     <string name="setup_open_settings">सेटिंग खोलें</string>
     <string name="setup_step_name_a11y">सुलभता सेवा चालू करें</string>
     <string name="setup_outside_background">बैकग्राउंड में काम करें</string>
+    <string name="setup_outside_background_short">आपके अपने सेशन के एजेंट एक छिपी स्क्रीन पर काम करते हैं, ताकि आप फ़ोन इस्तेमाल करते रहें। बैकग्राउंड मोड चाहिए।</string>
     <string name="setup_outside_background_info">आपके अपने सेशन के एजेंट एक छिपी स्क्रीन पर काम करते हैं, जैसे बैकग्राउंड मोड वाली चैट: आप फ़ोन इस्तेमाल करते रहते हैं, और फ़ोन लॉक होने पर भी वे चलते रहते हैं। कार्ड और सवाल फिर भी आपके पास आते हैं। जिस कदम में आपकी ज़रूरत हो, जैसे साइन-इन, उसका ऐप आपकी स्क्रीन पर आ जाता है। बैकग्राउंड मोड सेट होना चाहिए।</string>
-    <string name="setup_live_agent">लाइव आवाज़ इस्तेमाल करती है</string>
+    <string name="setup_live_agent">लाइव आवाज़ का एजेंट</string>
+    <string name="setup_assist_opens">असिस्टेंट बटन से खुलता है</string>
     <string name="setup_live_agent_default">डिफ़ॉल्ट</string>
     <string name="setup_live_agent_info">बबल या पावर बटन दबाकर रखने से शुरू हुई लाइव आवाज़ इस एजेंट के साथ नई चैट शुरू करती है। डिफ़ॉल्ट आपका डिफ़ॉल्ट एजेंट है (अभी %1$s)।</string>
     <string name="setup_live_continue">आख़िरी चैट जारी रखें</string>
@@ -166,6 +167,7 @@
     <!-- Settings screen: Experience. -->
     <string name="phone_control">फ़ोन का नियंत्रण</string>
     <string name="phone_control_info">एजेंटों को स्क्रीन पढ़ने, टैप करने और टाइप करने दें और फ़्लोटिंग बबल दिखाएँ। इसके बंद होने पर भी चैट और अटैचमेंट काम करते हैं।</string>
+    <string name="phone_control_short">एजेंट आपके लिए पढ़, टैप और टाइप कर सकते हैं</string>
     <string name="chat_only">सिर्फ़ चैट के साथ जारी रखें</string>
     <string name="phone_control_off">Buddy की सेटिंग में फ़ोन का नियंत्रण बंद है।</string>
     <string name="setup_chat_bubble">चैट बबल</string>
@@ -178,6 +180,10 @@
     <string name="setup_tap_app">पूरा ऐप</string>
     <string name="setup_tap_panel_info">आप जिस ऐप में हैं, उसके ऊपर तैरती हुई चैट खोलता है. दूसरे विकल्पों के लिए बबल को दबाकर रखें.</string>
     <string name="setup_tap_app_info">Buddy में चैट को पूरी स्क्रीन पर खोलता है. दूसरे विकल्पों के लिए बबल को दबाकर रखें.</string>
+    <string name="settings_bubble_panel">टैप करने पर चैट खुलती है</string>
+    <string name="settings_bubble_talk">टैप करने पर माइक खुलता है</string>
+    <string name="settings_bubble_app">टैप करने पर Buddy फ़ुल स्क्रीन में खुलता है</string>
+    <string name="settings_bubble_off">बबल बंद है</string>
     <string name="setup_panel_size">चैट पैनल का साइज़</string>
     <string name="setup_panel_full">पूरा</string>
     <string name="setup_panel_compact">कॉम्पैक्ट</string>
@@ -185,6 +191,7 @@
     <string name="setup_tap_to_talk_info">एक टैप से माइक खुल जाता है: जो चाहिए वह बोलें, आपके रुकने पर इसे भेज दिया जाएगा. चैट और दूसरे विकल्पों के लिए बबल को दबाकर रखें.</string>
     <string name="setup_voice_cards">कार्ड का जवाब आवाज़ से दें</string>
     <string name="setup_voice_cards_info">कार्ड ज़ोर से पढ़े जाने के बाद Buddy सुनता है: “मंज़ूर” या “अस्वीकार” कहें, या अपना विकल्प बोलें। इसके लिए “जवाब ज़ोर से पढ़ें” चालू होना चाहिए। फ़ोन लॉक होने पर नहीं। आसपास का कोई भी व्यक्ति जवाब दे सकता है।</string>
+    <string name="setup_voice_cards_short">आस-पास मौजूद कोई भी जवाब दे सकता है</string>
     <string name="voice_card_approval">Buddy को आपकी मंज़ूरी चाहिए। %1$s</string>
     <string name="voice_card_question">Buddy पूछ रहा है: %1$s विकल्प: %2$s</string>
     <string name="voice_card_hint">मंज़ूर या अस्वीकार कहें।</string>
@@ -195,7 +202,8 @@
     <string name="setup_check_updates">अपडेट की जांच करें</string>
     <string name="setup_check_updates_info">आपके पास Buddy %1$s है. या किसी भी एजेंट से कहें: “खुद को अपडेट करें”.</string>
     <string name="setup_ask_new_apps">हर नए ऐप के बारे में पूछें</string>
-    <string name="setup_ask_new_apps_info">जब कोई एजेंट पहली बार किसी ऐसे ऐप में काम करता है जिसे आपने %1$s में सेट नहीं किया है, तो Buddy पूछता है कि वह वहाँ अपने आप काम करे या पहले आपसे पूछे, और उस ऐप के लिए आपका जवाब रखता है. केवल पूछें वाली चैट में, और बैंकिंग व भुगतान ऐप, सेटिंग्स और ऐप स्टोर के लिए कभी नहीं, जो हमेशा पूछते हैं.</string>
+    <string name="setup_ask_new_apps_info">जब कोई एजेंट पहली बार किसी ऐसे ऐप में काम करता है जिसे आपने %1$s में सेट नहीं किया है, तो Buddy पूछता है कि वह वहाँ अपने आप काम करे या पहले आपसे पूछे, और उस ऐप के लिए आपका जवाब रखता है. केवल “ऐप के अनुसार” वाली चैट में, और बैंकिंग व भुगतान ऐप, सेटिंग्स और ऐप स्टोर के लिए कभी नहीं, जो हमेशा पूछते हैं.</string>
+    <string name="setup_ask_new_apps_short">हर ऐप के लिए एक बार. बैंकिंग, सेटिंग और ऐप स्टोर हमेशा पूछते हैं</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <!-- Status line in the bubble while the agent works. -->
@@ -227,6 +235,18 @@
     <string name="background_using_screen">Buddy थोड़ी देर के लिए स्क्रीन इस्तेमाल कर रहा है…</string>
     <string name="background_ready">तैयार</string>
     <string name="background_ready_info">इसे हर चैट के लिए अलग से चालू करें: चैट के विकल्प → बैकग्राउंड में काम करें.</string>
+    <string name="background_ready_short">एजेंट ऐसी स्क्रीन पर काम कर सकते हैं जो आपको नहीं दिखती.</string>
+    <string name="settings_background_ready">बैकग्राउंड मोड तैयार है</string>
+    <string name="settings_background_asleep">बैकग्राउंड मोड चल नहीं रहा है</string>
+    <string name="background_mute_short">जब एजेंट इन्हें इस्तेमाल करता है, तब इनसे आवाज़ नहीं आती</string>
+    <string name="background_keep">इसे चालू रखें</string>
+    <string name="background_restart_short">एक बार Wi-Fi चाहिए</string>
+    <string name="debug_lock_short">Android के बंद करने पर Buddy इसे फिर चालू कर देता है</string>
+    <string name="background_fixed_short">ऐसा पोर्ट खोलता है जिस तक आपके नेटवर्क के दूसरे लोग पहुंच सकते हैं, पर अंदर सिर्फ़ Buddy की कुंजी से जाया जा सकता है</string>
+    <string name="background_shell_short">पढ़ा गया कोई मैसेज या पेज उन्हें धोखा देने की कोशिश कर सकता है</string>
+    <string name="background_shell_ask_short">बंद होने पर, धोखा खाए एजेंट और आपके फ़ोन के बीच कोई रोक नहीं रहती</string>
+    <string name="background_install_short">तब सिर्फ़ Buddy का अपना कार्ड ही पूछता है</string>
+    <string name="background_about">यह कैसे काम करता है और क्या सुरक्षित है</string>
     <string name="background_paired">पेयर हो गया</string>
     <string name="background_asleep">इसका हेल्पर नहीं चल रहा है. यह पहले बैकग्राउंड काम के साथ शुरू होता है, या आप इसे अभी शुरू कर सकते हैं. फ़ोन रीस्टार्ट होने के बाद “अभी शुरू करें” पर टैप करें: Buddy इसके लिए “वॉयरलेस डीबगिंग” चालू कर देता है (Wi-Fi कनेक्ट होना चाहिए).</string>
     <string name="background_start_now">अभी शुरू करें</string>
@@ -234,14 +254,16 @@
     <string name="background_needs_linux">बैकग्राउंड मोड के लिए Buddy का Linux चाहिए. पहले कोई एजेंट इंस्टॉल करें.</string>
     <string name="background_needs_service">पहले Buddy की सुलभता सेवा चालू करें.</string>
     <string name="background_no_dialog">Buddy को पेयरिंग डायलॉग समय पर नहीं दिखा. फिर से कोशिश करें.</string>
-    <string name="background_remove">हटाएं</string>
+    <string name="background_remove">बैकग्राउंड मोड हटाएं</string>
+    <string name="background_remove_title">बैकग्राउंड मोड हटाएं?</string>
     <string name="background_remove_text">Buddy पेयरिंग भूल जाता है और अपना हेल्पर बंद कर देता है. चैट फिर से असली स्क्रीन पर काम करती हैं.</string>
     <string name="background_default">नई चैट बैकग्राउंड में काम करती हैं</string>
     <string name="background_default_info">हर चैट का अपना स्विच अब भी “चैट के विकल्प” में रहता है.</string>
-    <string name="background_restart">रीस्टार्ट के बाद फिर से शुरू करें</string>
+    <string name="background_restart">रीस्टार्ट के बाद</string>
     <string name="background_restart_info">फ़ोन रीस्टार्ट होने के बाद, फ़ोन अनलॉक होते ही Buddy खुद “वॉयरलेस डीबगिंग” चालू करके हेल्पर शुरू कर देता है. इसके लिए रीस्टार्ट के बाद Wi-Fi चाहिए, ऐसे नेटवर्क पर जहां वॉयरलेस डीबगिंग की अनुमति हमेशा के लिए दी गई हो. अगर यह काम न करे, तो “अभी शुरू करें” पर टैप करें.</string>
     <string name="background_restart_cant">यह फ़ोन Buddy को खुद “वॉयरलेस डीबगिंग” चालू नहीं करने देता, इसलिए यह यहां काम नहीं कर सकता: रीस्टार्ट के बाद “अभी शुरू करें” पर टैप करें.</string>
     <string name="chat_bg_connected">कनेक्ट है</string>
+    <string name="chat_bg_pill">छिपा हुआ</string>
     <string name="chat_bg_disconnected">कनेक्ट नहीं है</string>
     <string name="chat_bg_not_set_up">सेट अप नहीं है</string>
     <string name="chat_bg_checking">जाँच हो रही है…</string>
@@ -269,6 +291,8 @@
     <string name="hub_tool_phone_shell">फ़ोन कमांड: %1$s</string>
     <string name="chat_background_short">एजेंट की अपनी अलग स्क्रीन; आप अपना फ़ोन इस्तेमाल करते रहते हैं.</string>
     <string name="chat_shell_ask_short">हर फ़ोन कमांड पहले एक मंज़ूरी कार्ड पर दिखती है. बंद होने पर किसी बहकाए गए एजेंट और आपके फ़ोन के बीच कोई रोक नहीं रहती.</string>
+    <string name="schedule_wake_line">इसके चलते समय आसपास कोई भी स्क्रीन देख सकता है</string>
+    <string name="chat_shell_ask_line">बंद होने पर बहकाया गया एजेंट कोई कमांड चला सकता है</string>
     <string name="tool_install_apk">ऐप इंस्टॉल करें</string>
     <string name="tool_install_apk_info">एजेंट के बनाए ऐप के लिए Android का इंस्टॉलर खोलता है; “इंस्टॉल करें” आप टैप करते हैं</string>
     <string name="tool_wait_for_install">इंस्टॉल का इंतज़ार</string>
@@ -288,7 +312,7 @@
     <string name="tool_sms_list_info">हाल के SMS; बैकग्राउंड मोड चाहिए</string>
     <string name="hub_tool_call_log">कॉल लॉग पढ़ रहा है</string>
     <string name="hub_tool_sms_list">SMS पढ़ रहा है</string>
-    <string name="background_older">अपडेट से पहले वाला हेल्पर अब भी चल रहा है, इसलिए बैकग्राउंड चैट काम कर सकते हैं। नया शुरू करने के लिए Buddy को एक बार वायरलेस डीबगिंग चाहिए: अभी शुरू करें पर टैप करें।</string>
+    <string name="background_older">अपडेट से पहले वाला हेल्पर अब भी चल रहा है। नया शुरू करने के लिए Buddy को एक बार वायरलेस डीबगिंग चाहिए: अभी शुरू करें पर टैप करें।</string>
     <string name="routines_row">सेकंडों में दोबारा करने के लिए सहेजे गए काम</string>
     <plurals name="routines_row_saved">
         <item quantity="one">%d रूटीन</item>
@@ -299,7 +323,7 @@
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">वायरलेस डीबगिंग चालू रखें</string>
     <string name="debug_lock_info">फ़ोन इसे बंद करे तो Buddy इसे फिर चालू करता है (Wi-Fi पर), ताकि हेल्पर हमेशा फिर शुरू हो सके।</string>
-    <string name="background_fixed">Wi-Fi के बिना फिर से शुरू करें</string>
+    <string name="background_fixed">Wi-Fi के बिना</string>
     <string name="background_fixed_info">कुछ फ़ोन केबल लगाने या निकालने पर हेल्पर को बंद कर देते हैं, और उसे फिर से शुरू करने के लिए आम तौर पर Wi-Fi चाहिए. इसे चालू करने पर फ़ोन की डीबगिंग, फ़ोन के रीस्टार्ट होने तक एक तय पोर्ट पर भी सुनती है, इसलिए Buddy हेल्पर को कहीं भी शुरू कर सकता है. उसी नेटवर्क के दूसरे डिवाइस इस पोर्ट तक पहुँच सकते हैं, लेकिन अंदर आने के लिए उन्हें Buddy की कुंजी चाहिए. अगर फ़ोन कभी किसी अनजान डिवाइस के लिए डीबगिंग की अनुमति माँगे, तो मना कर दें.</string>
     <string name="background_fixed_on">फ़ोन के रीस्टार्ट होने तक पोर्ट खुला है. तब तक वायरलेस डीबगिंग बंद रह सकती है. रीस्टार्ट के बाद हेल्पर को एक बार Wi-Fi चाहिए.</string>
     <string name="background_fixed_later">अगली बार Wi-Fi पर हेल्पर शुरू होने पर यह काम करने लगेगा.</string>
@@ -321,7 +345,8 @@
     <string name="takeover_give_back">वापस दें</string>
     <string name="takeover_more_time">और समय</string>
     <string name="takeover_stop">यहीं रोकें</string>
-    <string name="takeover_reminder">आपके पास उसकी स्क्रीन होने के दौरान %1$s एक मिनट से इंतज़ार कर रहा है। उसे कुछ लिखें (इसके साथ उसे स्क्रीन वापस मिलेगी) या:</string>
+    <string name="takeover_reminder">%1$s अपनी स्क्रीन का इंतज़ार कर रहा है। अगर आप कोई संदेश लिखते हैं, तो उसे उसके साथ स्क्रीन वापस मिल जाती है।</string>
+    <string name="wake_unlock">अनलॉक करें</string>
     <string name="takeover_note_back">उसकी स्क्रीन %1$s तक आपके पास रही और आपने वापस दे दी</string>
     <string name="takeover_note_stopped">आपने उसे उसके ऐप में रोक दिया</string>
     <string name="takeover_failed">ऐप वापस नहीं ले जाया जा सका: %1$s</string>

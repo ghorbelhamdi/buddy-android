@@ -89,7 +89,7 @@ final class WebTurns {
         if (live || acted < 0) return;
         WorkUi.Summary done = new WorkUi.Summary(c, steps);
         rows.getJSONObject(top - first).put("done", new JSONObject().put("title", done.head).put("many", done.many)
-                .put("bad", done.bad).put("stopped", done.stopped).put("kinds", new JSONArray(done.kinds)));
+                .put("known", done.known).put("bad", done.bad).put("stopped", done.stopped).put("kinds", new JSONArray(done.kinds)));
         for (int i = top; i < end; i++) {
             Sessions.Msg m = s.messages.get(i);
             if (m.kind == Kind.STEP || m.kind == Kind.BUDDY && m.fromName.isEmpty()

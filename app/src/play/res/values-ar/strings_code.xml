@@ -35,7 +35,8 @@
     <string name="schedule_info">في الوقت المحدد يرسل Buddy هذه الرسالة إلى المحادثة كأنك كتبتها، بوكيل هذه المحادثة وخياراتها. بطاقات الموافقة ما زالت تنتظرك. الخطوة التي تفتح تطبيقًا آخر، مثل ضبط منبّه، تحتاج إلى نقرتك.</string>
     <string name="schedule_message_hint">ما الذي يُرسل، مثلًا: اطّلع على هذه الصفحة وأخبرني بالجديد</string>
     <string name="service_stopped_toast">تم الإيقاف.</string>
-    <string name="conn_check_tools">يمكنه استدعاء أداة، لذا يمكنه استخدام أدوات Buddy</string>
+    <string name="conn_check_tools">يمكنه استخدام أدوات Buddy</string>
+    <string name="conn_check_tools_failed">لا يمكنه استخدام أدوات Buddy</string>
     <string name="conn_no_tools_warning">أجاب %1$s، لكنه لم يتمكن من استدعاء أداة عندما اختبره Buddy. بهذا الشكل يمكنه المحادثة، لكن لا يمكنه استخدام أدوات Buddy.</string>
     <string name="settings_voice_sub">الإدخال والإخراج الصوتي، اللغات، قراءة الردود بصوت عالٍ</string>
     <string name="settings_safety_sub">قواعد الأزرار، قواعد الإشعارات، أدوات لينكس، الملفات</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">يتحققان من الردود التي ترسلها قواعد الإشعارات نيابةً عنك. أعِدّ أحدهما.</string>
     <string name="setup_app_permissions">قواعد الأزرار والذكاء الاصطناعي الثاني</string>
     <string name="setup_app_permissions_info">الأزرار في صفحات الويب التي تسألك أولًا دائمًا والتي لا تسألك أبدًا، والذكاء الاصطناعي الذي يتحقق من ردود قواعد الإشعارات.</string>
+    <string name="setup_app_permissions_short">أي الأزرار في صفحات الويب تسألك، وأي ذكاء اصطناعي يفحص الردود</string>
     <string name="setup_rules_info">اسمح لوكيل بالتصرف عند وصول إشعار: الرد على رسالة، أو تلخيص رسالة طويلة، أو إخبارك بالمهم…</string>
     <string name="setup_dev_mode_warning">الأفضل إبقاؤه متوقفًا وتفعيل أدوات Linux في المحادثات التي تحتاجها فقط. عند تفعيلها، قد تحاول رسالة أو صفحة ويب ضارة خداع الوكيل لتنفيذ أوامر. وتظل بطاقات الموافقة تحمي عمليات الإرسال والنشر والشراء والحذف في صفحات الويب.</string>
     <string name="setup_face_note">يفضَّل ملف PNG أو WebP بخلفية شفافة. تظهر الصورة أعلى «المحادثات» وبجانب الردود في «الجلسات».</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">الذكاء الاصطناعي الثاني لقواعد الإشعارات</string>
     <string name="perms_reviewer_about">جلسة مؤقتة بدون أدوات: يرى تعليمات القاعدة والإشعار والرد، ثم يقرر السماح أو سؤالك. القواعد التي تعمل بوكيل آخر يتحقق منها Claude Code (أو Codex).</string>
     <string name="perms_reviewer_rules">يتحقق من الرد قبل أن يرسله العد التنازلي، أو قبل أن يُرسل دون سؤال.</string>
-    <string name="perms_rules_intro">لأزرار صفحات الويب في المتصفح في الخلفية. تنطبق القاعدة على كل الصفحات. انقر على قاعدة لإزالتها.</string>
+    <string name="perms_rules_intro">لأزرار صفحات الويب في المتصفح في الخلفية. تنطبق القاعدة على كل الصفحات.</string>
     <string name="guard_rule_all_apps">%1$s · كل صفحات الويب</string>
     <string name="rules_checker">الذكاء الاصطناعي الثاني: %1$s. انقر لتغييره.</string>
     <string name="rules_example_calendar_text">إذا كان الأمر يتعلق بموعد أو توصيل، فجهّز حدث التقويم لأحفظه.</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">المحرّك جزء من Buddy؛ والنموذج من Hugging Face. يتحقق Buddy من كل تنزيل بمجموعه الاختباري.</string>
     <string name="onphone_runs_on_own">«تلقائي» يجرّب GPU ثم CPU.</string>
     <string name="onphone_note_qwen4">من Alibaba. كبير وبطيء، للمهام الأطول مثل بناء تطبيق. يعمل على محرّك Buddy الخاص.</string>
-    <string name="onphone_fact_simple">ينجز المهام الأطول، لكن ببطء</string>
+    <string name="onphone_lead">يعمل دون إنترنت، ولا يغادر الهاتف شيء مما تكتبه. يتعامل مع المهام الأطول، لكن ببطء.</string>
     <string name="conn_phone_small">نموذج Qwen4 أبطأ من النماذج على الإنترنت ويخطئ أكثر منها. ومع ذلك يمكنه إنجاز مهام متعددة الخطوات، مثل بناء تطبيق صغير.</string>
-    <string name="conn_phone_ram">في هذا الهاتف %1$s من الذاكرة. يستخدم Qwen4 نحو 6 غيغابايت منها أثناء عمله، ويقرأ بقية النموذج من مساحة التخزين.</string>
+    <string name="conn_phone_ram">في هذا الهاتف %1$s من الذاكرة. يستخدم Qwen4 نحو 7 غيغابايت منها أثناء عمله، ويقرأ بقية النموذج من مساحة التخزين.</string>
     <string name="storage_models_info">نماذج منزّلة للمحادثات</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">ربط</string>
     <string name="screen_app_again">ربط مجددًا</string>
     <string name="screen_app_remove">إزالة الاقتران</string>
+    <string name="screen_app_remove_text">لن يتمكن الوكلاء من استخدام شاشة الهاتف حتى تربط التطبيقين من جديد.</string>
     <string name="screen_app_on">تم الربط. يمكن للوكلاء استخدام شاشة هذا الهاتف.</string>
     <string name="screen_app_off">تم الربط، لكن الوصول إلى الشاشة متوقف. افتح %1$s وفعّله.</string>
     <string name="screen_app_silent">لا يستجيب %1$s. ربما يكون الوصول إلى الشاشة متوقفًا فيه.</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">يمكن عندها للوكلاء في Termux وعلى أجهزة الكمبيوتر التي أضفتها استخدام التطبيقات الأخرى عبر %1$s أيضًا، وليس محادثاتك هنا فقط.</string>
     <string name="tools_group_lent">من %1$s</string>
     <string name="chat_approvals_lent">تغيير ذلك في %1$s</string>
-    <string name="screen_card_covered">توجد نافذة لتطبيق آخر فوق هذه الشاشة. أغلقها ثم انقر مرة أخرى.</string>
     <string name="lent_paused_touch">توقف مؤقتًا لأنك لمست الشاشة. انقر على «متابعة» للاستمرار.</string>
     <string name="lent_paused_call">توقف مؤقتًا بسبب مكالمة. انقر على «متابعة» للاستمرار.</string>
     <string name="lent_paused">متوقف مؤقتًا: الهاتف تحت تصرفك حتى تنقر على «متابعة».</string>

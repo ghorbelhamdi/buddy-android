@@ -36,6 +36,8 @@ final class Sessions {
         boolean scheduled;
         /** A notification rule's run (see Triggers): its line holds someone else's message (lite history leaves it out). */
         boolean rule;
+        /** A message the agent had scheduled for itself (schedule_message), not the user's words. Saved. */
+        boolean byAgent;
         /**
          * An error that ended the agent's run (its engine's, or Buddy giving up on it): what the agent said just before
          * it narrated a step it never got to, not an answer (a lite chat's history leaves it out). Saved.
@@ -128,6 +130,20 @@ final class Sessions {
         }
     }
 
+    /** What a run was started for: the words its agent got (without the chat before them), the files and the message. */
+    static final class Asked {
+        final String text;
+        final List<String> files;
+        /** The first message of the chat it is for: all before it is the chat so far. Null when not known. */
+        final Msg msg;
+
+        Asked(String text, List<String> files, Msg msg) {
+            this.text = text;
+            this.files = files == null ? new ArrayList<>() : new ArrayList<>(files);
+            this.msg = msg;
+        }
+    }
+
     static final class Session {
         final String id;
         /** The agent that runs this chat; the user can switch it (see ChatHub.switchAgent). */
@@ -140,10 +156,10 @@ final class Sessions {
         String handover;
         /**
          * Picked while the chat (or its team) worked: the agent the chat goes to once that work is done, and the model
-         * picked with it (null: the agent's default). Empty: nothing waits. See ChatHub.switchLater.
+         * and effort picked for it (null: none was, so its defaults). Empty: nothing waits. See ChatHub.switchLater.
          */
         String nextAgent = "";
-        String nextModel;
+        String nextModel, nextEffort;
         /**
          * A fork, or a chat whose message the user edited (issue #44): its agent starts a conversation of its own with
          * the chat so far as text, as after a switch (see ChatHub.send), until it has answered.
@@ -323,6 +339,12 @@ final class Sessions {
         transient List<Msg> handMsgs;
         /** Why Buddy is stopping this run itself (its agent stopped answering, ChatHub.giveUp), or null. */
         transient String gaveUp;
+        /** The run the user stopped to have the waiting notes sent at once (ChatHub.sendNow): its runId, 0 for none. Main thread. */
+        transient int sendNow;
+        /** What the run is for, null when not known (Buddy started again since) or someone else's message (a rule's). Main thread. */
+        transient Asked asked;
+        /** The runs of this chat that are over, for what still comes of them. Main thread. */
+        final transient RunEnds ends = new RunEnds();
         /** The last hand-over the hook took (notesHanded): taking it again is the same answer. */
         transient String handedId;
         /** Notes the agent never got because the user stopped it: put back into the message box (main thread). */
@@ -430,8 +452,11 @@ final class Sessions {
         app = c;
         sp = c.getSharedPreferences("buddy_sessions", Context.MODE_PRIVATE);
         dir = new java.io.File(c.getFilesDir(), "chats");
+        final ChatsSwap swap = new ChatsSwap(c.getFilesDir());
+        swap.atStart(sp.contains("all")); // (a restore that was cut off: the chats from before it are there again)
         dir.mkdirs();
         boolean older = load(); // chats from before Linux tools were per chat
+        if (complete) writer.execute(swap::done); // (and after one that worked, those aren't needed any more)
         if (all.isEmpty()) create(Prefs.backend(c));
         String cur = sp.getString("current", null);
         current = find(cur);
@@ -606,10 +631,22 @@ final class Sessions {
 
     /**
      * Stops saving until Buddy restarts: a restore has put the backup's chats and settings in place, and nothing from
-     * the chats in memory may write over them.
+     * the chats in memory may write over them. False: it had stopped already.
      */
-    void freeze() {
+    boolean freeze() {
+        boolean first = !frozen;
         frozen = true;
+        return first;
+    }
+
+    /** That restore failed, and this phone's chats are in place still: they are saved again, all that changed since. */
+    void thaw() {
+        frozen = false;
+        synchronized (this) {
+            written.clear();
+        }
+        sp.edit().remove("order").commit(); // (so the settings are written anew too, whatever the file holds)
+        save();
     }
 
     /** Saves every chat that changed, and the list's order. */
@@ -670,6 +707,7 @@ final class Sessions {
      */
     private synchronized void write(Session s) {
         soon.remove(s);
+        Backup.changed(this, s); // (a backup under way: what an incognito chat has by now stays out of it)
         if (frozen) return;
         final String made;
         try {
@@ -703,8 +741,8 @@ final class Sessions {
         written.remove(id);
     }
 
-    /** Waits until the chat files queued so far are written (the move from before 2.2.26 needs to know). */
-    private boolean flush() {
+    /** Waits until the chat files queued so far are written (the move from before 2.2.26 needs to know, and a restore). */
+    boolean flush() {
         java.util.concurrent.Future<?> done = writer.submit(() -> {
         });
         try {
@@ -723,6 +761,7 @@ final class Sessions {
             if (!m.linux.isEmpty()) mo.put("lx", new JSONArray(m.linux));
             if (m.scheduled) mo.put("s", true);
             if (m.rule) mo.put("r", true);
+            if (m.byAgent) mo.put("ag", true);
             if (m.cut) mo.put("ct", true);
             if (m.edited) mo.put("e", true);
             if (m.notDone) mo.put("nd", true);
@@ -740,7 +779,7 @@ final class Sessions {
         JSONObject o = new JSONObject().put("id", s.id).put("backend", s.backend).put("title", s.title).put("model", s.model)
                 .put("effort", s.effort).put("actual_model", s.actualModel).put("ctx_used", s.ctxUsed).put("ctx_window", s.ctxWindow)
                 .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("auto_named", s.autoNamed).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
-                .put("next_agent", s.nextAgent).put("next_model", s.nextModel == null ? JSONObject.NULL : s.nextModel)
+                .put("next_agent", s.nextAgent).put("next_model", s.nextModel == null ? JSONObject.NULL : s.nextModel).put("next_effort", s.nextEffort == null ? JSONObject.NULL : s.nextEffort)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
         if (s.team != null) o.put("team", s.team.json());
@@ -819,6 +858,7 @@ final class Sessions {
         s.handoverModel = o.optString("handover_model", "");
         s.nextAgent = o.optString("next_agent", "");
         s.nextModel = o.isNull("next_model") ? null : o.optString("next_model");
+        s.nextEffort = o.isNull("next_effort") ? null : o.optString("next_effort");
         s.handoverEffort = o.optString("handover_effort", "");
         JSONArray apps = o.optJSONArray("apps");
         for (int i = 0; apps != null && i < apps.length(); i++) s.apps.add(apps.optString(i));
@@ -877,6 +917,7 @@ final class Sessions {
             if (lx != null) for (int k = 0; k < lx.length(); k++) msg.linux.add(lx.getString(k));
             msg.scheduled = m.optBoolean("s");
             msg.rule = m.optBoolean("r");
+            msg.byAgent = m.optBoolean("ag");
             msg.cut = m.optBoolean("ct");
             msg.edited = m.optBoolean("e");
             msg.notDone = m.optBoolean("nd");

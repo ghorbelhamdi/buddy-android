@@ -12,6 +12,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -32,11 +33,15 @@ public class OnboardingActivity extends Screen implements Account.Listener {
     /** The page, which FullOnboarding draws into too. */
     LinearLayout body;
     private LinearLayout bottom;
-    private TextView progress;
+    /** How far the guide is: a bar for each step, filled up to this one. */
+    private LinearLayout progress;
+    private Button skip;
     private int step;
     /** How often the user went to switch phone control on from here: FullOnboarding helps more after the first time. */
     int accessTries;
     private boolean stuckOpen;
+    /** The agents fewer people have are shown too (kept, as every tap draws the page again). */
+    private boolean moreAgents;
     /** After Back, stay on the (possibly done) step until the user moves on themselves. */
     private boolean noAutoAdvance;
 
@@ -62,12 +67,14 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         root.setFitsSystemWindows(true);
 
         LinearLayout top = row(this);
-        top.setPaddingRelative(dp(this, 20), dp(this, 12), dp(this, 8), dp(this, 4));
-        progress = monoText(this, "", 12, MUTED);
+        top.setPaddingRelative(dp(this, 20), dp(this, 8), dp(this, 4), dp(this, 4));
+        progress = row(this);
+        progress.setPaddingRelative(0, 0, dp(this, 4), 0);
         top.addView(progress, weight1());
-        Button skip = button(this, getString(R.string.onboarding_skip_setup), false);
+        skip = button(this, getString(R.string.onboarding_skip_action), false);
+        skip.setContentDescription(getString(R.string.onboarding_skip_setup));
         skip.setBackgroundResource(ripple(this, false));
-        skip.setTextColor(MUTED);
+        skip.setTextColor(TEXT2);
         skip.setOnClickListener(v -> confirmSheet(this, getString(R.string.onboarding_skip_title),
                 getString(R.string.onboarding_skip_text), getString(R.string.onboarding_skip_action), false, this::finishGuide));
         top.addView(skip);
@@ -83,6 +90,7 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         bottom.setPaddingRelative(dp(this, 20), dp(this, 8), dp(this, 20), dp(this, 16));
         root.addView(bottom, full());
         setContentView(root);
+        syncBack();
     }
 
     @Override
@@ -108,14 +116,31 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         checkAdvance();
     }
 
+    private void goBack() {
+        if (step <= WELCOME) return;
+        noAutoAdvance = true;
+        go(step - 1);
+    }
+
     @Override
-    public void onBackPressed() {
-        if (step > WELCOME) {
-            noAutoAdvance = true;
-            go(step - 1);
-        } else {
-            super.onBackPressed();
-        }
+    public void onBackPressed() { // Android 11 and 12
+        if (step > WELCOME) goBack();
+        else super.onBackPressed();
+    }
+
+    private Object backCallback;
+    private boolean backOn;
+
+    /** On Android 13+ Back comes through a callback, wanted only while there is a step to go back to. */
+    private void syncBack() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return;
+        boolean want = step > WELCOME;
+        if (want == backOn) return;
+        backOn = want;
+        if (backCallback == null) backCallback = (android.window.OnBackInvokedCallback) this::goBack;
+        android.window.OnBackInvokedCallback cb = (android.window.OnBackInvokedCallback) backCallback;
+        if (want) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+        else getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(cb);
     }
 
     // ------------------------------------------------------------- state
@@ -168,6 +193,7 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         if (s > step) noAutoAdvance = false;
         step = Math.max(WELCOME, Math.min(LAST, s));
         Prefs.setOnboardStep(this, step);
+        syncBack();
         stuckOpen = false;
         render();
         scroll.scrollTo(0, 0);
@@ -194,7 +220,9 @@ public class OnboardingActivity extends Screen implements Account.Listener {
     void render() {
         body.removeAllViews();
         bottom.removeAllViews();
-        progress.setText(step == WELCOME ? "" : getString(R.string.onboarding_progress, number(step), number(LAST)));
+        progress();
+        // (at the end there is nothing left to skip; it keeps its place, so the page doesn't jump)
+        skip.setVisibility(step == LAST ? View.INVISIBLE : View.VISIBLE);
         boolean ok = done(this, step);
         FullFeatures full = Edition.full();
         if (full == null || !full.onboardingPage(this, step, ok)) switch (step) {
@@ -222,14 +250,29 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                 noAutoAdvance = false;
                 go(step + 1);
             });
-            bottom.addView(next, bigButton());
+            bottom.addView(big(next), full());
+        }
+    }
+
+    private void progress() {
+        progress.removeAllViews();
+        if (step == WELCOME) return;
+        int at = number(step), of = number(LAST);
+        progress.setContentDescription(getString(R.string.onboarding_progress, at, of));
+        progress.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        for (int i = 1; i <= of; i++) {
+            View bar = new View(this);
+            bar.setBackground(rounded(this, i <= at ? ACCENT : CARD2, 2));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(this, 4), 1);
+            if (i > 1) p.setMarginStart(dp(this, 6));
+            progress.addView(bar, p);
         }
     }
 
     private void welcome() {
         LinearLayout c = column(this);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        c.setPaddingRelative(0, dp(this, 40), 0, 0);
+        c.setPaddingRelative(0, dp(this, 8), 0, 0);
         View tile = new View(this);
         tile.setBackgroundResource(R.drawable.welcome_logo);
         tile.setClipToOutline(true);
@@ -240,37 +283,46 @@ public class OnboardingActivity extends Screen implements Account.Listener {
             }
         });
         c.addView(tile, new LinearLayout.LayoutParams(dp(this, 88), dp(this, 88)));
-        TextView t = title(this, getString(R.string.onboarding_welcome_title), 28);
+        TextView t = title(this, getString(R.string.onboarding_welcome_title), 30);
+        t.setLetterSpacing(-0.02f);
+        t.setAccessibilityHeading(true);
         t.setGravity(Gravity.CENTER);
-        t.setPaddingRelative(0, dp(this, 20), 0, dp(this, 6));
+        t.setPaddingRelative(0, dp(this, 22), 0, dp(this, 6));
         c.addView(t);
-        TextView s = text(this, getString(R.string.onboarding_welcome_text), 16, MUTED);
+        TextView s = text(this, getString(R.string.onboarding_welcome_text), 16, TEXT2);
         s.setGravity(Gravity.CENTER);
         c.addView(s);
         body.addView(c, full());
         LinearLayout list = column(this);
-        list.setPaddingRelative(0, dp(this, 28), 0, 0);
+        list.setPaddingRelative(dp(this, 4), dp(this, 33), dp(this, 4), 0);
         bullet(list, R.drawable.ms_chat_bubble, getString(R.string.onboarding_welcome_ask_title),
                 getString(R.string.onboarding_welcome_ask_text));
-        bullet(list, R.drawable.ms_shield_person, getString(R.string.onboarding_welcome_plan_title),
+        bullet(list, R.drawable.ms_auto_awesome, getString(R.string.onboarding_welcome_plan_title),
                 getString(R.string.onboarding_welcome_plan_text));
-        bullet(list, R.drawable.ms_check, getString(R.string.onboarding_welcome_control_title),
+        bullet(list, R.drawable.ms_shield_person, getString(R.string.onboarding_welcome_control_title),
                 getString(R.string.onboarding_welcome_control_text));
         body.addView(list, full());
-        TextView time = monoText(this, getString(R.string.onboarding_welcome_time), 12, MUTED);
-        time.setGravity(Gravity.CENTER);
-        time.setPaddingRelative(0, dp(this, 20), 0, 0);
-        body.addView(time, full());
         primary(getString(R.string.onboarding_get_started), v -> go(BRAIN));
+        TextView time = text(this, getString(R.string.onboarding_welcome_time), 13, MUTED);
+        time.setGravity(Gravity.CENTER);
+        time.setPaddingRelative(0, dp(this, 12), 0, dp(this, 4));
+        bottom.addView(time, full());
     }
 
+    /**
+     * Which plan does the user have? The three most have (one of them needs no account), and the rest under "More
+     * agents"; one of those that is picked shows with the three while the rest is folded.
+     */
     private void brain() {
-        header(R.drawable.ms_forum, getString(R.string.onboarding_brain_title), getString(R.string.onboarding_brain_text), false);
-        String cur = Prefs.agents(this);
+        TextView title = title(this, getString(R.string.onboarding_plan_title), 26);
+        title.setAccessibilityHeading(true);
+        title.setPaddingRelative(0, dp(this, 8), 0, dp(this, 8));
+        body.addView(title);
+        body.addView(text(this, getString(R.string.onboarding_plan_text), 15, TEXT2));
         String[][] opts = {
-                {"claude", "Claude Code", getString(R.string.onboarding_brain_claude)},
-                {"codex", "Codex", getString(R.string.onboarding_brain_codex)},
-                {"opencode", "OpenCode", getString(R.string.onboarding_brain_opencode)},
+                {"claude", "Claude Code", getString(R.string.onboarding_plan_claude)},
+                {"codex", "Codex", "ChatGPT"},
+                {"opencode", "OpenCode", getString(R.string.onboarding_plan_opencode)},
                 {"agy", "Antigravity", getString(R.string.onboarding_brain_agy)},
                 {"grok", "Grok", getString(R.string.onboarding_brain_grok)},
                 {"copilot", "Copilot", getString(R.string.onboarding_brain_copilot)},
@@ -282,67 +334,118 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                 // a model server of your own, driven by OpenCode (it needs no account)
                 {"local", getString(R.string.onboarding_brain_local_title), getString(R.string.onboarding_brain_local)},
         };
-        final boolean localNow = Prefs.localSetup(this) && "opencode".equals(cur);
-        for (String[] o : opts) {
-            final boolean local = "local".equals(o[0]);
-            boolean on = local ? localNow : o[0].equals(cur) && !("opencode".equals(o[0]) && localNow);
-            LinearLayout r = row(this);
-            r.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
-            r.setBackground(outlined(this, CARD, 16, on ? ACCENT : OUTLINE, on ? 2 : 1));
-            if ("both".equals(o[0])) {
-                LinearLayout two = row(this);
-                TextView a = agentTile(this, "claude");
-                a.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 28), dp(this, 40)));
-                two.addView(a);
-                TextView b = agentTile(this, "codex");
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(this, 28), dp(this, 40));
-                bp.setMarginStart(dp(this, 2));
-                two.addView(b, bp);
-                r.addView(two);
-            } else if (local) {
-                r.addView(icon(this, R.drawable.ms_terminal, ACCENT_TEXT, 28),
-                        new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
-            } else {
-                r.addView(agentTile(this, o[0]));
-            }
-            LinearLayout t = column(this);
-            t.setPaddingRelative(dp(this, 14), 0, dp(this, 8), 0);
-            LinearLayout tr = row(this);
-            tr.addView(title(this, o[1], 16));
-            if ("claude".equals(o[0])) {
-                TextView tag = monoText(this, getString(R.string.onboarding_recommended), 11, ACCENT_TEXT);
-                tag.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
-                tag.setBackground(rounded(this, ACCENT_SOFT, 6));
-                LinearLayout.LayoutParams tp = wrap();
-                tp.setMarginStart(dp(this, 8));
-                tr.addView(tag, tp);
-            }
-            if (Account.known(o[0]) && Account.of(o[0]).freeTier()) {
-                LinearLayout.LayoutParams tp = wrap();
-                tp.setMarginStart(dp(this, 8));
-                tr.addView(freeTag(this), tp);
-            }
-            t.addView(tr);
-            t.addView(text(this, o[2], 13, MUTED));
-            r.addView(t, weight1());
-            r.addView(radio(on));
-            r.setOnClickListener(v -> {
-                Prefs.setLocalSetup(this, local);
-                Prefs.setAgents(this, local ? "opencode" : o[0]);
-                Prefs.setBackend(this, local ? "opencode" : Account.known(o[0]) ? o[0] : "claude");
-                render();
-            });
-            LinearLayout.LayoutParams p = full();
-            p.topMargin = dp(this, 10);
-            body.addView(r, p);
+        final int first = 3;
+        String cur = Prefs.agents(this);
+        if (Prefs.localSetup(this) && "opencode".equals(cur)) cur = "local";
+        String name = opts[0][1];
+        java.util.List<String> more = new java.util.ArrayList<>();
+        for (int i = 0; i < opts.length; i++) {
+            boolean on = opts[i][0].equals(cur);
+            if (on) name = opts[i][1];
+            if (i < first || on && !moreAgents) agentCard(opts[i], on, i == 0 ? 20 : 10);
+            else more.add(opts[i][1]);
         }
-        primary(getString(R.string.onboarding_continue), v -> go(ACCESS));
+        moreRow(more);
+        if (moreAgents) for (int i = first; i < opts.length; i++) agentCard(opts[i], opts[i][0].equals(cur), 10);
+        primary(getString(R.string.onboarding_continue_with, name), v -> go(ACCESS));
+    }
+
+    /** "More agents": opens the rest, whose names stand under it for whoever has one of those plans. */
+    private void moreRow(java.util.List<String> names) {
+        LinearLayout r = row(this);
+        r.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
+        r.setMinimumHeight(dp(this, 52));
+        r.setBackgroundResource(ripple(this, false));
+        LinearLayout t = column(this);
+        LinearLayout head = row(this);
+        head.addView(title(this, getString(R.string.onboarding_more_agents), 15), weight1());
+        if (!moreAgents) for (String a : new String[]{"agy", "grok", "copilot", "pi"}) {
+            TextView tile = agentTile(this, a);
+            tile.setTextSize(10);
+            tile.setBackground(rounded(this, Theme.withAlpha(agentColor(a), 0x29), 9));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(this, 26), dp(this, 26));
+            p.setMarginStart(dp(this, 4));
+            head.addView(tile, p);
+        }
+        t.addView(head, full());
+        if (!moreAgents) {
+            TextView in = text(this, android.text.TextUtils.join(", ", names), 13, MUTED);
+            in.setPaddingRelative(0, dp(this, 4), 0, 0);
+            t.addView(in);
+        }
+        r.addView(t, weight1());
+        ImageView arrow = icon(this, moreAgents ? R.drawable.ms_expand_less : R.drawable.ms_expand_more, MUTED, 22);
+        ((LinearLayout.LayoutParams) arrow.getLayoutParams()).setMarginStart(dp(this, 12));
+        r.addView(arrow);
+        r.setOnClickListener(v -> {
+            moreAgents = !moreAgents;
+            render();
+        });
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(this, 10);
+        body.addView(r, p);
+    }
+
+    /** One choice, {id, name, what it needs}. */
+    private void agentCard(String[] o, boolean on, int top) {
+        final boolean local = "local".equals(o[0]);
+        LinearLayout r = row(this);
+        r.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
+        r.setBackground(outlined(this, CARD, 20, on ? ACCENT : CARD, 2));
+        if ("both".equals(o[0])) {
+            LinearLayout two = row(this);
+            TextView a = agentTile(this, "claude");
+            a.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 28), dp(this, 40)));
+            two.addView(a);
+            TextView b = agentTile(this, "codex");
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(this, 28), dp(this, 40));
+            bp.setMarginStart(dp(this, 2));
+            two.addView(b, bp);
+            r.addView(two);
+        } else if (local) {
+            r.addView(icon(this, R.drawable.ms_terminal, ACCENT_TEXT, 28),
+                    new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
+        } else {
+            r.addView(agentTile(this, o[0]));
+        }
+        LinearLayout t = column(this);
+        t.setPaddingRelative(dp(this, 14), 0, dp(this, 8), 0);
+        Flow tr = new Flow(this, 8); // (its tag goes under a long name)
+        tr.addView(title(this, o[1], 16));
+        if ("claude".equals(o[0])) {
+            TextView tag = monoText(this, getString(R.string.onboarding_recommended), 11, ACCENT_TEXT);
+            tag.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
+            tag.setBackground(rounded(this, ACCENT_SOFT, 6));
+            tr.addView(tag);
+        }
+        if (Account.known(o[0]) && Account.of(o[0]).freeTier()) tr.addView(freeTag(this));
+        t.addView(tr, full());
+        TextView needs = text(this, o[2], 13, TEXT2);
+        needs.setPaddingRelative(0, dp(this, 2), 0, 0);
+        t.addView(needs);
+        r.addView(t, weight1());
+        r.addView(radio(on));
+        r.setSelected(on);
+        r.setOnClickListener(v -> {
+            Prefs.setLocalSetup(this, local);
+            Prefs.setAgents(this, local ? "opencode" : o[0]);
+            Prefs.setBackend(this, local ? "opencode" : Account.known(o[0]) ? o[0] : "claude");
+            render();
+        });
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(this, top);
+        body.addView(r, p);
     }
 
     private void agents(boolean ok) {
         // (OpenCode needs no sign-in: its free models work as they are)
         boolean free = "opencode".equals(Prefs.agents(this));
-        header(R.drawable.ms_terminal, ok ? getString(R.string.onboarding_agents_done_title)
+        // "Local model" with OpenCode ready: what is left is the server, not an install
+        boolean server = !ok && Prefs.localSetup(this) && SetupState.signedIn(this, "opencode");
+        boolean toInstall = false; // (an install to wait for, or to help with)
+        for (String a : wanted(this)) toInstall |= !SetupState.installed(this, a);
+        if (server) header(R.drawable.ms_dns, getString(R.string.onboarding_add_server_title), getString(R.string.onboarding_add_server_text), false);
+        else header(R.drawable.ms_terminal, ok ? getString(R.string.onboarding_agents_done_title)
                         : free ? getString(R.string.signin_install, agentNames()) : getString(R.string.onboarding_agents_title),
                 ok && "both".equals(Prefs.agents(this)) ? getString(R.string.onboarding_agents_done_both)
                         : free ? getString(ok ? R.string.signin_agent_ready : R.string.signin_install_sub_opencode, agentNames())
@@ -418,9 +521,9 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         }
         if (Prefs.localSetup(this)) localServerCard();
         if (!ok) {
-            note(getString(R.string.onboarding_agents_wifi));
+            if (toInstall) note(getString(R.string.onboarding_agents_wifi));
             stuck(getString(R.string.onboarding_stuck_sign_in_q), getString(R.string.onboarding_stuck_sign_in_a),
-                    getString(R.string.onboarding_stuck_install_q), getString(R.string.onboarding_stuck_install_a));
+                    toInstall ? getString(R.string.onboarding_stuck_install_q) : null, getString(R.string.onboarding_stuck_install_a));
         }
     }
 
@@ -474,8 +577,51 @@ public class OnboardingActivity extends Screen implements Account.Listener {
 
     /** The ending of a guide without phone control; with it, FullOnboarding tries a first task on the phone's screen. */
     private void tryIt() {
-        header(R.drawable.ms_check, getString(R.string.onboarding_try_title), getString(R.string.main_empty_text), true);
+        if (done(this, AGENTS)) ending(getString(R.string.onboarding_try_next, agentNames()));
+        else header(R.drawable.ms_build_circle, getString(R.string.main_setup_title), // (no chat runs without its agent)
+                getString(R.string.main_setup_next, leftName(AGENTS)), false);
+        leftRows();
         primary(getString(R.string.onboarding_go_to_chats), v -> finishGuide());
+    }
+
+    /** The last page's header: "all set" only when no step was skipped. */
+    void ending(String sub) {
+        boolean all = left().isEmpty();
+        header(R.drawable.ms_chat_bubble, getString(all ? R.string.onboarding_try_title : R.string.setup_step_try_title), sub, all);
+    }
+
+    /** The steps this app has that aren't done (chat only leaves phone control out) and this phone can do. */
+    private java.util.List<Integer> left() {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        FullFeatures full = Edition.full();
+        for (int s : new int[]{ACCESS, AGENTS, BACKGROUND}) {
+            if (!has(s) || done(this, s)) continue;
+            if (s == ACCESS && full.extraPermissions(this).length == 0) continue;
+            if (s == BACKGROUND && !SetupState.grantable(this, SetupState.BATTERY)) continue;
+            out.add(s);
+        }
+        return out;
+    }
+
+    /** Its name, as the Chats header says what comes next. */
+    private String leftName(int s) {
+        if (s == ACCESS) return SetupState.step(0);
+        if (s == BACKGROUND) return SetupState.step(3);
+        for (String a : wanted(this)) if (!SetupState.installed(this, a)) return SetupState.step(1);
+        for (String a : wanted(this)) if (!SetupState.signedIn(this, a)) return SetupState.step(2);
+        return getString(R.string.onboarding_local_server_title); // ("Local model" without its server)
+    }
+
+    /** On the last page: what was skipped, each a tap away. */
+    void leftRows() {
+        java.util.List<Integer> left = left();
+        if (left.isEmpty()) return;
+        TextView h = sectionLabel(this, getString(R.string.walk_left_title));
+        h.setPaddingRelative(0, dp(this, 24), 0, dp(this, 8));
+        body.addView(h);
+        LinearLayout g = rowGroup(this, CARD, 16);
+        for (int s : left) g.addView(linkRow(this, leftName(s), null, null, v -> go(s)), full());
+        body.addView(g, full());
     }
 
     // ------------------------------------------------------------ pieces (FullOnboarding builds its pages with them too)
@@ -489,9 +635,10 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         ip.topMargin = dp(this, 8);
         body.addView(ic, ip);
         TextView t = title(this, title, 26);
+        t.setAccessibilityHeading(true);
         t.setPaddingRelative(0, dp(this, 18), 0, dp(this, 6));
         body.addView(t);
-        body.addView(text(this, sub, 16, MUTED));
+        body.addView(text(this, sub, 16, TEXT2));
     }
 
     void note(String s) {
@@ -527,12 +674,14 @@ public class OnboardingActivity extends Screen implements Account.Listener {
     private void bullet(LinearLayout list, int iconRes, String title, String sub) {
         LinearLayout r = row(this);
         r.setGravity(Gravity.TOP);
-        r.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
-        r.addView(icon(this, iconRes, ACCENT_TEXT, 22));
+        r.setPaddingRelative(0, dp(this, 11), 0, dp(this, 11));
+        r.addView(icon(this, iconRes, ACCENT_TEXT, 24));
         LinearLayout t = column(this);
-        t.setPaddingRelative(dp(this, 14), 0, 0, 0);
-        t.addView(title(this, title, 15));
-        t.addView(text(this, sub, 14, MUTED));
+        t.setPaddingRelative(dp(this, 16), 0, 0, 0);
+        t.addView(title(this, title, 16));
+        TextView s = text(this, sub, 14, TEXT2);
+        s.setPaddingRelative(0, dp(this, 2), 0, 0);
+        t.addView(s);
         r.addView(t, weight1());
         list.addView(r, full());
     }
@@ -548,9 +697,15 @@ public class OnboardingActivity extends Screen implements Account.Listener {
     }
 
     void stuck(String q1, String a1, String q2, String a2) {
+        stuck(q1, a1, q2, a2, null);
+    }
+
+    /** action: a button the answers name, under them while the fold is open; null: none. */
+    void stuck(String q1, String a1, String q2, String a2, Button action) {
         LinearLayout c = column(this);
         LinearLayout head = row(this);
         head.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
+        head.setMinimumHeight(dp(this, 44));
         head.setBackgroundResource(ripple(this, false));
         TextView h = title(this, getString(R.string.onboarding_stuck), 14);
         h.setTextColor(ACCENT_TEXT);
@@ -560,10 +715,15 @@ public class OnboardingActivity extends Screen implements Account.Listener {
             stuckOpen = !stuckOpen;
             render();
         });
-        c.addView(head, full());
+        c.addView(folds(head, stuckOpen), full());
         if (stuckOpen) {
             qa(c, q1, a1);
             if (q2 != null) qa(c, q2, a2);
+            if (action != null) {
+                LinearLayout.LayoutParams ap = wrap();
+                ap.topMargin = dp(this, 10);
+                c.addView(action, ap);
+            }
         }
         LinearLayout.LayoutParams p = full();
         p.topMargin = dp(this, 18);
@@ -592,7 +752,7 @@ public class OnboardingActivity extends Screen implements Account.Listener {
     void primary(String label, View.OnClickListener l) {
         Button b = button(this, label, true);
         b.setOnClickListener(l);
-        bottom.addView(b, bigButton());
+        bottom.addView(big(b), full());
     }
 
     void secondary(String label, View.OnClickListener l) {
@@ -600,13 +760,19 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         b.setBackgroundResource(ripple(this, false));
         b.setTextColor(TEXT);
         b.setOnClickListener(l);
-        LinearLayout.LayoutParams p = bigButton();
+        LinearLayout.LayoutParams p = full();
         p.topMargin = dp(this, 4);
-        bottom.addView(b, p);
+        bottom.addView(big(b), p);
     }
 
-    private LinearLayout.LayoutParams bigButton() {
-        return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52));
+    /** Across the page, 54dp high; a label that doesn't fit takes a second line. */
+    private Button big(Button b) {
+        b.setSingleLine(false);
+        b.setMaxLines(2);
+        b.setTextSize(15);
+        b.setMinHeight(dp(this, 54));
+        b.setMinimumHeight(dp(this, 54));
+        return b;
     }
 
     String agentNames() {

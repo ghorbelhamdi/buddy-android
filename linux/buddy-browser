@@ -3,16 +3,32 @@
 # agents' browser tools, with its own profile in /root/.buddy/browser (sign-ins stay between runs).
 #   buddy-browser install   install Chromium if it isn't yet (progress on stderr), then print BUDDY_INSTALLED
 #   buddy-browser run       the same, then run Chromium until the app closes this script's input
+#   buddy-browser update    bring the installed Chromium up to date, while it isn't running (Browser.maybeUpdate, once
+#                           a week): prints BUDDY_DOWNLOADED once everything new is here and waits for "go", then puts
+#                           it in place. Until then nothing has changed, and it can be ended at any time. Ends with
+#                           BUDDY_UPDATED and "BUDDY_VERSION <version>", also when there was nothing new. One that was
+#                           cut off while it was put in place is finished by the next run or update.
 # Buddy speaks Chromium's DevTools protocol through this script's stdin and stdout (--remote-debugging-pipe):
 # messages are JSON, each ended by a NUL byte. There is no debugging port on purpose: any app or agent on the
 # phone can reach a 127.0.0.1 port, and could then drive the browser (and its sign-ins) around Buddy's approvals.
 # Chromium comes from Alpine (musl); Playwright's own downloads are glibc builds and don't run here.
 PROFILE=/root/.buddy/browser
 LOG=/root/.buddy/browser.log
+NEW=/root/.buddy/browser-update
+# There from just before apk changes anything until it is done: apk puts the packages in place one by one and writes its
+# own list last, so after a cut-off the same step can simply be done again. Holds what an update had to do (see ready).
+PLACING=/root/.buddy/browser-placing
+PACKAGES="webrtc-audio-processing-2@edge chromium"
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 install() {
-  [ -x /usr/bin/chromium ] && return 0
+  if [ -x /usr/bin/chromium ]; then
+    [ -e "$PLACING" ] || return 0
+    # (without the network, or when it fails: Chromium is started as it is, and the next start tries again)
+    echo "BUDDY_STATUS installing" >&2
+    finish >&2
+    return 0
+  fi
   echo "BUDDY_STATUS installing" >&2
   # Chromium needs a newer webrtc-audio-processing than the release has: from edge, tagged so nothing else moves
   # (from the server apk already uses: a mirror, if one is chosen in Buddy's Settings)
@@ -23,17 +39,100 @@ install() {
     echo "@edge $base/edge/main" >>/etc/apk/repositories
   grep -q '^@edge .*/edge/community' /etc/apk/repositories ||
     echo "@edge $base/edge/community" >>/etc/apk/repositories
-  apk --wait 240 update -q >&2 && apk --wait 240 add -q webrtc-audio-processing-2@edge chromium >&2 || return 1
+  apk --wait 240 update -q >&2 || return 1
+  mkdir -p "${PLACING%/*}" && : >"$PLACING" || return 1
+  apk --wait 240 add -q $PACKAGES >&2 || return 1
+  rm -f "$PLACING"
   [ -x /usr/bin/chromium ]
 }
+
+# The installed Chromium's version, from apk's own list (Chromium itself takes seconds to say it)
+version() {
+  cat /lib/apk/db/installed /usr/lib/apk/db/installed 2>/dev/null |
+    sed -n '/^P:chromium$/{n;s/^V:\([0-9.]*\).*/\1/p;q;}'
+}
+
+# The new packages go into a cache folder of their own first (apk's lock is free meanwhile), then in place from there
+# without the network, and only when all of them are there.
+APK="apk --cache-dir $NEW"
+
+update() {
+  [ -x /usr/bin/chromium ] || return 1
+  local list go=
+  if ready; then list=$(cat "$PLACING"); else download || return 1; fi
+  if [ -n "$list" ]; then
+    echo BUDDY_DOWNLOADED
+    read -r go
+    [ "$go" = go ] || return 1
+  fi
+  place || return 1
+  echo BUDDY_UPDATED
+  echo "BUDDY_VERSION $(version)"
+}
+
+# Finishes what was cut off: with the packages that are still here, otherwise with new ones
+finish() {
+  local list code
+  if ready; then
+    list=$(cat "$PLACING")
+    place
+    code=$?
+    { [ $code = 0 ] || [ $code -gt 128 ]; } && return $code # (ended by a signal: the packages are still good)
+  fi
+  download && place
+}
+
+# Downloads all that is new into $NEW. list: what apk will do with it, empty when there is nothing new
+download() {
+  rm -rf "$NEW" && mkdir -p "$NEW" && get && return 0
+  rm -rf "$NEW"
+  return 1
+}
+
+get() {
+  local new fetch
+  $APK --wait 5 update -q || return 1
+  list=$($APK add -s -u $PACKAGES) || return 1
+  list=$(printf '%s\n' "$list" | sed -n '/^(/p')
+  # "(1/2) Upgrading name (1.0-r0 -> 1.0-r1)", "(2/2) Installing name@edge (2.0-r0)"
+  new=$(printf '%s\n' "$list" | sed -n '/) Purging /d;s/^( *[0-9]*\/[0-9]*) [A-Z][a-z]* \([^ ]*\) .*/\1/p')
+  [ -n "$new" ] || { list=; return 0; }
+  # apk 3 fetches just these, each from the repositories it comes from and named as apk's cache names it; apk 2 can't,
+  # and there (or when any is still missing) all that Chromium needs is downloaded
+  grep -v '^@' /etc/apk/repositories >"$NEW/release"
+  sed -n 's/^@edge //p' /etc/apk/repositories >"$NEW/edge"
+  fetch="$APK fetch -q -o $NEW --pkgname-spec \${name}-\${version}.\${hash:8}.apk"
+  { $fetch --repositories-file "$NEW/release" $(printf '%s\n' "$new" | grep -v @)
+    $fetch --repositories-file "$NEW/edge" $(printf '%s\n' "$new" | sed -n 's/@edge$//p'); } >/dev/null 2>&1
+  here "$list" || { $APK cache download -q -u $PACKAGES $new && here "$list"; }
+}
+
+# Puts $list in place from $NEW
+place() {
+  if [ -n "$list" ]; then
+    printf '%s\n' "$list" >"$PLACING" || return 1
+    $APK --wait 60 --no-network add -q -u $PACKAGES || return
+  fi
+  rm -f "$PLACING"
+}
+
+# Would apk do the same ($1) without the network?
+here() { [ "$($APK --no-network add -s -u $PACKAGES 2>/dev/null | sed -n '/^(/p')" = "$1" ]; }
+
+# Is all that a cut-off update had to put in place still in $NEW?
+ready() { [ -s "$PLACING" ] && here "$(cat "$PLACING")"; }
 
 case "${1:-}" in
   install)
     install || { echo "BUDDY_FAILED" >&2; exit 1; }
     echo BUDDY_INSTALLED
     exit 0 ;;
+  update)
+    trap '[ -e "$PLACING" ] || rm -rf "$NEW"' EXIT
+    update
+    exit $? ;;
   run) ;;
-  *) echo "usage: buddy-browser install|run" >&2; exit 2 ;;
+  *) echo "usage: buddy-browser install|run|update" >&2; exit 2 ;;
 esac
 
 install || { echo "BUDDY_FAILED" >&2; exit 1; }
@@ -42,9 +141,12 @@ mkdir -p "$PROFILE"
 pkill -f -- "--user-data-dir=$PROFILE" 2>/dev/null && sleep 1
 rm -f "$PROFILE/SingletonLock" "$PROFILE/SingletonSocket" "$PROFILE/SingletonCookie"
 [ -f "$LOG" ] && [ "$(wc -c <"$LOG")" -gt 1000000 ] && : >"$LOG"
+[ -e "$PLACING" ] || rm -rf "$NEW" # (what an update that was ended for this start had downloaded)
+major=$(version)
+major=${major%%.*}
 echo "BUDDY_STATUS starting" >&2
-# A phone's Chrome user agent: "HeadlessChrome" gets many sites to refuse the page. GPU and EGL errors in the log
-# are harmless (there is no GPU here). fd 3 is the protocol's input, fd 4 its output.
+# A phone's Chrome user agent, of the installed version: "HeadlessChrome" gets many sites to refuse the page. GPU and
+# EGL errors in the log are harmless (there is no GPU here). fd 3 is the protocol's input, fd 4 its output.
 # As few processes as works (5 instead of 9): Android 12+ kills app child processes once all apps together run
 # more than about 32 (the phantom process limit), and Termux's are often the ones it picks. One renderer where
 # possible, the network service in the browser process, no spare renderer, no built-in extensions.
@@ -56,5 +158,5 @@ exec chromium --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage 
   --disable-background-networking --enable-features=NetworkServiceInProcess2 \
   --disable-features=Translate,MediaRouter,OptimizationHints,SpareRendererForSitePerProcess \
   --password-store=basic --lang="${BUDDY_LANG:-en-US}" \
-  --user-agent="Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36" \
+  --user-agent="Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major:-155}.0.0.0 Mobile Safari/537.36" \
   --window-size=400,820 about:blank 3<&0 4>&1 >>"$LOG" 2>&1

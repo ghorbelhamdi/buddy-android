@@ -223,6 +223,14 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Approve on a card's notice, Open on a question's: over the app in front, in a task of its own, as the one above -->
+        <activity
+            android:name=".ScreenApprovalActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".SetupActivity"
             android:exported="false" />
@@ -287,11 +295,6 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
-
-        <service android:name=".CoreService" android:exported="false" android:foregroundServiceType="specialUse|microphone">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Local coding agent server for interactive runs, scheduled tasks and user approvals" />
-        </service>
 
         <!-- Notification rules: sees notifications from the apps the user's rules watch (Settings → Notification rules) -->
         <service

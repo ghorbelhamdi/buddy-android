@@ -1,6 +1,8 @@
 package app.buddy.assistant;
 
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -237,10 +239,10 @@ final class Relay {
 
     /** This service takes requests up to a number of characters only: Pi keeps less of a chat there (buddy-run). */
     private static void shortRequests(Context c, String service) {
-        java.io.File f = new java.io.File(Linux.root(c), "root/.buddy/short-requests/" + service);
-        if (f.exists()) return;
+        String f = "root/.buddy/short-requests/" + service;
+        if (LinuxPath.text(Linux.root(c), f, 1) != null) return;
         try {
-            Linux.write(f, "");
+            LinuxPath.write(Linux.root(c), f, "", 0600);
         } catch (Exception ignored) { // (the next refusal notes it)
         }
     }
@@ -307,7 +309,8 @@ final class Relay {
             org.json.JSONObject info = m.optJSONObject("info");
             String name = m.optString("display_name", m.optString("name", info != null ? info.optString("name", id) : id));
             long window = info == null ? 0 : info.optLong("contextLength", 0);
-            for (String k : new String[]{"context_window", "context_length", "max_input_tokens", "max_context_length", "max_ctx"}) {
+            for (String k : new String[]{"context_window", "context_length", "max_input_tokens", "max_context_length", "max_ctx",
+                    "max_model_len"}) {
                 if (window > 0) break;
                 window = m.optLong(k, 0);
             }
@@ -442,9 +445,11 @@ final class Relay {
             else body = b;
         }
         HttpURLConnection con = (HttpURLConnection) new URL(trim(base) + rest).openConnection();
+        if (OnPhone.ID.equals(p.id)) OnPhone.connection(con);
         con.setRequestMethod(method);
         con.setConnectTimeout(30_000);
-        con.setReadTimeout((Providers.isLocal(base) ? 15 : 10) * 60_000); // a local model can read for long (ChatHub waits as long)
+        // a local model can read for long (ChatHub waits as long), one on this phone also pauses while the phone is too hot
+        con.setReadTimeout((OnPhone.ID.equals(p.id) ? 30 : Providers.isLocal(base) ? 15 : 10) * 60_000);
         con.setInstanceFollowRedirects(false);
         for (Map.Entry<String, String> h : headers.entrySet()) {
             String n = h.getKey();
@@ -460,18 +465,30 @@ final class Relay {
             con.setDoOutput(true);
             con.setFixedLengthStreamingMode(size);
         }
-        if (!OnPhone.ID.equals(p.id)) { // (the engine on this phone has messages of its own)
+        if (OnPhone.ID.equals(p.id)) {
+            try {
+                OnPhone.connect(con);
+            } catch (java.io.IOException e) {
+                String why = OnPhone.brokeOff(c, e);
+                if (why == null) throw e;
+                if (body == null) drain(from, length); // the caller reads the answer only once its request is through
+                error(out, 503, "api_error", why);
+                return;
+            }
+        } else {
             try {
                 con.connect();
             } catch (java.io.IOException e) {
                 // no network, a dropped VPN, a PC asleep, a wrong address: the chat says which server, and the agent gets
                 // the reason (not Auto.relayBusy: with no network the next agent would fare no better)
+                VpnHint.failed(p.name, vpnOff(c, p.id, con.getURL().getHost())); // (before the chat's line, which asks for it)
                 unreachable(c, p.name);
                 if (body == null) drain(from, length); // the caller reads the answer only once its request is through
                 String why = e.getMessage() == null ? e.toString() : e.getMessage();
                 error(out, 502, "api_error", p.name + " can't be reached: " + hideKey(why, key));
                 return;
             }
+            VpnHint.reached(p.name);
             unreachable(c, null); // (now, not at its answer: a local model can take minutes to begin that)
         }
         if (body != null && size > 0) {
@@ -492,7 +509,15 @@ final class Relay {
                 if (left > 0) drain(from, left);
             }
         }
-        int code = con.getResponseCode();
+        int code;
+        try {
+            code = con.getResponseCode();
+        } catch (java.io.IOException e) {
+            String why = OnPhone.ID.equals(p.id) ? OnPhone.brokeOff(c, e) : null;
+            if (why == null) throw e;
+            error(out, 503, "api_error", why);
+            return;
+        }
         unreachable(c, null); // (the chat's other requests may have failed to connect since this one did)
         // a service at its limit: Auto (issue #32) moves the chat on if the run then fails, until the time it gave
         // (any other answer after it means the agent's retry got through: only a run whose last answer was 429 counts)
@@ -517,6 +542,7 @@ final class Relay {
         try (InputStream in = code >= 400 ? con.getErrorStream() : con.getInputStream()) {
             if (in != null && code >= 400) { // an error may quote the key back, and the agent must never see it
                 String plain = hideKey(read(in), key), hinted = overflowHint(code, plain);
+                if (OnPhone.ID.equals(p.id) && OnPhone.own() && plain.contains(EngineTurn.INTERRUPTED)) hinted = plain = engineError(OnPhone.interrupted(c));
                 if (!hinted.equals(plain)) shortRequests(c, p.id);
                 byte[] said = hinted.getBytes(StandardCharsets.UTF_8);
                 if (said.length > 0) {
@@ -537,17 +563,61 @@ final class Relay {
             } else if (in != null) {
                 byte[] buf = new byte[16 * 1024];
                 int n;
-                while ((n = in.read(buf)) > 0) {
-                    out.write((Integer.toHexString(n) + "\r\n").getBytes(StandardCharsets.US_ASCII));
-                    out.write(buf, 0, n);
-                    out.write("\r\n".getBytes(StandardCharsets.US_ASCII));
-                    out.flush();
+                // (the Buddy Engine's: passed on by whole lines, which each of its events is)
+                java.io.ByteArrayOutputStream held = OnPhone.ID.equals(p.id) && OnPhone.own() ? new java.io.ByteArrayOutputStream() : null;
+                while (true) {
+                    try {
+                        n = in.read(buf);
+                    } catch (java.io.IOException e) {
+                        String type = con.getContentType(), why = !OnPhone.ID.equals(p.id) || type == null
+                                || !type.contains("event-stream") ? null : OnPhone.brokeOff(c, e);
+                        if (why == null) throw e;
+                        byte[] said = brokenStream(why); // (as the engine itself says that it couldn't go on)
+                        out.write((Integer.toHexString(said.length) + "\r\n").getBytes(StandardCharsets.US_ASCII));
+                        out.write(said);
+                        out.write("\r\n".getBytes(StandardCharsets.US_ASCII));
+                        break;
+                    }
+                    if (held != null) {
+                        if (n > 0) held.write(buf, 0, n);
+                        byte[] all = held.toByteArray();
+                        int whole = n > 0 ? EngineTurn.wholeLines(all, all.length) : all.length;
+                        held.reset();
+                        held.write(all, whole, all.length - whole);
+                        byte[] said = EngineTurn.withReason(java.util.Arrays.copyOf(all, whole), () -> engineError(OnPhone.interrupted(c)));
+                        if (said.length > 0) chunk(out, said, said.length);
+                    } else if (n > 0) chunk(out, buf, n);
+                    if (n <= 0) break;
                 }
             }
         } finally {
             con.disconnect();
         }
         out.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+        out.flush();
+        // (not at connecting: a kept connection can still look open after the VPN it went through is gone; and once the
+        // agent has its answer, which this never holds up)
+        if (!OnPhone.ID.equals(p.id)) reachedThrough(c, p.id, con.getURL().getHost());
+    }
+
+    /** The last events of an answer whose engine ended in the middle of it (the first line break ends a cut event). */
+    static byte[] brokenStream(String why) {
+        return ("\n\ndata: " + engineError(why) + "\n\ndata: [DONE]\n\n").getBytes(StandardCharsets.UTF_8);
+    }
+
+    /** An error as the engines on this phone say one. */
+    private static String engineError(String why) {
+        try {
+            return new org.json.JSONObject().put("error", new org.json.JSONObject().put("message", why).put("type", "server_error")).toString();
+        } catch (org.json.JSONException e) { // (only for a number that is none)
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void chunk(OutputStream out, byte[] b, int n) throws java.io.IOException {
+        out.write((Integer.toHexString(n) + "\r\n").getBytes(StandardCharsets.US_ASCII));
+        out.write(b, 0, n);
+        out.write("\r\n".getBytes(StandardCharsets.US_ASCII));
         out.flush();
     }
 
@@ -556,6 +626,73 @@ final class Relay {
         String chat = McpServer.CALLER_CHAT.get();
         // (a try left over from a run that has ended says nothing about the chat's next one)
         if (chat != null && !McpServer.over(McpServer.CALLER_RUN.get())) ChatHub.get(c).unreachable(chat, service);
+    }
+
+    // ------------------------------------------------------------------ was it the VPN (VpnHint)
+
+    /**
+     * Service id → the host it last answered from, for those reached through a VPN. On this phone only: in no backup,
+     * and gone with the service (forgetVpn).
+     */
+    private static android.content.SharedPreferences throughVpn(Context c) {
+        return c.getSharedPreferences("through_vpn", Context.MODE_PRIVATE);
+    }
+
+    static void forgetVpn(Context c, String id) {
+        throughVpn(c).edit().remove(id).apply();
+    }
+
+    /** The addresses this phone has on its VPNs (empty: none is on). network[0]: is there a network besides them? */
+    private static java.util.Set<java.net.InetAddress> vpnAddresses(Context c, boolean[] network) {
+        java.util.Set<java.net.InetAddress> out = new java.util.HashSet<>();
+        ConnectivityManager cm = c.getSystemService(ConnectivityManager.class);
+        for (android.net.Network n : cm.getAllNetworks()) {
+            NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+            if (nc == null) continue;
+            if (!nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                if (nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) network[0] = true;
+                continue;
+            }
+            android.net.LinkProperties lp = cm.getLinkProperties(n);
+            if (lp != null) for (android.net.LinkAddress a : lp.getLinkAddresses()) out.add(a.getAddress());
+            if (out.isEmpty()) out.add(java.net.InetAddress.getLoopbackAddress()); // (on, whatever its address is)
+        }
+        return out;
+    }
+
+    /** A connection to the service just failed: may the chat's line say that the VPN is off? */
+    private static boolean vpnOff(Context c, String id, String host) {
+        try {
+            boolean[] network = {false};
+            boolean vpn = !vpnAddresses(c, network).isEmpty();
+            return VpnHint.says(network[0], vpn, host, throughVpn(c).getString(id, null));
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * The service answered: through a VPN? A VPN that is on needn't lead there (Tailscale's leads to the user's devices
+     * only), so the phone says which of its addresses it would talk to the server from. Connecting a datagram socket
+     * asks just that and sends nothing.
+     */
+    private static void reachedThrough(Context c, String id, String host) {
+        try {
+            String was = throughVpn(c).getString(id, null), now = null;
+            java.util.Set<java.net.InetAddress> vpn = vpnAddresses(c, new boolean[1]);
+            if (!vpn.isEmpty()) {
+                try (java.net.DatagramSocket s = new java.net.DatagramSocket()) {
+                    java.net.InetAddress to = java.net.InetAddress.getByName(host);
+                    s.connect(to, 443);
+                    java.net.InetAddress from = s.getLocalAddress();
+                    if (from == null || from.isAnyLocalAddress()) return; // (the phone didn't say)
+                    if (!to.isLoopbackAddress() && vpn.contains(from)) now = host;
+                }
+            }
+            if (java.util.Objects.equals(was, now) || Providers.find(id) == null) return; // (removed while it answered)
+            throughVpn(c).edit().putString(id, now).apply(); // (null takes it out)
+        } catch (java.io.IOException | RuntimeException ignored) { // what was known stays
+        }
     }
 
     /** OpenAI's own API, which knows Codex's namespace tools. */

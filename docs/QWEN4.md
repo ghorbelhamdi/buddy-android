@@ -8,22 +8,22 @@ Buddy can run **Qwen4 35B-A3B** on the phone itself. Nothing you type or show it
 |---|---|
 | **Phone** | Tested on a Snapdragon 8 Gen 3 with 16 GB of memory only. Others can try it: Buddy says so before the download |
 | **Storage** | 31 GB, and half a GB to spare |
-| **Memory** | About 6 GB while it runs |
+| **Memory** | About 6 to 7 GB while it runs, depending on what is free |
 | **Buddy** | 2.9.0 or newer from [GitHub](https://github.com/ghorbelhamdi/buddy-android/releases/latest). F-Droid's version comes without Qwen4 |
 | **OpenCode** | Installed in Buddy: it's the agent that works with on-phone models. Its free install is in Settings → Agents and models |
 
 ## Set it up
 
 1. Open **Settings → Agents and models → Add a connection → This phone**, then the button to **Models on this phone**.
-2. Find **Qwen4 35B-A3B** and tap **Download**. Use Wi-Fi: it's 31 GB. If the download stops, tap Download again and it goes on from there.
-3. Under **Runs on**, leave **Auto**.
+2. Find **Qwen4 35B-A3B** and tap **Get** (**Download** in older versions). Use Wi-Fi: it's 31 GB. If the download stops, tap it again and it goes on from there.
+3. Leave **Runs on** at **Auto**.
 4. Scroll to **Preload** and tap it for the kind of chat you want: **Phone chats** to use your apps, **Chats with Linux tools** to also run commands and build apps. This takes a few minutes, once. Without it, the first answer takes that long instead.
 
 ## Use it
 
 1. Start a **new chat with OpenCode**.
 2. Tap the model's name in the message box and pick **Qwen4 35B-A3B** under **On this phone**.
-3. To build apps or run commands, turn on **Linux tools** with the chip under the chat's title.
+3. To build apps or run commands, turn on **Linux tools** with the **Linux** pill under the chat's title.
 4. Ask for one thing at a time, and say exactly what you want. These work well:
    - *Turn airplane mode on*
    - *Make a GIF from this video* (with the video attached and Linux tools on)
@@ -64,4 +64,4 @@ To remove it, tap **Remove** on its card in Models on this phone. A download tha
 
 ## How it works
 
-Qwen4 35B-A3B is made of many small parts ("experts"), and each word needs only a few of them. [Buddy Engine](https://github.com/ghorbelhamdi/buddy-engine) runs the rest of the model on the phone's GPU, keeps the most used experts in memory and reads the others from storage as they're needed. That's how a 31 GB model runs in about 6 GB. It's open source, and can be used without Buddy.
+Qwen4 35B-A3B is made of many small parts ("experts"), and each word needs only a few of them. [Buddy Engine](https://github.com/ghorbelhamdi/buddy-engine) runs the rest of the model on the phone's GPU, keeps the most used experts in memory and reads the others from storage as they're needed. That's how a 31 GB model runs in about 6 to 7 GB. It's open source, and can be used without Buddy.

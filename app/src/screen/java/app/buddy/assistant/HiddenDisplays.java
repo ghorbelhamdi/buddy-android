@@ -39,7 +39,10 @@ interface HiddenDisplays {
     /** The same for a chat, whose background mode goes off with it. Unavailable: the chat is gone. */
     String bringToScreen(String chat) throws Unavailable;
 
-    /** One finger along the points, in that time (a tap or a long press: one point). False: it didn't happen. */
+    /**
+     * One finger along the points, in that time (a tap or a long press: one point). False: it didn't happen. An
+     * IllegalStateException says why when the hidden screen is dark and can't be woken.
+     */
     boolean gesture(Context c, String key, List<float[]> points, long ms);
 
     /** One request to the helper, its parts apart by tabs, and its answer. */

@@ -23,7 +23,8 @@ import java.util.function.BiConsumer;
  * time, which Android hides), so Buddy runs the server itself and restarts it if it stops.
  */
 final class CodexRemote {
-    enum State { OFF, STARTING, ACTIVE, ERROR }
+    /** READY: the server answers on the phone, but isn't connected to ChatGPT (yet, or any more). ACTIVE: it is. */
+    enum State { OFF, STARTING, READY, ACTIVE, ERROR }
 
     interface Listener {
         void onCodexRemoteChanged();
@@ -39,11 +40,38 @@ final class CodexRemote {
     private static long lastStart;
     private static int quickFails;
     private static boolean starting;
+    /** Raised by every start and stop: the threads of an earlier one change nothing any more. */
+    private static int turn;
+    /** One start or end at a time: a start first ends what is left of the session before. */
+    private static final Object ONE = new Object();
     /** Who waits for the pairing code asked for last, and its time limit. */
     private static BiConsumer<JSONObject, String> pairDone;
     private static final Runnable pairTimeout = () -> paired(null, "no answer");
 
+    /** What a run of the script has said so far. ChatGPT may be connected before the server answers here. */
+    static final class Said {
+        boolean ready, connected;
+
+        /** Whether the line was about that. Codex logs "… next_status=Connected", Connecting, Errored or Disabled. */
+        boolean read(String line) {
+            int at = line.indexOf("next_status=");
+            if (at >= 0) connected = line.startsWith("Connected", at + 12);
+            else if (line.startsWith("BUDDY_READY")) ready = true;
+            else return false;
+            return true;
+        }
+
+        State state() {
+            return !ready ? State.STARTING : connected ? State.ACTIVE : State.READY;
+        }
+    }
+
     private CodexRemote() {
+    }
+
+    /** It runs, or is about to: Codex's files are in use. */
+    static boolean running() {
+        return state == State.STARTING || state == State.READY || state == State.ACTIVE;
     }
 
     static void addListener(Listener l) {
@@ -66,25 +94,43 @@ final class CodexRemote {
         });
     }
 
+    private static synchronized boolean mine(int t) {
+        return turn == t;
+    }
+
+    /** From a start's own thread: nothing once it was stopped. */
+    private static synchronized void set(int t, State s, String d) {
+        if (turn == t) set(s, d);
+    }
+
     /** Start if switched on and not running (called on service start and from Settings). */
     static void ensure(Context c) {
         final Context app = c.getApplicationContext();
+        if (!Prefs.codexRemote(app)) {
+            stop(); // (one an earlier process of Buddy's left running)
+            return;
+        }
+        final int t;
         synchronized (CodexRemote.class) {
-            if (!Prefs.codexRemote(app) || proc != null || starting) return;
+            if (proc != null || starting) return;
             if (!SetupState.planSignedIn(app, "codex")) {
                 set(State.ERROR, app.getString(R.string.setup_set_up_first, "Codex"));
                 return;
             }
             starting = true;
+            t = ++turn;
         }
-        set(State.STARTING, "");
-        new Thread(() -> run(app)).start();
+        set(t, State.STARTING, "");
+        new Thread(() -> run(app, t)).start();
     }
 
     static void stop() {
-        Process p;
+        final Process p;
+        final int t;
         OutputStream o;
         synchronized (CodexRemote.class) {
+            t = ++turn;
+            starting = false;
             p = proc;
             o = commands;
             proc = null;
@@ -96,25 +142,40 @@ final class CodexRemote {
             } catch (IOException ignored) {
             }
         }
-        if (p != null) p.destroy();
+        new Thread(() -> {
+            synchronized (ONE) {
+                if (mine(t)) end(p); // (else a later start or stop does it)
+            }
+        }, "codex-remote-off").start();
         quickFails = 0; // turning it off and on again starts with fresh retries
         paired(null, "stopped");
-        set(State.OFF, "");
+        set(t, State.OFF, ""); // (not over a start that came right after)
     }
 
-    private static void run(Context app) {
+    /** The script with the server it started: by its command, which only this session has. */
+    private static void end(Process p) {
+        Linux.end(p, new String[]{"/bin/sh", "/root/bin/codex-remote", ""});
+    }
+
+    private static void run(Context app, int t) {
         String prev = "", last = ""; // its last two lines, for the error
+        Said said = new Said();
         try {
-            Helper.sync(app);
-            Process p = Linux.builder(app, "/bin/sh", "/root/bin/codex-remote", Prefs.token(app)).start();
-            synchronized (CodexRemote.class) {
-                starting = false;
-                if (!Prefs.codexRemote(app)) {
-                    p.destroy();
-                    return;
+            Process p;
+            synchronized (ONE) {
+                if (!mine(t)) return;
+                end(null);
+                if (!McpServer.ready(10_000)) throw new Exception(McpServer.noPort(app)); // (its agent shows the token there)
+                Helper.sync(app);
+                synchronized (CodexRemote.class) {
+                    if (turn != t) return; // switched off meanwhile
+                    p = Linux.builder(app, "/bin/sh", "/root/bin/codex-remote", "-").start();
+                    p.getOutputStream().write((Prefs.token(app) + "\n").getBytes(StandardCharsets.UTF_8));
+                    p.getOutputStream().flush();
+                    starting = false;
+                    proc = p;
+                    commands = p.getOutputStream();
                 }
-                proc = p;
-                commands = p.getOutputStream();
             }
             lastStart = System.currentTimeMillis();
             try (BufferedReader in = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
@@ -127,9 +188,9 @@ final class CodexRemote {
                         paired(line.substring(11), null);
                     } else if (line.startsWith("BUDDY_PAIR_ERROR ")) {
                         paired(null, line.substring(17));
-                    } else if (line.startsWith("BUDDY_READY") || line.contains("next_status=Connected")) {
-                        quickFails = 0;
-                        if (state != State.ACTIVE) set(State.ACTIVE, "");
+                    } else if (said.read(line)) {
+                        if (said.ready) quickFails = 0;
+                        if (state != said.state()) set(t, said.state(), "");
                     } else {
                         prev = last;
                         last = line;
@@ -138,25 +199,28 @@ final class CodexRemote {
             }
             p.waitFor();
         } catch (Exception e) {
-            if (Prefs.codexRemote(app)) set(State.ERROR, app.getString(R.string.remote_start_failed, e.getMessage()));
+            set(t, State.ERROR, app.getString(R.string.remote_start_failed, e.getMessage()));
         }
-        paired(null, (prev + " " + last).trim());
+        if (mine(t)) paired(null, (prev + " " + last).trim());
         boolean wanted;
         synchronized (CodexRemote.class) {
+            if (turn != t) return;
             starting = false;
             wanted = proc != null && Prefs.codexRemote(app);
             proc = null;
             commands = null;
         }
         if (!wanted) return;
-        // it stopped on its own: start again, backing off if it keeps failing right away
-        if (System.currentTimeMillis() - lastStart < 30_000) quickFails++;
+        // it stopped on its own: start again, backing off if it keeps failing right away, or never gets to answer
+        if (!said.ready || System.currentTimeMillis() - lastStart < 30_000) quickFails++;
         if (quickFails >= 3) {
-            set(State.ERROR, app.getString(R.string.codex_keeps_stopping, (prev + " " + last).trim()));
+            set(t, State.ERROR, app.getString(R.string.codex_keeps_stopping, (prev + " " + last).trim()));
             return;
         }
-        set(State.STARTING, "");
-        main.postDelayed(() -> ensure(app), 3000L * (quickFails + 1));
+        set(t, State.STARTING, "");
+        main.postDelayed(() -> {
+            if (mine(t)) ensure(app);
+        }, 3000L * (quickFails + 1));
     }
 
     /**
@@ -167,7 +231,7 @@ final class CodexRemote {
         OutputStream o;
         synchronized (CodexRemote.class) {
             o = commands;
-            if (o == null || state != State.ACTIVE) {
+            if (o == null || state != State.READY && state != State.ACTIVE) {
                 main.post(() -> done.accept(null, "not running"));
                 return;
             }

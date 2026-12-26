@@ -1,7 +1,7 @@
 package app.buddy.assistant;
 
 /**
- * The option "Start again without Wi-Fi" (Settings → Background mode): the phone's debugging also listens on one port
+ * The option "Without Wi-Fi" (Settings → Background mode): the phone's debugging also listens on one port
  * of Buddy's choice. Wireless debugging needs Wi-Fi and changes its port, so once the helper was gone (some phones end
  * it when a cable is plugged in or out) nothing could start it again away from Wi-Fi. adb's own "tcpip" command asks for
  * the port: Android keeps it until the phone restarts, takes the key Buddy is paired with there, and starts its

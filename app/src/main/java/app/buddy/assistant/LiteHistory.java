@@ -143,17 +143,22 @@ final class LiteHistory {
 
     /** The start of a long message. */
     private static String head(String s) {
-        if (s.length() <= MAX_MESSAGE) return s;
+        if (s.length() <= MAX_MESSAGE) return lines(s);
         int n = MAX_MESSAGE;
         if (Character.isHighSurrogate(s.charAt(n - 1))) n--;
-        return s.substring(0, n) + " […]";
+        return lines(s.substring(0, n)) + " […]";
+    }
+
+    /** Its further lines indented, so none reads as another speaker's. */
+    private static String lines(String s) {
+        return s.replaceAll("\\r\\n?|[\\u2028\\u2029]", "\n").replace("\n", "\n  ");
     }
 
     /** The end of a long message. */
     private static String end(String s) {
-        if (s.length() <= MAX_MESSAGE) return s;
+        if (s.length() <= MAX_MESSAGE) return lines(s);
         int n = s.length() - MAX_MESSAGE;
         if (Character.isLowSurrogate(s.charAt(n))) n++;
-        return "[…] " + s.substring(n);
+        return "[…] " + lines(s.substring(n));
     }
 }

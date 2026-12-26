@@ -18,12 +18,12 @@ final class Edition {
     // set apart from the other apps' ones, so that a mistake there could never take one of theirs.
     /** The server for agents, the helper and the web page (McpServer). */
     static final int PORT = 8785;
-    /** The terminal's microphone (MicServer). */
-    static final int MIC_PORT = 8786;
     /** SSH into Buddy's Linux from Termux (SshServer). */
     static final int SSH_PORT = 8787;
     /** The on-phone engine (OnPhone). */
     static final int ENGINE_PORT = 8788;
+    /** The Bluetooth service a watch would find this app by. Buddy MCP has no watches, and never listens. */
+    static final java.util.UUID WATCH_SERVICE = WatchWire.SERVICE_CODE;
     /** The name `ssh` would know this app's Linux by in Termux (Buddy MCP has no Linux). */
     static final String SSH_HOST = "buddy-mcp";
 
@@ -86,6 +86,7 @@ final class Edition {
         McpScreenHost host = new McpScreenHost(a, clock);
         ScreenHost.set(host);
         RunControl.addListener(host.control);
+        RunControl.addListener(new PauseWake(a));
         Theme.load(a); // the outlines over other apps use the colours too, with none of the app's screens open
     }
 
@@ -107,14 +108,6 @@ final class Edition {
     }
 
     static void checkRow(CheckActivity a, java.util.List<CheckActivity.Result> into) {
-    }
-
-    /**
-     * What Approve on the notice of a card for a step on the screen opens: a small screen over the app in front, where the
-     * user approves it (Cards.Card.smallScreen). card: its number. Null: there are no such cards here.
-     */
-    static android.content.Intent approveIntent(Context c, long card) {
-        return null;
     }
 
     /** What only the full Buddy has. */

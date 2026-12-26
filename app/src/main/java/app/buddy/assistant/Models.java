@@ -41,7 +41,7 @@ final class Models {
         new Thread(() -> {
             java.util.Map<String, Boolean> out = new java.util.HashMap<>();
             try (android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(
-                    new java.io.FileInputStream(f), java.nio.charset.StandardCharsets.UTF_8))) {
+                    LinuxPath.open(Linux.root(c), LinuxPath.followed(Linux.root(c), "root/.cache/opencode/models.json")), java.nio.charset.StandardCharsets.UTF_8))) {
                 r.beginObject();
                 while (r.hasNext()) {
                     if (!"opencode".equals(r.nextName())) { r.skipValue(); continue; }
@@ -389,6 +389,23 @@ final class Models {
         return efforts(s.backend, effective(s), s.actualModel);
     }
 
+    /** The same for what a chat's next message runs on. */
+    static String[][] efforts(NextAgent n) {
+        return efforts(n.agent, n.model.isEmpty() ? agentDefault(n.agent) : n.model, n.actual);
+    }
+
+    /**
+     * What the chat's next message runs on: what the chat has, or the agent picked while it works. An effort its model
+     * doesn't have is Auto, as when the pick takes effect.
+     */
+    static NextAgent next(Sessions.Session s) {
+        NextAgent now = new NextAgent(s.backend, s.model, s.effort, s.actualModel);
+        if (s.nextAgent.isEmpty()) return now;
+        NextAgent n = NextAgent.of(now, s.handover == null ? null : new NextAgent(s.handover, s.handoverModel,
+                s.handoverEffort, s.handoverActual), s.nextAgent, s.nextModel, s.nextEffort);
+        return TeamEffort.has(n.effort, efforts(n)) ? n : new NextAgent(n.agent, n.model, "", n.actual);
+    }
+
     /** The same for an agent and a model picked for it ("": its default), without a chat: a team's member. */
     static String[][] efforts(String backend, String model) {
         return efforts(backend, model.isEmpty() ? agentDefault(backend) : model, "");
@@ -493,14 +510,14 @@ final class Models {
         return m == null || m.optString("name").isEmpty() ? model : m.optString("name");
     }
 
-    /** What "Default" means for this chat, for the pickers. */
-    static String defaultHint(Sessions.Session s) {
-        String d = agentDefault(s.backend);
+    /** What "Default" means for a chat's next message, for the pickers. */
+    static String defaultHint(NextAgent n) {
+        String d = agentDefault(n.agent);
         Providers.P p = Providers.of(d);
         if (p != null) return BuddyApp.str(R.string.models_via, Providers.model(d), p.name);
-        if (!d.isEmpty()) return label(s.backend, d);
-        if (!s.actualModel.isEmpty()) return BuddyApp.str(R.string.models_default_now, nameOf(s.backend, s.actualModel));
-        return defaultHint(s.backend);
+        if (!d.isEmpty()) return label(n.agent, d);
+        if (!n.actual.isEmpty()) return BuddyApp.str(R.string.models_default_now, nameOf(n.agent, n.actual));
+        return defaultHint(n.agent);
     }
 
     /** Buddy's default for Muse Code: not Muse's own ("-contributor"), as long as Muse lists it (see run_muse). */

@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Você aprovou logo antes</string>
     <string name="mcp_by_rule">Permitida pelas configurações da conversa</string>
     <string name="mcp_by_countdown">Aprovada pela sua regra de notificação</string>
-    <string name="mcp_by_reviewer">Permitida pelo revisor</string>
+    <string name="mcp_by_reviewer">Permitida pela segunda IA</string>
     <string name="mcp_by_other">Aprovada no Buddy Code</string>
     <string name="mcp_may">O que os agentes podem fazer</string>
     <string name="mcp_others">Os outros: %1$s</string>

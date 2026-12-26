@@ -22,6 +22,26 @@ public final class VoiceTest {
         return -1;
     }
 
+    /**
+     * The same as ClaudeDictation has it: only a noise left ends it too, words(t) being when the last words came by t
+     * (0: none yet).
+     */
+    private static long endsWithWords(long pauseMs, double[][] parts, java.util.function.LongUnaryOperator words) {
+        EndOfSpeech e = new EndOfSpeech(pauseMs, 0);
+        long now = 0;
+        for (double[] part : parts) {
+            int frames = (int) Math.round(part[0] * 1000 / FRAME_MS);
+            for (int i = 0; i < frames; i++) {
+                now += FRAME_MS;
+                // (part[2]: how far the level goes up and down, as talking does)
+                float v = (float) (part[1] + (part.length > 2 ? part[2] * Math.sin(i * 0.9) : 0));
+                long at = words.applyAsLong(now);
+                if (e.feed(v, now) || at > 0 && e.noiseLeft(at, now)) return now;
+            }
+        }
+        return -1;
+    }
+
     private static void near(String what, long got, long want) {
         n++;
         if (Math.abs(got - want) <= 3 * FRAME_MS) return;
@@ -96,8 +116,101 @@ public final class VoiceTest {
                 "\u0627\u0641\u062a\u062d \u0627\u0644\u0628\u0627\u0628 \u0627\u0644\u0622\u0646 \u0645\u0646 \u0641\u0636\u0644\u0643");
     }
 
+    /** "Stops after a pause of" on Off: only the user ends it, but not one that nobody speaks in or that was forgotten. */
+    private static void pauseOff() {
+        double quiet = 0.05, speech = 0.6;
+        long off = EndOfSpeech.OFF;
+        yes("Off: 60 s of silence after speech", endsAt(off, new double[][]{{0.5, quiet}, {2, speech}, {60, quiet}}) < 0);
+        near("Off: nothing said", endsAt(off, new double[][]{{60, quiet}}), 8000);
+        near("Off: a knock, then nothing said", endsAt(off, new double[][]{{0.2, quiet}, {0.04, 0.30}, {20, quiet}}), 8000);
+        near("Off: forgotten", endsAt(off, new double[][]{{0.5, quiet}, {2, speech}, {400, quiet}}), 2500 + 300_000);
+        near("Off: said more, then forgotten", endsAt(off, new double[][]{{0.5, quiet}, {2, speech}, {200, quiet}, {2, speech},
+                {400, quiet}}), 204_500 + 300_000);
+        yes("Off: a steady noise", endsWithWords(off, new double[][]{{0.5, quiet}, {2, speech, 0.25}, {60, 0.35, 0.03}},
+                t -> t < 1000 ? 0 : Math.min(t, 3500)) < 0);
+        EndOfSpeech e = new EndOfSpeech(off, 0);
+        e.feed(0.05f, 40);
+        e.words(5000); // a voice too quiet for the level
+        yes("Off: noise left never", !e.noiseLeft(1, 600_000));
+        yes("Off: words count as said", !e.forgotten(9000) && !e.forgotten(304_000) && e.forgotten(305_000));
+        e = new EndOfSpeech(off, 0); // an engine that gives no levels
+        yes("Off: no levels at all", !e.forgotten(9000) && e.forgotten(300_000));
+        e = new EndOfSpeech(0, 0);
+        e.feed(0.05f, 40);
+        yes("Auto is never forgotten: its own rules end it", !e.forgotten(900_000));
+
+        // the phone's recognizer ends at each pause and starts again
+        PhoneParts p = new PhoneParts();
+        p.begin(0);
+        same("first run, as it comes", p.partial("open the"), "open the");
+        same("a pause", p.words("open the settings", true).name(), "AGAIN");
+        p.begin(3000);
+        same("a silent run", p.none(true, true, 8000).name(), "AGAIN");
+        p.begin(8000);
+        same("both runs", p.partial("turn on"), "open the settings turn on");
+        same("the user taps", p.words("turn on the light", false).name(), "SEND");
+        same("one message", p.all(), "open the settings turn on the light");
+        p = new PhoneParts();
+        p.begin(0);
+        same("nothing heard at all", p.none(true, true, 5000).name(), "NOTHING");
+        p.words("hello", true);
+        p.begin(5000);
+        same("tapped in the silence after the words", p.none(true, false, 7000).name(), "SEND");
+        p = new PhoneParts();
+        p.words("hello", true);
+        PhoneParts.Next next = PhoneParts.Next.AGAIN;
+        int runs = 0;
+        for (; next == PhoneParts.Next.AGAIN && runs < 100; runs++) {
+            p.begin(runs * 100);
+            next = p.none(false, true, runs * 100 + 50);
+        }
+        same("a recognizer that keeps failing: the words stay, unsent", next + " " + runs, "DRAFT 6");
+        p = new PhoneParts();
+        p.words("hello", true);
+        p.partial("there");
+        same("failed after the tap", p.none(false, false, 100) + " " + p.all(), "DRAFT hello there");
+    }
+
+    private static void languages() {
+        java.util.Set<String> tags = new java.util.HashSet<>(), names = new java.util.HashSet<>();
+        for (String[] l : SpokenLanguages.ALL) {
+            same("tag " + l[0], java.util.Locale.forLanguageTag(l[0]).toLanguageTag(), l[0]);
+            yes("once: " + l[0], tags.add(l[0]));
+            yes("a name of its own: " + l[0], !l[1].trim().isEmpty() && names.add(l[1]));
+            same("name of " + l[0], SpokenLanguages.name(l[0]), l[1]);
+        }
+        yes("a name, not a code", !SpokenLanguages.name("sv-SE").isEmpty() && !SpokenLanguages.name("sv-SE").equals("sv-SE"));
+        yes("its country tells it apart", !SpokenLanguages.name("en-GB").equals("English"));
+        int all = SpokenLanguages.ALL.length;
+        String[][] o = SpokenLanguages.offered("fr-FR", "sv-SE");
+        yes("the phone's own first, also when another is chosen", o.length == all + 1 && o[0][0].equals("sv-SE"));
+        o = SpokenLanguages.offered("en-GB,sv-SE", "sv-SE");
+        yes("then the user's others", o.length == all + 2 && o[0][0].equals("sv-SE") && o[1][0].equals("en-GB"));
+        yes("nothing twice", SpokenLanguages.offered("fr-FR", "de-DE").length == all);
+        yes("a Chinese phone's tag isn't a second Chinese", SpokenLanguages.offered("fr-FR", "zh-Hans-CN").length == all);
+        yes("but stays while it is chosen", SpokenLanguages.offered("zh-Hans-CN", "zh-Hans-CN").length == all + 1);
+    }
+
+    private static void keepsWords() {
+        yes("Off, an error after words: kept", MicRules.keepsWords(true, "No network", "a long talk"));
+        yes("not when cancelled", !MicRules.keepsWords(true, null, "a long talk"));
+        yes("nothing heard: the error alone", !MicRules.keepsWords(true, "No network", " "));
+        yes("with a pause that ends it, as before", !MicRules.keepsWords(false, "No network", "one sentence"));
+    }
+
+    private static void micServer() {
+        yes("failed while wanted: opens again", MicRules.opensAgain(true, false, 1, 1));
+        yes("not after stop or release", !MicRules.opensAgain(false, false, 1, 1));
+        yes("not beside one that is open", !MicRules.opensAgain(true, true, 1, 1));
+        yes("not for an earlier start", !MicRules.opensAgain(true, false, 1, 2));
+    }
+
     public static void main(String[] a) {
         heardWords();
+        pauseOff();
+        languages();
+        micServer();
+        keepsWords();
         double quiet = 0.05, speech = 0.6;
 
         // the pause is the chosen one: 3 s, 1 s, and 1.8 s on Auto
@@ -121,6 +234,17 @@ public final class VoiceTest {
         // with noise around, speech over it still ends at the pause
         near("noise around", endsAt(2000, new double[][]{{1, 0.35}, {2, 0.75}, {10, 0.35}}), 3000 + 2000);
 
+        // a noise that begins while the user talks, the last words 1 s after them: by the level alone it ends 9 s after the talking
+        double[][] fan = {{0.5, quiet}, {2, speech, 0.25}, {30, 0.35, 0.03}};
+        near("a noise after the words", endsWithWords(0, fan, t -> t < 1000 ? 0 : Math.min(t, 3500)), 3500 + 3000);
+        near("a noise after the words, 5 s pause", endsWithWords(5000, fan, t -> t < 1000 ? 0 : Math.min(t, 3500)), 3500 + 5000);
+        long level = endsWithWords(0, fan, t -> 0);
+        yes("a noise, no words: the level alone, " + level + " ms", level > 10000);
+        yes("a noise, words still coming: it goes on", endsWithWords(0, new double[][]{{0.5, quiet}, {9, 0.4, 0.03}}, t -> t) < 0);
+        // talking on while no words come (a slow network) isn't cut off, nor is a talker the noise is under
+        yes("words that come late", endsWithWords(0, new double[][]{{0.5, quiet}, {20, speech, 0.25}}, t -> t < 1000 ? 0 : 1000) < 0);
+        yes("words that come late, with noise", endsWithWords(0, new double[][]{{0.5, quiet}, {20, 0.55, 0.12}}, t -> t < 1000 ? 0 : 1000) < 0);
+
         // Claude Code's prompt: the loudness mark it draws at the cursor while recording is not a word
         same("only the mark", ClaudePrompt.text(screen("❯ ▁")), "");
         same("a loud mark", ClaudePrompt.text(screen("❯ █")), "");
@@ -137,6 +261,18 @@ public final class VoiceTest {
                 "of the weather in Rome tomorrow");
         same("the command above, box below", ClaudePrompt.text(" Claude Code\n\n❯ /voice hold\n  ⎿  Turned on voice mode (hold).\n\n"
                 + "────────────────────\n❯ check the weather\n────────────────────\n  listening…\n"), "check the weather");
+
+        // the key is held once Claude Code says voice mode is on: no sooner than 1.5 s, no later than 6 s
+        String sent = " Claude Code\n\n❯ /voice hold\n", box = "────────────────────\n❯ \n────────────────────\n  ? for shortcuts\n";
+        String on1 = sent + "  ⎿  Turned on voice mode (hold).\n\n" + box;
+        yes("no answer yet, 1.5 s", ClaudePrompt.voiceStarting(sent + box, 1500));
+        yes("no answer yet, 5.9 s", ClaudePrompt.voiceStarting(sent + box, 5900));
+        yes("never an answer", !ClaudePrompt.voiceStarting(sent + box, 6000));
+        yes("voice mode on", !ClaudePrompt.voiceStarting(on1, 1500));
+        yes("voice mode on at once", ClaudePrompt.voiceStarting(on1, 300));
+        yes("the hint about the key", !ClaudePrompt.voiceStarting(sent + box + "  Hold space to record\n", 3000));
+        yes("the command itself is no answer", !ClaudePrompt.voiceOn("❯ /voice hold\n"));
+        yes("nor are words in the box", !ClaudePrompt.voiceOn("──────\n❯ I turned on voice mode\n──────\n"));
 
         // the manual mic (MicRules): the phone's recognizer started again on silence, however long the user thinks...
         MicRules.Retries r = new MicRules.Retries();

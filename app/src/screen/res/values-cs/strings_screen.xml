@@ -12,7 +12,7 @@
     <string name="service_autopaused_call">Pozastaveno kvůli hovoru. Pokračujte klepnutím na Pozastaveno vedle bubliny.</string>
     <string name="first_app_question">Agent poprvé pracuje v aplikaci %1$s. Smí v ní pracovat sám, nebo se vás má nejdřív zeptat? Později to můžete změnit v části %2$s.</string>
     <string name="first_app_trust">%1$s: agent pracuje sám</string>
-    <string name="first_app_hard">%1$s: nejdřív se mě zeptá</string>
+    <string name="first_app_hard">%1$s: odeslání, platba a smazání potřebují moje OK</string>
     <string name="background_brought">Přesunuto na vaši obrazovku: tento krok musíte udělat vy. Režim na pozadí je teď pro tento chat vypnutý.</string>
     <string name="tool_read_screen">Čtení obrazovky</string>
     <string name="tool_read_screen_info">Čte, co je na obrazovce: texty, tlačítka a pole</string>
@@ -49,10 +49,12 @@
     <string name="routines_blanks">Prázdná místa: %1$s</string>
     <string name="routines_last_run">Spuštěno %1$s</string>
     <string name="routines_stopped_at">zastaveno v kroku %1$d</string>
+    <string name="routines_stopped_last">Naposledy se zastavilo u kroku %1$d</string>
     <string name="routines_card_waiting">Na vaši odpověď čeká karta: rutina začne, jakmile na ni odpovíte.</string>
     <string name="routines_hidden">Spouštět na skryté obrazovce</string>
     <string name="routines_hidden_info">Rutiny spuštěné odtud běží na vlastní obrazovce, takže telefon můžete dál používat. Karta nebo otázka se vám zobrazí i tak.</string>
     <string name="routines_run">Spustit</string>
+    <string name="routines_show_steps">Kroky</string>
     <string name="routines_running">Běží…</string>
     <string name="routines_delete">Smazat</string>
     <string name="routines_delete_title">Smazat „%1$s“?</string>

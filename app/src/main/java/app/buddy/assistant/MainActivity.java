@@ -16,7 +16,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import static app.buddy.assistant.Ui.*;
 
@@ -104,7 +103,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         fab.addView(ft);
         fab.setOnClickListener(v -> newChat());
         fab.setOnLongClickListener(v -> {
-            newChatSheet();
+            newChatSheet(null);
             return true;
         });
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(this, 56),
@@ -161,6 +160,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     @Override
     protected void onPause() {
         shown = false;
+        hold.up(); // (a touch may end elsewhere now)
         bubbleFollows();
         hub.removeListener(this);
         if (Waiting.listener == waitingChanged) Waiting.listener = null;
@@ -184,6 +184,22 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         renderQueued = false;
         if (!leaving && !isFinishing()) render();
     };
+    /** No drawing of the list and the bottom bar under a finger: the row or button it is on would be replaced, and the tap lost. */
+    private final TouchHold hold = new TouchHold(r -> list.post(r), () -> {
+        if (!leaving && !isFinishing()) render();
+    });
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        int a = e.getActionMasked();
+        if (a == android.view.MotionEvent.ACTION_DOWN) hold.down();
+        try {
+            return super.dispatchTouchEvent(e);
+        } finally {
+            if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) hold.up();
+        }
+    }
+
     /** Each chat's row as last drawn, with what it showed: drawn again only when that changes. */
     private final java.util.Map<String, Object[]> rowCache = new java.util.HashMap<>();
     private final java.util.Set<String> rowsUsed = new java.util.HashSet<>();
@@ -222,6 +238,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     }
 
     private void render() {
+        if (hold.holds()) return;
         rowsUsed.clear();
         try {
             draw();
@@ -239,11 +256,19 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         navSlot.removeAllViews();
         navSlot.addView(bottomNav(this, NAV_CHATS, hub.runningCount()));
 
+        // what waits for the user and what works: the header counts them, the groups below list them
+        Cards bubble = BuddyCore.get().cards();
+        List<String[]> cards = bubble == null ? new ArrayList<>() : bubble.openCards();
+        List<Waiting.Item> waiting = Waiting.all(this);
+        ChatLists lists = new ChatLists(hub.sessions, bubble);
+        List<Sessions.Session> working = lists.working, pinned = lists.pinned, recent = lists.recent;
+        for (String[] c : cards) working.removeIf(ses -> ses.id.equals(c[0])); // (its card's own row is there already)
+
         // header
         SetupState setup = new SetupState(this);
         boolean ready = setup.canRun();
         LinearLayout top = row(this);
-        top.setPaddingRelative(dp(this, 20), dp(this, 12), dp(this, 20), 0);
+        top.setPaddingRelative(dp(this, 20), dp(this, 12), dp(this, 12), 0);
         FrameLayout tile = new FrameLayout(this);
         tile.setBackgroundResource(R.drawable.header_ground);
         tile.setClipToOutline(true);
@@ -263,8 +288,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         name.addView(title(this, "Buddy", 15));
         LinearLayout status = row(this);
         status.addView(dot(this, ready ? OK : ACCENT, 7));
-        TextView st = monoText(this, ready ? getString(R.string.main_status_ready, "127.0.0.1:" + McpServer.PORT)
-                : getString(R.string.main_status_setup, setup.count(), setup.total), 12, MUTED);
+        TextView st = single(text(this, !ready ? getString(R.string.main_status_setup, setup.count(), setup.total)
+                : statusLine(cards.size() + waiting.size(), working.size()), 13, MUTED));
         st.setPaddingRelative(dp(this, 6), 0, 0, 0);
         status.addView(st);
         name.addView(status);
@@ -305,7 +330,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             wt.addView(text(this, n >= 0 ? getString(R.string.main_setup_next, SetupState.step(n))
                     : SetupState.accessText(this, FullFeatures.ACCESS_HEADER), 13, MUTED));
             warn.addView(wt, weight1());
-            warn.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+            warn.addView(chevron(this));
             warn.setOnClickListener(v -> go(SetupActivity.class));
             LinearLayout.LayoutParams wp = full();
             wp.leftMargin = wp.rightMargin = dp(this, 16);
@@ -314,7 +339,6 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             list.addView(warn, wp);
         }
 
-        List<Waiting.Item> waiting = Waiting.all(this);
         if (!waiting.isEmpty()) { // replies the rules wrote that wait for the user's OK
             List<String> names = new ArrayList<>();
             for (Waiting.Item it : waiting) if (!names.contains(it.who)) names.add(it.who);
@@ -328,7 +352,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             wt.addView(title(this, getString(R.string.waiting_title) + " · " + waiting.size(), 15));
             wt.addView(text(this, getString(R.string.waiting_banner_text, android.text.TextUtils.join(", ", names)), 13, MUTED));
             wb.addView(wt, weight1());
-            wb.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+            wb.addView(chevron(this));
             wb.setOnClickListener(v -> go(WaitingActivity.class));
             LinearLayout.LayoutParams wp = full();
             wp.leftMargin = wp.rightMargin = dp(this, 16);
@@ -337,20 +361,17 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             list.addView(wb, wp);
         }
 
-        // approvals and questions waiting in the bubble, one row each: a tap opens the chat with its card
-        Cards bubble = BuddyCore.get().cards();
-        List<String[]> cards = bubble == null ? new ArrayList<>() : bubble.openCards();
+        // approvals and questions waiting for the user, a card each: Review opens the chat with that one in front
         if (!cards.isEmpty()) {
-            list.addView(sectionHeader(getString(R.string.waiting_title), cards.size()));
-            LinearLayout g = group(this);
-            for (String[] c : cards) addToGroup(this, g, cardRow(c, bubble), 52); // a 24dp icon: text at 14+24+14
-            list.addView(g, inset(this));
+            list.addView(sectionLabel(this, getString(R.string.main_section_needs_you)));
+            for (int i = 0; i < cards.size(); i++) {
+                LinearLayout.LayoutParams cp = inset(this);
+                if (i > 0) cp.topMargin = dp(this, 8);
+                list.addView(waitingCard(cards.get(i), bubble), cp);
+            }
         }
-
-        ChatLists lists = new ChatLists(hub.sessions, bubble);
-        List<Sessions.Session> working = lists.working, pinned = lists.pinned, recent = lists.recent;
         if (!working.isEmpty()) {
-            list.addView(sectionHeader(getString(R.string.main_section_working), working.size()));
+            list.addView(sectionLabel(this, getString(R.string.main_section_working)));
             list.addView(chatGroup(working), inset(this));
         }
         if (!pinned.isEmpty()) {
@@ -358,81 +379,103 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             list.addView(chatGroup(pinned), inset(this));
         }
         if (!recent.isEmpty()) {
-            list.addView(sectionLabel(this, getString(R.string.main_section_recent)));
-            list.addView(chatGroup(recent), inset(this));
+            // (alone on the page they need no heading)
+            if (!cards.isEmpty() || !working.isEmpty() || !pinned.isEmpty())
+                list.addView(sectionLabel(this, getString(R.string.main_section_recent)));
+            LinearLayout.LayoutParams rp = inset(this);
+            if (cards.isEmpty() && working.isEmpty() && pinned.isEmpty()) rp.topMargin = dp(this, 12);
+            list.addView(chatGroup(recent), rp);
         }
         if (!archived.isEmpty()) { // one row at the end that opens them (as the archive button at the top does)
-            LinearLayout head = listRow(this);
-            head.setGravity(Gravity.CENTER_VERTICAL);
-            head.setPaddingRelative(dp(this, 20), dp(this, 18), dp(this, 20), dp(this, 10));
-            head.addView(text(this, getString(R.string.main_section_archived, archived.size()), 14, MUTED), weight1());
-            head.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-            head.setOnClickListener(v -> setArchivedView(true));
-            list.addView(head, full());
+            LinearLayout g = rowGroup(this, CARD, 16);
+            g.addView(linkRow(this, getString(R.string.main_archived_title), null,
+                    java.text.NumberFormat.getIntegerInstance(locale(this)).format(archivedCount), v -> setArchivedView(true)));
+            LinearLayout.LayoutParams ap = inset(this);
+            ap.topMargin = dp(this, 12);
+            list.addView(g, ap);
         }
-        if (working.isEmpty() && pinned.isEmpty() && recent.isEmpty() && archived.isEmpty()) {
-            LinearLayout empty = column(this);
-            empty.setGravity(Gravity.CENTER_HORIZONTAL);
-            empty.setPaddingRelative(dp(this, 32), dp(this, 64), dp(this, 32), 0);
-            empty.addView(icon(this, R.drawable.ms_forum, MUTED, 40));
-            TextView et = title(this, getString(R.string.main_empty_title), 17);
-            et.setPaddingRelative(0, dp(this, 12), 0, dp(this, 4));
-            empty.addView(et);
-            TextView es = text(this, getString(R.string.main_empty_text), 14, MUTED);
-            es.setGravity(Gravity.CENTER);
-            empty.addView(es);
-            list.addView(empty, full());
-        }
+        if (cards.isEmpty() && working.isEmpty() && pinned.isEmpty() && recent.isEmpty() && archived.isEmpty()) firstSteps();
     }
 
-    private View sectionHeader(String label, int count) {
-        LinearLayout r = row(this);
-        TextView l = sectionLabel(this, label);
-        l.setPaddingRelative(dp(this, 20), dp(this, 20), dp(this, 8), dp(this, 8));
-        r.addView(l);
-        TextView n = text(this, String.valueOf(count), 12, ON_ACCENT);
-        n.setTypeface(sans(this, 700));
-        n.setGravity(Gravity.CENTER);
-        n.setMinWidth(dp(this, 20));
-        n.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
-        n.setBackground(rounded(this, ACCENT, 10));
-        LinearLayout.LayoutParams np = wrap();
-        np.topMargin = dp(this, 12);
-        n.setLayoutParams(np);
-        r.addView(n);
-        return r;
+    /** "Ready", or while something goes on "1 needs you · 1 working". */
+    private String statusLine(int needs, int working) {
+        List<String> parts = new ArrayList<>();
+        if (needs > 0) parts.add(getResources().getQuantityString(R.plurals.work_team_needs, needs, needs));
+        if (working > 0) parts.add(getResources().getQuantityString(R.plurals.work_team_busy, working, working));
+        return parts.isEmpty() ? getString(R.string.main_ready) : TextUtils.join(" · ", parts);
     }
 
-    /** A card waiting in the bubble ({chat id, text, "ask" or ""}, see Bubble.openCards). */
-    private View cardRow(String[] card, Cards bubble) {
+    /** No chats yet: what Buddy is for, and a few requests to start with, each in a new chat's message box to send. */
+    private void firstSteps() {
+        TextView lead = text(this, getString(R.string.main_empty_lead), 15, TEXT2);
+        lead.setPaddingRelative(dp(this, 20), dp(this, 4), dp(this, 20), 0);
+        list.addView(lead, full());
+        list.addView(sectionLabel(this, getString(R.string.main_empty_try)));
+        LinearLayout g = rowGroup(this, CARD, 50);
+        g.addView(example(R.drawable.ms_schedule, R.string.main_try_calendar));
+        // (only what this Buddy can do as it is set up: with phone control, with Linux tools)
+        boolean phone = Edition.localScreen() && Prefs.accessWanted(this), linux = Prefs.devMode(this);
+        if (phone) g.addView(example(R.drawable.ms_smartphone, R.string.main_try_quiet));
+        if (linux) g.addView(example(R.drawable.ms_terminal, R.string.main_try_build));
+        if (!phone || !linux) g.addView(example(R.drawable.ms_auto_awesome, R.string.main_try_plan));
+        list.addView(g, inset(this));
+    }
+
+    private View example(int icon, int words) {
+        ListRow r = linkRow(this, getString(words), null, null, v -> newChat(getString(words)));
+        return lead(r, icon(this, icon, ACCENT_TEXT, 22));
+    }
+
+    /** A card that waits ({chat id, text, "ask" or "", the session's name}, see Cards.openCards): whose it is, what it asks. */
+    private View waitingCard(String[] card, Cards bubble) {
         Sessions.Session ses = card[0] == null ? null : hub.sessions.find(card[0]);
-        LinearLayout r = listRow(this);
-        r.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
-        r.addView(icon(this, "ask".equals(card[2]) ? R.drawable.ms_chat_bubble : R.drawable.ms_shield_person, ACCENT, 24));
+        boolean ask = "ask".equals(card[2]);
+        LinearLayout box = column(this);
+        box.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
+        box.setBackground(outlined(this, CARD, 20, ACCENT, 1));
+        LinearLayout r = row(this);
+        r.setGravity(Gravity.TOP);
+        r.addView(ses != null ? agentTile(this, ses.backend) : iconTile(this, ask ? R.drawable.ms_chat_bubble : R.drawable.ms_shield_person));
         LinearLayout col = column(this);
         col.setPaddingRelative(dp(this, 14), 0, 0, 0);
         col.addView(single(title(this, ses != null ? ses.label() : card.length > 3 && card[3] != null ? card[3]
                 : getString(R.string.main_card_other_session), 15)));
-        TextView t = text(this, card[1].replace('\n', ' '), 14, MUTED);
-        t.setMaxLines(2);
+        TextView t = text(this, card[1].replace('\n', ' '), 14, TEXT);
+        t.setPaddingRelative(0, dp(this, 3), 0, 0);
+        t.setMaxLines(3); // (the whole of it is on the card in the chat, where it is answered)
         t.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(t);
         r.addView(col, weight1());
-        r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-        r.setOnClickListener(v -> {
+        box.addView(r, full());
+        android.widget.Button review = button(this, getString(ask ? R.string.main_card_answer : R.string.main_card_review), true);
+        review.setOnClickListener(v -> {
             bubble.bringForward(card[0], card[1]);
             if (ses != null) open(ses);
             else if (bubble.ownsNotices()) bubble.expand(); // the bubble: the card is there
             else if (bubble.pendingChat() != null) open(bubble.pendingChat());
             else if (hub.sessions.current != null) open(hub.sessions.current); // (a card of no chat shows in any)
         });
-        return r;
+        box.setOnClickListener(v -> review.performClick());
+        LinearLayout.LayoutParams bp = full();
+        bp.topMargin = dp(this, 14);
+        if (ses == null) {
+            box.addView(sheetButtons(this, review), bp);
+            return box;
+        }
+        android.widget.Button chat = button(this, getString(R.string.monitor_open_chat), false);
+        chat.setOnClickListener(v -> open(ses));
+        box.addView(sheetButtons(this, chat, review), bp);
+        if (ses.parent.isEmpty()) box.setOnLongClickListener(v -> { // (its row isn't under Working as well: the same menu)
+            chatMenu(ses);
+            return true;
+        });
+        return box;
     }
 
     /** Chats in one rounded card, a hairline between them. */
     private LinearLayout chatGroup(List<Sessions.Session> chats) {
-        LinearLayout g = group(this);
-        for (Sessions.Session s : chats) addToGroup(this, g, chatRow(s));
+        LinearLayout g = rowGroup(this, CARD, 68);
+        for (Sessions.Session s : chats) g.addView(chatRow(s), full());
         return g;
     }
 
@@ -548,23 +591,13 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
 
     /** New chat: the row that says where the chat will work, and changes it. */
     private View worksInRow(final String[] where) {
-        LinearLayout r = row(this);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 4), dp(this, 12));
-        r.setBackgroundResource(ripple(this, false));
-        r.addView(icon(this, R.drawable.ms_folder, ACCENT_TEXT, 22));
-        LinearLayout t = column(this);
-        t.setPaddingRelative(dp(this, 14), 0, dp(this, 8), 0);
-        t.addView(text(this, getString(R.string.new_chat_works_in), 13, MUTED));
-        final TextView v = text(this, getString(R.string.chat_own_folder), 15, TEXT);
-        t.addView(v);
-        r.addView(t, weight1());
-        r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-        r.setOnClickListener(x -> whereSheet(where[0], rel -> {
-            where[0] = rel;
-            v.setText(rel == null ? getString(R.string.chat_own_folder) : rel);
-        }));
-        return r;
+        final ListRow[] r = new ListRow[1];
+        r[0] = linkRow(this, getString(R.string.new_chat_works_in), null, getString(R.string.chat_own_folder),
+                x -> whereSheet(where[0], rel -> {
+                    where[0] = rel;
+                    r[0].value(rel == null ? getString(R.string.chat_own_folder) : rel);
+                }));
+        return lead(r[0], icon(this, R.drawable.ms_folder, MUTED, 22));
     }
 
     /** A folder of its own, or one of the workspace's projects to continue. */
@@ -627,99 +660,136 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
      * with several, the user's choice (#141) skips the picker for the default agent — the picker a long press away.
      */
     private void newChat() {
-        String only = SetupState.onlyReady(this);
-        if (only != null) open(hub.create(only, true, Prefs.devMode(this)));
-        else if (Prefs.newChatDefaultAgent(this) && SetupState.signedIn(this, Prefs.backend(this))) open(hub.create(Prefs.backend(this), true, Prefs.devMode(this)));
-        else newChatSheet();
+        newChat(null);
     }
 
-    private void newChatSheet() {
+    /** draft: what the new chat's message box starts with (null: empty). */
+    private void newChat(String draft) {
+        String only = SetupState.onlyReady(this);
+        if (only != null) open(hub.create(only, true, Prefs.devMode(this)), draft);
+        else if (Prefs.newChatDefaultAgent(this) && SetupState.signedIn(this, Prefs.backend(this))) open(hub.create(Prefs.backend(this), true, Prefs.devMode(this)), draft);
+        else newChatSheet(draft);
+    }
+
+    private void newChatSheet(final String draft) {
         LinearLayout c = column(this);
-        TextView h = title(this, getString(R.string.main_new_chat), 18);
-        h.setPaddingRelative(0, 0, 0, dp(this, 8));
-        c.addView(h);
+        sheetTitle(c, getString(R.string.main_new_chat), null);
         final Dialog[] d = new Dialog[1];
-        // Linux tools for the new chat: the Settings default to start with; agents can't flip it, as in Settings
-        final boolean[] dev = {Prefs.devMode(this)};
-        LinearLayout sw = protect(switchRow(this, getString(R.string.chat_linux_tools),
-                getString(R.string.chat_linux_tools_info), dev[0], on -> dev[0] = on));
-        sw.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 4), dp(this, 12));
-        c.addView(sw, full());
+        // first what goes for any agent: a tap on one starts the chat at once
+        LinearLayout how = sheetGroup(this, c, null, 50);
         // where the chat works: a folder of its own unless the user continues a project (null: its own)
         final String[] where = {null};
-        c.addView(worksInRow(where), full());
+        how.addView(worksInRow(where));
+        // Linux tools for the new chat: the Settings default to start with; agents can't flip it, as in Settings
+        final boolean[] dev = {Prefs.devMode(this)};
+        how.addView(protect(lead(switchRow(this, getString(R.string.chat_linux_tools),
+                getString(R.string.new_chat_linux_info), dev[0], on -> dev[0] = on), icon(this, R.drawable.ms_terminal, MUTED, 22))));
+
+        final LinearLayout agents = sheetGroup(this, c, getString(R.string.new_chat_start_with), 68);
         final String autoAgent = Auto.firstAgent(this);
-        if (autoAgent != null) { // Auto (issue #32): free agents, one after the other
-            LinearLayout r = row(this);
-            r.setPaddingRelative(dp(this, 4), dp(this, 12), dp(this, 4), dp(this, 12));
-            r.setBackgroundResource(ripple(this, false));
-            r.addView(iconTile(this, R.drawable.ms_auto_awesome));
-            LinearLayout t = column(this);
-            t.setPaddingRelative(dp(this, 14), 0, 0, 0);
-            LinearLayout tr = row(this);
-            tr.addView(title(this, getString(R.string.auto_name), 15));
-            LinearLayout.LayoutParams tp = wrap();
-            tp.setMarginStart(dp(this, 8));
-            tr.addView(freeTag(this), tp);
-            t.addView(tr);
-            t.addView(text(this, getString(R.string.auto_new_chat_sub), 13, MUTED));
-            r.addView(t, weight1());
-            r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-            r.setOnClickListener(v -> {
-                d[0].dismiss();
-                Sessions.Session made = hub.create(autoAgent, true, dev[0]);
-                hub.setAuto(made, true);
-                if (where[0] != null) hub.setFolder(made, where[0]);
-                open(made);
-            });
-            c.addView(r, full());
-        }
+        if (autoAgent != null) // Auto (issue #32): free agents, one after the other
+            agents.addView(agentRow(iconTile(this, R.drawable.ms_auto_awesome), getString(R.string.auto_name), false, true,
+                    getString(R.string.auto_new_chat_sub), () -> {
+                        d[0].dismiss();
+                        Sessions.Session made = hub.create(autoAgent, true, dev[0]);
+                        hub.setAuto(made, true);
+                        if (where[0] != null) hub.setFolder(made, where[0]);
+                        open(made, draft);
+                    }));
+        // the ones that can start a chat, the default first; the others behind one row, or all shown when none can
         String def = Prefs.backend(this);
-        for (Account acc : Account.ALL) {
-            String[] a = {acc.agent, acc.name(), acc.tagline()};
-            // agents that aren't set up are greyed out; tapping one opens its setup instead of a chat
-            boolean ready = SetupState.signedIn(this, acc.agent);
-            if (!ready) a[2] = getString(SetupState.installed(this, acc.agent) ? R.string.main_new_chat_not_signed_in
-                    : R.string.main_new_chat_not_installed);
-            LinearLayout r = row(this);
-            r.setPaddingRelative(dp(this, 4), dp(this, 12), dp(this, 4), dp(this, 12));
-            r.setBackgroundResource(ripple(this, false));
-            if (!ready) r.setAlpha(0.45f);
-            r.addView(agentTile(this, a[0]));
-            LinearLayout t = column(this);
-            t.setPaddingRelative(dp(this, 14), 0, 0, 0);
-            LinearLayout tr = row(this);
-            tr.addView(title(this, a[1], 15));
-            if (a[0].equals(def)) {
-                TextView tag = monoText(this, getString(R.string.main_new_chat_default), 11, ACCENT_TEXT);
-                tag.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
-                tag.setBackground(rounded(this, ACCENT_SOFT, 6));
-                LinearLayout.LayoutParams tp = wrap();
-                tp.setMarginStart(dp(this, 8));
-                tr.addView(tag, tp);
-            }
-            if (acc.freeTier()) {
-                LinearLayout.LayoutParams tp = wrap();
-                tp.setMarginStart(dp(this, 8));
-                tr.addView(freeTag(this), tp);
-            }
-            t.addView(tr);
-            t.addView(text(this, a[2], 13, MUTED));
-            r.addView(t, weight1());
-            r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-            r.setOnClickListener(v -> {
-                d[0].dismiss();
-                if (ready) {
-                    Sessions.Session made = hub.create(a[0], true, dev[0]);
+        final List<Account> ready = new ArrayList<>(), others = new ArrayList<>();
+        for (Account acc : Account.ALL) (SetupState.signedIn(this, acc.agent) ? ready : others).add(acc);
+        for (List<Account> l : java.util.Arrays.asList(ready, others))
+            java.util.Collections.sort(l, (a, b) -> Boolean.compare(b.agent.equals(def), a.agent.equals(def)));
+        for (Account acc : ready) agents.addView(agentRow(agentTile(this, acc.agent), acc.name(), acc.agent.equals(def),
+                acc.freeTier(), acc.tagline(), () -> {
+                    d[0].dismiss();
+                    Sessions.Session made = hub.create(acc.agent, true, dev[0]);
                     if (where[0] != null) hub.setFolder(made, where[0]);
-                    open(made);
-                }
-                else startActivity(new Intent(this, SignInActivity.class).putExtra("agent", a[0]));
-            });
-            c.addView(r, full());
-        }
+                    open(made, draft);
+                }));
+        final Runnable showOthers = () -> {
+            for (Account acc : others) {
+                View tile = agentTile(this, acc.agent);
+                tile.setAlpha(0.5f); // (only the tile: the line that says what to do stays easy to read)
+                agents.addView(agentRow(tile, acc.name(), acc.agent.equals(def), acc.freeTier(),
+                        getString(SetupState.installed(this, acc.agent) ? R.string.main_new_chat_not_signed_in
+                                : R.string.main_new_chat_not_installed), () -> {
+                            d[0].dismiss();
+                            startActivity(new Intent(this, SignInActivity.class).putExtra("agent", acc.agent));
+                        }));
+            }
+        };
+        if (ready.isEmpty()) showOthers.run();
+        else if (!others.isEmpty()) agents.addView(othersRow(others, showOthers));
         d[0] = bottomSheet(this, c);
         d[0].show();
+    }
+
+    /** New chat's row of an agent (or Auto): its tile, its name with what to know of it, a line under it. */
+    private View agentRow(View tile, String name, boolean isDefault, boolean free, String sub, Runnable tap) {
+        LinearLayout r = row(this);
+        r.setPaddingRelative(dp(this, 14), dp(this, 11), dp(this, 12), dp(this, 11));
+        r.setBackgroundResource(ripple(this, false));
+        r.addView(tile);
+        LinearLayout t = column(this);
+        t.setPaddingRelative(dp(this, 14), 0, dp(this, 6), 0);
+        Flow first = new Flow(this, 8); // (a tag that doesn't fit beside the name goes under it)
+        TextView n = title(this, name, 15);
+        first.addView(n);
+        if (isDefault) first.addView(beside(n, text(this, getString(R.string.main_new_chat_default), 12, MUTED)));
+        if (free) first.addView(beside(n, freeTag(this)));
+        t.addView(first, full());
+        TextView s = text(this, sub, 13, MUTED);
+        s.setPaddingRelative(0, dp(this, 2), 0, 0);
+        t.addView(s);
+        r.addView(t, weight1());
+        r.addView(chevron(this));
+        r.setOnClickListener(v -> tap.run());
+        return r;
+    }
+
+    /** A tag as high as the name it stands beside, so that both share a middle line. */
+    private View beside(TextView name, View tag) {
+        LinearLayout r = row(this);
+        r.setMinimumHeight(name.getLineHeight());
+        r.addView(tag, wrap());
+        return r;
+    }
+
+    /** The agents that aren't set up, as one row; a tap shows them in its place. */
+    private View othersRow(List<Account> others, Runnable show) {
+        LinearLayout r = row(this);
+        r.setMinimumHeight(dp(this, 56));
+        r.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 12), dp(this, 12));
+        r.setBackgroundResource(ripple(this, false));
+        r.addView(title(this, getString(R.string.agents_set_up_another), 15), weight1());
+        LinearLayout few = row(this);
+        few.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        for (int i = 0; i < Math.min(3, others.size()); i++) {
+            TextView tile = agentTile(this, others.get(i).agent);
+            tile.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 10); // (letters in a small box: not with the font size)
+            tile.setBackground(rounded(this, Theme.withAlpha(agentColor(others.get(i).agent), 0x29), 9));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(this, 26), dp(this, 26));
+            p.setMarginStart(dp(this, i == 0 ? 10 : 4));
+            few.addView(tile, p);
+        }
+        r.addView(few);
+        r.addView(chevron(this));
+        r.setOnClickListener(v -> {
+            ((ViewGroup) r.getParent()).removeView(r);
+            show.run();
+        });
+        return r;
+    }
+
+    /** The arrow at the end of a row that opens something. */
+    static ImageView chevron(Context c) {
+        ImageView v = icon(c, R.drawable.ms_chevron_right, MUTED, 22);
+        if (rtl(c)) v.setScaleX(-1);
+        ((LinearLayout.LayoutParams) v.getLayoutParams()).setMarginStart(dp(c, 6));
+        return v;
     }
 
     /**
@@ -753,7 +823,9 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         col.setPaddingRelative(dp(c, 14), 0, 0, 0);
 
         LinearLayout first = row(c);
-        first.addView(single(title(c, ses.label(), 15)), weight1());
+        TextView name = single(title(c, ses.label(), 15));
+        if (ses.unread) name.setTypeface(sans(c, 700));
+        first.addView(name, weight1());
         if (ses.pinned && !ses.archived) {
             android.widget.ImageView pin = icon(c, R.drawable.ms_push_pin, MUTED, 14);
             pin.setContentDescription(c.getString(R.string.chat_pinned_marker));
@@ -768,7 +840,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             cp.setMarginStart(dp(c, 8));
             first.addView(clock, cp);
         }
-        TextView time = monoText(c, ago(ses.updated), 12, MUTED);
+        TextView time = text(c, ago(ses.updated), 12, ses.unread ? ACCENT_TEXT : MUTED);
+        if (ses.unread) time.setTypeface(sans(c, 600));
         time.setPaddingRelative(dp(c, 8), 0, 0, 0);
         first.addView(time);
         if (ses.unread) {
@@ -778,20 +851,13 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         }
         col.addView(first, full());
 
-        TextView meta = single(text(c, "", 12, MUTED));
-        android.text.SpannableStringBuilder mb = new android.text.SpannableStringBuilder(Account.nameOf(ses.backend) + " · ");
-        int ms = mb.length();
-        mb.append(Models.shownModel(ses).toLowerCase(Ui.locale(c)));
-        mb.setSpan(new android.text.style.TypefaceSpan(mono(c, 400)), ms, mb.length(), 0);
-        meta.setText(mb);
+        TextView meta = single(text(c, Account.nameOf(ses.backend) + " · " + Models.shownModel(ses), 12, MUTED));
         meta.setPaddingRelative(0, dp(c, 2), 0, 0);
         col.addView(meta);
         if (ses.running) {
-            TextView s = single(monoText(c, b != null && b.waitingIn(ses) ? c.getString(R.string.main_chat_waiting)
-                    : ses.status.isEmpty() ? c.getString(R.string.main_chat_working) : ses.status, 12, ACCENT_TEXT));
-            s.setPaddingRelative(0, dp(c, 4), 0, dp(c, 6));
-            col.addView(s);
-            col.addView(thinBar(c));
+            boolean waits = b != null && b.waitingIn(ses);
+            col.addView(nowRow(c, waits ? c.getString(R.string.main_chat_waiting)
+                    : ses.status.isEmpty() ? c.getString(R.string.main_chat_working) : ses.status, waits));
         } else {
             String last = "";
             for (int i = ses.messages.size() - 1; i >= 0; i--) {
@@ -803,15 +869,23 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
                 }
             }
             if (!last.isEmpty()) {
-                TextView l = text(c, last, 14, TEXT2);
-                l.setLineSpacing(0, 1.1f);
-                l.setMaxLines(2);
-                l.setEllipsize(TextUtils.TruncateAt.END);
+                TextView l = single(text(c, last, 14, ses.unread ? TEXT : TEXT2));
                 l.setPaddingRelative(0, dp(c, 4), 0, 0);
                 col.addView(l);
             }
         }
         return col;
+    }
+
+    /** What a chat does now, one line: a spinner before it, or a still icon while it waits for the user. */
+    static LinearLayout nowRow(Context c, String words, boolean waits) {
+        LinearLayout r = row(c);
+        r.setPaddingRelative(0, dp(c, 5), 0, 0);
+        r.addView(waits ? icon(c, R.drawable.ms_shield_person, ACCENT_TEXT, 16) : spinner(c, 14));
+        TextView t = single(text(c, words, 14, ACCENT_TEXT));
+        t.setPaddingRelative(dp(c, 8), 0, 0, 0);
+        r.addView(t, weight1());
+        return r;
     }
 
     static String ago(long t) {
@@ -827,10 +901,17 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     }
 
     private void open(Sessions.Session ses) {
+        open(ses, null);
+    }
+
+    /** draft: what its message box starts with (null: what was left in it). */
+    private void open(Sessions.Session ses, String draft) {
         leaving = true; // (select changes the chats: the list would be drawn again for nothing)
         list.removeCallbacks(renderLater);
         renderQueued = false;
         hub.select(ses);
-        startActivity(new Intent(this, ChatActivity.class).putExtra("id", ses.id));
+        Intent i = new Intent(this, ChatActivity.class).putExtra("id", ses.id);
+        if (draft != null) i.putExtra("draft", draft);
+        startActivity(i);
     }
 }

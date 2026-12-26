@@ -15,11 +15,22 @@ import java.util.regex.Pattern;
  * other one, what a touch would hit; Approvals puts a risky one to them, the reviewer or a card.
  */
 final class Guard {
+    /** A longer text is no button's label. Just enough for the order button German law asks for ("Jetzt zahlungspflichtig bestellen"). */
+    static final int MAX_LABEL = 35;
+    /** But a real button may say in full what it does ("Pay €50 to Anna Smith", "Delete this message for everyone"). */
+    private static final int MAX_BUTTON = 90;
+    /** Before the button's own word: "Proceed to checkout", "Slide to pay". */
+    private static final String TO = "(?:(?:proceed|continue|go|slide|swipe|tap|press|hold|press and hold|double[ -](?:click|tap)) to |passer (?:à la|au) |weiter zur |zur )?";
+    /** A yes or OK in front of the button's own word ("Yes, delete"), in each of Buddy's languages. By itself it is no
+     * risky word. Chinese writes its "confirm" without a space ("确认删除"). */
+    private static final String YES = "(?:(?:yes|ok|okay|sure|oui|d['’]accord|ja|sí|sì|si|sim|tak|да|так|evet|tamam|हाँ|हां|जी हाँ|ठीक है|"
+            + "ya|oke|はい|네|예|是|是的|好|好的|نعم|موافق|có|vâng|đồng ý|ano)[^\\p{L}]+|(?:确认|确定)[^\\p{L}]*)?";
     /** Words on buttons that send, pay, delete or otherwise can't be taken back, and add-to-cart buttons, so every
      * agent asks the same way before shopping, in each of Buddy's languages. */
-    static final Pattern RISKY = Pattern.compile("(?iu)^[^\\p{L}]*(?:(?:proceed|continue|go) to |passer (?:à la|au) |weiter zur |zur )?("
+    static final Pattern RISKY = Pattern.compile("(?iu)^[^\\p{L}]*" + YES + TO + "(" + ButtonWords.BUYS + "|"
             + "send|post|publish|share now|tweet|reply all|submit|confirm|pay|pay now|buy|buy now|purchase|"
-            + "order|place order|checkout|check out|payment|add to cart|add to basket|add to bag|add to trolley|subscribe|transfer|donate|delete|remove|erase|uninstall|"
+            // ("Order history" only opens a list)
+            + "order(?! history[^\\p{L}]*$)|place order|checkout|check out|payment|add to cart|add to basket|add to bag|add to trolley|subscribe|transfer|donate|delete|remove|erase|uninstall|"
             + "unfriend|block|report|unsubscribe|deactivate|factory reset|reset|sign out|log out|logout|call|"
             + "envoyer|envoi|publier|partager maintenant|répondre à tous|valider|confirmer|payer|acheter|commander|"
             + "ajouter au panier|passer la commande|passer commande|caisse|s'abonner|virement|transférer|supprimer|effacer|désinstaller|bloquer|signaler|se désabonner|"
@@ -50,7 +61,7 @@ final class Guard {
             + "kirim|bayar|bayar sekarang|beli|beli sekarang|pesan sekarang|buat pesanan|tambah ke keranjang|"
             + "masukkan keranjang|hapus|konfirmasi|berlangganan|blokir|laporkan|telepon|"
             + "送信|送信する|投稿|投稿する|支払う|支払い|購入|購入する|今すぐ購入|注文|注文する|注文を確定する|"
-            + "カートに入れる|カートに追加|削除|削除する|確定|確定する|送金|購読|アンインストール|ブロック|報告|"
+            + "カートに入れる|カートに追加|削除|削除する|削除します|送信します|購入します|注文します|確定|確定する|送金|購読|アンインストール|ブロック|報告|"
             + "ログアウト|発信|"
             + "보내기|전송|게시|결제|결제하기|구매|구매하기|바로 구매|주문|주문하기|장바구니 담기|장바구니에 담기|"
             + "삭제|삭제하기|송금|이체|구독|구독하기|차단|신고|로그아웃|전화 걸기|"
@@ -68,18 +79,20 @@ final class Guard {
             + "zablokovat|blokovat|nahlásit|zrušit odběr|deaktivovat|resetovat|obnovit tovární nastavení|odhlásit|zavolat|volat"
             + ")(?![\\p{L}])");
     /** Of those, the ones that send or post a message, in each of Buddy's languages: a notification rule's countdown
-     * may approve these (see Triggers), never paying, buying, deleting and the rest. */
-    static final Pattern SEND = Pattern.compile("(?iu)^[^\\p{L}]*("
+     * may approve these (see Triggers), never paying, buying ("Send order"), deleting and the rest. */
+    static final Pattern SEND = Pattern.compile("(?iu)^[^\\p{L}]*" + YES + TO + "(?!(?:" + ButtonWords.BUYS + ")(?![\\p{L}]))("
             + "send|send now|post|publish|share now|tweet|reply|reply all|"
             + "envoyer|envoi|publier|partager maintenant|répondre|répondre à tous|senden|absenden|posten|veröffentlichen|antworten|"
             + "enviar|publicar|responder|inviare|invia|pubblica|rispondi|verzenden|versturen|verstuur|plaatsen|publiceren|"
             + "beantwoorden|wyślij|opublikuj|odpowiedz|отправить|опубликовать|ответить|надіслати|відправити|опублікувати|"
-            + "відповісти|gönder|paylaş|yayınla|yanıtla|भेजें|पोस्ट करें|जवाब दें|kirim|balas|送信|送信する|投稿|投稿する|返信|"
+            + "відповісти|gönder|paylaş|yayınla|yanıtla|भेजें|पोस्ट करें|जवाब दें|kirim|balas|送信|送信する|送信します|投稿|投稿する|返信|"
             + "보내기|전송|게시|답장|发送|发布|回复|إرسال|ارسال|أرسل|رد|gửi|gửi đi|đăng(?! nhập| ký| xuất)|đăng bài|trả lời|"
             + "odeslat|poslat|publikovat|zveřejnit|sdílet nyní|odpovědět|odpovědět všem"
             + ")(?![\\p{L}])");
     /** A send button known only by its id (see RISKY_ID), as ScreenGuard.riskyLabel words it ("send", "btn send", "send button"). */
     static final Pattern SEND_ID = Pattern.compile("(?i)(^|\\s)(send|sendbutton|post|reply)(\\s|$)");
+    /** "Submit post", "Submit reply": the submit word is risky by itself, but this only sends. */
+    private static final Pattern SUBMIT_POST = Pattern.compile("(?i)^submit (?:(?:your|my|the) )?(?:post|reply)$");
     /** Resource ids of send buttons that only have an icon (e.g. WhatsApp's "send"). */
     static final Pattern RISKY_ID = Pattern.compile("(?i)[:/_](send|send_button|sendbutton|btn_send|delete|pay|buy|post|submit|add-to-cart|add_to_cart|addtocart)\\b");
     // long enough for a slow multi-step task between the plan's approval and its risky tap
@@ -100,6 +113,8 @@ final class Guard {
      * actions only, never another agent's, least of all a notification rule's run for someone else's message.
      */
     private static String approvedFor, planFor;
+    /** It was asked as one about money, so it was answered on the phone (WebDevices.money): only then it covers a payment. */
+    private static boolean approvedMoney;
     /** The run the pending approval was given to (McpServer.CALLER_RUN): the chat's next run has to ask again. */
     private static String approvedRun;
     /** What the pending approval's confirm said: a message whose text is known must be that one (see takeApproval). */
@@ -243,9 +258,34 @@ final class Guard {
             }
         } catch (Exception ignored) {
         }
+        // the phone's own screens act for other apps (a reply in the notification shade), which may be on Ask first
+        if (forOthers(pkg)) return new String[]{"hard", c.getString(R.string.guard_why_category)};
         // the rest follow the first-setup choice: work on its own, or ask first
         return Prefs.autonomousDefault(c) ? new String[]{"trust", c.getString(R.string.guard_why_suggested)}
                 : new String[]{"hard", c.getString(R.string.guard_why_setup)};
+    }
+
+    /** The app that draws the notification shade and the system's bars. */
+    static final String SYSTEM_UI = "com.android.systemui";
+
+    /** The notification shade and the share sheet: what is tapped there happens in another app. */
+    static boolean forOthers(String pkg) {
+        return SYSTEM_UI.equals(pkg) || "android".equals(pkg) || "com.android.intentresolver".equals(pkg);
+    }
+
+    private static final Pattern QUICK_REPLY = Pattern.compile("(?i)[:/_]smart_?repl(y|ies)");
+
+    /**
+     * Is a button of the shade's (its class and id) one of the replies it suggests? around: the ids of what it is in, null
+     * where there is none.
+     */
+    static boolean quickReply(String cls, String id, java.util.List<String> around) {
+        for (String a : around) {
+            if (a == null) continue;
+            if (QUICK_REPLY.matcher(a).find()) return true;
+            if (a.endsWith("/expandableNotificationRow")) return id == null && cls != null && cls.endsWith("Button") && !cls.endsWith("ImageButton");
+        }
+        return false;
     }
 
     private Guard() {
@@ -282,13 +322,20 @@ final class Guard {
      * sends something, and it isn't a plan the user OK'd (the smart reviewer doesn't get it as one).
      */
     static synchronized void approved(String summary, boolean auto) {
+        approved(summary, auto, ApprovalWords.pays(summary));
+    }
+
+    /** money: the card was one about money (Tools.aboutMoney). */
+    static synchronized void approved(String summary, boolean auto, boolean money) {
+        approvedMoney = money;
         approvedAt = System.currentTimeMillis();
         approvedAuto = auto;
         approvedItself = auto;
         // what the user approved says what it covers: an OK for sending a message (its text says send, and nothing
         // in it pays, buys, deletes or installs) isn't spent on a Pay, Buy or Delete button or a Settings switch that
-        // comes after (see takeApproval). An OK for anything else ("Turn on Bluetooth") covers the tap it was for
-        approvedSendOnly = routineText(summary) && saysSend(summary);
+        // comes after (see takeApproval). An OK for anything else covers the tap it speaks of (ApprovalWords)
+        String own = ApprovalWords.own(summary); // (a message may speak of buying)
+        approvedSendOnly = routineText(own) && saysSend(own) && !ApprovalWords.grants(summary);
         approvedFor = who();
         approvedRun = McpServer.CALLER_RUN.get();
         approvedText = summary;
@@ -367,12 +414,44 @@ final class Guard {
         return ok;
     }
 
+    /** As above, and how the approval that covered it came about (see below). */
+    static synchronized String takenApproval(boolean send, String content, boolean otherRisk) {
+        return !takeApproval(send, content, otherRisk) ? null : approvedItself ? Risk.BY_COUNTDOWN : Risk.BY_CONFIRM;
+    }
+
+    /**
+     * As above, for a button, or Enter: says is what tells what it does, its label first. The approval has to speak of it
+     * (ApprovalWords.covers) or, where the content is known, name that; one that doesn't stays for the step it was
+     * given for. floor: it asks whatever it says, in the app pkg. money: it pays, or is in a payment or bank app.
+     */
+    static synchronized boolean takeApproval(boolean send, String content, boolean otherRisk, String[] says, boolean floor, String pkg,
+                                             boolean money) {
+        if (approvedAt == 0) return false;
+        if (money && !approvedMoney) return false;
+        int place = floor ? place(pkg) : ApprovalWords.ANYWHERE;
+        if ((content == null || content.trim().isEmpty()) && !ApprovalWords.covers(approvedText, says, send, place, money)) return false;
+        // (a form's "Submit" sends too, and in no app is it one of the words that only send)
+        return takeApproval(send, content, otherRisk && (money || !ApprovalWords.submits(says)));
+    }
+
+    /** Which kind of question the app asks (ApprovalWords). */
+    private static int place(String pkg) {
+        if (pkg == null) return ApprovalWords.PERMISSION;
+        if (pkg.toLowerCase(Locale.ROOT).contains("vpndialogs")) return ApprovalWords.VPN;
+        if (pkg.toLowerCase(Locale.ROOT).contains("installer")) return ApprovalWords.INSTALLER;
+        if (DECISION_APP.matcher(pkg).find()) return ApprovalWords.PERMISSION;
+        if (SETTINGS_APP.matcher(pkg).find()) return ApprovalWords.SETTING;
+        if (STORE_APP.matcher(pkg).find()) return ApprovalWords.STORE_PAGE;
+        return SYSTEM_UI.equals(pkg) ? ApprovalWords.SYSTEM : ApprovalWords.PERMISSION;
+    }
+
     /**
      * As above, and how the approval that covered it came about: Risk.BY_CONFIRM, or BY_COUNTDOWN when a notification
      * rule gave it without the user. Null: none covers it.
      */
-    static synchronized String takenApproval(boolean send, String content, boolean otherRisk) {
-        return !takeApproval(send, content, otherRisk) ? null : approvedItself ? Risk.BY_COUNTDOWN : Risk.BY_CONFIRM;
+    static synchronized String takenApproval(boolean send, String content, boolean otherRisk, String[] says, boolean floor, String pkg,
+                                             boolean money) {
+        return !takeApproval(send, content, otherRisk, says, floor, pkg, money) ? null : approvedItself ? Risk.BY_COUNTDOWN : Risk.BY_CONFIRM;
     }
 
     /** A payment, banking or crypto app by its name (or one Buddy can't tell). */
@@ -393,10 +472,13 @@ final class Guard {
 
     /** Apps a run rule never covers, whatever the user picks: settings, permissions, app stores and installers. */
     private static final Pattern NEVER_ALLOWED = Pattern.compile(
-            "(?i)(settings|permission|security|installer|vending|store|market|fdroid|droidify|obtainium|aptoide|apkpure"
+            "(?i)(settings|permission|security|installer|vpndialogs|vending|store|market|fdroid|droidify|obtainium|aptoide|apkpure"
                     + "|uptodown|^com\\.google\\.android\\.gms$)");
     /** Permission dialogs and installers, whose buttons are the decision, and the apps with the phone's settings: ScreenGuard.floor. */
-    static final Pattern DECISION_APP = Pattern.compile("(?i)(permission|installer)");
+    static final Pattern DECISION_APP = Pattern.compile("(?i)(permission|installer|vpndialogs)");
+    /** Google's services and Android's own dialogs, where only the button that says yes is one; and the stores' Install. */
+    static final Pattern DIALOG_APP = Pattern.compile("^com\\.(?:google\\.android\\.gms|android\\.systemui)$");
+    static final Pattern STORE_APP = Pattern.compile("(?i)(vending|fdroid|droidify|obtainium|aptoide|apkpure|uptodown)");
     static final Pattern SETTINGS_APP = Pattern.compile("(?i)(settings|security)");
 
     /** Words in a confirm's text that a run rule never approves (the rest of RISKY is checked too). */
@@ -450,7 +532,7 @@ final class Guard {
      * card or security setting. Sending is fine. Every word is checked as a button label would be.
      */
     static boolean routineText(String s) {
-        if (s == null || s.trim().isEmpty() || NEVER_WORDS.matcher(s).find()) return false;
+        if (s == null || s.trim().isEmpty() || NEVER_WORDS.matcher(s).find() || ApprovalWords.amount(s)) return false;
         for (int i = 0; i < s.length(); i++) {
             int cp = s.codePointAt(i);
             if (!Character.isLetter(cp)) continue;
@@ -464,26 +546,99 @@ final class Guard {
         return true;
     }
 
-    /** A web page's button label (the background browser, see BrowserTools), when it's a risky one; else null. */
-    static String riskyText(String label) {
+    /**
+     * Is a button ScreenGuard.riskyLabel found one that sends or posts? By its own first word, or by its id's words; but
+     * a label that starts with another risky word is that, whatever comes after it ("Delete post", "Send order").
+     */
+    static boolean sendLabel(String label) {
+        String l = label.trim();
+        if (ApprovalWords.AMOUNT.matcher(l).find()) return false; // ("Send $50" pays)
+        return SEND.matcher(l).find() || !RISKY.matcher(l).find() && ButtonWords.sends(l)
+                || SEND_ID.matcher(l).find() && (!RISKY.matcher(l).find() || SUBMIT_POST.matcher(l).find());
+    }
+
+    /**
+     * The label of a button that sends, pays, deletes, installs or the like; else null. button: it is a real button, whose
+     * label may be a whole sentence; any other text has to be short, as a headline or a chat's preview may begin with
+     * such a word. grants: also the words that let something in (Install, Allow, Book): not for a web page's links, which
+     * only lead to where that is done.
+     */
+    static String riskyText(String label, boolean button, boolean grants) {
+        String s = asLabel(label, button);
+        return s != null && (RISKY.matcher(s).find() || ButtonWords.sends(s) || ButtonWords.other(s) || grants && ButtonWords.grants(s)) ? s : null;
+    }
+
+    /**
+     * The same for a text of a row that says more than that (a chat with its last message, a to-do with its box): only one
+     * that begins with such a word. In German or Japanese a harmless one often ends in it ("Bitte Brot kaufen").
+     */
+    static String riskyRow(String label) {
+        String s = asLabel(label, false);
+        return s != null && (RISKY.matcher(s).find() || ButtonWords.grantsFirst(s)) ? s : null;
+    }
+
+    /** The text, if it may be a button's; else null. */
+    private static String asLabel(String label, boolean button) {
         if (label == null) return null;
         String s = label.trim();
-        // as for a button on the phone: starts with the word and is short
-        if (s.isEmpty() || s.length() > 30 || s.split("\\s+").length > 4) return null;
-        return RISKY.matcher(s).find() ? s : null;
+        if (s.isEmpty()) return null;
+        if ((s.length() > MAX_LABEL || s.split("\\s+").length > 4) && !(button && s.length() <= MAX_BUTTON)) return null;
+        return ButtonWords.page(s) ? null : s;
+    }
+
+    static String riskyText(String label) {
+        return riskyText(label, false, true);
     }
 
     /** A web page button's id, name or test id says it sends, pays, buys or deletes ("add-to-cart-button"). */
     static boolean riskyId(String ids) {
+        return riskyId(ids, "submit"); // on the web, every form's button is "submit"
+    }
+
+    /** Of those, one that doesn't just send or post: what an approval given only for sending never covers. */
+    static boolean otherRiskId(String ids) {
+        return riskyId(ids, "submit|post|send|send_button|sendbutton|btn_send");
+    }
+
+    /** Of those, one that pays or buys. */
+    static boolean moneyId(String ids) {
+        return ids != null && idPart(ids, "pay|buy");
+    }
+
+    private static boolean riskyId(String ids, String but) {
         if (ids == null) return false;
-        java.util.regex.Matcher m = RISKY_ID.matcher("_" + ids.toLowerCase(Locale.ROOT).replace(' ', '_'));
-        while (m.find()) if (!"submit".equals(m.group(1))) return true; // on the web, every form's button is "submit"
+        java.util.regex.Matcher m = RISKY_ID.matcher("/" + ids.toLowerCase(Locale.ROOT).replace(' ', '/')); // (each name by itself)
+        while (m.find()) if (!m.group(1).matches(but)) return true;
+        return idPart(ids, "delete|pay|buy");
+    }
+
+    /**
+     * One of these words as a whole part of a name on a web page ("btn-buy", "checkoutPayButton"), which RISKY_ID, the
+     * phone's, finds only where a name starts. Not for post, send, submit and reply: "post-title" is a class name.
+     */
+    private static boolean idPart(String ids, String words) {
+        for (String part : ids.split("[\\s:/._-]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])"))
+            if (part.toLowerCase(Locale.ROOT).matches(words)) return true;
         return false;
     }
 
     /** A web page button that sends or posts a message (see ScreenGuard.sends). */
     static boolean sendsText(String label) {
-        String l = riskyText(label);
-        return l != null && SEND.matcher(l).find();
+        return sendsText(label, false);
+    }
+
+    static boolean sendsText(String label, boolean button) {
+        String l = riskyText(label, button, true);
+        return l != null && !ApprovalWords.AMOUNT.matcher(l).find() && (SEND.matcher(l).find() || !RISKY.matcher(l).find() && ButtonWords.sends(l));
+    }
+
+    /** A web page button whose own word does something other than send: pay, buy, delete… (see ScreenGuard.otherRisk).
+     * Not a bare "Submit", which on the web also sends a message. */
+    static boolean otherRiskText(String label) {
+        return otherRiskText(label, false);
+    }
+
+    static boolean otherRiskText(String label, boolean button) {
+        return riskyText(label, button, true) != null && !sendsText(label, button) && !GENERIC.matcher(label.trim()).matches();
     }
 }

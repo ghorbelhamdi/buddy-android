@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_connect_sub">スマホに Google Play から Buddy Code を入れてください。そこで「設定」「ツールと接続」「ほかのデバイス」「ウォッチを追加」の順に開いてください</string>
+</resources>

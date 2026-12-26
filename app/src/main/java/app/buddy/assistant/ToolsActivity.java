@@ -167,7 +167,7 @@ public class ToolsActivity extends Screen {
                 if (!open.remove(g[0])) open.add(g[0]);
                 build();
             });
-            box.addView(head, full());
+            box.addView(folds(head, shown), full());
             if (shown) {
                 if ("browser".equals(g[0]) && !Browser.available(this)) {
                     TextView note = text(this, getString(R.string.tools_browser_off), 12, MUTED);
@@ -192,25 +192,32 @@ public class ToolsActivity extends Screen {
         // (one that another app lends brings its own words)
         String said = ToolSwitch.said(lent, tool, "label");
         String name = said.isEmpty() ? str("tool_" + tool, tool) : said;
-        LinearLayout r = switchRow(this, name, str("tool_" + tool + "_info", ToolSwitch.said(lent, tool, "info")),
-                ToolSwitch.on(this, tool, chat), on -> {
-                    save(tool, on);
-                });
+        String does = str("tool_" + tool + "_info", ToolSwitch.said(lent, tool, "info"));
+        LinearLayout r;
+        if (locked) { // the approval cards are always there: no switch, and a tap says why
+            r = linkRow(this, name, does, getString(R.string.tools_locked), null);
+            r.setBackgroundResource(ripple(this, false));
+            r.setOnClickListener(v -> Toast.makeText(this, R.string.tools_always_on, Toast.LENGTH_SHORT).show());
+        } else {
+            r = switchRow(this, name, does, ToolSwitch.on(this, tool, chat), on -> save(tool, on));
+        }
         r.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 14), dp(this, 10));
-        // the name agents call it by, for whoever reads their steps, beside its title; and in a chat, whether the
-        // choice is its own
+        // the name agents call it by, for whoever reads their steps, beside its title; and in a chat, under what it does,
+        // whether the choice is its own
         boolean own = chat != null && chat.tools.containsKey(tool);
-        TextView title = (TextView) ((LinearLayout) r.getChildAt(0)).getChildAt(0);
-        String id = "  " + (own ? tool + " · " + getString(R.string.tools_chat_own) : tool);
+        LinearLayout texts = (LinearLayout) r.getChildAt(0);
+        TextView title = (TextView) texts.getChildAt(0);
+        String id = "  " + tool;
         android.text.SpannableString t = new android.text.SpannableString(name + id);
         t.setSpan(new android.text.style.TypefaceSpan("monospace"), name.length(), t.length(), 0);
         t.setSpan(new android.text.style.RelativeSizeSpan(0.72f), name.length(), t.length(), 0);
         t.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), name.length(), t.length(), 0);
-        t.setSpan(new android.text.style.ForegroundColorSpan(own ? ACCENT_TEXT : MUTED), name.length(), t.length(), 0);
+        t.setSpan(new android.text.style.ForegroundColorSpan(MUTED), name.length(), t.length(), 0);
         title.setText(t);
-        if (locked) { // the approval cards: always there
-            r.getChildAt(1).setAlpha(0.5f);
-            r.setOnClickListener(v -> Toast.makeText(this, R.string.tools_always_on, Toast.LENGTH_SHORT).show());
+        if (own) {
+            TextView mine = text(this, getString(R.string.tools_chat_own), 12, ACCENT_TEXT);
+            mine.setPaddingRelative(0, dp(this, 2), dp(this, 12), 0);
+            texts.addView(mine);
         }
         return r;
     }

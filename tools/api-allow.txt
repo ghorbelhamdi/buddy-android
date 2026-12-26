@@ -1,0 +1,6 @@
+# What the watch app may call although its oldest Android doesn't have it, because something keeps the older ones from it.
+# tools/api_check.py reads this file and says when a line is no longer needed. One a line:
+#   <class>[.<member>] <class of the app>... # what keeps older ones from it
+android.os.VibrationEffect WearBuzz # SDK_INT >= 26
+android.os.Vibrator.vibrate WearBuzz # SDK_INT >= 26
+android.widget.ScrollView.setDefaultFocusHighlightEnabled WearScreen WearBuzz # SDK_INT >= 26 (Gradle's d8 moves the call into a class it names after WearBuzz)

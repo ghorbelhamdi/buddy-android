@@ -949,8 +949,10 @@ final class Account {
         // an agent, node and Alpine's packages take a few hundred MB: ask for about 1 GB before starting
         long free = new android.os.StatFs(app.getFilesDir().getPath()).getAvailableBytes();
         if (free < 1024L * 1024 * 1024) {
-            set(Step.ERROR, app.getString(R.string.account_install_space_needed,
-                    android.text.format.Formatter.formatShortFileSize(app, free)));
+            String needed = app.getString(R.string.account_install_space_needed,
+                    android.text.format.Formatter.formatShortFileSize(app, free));
+            Prefs.setInstallFailure(app, agent, "", needed);
+            set(Step.ERROR, needed);
             return;
         }
         updateFrom = updateTarget = ""; // (an earlier update's: its versions aren't this install's)
@@ -959,13 +961,14 @@ final class Account {
         progress.install(android.os.SystemClock.elapsedRealtime());
         set(Step.INSTALLING, app.getString(R.string.account_setting_up_linux));
         new Thread(() -> {
+            int step = R.string.account_setting_up_linux; // (where it failed, for Check Buddy)
             try {
                 synchronized (Account.class) { // both agents use apk; don't run it twice at once
                     Linux.install(app);
                     Helper.sync(app); // (also points apk and npm at the chosen download server, see Mirrors)
                     new java.io.File(Linux.root(app), "tmp/buddy-update-" + agent + ".gate").delete(); // (see runUpdate)
                     progress.tools(android.os.SystemClock.elapsedRealtime());
-                    set(Step.INSTALLING, app.getString(R.string.account_installing_tools));
+                    set(Step.INSTALLING, app.getString(step = R.string.account_installing_tools));
                     String o = runUpdate(app, Linux.apk(240) + "update -q && /root/bin/buddy-progress " + Linux.apk(240)
                             + "add -q bash curl jq libgcc libstdc++ ripgrep git ca-certificates procps coreutils findutils"
                             + (claude() || agy() || grok() || vibe() || muse() || hermes() ? "" : " nodejs npm")
@@ -976,14 +979,16 @@ final class Account {
                     if (!o.contains("TOOLS_OK")) throw new IOException(Linux.lockNote(app, tail(words(o))));
                 }
                 progress.start(android.os.SystemClock.elapsedRealtime());
-                set(Step.INSTALLING, app.getString(R.string.account_downloading, name()));
+                set(Step.INSTALLING, app.getString(step = R.string.account_downloading, name()));
                 String o = runUpdate(app, installCommand(), hermes() ? 3600 : vibe() || muse() ? 2400 : 1800);
                 if (!o.contains("AGENT_OK")) throw new IOException(tail(words(o)));
+                Prefs.setInstallFailure(app, agent, null, null);
                 checkFollows = true;
                 set(Step.SIGNED_OUT, "");
                 refresh(app);
             } catch (Exception e) {
                 String raw = String.valueOf(e.getMessage()), plain = plainError(app, raw);
+                Prefs.setInstallFailure(app, agent, app.getString(step, name()), raw);
                 errorDetail = plain == null ? "" : raw;
                 set(Step.ERROR, plain != null ? plain : app.getString(R.string.account_install_failed, raw));
             }
@@ -1024,14 +1029,19 @@ final class Account {
                 + MUSE_DIR + "/muse " + MUSE_BIN + "; " + answers("MUSE_NO_AUTO_UPDATE=1 " + MUSE_BIN) + "; }";
         // npm @github/copilot, always a fresh install (COPILOT_REMOVE), then unpacked (COPILOT_UNPACK)
         if (copilot()) return COPILOT_REMOVE + npm("@github/copilot") + COPILOT_UNPACK + " " + answers(COPILOT_BIN);
-        // OpenCode 2 (npm @opencode/cli), always a fresh install (OC_REMOVE)
-        if (opencode()) return OC_REMOVE + npm("@opencode/cli") + OC_GLIBC + " " + answers("opencode");
+        // OpenCode 2 (npm @opencode/cli), always a fresh install (OC_REMOVE), with its install script (see linux/buddy-update)
+        if (opencode()) return OC_REMOVE + npm("@opencode/cli", "--allow-scripts=@opencode/cli") + OC_GLIBC + " " + answers("opencode");
         return npm("@openai/codex") + answers("codex");
     }
 
     /** npm installs it, and beside it, for as long as that takes, what it has fetched is said (as in linux/buddy-update). */
     private static String npm(String spec) {
-        return " /root/bin/buddy-progress npm " + spec + " 2>/dev/null </dev/null & w=$!; npm install -g " + spec
+        return npm(spec, "");
+    }
+
+    /** allow: a flag for the install alone (an install that only lists what it would fetch refuses it). */
+    private static String npm(String spec, String allow) {
+        return " /root/bin/buddy-progress npm " + spec + " 2>/dev/null </dev/null & w=$!; npm install -g " + allow + " " + spec
                 + " >/tmp/npm.log 2>&1; kill $w 2>/dev/null; wait $w; echo BUDDY_PROGRESS install 0 0; tail -5 /tmp/npm.log; ";
     }
 
@@ -1053,7 +1063,7 @@ final class Account {
         return AgentUpdates.atWork(c, agent) || Backup.running() || opencode() && WarmUp.running()
                 || claude() && (RemoteSession.running() || ClaudeDictation.running())
                 || "codex".equals(agent) && (CodexLive.on() || CodexSpeech.active() || CodexDictation.active()
-                || CodexRemote.state == CodexRemote.State.STARTING || CodexRemote.state == CodexRemote.State.ACTIVE);
+                || CodexRemote.running());
     }
 
     /**
@@ -1075,6 +1085,7 @@ final class Account {
                 clearCredentials(app);
                 String o = Linux.exec(app, removeCommand(), 900);
                 if (!o.contains("REMOVED_OK")) throw new IOException(tail(o));
+                Prefs.setInstallFailure(app, agent, null, null);
                 if (opencode()) Prefs.setOpencodeAccounts(app, false, false); // its account and Go key aren't there any more
                 version = email = plan = updateNote = updateOutput = updatedTo = "";
                 updateFailed = token = apiKey = viaGh = consoleIn = goIn = goBuddy = opencodeLoaded = opencode2 = false;
@@ -1638,7 +1649,7 @@ final class Account {
                             Thread.sleep(3000);
                             if (step == Step.FINISHING && System.currentTimeMillis() - codeSentAt > 20_000
                                     && Linux.exec(app, "[ -s " + AGY_TOKEN + " ] && echo AGY_SIGNED", 20).contains("AGY_SIGNED")) {
-                                p.destroy();
+                                Linux.killTree(p);
                             }
                         }
                     } catch (Exception ignored) {
@@ -1742,12 +1753,7 @@ final class Account {
     synchronized void cancelLogin() {
         if (login == null) return;
         loginCancelled = true;
-        if (opencode()) { // with the private server it started (issue #111)
-            final Process p = login;
-            new Thread(() -> Linux.killTree(p)).start();
-        } else {
-            login.destroy();
-        }
+        Linux.stop(login); // (with what it started: OpenCode has a private server, issue #111)
     }
 
     /** Is this a token `claude setup-token` makes (they start "sk-ant-oat")? An API key isn't. */

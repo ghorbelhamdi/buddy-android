@@ -37,17 +37,28 @@ public class NotificationWatcher extends NotificationListenerService {
         instance = null;
     }
 
-    /** A conversation's notification as it is now, or null (gone, or no notification access). */
-    static Triggers.Note current(String pkg, String who) {
+    /**
+     * A conversation's notification as it is now, or null (gone, or no notification access). id: the app's own for the
+     * conversation. Only when it or the notification has none (the app gives none, or a reply kept by an older Buddy)
+     * the name decides, and then only if a single conversation has it.
+     */
+    static Triggers.Note current(String pkg, String who, String id) {
         NotificationWatcher w = instance;
         if (w == null) return null;
         try {
+            Triggers.Note named = null;
+            boolean several = false;
             for (StatusBarNotification s : w.getActiveNotifications()) {
                 if (!pkg.equals(s.getPackageName())
                         || (s.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) != 0) continue;
                 Triggers.Note n = Triggers.Note.of(w, s);
-                if (n != null && who.equals(n.who())) return n;
+                if (n == null) continue;
+                if (!id.isEmpty() && id.equals(n.id)) return n;
+                if (!who.equals(n.who()) || !id.isEmpty() && !n.id.isEmpty()) continue;
+                several |= named != null;
+                named = n;
             }
+            return several ? null : named;
         } catch (Exception ignored) { // not connected right now
         }
         return null;

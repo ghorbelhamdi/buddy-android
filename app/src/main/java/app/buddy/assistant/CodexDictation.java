@@ -42,6 +42,7 @@ final class CodexDictation {
     private static boolean finishing, drained, connected;
     private static final StringBuilder done = new StringBuilder();
     private static String partial = "";
+    /** When words last came in this listening; 0: none yet. */
     private static long lastHeard;
     /** How far the call got (a string resource), for the message when it doesn't connect. */
     private static volatile int stage = R.string.dictation_stage_page;
@@ -63,13 +64,16 @@ final class CodexDictation {
         stage = R.string.dictation_stage_page;
         done.setLength(0);
         partial = "";
+        lastHeard = 0;
         l.onPartial("");
         // Buddy records from now on (the WebView can't open the mic on some phones); ChatGPT hears it all once connected
-        final EndOfSpeech eos = new EndOfSpeech(Prefs.voicePauseMs(c)); // the pause chosen in Settings (issue #118)
+        final EndOfSpeech eos = new EndOfSpeech(Voice.pauseMs()); // the pause chosen in Settings (issue #118)
         MicServer.levels = v -> main.post(() -> {
             if (listener != l || finishing) return;
             l.onLevel(v);
-            if (eos.feed(v) && !Voice.held) finish(); // the user paused: send (not while the mic is held or locked)
+            // the user paused, or only a noise goes on after their words: send
+            boolean over = eos.feed(v) || lastHeard != 0 && eos.noiseLeft(lastHeard, System.currentTimeMillis());
+            if (over && !Voice.overPauses()) finish();
         });
         if (!MicServer.startCapture(app)) {
             listener = null;
@@ -166,6 +170,9 @@ final class CodexDictation {
         if (web != null) web.destroy();
         web = new WebView(c.getApplicationContext());
         web.getSettings().setJavaScriptEnabled(true);
+        // (it can call Buddy's methods, and needs no files or content of the phone's: the page is in the app)
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -252,7 +259,7 @@ final class CodexDictation {
 
     static synchronized void ensureServer(Context c) throws Exception {
         if (server != null && server.isAlive() && threadId != null) return;
-        if (server != null) server.destroy();
+        if (server != null) Linux.killTree(server);
         threadId = null;
         appContext = c.getApplicationContext();
         // Buddy's phone tools are only given to chats (on their command line), never here; no app connectors either
@@ -408,6 +415,7 @@ final class CodexDictation {
         if (server == p) {
             server = null;
             threadId = null;
+            CodexLive.serverStopped();
         }
     }
 
@@ -470,7 +478,7 @@ final class CodexDictation {
 
     private static void heard(String text, boolean final_) {
         if (listener == null) return;
-        lastHeard = System.currentTimeMillis();
+        if (!text.trim().isEmpty() || lastHeard != 0) lastHeard = System.currentTimeMillis();
         if (final_) {
             if (done.length() > 0) done.append(' ');
             done.append(text.trim());
@@ -502,6 +510,11 @@ final class CodexDictation {
         }
     }
 
+    /** That Codex stopped, with the end of its error output. Not on the main thread. */
+    static String stopped() {
+        return BuddyApp.str(R.string.dictation_codex_stopped, serverLog());
+    }
+
     static JSONObject request(String method, JSONObject params, long timeoutMs) throws Exception {
         int id;
         JSONObject[] slot = new JSONObject[1];
@@ -510,7 +523,11 @@ final class CodexDictation {
             replies.put(id, slot);
         }
         try {
-            send(new JSONObject().put("id", id).put("method", method).put("params", params));
+            try {
+                send(new JSONObject().put("id", id).put("method", method).put("params", params));
+            } catch (java.io.IOException e) { // ("Broken pipe": it is gone)
+                slot[0] = DIED;
+            }
             synchronized (slot) {
                 long until = System.currentTimeMillis() + timeoutMs;
                 while (slot[0] == null && System.currentTimeMillis() < until) {
@@ -521,7 +538,7 @@ final class CodexDictation {
             }
             // the messages reach the user (ChatGPT voice errors, the reviewer's card)
             if (slot[0] == null) throw new Exception(BuddyApp.str(R.string.dictation_request_timed_out, method));
-            if (slot[0] == DIED) throw new Exception(BuddyApp.str(R.string.dictation_codex_stopped, serverLog()));
+            if (slot[0] == DIED) throw new Exception(stopped());
             return slot[0];
         } finally {
             synchronized (replies) {

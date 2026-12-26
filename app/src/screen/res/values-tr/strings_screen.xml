@@ -17,7 +17,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">Bir ajan %1$s uygulamasında ilk kez çalışıyor. Orada kendi başına mı çalışsın, yoksa önce size mi sorsun? Bunu daha sonra %2$s bölümünde değiştirebilirsiniz.</string>
     <string name="first_app_trust">%1$s: kendi başına çalışır</string>
-    <string name="first_app_hard">%1$s: önce bana sorar</string>
+    <string name="first_app_hard">%1$s: Gönder, Öde, Sil… onayımı gerektirir</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Ekranınıza taşındı: bu adımı sizin yapmanız gerekiyor. Arka plan modu bu sohbet için artık kapalı.</string>
@@ -56,10 +56,12 @@
     <string name="routines_blanks">Boşluklar: %1$s</string>
     <string name="routines_last_run">%1$s çalıştı</string>
     <string name="routines_stopped_at">%1$d. adımda durdu</string>
+    <string name="routines_stopped_last">Geçen sefer %1$d. adımda durdu</string>
     <string name="routines_card_waiting">Bir kart cevabını bekliyor: cevapladığında rutin başlar.</string>
     <string name="routines_hidden">Gizli ekranda çalıştır</string>
     <string name="routines_hidden_info">Buradan başlattığın rutinler kendi ekranlarında çalışır, böylece telefonu kullanmaya devam edebilirsin. Kartlar ve sorular yine sana gelir.</string>
     <string name="routines_run">Çalıştır</string>
+    <string name="routines_show_steps">Adımlar</string>
     <string name="routines_running">Çalışıyor…</string>
     <string name="routines_delete">Sil</string>
     <string name="routines_delete_title">“%1$s” silinsin mi?</string>

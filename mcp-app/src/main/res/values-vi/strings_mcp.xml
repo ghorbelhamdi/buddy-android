@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Bạn đã đồng ý ngay trước đó</string>
     <string name="mcp_by_rule">Được phép theo cài đặt của cuộc trò chuyện</string>
     <string name="mcp_by_countdown">Quy tắc thông báo của bạn đã duyệt</string>
-    <string name="mcp_by_reviewer">Trình kiểm duyệt cho phép</string>
+    <string name="mcp_by_reviewer">AI thứ hai cho phép</string>
     <string name="mcp_by_other">Đã đồng ý trong Buddy Code</string>
     <string name="mcp_may">Agent được làm gì</string>
     <string name="mcp_others">Còn lại: %1$s</string>

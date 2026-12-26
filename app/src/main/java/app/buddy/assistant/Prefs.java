@@ -28,18 +28,20 @@ final class Prefs {
         return System.currentTimeMillis() - at < 6 * 3600_000L ? sp(c).getString("left_chat", null) : null;
     }
 
-    /** Shared secret for the local MCP server; generated once per install. */
+    /** Shared secret for the local MCP server; made at the first start, and kept until it is replaced (newToken). */
     static synchronized String token(Context c) {
         String t = sp(c).getString("token", null);
-        if (t == null) {
-            byte[] b = new byte[24];
-            new SecureRandom().nextBytes(b);
-            StringBuilder sb = new StringBuilder();
-            for (byte x : b) sb.append(String.format("%02x", x));
-            t = sb.toString();
-            sp(c).edit().putString("token", t).apply();
-        }
-        return t;
+        return t == null ? newToken(c) : t;
+    }
+
+    /** Another one in its place (McpServer.newToken, replaceTokens). */
+    static synchronized String newToken(Context c) {
+        byte[] b = new byte[24];
+        new SecureRandom().nextBytes(b);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) sb.append(String.format("%02x", x));
+        sp(c).edit().putString("token", sb.toString()).apply();
+        return sb.toString();
     }
 
     /** Background mode: Buddy's adb is paired with this phone's Wireless debugging (see Background). */
@@ -52,15 +54,16 @@ final class Prefs {
     }
 
     /**
-     * On this phone a chat's hidden screen sleeps and wakes with the phone's own (the helper said so when a step met
-     * a dark screen): what "Keep the screen on while it works" goes by when the phone is locked (issue #91).
+     * On this phone a chat's hidden screen sleeps and wakes with the phone's own (the helper said so when it made one,
+     * or when a step met a dark screen): what "Keep the screen on while it works" goes by when the phone is locked
+     * (issue #91). Cleared when it makes one with a power of its own, as after an update of Android.
      */
     static boolean backgroundSharedPower(Context c) {
         return sp(c).getBoolean("bg_shared_power", false);
     }
 
-    static void setBackgroundSharedPower(Context c) {
-        if (!backgroundSharedPower(c)) sp(c).edit().putBoolean("bg_shared_power", true).apply();
+    static void setBackgroundSharedPower(Context c, boolean shared) {
+        if (backgroundSharedPower(c) != shared) sp(c).edit().putBoolean("bg_shared_power", shared).apply();
     }
 
     /** Why background mode's last set-up, Pair again or Start now didn't work (null: the last one worked). */
@@ -83,18 +86,31 @@ final class Prefs {
                 .putBoolean("bg_why_pair", pair).apply();
     }
 
-    /** The secret the background helper is started with and asks for; generated once per install. */
-    static synchronized String backgroundToken(Context c) {
-        String t = sp(c).getString("bg_token", null);
-        if (t == null) {
-            byte[] b = new byte[24];
-            new SecureRandom().nextBytes(b);
-            StringBuilder sb = new StringBuilder();
-            for (byte x : b) sb.append(String.format("%02x", x));
-            t = sb.toString();
-            sp(c).edit().putString("bg_token", t).apply();
-        }
-        return t;
+    /** The key of the background helper that runs, or ran last (null: none has fetched one yet, see HelperKeys). */
+    static String backgroundKey(Context c) {
+        return sp(c).getString("bg_key", null);
+    }
+
+    /** A helper starts: a new key for it. The one before is over, and so is the token of an older Buddy's helper. */
+    static String newBackgroundKey(Context c) {
+        byte[] b = new byte[32];
+        new SecureRandom().nextBytes(b);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) sb.append(String.format("%02x", x));
+        sp(c).edit().putString("bg_key", sb.toString()).remove("bg_token").commit();
+        return sb.toString();
+    }
+
+    static void forgetBackgroundKey(Context c) {
+        sp(c).edit().remove("bg_key").remove("bg_token").apply();
+    }
+
+    /**
+     * The token a helper of Buddy 3.0 or older was started with, while one may still run: only to have it start this
+     * version's (Background.handOver). Null afterwards.
+     */
+    static String backgroundToken(Context c) {
+        return sp(c).getString("bg_token", null);
     }
 
     /** New chats start in background mode (each chat has its own switch in Chat options). */
@@ -396,7 +412,7 @@ final class Prefs {
     }
 
     /**
-     * The first time an agent acts in an app the user has set no mode for, Buddy asks which it gets: Trust or Hard.
+     * The first time an agent acts in an app the user has set no mode for, Buddy asks which it gets: Trust or Ask first.
      * On for a new install, off for one set up before 2.3.11, until the user turns it on. In Buddy MCP, which has no
      * first setup, it is on from the start.
      */
@@ -434,7 +450,7 @@ final class Prefs {
         sp(c).edit().putString("update_notified", v).apply();
     }
 
-    /** First-setup choice: apps the user hasn't set (and that aren't on Hard by default) start on Trust, else Hard. */
+    /** First-setup choice: apps the user hasn't set (and that aren't on Ask first by default) start on Trust, else Ask first. */
     static boolean autonomousDefault(Context c) {
         return sp(c).getBoolean("autonomous_default", false);
     }
@@ -665,7 +681,7 @@ final class Prefs {
         sp(c).edit().putBoolean("speak_pause_media", on).apply();
     }
 
-    /** Voice input ends after this pause in the words (ms); 0: the engine decides (#60). */
+    /** Voice input ends after this pause in the words (ms); 0: the engine decides (#60); -1 (EndOfSpeech.OFF): none ends it. */
     static long voicePauseMs(Context c) {
         return sp(c).getLong("voice_pause_ms", 0);
     }
@@ -988,6 +1004,25 @@ final class Prefs {
         sp(c).edit().putString("agent_" + agent, state).apply();
     }
 
+    /**
+     * Why an agent's last install failed, for Check Buddy: {the step's words, the error (InstallNote), its time}, or null.
+     * In a file of its own, which Backup doesn't know: it is about this phone.
+     */
+    static String[] installFailure(Context c, String agent) {
+        SharedPreferences p = c.getSharedPreferences("install_failures", Context.MODE_PRIVATE);
+        String error = p.getString(agent + "_error", null);
+        return error == null ? null : new String[]{p.getString(agent + "_step", ""), error, "" + p.getLong(agent + "_time", 0)};
+    }
+
+    /** error null: it went well since (or the agent was removed). */
+    static void setInstallFailure(Context c, String agent, String step, String error) {
+        SharedPreferences.Editor e = c.getSharedPreferences("install_failures", Context.MODE_PRIVATE).edit();
+        if (error == null) e.remove(agent + "_step").remove(agent + "_error").remove(agent + "_time");
+        else e.putString(agent + "_step", step).putString(agent + "_error", InstallNote.of(error))
+                .putLong(agent + "_time", System.currentTimeMillis());
+        e.apply();
+    }
+
     /** Chats whose agent is working right now: one still here when Buddy starts again was cut off (see ChatHub). */
     static java.util.Set<String> busyChats(Context c) {
         return new java.util.HashSet<>(sp(c).getStringSet("busy_chats", new java.util.HashSet<>()));
@@ -1288,7 +1323,7 @@ final class Prefs {
 
     /** The user's voice languages, comma-separated BCP-47 tags (first = default). */
     static String voiceLangs(Context c) {
-        String d = java.util.Locale.getDefault().toLanguageTag();
+        String d = java.util.Locale.getDefault().stripExtensions().toLanguageTag(); // (not its units or calendar)
         return sp(c).getString("voice_langs", d);
     }
 
@@ -1350,6 +1385,15 @@ final class Prefs {
 
     static void setRulesLog(Context c, String json) {
         sp(c).edit().putString("rules_log", json).apply();
+    }
+
+    /** Whom the rules with a From know, as JSON {key: the chat it was in} (see RulePeople). */
+    static String ruleKnown(Context c) {
+        return sp(c).getString("rule_known", "{}");
+    }
+
+    static void setRuleKnown(Context c, String json) {
+        sp(c).edit().putString("rule_known", json).apply();
     }
 
     /** The chat each rule conversation continues in, as JSON {key: chat id}. */

@@ -6,7 +6,7 @@ Buddy lets AI agents use your phone, so its approval rules are its most importan
 
 Found a way for an agent to act without your approval, to approve for you, or to reach Buddy's phone tools without its token? Please don't post it publicly. Use [private vulnerability reporting](https://github.com/ghorbelhamdi/buddy-android/security/advisories/new) instead.
 
-Helpful details: your Buddy version (GitHub or Play), the agent and model, what you asked, and the steps that let the agent get around the approval.
+Helpful details: which app (Buddy, Buddy Code or Buddy MCP), its version and where it is from, the agent and model, what you asked, and the steps that let the agent get around the approval.
 
 ## What counts
 
@@ -15,8 +15,8 @@ Helpful details: your Buddy version (GitHub or Play), the agent and model, what 
 - A notification rule's run acts outside what its rule allows.
 - Private data (chats, screen text, sign-ins) leaves the phone other than to the AI service you chose.
 
-The files that decide what an agent may do without asking are `Guard.java`, `ScreenGuard.java`, `Reviewer.java`, the approval cards in `Bubble.java`, and the agents' instructions: `linux/system-prompt.md` with `app/src/screen/res/raw/screen_prompt.md`.
+The files that decide what an agent may do without asking are `Guard.java`, `ScreenGuard.java`, `Reviewer.java`, `Approvals.java`, the approval cards (`Cards.java` and the classes built on it), and the agents' instructions: `linux/system-prompt.md` with `app/src/screen/res/raw/screen_prompt.md`.
 
 ## Supported versions
 
-Only the latest release, on GitHub and on Google Play.
+Only the latest release: of Buddy on GitHub and F-Droid, of Buddy Code on Google Play and of Buddy MCP on GitHub.

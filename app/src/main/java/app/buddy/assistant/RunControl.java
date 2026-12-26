@@ -111,9 +111,13 @@ final class RunControl {
     private static int waiters;
     private static final Object LOCK = new Object();
 
+    /** When the pause runs out (the clock's time); Long.MAX_VALUE once it has (main thread). */
+    private static long pauseEnds;
+
     /** A pause nobody ended: it ends quietly when nothing is behind it, and otherwise the work behind it stops. */
     private static final Runnable EXPIRED = () -> {
         if (!paused) return;
+        pauseEnds = Long.MAX_VALUE;
         // nothing waited in it and no chat is running (a session outside Buddy that had finished): it just ends
         if (!heldInPause && !runsGoing()) {
             endPause();
@@ -224,6 +228,7 @@ final class RunControl {
         paused = true;
         pausedForBrowser = browserFirst = browser;
         heldInPause = false;
+        pauseEnds = clock.now() + PAUSE_MAX_MS;
         clock.later(EXPIRED, PAUSE_MAX_MS);
         for (Listener l : LISTENERS) l.paused(browser, note, toast);
     }
@@ -272,6 +277,16 @@ final class RunControl {
         stop();
     }
 
+    /**
+     * The phone is awake again (main thread): later work stands still while it sleeps, so a pause may be past its end.
+     * Such a one runs out now.
+     */
+    static void checkOverdue() {
+        if (!paused || clock.now() < pauseEnds) return;
+        clock.cancel(EXPIRED);
+        EXPIRED.run();
+    }
+
     /** Ends the pause (main thread), also when the screen service that started it goes away. */
     static void endPause() {
         if (!paused) return;
@@ -287,6 +302,11 @@ final class RunControl {
     /** The user did something on the screen the agent asked for: the agent re-reads it before acting. */
     static void screenChanged() {
         rereadNeeded = true;
+    }
+
+    /** A tool reads the screen now, with nothing left that holds it back (tool thread): what comes next acts on that read. */
+    static void screenRead() {
+        rereadNeeded = false;
     }
 
     private static boolean runsGoing() {
@@ -329,10 +349,9 @@ final class RunControl {
         String revoked = revoked();
         if (revoked != null) return revoked;
         if (rereadNeeded && phone) {
-            if ("read_screen".equals(tool) || "screenshot".equals(tool)) rereadNeeded = false;
             // only what acts on the screen by what was read there: a phone command, the notifications, the clipboard
-            // or opening an app don't depend on it, and go ahead (the flag stays for the next tap)
-            else if (ON_SCREEN.contains(tool)) {
+            // or opening an app don't depend on it, and go ahead (the flag stays for the next tap, until screenRead)
+            if (ON_SCREEN.contains(tool)) {
                 return "SCREEN CHANGED: the user used the phone themselves (they paused you, or did something on the "
                         + "screen while you waited for their answer), so the screen may have changed and element ids are "
                         + "stale. Nothing was done. Call read_screen, then continue the task.";
@@ -342,6 +361,6 @@ final class RunControl {
     }
 
     /** Tools that act on what the agent last read on the screen (element ids, points), so a stale read misleads them. */
-    private static final Set<String> ON_SCREEN = new HashSet<>(Arrays.asList(
+    static final Set<String> ON_SCREEN = new HashSet<>(Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "do_steps", "collect", "find"));
 }

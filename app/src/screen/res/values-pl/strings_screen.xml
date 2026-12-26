@@ -17,7 +17,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">Agent pierwszy raz działa w aplikacji %1$s. Może działać tam samodzielnie, czy ma najpierw zapytać? Możesz to później zmienić w sekcji %2$s.</string>
     <string name="first_app_trust">%1$s: działa samodzielnie</string>
-    <string name="first_app_hard">%1$s: najpierw pyta</string>
+    <string name="first_app_hard">%1$s: Wyślij, Zapłać, Usuń… wymagają mojej zgody</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Przeniesiono na twój ekran: ten krok wymaga ciebie. Tryb w tle jest teraz wyłączony w tym czacie.</string>
@@ -56,10 +56,12 @@
     <string name="routines_blanks">Pola: %1$s</string>
     <string name="routines_last_run">Uruchomiona %1$s</string>
     <string name="routines_stopped_at">zatrzymana na kroku %1$d</string>
+    <string name="routines_stopped_last">Ostatnio zatrzymano na kroku %1$d</string>
     <string name="routines_card_waiting">Karta czeka na Twoją odpowiedź: rutyna ruszy, gdy odpowiesz.</string>
     <string name="routines_hidden">Uruchamiaj na ukrytym ekranie</string>
     <string name="routines_hidden_info">Rutyny uruchomione tutaj działają na własnym ekranie, więc możesz dalej korzystać z telefonu. Karty i pytania nadal się pojawiają.</string>
     <string name="routines_run">Uruchom</string>
+    <string name="routines_show_steps">Kroki</string>
     <string name="routines_running">Trwa…</string>
     <string name="routines_delete">Usuń</string>
     <string name="routines_delete_title">Usunąć „%1$s”?</string>

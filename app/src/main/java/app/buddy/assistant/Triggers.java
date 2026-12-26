@@ -63,6 +63,11 @@ final class Triggers implements ChatHub.Listener {
     /** A notification: what a rule and its agent need from it. */
     static final class Note {
         String pkg = "", app = "", title = "", text = "", conversation = "", sender = "";
+        /**
+         * The app's own id for the conversation, and for who wrote the newest message: a name is only what is shown, and
+         * two people can have the same one. "" where the app gives none.
+         */
+        String id = "", senderId = "";
         /** A messaging app's latest messages, oldest first. */
         final List<Line> messages = new ArrayList<>();
         /** The newest message is the user's own (e.g. the reply just sent). */
@@ -130,6 +135,18 @@ final class Triggers implements ChatHub.Listener {
                 }
             }
             if (o.title.isEmpty() && o.text.isEmpty()) return null;
+            Person other = null; // (a conversation of two is known by the other one)
+            if (ms != null) {
+                Person me = x.getParcelable(Notification.EXTRA_MESSAGING_PERSON);
+                for (Notification.MessagingStyle.Message m : ms) if (!mine(m, me)) other = m.getSenderPerson();
+            }
+            o.senderId = personId(other);
+            if (other == null) { // (an e-mail app names who wrote here)
+                List<Person> people = x.getParcelableArrayList(Notification.EXTRA_PEOPLE_LIST);
+                if (people != null && people.size() == 1) other = people.get(0);
+            }
+            boolean group = !o.conversation.isEmpty() || x.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION);
+            o.id = n.getShortcutId() != null ? "s:" + n.getShortcutId() : group ? "" : personId(other);
             o.reply = replyAction(n);
             return o;
         }
@@ -140,6 +157,10 @@ final class Triggers implements ChatHub.Listener {
             if (me == null) return false;
             if (me.getKey() != null && me.getKey().equals(p.getKey())) return true;
             return me.getName() != null && me.getName().toString().equals(str(p.getName()));
+        }
+
+        private static String personId(Person p) {
+            return p == null ? "" : p.getKey() != null ? "p:" + p.getKey() : p.getUri() != null ? "u:" + p.getUri() : "";
         }
 
         private static String name(Notification.MessagingStyle.Message m) {
@@ -153,6 +174,10 @@ final class Triggers implements ChatHub.Listener {
         Rules.Rule rule;
         Note note;
         final String key;
+        /** Who wrote, as a rule with a From knows people (Rules.Rule.person; none: it names nobody, or nobody can tell). */
+        final java.util.Set<String> people = new LinkedHashSet<>();
+        /** The rule doesn't know one of them yet: nothing goes out without the user's OK (see first). */
+        volatile boolean first;
         /** A non-messaging app's texts during the burst (a messaging app's notification has them all). */
         final LinkedHashSet<String> texts = new LinkedHashSet<>();
         /**
@@ -180,6 +205,8 @@ final class Triggers implements ChatHub.Listener {
         boolean waitedOffline;
         /** Not to start before this (elapsedRealtime): a retry after a network failure. */
         long notBefore;
+        /** Its chat was incognito at some point of the run (see hide): also when that chat is gone at the end. */
+        boolean hidden;
         /** When its first message came in (wall clock). */
         long firstAt = System.currentTimeMillis();
 
@@ -206,7 +233,8 @@ final class Triggers implements ChatHub.Listener {
     private final Map<String, ArrayDeque<Long>> starts = new HashMap<>();
     /** Runs whose reply was held back because a newer message came in, by conversation: the next run takes them along. */
     private final Map<String, Job> carried = new HashMap<>();
-    private PowerManager.WakeLock wake;
+    private PowerManager.WakeLock wake, lookWake;
+    private static final long LOOK_WAKE_MS = 10_000;
     private boolean starting;
 
     static synchronized Triggers get(Context c) {
@@ -257,7 +285,10 @@ final class Triggers implements ChatHub.Listener {
         Note last = known.get(key);
         if (last == null || Rules.match(app, last) == null || !blanked.add(key)) return;
         String why = app.getString(R.string.rules_log_hidden);
-        log(last.app, last.who(), "hidden", "");
+        Rules.Rule rule = Rules.match(app, last);
+        String chat = chatOf(rule, key(rule, last));
+        boolean secret = incognito(rule.chat) || incognito(chat);
+        log(secret, chat, last.app, last.who(), "hidden", "");
         Intent open = app.getPackageManager().getLaunchIntentForPackage(last.pkg);
         if (open == null) open = new Intent(app, RulesActivity.class);
         NotificationManager nm = app.getSystemService(NotificationManager.class);
@@ -265,7 +296,9 @@ final class Triggers implements ChatHub.Listener {
                 NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(app.getString(R.string.rules_result_title, last.who(), last.app))
+                .setContentTitle(secret ? app.getString(R.string.rules_title)
+                        : app.getString(R.string.rules_result_title, last.who(), last.app))
+                .setLocalOnly(secret)
                 .setContentText(why)
                 .setStyle(new Notification.BigTextStyle().bigText(why))
                 .setContentIntent(PendingIntent.getActivity(app, key.hashCode(), open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -283,8 +316,13 @@ final class Triggers implements ChatHub.Listener {
         pump();
     }
 
+    private static String key(Rules.Rule rule, Note note) {
+        return RulePeople.key(rule.id, note.pkg, note.who(), note.id);
+    }
+
     void fire(Rules.Rule rule, Note note) {
-        final String key = rule.id + "|" + note.pkg + "|" + note.who();
+        final String key = key(rule, note), person = rule.person(note);
+        takeOver(key, person, note);
         if (note.sig().equals(lastSig.get(key))) return; // the same notification again (updated, or re-posted)
         lastSig.put(key, note.sig());
         for (Job a : active.values()) if (a.key.equals(key)) a.newer = true; // its reply would answer old messages only
@@ -297,6 +335,7 @@ final class Triggers implements ChatHub.Listener {
         j.rule = rule;
         j.note = note;
         j.count++;
+        if (!person.isEmpty()) j.people.add(person);
         if (note.messages.isEmpty() && !note.text.isEmpty()) j.texts.add(note.text);
         if (j.go != null) main.removeCallbacks(j.go);
         final Job job = j;
@@ -314,6 +353,7 @@ final class Triggers implements ChatHub.Listener {
                 q.rule = j.rule;
                 q.note = j.note;
                 q.texts.addAll(j.texts);
+                q.people.addAll(j.people);
                 q.count += j.count;
                 pump(); // in case whatever held it back is over
                 return;
@@ -337,8 +377,28 @@ final class Triggers implements ChatHub.Listener {
                 if (s == null || !s.running) finished(j, s);
             }
         }
-        pump();
+        lookSoon();
     }
+
+    /**
+     * Never start a run inside the change that ends one: Auto handing the user's message on, their added notes and
+     * everyone else hearing of that end come first. The phone stays awake for it: that run's own lock may be gone.
+     */
+    private void lookSoon() {
+        if (queue.isEmpty()) { // nothing to start: Buddy Code's service may end
+            pump();
+            return;
+        }
+        if (lookWake == null) {
+            lookWake = app.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "buddy:rule-look");
+            lookWake.setReferenceCounted(false);
+        }
+        lookWake.acquire(LOOK_WAKE_MS);
+        main.removeCallbacks(look);
+        main.post(look);
+    }
+
+    private final Runnable look = this::pump;
 
     @Override
     public void onMessage(Sessions.Session ses, Sessions.Msg msg) {
@@ -432,6 +492,7 @@ final class Triggers implements ChatHub.Listener {
         if (c != null) merge(j, c); // the previous run held its reply back for these: they're this run's messages too
         j.newer = j.carry = false;
         j.replied = j.later = null;
+        j.first = !r.from.trim().isEmpty() && !known(j);
         ChatHub hub = ChatHub.get(app);
         Sessions.Session ses = chat(hub, j);
         if (ses != bound) ses.model = r.model; // the rule's choice, also when it changed since the chat's last run
@@ -455,7 +516,6 @@ final class Triggers implements ChatHub.Listener {
         Guard.forget(j.chat);
         if (active.isEmpty()) releaseWake();
         approvalDone(app, j.chat);
-        String reply = s == null ? "" : Ui.linkText(s.lastReply).trim(); // for the log and its notification: plain text
         if (j.replied == null && j.later == null && !j.carry && !j.retried && (!online() || offlineError(s))) {
             // it failed for lack of internet: once more when it's back, without counting toward the hourly limit
             ArrayDeque<Long> st = starts.get(j.key);
@@ -472,14 +532,48 @@ final class Triggers implements ChatHub.Listener {
         if (j.carry && j.replied == null) carried.put(j.key, j);
         if (j.replied != null) log(j, "replied", j.replied);
         else if (j.later != null) log(j, "waiting", j.later);
-        else log(j, "done", reply);
-        if (!reply.isEmpty() && j.later == null) notifyResult(j, reply); // a waiting reply has its own notification
+        else if (failed(j, s)) log(j, "failed", why(s));
+        else log(j, "done", reply(s));
+        String notice = notice(j, s);
+        if (!notice.isEmpty()) notifyResult(j, s, notice);
+    }
+
+    /** The agent's last words, for the log and the run's notification: plain text. */
+    private static String reply(Sessions.Session s) {
+        return s == null ? "" : Ui.linkText(s.lastReply).trim();
+    }
+
+    /** Did the run end on an error before a reply was sent, or put on the Waiting list? */
+    private static boolean failed(Job j, Sessions.Session s) {
+        return s != null && "failed".equals(s.outcome) && j.replied == null && j.later == null;
+    }
+
+    /** What went wrong in the run that just ended: its last error, as it stands in the chat. */
+    private String why(Sessions.Session s) {
+        for (int i = s.messages.size() - 1; i >= 0 && s.messages.get(i).kind != Kind.USER; i--)
+            if (s.messages.get(i).kind == Kind.ERROR) return s.messages.get(i).text.trim();
+        return app.getString(R.string.hub_something_wrong);
+    }
+
+    /** What the run's notification says, or "" for none: a waiting reply has its own. */
+    private String notice(Job j, Sessions.Session s) {
+        return j.later != null ? "" : failed(j, s) ? app.getString(R.string.backup_failed, why(s)) : reply(s);
+    }
+
+    /**
+     * Does the rule itself say how this chat's run ended (see finished, which comes right after ChatHub.runEnded asks
+     * this)? Then the chat's own notice about its end would be a second one.
+     */
+    boolean tells(Sessions.Session s) {
+        Job j = active.get(s.id);
+        return j != null && (j.later != null || !notice(j, s).isEmpty());
     }
 
     /** Takes an earlier job's messages into a later one of the same conversation (which has the newer notification). */
     private static void merge(Job into, Job earlier) {
         if (earlier.from > 0 && (into.from == 0 || earlier.from < into.from)) into.from = earlier.from;
         into.count += earlier.count;
+        into.people.addAll(earlier.people);
         into.firstAt = Math.min(into.firstAt, earlier.firstAt);
         into.retried |= earlier.retried;
         into.waitedOffline |= earlier.waitedOffline;
@@ -577,6 +671,78 @@ final class Triggers implements ChatHub.Listener {
         return s;
     }
 
+    // ------------------------------------------------------------------ whom a rule knows (RulePeople)
+
+    /** The rules' two maps are changed in one place at a time: on the main thread, and as the user answers a card. */
+    private static final Object PEOPLE = new Object();
+
+    private static JSONObject json(String saved) {
+        try {
+            return new JSONObject(saved);
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    /** A conversation the rule had before Buddy kept ids goes on as it was (RulePeople.takeOver). */
+    private void takeOver(String key, String person, Note note) {
+        if (note.id.isEmpty()) return;
+        boolean handled = false;
+        for (JSONObject e : log(app)) { // (a rule bound to a chat keeps no conversation's chat: the log tells)
+            handled |= !person.isEmpty() && !e.has("ids") && note.app.equals(e.optString("app")) && note.who().equals(e.optString("who"));
+        }
+        synchronized (PEOPLE) {
+            JSONObject chats = json(Prefs.ruleChats(app)), known = json(Prefs.ruleKnown(app));
+            try {
+                if (!RulePeople.takeOver(chats, known, key, person, handled)) return;
+            } catch (Exception e) {
+                return;
+            }
+            Prefs.setRuleChats(app, chats.toString());
+            Prefs.setRuleKnown(app, known.toString());
+        }
+        Waiting.rekey(app, RulePeople.name(key), key);
+    }
+
+    private boolean known(Job j) {
+        JSONObject known = json(Prefs.ruleKnown(app));
+        for (String p : j.people) if (!RulePeople.knows(known, j.key, p)) return false;
+        return true;
+    }
+
+    /** The user said yes to an answer for these people: from now on the rule treats them as it says. */
+    static void learn(Context c, String key, java.util.Collection<String> people, String chat) {
+        synchronized (PEOPLE) {
+            JSONObject known = json(Prefs.ruleKnown(c));
+            java.util.Set<String> rules = new java.util.HashSet<>();
+            for (Rules.Rule r : Rules.all(c)) rules.add(r.id);
+            try {
+                for (String p : people) if (!p.isEmpty()) known.put(RulePeople.name(key) + "\n" + p, chat);
+            } catch (Exception ignored) {
+            }
+            // (those of rules that are gone go too)
+            for (java.util.Iterator<String> it = known.keys(); it.hasNext(); ) if (!rules.contains(it.next().split("\\|", 2)[0])) it.remove();
+            Prefs.setRuleKnown(c, known.toString());
+        }
+    }
+
+    /**
+     * What a card says when this chat's rule run is for someone the rule doesn't know yet (null: it does): it may be
+     * another person with the name the rule is for, so the user looks first, whatever the rule says.
+     */
+    static String first(Context c, String chat) {
+        Job j = chat == null ? null : active.get(chat);
+        return j == null || !j.first ? null : c.getString(R.string.rules_card_first, j.note.sender.isEmpty() ? j.note.who() : j.note.sender);
+    }
+
+    /** The user's answer to a card of this chat's run: a yes makes who wrote known. */
+    static void answered(Context c, String chat, String answer) {
+        Job j = chat == null ? null : active.get(chat);
+        if (j == null || !j.first || !answer.startsWith("APPROVED")) return;
+        j.first = false;
+        learn(c, j.key, j.people, j.chat);
+    }
+
     // ----------------------------------------------------------------- texts
 
     /** The run's new messages: from its first one on, oldest first (at least the newest). */
@@ -660,7 +826,7 @@ final class Triggers implements ChatHub.Listener {
         }
         p.append(n.reply != null
                 ? "You can answer it" + (screen ? " without opening the app" : "") + ": call reply_notification with the text, without calling "
-                + (r.now() ? "confirm first (Buddy checks it against the rule and sends it itself). "
+                + (r.now() && !j.first ? "confirm first (Buddy checks it against the rule and sends it itself). "
                 : "confirm first (Buddy asks the user itself, and if they don't answer in time it keeps your reply in their "
                 + "Waiting list for later). ") + "One reply per run: put everything in it. " + (screen ? "Open the app only if the rule "
                 + "needs more, such as earlier messages or a photo.\n" : "You can't open the app: if the rule needs more, such "
@@ -692,7 +858,10 @@ final class Triggers implements ChatHub.Listener {
                 + "app. Opening links needs the user's OK too, and shell, files, the web and installing apps are off.\n"
                 : "Call confirm before anything else that is outward-facing or hard to undo. Shell, files and the web are off "
                 + "here.\n");
-        if (r.countdown()) {
+        if (j.first) {
+            p.append("This is the first message the rule handles from whoever this is: it may be another person with the same ")
+                    .append("name, so Buddy asks the user before anything is sent.\n");
+        } else if (r.countdown()) {
             p.append("Approval cards here approve themselves after a ").append(r.seconds).append("-second countdown unless ")
                     .append("the user stops it, so the user may not be watching. Do only what the rule asks. Only sending a ")
                     .append("message can be approved that way, after a second AI checks it against the rule; payments, ")
@@ -716,7 +885,7 @@ final class Triggers implements ChatHub.Listener {
             for (java.util.Iterator<String> it = map.keys(); it.hasNext(); ) {
                 String key = it.next();
                 if (!chat.equals(map.optString(key))) continue;
-                String[] k = key.split("\\|", 3);
+                String[] k = RulePeople.name(key).split("\\|", 3);
                 return k.length == 3 && Rules.find(c, k[0]) != null ? k : null;
             }
         } catch (Exception ignored) {
@@ -830,10 +999,20 @@ final class Triggers implements ChatHub.Listener {
 
     /**
      * Is this chat in a rule's run? Its agent works for someone else's message, so the user's Trust settings don't
-     * apply, links need their OK, and shell, files, the web and installing apps are off.
+     * apply, links need their OK, and shell, files, the web and installing apps are off. A run that outlived Buddy's
+     * process has no Job any more: its calls say what it is.
      */
     static boolean ruleRun(String chat) {
-        return chat != null && active.containsKey(chat);
+        return chat != null && (active.containsKey(chat) || RunKind.RULE.equals(McpServer.callerKind(chat)));
+    }
+
+    /**
+     * Does the calling run of this chat work over other people's messages: a rule's, or "Check again" (see recheck)?
+     * The tools that read the user's things, use the web or act past this conversation are off in both, and a link
+     * needs the user's OK; how a card asks goes by ruleRun, as in Check again the user's own settings apply.
+     */
+    static boolean othersRun(String chat) {
+        return ruleRun(chat) || RunKind.others(McpServer.callerKind(chat));
     }
 
     /**
@@ -850,16 +1029,24 @@ final class Triggers implements ChatHub.Listener {
                 d.by, d.reason);
     }
 
+    /** What this rule's chat works for: {the user's instruction, the notification (null: not known any more)}, or null. */
+    static String[] task(Context c, String chat) {
+        Job j = active.get(chat);
+        if (j != null) return new String[]{j.rule.instruction, notification(j)};
+        String[] k = conversation(c, chat);
+        return k == null ? null : new String[]{Rules.find(c, k[0]).instruction, null};
+    }
+
     /** The countdown (seconds) for approval cards in this chat's rule run, or 0 for a card that waits for the user. */
     static int countdown(String chat) {
         Job j = chat == null ? null : active.get(chat);
-        return j != null && j.rule.countdown() ? Math.max(5, j.rule.seconds) : 0;
+        return j != null && !j.first && j.rule.countdown() ? Math.max(5, j.rule.seconds) : 0;
     }
 
     /** Does this chat's rule run send messages without a card (the rule's "Don't ask")? */
     static boolean instant(String chat) {
         Job j = chat == null ? null : active.get(chat);
-        return j != null && j.rule.now();
+        return j != null && !j.first && j.rule.now();
     }
 
     /** The notification this chat's rule run started from, or null. */
@@ -881,7 +1068,7 @@ final class Triggers implements ChatHub.Listener {
     static boolean userAnswered(String chat) {
         Job j = chat == null ? null : active.get(chat);
         if (j == null || j.note.stamp == 0) return false;
-        Note now = NotificationWatcher.current(j.note.pkg, j.note.who());
+        Note now = NotificationWatcher.current(j.note.pkg, j.note.who(), j.note.id);
         if (now == null) return false;
         for (Line l : now.messages) if (l.mine && l.at > j.note.stamp) return true;
         return false;
@@ -920,6 +1107,7 @@ final class Triggers implements ChatHub.Listener {
         it.app = j.note.app;
         it.who = j.note.who();
         it.chat = chat;
+        it.people = j.first ? String.join("\n", j.people) : "";
         // a reply that replaces the conversation's waiting one answers that one's messages too
         Waiting.Item before = Waiting.find(c, j.key);
         String fresh = freshText(j);
@@ -929,17 +1117,23 @@ final class Triggers implements ChatHub.Listener {
         it.why = why == null ? "" : why;
         it.stamp = j.note.stamp;
         it.at = System.currentTimeMillis();
-        Waiting.put(c, it, j.note.reply);
         j.later = text;
+        // (an incognito chat deleted while its card waited: nothing is kept for it)
+        if (j.hidden && ChatHub.get(c).sessions.find(chat) == null) return;
+        Waiting.put(c, it, j.note.reply);
+        get(c).main.post(() -> { // (nor for one deleted in this very moment)
+            if (j.hidden && ChatHub.get(c).sessions.find(chat) == null) Waiting.forget(c, chat);
+        });
     }
 
     /** The user sent a waiting reply from their list: logged like a run's reply, and noted in its chat. */
     static void sentFromList(Context c, Waiting.Item it, String text) {
         Triggers t = get(c);
         t.main.post(() -> {
-            t.log(it.app, it.who, "replied", text);
             ChatHub hub = ChatHub.get(c);
             Sessions.Session s = hub.sessions.find(it.chat);
+            // (a chat that isn't there any more: nobody knows whether it was incognito)
+            t.log(s == null || t.incognito(it.chat), it.chat, it.app, it.who, "replied", text);
             if (s != null) hub.note(s, Kind.STEP, c.getString(R.string.waiting_note_sent, ChatHub.clip(text, 80)));
         });
     }
@@ -986,20 +1180,24 @@ final class Triggers implements ChatHub.Listener {
      * A card waits for the user while the phone is locked or its screen is off. The bubble stays out of sight there
      * (approving needs the phone unlocked), so a notification says so and opens the chat, where the card is too.
      */
-    /** Sent by the notification's Approve and Deny (see approvalShown); CoreNotice receives it. */
+    /** Sent by the notification's Deny (see approvalShown); CoreNotice receives it. */
     static final String ACTION_CARD = "app.buddy.assistant.CARD";
 
     /**
-     * approval: the card asks Approve or Deny (not a question), so the notification offers both right there, on the
-     * lock screen too. Deny works as it is; Approve makes Android ask for the fingerprint or PIN first (Android 12+;
-     * before that there's no way to demand it, so there Approve stays in the chat). options: a question's answers, up
-     * to three (a notification holds no more buttons), each behind the fingerprint or PIN as well. CoreNotice looks at
-     * the lock itself too when an answer arrives. A card answered in Buddy only (Card.inBuddyOnly), and one of an
-     * incognito chat, has no buttons: a tap opens it.
+     * approval: the card asks Approve or Deny (not a question), so the notification offers both, on the lock screen too.
+     * Deny works as it is. Approve gives no answer itself, as Android may cut a notification's text: after the
+     * fingerprint or PIN it opens the whole card in a small screen (ScreenApprovalActivity), and the user approves there.
+     * options: a question's answers, which are in the text; its Open leads to the same screen. A card answered in Buddy only (Card.inBuddyOnly), and one of an incognito
+     * chat, has no buttons: a tap opens it.
+     *
+     * On an unlocked phone the bubble shows the card, and a notification only comes for a watch (WatchDesk.asksWrist).
      */
     static void approvalShown(Context c, Cards.Card card, int seconds, boolean approval, java.util.List<String> options) {
-        if (!locked(c)) return;
-        inlineApproval(c, card, card.chat, seconds, approval, options, false);
+        boolean locked = locked(c);
+        if (!locked && !WatchDesk.asksWrist(card.chat)) return;
+        boolean again = card.onWrist; // (it is up already: no second alert)
+        card.onWrist |= !locked;
+        inlineApproval(c, card, card.chat, seconds, approval, options, again);
     }
 
     /**
@@ -1036,35 +1234,18 @@ final class Triggers implements ChatHub.Listener {
             if (quiet) b.setOnlyAlertOnce(true).setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
             boolean buttons = !card.inBuddyOnly && (s == null || !s.incognito);
             if (!buttons || card.smallScreen) b.setLocalOnly(true); // (read and answered on this phone)
-            // (null: this app's notices approve by themselves)
-            Intent small = card.smallScreen && (s == null || !s.incognito) ? Edition.approveIntent(c, card.id) : null;
-            if (approval && small != null) { // (also for money: the yes is given on this phone's own screen)
-                PendingIntent open = PendingIntent.getActivity(c, 0, small, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                Notification.Action.Builder yes = new Notification.Action.Builder(null, c.getString(R.string.card_approve), open);
-                if (Build.VERSION.SDK_INT >= 31) yes.setAuthenticationRequired(true);
-                b.addAction(yes.build());
-                b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_deny), cardAnswer(c, card, 0, false, null)).build());
-            } else if (approval && buttons) {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_approve), cardAnswer(c, card, 1, true, null))
-                            .setAuthenticationRequired(true).build());
-                }
-                b.addAction(new Notification.Action.Builder(null, c.getString(R.string.card_deny), cardAnswer(c, card, 0, false, null)).build());
-            }
             // (the switch Reply from notifications: a question's Reply, with its options as ready answers)
-            final boolean reply = !approval && buttons && ReplyNotices.takes(c, s, card);
-            // A notification shows three buttons at most: beside Reply, two options, or none rather than some of them.
-            // The options without a button are in its text.
-            if (!approval && buttons && options != null && options.size() <= (reply ? 2 : 3) && Build.VERSION.SDK_INT >= 31) {
-                int k = 2;
-                for (String o : options) {
-                    b.addAction(new Notification.Action.Builder(null, o, cardAnswer(c, card, k++, false, o))
-                            .setAuthenticationRequired(true).build());
-                }
-            } else if (reply && !options.isEmpty()) {
+            final Notification.Action reply = !approval && buttons && ReplyNotices.takes(c, s, card) ? ReplyNotices.action(c, s, card) : null;
+            final Notification.WearableExtender wrist = new Notification.WearableExtender();
+            if (approval && ScreenApprovalActivity.shows(card) && (s == null || !s.incognito)) {
+                Notification.Action deny = new Notification.Action.Builder(null, c.getString(R.string.card_deny), cardDeny(c, card)).build();
+                b.addAction(cardScreen(c, card, R.string.card_approve)).addAction(deny);
+                b.extend(wrist.addAction(deny)); // (the screen that Approve opens is this phone's)
+            } else if (!approval && buttons && options != null) {
                 b.setStyle(new Notification.BigTextStyle().bigText(text + "\n\u2022 " + android.text.TextUtils.join("\n\u2022 ", options)));
+                b.addAction(cardScreen(c, card, R.string.conn_open));
+                if (reply != null) b.addAction(reply).extend(wrist.addAction(reply));
             }
-            if (reply) b.addAction(ReplyNotices.action(c, s, card));
             Notification n = b.build();
             try {
                 nm.notify("rule_ok", String.valueOf(chat).hashCode(), n);
@@ -1073,14 +1254,21 @@ final class Triggers implements ChatHub.Listener {
         });
     }
 
+    /** The button that opens the card in the small screen. The user unlocks the phone first; before Android 12 it asks by itself. */
+    private static Notification.Action cardScreen(Context c, Cards.Card card, int label) {
+        Notification.Action.Builder b = new Notification.Action.Builder(null, c.getString(label), PendingIntent.getActivity(c, 0,
+                ScreenApprovalActivity.intent(c, card.id), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        if (Build.VERSION.SDK_INT >= 31) b.setAuthenticationRequired(true);
+        return b.build();
+    }
+
     /**
-     * One button's answer (button: its place, one intent each). The intent is the card's own, told apart by the card's
-     * number, so posting the next card's notice leaves the buttons of an earlier copy as they were made.
+     * A card's Deny, and the Cancel of a step. The intent is the card's own, told apart by the card's number, so posting
+     * the next card's notice leaves the button of an earlier copy as it was made.
      */
-    private static PendingIntent cardAnswer(Context c, Cards.Card card, int button, boolean ok, String option) {
-        return PendingIntent.getBroadcast(c, button, new Intent(c, CoreNotice.class).setAction(ACTION_CARD)
-                .setIdentifier("card-" + card.id).putExtra("card", card.id).putExtra("chat", card.chat)
-                .putExtra("ok", ok).putExtra("option", option),
+    private static PendingIntent cardDeny(Context c, Cards.Card card) {
+        return PendingIntent.getBroadcast(c, 0, new Intent(c, CoreNotice.class).setAction(ACTION_CARD)
+                .setIdentifier("card-" + card.id).putExtra("card", card.id).putExtra("chat", card.chat),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
@@ -1132,7 +1320,7 @@ final class Triggers implements ChatHub.Listener {
         if (quiet) b.setOnlyAlertOnce(true).setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY);
         b.addAction(new Notification.Action.Builder(null, c.getString(R.string.tools_handoff_continue), open).build());
         b.addAction(new Notification.Action.Builder(null, c.getString(R.string.tools_handoff_cancel),
-                cardAnswer(c, card, 0, false, null)).build());
+                cardDeny(c, card)).build());
         try {
             nm.notify(HAND_OFF, Long.hashCode(card.id), b.build());
         } catch (SecurityException ignored) { // notifications off: the chat has the card
@@ -1163,16 +1351,22 @@ final class Triggers implements ChatHub.Listener {
                 c.getSystemService(NotificationManager.class).cancel("rule_ok", String.valueOf(chat).hashCode()));
     }
 
-    /** What the run did, as a quiet notification that opens its chat. */
-    private void notifyResult(Job j, String text) {
+    /**
+     * What the run did, as a quiet notification that opens its chat. An incognito chat's says only that it ended, as
+     * RunNotices does: what it is about stays in the chat.
+     */
+    private void notifyResult(Job j, Sessions.Session s, String text) {
+        boolean secret = secret(j);
         NotificationManager nm = app.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(RESULTS, app.getString(R.string.rules_channel_results),
                 NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
-                .setContentText(text)
-                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentTitle(secret ? app.getString(failed(j, s) ? R.string.run_end_failed : R.string.run_end_done,
+                        Account.nameOf(j.rule.backend)) : app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
+                .setContentText(secret ? null : text)
+                .setStyle(secret ? null : new Notification.BigTextStyle().bigText(text))
+                .setLocalOnly(secret)
                 .setContentIntent(openChat(app, j.chat))
                 .setAutoCancel(true)
                 .build();
@@ -1184,15 +1378,19 @@ final class Triggers implements ChatHub.Listener {
 
     /** A conversation held by the hourly limit, in the same quiet way: otherwise the rule would just seem to stop. */
     private void notifyHeld(Job j, long free) {
+        boolean secret = secret(j); // (who wrote what to an incognito chat's rule stays out of it)
         NotificationManager nm = app.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(RESULTS, app.getString(R.string.rules_channel_results),
                 NotificationManager.IMPORTANCE_LOW));
         String text = app.getString(R.string.rules_log_held, clock(free));
         Notification n = new Notification.Builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
+                .setContentTitle(secret ? app.getString(R.string.rules_title)
+                        : app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
                 .setContentText(text)
-                .setStyle(new Notification.BigTextStyle().bigText(text + "\n“" + ChatHub.clip(freshText(j), 300) + "”"))
+                .setStyle(new Notification.BigTextStyle().bigText(secret ? text
+                        : text + "\n“" + ChatHub.clip(freshText(j), 300) + "”"))
+                .setLocalOnly(secret)
                 .setContentIntent(PendingIntent.getActivity(app, 0, new Intent(app, RulesActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true)
@@ -1205,14 +1403,18 @@ final class Triggers implements ChatHub.Listener {
 
     /** A conversation the rules couldn't handle, as a quiet notification that opens the rules (and their log). */
     private void notifyNote(Job j, String text, String tag) {
+        boolean secret = secret(j); // (who wrote what to an incognito chat's rule stays out of it)
         NotificationManager nm = app.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(RESULTS, app.getString(R.string.rules_channel_results),
                 NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
+                .setContentTitle(secret ? app.getString(R.string.rules_title)
+                        : app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
                 .setContentText(text)
-                .setStyle(new Notification.BigTextStyle().bigText(text + "\n\u201c" + ChatHub.clip(freshText(j), 300) + "\u201d"))
+                .setStyle(new Notification.BigTextStyle().bigText(secret ? text
+                        : text + "\n\u201c" + ChatHub.clip(freshText(j), 300) + "\u201d"))
+                .setLocalOnly(secret)
                 .setContentIntent(PendingIntent.getActivity(app, 0, new Intent(app, RulesActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true)
@@ -1231,7 +1433,10 @@ final class Triggers implements ChatHub.Listener {
 
     // ------------------------------------------------------------------- log
 
-    /** What the rules did lately, newest first: {at, app, who, kind, detail}. */
+    /**
+     * What the rules did lately, newest first: {at, app, who, kind, detail, chat}. Of an incognito chat's only {at,
+     * kind}; older entries have no chat.
+     */
     static List<JSONObject> log(Context c) {
         List<JSONObject> out = new ArrayList<>();
         try {
@@ -1243,23 +1448,103 @@ final class Triggers implements ChatHub.Listener {
     }
 
     /**
-     * kind: replied, waiting (the reply went to the Waiting list), done, held, full (too many at once), error, and
-     * from older versions limit and busy; detail: the reply, the agent's last words, or what went wrong.
+     * kind: replied, waiting (the reply went to the Waiting list), done, failed, held, full (too many at once), error
+     * (it didn't run), and from older versions limit and busy; detail: the reply, the agent's last words, or what went
+     * wrong.
      */
     private void log(Job j, String kind, String detail) {
-        log(j.note.app, j.note.who(), kind, detail);
+        log(secret(j), j.chat != null ? j.chat : chatOf(j.rule, j.key), j.note.app, j.note.who(), kind, detail);
     }
 
-    private void log(String appName, String who, String kind, String detail) {
+    /** secret: it is an incognito chat's, so only when and what kind is written down. chat: "" when it has none yet. */
+    private void log(boolean secret, String chat, String appName, String who, String kind, String detail) {
         try {
-            JSONArray a = new JSONArray().put(new JSONObject().put("at", System.currentTimeMillis()).put("app", appName)
-                    .put("who", who).put("kind", kind).put("detail", ChatHub.clip(detail, 300)));
+            JSONObject e = new JSONObject().put("at", System.currentTimeMillis()).put("kind", kind);
+            // (ids: from a Buddy that keeps them, see takeOver)
+            if (!secret) e.put("ids", 1).put("app", appName).put("who", who).put("detail", ChatHub.clip(detail, 300)).put("chat", chat);
+            JSONArray a = new JSONArray().put(e);
             List<JSONObject> old = log(app);
             for (int i = 0; i < old.size() && i < LOG_MAX - 1; i++) a.put(old.get(i));
             Prefs.setRulesLog(app, a.toString());
         } catch (Exception ignored) {
         }
         if (logListener != null) logListener.run();
+    }
+
+    /**
+     * This chat went incognito, or goes as an incognito one's: what the log holds of it goes too, but when and what
+     * kind. A run of it going on now is told the same way at its end. Main thread.
+     */
+    static void hide(Context c, String chat) {
+        Job j = active.get(chat);
+        if (j != null) j.hidden = true;
+        boolean any = false;
+        JSONArray a = new JSONArray();
+        for (JSONObject e : log(c)) {
+            if (chat.equals(e.optString("chat"))) {
+                any = true;
+                for (String k : new String[]{"ids", "app", "who", "detail", "chat"}) e.remove(k);
+            }
+            a.put(e);
+        }
+        if (!any) return;
+        Prefs.setRulesLog(c, a.toString());
+        if (logListener != null) logListener.run();
+    }
+
+    /** An incognito chat is deleted: who wrote in its conversation goes with it. Main thread, as chat(). */
+    static void forget(Context c, String chat) {
+        hide(c, chat);
+        Waiting.forget(c, chat);
+        try {
+            JSONObject map = new JSONObject(Prefs.ruleChats(c)), kept = new JSONObject();
+            for (java.util.Iterator<String> it = map.keys(); it.hasNext(); ) {
+                String k = it.next();
+                if (!chat.equals(map.optString(k))) kept.put(k, map.optString(k));
+            }
+            if (kept.length() < map.length()) Prefs.setRuleChats(c, kept.toString());
+        } catch (Exception ignored) {
+        }
+        synchronized (PEOPLE) {
+            JSONObject known = json(Prefs.ruleKnown(c));
+            int had = known.length();
+            for (java.util.Iterator<String> it = known.keys(); it.hasNext(); ) if (chat.equals(known.optString(it.next()))) it.remove();
+            if (known.length() < had) Prefs.setRuleKnown(c, known.toString());
+        }
+    }
+
+    /** An entry of an incognito chat's: the log has nothing but its time and kind. */
+    static boolean secret(JSONObject entry) {
+        return !entry.has("app");
+    }
+
+    /** Is this job an incognito chat's: the one it runs in, the one its rule is bound to, or its conversation's? */
+    private boolean secret(Job j) {
+        return j.hidden || incognito(j.chat) || incognito(j.rule.chat) || incognito(chatOf(j.rule, j.key));
+    }
+
+    private boolean incognito(String chat) {
+        return incognito(app, chat);
+    }
+
+    /** Is this chat there and incognito, or a member or helper of one that is? */
+    static boolean incognito(Context c, String chat) {
+        ChatHub hub = ChatHub.get(c);
+        Sessions.Session s = hub.sessions.find(chat);
+        return s != null && (s.incognito || hub.topChat(s).incognito);
+    }
+
+    /** The chat a rule's run for this conversation goes to (see chat), or "" when it would be a new one. */
+    private String chatOf(Rules.Rule rule, String key) {
+        ChatHub hub = ChatHub.get(app);
+        if (hub.sessions.find(rule.chat) != null) return rule.chat;
+        try {
+            JSONObject map = new JSONObject(Prefs.ruleChats(app));
+            String id = map.optString(key, map.optString(RulePeople.name(key))); // (one not taken over yet: see takeOver)
+            return hub.sessions.find(id) == null ? "" : id;
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     static void clearLog(Context c) {
@@ -1292,6 +1577,7 @@ final class Triggers implements ChatHub.Listener {
         if (wake != null && wake.isHeld()) wake.release();
     }
 
+    /** The app's name for its package; what isn't an installed app's package comes back as it is. */
     static String appName(Context c, String pkg) {
         try {
             android.content.pm.PackageManager pm = c.getPackageManager();

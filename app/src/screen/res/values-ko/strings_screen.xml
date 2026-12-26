@@ -17,7 +17,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">에이전트가 %1$s에서 처음 작업합니다. 알아서 작업하게 할까요, 먼저 물어보게 할까요? 나중에 %2$s에서 바꿀 수 있습니다.</string>
     <string name="first_app_trust">%1$s: 알아서 작업</string>
-    <string name="first_app_hard">%1$s: 먼저 물어보기</string>
+    <string name="first_app_hard">%1$s: 보내기, 결제, 삭제 등은 내가 승인</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">내 화면으로 옮겼어요: 이 단계는 직접 해야 해요. 이제 이 채팅의 백그라운드 모드는 꺼졌어요.</string>
@@ -56,10 +56,12 @@
     <string name="routines_blanks">빈칸: %1$s</string>
     <string name="routines_last_run">%1$s 실행됨</string>
     <string name="routines_stopped_at">%1$d단계에서 중단됨</string>
+    <string name="routines_stopped_last">지난번에 %1$d단계에서 멈춤</string>
     <string name="routines_card_waiting">카드가 답을 기다리고 있습니다. 답하면 루틴이 시작됩니다.</string>
     <string name="routines_hidden">숨겨진 화면에서 실행</string>
     <string name="routines_hidden_info">여기서 시작한 루틴은 별도 화면에서 실행되므로 휴대폰을 계속 쓸 수 있습니다. 카드와 질문은 그대로 표시됩니다.</string>
     <string name="routines_run">실행</string>
+    <string name="routines_show_steps">단계</string>
     <string name="routines_running">실행 중…</string>
     <string name="routines_delete">삭제</string>
     <string name="routines_delete_title">\"%1$s\"을(를) 삭제할까요?</string>

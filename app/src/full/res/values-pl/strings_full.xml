@@ -26,7 +26,7 @@
     <string name="onboarding_safety_ask_text">Agent pyta przed każdym ryzykownym krokiem, np. zmianą ustawienia. Bezpieczniej, ale więcej wyskakujących okienek.</string>
     <string name="onboarding_safety_auto_title">Działaj samodzielnie</string>
     <string name="onboarding_safety_auto_text">Bez wyskakujących okienek: agent po prostu robi to, o co prosisz, np. włącza kamerę lub światło.</string>
-    <string name="onboarding_safety_note">Możesz to w każdej chwili zmienić dla każdej aplikacji: Ustawienia → Bezpieczeństwo i zgody → Uprawnienia aplikacji. Ustaw aplikacji tryb Zaufany, by agent działał w niej bez wyskakujących okienek, lub Ścisły, by to Buddy sam cię pytał.</string>
+    <string name="onboarding_safety_note">Możesz to w każdej chwili zmienić dla każdej aplikacji: Ustawienia → Bezpieczeństwo i zgody → Uprawnienia aplikacji. Ustaw aplikacji tryb „Zaufany”, by agent działał w niej bez wyskakujących okienek, lub „Najpierw pytaj”, by to Buddy sam cię pytał.</string>
     <string name="onboarding_try_text">Wypróbuj pierwsze zadanie. Buddy otworzy Ustawienia i odczyta je za ciebie.</string>
     <string name="onboarding_try_prompt">Otwórz Ustawienia i powiedz mi, jaką mam wersję Androida</string>
     <string name="onboarding_try_prompt_quoted">„%1$s”</string>
@@ -69,7 +69,7 @@
     <string name="bubble_using_phone_status">Używam twojego telefonu · %1$s</string>
     <string name="bubble_pill_hold_hint">przytrzymaj dymek, by zatrzymać i nie tylko</string>
     <string name="bubble_pill_status_hold_hint">%1$s · przytrzymaj dymek, by zatrzymać i nie tylko</string>
-    <!-- Hold menu: actions fanned out around the bubble while it is held. About 12 characters. -->
+    <!-- Hold menu: the actions in a column out of the bubble while it is held, each with its name beside it. Keep them short. -->
     <string name="menu_stop_task">Zatrzymaj</string>
     <string name="menu_pause">Wstrzymaj</string>
     <string name="menu_add_instruction">Dodaj uwagę</string>
@@ -135,7 +135,6 @@
     <string name="steps_none">W tym czacie nie ma jeszcze kroków.</string>
     <string name="steps_run">%1$s · %2$s · kroki: %3$d · %4$s</string>
     <string name="steps_run_live">%1$s · kroki do tej pory: %2$d</string>
-    <string name="steps_context">kontekst %1$s</string>
     <string name="steps_no_actions">Brak działań na telefonie w tym uruchomieniu.</string>
     <string name="steps_earlier">Nie pokazano %1$d wcześniejszych kroków.</string>
     <string name="steps_done">gotowe</string>
@@ -158,8 +157,10 @@
     <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
     <string name="setup_step_name_a11y">Włącz usługę ułatwień dostępu</string>
     <string name="setup_outside_background">Pracuj w tle</string>
+    <string name="setup_outside_background_short">Agenci w twoich własnych sesjach pracują na ukrytym ekranie, więc dalej korzystasz z telefonu. Wymaga trybu w tle.</string>
     <string name="setup_outside_background_info">Agenci w twoich własnych sesjach pracują na ukrytym ekranie, jak czat w trybie w tle: dalej korzystasz z telefonu, a oni działają też przy zablokowanym. Karty i pytania nadal trafiają do ciebie. Krok wymagający twoich oczu, na przykład logowanie, przenosi aplikację na twój ekran. Wymaga skonfigurowanego trybu w tle.</string>
-    <string name="setup_live_agent">Głos na żywo używa</string>
+    <string name="setup_live_agent">Agent głosu na żywo</string>
+    <string name="setup_assist_opens">Przycisk asystenta otwiera</string>
     <string name="setup_live_agent_default">Domyślny</string>
     <string name="setup_live_agent_info">Głos na żywo z przytrzymanej bańki lub przycisku zasilania zaczyna nowy czat z tym agentem. Domyślny to twój domyślny agent (teraz %1$s).</string>
     <string name="setup_live_continue">Kontynuuj ostatni czat</string>
@@ -167,6 +168,7 @@
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Sterowanie telefonem</string>
     <string name="phone_control_info">Pozwól agentom czytać zawartość ekranu, dotykać go i wpisywać tekst oraz włącz pływający dymek. Czat i załączniki działają również po wyłączeniu tej opcji.</string>
+    <string name="phone_control_short">Agenci mogą za ciebie czytać, klikać i pisać</string>
     <string name="chat_only">Kontynuuj tylko z czatem</string>
     <string name="phone_control_off">Sterowanie telefonem jest wyłączone w ustawieniach Buddy.</string>
     <string name="setup_chat_bubble">Dymek czatu</string>
@@ -179,6 +181,10 @@
     <string name="setup_tap_app">Aplikacja</string>
     <string name="setup_tap_panel_info">Otwiera pływający czat nad aplikacją, której używasz. Przytrzymaj dymek, by zobaczyć więcej opcji.</string>
     <string name="setup_tap_app_info">Otwiera czat na pełnym ekranie w Buddy. Przytrzymaj dymek, by zobaczyć więcej opcji.</string>
+    <string name="settings_bubble_panel">Kliknięcie otwiera czat</string>
+    <string name="settings_bubble_talk">Kliknięcie otwiera mikrofon</string>
+    <string name="settings_bubble_app">Kliknięcie otwiera Buddy na pełnym ekranie</string>
+    <string name="settings_bubble_off">Dymek jest wyłączony</string>
     <string name="setup_panel_size">Rozmiar panelu czatu</string>
     <string name="setup_panel_full">Pełny</string>
     <string name="setup_panel_compact">Kompaktowy</string>
@@ -186,6 +192,7 @@
     <string name="setup_tap_to_talk_info">Jedno kliknięcie włącza mikrofon: powiedz, czego chcesz, a wiadomość wyśle się, gdy zrobisz pauzę. Przytrzymaj dymek, by otworzyć czat i inne opcje.</string>
     <string name="setup_voice_cards">Odpowiadaj na karty głosem</string>
     <string name="setup_voice_cards_info">Po odczytaniu karty na głos Buddy słucha: powiedz „zatwierdź” albo „odrzuć”, albo wybraną opcję. Wymaga opcji „Czytaj odpowiedzi na głos”. Nie działa przy zablokowanym telefonie. Odpowiedzieć może każdy, kto jest w zasięgu głosu.</string>
+    <string name="setup_voice_cards_short">Odpowiedzieć może każdy, kto jest w pobliżu</string>
     <string name="voice_card_approval">Buddy potrzebuje twojej zgody. %1$s</string>
     <string name="voice_card_question">Buddy pyta: %1$s Opcje: %2$s</string>
     <string name="voice_card_hint">Powiedz zatwierdź albo odrzuć.</string>
@@ -196,7 +203,8 @@
     <string name="setup_check_updates">Sprawdź aktualizacje</string>
     <string name="setup_check_updates_info">Masz Buddy %1$s. Możesz też poprosić dowolnego agenta: „zaktualizuj się”.</string>
     <string name="setup_ask_new_apps">Pytaj o każdą nową aplikację</string>
-    <string name="setup_ask_new_apps_info">Gdy agent pierwszy raz działa w aplikacji, której nie ustawiono w sekcji %1$s, Buddy pyta, czy może tam działać samodzielnie, czy ma najpierw zapytać, i zapamiętuje odpowiedź dla tej aplikacji. Tylko w czatach w trybie Pytaj i nigdy dla aplikacji bankowych i płatniczych, Ustawień ani sklepów z aplikacjami, które pytają zawsze.</string>
+    <string name="setup_ask_new_apps_info">Gdy agent pierwszy raz działa w aplikacji, której nie ustawiono w sekcji %1$s, Buddy pyta, czy może tam działać samodzielnie, czy ma najpierw zapytać, i zapamiętuje odpowiedź dla tej aplikacji. Tylko w czatach w trybie „Według aplikacji” i nigdy dla aplikacji bankowych i płatniczych, Ustawień ani sklepów z aplikacjami, które pytają zawsze.</string>
+    <string name="setup_ask_new_apps_short">Raz na aplikację. Bankowość, Ustawienia i sklepy z aplikacjami zawsze pytają</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <!-- Status line in the bubble while the agent works. -->
@@ -228,6 +236,18 @@
     <string name="background_using_screen">Buddy przez chwilę używa ekranu…</string>
     <string name="background_ready">Gotowe</string>
     <string name="background_ready_info">Włącz go osobno w każdym czacie: Opcje czatu → Pracuj w tle.</string>
+    <string name="background_ready_short">Agenci mogą pracować na ekranie, którego nie widzisz.</string>
+    <string name="settings_background_ready">Tryb w tle jest gotowy</string>
+    <string name="settings_background_asleep">Tryb w tle nie działa</string>
+    <string name="background_mute_short">Nie wydają dźwięku, gdy używa ich agent</string>
+    <string name="background_keep">Utrzymaj działanie</string>
+    <string name="background_restart_short">Raz potrzebuje Wi-Fi</string>
+    <string name="debug_lock_short">Buddy włącza je znowu, gdy Android je wyłączy</string>
+    <string name="background_fixed_short">Otwiera port dostępny dla innych w twojej sieci, ale wejść można tylko z kluczem Buddy</string>
+    <string name="background_shell_short">Wiadomość lub strona, którą czytają, może próbować ich oszukać</string>
+    <string name="background_shell_ask_short">Po wyłączeniu nic nie stoi między oszukanym agentem a twoim telefonem</string>
+    <string name="background_install_short">Karta Buddy jest wtedy jedynym pytaniem</string>
+    <string name="background_about">Jak to działa i co jest bezpieczne</string>
     <string name="background_paired">Sparowano</string>
     <string name="background_asleep">Pomocnik nie jest uruchomiony. Uruchomi się przy pierwszym zadaniu w tle albo teraz. Po ponownym uruchomieniu telefonu kliknij Uruchom teraz: Buddy włączy w tym celu Debugowanie bezprzewodowe (telefon musi być połączony z Wi-Fi).</string>
     <string name="background_start_now">Uruchom teraz</string>
@@ -235,14 +255,16 @@
     <string name="background_needs_linux">Tryb w tle wymaga wbudowanego systemu Linux. Najpierw zainstaluj agenta.</string>
     <string name="background_needs_service">Najpierw włącz usługę ułatwień dostępu Buddy.</string>
     <string name="background_no_dialog">Buddy nie zobaczył na czas okna parowania. Spróbuj ponownie.</string>
-    <string name="background_remove">Usuń</string>
+    <string name="background_remove">Usuń tryb w tle</string>
+    <string name="background_remove_title">Usunąć tryb w tle?</string>
     <string name="background_remove_text">Buddy zapomni parowanie i zatrzyma pomocnika. Czaty znów będą pracować na prawdziwym ekranie.</string>
     <string name="background_default">Nowe czaty pracują w tle</string>
     <string name="background_default_info">Każdy czat nadal ma własny przełącznik w Opcjach czatu.</string>
-    <string name="background_restart">Uruchom ponownie po restarcie telefonu</string>
+    <string name="background_restart">Po restarcie</string>
     <string name="background_restart_info">Po ponownym uruchomieniu telefonu Buddy sam włączy Debugowanie bezprzewodowe i uruchomi pomocnika, gdy telefon zostanie odblokowany. Po restarcie potrzebne jest Wi-Fi, w sieci, w której Debugowanie bezprzewodowe jest zawsze dozwolone. Jeśli się nie udało, kliknij Uruchom teraz.</string>
     <string name="background_restart_cant">Ten telefon nie pozwala Buddy\'emu samodzielnie włączyć Debugowania bezprzewodowego, więc tutaj to nie zadziała: po ponownym uruchomieniu telefonu kliknij Uruchom teraz.</string>
     <string name="chat_bg_connected">Połączono</string>
+    <string name="chat_bg_pill">Ukryty</string>
     <string name="chat_bg_disconnected">Brak połączenia</string>
     <string name="chat_bg_not_set_up">Nie skonfigurowano</string>
     <string name="chat_bg_checking">Sprawdzanie…</string>
@@ -270,6 +292,8 @@
     <string name="hub_tool_phone_shell">Polecenie na telefonie: %1$s</string>
     <string name="chat_background_short">Agent ma własny ekran, a ty dalej używasz telefonu.</string>
     <string name="chat_shell_ask_short">Karta zatwierdzenia najpierw pokazuje każde polecenie telefonu. Gdy wyłączone, nic nie stoi między oszukanym agentem a twoim telefonem.</string>
+    <string name="schedule_wake_line">W trakcie każdy w pobliżu może zobaczyć ekran</string>
+    <string name="chat_shell_ask_line">Gdy wyłączone, oszukany agent mógłby jakieś uruchomić</string>
     <string name="tool_install_apk">Instalowanie aplikacji</string>
     <string name="tool_install_apk_info">Otwiera instalator Androida dla aplikacji zbudowanej przez agenta; ty dotykasz Zainstaluj</string>
     <string name="tool_wait_for_install">Czekanie na instalację</string>
@@ -289,7 +313,7 @@
     <string name="tool_sms_list_info">Ostatnie SMS-y; wymaga trybu w tle</string>
     <string name="hub_tool_call_log">Czyta rejestr połączeń</string>
     <string name="hub_tool_sms_list">Czyta SMS-y</string>
-    <string name="background_older">Pomocnik sprzed aktualizacji nadal działa, więc czaty w tle mogą działać. Aby uruchomić nowy, Buddy raz potrzebuje debugowania bezprzewodowego: dotknij Uruchom teraz.</string>
+    <string name="background_older">Pomocnik sprzed aktualizacji nadal działa. Aby uruchomić nowy, Buddy raz potrzebuje debugowania bezprzewodowego: dotknij Uruchom teraz.</string>
     <string name="routines_row">Zadania zapisane, by powtórzyć je w kilka sekund</string>
     <plurals name="routines_row_saved">
         <item quantity="one">%d rutyna</item>
@@ -302,7 +326,7 @@
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Utrzymuj debugowanie bezprzewodowe</string>
     <string name="debug_lock_info">Gdy telefon je wyłączy, Buddy włączy je z powrotem (w sieci Wi-Fi), żeby pomocnik zawsze mógł znów wystartować.</string>
-    <string name="background_fixed">Uruchamiaj ponownie bez Wi-Fi</string>
+    <string name="background_fixed">Bez Wi-Fi</string>
     <string name="background_fixed_info">Niektóre telefony zatrzymują pomocnika po podłączeniu lub odłączeniu kabla, a do ponownego uruchomienia zwykle potrzeba Wi-Fi. Gdy to jest włączone, debugowanie telefonu nasłuchuje też na stałym porcie do restartu telefonu, więc Buddy może uruchomić pomocnika wszędzie. Inne urządzenia w tej samej sieci mogą dotrzeć do tego portu, ale do wejścia potrzebują klucza Buddy. Jeśli telefon zapyta, czy zezwolić na debugowanie nieznanemu urządzeniu, odmów.</string>
     <string name="background_fixed_on">Port jest otwarty do restartu telefonu. Do tego czasu debugowanie bezprzewodowe może być wyłączone. Po restarcie pomocnik raz potrzebuje Wi-Fi.</string>
     <string name="background_fixed_later">Zacznie działać, gdy pomocnik następnym razem uruchomi się przez Wi-Fi.</string>
@@ -324,7 +348,8 @@
     <string name="takeover_give_back">Oddaj</string>
     <string name="takeover_more_time">Więcej czasu</string>
     <string name="takeover_stop">Zatrzymaj tutaj</string>
-    <string name="takeover_reminder">%1$s czeka od minuty, gdy masz jego ekran. Napisz mu coś (odzyska z tym ekran) albo:</string>
+    <string name="takeover_reminder">%1$s czeka na swój ekran. Jeśli napiszesz wiadomość, odzyska go razem z nią.</string>
+    <string name="wake_unlock">Odblokuj</string>
     <string name="takeover_note_back">Miałeś jego ekran przez %1$s i go oddałeś</string>
     <string name="takeover_note_stopped">Zatrzymałeś go w jego aplikacji</string>
     <string name="takeover_failed">Nie udało się przenieść aplikacji z powrotem: %1$s</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "more_vert" (Apache-2.0). viewBox="0 -960 960 960" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M480,-160Q447,-160,423.5,-183.5Q400,-207,400,-240Q400,-273,423.5,-296.5Q447,-320,480,-320Q513,-320,536.5,-296.5Q560,-273,560,-240Q560,-207,536.5,-183.5Q513,-160,480,-160ZM480,-400Q447,-400,423.5,-423.5Q400,-447,400,-480Q400,-513,423.5,-536.5Q447,-560,480,-560Q513,-560,536.5,-536.5Q560,-513,560,-480Q560,-447,536.5,-423.5Q513,-400,480,-400ZM480,-640Q447,-640,423.5,-663.5Q400,-687,400,-720Q400,-753,423.5,-776.5Q447,-800,480,-800Q513,-800,536.5,-776.5Q560,-753,560,-720Q560,-687,536.5,-663.5Q513,-640,480,-640Z" />
+    </group>
+</vector>

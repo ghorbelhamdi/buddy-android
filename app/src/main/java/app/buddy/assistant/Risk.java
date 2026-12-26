@@ -20,6 +20,8 @@ final class Risk {
     String id;
     /** The button's label (null: it has none), and the name of the app the agent works in (null: not known). */
     String label, app;
+    /** What else tells what the button does, a line each: the risky word found on it, the name of a switch in Settings. Null: nothing. */
+    String about;
     /** The app of what would be touched: whose apps a run rule covers is decided by it. */
     String pkg;
     /** The text in the field, or the link that would open; null: none. */
@@ -36,12 +38,19 @@ final class Risk {
     boolean floor;
     /** The chat's run rule may cover it. */
     boolean ruleEligible;
+    /** It is Paste: what the user last copied would come onto the screen (PasteOk). Whoever doesn't know this asks about it as floor. */
+    boolean paste;
     /** The rules caught nothing in an app set to Smart: the reviewer decides first. */
     boolean review;
     /** Only the chat's own list of apps covers it, not "Routine allowed": Enter on a web page or in a browser. */
     boolean listedOnly;
     /** A pending approval covers it only if it says draft word for word: a message's text, a rule run's link. */
     boolean named;
+    /**
+     * A tap on a screen that can't be read, so nobody can say what it does; blindApp: a yes is for more of them in that
+     * app, for a while (BlindTaps). Never written: Buddy MCP doesn't tap there at all.
+     */
+    transient boolean blind, blindApp;
     /** An Enter in a search field went ahead earlier in this call: who asks calls Guard.afterSearch() first. */
     boolean searched;
     /**
@@ -68,10 +77,10 @@ final class Risk {
 
     JSONObject toJson() throws JSONException {
         return new JSONObject() // (a null is left out)
-                .put("kind", kind == null ? null : kind.name()).put("id", id).put("label", label).put("app", app).put("pkg", pkg)
+                .put("kind", kind == null ? null : kind.name()).put("id", id).put("label", label).put("about", about).put("app", app).put("pkg", pkg)
                 .put("draft", draft).put("reviewScreen", reviewScreen).put("send", send).put("otherRisk", otherRisk)
                 .put("money", money).put("floor", floor).put("ruleEligible", ruleEligible).put("review", review)
-                .put("listedOnly", listedOnly).put("named", named).put("searched", searched);
+                .put("listedOnly", listedOnly).put("named", named).put("paste", paste).put("searched", searched);
     }
 
     /** What another app wrote. A field that is missing reads as the strict answer, the one that asks the user. */
@@ -81,6 +90,7 @@ final class Risk {
         Risk r = new Risk(kind);
         r.id = o.optString("id", null);
         r.label = o.optString("label", null);
+        r.about = o.optString("about", null);
         r.app = o.optString("app", null);
         r.pkg = o.optString("pkg", null);
         r.draft = o.optString("draft", null);
@@ -93,6 +103,7 @@ final class Risk {
         r.review = o.optBoolean("review", false); // (the reviewer could let it through without the user)
         r.listedOnly = o.optBoolean("listedOnly", true);
         r.named = o.optBoolean("named", true);
+        r.paste = o.optBoolean("paste", false); // (from an earlier version, which doesn't tell)
         r.searched = o.optBoolean("searched", true);
         return r;
     }

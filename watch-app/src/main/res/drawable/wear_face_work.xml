@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy works: three dots for a mouth. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="93dp" android:height="93dp" android:viewportWidth="52" android:viewportHeight="52">
+    <group android:translateX="-28" android:translateY="-31">
+        <path android:fillColor="#FFFFF8F1" android:pathData="M41,32L67,32A13,13,0,0,1,80,45L80,58A13,13,0,0,1,67,71L49,71L38,80.5C36.7,81.6,34.8,80.7,34.8,79L34.8,71.6A13,13,0,0,1,28,60L28,45A13,13,0,0,1,41,32Z" />
+        <path android:strokeColor="#FF4A3228" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M41,48.5Q45,43.6,49,48.5M59,48.5Q63,43.6,67,48.5" />
+        <path android:fillColor="#73F49678" android:pathData="M38.6,55M35.3,55A3.3,2.2,0,1,1,41.9,55A3.3,2.2,0,1,1,35.3,55M69.4,55M66.1,55A3.3,2.2,0,1,1,72.7,55A3.3,2.2,0,1,1,66.1,55" />
+        <path android:fillColor="#FFE07850" android:pathData="M48,57M45.9,57A2.1,2.1,0,1,1,50.1,57A2.1,2.1,0,1,1,45.9,57M54,57M51.9,57A2.1,2.1,0,1,1,56.1,57A2.1,2.1,0,1,1,51.9,57M60,57M57.9,57A2.1,2.1,0,1,1,62.1,57A2.1,2.1,0,1,1,57.9,57" />
+    </group>
+</vector>

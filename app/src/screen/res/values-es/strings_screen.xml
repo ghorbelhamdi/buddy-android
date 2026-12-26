@@ -19,7 +19,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">Es la primera vez que un agente trabaja en %1$s. ¿Puede trabajar allí por su cuenta o debe preguntarte antes? Puedes cambiarlo después en %2$s.</string>
     <string name="first_app_trust">%1$s: trabaja por su cuenta</string>
-    <string name="first_app_hard">%1$s: me pregunta antes</string>
+    <string name="first_app_hard">%1$s: Enviar, Pagar, Eliminar… necesitan mi aprobación</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Pasó a tu pantalla: este paso te necesita. El modo en segundo plano queda desactivado en este chat.</string>
@@ -58,10 +58,12 @@
     <string name="routines_blanks">Huecos: %1$s</string>
     <string name="routines_last_run">Se ejecutó %1$s</string>
     <string name="routines_stopped_at">se detuvo en el paso %1$d</string>
+    <string name="routines_stopped_last">La última vez se detuvo en el paso %1$d</string>
     <string name="routines_card_waiting">Hay una tarjeta esperando tu respuesta: la rutina empieza cuando la respondas.</string>
     <string name="routines_hidden">Ejecutar en la pantalla oculta</string>
     <string name="routines_hidden_info">Las rutinas que inicias aquí se ejecutan en una pantalla propia, así puedes seguir usando el teléfono. Las tarjetas y preguntas te siguen llegando.</string>
     <string name="routines_run">Ejecutar</string>
+    <string name="routines_show_steps">Pasos</string>
     <string name="routines_running">Ejecutando…</string>
     <string name="routines_delete">Eliminar</string>
     <string name="routines_delete_title">¿Eliminar “%1$s”?</string>

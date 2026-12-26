@@ -5,26 +5,62 @@ import android.content.pm.PackageManager;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.net.LocalServerSocket;
+import android.net.LocalSocket;
+import android.net.LocalSocketAddress;
+import android.system.ErrnoException;
+import android.system.Os;
+import android.system.OsConstants;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.net.InetAddress;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 
 /**
  * The phone's microphone for programs in Buddy's Linux (Claude Code's /voice, Codex's dictation): raw 16-bit
- * mono PCM over a local socket. A stand-in `arecord` (linux/arecord) connects with a token. It only runs while
- * the Terminal is on screen, so nothing in Linux can listen in the background.
+ * mono PCM over a socket in Buddy's Linux folder, which a stand-in `arecord` (linux/arecord) connects to. It is no
+ * port: another app could take one first and be the microphone. It only runs while the Terminal is on screen or a
+ * dictation goes on, so nothing in Linux can listen in the background.
  */
 final class MicServer {
-    static final int PORT = Edition.MIC_PORT;
+    private static final String FOLDER = "root/.buddy", SOCKET = FOLDER + "/mic.sock";
+
+    /** The socket recorders connect to. */
+    private static final class Door {
+        private final LocalSocket bound = new LocalSocket(); // (kept: its end closes the socket)
+        private final LocalServerSocket in;
+
+        Door(File root) throws IOException {
+            LinuxPath.folder(root, FOLDER);
+            LinuxPath.delete(root, FOLDER + "/mic-token"); // (of the port there was before)
+            if (!LinuxPath.delete(root, SOCKET)) throw new IOException("/" + SOCKET + " is in the way");
+            try {
+                bound.bind(new LocalSocketAddress(LinuxPath.file(root, SOCKET).getPath(), LocalSocketAddress.Namespace.FILESYSTEM));
+                in = new LocalServerSocket(bound.getFileDescriptor());
+            } catch (IOException e) {
+                close();
+                throw e;
+            }
+        }
+
+        LocalSocket accept() throws IOException {
+            return in.accept();
+        }
+
+        void close() {
+            try {
+                Os.shutdown(bound.getFileDescriptor(), OsConstants.SHUT_RDWR); // (closing alone leaves accept waiting)
+            } catch (ErrnoException | RuntimeException ignored) { // (closed already)
+            }
+            try {
+                bound.close();
+            } catch (IOException ignored) {
+            }
+        }
+    }
 
     interface Host {
         /** The microphone permission is missing: ask for it on screen. */
@@ -54,6 +90,22 @@ final class MicServer {
         /** Its own loudness listener (null: {@link MicServer#levels}). */
         volatile Levels levels;
         int pullChunk, pullOff;
+        /** How many of its pieces the phone's recognizer has taken (see pump). */
+        volatile int taken;
+
+        /**
+         * A piece of the sound that comes from a watch (WatchSpeech), which this capture was made for: from here on it is
+         * as one the microphone gave.
+         */
+        void put(byte[] chunk) {
+            synchronized (chunks) {
+                if (!on || !recording) return;
+                chunks.add(chunk);
+                chunks.notifyAll();
+            }
+            Levels own = levels, lvl = own != null ? own : MicServer.levels;
+            if (lvl != null) lvl.onLevel(loudness(chunk, chunk.length));
+        }
 
         /** None (the microphone wasn't available): a recorder records live, as without a capture. */
         static Capture none() {
@@ -89,43 +141,51 @@ final class MicServer {
     }
     /** The capture a recorder connecting now gets (Claude's queue); null: the latest. */
     static volatile Capture feed;
-    private static ServerSocket server;
+    /**
+     * What the next capture() gives instead of the microphone: a watch's sound (Voice.listenTo sets it for the engine it
+     * starts right then). Main thread.
+     */
+    static Capture given;
+    /**
+     * An engine is warmed up for a watch: a recorder that only tries the microphone (Claude Code does when its voice mode
+     * goes on) gets silence, as nobody is at the phone. Off again once the phone's own microphone is wanted.
+     */
+    static volatile boolean quiet;
+    private static Door server;
+    /** Between start and stop, also while a socket that failed is opened again: what is being recorded goes on. */
+    private static volatile boolean wanted;
     private static Host host;
-    private static String token;
+    /** Which start the server belongs to. */
+    private static int turn;
     private static volatile int active;
 
     private MicServer() {
     }
 
-    /** Start accepting (Terminal visible). Writes a fresh token where the stand-in recorder reads it. */
-    static synchronized void start(Context c, Host h) {
-        host = h;
-        if (server != null) return;
-        try {
-            byte[] b = new byte[16];
-            new SecureRandom().nextBytes(b);
-            StringBuilder sb = new StringBuilder();
-            for (byte x : b) sb.append(String.format("%02x", x));
-            token = sb.toString();
-            File f = new File(Linux.root(c), "root/.buddy/mic-token");
-            f.getParentFile().mkdirs();
-            try (FileOutputStream o = new FileOutputStream(f)) {
-                o.write((token + "\n").getBytes(StandardCharsets.UTF_8));
-            }
-            server = new ServerSocket(PORT, 4, InetAddress.getByName("127.0.0.1"));
-        } catch (IOException e) {
-            server = null;
-            return;
+    /**
+     * Start accepting (Terminal visible, or a dictation, which has no host and leaves the Terminal's as it is).
+     * An exception when it can't: nothing in Linux would hear the user then.
+     */
+    static synchronized void start(Context c, Host h) throws IOException {
+        if (h != null) {
+            host = h;
+            quiet = false; // (the Terminal: its programs record the user)
         }
-        final ServerSocket s = server;
+        // (wanted without a server: again() is opening it anew)
+        if (server != null || wanted) return;
+        server = new Door(Linux.root(c));
+        wanted = true;
+        final Door s = server;
+        final int mine = ++turn;
         final Context app = c.getApplicationContext();
         Thread t = new Thread(() -> {
-            while (!s.isClosed()) {
+            for (Door now = s; now != null; now = again(app, now, mine)) {
                 try {
-                    Socket sock = s.accept();
-                    new Thread(() -> serve(app, sock), "mic-client").start();
-                } catch (IOException e) {
-                    break;
+                    while (true) {
+                        LocalSocket sock = now.accept();
+                        new Thread(() -> serve(app, sock), "mic-client").start();
+                    }
+                } catch (IOException ignored) { // (closed by stop, or it failed: see again)
                 }
             }
         }, "mic-server");
@@ -133,16 +193,53 @@ final class MicServer {
         t.start();
     }
 
+    /**
+     * The socket failed: it stayed as the server and no later start opened one, so nothing in Linux got the microphone
+     * any more. A new one, or null when none is wanted.
+     */
+    private static Door again(Context c, Door failed, int mine) {
+        synchronized (MicServer.class) {
+            if (server == failed) server = null;
+        }
+        failed.close();
+        while (true) {
+            synchronized (MicServer.class) {
+                if (!MicRules.opensAgain(wanted, server != null, mine, turn)) return null;
+            }
+            try {
+                Thread.sleep(MicRules.REOPEN_MS);
+            } catch (InterruptedException e) {
+                return null;
+            }
+            synchronized (MicServer.class) {
+                if (!MicRules.opensAgain(wanted, server != null, mine, turn)) return null;
+                try {
+                    return server = new Door(Linux.root(c));
+                } catch (IOException ignored) { // (the next try in 2 s)
+                }
+            }
+        }
+    }
+
     /** Stop accepting and end any recording (Terminal left the screen). */
     static synchronized void stop() {
         host = null;
+        wanted = false;
         if (server != null) {
-            try {
-                server.close();
-            } catch (IOException ignored) {
-            }
+            server.close();
+            LinuxPath.delete(Linux.root(BuddyApp.context()), SOCKET); // (a recorder then says that the microphone is off)
             server = null;
         }
+    }
+
+    /** A dictation is over: the server goes, unless the Terminal is on screen, whose programs use it. */
+    static synchronized void release() {
+        if (host == null) stop();
+    }
+
+    /** The Terminal is on screen, and its programs may use the microphone. */
+    static synchronized boolean hosted() {
+        return host != null;
     }
 
     /** Start recording now (the user tapped the mic). False if the microphone isn't available. */
@@ -156,6 +253,13 @@ final class MicServer {
      * itself); its loudness goes to lv. Null if the microphone isn't available.
      */
     static Capture capture(Context c, Levels lv) {
+        if (given != null) {
+            Capture g = given;
+            given = null;
+            g.levels = lv;
+            cur = g;
+            return g;
+        }
         if (c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return null;
         int rate = 16000, ch = AudioFormat.CHANNEL_IN_MONO;
         int min = AudioRecord.getMinBufferSize(rate, ch, AudioFormat.ENCODING_PCM_16BIT);
@@ -264,6 +368,7 @@ final class MicServer {
                 k.writing = android.os.SystemClock.uptimeMillis();
                 o.write(next);
                 k.writing = 0;
+                k.taken = i;
             }
             // a little silence after the last word, at its pace, so the recognizer gets to show it before the end
             byte[] quiet = new byte[1280];
@@ -281,7 +386,7 @@ final class MicServer {
     private static void streamCapture(Capture k, OutputStream out) throws IOException, InterruptedException {
         int i = 0;
         byte[] silence = new byte[1280];
-        while (server != null && k.on) {
+        while (wanted && k.on) {
             byte[] next = null;
             boolean live;
             synchronized (k.chunks) {
@@ -302,24 +407,34 @@ final class MicServer {
         }
     }
 
-    private static void serve(Context c, Socket sock) {
+    private static void serve(Context c, LocalSocket sock) {
         AudioRecord rec = null;
-        try (Socket s = sock) {
-            s.setTcpNoDelay(true);
+        try (LocalSocket s = sock) {
             BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
-            String first = in.readLine(); // "<token> <rate> <channels>"
-            String[] p = first == null ? new String[0] : first.trim().split("\\s+");
-            if (p.length < 1 || !p[0].equals(token)) return;
-            int rate = p.length > 1 ? Integer.parseInt(p[1]) : 16000;
-            int channels = p.length > 2 && "2".equals(p[2]) ? 2 : 1;
-            if (c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            String first = in.readLine(); // "<rate> <channels>"
+            if (first == null) return;
+            String[] p = first.trim().split("\\s+");
+            int rate = Integer.parseInt(p[0]);
+            int channels = p.length > 1 && "2".equals(p[1]) ? 2 : 1;
+            Capture k = feed != null ? feed : cur;
+            boolean captured = k != null && k.on && rate == 16000 && channels == 1;
+            // (a watch's sound needs no permission for this phone's microphone, and never falls back to it)
+            boolean watch = Voice.remote || quiet && host == null;
+            if (!watch && c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 Host h = host;
                 if (h != null) h.needMicPermission();
                 return;
             }
-            Capture k = feed != null ? feed : cur;
-            if (k != null && k.on && rate == 16000 && channels == 1) {
+            if (captured) {
                 streamCapture(k, s.getOutputStream());
+                return;
+            }
+            if (watch) {
+                byte[] silence = new byte[1280 * channels];
+                while (wanted && (Voice.remote || quiet && host == null)) {
+                    s.getOutputStream().write(silence); // (throws once the program stops reading)
+                    Thread.sleep(40);
+                }
                 return;
             }
             int chMask = channels == 2 ? AudioFormat.CHANNEL_IN_STEREO : AudioFormat.CHANNEL_IN_MONO;
@@ -331,7 +446,7 @@ final class MicServer {
             listening(+1);
             OutputStream out = s.getOutputStream();
             byte[] buf = new byte[Math.max(min, 3200)];
-            while (server != null) {
+            while (wanted) {
                 int n = rec.read(buf, 0, buf.length);
                 if (n < 0) break;
                 if (n > 0) {

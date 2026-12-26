@@ -333,21 +333,22 @@ final class Team {
      */
     static String digest(Sessions.Session parent, List<Sessions.Msg> heard) {
         StringBuilder b = new StringBuilder();
+        String code = Untrusted.code();
         synchronized (parent.messages) {
             int from = Math.max(0, Math.min(parent.teamAt, parent.messages.size()));
             for (int i = 0; i < parent.messages.size(); i++) {
                 Sessions.Msg m = parent.messages.get(i);
                 if (i >= from && m.kind == Kind.USER && !m.to.isEmpty() && !m.toLeader) {
-                    b.append("- The user to ").append(m.to).append(": ").append(ChatHub.clip(m.text, 1500)).append('\n');
+                    b.append(ChatWords.told(m.to, ChatHub.clip(m.text, 1500)));
                 } else if (!m.from.isEmpty() && !m.heard) {
                     // a member's answer the leader hasn't had: to the user, or to the leader after its turn had ended
-                    b.append("- ").append(m.fromName).append(m.kind == Kind.ERROR ? " failed" : " answered")
-                            .append(m.direct ? " (to the user): " : " (to you): ").append(ChatHub.clip(m.text, 3000)).append('\n');
+                    b.append(ChatWords.answered(m.fromName, (m.kind == Kind.ERROR ? "failed" : "answered")
+                            + (m.direct ? " (to the user)" : " (to you)"), ChatHub.clip(m.text, 3000), code));
                     heard.add(m);
                 }
             }
         }
-        return b.length() == 0 ? "" : "[Since your last turn, past you:\n" + b + "]\n\n";
+        return ChatWords.digest(b.toString(), code);
     }
 
     /**
@@ -442,7 +443,7 @@ final class Team {
      * keeps its folder, and its work with it).
      */
     private static String folder(ChatHub hub, Sessions.Session parent, Member m, Sessions.Session h) {
-        String base = (parent.folder.isEmpty() ? "team-" + parent.id : parent.folder + "/team") + "/";
+        String base = (parent.folder.isEmpty() ? BackupPlan.teamFolder(parent.id) : parent.folder + "/team") + "/";
         if (h.folder.startsWith(base)) return h.folder;
         String slug = m.name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
         if (slug.isEmpty()) slug = m.id;
@@ -621,7 +622,7 @@ final class Team {
         final ChatHub hub = ChatHub.get(svc);
         final Sessions.Session parent = hub.sessions.find(chat);
         if (parent == null || !parent.parent.isEmpty()) return "Only the chat's own agent leads a team.";
-        if (Triggers.ruleRun(chat)) return "Not available in a notification rule's run.";
+        if (Triggers.othersRun(chat)) return "Not available in a notification rule's run.";
         final JSONArray adding = a.optJSONArray("add");
         if (adding != null && adding.length() > 0) { // members for this task: added (a team starts with them), then told
             final JSONArray to = a.optJSONArray("to") == null ? new JSONArray() : a.optJSONArray("to");
@@ -744,8 +745,8 @@ final class Team {
      */
     /**
      * carryOn in a moment (a run that just ended has its last messages put in the chat first). Until then the chat
-     * counts as about to work (aboutToCarryOn): a scheduled task or a rule's run of another chat doesn't start in
-     * that gap, to find the leader starting beside it. Main thread.
+     * counts as about to work: its own scheduled task (Schedules.atWork) or a rule's run (aboutToCarryOn) doesn't start
+     * in that gap, to find the leader starting beside it. Main thread.
      */
     static void carryOnSoon(final ChatHub hub, final Sessions.Session parent) {
         if (parent.running || !parent.parent.isEmpty()) return;
@@ -965,7 +966,7 @@ final class Team {
         final ChatHub hub = ChatHub.get(svc);
         final Sessions.Session parent = hub.sessions.find(chat);
         if (parent == null || !parent.parent.isEmpty()) return "Only the chat's own agent leads a team.";
-        if (Triggers.ruleRun(chat)) return "Not available in a notification rule's run.";
+        if (Triggers.othersRun(chat)) return "Not available in a notification rule's run.";
         if (parent.team == null) return "This chat has no team: the user turns one on in Chat options → Team.";
         // what the user is asked, a line each (from the team as it is now)
         List<String> card = new ArrayList<>();
@@ -1108,7 +1109,7 @@ final class Team {
         final ChatHub hub = ChatHub.get(svc);
         final Sessions.Session parent = hub.sessions.find(chat);
         if (parent == null || !parent.parent.isEmpty()) return "Only the chat's own agent leads a team.";
-        if (Triggers.ruleRun(chat)) return "Not available in a notification rule's run.";
+        if (Triggers.othersRun(chat)) return "Not available in a notification rule's run.";
         if (parent.team != null) return "This chat has a team already. Change it with team_change.";
         final Draft d = new Draft();
         if (a.optBoolean("restore")) {

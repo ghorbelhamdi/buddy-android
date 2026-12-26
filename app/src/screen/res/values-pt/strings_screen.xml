@@ -19,7 +19,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">É a primeira vez que um agente trabalha em %1$s. Ele pode trabalhar ali sozinho ou deve perguntar antes? Você pode mudar isso depois em %2$s.</string>
     <string name="first_app_trust">%1$s: trabalha sozinho</string>
-    <string name="first_app_hard">%1$s: pergunta antes</string>
+    <string name="first_app_hard">%1$s: Enviar, Pagar, Excluir… precisam do meu OK</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Movido para a sua tela: este passo precisa de você. O modo em segundo plano agora está desativado neste chat.</string>
@@ -58,10 +58,12 @@
     <string name="routines_blanks">Espaços: %1$s</string>
     <string name="routines_last_run">Executada %1$s</string>
     <string name="routines_stopped_at">parou no passo %1$d</string>
+    <string name="routines_stopped_last">Parou na etapa %1$d da última vez</string>
     <string name="routines_card_waiting">Há um cartão à espera da sua resposta: a rotina começa assim que responder.</string>
     <string name="routines_hidden">Executar no ecrã oculto</string>
     <string name="routines_hidden_info">As rotinas iniciadas aqui correm num ecrã próprio, para poder continuar a usar o telemóvel. Cartões e perguntas continuam a aparecer-lhe.</string>
     <string name="routines_run">Executar</string>
+    <string name="routines_show_steps">Etapas</string>
     <string name="routines_running">A executar…</string>
     <string name="routines_delete">Apagar</string>
     <string name="routines_delete_title">Apagar “%1$s”?</string>

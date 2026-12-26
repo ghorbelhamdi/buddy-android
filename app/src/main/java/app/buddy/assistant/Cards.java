@@ -25,12 +25,12 @@ abstract class Cards {
         /** This card's own number: its notice carries it, so a button answers the card it was made for and no other. */
         final long id = MADE.incrementAndGet();
         final String text, chat;
-        /** Answered in Buddy only (money, letting a device in, a setting): its notice has no answer buttons. */
+        /** Answered in Buddy's own screens only (money, letting a device in, a setting): its notice has no answer buttons. */
         boolean inBuddyOnly;
         /**
          * It asks for a step on a screen that another app lends, or for what covers the next such step (the agent's
-         * confirm): its notice never approves by itself, as any app that may read notifications can press a notice's
-         * buttons. Its Approve opens a small screen over the app in front, where the user does (Edition.approveIntent).
+         * confirm): the user has to see that screen, so the card is answered on the phone, also one about money, and
+         * the small screen its notice opens (ScreenApprovalActivity) leaves half of that app in sight.
          */
         boolean smallScreen;
         /**
@@ -39,6 +39,10 @@ abstract class Cards {
          * to answer.
          */
         android.content.Intent handOff;
+        /** It is for a tap or another step on a screen, which nobody can take while the phone is locked (see WatchRules.approve). */
+        boolean onScreen;
+        /** The yes came from a watch while the phone was locked: the agent hears that, and it covers no later tap. */
+        volatile boolean whileLocked;
         /** For a card from outside Buddy: the session's key (OutsideSessions.outside) and, from a paired computer, its name. */
         String key, from;
         final java.util.List<String> options;
@@ -48,6 +52,10 @@ abstract class Cards {
         long deadline;
         /** It was in front of the user in a chat screen once: its notification comes back without a second alert. */
         boolean seen;
+        /** Its notification went up on an unlocked phone already, for the user's watch (WatchDesk.asksWrist). */
+        boolean onWrist;
+        /** A question whose own options say "not now" (More time): it shows no Skip beside them, which would do the same. */
+        boolean noSkip;
         /** It came while the phone was locked, so its notification is up already (a card the bubble shows later). */
         boolean noticed;
 
@@ -69,7 +77,11 @@ abstract class Cards {
         }
 
         Card(String text, java.util.List<String> options, String chat, ConfirmCallback cb, boolean open, int countdown) {
-            this.text = text;
+            this.text = SeenText.of(text);
+            if (options != null) {
+                options = new java.util.ArrayList<>(options);
+                options.replaceAll(SeenText::of);
+            }
             this.options = options;
             this.chat = chat;
             this.cb = cb;
@@ -83,6 +95,23 @@ abstract class Cards {
 
     static boolean screenStep() {
         return Boolean.TRUE.equals(SCREEN_STEP.get());
+    }
+
+    /** The card this thread asks for is about a step on a screen (Card.onScreen). */
+    private static final ThreadLocal<Boolean> ON_SCREEN = new ThreadLocal<>();
+
+    static boolean onScreen() {
+        return Boolean.TRUE.equals(ON_SCREEN.get());
+    }
+
+    /** Asks for the user's yes in ask, whose card is about a step on a screen (the tool's own thread). */
+    static String forScreen(Asks ask) throws InterruptedException {
+        ON_SCREEN.set(true);
+        try {
+            return ask.ask();
+        } finally {
+            ON_SCREEN.remove();
+        }
     }
 
     /** Asks for the user's yes in ask, whose card is one of those (the tool's own thread). */
@@ -164,8 +193,8 @@ abstract class Cards {
     abstract void answerFromApp(boolean approved);
     abstract void changeFromApp(String change);
     /**
-     * An answer from a card's notice: Approve or Deny, or one of a question's options. card: the number of the card the
-     * notice was made for (Card.id). False when that isn't the one showing now: nothing is answered then.
+     * An answer to one card: a watch's Approve, Deny or option, or the Deny of its notice. card: the number of the card it
+     * was made for (Card.id). False when that isn't the one showing now: nothing is answered then.
      */
     abstract boolean answerFromNotice(long card, boolean approved, String option);
     /**

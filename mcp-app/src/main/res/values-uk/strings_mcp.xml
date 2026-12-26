@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Ви схвалили безпосередньо перед цим</string>
     <string name="mcp_by_rule">Дозволено налаштуваннями чату</string>
     <string name="mcp_by_countdown">Схвалено вашим правилом для сповіщень</string>
-    <string name="mcp_by_reviewer">Дозволив рецензент</string>
+    <string name="mcp_by_reviewer">Дозволив другий ШІ</string>
     <string name="mcp_by_other">Схвалено в Buddy Code</string>
     <string name="mcp_may">Що можна агентам</string>
     <string name="mcp_others">Інші: %1$s</string>

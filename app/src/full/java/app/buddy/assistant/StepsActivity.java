@@ -77,7 +77,6 @@ public class StepsActivity extends Screen {
         String head = meta == null ? getString(R.string.steps_run_live, when, actions)
                 : getString(R.string.steps_run, when, DateUtils.formatElapsedTime((meta.optLong("end") - start) / 1000),
                 actions, outcome(meta.optString("outcome")));
-        if (meta != null && meta.optLong("context") > 0) head += " · " + getString(R.string.steps_context, Models.tokens(meta.optLong("context")));
         TextView h = sectionLabel(this, head);
         body.addView(h, gap(20));
         if (actions == 0) {

@@ -1,10 +1,13 @@
-"""buddy-hermes.py: its server's parts, with stand-ins for Hermes and for Buddy (no Hermes needed)."""
+"""buddy-hermes.py: its server's parts, with stand-ins for Hermes and for Buddy (no Hermes needed). And buddy-hermes: an
+update never ends a message that began just before it, and a start waits for another's repair no longer than it takes."""
 import http.client
 import http.server
 import json
 import os
 import pathlib
+import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -106,7 +109,17 @@ until(lambda: ended and got)
 assert b in door.running and not a.calls
 assert call(door.base("aaa") + "/mcp?chat=aaa")[0] == 401
 door.running.clear()
-assert bh.Door(tmp).key("aaa") == door.key("aaa")  # the same from one start to the next
+# the same from one start to the next; something else on its port: another port, with other keys
+at, kept = door.http.server_address, door.since
+door.http.shutdown()
+door.http.server_close()
+again = bh.Door(tmp)
+assert not again.moved and (again.base("aaa"), again.since) == (door.base("aaa"), kept)
+bh.Door.PORT_WAIT = 0.3
+door = bh.Door(tmp)
+assert door.moved and door.http.server_address != at and door.key("aaa") != again.key("aaa")
+again.http.shutdown()
+again.http.server_close()
 
 # ---- Hermes: answers by what it's told, and keeps what it was asked
 HERMES = r'''
@@ -198,6 +211,14 @@ assert first.split(" ")[0] == "chat" and first.split(" ")[2:] == ["-", ""], firs
 _, asks = message("with one", model="custom:buddy-one:m", effort="high")
 assert [m for m, _ in asks] == ["session/set_model", "session/set_config_option", "session/prompt"]
 assert open(session).read().endswith(" high custom:buddy-one:m")
+# (a server that has only the file names the model again once the services' address is another than back then)
+acp.open.clear()
+_, asks = message("the same address", model="custom:buddy-one:m", effort="high")
+assert [m for m, _ in asks] == ["session/load", "session/prompt"], asks
+acp.open.clear()
+os.utime(session, (door.since - 9, door.since - 9))
+_, asks = message("another address", model="custom:buddy-one:m", effort="high")
+assert [m for m, _ in asks] == ["session/load", "session/set_model", "session/prompt"], asks
 acp.open.clear()
 _, asks = message("default")
 assert [m for m, _ in asks] == ["session/load", "session/set_model", "session/set_config_option", "session/prompt"], asks
@@ -289,3 +310,100 @@ acp.p.kill()
 assert "Hermes ended" in mine.makefile("r").read() and acp.closed
 sys.stderr = sys.__stderr__
 print("hermes server: ok")
+
+
+# ---- buddy-hermes itself, installed in a folder here: its Python runs a stand-in for buddy-hermes.py, which says it
+# started and waits to be told to end; nothing is downloaded (curl fails); flock can be made to wait first
+box = pathlib.Path(tempfile.mkdtemp())
+V = box / "hermes-dir"
+(V / "env/bin").mkdir(parents=True)
+(V / "env/bin/python").symlink_to(sys.executable)
+(box / "bin").mkdir()
+shutil.copy(file.with_name("buddy-hermes"), box / "buddy-hermes")
+(box / "hermes").symlink_to("buddy-hermes")  # (as ~/.local/bin/hermes)
+(box / "buddy-hermes.py").write_text("""import os, sys, time
+at = sys.argv[-1] if sys.argv[1] == "--buddy-run" else sys.argv[2]
+open(at + ".started", "w").close()
+end = time.monotonic() + 40
+while not os.path.exists(at + ".end") and time.monotonic() < end:
+    time.sleep(0.02)
+""")
+(box / "bin/curl").write_text("#!/bin/sh\necho asked >> '%s/curl.log'\nexit 1\n" % box)
+# (WAIT_FOR="<flock's arguments>=<file>": that call says it is there in <file>.at, and goes on once <file> exists)
+(box / "bin/flock").write_text("""#!/bin/sh
+if [ -n "$WAIT_FOR" ] && [ "$*" = "${WAIT_FOR%%=*}" ]; then
+  : > "${WAIT_FOR#*=}.at"
+  while [ ! -e "${WAIT_FOR#*=}" ]; do sleep 0.05; done
+fi
+exec """ + shutil.which("flock") + ' "$@"\n')
+for p in ("curl", "flock"):
+    (box / "bin" / p).chmod(0o755)
+started = []
+
+
+def hermes(*args, name="hermes", wait_for=""):
+    env = dict(os.environ, BUDDY_HERMES_DIR=str(V), PATH=str(box / "bin") + ":" + os.environ["PATH"], WAIT_FOR=wait_for)
+    p = subprocess.Popen(["sh", str(box / name), *map(str, args)], env=env, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    started.append(p)
+    return p
+
+
+def is_there(name):
+    return (box / name).exists
+
+
+try:
+    # a message under way, and the idle server beside it: the update refuses, and both live
+    idle = hermes("--buddy-serve", box / "idle", "hold", name="buddy-hermes")
+    run = hermes("--buddy-run", box / "a")
+    until(is_there("idle.started"))
+    until(is_there("a.started"))
+    update = hermes("--buddy-install", "v9", name="buddy-hermes")
+    assert "answering a message" in update.communicate(timeout=20)[0] and update.returncode == 1
+    assert run.poll() is None and idle.poll() is None and not (box / "curl.log").exists()
+    (box / "a.end").touch()
+    assert run.wait(10) == 0
+
+    # one that saw no update a moment before, and hasn't come to its Python yet: the same, and it goes on after it
+    run = hermes("--buddy-run", box / "b", wait_for="-s 9=%s/go" % box)
+    until(is_there("go.at"))
+    update = hermes("--buddy-install", "v9", name="buddy-hermes")
+    assert "answering a message" in update.communicate(timeout=20)[0]
+    (box / "go").touch()
+    until(is_there("b.started"))
+    assert idle.poll() is None
+    # one that begins after the update did, but before its lock
+    update = hermes("--buddy-install", "v9", name="buddy-hermes", wait_for="-n -x 7=%s/go2" % box)
+    until(is_there("go2.at"))
+    second = hermes("--buddy-run", box / "c")
+    until(is_there("c.started"))
+    (box / "go2").touch()
+    assert "answering a message" in update.communicate(timeout=20)[0]
+    assert run.poll() is None and second.poll() is None and idle.poll() is None
+    for n, p in (("b", run), ("c", second)):
+        (box / (n + ".end")).touch()
+        assert p.wait(10) == 0
+
+    # no message: the idle server goes, and the update goes on (to a download that fails here)
+    update = hermes("--buddy-install", "v9", name="buddy-hermes")
+    assert "Couldn't download" in update.communicate(timeout=20)[0] and idle.wait(10) != 0
+
+    # an update cut off: the first start puts the old one back and runs, a second one that also saw it goes on at once
+    (V / "old/src").mkdir(parents=True)
+    slow = hermes("--buddy-run", box / "e", wait_for="-n -x 9=%s/go3" % box)
+    until(is_there("go3.at"))
+    first = hermes("--buddy-run", box / "d")
+    until(is_there("d.started"))
+    assert not (V / "old").exists() and (V / "src").is_dir() and not (box / "e.started").exists()
+    (box / "go3").touch()
+    until(is_there("e.started"), 2)
+    for n, p in (("d", first), ("e", slow)):
+        (box / (n + ".end")).touch()
+        assert p.wait(10) == 0
+finally:
+    for p in started:
+        if p.poll() is None:
+            p.kill()
+shutil.rmtree(box)
+print("hermes update: ok")

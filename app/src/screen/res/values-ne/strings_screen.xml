@@ -17,7 +17,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">एजेन्टले %1$s मा पहिलो पटक काम गर्दैछ। के यसले त्यहाँ आफैं काम गरोस्, कि पहिले तपाईंलाई सोधोस्? तपाईं पछि %2$s मा यो बदल्न सक्नुहुन्छ।</string>
     <string name="first_app_trust">%1$s: आफैं काम गर्छ</string>
-    <string name="first_app_hard">%1$s: पहिले मलाई सोध्छ</string>
+    <string name="first_app_hard">%1$s: पठाउने, तिर्ने, मेटाउने… का लागि मेरो स्वीकृति चाहिन्छ</string>
 
     <!-- ===== Background mode (BackgroundActivity, Background): an agent works on a screen of its own that the user doesn't see ===== -->
     <string name="background_brought">तपाईंको स्क्रिनमा सारियो: यो चरणलाई तपाईं चाहिनुहुन्छ। अब यो च्याटका लागि ब्याकग्राउन्ड मोड बन्द छ।</string>
@@ -56,10 +56,12 @@
     <string name="routines_blanks">खाली ठाउँहरू: %1$s</string>
     <string name="routines_last_run">%1$s चल्यो</string>
     <string name="routines_stopped_at">चरण %1$d मा रोकियो</string>
+    <string name="routines_stopped_last">पछिल्लो पटक चरण %1$d मा रोकियो</string>
     <string name="routines_card_waiting">एउटा कार्ड तपाईंको जवाफ पर्खिरहेको छ: तपाईंले जवाफ दिएपछि रुटिन सुरु हुन्छ।</string>
     <string name="routines_hidden">लुकेको स्क्रिनमा चलाउनुहोस्</string>
     <string name="routines_hidden_info">यहाँबाट सुरु गर्ने रुटिनहरू आफ्नै स्क्रिनमा चल्छन्, त्यसैले तपाईं फोन चलाइरहन सक्नुहुन्छ। कार्ड वा प्रश्न भने अझै तपाईंकहाँ आउँछ।</string>
     <string name="routines_run">चलाउनुहोस्</string>
+    <string name="routines_show_steps">चरणहरू</string>
     <string name="routines_running">चलिरहेको…</string>
     <string name="routines_delete">मेटाउनुहोस्</string>
     <string name="routines_delete_title">“%1$s” मेटाउने?</string>

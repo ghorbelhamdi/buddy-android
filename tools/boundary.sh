@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 CORE=(BuddyCore ChatHub Helpers Triggers Team Schedules Lite McpServer Linux Helper Account WebDevices Hidden
   Background Bubble BuddyService OutsideSessions Tips MainActivity ChatActivity Voice)
 # <class> <its members that read the calling chat, or its approvals>
-MEMBERS='Tools ruleRun screenKey pictureKey stoppedNow
+MEMBERS='Tools ruleRun othersRun screenKey pictureKey stoppedNow
 ToolSwitch onForCaller caller filter
 Guard takeApproval approved approvedPlan afterSearch forget runRule'
 # the same of the core's Tools object, whatever it is called there; ScreenHost has a countStep of its own

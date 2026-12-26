@@ -4,7 +4,6 @@ import android.app.Notification;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.os.SystemClock;
 
@@ -35,6 +34,8 @@ public final class CoreService extends Service {
         EVENTS,
         /** Other devices, or computers on Tailscale, may connect. */
         DEVICES,
+        /** A watch the user added may connect, over Bluetooth: Android has a service type for that alone (ServiceTypes). */
+        WATCH,
         /** The SSH server is on. */
         SSH,
         /** A Remote Control session, Claude Code's or Codex's, is on. */
@@ -359,18 +360,41 @@ public final class CoreService extends Service {
      * In the foreground with this notice (WorkNotice). The types are always given: without them Android takes all that
      * the manifest names, and from Android 14 on it refuses the microphone's to an app in the background or without the
      * microphone permission. So that one is asked for only during a live call, and where it is refused all the same, the
-     * call goes deaf in other apps but Buddy keeps its service.
+     * call goes deaf in other apps but Buddy keeps its service. The same goes for a watch's type without Nearby devices.
      */
     void front(int id, Notification n) {
-        if (hears()) {
+        int t = asked = types();
+        while (true) {
             try {
-                startForeground(id, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+                startForeground(id, n, t);
                 return;
             } catch (RuntimeException e) { // (a SecurityException, or ForegroundServiceStartNotAllowedException)
-                CodexLive.log("no microphone in other apps: " + e);
+                int less = ServiceTypes.less(t);
+                if (less == 0) throw e;
+                if (ServiceTypes.hears(t)) CodexLive.log("no microphone in other apps: " + e);
+                t = less;
             }
         }
-        startForeground(id, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+    }
+
+    /** The types it last asked Android for; 0 before the first time. Main thread. */
+    private int asked;
+
+    /** What it runs for has other types than it asked for: front() again. Main thread. */
+    boolean otherTypes() {
+        return types() != asked;
+    }
+
+    private int types() {
+        boolean watch = false, other = false;
+        synchronized (CoreService.class) {
+            for (Hold h : held) {
+                if (h.why == Why.WATCH) watch = true;
+                else other = true;
+            }
+        }
+        if (!watch && !other && asked != 0) return ServiceTypes.deaf(asked); // (it stops in a few seconds)
+        return ServiceTypes.of(watch && Events.bluetoothAllowed(this), other, hears(), android.os.Build.VERSION.SDK_INT);
     }
 
     /** Main thread, after a live call: the service, if it still runs, goes on without the microphone's type. */

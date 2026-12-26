@@ -53,9 +53,15 @@ updating() { ( exec 7>"$V/.install.lock" && flock -n -s 7 ) 2>/dev/null && retur
 hold() {
   [ -d "$V" ] || return 0
   updating && { say "Hermes is being updated. Try again when that's done."; exit 1; }
-  # (recovery first, on its own, alone: another start doing it is waited for, not taken for an update)
+  # (recovery first, on its own, alone: another start doing it is waited for, not taken for an update. Only until the
+  # old one is back: that start then runs Hermes, and holds the lock shared for as long as it does)
   if [ -d "$V/old" ]; then
-    ( timeout 60 flock -x 9 || exit 2
+    ( n=0
+      until flock -n -x 9; do
+        [ -d "$V/old" ] || exit 0
+        n=$((n + 1)); [ $n -le 60 ] || exit 2
+        sleep 1
+      done
       [ -d "$V/old" ] || exit 0
       put_back ) 9>"$V/.recover.lock"
     case $? in
@@ -183,6 +189,15 @@ stop_gateways() {
     $(pgrep -f "^$V/env/bin/python[0-9.]* -m hermes_cli\\.main .*gateway run" 2>/dev/null); do kill "$p" 2>/dev/null; done
 }
 
+# Does Hermes answer a message? Asked while the installer holds $V/.install.lock, so none starts any more: one that passed
+# updating() just before still runs as this script (by its link's name, "hermes"), or as buddy-hermes.py. Looked at twice,
+# as pgrep can miss a process that turns from the one into the other. (The installer's own line has --buddy-install.)
+answering() {
+  pgrep -f "hermes(\\.py)? --buddy-run" >/dev/null 2>&1 && return 0
+  sleep 1
+  pgrep -f "hermes(\\.py)? --buddy-run" >/dev/null 2>&1
+}
+
 # (signing out and saying the version go ahead even when that fails: they must still work then)
 # (installing takes the lock itself; stopping, the keys, signing out and the version need no Hermes that runs)
 case "${1:-}" in --buddy-install|--buddy-cancel|--buddy-stop|--buddy-keys|--buddy-sign-out|--version) ;; *) hold ;; esac
@@ -191,11 +206,10 @@ case "${1:-}" in
     want=$(wanted "${2:-}") || { say "Couldn't find Hermes's newest release on GitHub."; exit 1; }
     echo "BUDDY_TO $want"
     up_to_date "$want" && exit 0 # (nothing to replace: nothing is stopped)
-    # never while it answers a message; Buddy's chats' idle servers, which hold the lock while they wait for one, go
-    pgrep -f "buddy-hermes\\.py --buddy-run" >/dev/null 2>&1 \
-      && { say "Hermes is answering a message. Update it when that's done."; exit 1; }
     mkdir -p "$V" && exec 7>"$V/.install.lock" && exec 9>"$V/.recover.lock" || exit 1
     flock -n -x 7 || { say "Hermes is being updated already."; exit 1; }
+    # never while it answers a message; Buddy's chats' idle servers, which hold the lock while they wait for one, go
+    answering && { say "Hermes is answering a message. Update it when that's done."; exit 1; }
     stop_gateways
     timeout 120 flock -x 9 || { say "Hermes is in use. Try again in a moment."; exit 1; }
     rm -f "$V/updating" # (an older launcher's marker)

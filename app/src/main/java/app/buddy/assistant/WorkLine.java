@@ -9,7 +9,6 @@ import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
@@ -20,11 +19,13 @@ import java.util.Map;
 import static app.buddy.assistant.Ui.*;
 
 /**
- * The slim line under a chat's top bar while its agent works: a spinner, what goes on and for how long ("Working ·
- * 2 min 48 s", or that it waits for its model's answer), and Stop (Stop all for a team; Auto's Next when it applies).
- * A tap on it shows the command that runs and its processes (issue #81); for a team, its members at work, each a tile.
- * Under it, while a model on this phone works, the engine's card (EngineUi.ChatCard), which folds to its line. What
- * the agent does is in the chat itself: each step opens under its own row (WorkUi.Row), the running one by itself.
+ * What a chat's agent does now, over the message box: a spinner, what goes on and for how long ("Working", under it
+ * "2 min 48 s"; or that it waits for its model's answer, or for the user), and Stop (Stop all for a team; Auto's Next
+ * when it applies). A tap on it shows the command that runs and its processes (issue #81); for a team, its members at
+ * work, each a tile. In its place, while a model on this phone works, the engine's card (EngineUi.ChatCard), which folds
+ * to its line. Once there is a live picture of the hidden screen or the page the agent works on, the card with it
+ * (LiveCard), or this line with a tiny one while that is folded, until the run ends; what the engine does is its second
+ * line then. What the agent does is in the chat itself: each step opens under its own row (WorkUi.Row).
  */
 final class WorkLine {
     interface Host {
@@ -33,8 +34,11 @@ final class WorkLine {
 
         void member(Sessions.Session h);
 
-        /** Each second while the chat is on the screen and its agent works: the running step's live picture. */
+        /** Each second while the chat is on the screen and its agent works: the live picture, the running step's text. */
         void tick();
+
+        /** A tap on the live picture, which is of this step. */
+        void picture(Sessions.Msg m);
     }
 
     private static final long EVERY_MS = 1000;
@@ -43,15 +47,26 @@ final class WorkLine {
     /** The agent has had no word from its model this long: the line says it waits; Auto's Next shows after SKIP_MS. */
     static final long QUIET_MS = 30_000, SKIP_MS = 60_000;
 
-    final LinearLayout view, head;
+    final LinearLayout view;
+    final StatusLine head;
     final Button skip;
     final EngineUi.ChatCard engine;
+    /** The engine's card's place: away while there is a live picture, whatever the card itself does. */
+    private final LinearLayout engineBox;
+    private final LiveCard live;
+    private final WorkPane pane;
+    /** The latest step on the hidden screen or a page: the live picture is of it. */
+    private Sessions.Msg pictureOf;
+    /** There is a live picture; the engine works for the chat; there is little height (the picture is folded then). */
+    private boolean pictured, engineLive, low;
+    /** The picture stood still while the chat was out of sight: the run's latest step on a screen counts as just run. */
+    private boolean away;
+    /** The chats where the user folded the live picture. */
+    private static final java.util.Set<String> FOLDED = new java.util.HashSet<>();
     private final Activity a;
     private final ChatHub hub;
     private final Sessions.Session ses;
     private final Host host;
-    private final TextView title;
-    private final Button stop;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
     private String line = "";
@@ -69,35 +84,23 @@ final class WorkLine {
         this.ses = ses;
         this.host = host;
         view = column(a);
-        head = row(a);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setMinimumHeight(dp(a, 48));
-        head.setPaddingRelative(dp(a, 16), dp(a, 2), dp(a, 8), dp(a, 2));
-        FrameLayout mark = new FrameLayout(a);
-        mark.addView(spinner(a, 18), new FrameLayout.LayoutParams(dp(a, 18), dp(a, 18), Gravity.CENTER));
-        head.addView(mark, new LinearLayout.LayoutParams(dp(a, 20), dp(a, 20)));
-        title = text(a, "", 14, TEXT);
-        title.setMaxLines(2); // ("Waiting for Codex's answer · 40 s" beside Stop)
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        title.setFontFeatureSettings("tnum");
-        title.setPaddingRelative(dp(a, 10), 0, dp(a, 8), 0);
-        head.addView(title, weight1());
+        head = new StatusLine(a);
         // Auto: an agent waiting long for its model's answer can be skipped (ChatActivity.paintSkip)
         skip = pill(a, a.getString(R.string.auto_skip), ACCENT_TEXT, ACCENT_SOFT);
         skip.setContentDescription(a.getString(R.string.auto_skip_desc));
         skip.setVisibility(View.GONE);
         LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(a, 44));
         kp.setMarginEnd(dp(a, 6));
-        head.addView(skip, kp);
-        stop = pill(a, a.getString(R.string.chat_stop), ERR, ERR_SOFT);
-        stop.setOnClickListener(v -> hub.stop(ses));
-        head.addView(stop, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(a, 44)));
-        head.setBackgroundResource(ripple(a, false));
-        head.setOnClickListener(v -> {
+        head.addView(skip, head.getChildCount() - 1, kp);
+        head.stop.setOnClickListener(v -> hub.stop(ses));
+        head.setClipToOutline(true); // (the ripple keeps to its round ends)
+        head.setForeground(a.getDrawable(ripple(a, false)));
+        View.OnClickListener more = v -> {
             if (!crew(hub, ses).isEmpty()) crewSheet();
             // (an agent that tells of a command only once it has run has no command here: its processes are still there)
             else if (ses.running && (ses.cmd != null || ses.dev && !ses.phoneStep)) host.command();
-        });
+        };
+        head.setOnClickListener(more);
         view.addView(head, full());
         final EngineUi.ChatCard[] card = new EngineUi.ChatCard[1];
         engine = card[0] = new EngineUi.ChatCard(a, () -> hub.stop(ses), () -> {
@@ -106,10 +109,35 @@ final class WorkLine {
         });
         engine.fold(EngineUi.folded(ses.id));
         engine.view.setVisibility(View.GONE);
-        view.addView(engine.view, full());
-        View rule = new View(a);
-        rule.setBackgroundColor(OUTLINE);
-        view.addView(rule, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(a, 1))));
+        engine.view.setBackground(outlined(a, CARD, 24, LINE, 1));
+        engineBox = column(a);
+        engineBox.addView(engine.view, full());
+        view.addView(engineBox, full());
+        live = new LiveCard(a, () -> {
+            if (pictureOf != null) host.picture(pictureOf);
+        });
+        live.view.setOnClickListener(more);
+        live.stop.setOnClickListener(v -> hub.stop(ses));
+        live.skip.setOnClickListener(v -> {
+            live.next(false);
+            skip.performClick();
+        });
+        live.fold.setOnClickListener(v -> fold(true));
+        live.unfold.setOnClickListener(v -> fold(false));
+        view.addView(live.view);
+        // on the line: the picture where the spinner is, in a place wide enough for a finger, and the button before Stop
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44));
+        pp.setMarginStart(-dp(a, 12));
+        pp.setMarginEnd(-dp(a, 12));
+        head.addView(live.tiny, 0, pp);
+        LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44));
+        up.setMarginEnd(dp(a, 4));
+        head.addView(live.unfold, head.getChildCount() - 1, up);
+        pane = new WorkPane(hub, ses.id, live.picture, () -> { // (the run's first picture: the line grows to the card)
+            arrange();
+            words(crew(hub, ses));
+        });
+        arrange();
         view.setVisibility(View.GONE);
     }
 
@@ -156,7 +184,8 @@ final class WorkLine {
      * What the line says. A team member at work; or, when the agent has sent nothing for a while and runs no shell
      * command, no phone step and no card for the user is waiting, that it waits for its model's answer and for how
      * long (its last step, still shown otherwise, was over long ago: seen with a slow model server); or, instead of
-     * that wait, that its service's server can't be reached. After Stop, that it is stopping, whatever it waited for.
+     * that wait, that its service's server can't be reached (and that the VPN is off, when that is likely why). After
+     * Stop, that it is stopping, whatever it waited for.
      */
     static String line(Context c, Sessions.Session ses, Sessions.Session busy) {
         if (busy != null) return c.getString(R.string.team_member_working, busy.title, busy.status.isEmpty() ? c.getString(R.string.chat_working) : busy.status);
@@ -166,7 +195,7 @@ final class WorkLine {
         String engine = OnPhone.chat(ses) && ses.open.isEmpty() ? OnPhone.workLine(c, ses.id) : null;
         if (engine != null) return engine;
         String lost = cantReach(ses);
-        if (lost != null) return c.getString(R.string.chat_cant_reach, lost);
+        if (lost != null) return c.getString(VpnHint.off(lost) ? R.string.chat_cant_reach_vpn : R.string.chat_cant_reach, lost);
         long quiet = waitingModel(ses);
         if (quiet >= QUIET_MS)
             return c.getString(R.string.chat_waiting_model, ses.brainName(), Rules.Rule.duration(c, (int) (quiet / 1000)));
@@ -203,7 +232,9 @@ final class WorkLine {
 
     /** When to paint the line again: a model on this phone at work, its progress and speed a few times a second. */
     static long tickMs(Sessions.Session ses) {
-        return OnPhone.chat(ses) && (OnPhone.busy() || OnPhone.waiting(ses.id)) ? LIVE_TICK_MS : STRIP_TICK_MS;
+        if (!OnPhone.chat(ses)) return STRIP_TICK_MS;
+        if (OnPhone.paused(ses.id)) return 2000; // (nothing moves, and painting warms the phone it waits for)
+        return OnPhone.busy() || OnPhone.waiting(ses.id) ? LIVE_TICK_MS : STRIP_TICK_MS;
     }
 
     /** What Stop says: Stop all while the team's members work (they stop with the chat). */
@@ -211,10 +242,15 @@ final class WorkLine {
         return crew.isEmpty() ? R.string.chat_stop : R.string.work_stop_all;
     }
 
+    /** For how long the chat's agent has worked, or "". */
+    private static String ran(Context c, Sessions.Session ses) {
+        return ses.running && ses.runFrom > 0 ? WorkUi.time(c, SystemClock.elapsedRealtime() - ses.runFrom) : "";
+    }
+
     /** The line and how long the run goes on (when timed); for a team at work, how many work and how many need the user. */
     static String words(Context c, ChatHub hub, Sessions.Session ses, String line, boolean timed, List<Sessions.Session> crew) {
         if (crew.isEmpty()) {
-            String t = timed && ses.running && ses.runFrom > 0 ? WorkUi.time(c, SystemClock.elapsedRealtime() - ses.runFrom) : "";
+            String t = timed ? ran(c, ses) : "";
             return t.isEmpty() ? line : line + " · " + t;
         }
         int needs = 0, busy = ses.running && !Team.waits(hub, ses) ? 1 : 0;
@@ -226,6 +262,31 @@ final class WorkLine {
                 + (needs == 0 ? "" : " · " + c.getResources().getQuantityString(R.plurals.work_team_needs, needs, needs));
     }
 
+    /** The same on a status line, here and in the bubble; a card that waits for the user is said instead of the line. */
+    static void say(Context c, ChatHub hub, Sessions.Session ses, String line, boolean timed, List<Sessions.Session> crew, StatusLine to) {
+        say(c, hub, ses, line, timed ? ran(c, ses) : "", crew, to);
+    }
+
+    private static void say(Context c, ChatHub hub, Sessions.Session ses, String line, String under, List<Sessions.Session> crew, StatusLine to) {
+        String what = line;
+        int needs = 0;
+        if (!crew.isEmpty()) {
+            int busy = ses.running && !Team.waits(hub, ses) ? 1 : 0;
+            for (Sessions.Session h : crew) {
+                if (needs(h)) needs++;
+                else if (h.running) busy++;
+            }
+            what = c.getString(R.string.work_team_of, busy, ses.team.members.size() + 1);
+            under = needs == 0 ? ran(c, ses) : c.getResources().getQuantityString(R.plurals.work_team_needs, needs, needs);
+        } else if (ses.running && !stopping(ses) && needs(ses)) { // its card is in the chat, or in the bubble
+            needs = 1;
+            what = c.getString(R.string.work_waiting_you);
+        }
+        to.say(what, under);
+        to.mark(needs == 0 ? 0 : R.drawable.ms_shield_person);
+        to.setContentDescription(under.isEmpty() ? what : what + " · " + under);
+    }
+
     // ------------------------------------------------------------------ the line
 
     /** As the chat is now. line: what is going on, in words; timed: how long the run goes on is said after it. */
@@ -234,27 +295,112 @@ final class WorkLine {
         this.timed = timed;
         view.setVisibility(running ? View.VISIBLE : View.GONE);
         List<Sessions.Session> crew = crew(hub, ses);
-        stop.setText(a.getString(stopLabel(crew)));
+        head.stop.setText(a.getString(stopLabel(crew)));
+        live.stop.setText(head.stop.getText());
+        arrange();
         words(crew);
         if (crewSheet != null && crew.isEmpty()) crewSheet.dismiss();
         again();
     }
 
     private void words(List<Sessions.Session> crew) {
-        String s = words(a, hub, ses, line, timed, crew);
-        title.setText(s);
-        head.setContentDescription(s);
+        // beside a live picture: what the agent does, and under it always something (the engine's own line while a model
+        // on this phone works), so neither line comes and goes
+        EngineUi.Status engineNow = pictured && engineLive ? engine.status : null;
+        String what = engineNow == null || stopping(ses) ? line : ses.status.isEmpty() ? a.getString(R.string.chat_working) : ses.status;
+        say(a, hub, ses, what, engineNow != null ? engineNow.line : timed || pictured ? ran(a, ses) : "", crew, head);
+        head.time.setTextColor(engineNow != null && engineNow.warm ? WARN : MUTED);
+        if (pictured) live.say(head);
         if (crewSheet != null && crewTitle != null) { // (its heading and members as the team is now: one that started since comes in)
-            crewTitle.setText(s);
+            crewTitle.setText(words(a, hub, ses, line, timed, crew));
             fillCrew(crew);
         }
     }
 
+    /** The engine's card is live: in place of the line, or its status on the line when there is a live picture. */
+    void engineLive(boolean on) {
+        engineLive = on;
+        arrange();
+    }
+
+    /** There is little height (the keyboard is open, a low window): the picture is folded, whatever the user chose. */
+    void low(boolean on) {
+        low = on;
+    }
+
+    private void fold(boolean on) {
+        if (on) FOLDED.add(ses.id);
+        else FOLDED.remove(ses.id);
+        arrange();
+        // (TalkBack goes on at the button that undoes it: the one tapped is gone)
+        View to = on ? live.unfold : live.fold;
+        to.post(() -> to.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+    }
+
+    /** What stands here now: the line, the engine's card, or the live picture's card (or the line with it, folded). */
+    private void arrange() {
+        if (!ses.running) {
+            pane.forget();
+            pictureOf = null;
+        }
+        pictured = ses.running && pane.of(ses.runFrom);
+        boolean folded = pictured && (low || FOLDED.contains(ses.id)), card = pictured && !folded, next = skip.getVisibility() == View.VISIBLE;
+        head.setVisibility(card || !pictured && engineLive ? View.GONE : View.VISIBLE);
+        engineBox.setVisibility(pictured ? View.GONE : View.VISIBLE);
+        live.view.setVisibility(card ? View.VISIBLE : View.GONE);
+        head.pictured(pictured);
+        live.tiny.setVisibility(folded ? View.VISIBLE : View.GONE);
+        // (not where it can't open, nor beside Next or a long Stop all on a narrow screen: there is no room for both)
+        live.unfold.setVisibility(folded && !low && !next && roomToUnfold() ? View.VISIBLE : View.GONE);
+        live.folded(folded);
+        live.next(next);
+    }
+
+    /** The folded line has room for its button beside the picture, a few words and the whole of Stop. */
+    private boolean roomToUnfold() {
+        Button s = head.stop;
+        float stop = s.getPaint().measureText(s.getText().toString()) + s.getPaddingStart() + s.getPaddingEnd();
+        // (its edges 22, the picture 20, the words 56 and their edges 20, the button 48)
+        return view.getWidth() == 0 || view.getWidth() - stop >= dp(a, 22 + 20 + 56 + 20 + 48);
+    }
+
     // ------------------------------------------------------------------ live
+
+    /**
+     * The live picture as it is now. m: the running step, if it is one on the hidden screen or a page; null: another
+     * kind, or the agent thinks, and the last picture stays. on: the chat is in sight, and nothing over it has it.
+     */
+    void look(boolean on, Sessions.Msg m) {
+        if (!on || !ses.running) {
+            pane.close();
+            away = true;
+            return;
+        }
+        // (no picture yet, back in the chat, or a step too short to be seen: the run's latest such step has it)
+        boolean known = pane.of(ses.runFrom) && !away;
+        for (int i = ses.messages.size() - 1, n = 0; m == null && i >= 0 && n < 60; i--, n++) {
+            Sessions.Msg x = ses.messages.get(i);
+            if (x.madeAt < ses.runFrom || known && x == pictureOf) break;
+            if (WorkUi.Row.onScreen(x.work)) m = x;
+        }
+        away = false;
+        if (m != null) pictureOf = m;
+        pane.keep(m == null ? null : m.work);
+    }
+
+    /** The chat's screen goes: no picture is held or fetched. */
+    void close() {
+        setShown(false);
+        pane.detach();
+    }
 
     /** The chat is on the screen or not: the clock and the live pictures go only while it is. */
     void setShown(boolean on) {
         shown = on;
+        if (!on) {
+            pane.close(); // (it keeps what it shows; a page's frames would go on, and keep the browser up)
+            away = true;
+        }
         again();
     }
 
@@ -286,7 +432,7 @@ final class WorkLine {
     private void crewSheet() {
         if (crewSheet != null) return;
         LinearLayout box = column(a);
-        crewTitle = Ui.title(a, title.getText().toString(), 18);
+        crewTitle = Ui.title(a, words(a, hub, ses, line, timed, crew(hub, ses)), 18);
         box.addView(crewTitle);
         crewGrid = column(a);
         LinearLayout.LayoutParams gp = full();
@@ -344,7 +490,7 @@ final class WorkLine {
 
     /**
      * A member at work: a picture of its latest step, its name in its colour, what it does and for how long. (Not
-     * live: the chat has one live picture at most, its own running step's.)
+     * live: the chat has one live picture at most, its own agent's.)
      */
     private final class Tile {
         final Sessions.Session h;

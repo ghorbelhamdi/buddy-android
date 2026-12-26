@@ -162,13 +162,10 @@ public class RulesActivity extends Screen {
         lh.setGravity(Gravity.CENTER_VERTICAL);
         lh.addView(label(getString(R.string.rules_activity)), weight1());
         if (!log.isEmpty()) {
-            TextView clear = text(this, getString(R.string.rules_activity_clear), 13, ACCENT_TEXT);
-            clear.setPaddingRelative(dp(this, 12), dp(this, 6), 0, dp(this, 6));
-            clear.setOnClickListener(v -> {
+            lh.addView(textAction(this, getString(R.string.rules_activity_clear), v -> {
                 Triggers.clearLog(this);
                 renderList();
-            });
-            lh.addView(clear);
+            }));
         }
         body.addView(lh, gap(24));
         if (log.isEmpty()) body.addView(text(this, getString(R.string.rules_activity_empty), 13, MUTED), gap(6));
@@ -232,6 +229,15 @@ public class RulesActivity extends Screen {
         return c.getString(R.string.rules_checker, Account.nameOf(h) + " · " + name);
     }
 
+    /** The line for an incognito chat's entry: what kept its run from going on, else only that no more is kept. */
+    static String secretLine(android.content.Context c, String kind) {
+        switch (kind) {
+            case "full": case "hidden": return logLine(c, kind, "");
+            case "error": case "failed": return c.getString(R.string.hub_something_wrong);
+            default: return c.getString(R.string.rules_log_incognito);
+        }
+    }
+
     static String logLine(android.content.Context c, String kind, String d) {
         String line;
         switch (kind) {
@@ -243,6 +249,7 @@ public class RulesActivity extends Screen {
             case "hidden": line = c.getString(R.string.rules_log_hidden); break;
             case "busy": line = c.getString(R.string.rules_log_busy); break; // before 2.2.4, a long wait dropped the run
             case "error": line = c.getString(R.string.rules_log_error, d); break;
+            case "failed": line = c.getString(R.string.backup_failed, d); break; // (it ran, and ended on an error)
             default: line = d.isEmpty() ? c.getString(R.string.rules_log_done_empty) : d;
         }
         return line;
@@ -252,9 +259,10 @@ public class RulesActivity extends Screen {
         LinearLayout col = column(this);
         String when = android.text.format.DateUtils.formatSameDayTime(e.optLong("at"), System.currentTimeMillis(),
                 java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).toString();
-        col.addView(single(monoText(this, when + " · " + e.optString("who") + " · " + e.optString("app"), 12, MUTED)));
-        String d = e.optString("detail");
-        String line = logLine(this, e.optString("kind"), d);
+        boolean secret = Triggers.secret(e);
+        col.addView(single(monoText(this, when + " · " + (secret ? getString(R.string.chat_incognito)
+                : e.optString("who") + " · " + e.optString("app")), 12, MUTED)));
+        String line = secret ? secretLine(this, e.optString("kind")) : logLine(this, e.optString("kind"), e.optString("detail"));
         TextView t = text(this, line, 14, TEXT);
         t.setMaxLines(3);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -317,29 +325,33 @@ public class RulesActivity extends Screen {
             body.addView(text(this, getString(R.string.rules_in_chat, boundChat.label()) + " · "
                     + Account.nameOf(boundChat.backend), 15, TEXT), gap(8));
         }
-        java.util.Set<String> notReady = new java.util.HashSet<>();
-        java.util.List<String[]> runners = new java.util.ArrayList<>();
-        for (Account a : Account.ALL) {
-            if (!a.runsRules()) continue;
-            runners.add(new String[]{a.agent, a.name()});
-            if (!SetupState.signedIn(this, a.agent)) notReady.add(a.agent);
-        }
-        String[][] agents = runners.toArray(new String[0][]);
+        final List<Account> runners = new ArrayList<>();
+        for (Account a : Account.ALL) if (a.runsRules()) runners.add(a);
         final FrameLayout agentSlot = new FrameLayout(this);
         final Runnable[] paintAgent = new Runnable[1];
         paintAgent[0] = () -> {
             agentSlot.removeAllViews();
             LinearLayout box = column(this);
-            box.addView(segmented(this, agents, draft.backend, false, v -> {
-                draft.backend = v;
+            LinearLayout agent = row(this);
+            agent.setPaddingRelative(dp(this, 12), dp(this, 8), dp(this, 12), dp(this, 8));
+            agent.setBackground(outlined(this, CARD, 12, OUTLINE, 1));
+            agent.addView(agentTile(this, draft.backend));
+            TextView name = text(this, Account.nameOf(draft.backend), 15, TEXT);
+            name.setPaddingRelative(dp(this, 12), 0, dp(this, 8), 0);
+            agent.addView(name, weight1());
+            agent.addView(icon(this, R.drawable.ms_expand_more, MUTED, 20));
+            agent.setOnClickListener(v -> PickSheet.agent(this, getString(R.string.rules_agent), null, runners, draft.backend, null, true, picked -> {
+                if (picked.equals(draft.backend)) return;
+                draft.backend = picked;
                 draft.model = ""; // model names differ per agent
                 paintAgent[0].run();
                 renderApproval(); // the second AI can depend on the agent
-            }, notReady, v -> Toast.makeText(this, getString(R.string.perms_reviewer_sign_in, Account.nameOf(v)),
-                    Toast.LENGTH_LONG).show()), full());
+            }));
+            box.addView(agent, full());
             // the model: the agent's default, or one picked from its list (a smaller one is quicker and uses less of the plan)
             LinearLayout model = row(this);
             model.setGravity(Gravity.CENTER_VERTICAL);
+            model.setMinimumHeight(dp(this, 48));
             model.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
             model.setBackground(outlined(this, CARD, 12, OUTLINE, 1));
             model.addView(text(this, getString(R.string.chat_model), 15, MUTED), weight1());
@@ -377,7 +389,7 @@ public class RulesActivity extends Screen {
             del.setTextColor(ERR);
             del.setBackground(rounded(this, ERR_SOFT, 12));
             del.setOnClickListener(v -> confirmSheet(this, getString(R.string.rules_delete_title), null,
-                    getString(R.string.rules_delete), true, () -> {
+                    getString(R.string.rules_delete), true, true, () -> {
                         Rules.remove(this, draft.id);
                         finish();
                     }));
@@ -414,7 +426,8 @@ public class RulesActivity extends Screen {
                 : draft.now() ? R.string.rules_approval_now_info : R.string.rules_approval_ask_info), 12, MUTED), gap(8));
         if (draft.countdown() || draft.now()) { // which second AI checks the replies, and where to change it
             TextView checker = text(this, checker(this, draft.backend), 12, ACCENT_TEXT);
-            checker.setPaddingRelative(0, dp(this, 6), 0, dp(this, 6));
+            checker.setMinHeight(dp(this, 44));
+            checker.setGravity(Gravity.CENTER_VERTICAL);
             checker.setOnClickListener(v -> startActivity(new Intent(this, AppPermissionsActivity.class)));
             box.addView(checker, gap(2));
         }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "forum" (Apache-2.0). viewBox="0 -960 960 960" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M280,-240Q263,-240,251.5,-251.5Q240,-263,240,-280L240,-360L760,-360L760,-720L840,-720Q857,-720,868.5,-708.5Q880,-697,880,-680L880,-177Q880,-150,855.5,-139.5Q831,-129,812,-148L720,-240L280,-240ZM240,-440L148,-348Q129,-329,104.5,-339.5Q80,-350,80,-377L80,-840Q80,-857,91.5,-868.5Q103,-880,120,-880L640,-880Q657,-880,668.5,-868.5Q680,-857,680,-840L680,-480Q680,-463,668.5,-451.5Q657,-440,640,-440L240,-440ZM600,-520L600,-800L160,-800L160,-520L600,-520ZM160,-520L160,-800L160,-520Z" />
+    </group>
+</vector>

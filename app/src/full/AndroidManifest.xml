@@ -16,6 +16,9 @@
     <!-- Developer mode: open the installer for apps the agent builds (install_apk) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Buddy's own screens keep other apps' windows off themselves, so nothing covers what an approval says (Screen) -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
     <queries>
         <!-- the home app, to fold the bubble panel when Recents or Home opens -->
         <intent>
@@ -73,5 +76,19 @@
         <receiver
             android:name=".Updates"
             android:exported="false" />
+
+        <!-- Where background mode's helper fetches its key: only Android's shell user is answered (HelperKeys). The
+             permission is one the shell user has and no app can get. -->
+        <provider
+            android:name=".HelperKeys"
+            android:authorities="app.buddy.assistant.helper"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- Keeps Buddy going in the background. Buddy Code has its own entry, with a type more, and entries are only ever added -->
+        <service android:name=".CoreService" android:exported="false" android:foregroundServiceType="specialUse|microphone">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local coding agent server for interactive runs, scheduled tasks and user approvals" />
+        </service>
     </application>
 </manifest>

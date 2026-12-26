@@ -206,60 +206,71 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
 
     // ------------------------------------------------------------------ the tabs
 
-    /** Ways to start without paying: what you get, what it asks of you and what happens to what you send. */
+    /**
+     * Ways to start without paying: what you get, what it asks of you and what happens to what you send. The ones still
+     * to set up come first, with all of it; the ones that are set up last, with what happens to what you send alone.
+     */
     private void free() {
         lead(getString(R.string.conn_free_lead));
-        boolean oc = SetupState.signedIn(this, "opencode");
-        LinearLayout c = card(agentTile(this, "opencode"), getString(R.string.conn_opencode_free), runsIn("opencode"),
-                oc ? getString(R.string.conn_ready) : null, OK);
-        fact(c, R.drawable.ms_speed, R.string.conn_fact_opencode_get);
-        fact(c, R.drawable.ms_person, R.string.conn_fact_opencode_account);
-        fact(c, R.drawable.ms_shield_person, R.string.conn_fact_opencode_privacy);
-        action(c, oc ? null : getString(R.string.common_set_up), v -> agent("opencode"));
-
-        boolean agy = SetupState.signedIn(this, "agy");
-        c = card(agentTile(this, "agy"), getString(R.string.conn_agy_free), runsIn("agy"),
-                agy ? getString(R.string.conn_signed_in) : null, OK);
-        fact(c, R.drawable.ms_speed, R.string.conn_fact_agy_get);
-        fact(c, R.drawable.ms_person, R.string.conn_fact_agy_account);
-        fact(c, R.drawable.ms_shield_person, R.string.conn_fact_agy_privacy);
-        action(c, agy ? null : getString(R.string.signin_with_google), v -> agent("agy"));
-
+        boolean oc = SetupState.signedIn(this, "opencode"), agy = SetupState.signedIn(this, "agy"), cp = SetupState.signedIn(this, "copilot");
         Providers.P or = openRouter();
-        c = card(agentTile(this, "opencode"), getString(R.string.conn_or_free), runsIn("opencode"),
-                or == null ? null : state(or)[0], color(or));
-        fact(c, R.drawable.ms_speed, R.string.conn_fact_or_get);
-        fact(c, R.drawable.ms_person, R.string.conn_fact_or_account);
-        fact(c, R.drawable.ms_shield_person, R.string.conn_fact_or_privacy);
-        action(c, or != null ? null : getString(R.string.conn_or_sign_in), v -> {
-            if (or != null) open(or);
-            else openRouterSignIn(true);
-        });
-
-        boolean cp = SetupState.signedIn(this, "copilot");
-        c = card(agentTile(this, "copilot"), getString(R.string.conn_copilot_free), runsIn("copilot"),
-                cp ? getString(R.string.conn_signed_in) : null, OK);
-        fact(c, R.drawable.ms_speed, R.string.conn_fact_copilot_get);
-        fact(c, R.drawable.ms_person, R.string.conn_fact_copilot_who);
-        fact(c, R.drawable.ms_shield_person, R.string.conn_fact_copilot_privacy);
-        action(c, cp ? null : getString(R.string.signin_with_github), v -> agent("copilot"));
-
-        // a key rather than a sign-in, but free to use within its limits: the one preset that belongs here too
         String[] gemini = preset("Google AI Studio");
-        if (gemini != null) {
-            Providers.P have = byHost(gemini);
-            c = card(iconTile(this, R.drawable.ms_key), getString(R.string.conn_gemini_free),
-                    getString(R.string.agents_runs_in, agents(gemini)), have == null ? null : state(have)[0], color(have));
-            fact(c, R.drawable.ms_speed, R.string.conn_fact_gemini_get);
-            fact(c, R.drawable.ms_credit_card, R.string.conn_fact_gemini_card);
-            fact(c, R.drawable.ms_shield_person, R.string.conn_fact_gemini_privacy);
-            fact(c, R.drawable.ms_public, R.string.conn_fact_gemini_region);
-            action(c, have != null ? null : getString(R.string.conn_or_paste), v -> {
-                if (have != null) open(have);
-                else keys(gemini[0]);
-            });
+        Providers.P ai = gemini == null ? null : byHost(gemini);
+        for (boolean done : new boolean[]{false, true}) {
+            if (done && (oc || agy || or != null || cp || ai != null)) {
+                body.addView(heading(getString(R.string.agents_connected)), gap(24));
+            }
+            if (oc == done) freeCard(agentTile(this, "opencode"), getString(R.string.conn_opencode_free), runsIn("opencode"),
+                    oc ? getString(R.string.conn_ready) : null, OK, new int[][]{{R.drawable.ms_speed, R.string.conn_fact_opencode_get},
+                            {R.drawable.ms_person, R.string.conn_fact_opencode_account},
+                            {R.drawable.ms_shield_person, R.string.conn_fact_opencode_privacy}},
+                    R.string.common_set_up, v -> agent("opencode"));
+            if (agy == done) freeCard(agentTile(this, "agy"), getString(R.string.conn_agy_free), runsIn("agy"),
+                    agy ? getString(R.string.conn_signed_in) : null, OK, new int[][]{{R.drawable.ms_speed, R.string.conn_fact_agy_get},
+                            {R.drawable.ms_person, R.string.conn_fact_agy_account},
+                            {R.drawable.ms_shield_person, R.string.conn_fact_agy_privacy}},
+                    R.string.signin_with_google, v -> agent("agy"));
+            if ((or != null) == done) freeCard(agentTile(this, "opencode"), getString(R.string.conn_or_free), runsIn("opencode"),
+                    or == null ? null : state(or)[0], color(or), new int[][]{{R.drawable.ms_speed, R.string.conn_fact_or_get},
+                            {R.drawable.ms_person, R.string.conn_fact_or_account},
+                            {R.drawable.ms_shield_person, R.string.conn_fact_or_privacy}},
+                    R.string.conn_or_sign_in, v -> {
+                        if (or != null) open(or);
+                        else openRouterSignIn(true);
+                    });
+            if (cp == done) freeCard(agentTile(this, "copilot"), getString(R.string.conn_copilot_free), runsIn("copilot"),
+                    cp ? getString(R.string.conn_signed_in) : null, OK, new int[][]{{R.drawable.ms_speed, R.string.conn_fact_copilot_get},
+                            {R.drawable.ms_person, R.string.conn_fact_copilot_who},
+                            {R.drawable.ms_shield_person, R.string.conn_fact_copilot_privacy}},
+                    R.string.signin_with_github, v -> agent("copilot"));
+            // a key rather than a sign-in, but free to use within its limits: the one preset that belongs here too
+            if (gemini != null && (ai != null) == done) freeCard(iconTile(this, R.drawable.ms_key), getString(R.string.conn_gemini_free),
+                    getString(R.string.agents_runs_in, agents(gemini)), ai == null ? null : state(ai)[0], color(ai),
+                    new int[][]{{R.drawable.ms_speed, R.string.conn_fact_gemini_get},
+                            {R.drawable.ms_credit_card, R.string.conn_fact_gemini_card},
+                            {R.drawable.ms_shield_person, R.string.conn_fact_gemini_privacy},
+                            {R.drawable.ms_public, R.string.conn_fact_gemini_region}},
+                    R.string.conn_or_paste, v -> {
+                        if (ai != null) open(ai);
+                        else keys(gemini[0]);
+                    });
         }
         foot(getString(R.string.conn_free_checked));
+    }
+
+    /** One way of the Free tab. state null: with its button; else it's set up, and a tap on the card opens it. */
+    private void freeCard(View tile, String name, String runs, String state, int stateColor, int[][] facts, int setUp,
+                          View.OnClickListener open) {
+        LinearLayout c = card(tile, name, runs, state, stateColor);
+        for (int[] f : facts) if (state == null || f[0] == R.drawable.ms_shield_person) fact(c, f[0], f[1]);
+        if (state == null) {
+            action(c, getString(setUp), true, open);
+            return;
+        }
+        ((LinearLayout) c.getChildAt(0)).addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+        c.setForeground(getDrawable(ripple(this, false)));
+        c.setClipToOutline(true);
+        c.setOnClickListener(open);
     }
 
     /** An account the user already pays for: sign in with it, in the agent that runs on it. */
@@ -370,7 +381,7 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
                 TextView chip = text(this, pr[0], 14, TEXT);
                 chip.setTypeface(sans(this, 500));
                 chip.setGravity(Gravity.CENTER);
-                chip.setMinHeight(dp(this, 40));
+                chip.setMinHeight(dp(this, 44));
                 chip.setPaddingRelative(dp(this, 14), 0, dp(this, 14), 0);
                 chip.setBackground(rounded(this, CARD2, 12));
                 chip.setOnClickListener(v -> keys(pr[0]));
@@ -433,11 +444,7 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         card.addView(Ui.fact(this, icon, getString(text)), gap(card.getChildCount() == 1 ? 14 : 10));
     }
 
-    /** A card's one button. label null: it's set up already, and the button opens it. */
-    private void action(LinearLayout card, String label, View.OnClickListener l) {
-        action(card, label == null ? getString(R.string.conn_open) : label, label != null, l);
-    }
-
+    /** A card's one button. */
     private void action(LinearLayout card, String label, boolean primary, View.OnClickListener l) {
         Button b = button(this, label, primary);
         b.setOnClickListener(l);
@@ -446,12 +453,15 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         card.addView(b, p);
     }
 
+    private TextView heading(String title) {
+        TextView t = sectionLabel(this, title);
+        t.setPaddingRelative(dp(this, 4), 0, dp(this, 4), 0); // (the page has its own 16dp)
+        return t;
+    }
+
     /** A small heading and the card its rows go in. */
     private LinearLayout section(String title) {
-        TextView t = text(this, title, 13, MUTED);
-        t.setTypeface(sans(this, 600));
-        t.setPaddingRelative(dp(this, 4), 0, dp(this, 4), 0);
-        body.addView(t, gap(22));
+        body.addView(heading(title), gap(22));
         LinearLayout g = group(this);
         body.addView(g, gap(8));
         return g;

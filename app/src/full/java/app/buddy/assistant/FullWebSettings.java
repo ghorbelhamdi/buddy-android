@@ -55,6 +55,7 @@ final class FullWebSettings {
                         Prefs.askNewApps(p.c), on -> Prefs.setAskNewApps(p.c, on), "false");
                 break;
             case "agents tap":
+                p.heading(R.string.safety_testing);
                 p.toggle("tap", R.string.setup_agents_tap, R.string.setup_agents_tap_info, Prefs.agentsTapBuddy(p.c),
                         on -> Prefs.setAgentsTapBuddy(p.c, on), "true");
                 break;
@@ -137,13 +138,14 @@ final class FullWebSettings {
 
     /** What long-pressing power starts: Talk (the bubble listens) or live voice (the bubble's call). */
     private static void assistMode(WebSettings p) throws Exception {
-        p.choice("assist", p.t(R.string.setup_assist), p.t(R.string.setup_assist_info), Prefs.assistMode(p.c),
+        p.choice("assist", p.t(R.string.setup_assist_opens), p.t(R.string.setup_assist_info), Prefs.assistMode(p.c),
                 new String[][]{{"talk", p.t(R.string.bubble_talk)}, {"live", p.t(R.string.live_option)}}, v -> Prefs.setAssistMode(p.c, v));
     }
 
     private static void liveVoice(WebSettings p) throws Exception {
         final Context c = p.c;
         ArrayList<String[]> live = new ArrayList<>();
+        p.heading(R.string.live_option);
         live.add(new String[]{"", p.t(R.string.setup_live_agent_default)});
         for (String[] a : p.ready()) if (Arrays.asList("claude","codex","opencode","agy","grok","copilot","pi").contains(a[0])) live.add(a);
         p.choice("live", p.t(R.string.setup_live_agent), p.t(R.string.setup_live_agent_info, Account.nameOf(Prefs.backend(c))),
@@ -168,8 +170,14 @@ final class FullWebSettings {
             p.action("remove", p.t(R.string.background_title), p.t(R.string.background_remove_text),
                     R.string.background_remove, v -> Hidden.remove(c), false);
         } else p.phone(p.t(R.string.background_title), p.t(R.string.background_needs_linux));
+        p.heading(R.string.ui_nav_chats);
         p.toggle("default", R.string.background_default, R.string.background_default_info, Prefs.backgroundDefault(c),
                 on -> Prefs.setBackgroundDefault(c, on), "true");
+        p.toggle("mute", R.string.background_mute, R.string.background_mute_info, Prefs.muteHidden(c), on -> {
+            Prefs.setMuteHidden(c, on);
+            Hidden.muteCheck(c);
+        });
+        p.heading(R.string.background_keep);
         p.toggle("restart", R.string.background_restart, Hidden.canSwitchWireless(c) ? R.string.background_restart_info
                 : R.string.background_restart_cant, Prefs.backgroundRestart(c), on -> Hidden.setRestart(c, on), "true");
         p.toggle("lock", R.string.debug_lock, R.string.debug_lock_info, Prefs.debugLock(c), on -> {
@@ -178,10 +186,6 @@ final class FullWebSettings {
         }, "true");
         p.toggle("fixed", R.string.background_fixed, R.string.background_fixed_info, Prefs.backgroundFixed(c),
                 on -> Hidden.setFixedPort(c, on), "true");
-        p.toggle("mute", R.string.background_mute, R.string.background_mute_info, Prefs.muteHidden(c), on -> {
-            Prefs.setMuteHidden(c, on);
-            Hidden.muteCheck(c);
-        });
         p.heading(R.string.background_shell);
         p.toggle("shell", R.string.background_shell_switch, R.string.background_shell_info, Prefs.phoneShell(c),
                 on -> Prefs.setPhoneShell(c, on), "true");
@@ -245,7 +249,8 @@ final class FullWebSettings {
             List<String> blanks = steps == null ? new ArrayList<>() : Routines.blanks(steps);
             rs.put(new JSONObject().put("name", r.optString("name")).put("about", r.optString("about"))
                     .put("summary", RoutinesActivity.summary(c, r, blanks)).put("detail", RoutinesActivity.stepsText(c, r, true))
-                    .put("steps", steps == null ? 0 : steps.length()).put("blanks", new JSONArray(blanks)));
+                    .put("steps", steps == null ? 0 : steps.length()).put("blanks", new JSONArray(blanks))
+                    .put("running", r.optString("name").equals(Routines.RUNNING.get())));
         }
         return rs;
     }

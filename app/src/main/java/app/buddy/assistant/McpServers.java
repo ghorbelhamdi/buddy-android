@@ -6,7 +6,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -18,11 +17,14 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * The user's own MCP servers (Settings → MCP servers, issue #25): servers reached over HTTP whose tools the agents
- * get next to the phone's. Buddy stands between an agent and a server: every agent is given the same kind of
- * address on Buddy itself (http://127.0.0.1:&lt;McpServer.PORT&gt;/mcpx/&lt;name&gt;, with Buddy's own token), and
- * Buddy passes the requests on with the server's key. So a key never enters Buddy's Linux, the five agents need no
+ * The user's own MCP servers (Settings → MCP servers, issue #25): servers reached over HTTP, or started by Buddy in its
+ * Linux as a command (issue #43, McpLocal), whose tools the agents get next to the phone's. Buddy stands between an
+ * agent and a server: every agent is given the same kind of address on Buddy itself
+ * (http://127.0.0.1:&lt;McpServer.PORT&gt;/mcpx/&lt;name&gt;, with Buddy's own token), and Buddy passes the requests
+ * on with the server's key. So a key never enters Buddy's Linux, the five agents need no
  * setup of their own, and a server switched off is off for all of them at once. Not for a notification rule's run.
+ * A command's environment values are kept as a key is, but the agents share the Linux it runs in: one with Linux tools
+ * could read them there while it runs.
  */
 final class McpServers {
     static final String PATH = "/mcpx/";
@@ -31,6 +33,14 @@ final class McpServers {
         /** Its name for the agents: lower-case letters, digits and "_" (tools show as mcp__name__tool). */
         final String id;
         String url = "";
+        /** For a server that runs as a command: the program and its arguments. Null for one with an address. */
+        List<String> command;
+        /** Where the command starts, from the home folder of Buddy's Linux on; "" for that folder itself. */
+        String folder = "";
+        /** The names of its environment values. The values are in Secrets (env). */
+        List<String> env = new ArrayList<>();
+        /** The user has checked this command: before that it never runs, so a pasted list starts nothing. */
+        boolean checked;
         boolean on = true;
         /** [{name, description, sig}] as the server listed them at the last check. */
         JSONArray tools = new JSONArray();
@@ -40,6 +50,7 @@ final class McpServers {
         }
 
         String host() {
+            if (command != null) return McpStdio.line(command);
             String h = android.net.Uri.parse(url).getHost();
             return h == null ? "" : h;
         }
@@ -59,7 +70,14 @@ final class McpServers {
                 JSONObject o = a.getJSONObject(i);
                 S s = new S(o.getString("id"));
                 s.url = o.optString("url");
-                s.on = o.optBoolean("on", true);
+                JSONArray command = o.optJSONArray("command");
+                if (command != null) {
+                    s.command = strings(command);
+                    s.folder = o.optString("folder");
+                    s.env = strings(o.optJSONArray("env"));
+                    s.checked = o.optBoolean("checked");
+                }
+                s.on = o.optBoolean("on", true) && (command == null || s.checked);
                 JSONArray t = o.optJSONArray("tools");
                 if (t != null) s.tools = t;
                 cache.add(s);
@@ -69,6 +87,12 @@ final class McpServers {
         return cache;
     }
 
+    private static List<String> strings(JSONArray a) {
+        List<String> l = new ArrayList<>();
+        for (int i = 0; a != null && i < a.length(); i++) l.add(a.optString(i));
+        return l;
+    }
+
     static synchronized S find(String id) {
         for (S s : all()) if (s.id.equals(id)) return s;
         return null;
@@ -76,6 +100,37 @@ final class McpServers {
 
     static String secretName(String id) {
         return "mcp_" + id;
+    }
+
+    /** Not "mcp_…": a server may be called "env_x". */
+    private static String envSecret(String id) {
+        return "mcpenv_" + id;
+    }
+
+    /** A command's environment values by name. Throws when one can't be read any more. */
+    static Map<String, String> env(Context c, S s) throws java.io.IOException {
+        Map<String, String> env = new java.util.LinkedHashMap<>();
+        if (s.env.isEmpty()) return env;
+        String saved = Secrets.get(c, envSecret(s.id));
+        for (String name : s.env) {
+            try {
+                env.put(name, new JSONObject(saved == null ? "{}" : saved).getString(name));
+            } catch (org.json.JSONException e) {
+                throw new java.io.IOException("The value of " + name + " can't be read any more: enter it again in Settings → MCP servers.");
+            }
+        }
+        return env;
+    }
+
+    /** A copy of a command that may run now, or null: it is switched off, wasn't checked, or isn't there. */
+    static synchronized S runnable(String id) {
+        S s = find(id);
+        if (s == null || s.command == null || !s.on || !s.checked) return null;
+        S copy = new S(id);
+        copy.command = new ArrayList<>(s.command);
+        copy.folder = s.folder;
+        copy.env = new ArrayList<>(s.env);
+        return copy;
     }
 
     /** A name the agents can use, from what the user typed: "My Notes!" → "my_notes". "" when nothing is left. */
@@ -105,11 +160,34 @@ final class McpServers {
         store(c);
     }
 
+    /**
+     * Adds or changes a server that runs as a command. tools: what it offered when the user checked it just now, which
+     * lets it run; null: not checked, so it stays off. The process of the command as it was ends.
+     */
+    static synchronized void save(Context c, S s, List<String> command, String folder, Map<String, String> env, JSONArray tools)
+            throws Exception {
+        if (env.isEmpty()) Secrets.remove(c, envSecret(s.id));
+        else Secrets.put(c, envSecret(s.id), new JSONObject(env).toString());
+        s.command = new ArrayList<>(command);
+        s.folder = folder;
+        s.env = new ArrayList<>(env.keySet());
+        if (tools == null) s.on = s.checked = false;
+        else {
+            s.tools = tools;
+            if (!s.checked) s.on = s.checked = true;
+        }
+        if (find(s.id) == null) all().add(s);
+        McpLocal.stop(s.id, "This MCP server was changed in Buddy.");
+        store(c);
+    }
+
     static synchronized void remove(Context c, String id) {
         S s = find(id);
         if (s == null) return;
         all().remove(s);
         Secrets.remove(c, secretName(id));
+        Secrets.remove(c, envSecret(id));
+        if (s.command != null) McpLocal.stop(id, "This MCP server was removed from Buddy.");
         try {
             store(c);
         } catch (Exception ignored) {
@@ -117,15 +195,17 @@ final class McpServers {
     }
 
     static synchronized void setOn(Context c, S s, boolean on) {
-        s.on = on;
+        s.on = on && (s.command == null || s.checked);
+        if (s.command != null) McpLocal.stop(s.id, "This MCP server was switched off in Buddy."); // (on again: with fresh tries)
         try {
             store(c);
         } catch (Exception ignored) {
         }
     }
 
-    /** The file for Buddy's Linux again as this build writes it, once at start. */
+    /** The file for Buddy's Linux again as this build writes it, once at start; commands an earlier process left end. */
     static void rewrite(Context c) {
+        if (Linux.installed(c)) McpLocal.clean();
         try {
             store(c);
         } catch (Exception ignored) {
@@ -139,7 +219,10 @@ final class McpServers {
     private static synchronized void store(Context c) throws Exception {
         JSONArray a = new JSONArray(), on = new JSONArray();
         for (S s : all()) {
-            a.put(new JSONObject().put("id", s.id).put("url", s.url).put("on", s.on).put("tools", s.tools));
+            JSONObject o = new JSONObject().put("id", s.id).put("url", s.url).put("on", s.on).put("tools", s.tools);
+            if (s.command != null) o.put("command", new JSONArray(s.command)).put("folder", s.folder)
+                    .put("env", new JSONArray(s.env)).put("checked", s.checked);
+            a.put(o);
             if (!s.on) continue;
             JSONArray names = new JSONArray();
             StringBuilder sigs = new StringBuilder();
@@ -148,11 +231,12 @@ final class McpServers {
                 names.put(t.optString("name"));
                 sigs.append(sigs.length() == 0 ? "" : ", ").append(t.optString("sig"));
             }
-            on.put(new JSONObject().put("name", s.id).put("tools", names).put("sigs", sigs.toString()));
+            on.put(new JSONObject().put("name", s.id).put("tools", names).put("sigs", sigs.toString())
+                    .put("command", s.command != null)); // (one to start before an agent asks for it: see warm_servers in buddy-run)
         }
         Prefs.setMcpServers(c, a.toString());
         if (!Linux.installed(c)) return;
-        Linux.write(new File(Linux.root(c), "root/.buddy/mcp-servers.json"), on.toString());
+        LinuxPath.write(Linux.root(c), "root/.buddy/mcp-servers.json", on.toString(), 0600);
     }
 
     /**
@@ -185,13 +269,24 @@ final class McpServers {
                         .put("clientInfo", new JSONObject().put("name", "Buddy").put("version", BuildInfo.VERSION))));
         if (init == null || !init.has("result")) throw new Exception(said(init, "The server didn't answer \"initialize\"."));
         rpc(url, header, session, new JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized"));
+        int[] id = {1};
+        return tools((method, params) -> rpc(url, header, session, new JSONObject().put("jsonrpc", "2.0").put("id", ++id[0])
+                .put("method", method).put("params", params)));
+    }
+
+    /** A request to a server Buddy is connected to; the whole answer, or null. */
+    interface Ask {
+        JSONObject ask(String method, JSONObject params) throws Exception;
+    }
+
+    /** A server's tools as [{name, description, sig}], whichever way it is reached. */
+    static JSONArray tools(Ask server) throws Exception {
         JSONArray out = new JSONArray();
         String cursor = null;
         for (int page = 0; page < 50; page++) { // a server pages a long list: every page is asked for
             JSONObject params = new JSONObject();
             if (cursor != null) params.put("cursor", cursor);
-            JSONObject r = rpc(url, header, session, new JSONObject().put("jsonrpc", "2.0").put("id", 2 + page)
-                    .put("method", "tools/list").put("params", params));
+            JSONObject r = server.ask("tools/list", params);
             JSONObject result = r == null ? null : r.optJSONObject("result");
             if (result == null) throw new Exception(said(r, "The server didn't list its tools."));
             JSONArray tools = result.optJSONArray("tools");
@@ -315,6 +410,12 @@ final class McpServers {
                     : "The MCP server \"" + id + "\" is switched off in Buddy (Settings → MCP servers).");
             return;
         }
+        if (s.command != null) {
+            // (the token is the run's own; the session's name tells several of one run apart)
+            McpStdio.Answer a = McpLocal.relay(s.id, method, body, headers.get("authorization") + "|" + headers.get("mcp-session-id"));
+            answer(out, a.code, a.json, a.session);
+            return;
+        }
         String[] key = header(c, s.id);
         HttpURLConnection con = (HttpURLConnection) new URL(s.url).openConnection();
         con.setRequestMethod(method);
@@ -380,22 +481,30 @@ final class McpServers {
     }
 
     private static void error(OutputStream out, int code, String message) throws Exception {
-        byte[] b = new JSONObject().put("jsonrpc", "2.0").put("id", JSONObject.NULL).put("error", new JSONObject()
-                .put("code", -32000).put("message", message)).toString().getBytes(StandardCharsets.UTF_8);
-        out.write(("HTTP/1.1 " + code + " Error\r\nContent-Type: application/json\r\nContent-Length: " + b.length
-                + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        answer(out, code, new JSONObject().put("jsonrpc", "2.0").put("id", JSONObject.NULL).put("error", new JSONObject()
+                .put("code", -32000).put("message", message)).toString(), null);
+    }
+
+    private static void answer(OutputStream out, int code, String json, String session) throws java.io.IOException {
+        byte[] b = json == null ? new byte[0] : json.getBytes(StandardCharsets.UTF_8);
+        out.write(("HTTP/1.1 " + code + (code < 300 ? " OK" : " Error") + (json == null ? "" : "\r\nContent-Type: application/json")
+                + (code == 405 ? "\r\nAllow: POST" : "") + (session == null ? "" : "\r\nMcp-Session-Id: " + session)
+                + "\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         out.write(b);
         out.flush();
     }
 
-    /** Servers whose tools aren't known yet (just imported) are asked for them, in the background; then done runs. */
+    /**
+     * Servers whose tools aren't known yet (just imported) are asked for them, in the background; then done runs. Not one
+     * that runs as a command: it runs only once the user has checked it.
+     */
     static void fillIn(final Context c, final Runnable done) {
         final Context app = c.getApplicationContext();
         new Thread(() -> {
             List<S> todo;
             synchronized (McpServers.class) {
                 todo = new ArrayList<>();
-                for (S s : all()) if (s.tools.length() == 0) todo.add(s);
+                for (S s : all()) if (s.command == null && s.tools.length() == 0) todo.add(s);
             }
             for (S s : todo) {
                 try {
@@ -413,11 +522,26 @@ final class McpServers {
 
     // ------------------------------------------------------------ moving the list
 
-    /** The list as other MCP clients write it ({"mcpServers": {name: {url}}}), without the keys. */
+    /**
+     * The list as other MCP clients write it ({"mcpServers": {name: {url}}}, or {command, args, env}), without the keys:
+     * a command's environment has its names, each with nothing in it.
+     */
     static synchronized String exported() {
         try {
             JSONObject servers = new JSONObject();
-            for (S s : all()) servers.put(s.id, new JSONObject().put("type", "http").put("url", s.url));
+            for (S s : all()) {
+                if (s.command == null) {
+                    servers.put(s.id, new JSONObject().put("type", "http").put("url", s.url));
+                    continue;
+                }
+                JSONObject o = new JSONObject().put("type", "stdio").put("command", s.command.get(0))
+                        .put("args", new JSONArray(s.command.subList(1, s.command.size())));
+                JSONObject env = new JSONObject();
+                for (String name : s.env) env.put(name, "");
+                if (env.length() > 0) o.put("env", env);
+                if (!s.folder.isEmpty()) o.put("cwd", s.folder);
+                servers.put(s.id, o);
+            }
             return new JSONObject().put("mcpServers", servers).toString(2);
         } catch (Exception e) {
             return "{}";
@@ -426,8 +550,9 @@ final class McpServers {
 
     /**
      * Takes servers from such a list (a "mcpServers" or "servers" object, or the object of servers itself): each
-     * one with an address is added, with its first header as its key. Returns {added, skipped}: a server that runs
-     * as a command on a computer, one with an address Buddy doesn't connect to, or a name already taken is skipped.
+     * one with an address is added, with its first header as its key. One that runs as a command is added switched off,
+     * and stays so until the user has checked it: pasted text runs nothing. Returns {added, skipped}: one with an
+     * address Buddy doesn't connect to, or a name already taken, is skipped.
      */
     static synchronized int[] imported(Context c, String json) throws Exception {
         JSONObject root = new JSONObject(json.trim());
@@ -440,6 +565,10 @@ final class McpServers {
             JSONObject o = servers.optJSONObject(name);
             String url = o == null ? "" : o.optString("url", o.optString("serverUrl", o.optString("httpUrl"))).trim();
             String id = slug(name);
+            if (o != null && url.isEmpty() && free(id) && command(c, new S(id), o)) {
+                added++;
+                continue;
+            }
             if (o == null || url.isEmpty() || !addressOk(url) || !free(id)) {
                 skipped++;
                 continue;
@@ -456,5 +585,25 @@ final class McpServers {
             added++;
         }
         return new int[]{added, skipped};
+    }
+
+    /** Adds an entry {command, args, env, cwd} of such a list, not checked. False: it has no command Buddy could start. */
+    private static boolean command(Context c, S s, JSONObject o) throws Exception {
+        List<String> command = o.optJSONArray("command") != null ? strings(o.optJSONArray("command")) : new ArrayList<>();
+        if (o.opt("command") instanceof String) command.add(o.getString("command").trim());
+        command.addAll(strings(o.optJSONArray("args")));
+        if (command.isEmpty() || command.get(0).isEmpty()) return false;
+        Map<String, String> env = new java.util.LinkedHashMap<>();
+        JSONObject e = o.optJSONObject("env");
+        if (e != null) for (java.util.Iterator<String> it = e.keys(); it.hasNext(); ) {
+            String name = it.next(), value = e.optString(name);
+            if (!McpStdio.envName(name) || !McpStdio.oneLine(value)) return false; // (one line each: see McpStdio.START)
+            env.put(name, value);
+        }
+        for (String word : command) if (!McpStdio.oneLine(word)) return false;
+        String folder = o.optString("cwd").trim();
+        if (!McpStdio.oneLine(folder)) return false;
+        save(c, s, command, folder, env, null);
+        return true;
     }
 }

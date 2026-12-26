@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">바로 전에 직접 승인함</string>
     <string name="mcp_by_rule">채팅 설정에서 허용됨</string>
     <string name="mcp_by_countdown">알림 규칙이 승인함</string>
-    <string name="mcp_by_reviewer">검토자가 허용함</string>
+    <string name="mcp_by_reviewer">두 번째 AI가 허용함</string>
     <string name="mcp_by_other">Buddy Code에서 승인됨</string>
     <string name="mcp_may">에이전트가 할 수 있는 일</string>
     <string name="mcp_others">나머지: %1$s</string>

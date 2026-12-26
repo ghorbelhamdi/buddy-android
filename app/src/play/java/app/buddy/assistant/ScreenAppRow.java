@@ -7,10 +7,8 @@ import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 import java.lang.ref.WeakReference;
@@ -42,21 +40,19 @@ final class ScreenAppRow {
 
     // ------------------------------------------------------------------ the row
 
-    /** Into the card, after a line. Called each time the page is drawn. */
+    /** Into the group, which draws the lines (Ui.rowGroup). Called each time the page is drawn. */
     static void add(SetupActivity a, LinearLayout card) {
         on(a);
         if (stale && !connecting) lookAgain(a);
         McpLink.Look l = last;
         if (l == null && !McpLink.paired(a) || l != null && l.state == McpLink.State.NONE) return;
-        View line = new View(a);
-        line.setBackgroundColor(LINE);
-        LinearLayout.LayoutParams lp = inset(a);
-        lp.height = dp(a, 1);
-        card.addView(line, lp);
         card.addView(protect(row(a, l)), full());
-        if (McpLink.paired(a)) card.addView(protect(switchRow(a, a.getString(R.string.screen_app_outside),
+        if (!McpLink.paired(a)) return;
+        LinearLayout outside = switchRow(a, a.getString(R.string.screen_app_outside),
                 a.getString(R.string.screen_app_outside_info, McpLink.label(a)), Prefs.outsideScreen(a),
-                on -> Prefs.setOutsideScreen(a, on))), full());
+                on -> Prefs.setOutsideScreen(a, on));
+        outside.setPaddingRelative(dp(a, 68), dp(a, 12), dp(a, 16), dp(a, 12)); // (under the other rows' texts)
+        card.addView(protect(outside), full());
     }
 
     private static View row(SetupActivity a, McpLink.Look l) {
@@ -64,10 +60,7 @@ final class ScreenAppRow {
         all.setPaddingRelative(dp(a, 16), dp(a, 10), dp(a, 16), dp(a, 10));
         all.setBackgroundResource(ripple(a, false));
         LinearLayout r = Ui.row(a);
-        FrameLayout ic = new FrameLayout(a);
-        ic.setBackground(rounded(a, CARD2, 12));
-        ic.addView(icon(a, R.drawable.ms_smartphone, MUTED, 22), new FrameLayout.LayoutParams(dp(a, 22), dp(a, 22), Gravity.CENTER));
-        r.addView(ic, new LinearLayout.LayoutParams(dp(a, 40), dp(a, 40)));
+        r.addView(iconTile(a, R.drawable.ms_smartphone));
         LinearLayout t = column(a);
         t.setPaddingRelative(dp(a, 12), 0, dp(a, 8), 0);
         t.addView(title(a, l == null ? a.getString(R.string.screen_app_title) : l.label, 15));
@@ -121,12 +114,13 @@ final class ScreenAppRow {
             first.setOnClickListener(v -> what.run());
             b.addView(first, weight1());
         }
-        Button remove = outlinedButton(a, a.getString(R.string.screen_app_remove), TEXT2);
+        Button remove = dangerButton(a, a.getString(R.string.screen_app_remove));
         remove.setSingleLine(false);
-        remove.setOnClickListener(v -> {
-            McpLink.unpair(a);
-            lookAgain(a);
-        });
+        remove.setOnClickListener(v -> confirmSheet(a, a.getString(R.string.web_remove_title, McpLink.label(a)),
+                a.getString(R.string.screen_app_remove_text), a.getString(R.string.screen_app_remove), true, true, () -> {
+                    McpLink.unpair(a);
+                    lookAgain(a);
+                }));
         LinearLayout.LayoutParams p = weight1();
         if (label != 0) p.setMarginStart(dp(a, 8));
         b.addView(remove, p);

@@ -114,7 +114,7 @@ final class GitHub {
 
     static synchronized void cancel() {
         step = Step.IDLE;
-        if (process != null) process.destroy();
+        if (process != null) Linux.stop(process);
         changed();
     }
 

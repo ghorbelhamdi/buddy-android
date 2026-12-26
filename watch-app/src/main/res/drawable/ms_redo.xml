@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols "undo" (Apache-2.0), mirrored: redo. viewBox="0 -960 960 960" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
+    <group android:pivotX="480" android:scaleX="-1">
+        <group android:translateY="960">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M280,-200L280,-280L564,-280Q627,-280,673.5,-320Q720,-360,720,-420Q720,-480,673.5,-520Q627,-560,564,-560L312,-560L416,-456L360,-400L160,-600L360,-800L416,-744L312,-640L564,-640Q661,-640,730.5,-577Q800,-514,800,-420Q800,-326,730.5,-263Q661,-200,564,-200L280,-200Z" />
+        </group>
+    </group>
+</vector>

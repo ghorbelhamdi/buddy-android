@@ -21,9 +21,6 @@ import android.webkit.WebView;
 
 import org.json.JSONObject;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -145,9 +142,7 @@ final class CodexLive {
     private static final ExecutorService logger = Executors.newSingleThreadExecutor();
     private static volatile long logStart;
 
-    private static File logFile() {
-        return new File(Linux.root(app), "root/.buddy/live.log");
-    }
+    private static final String LOG = "root/.buddy/live.log";
 
     /** One line in the call's log, any thread. */
     static void log(String what) {
@@ -155,8 +150,8 @@ final class CodexLive {
         final String line = String.format(java.util.Locale.ROOT, "%8.2f %s\n",
                 (SystemClock.elapsedRealtime() - logStart) / 1000.0, what.replace('\n', ' '));
         logger.execute(() -> {
-            try (FileOutputStream o = new FileOutputStream(logFile(), true)) {
-                o.write(line.getBytes(StandardCharsets.UTF_8));
+            try {
+                LinuxPath.append(Linux.root(app), LOG, line);
             } catch (Exception ignored) {
             }
         });
@@ -166,12 +161,7 @@ final class CodexLive {
         logStart = SystemClock.elapsedRealtime();
         logger.execute(() -> {
             try {
-                File f = logFile();
-                f.getParentFile().mkdirs();
-                try (FileOutputStream o = new FileOutputStream(f, false)) {
-                    o.write(("live voice call, " + new java.util.Date() + ", Buddy " + BuildInfo.VERSION + "\n")
-                            .getBytes(StandardCharsets.UTF_8));
-                }
+                LinuxPath.write(Linux.root(app), LOG, "live voice call, " + new java.util.Date() + ", Buddy " + BuildInfo.VERSION + "\n", 0600);
             } catch (Exception ignored) {
             }
         });
@@ -208,6 +198,7 @@ final class CodexLive {
         if (!Voice.micAllowed(c)) return c.getString(R.string.voice_mic_needed);
         if (ses != null) end(null);
         Voice.stopListening();
+        Voice.cancelRemote(); // (a watch hears that the phone listens now)
         Voice.stopSpeaking();
         app = c.getApplicationContext();
         SpeechPause.listen(app); // a live voice call listens the whole time: media stays paused until it ends (#56)
@@ -227,7 +218,7 @@ final class CodexLive {
             log("start failed: " + e);
             ses = null;
             CoreService.release(app, CoreService.Why.LIVE, CALL);
-            return c.getString(R.string.dictation_chatgpt_start_failed, e.getMessage());
+            return c.getString(R.string.dictation_chatgpt_start_failed, said(e));
         }
         screenOff = new BroadcastReceiver() {
             @Override
@@ -245,10 +236,19 @@ final class CodexLive {
     }
 
     /**
-     * End the call (main thread); why: shown in the chat, or null. The chat and the bar change at once; the microphone,
-     * the page and the call are let go each on its own, so one that hangs can't hold up the rest.
+     * End the call (main thread); why: shown in the chat, or null when the user ended it. The chat and the bar change at
+     * once; the microphone, the page and the call are let go each on its own, so one that hangs can't hold up the rest.
      */
     static void end(String why) {
+        end(why, false);
+    }
+
+    /** The call broke off (main thread): why is shown as an error. */
+    private static void fail(String why) {
+        end(why, true);
+    }
+
+    private static void end(String why, boolean failed) {
         final Sessions.Session s = ses;
         if (s == null) return;
         log("end: " + (why == null ? "End" : why));
@@ -311,7 +311,11 @@ final class CodexLive {
         try {
             if (hub.sessions.find(s.id) != null) {
                 if (!left.isEmpty()) hub.note(s, Kind.USER, left);
-                hub.note(s, Kind.STEP, why == null ? app.getString(R.string.live_ended) : app.getString(R.string.live_ended_why, why));
+                // a reason gets a line of its own: as a step it was folded away under "N tool calls", and a call that
+                // broke off at once seemed to end without a word (issue #197). (Not an error while the agent works: a
+                // run's errors are read as its own, by Auto for a limit, by a rule to run it again.)
+                if (why == null) hub.note(s, Kind.STEP, app.getString(R.string.live_ended));
+                else hub.note(s, failed && !s.running ? Kind.ERROR : Kind.NOTE, app.getString(R.string.live_ended_why, why));
             }
         } catch (Exception e) {
             log("end: note " + e);
@@ -325,7 +329,7 @@ final class CodexLive {
             if (ses == null) return;
             long now = SystemClock.elapsedRealtime();
             if (!connected && now - started > CONNECT_MS) {
-                end(app.getString(R.string.dictation_chatgpt_no_connect, app.getString(R.string.dictation_stage_connecting)));
+                fail(app.getString(R.string.dictation_chatgpt_no_connect, app.getString(R.string.dictation_stage_connecting)));
                 return;
             }
             if (!sent && heard.length() > 0 && now - lastHeard > PAUSE_MS) utterance("pause");
@@ -475,10 +479,10 @@ final class CodexLive {
                         .put("threadId", t).put("role", "user").put("text", text), 15_000);
                 if (r.has("error")) throw new Exception(r.getJSONObject("error").optString("message"));
             } catch (Exception e) {
-                final String msg = e.getMessage();
+                final String msg = said(e);
                 log("to voice failed: " + msg);
                 main.post(() -> {
-                    if (owns(t)) end(app.getString(R.string.dictation_chatgpt_error, msg));
+                    if (owns(t)) fail(app.getString(R.string.dictation_chatgpt_error, msg));
                 });
             }
         }, "codex-live-text").start();
@@ -557,18 +561,39 @@ final class CodexLive {
                 break;
             }
             case "thread/realtime/error": {
-                final String msg = p.optString("message");
+                final String msg = said(p.optString("message"));
                 main.post(() -> {
-                    if (ses != null) end(CodexDictation.voiceError(app, msg));
+                    if (ses != null) fail(CodexDictation.voiceError(app, msg));
                 });
                 break;
             }
-            case "thread/realtime/closed":
+            case "thread/realtime/closed": { // (not after End, nor after an error, which has already ended it)
+                final String t = p.optString("threadId"), msg = said(p.isNull("reason") ? "" : p.optString("reason"));
                 main.post(() -> {
-                    if (ses != null) end(null);
+                    if (owns(t)) fail(app.getString(R.string.dictation_chatgpt_error, msg));
                 });
                 break;
+            }
         }
+    }
+
+    /** Codex's app server stopped (any thread): what is said in the call would no longer come. */
+    static void serverStopped() {
+        final String t = thread;
+        if (t == null) return;
+        final String why = CodexDictation.stopped();
+        main.post(() -> {
+            if (owns(t)) fail(why);
+        });
+    }
+
+    /** What went wrong, in its own words; or that there are none. */
+    private static String said(String message) {
+        return message.trim().isEmpty() ? app.getString(R.string.dictation_no_details) : message;
+    }
+
+    private static String said(Exception e) {
+        return e.getMessage() == null ? e.toString() : said(e.getMessage());
     }
 
     /** The user finished saying something (main thread): it goes to the chat, as if typed. */
@@ -687,6 +712,9 @@ final class CodexLive {
     private static void openPage() {
         web = new WebView(app);
         web.getSettings().setJavaScriptEnabled(true);
+        // (it can call Buddy's methods, and needs no files or content of the phone's: the page is in the app)
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -765,7 +793,10 @@ final class CodexLive {
             public void failed(String why) {
                 CodexLive.log("page failed: " + why);
                 main.post(() -> {
-                    if (web == mine) end(app.getString(R.string.dictation_chatgpt_error,
+                    if (web != mine) return;
+                    // the page's own two reasons (see PAGE) in the user's language; others come from the WebView
+                    if ("microphone".equals(why)) fail(app.getString(R.string.dictation_mic_failed));
+                    else fail(app.getString(R.string.dictation_chatgpt_error,
                             "the connection failed".equals(why) ? app.getString(R.string.dictation_connection_failed) : why));
                 });
             }
@@ -795,10 +826,10 @@ final class CodexLive {
             if (r.has("error")) throw new Exception(r.getJSONObject("error").optString("message"));
             if (!owns(t)) CodexDictation.request("thread/realtime/stop", new JSONObject().put("threadId", t), 5000); // ended meanwhile
         } catch (Exception e) {
-            final String msg = e.getMessage();
+            final String msg = said(e);
             log("call failed: " + msg);
             main.post(() -> {
-                if (web == page) end(app.getString(R.string.dictation_chatgpt_start_failed, msg) + CodexDictation.about404(app, msg));
+                if (web == page) fail(app.getString(R.string.dictation_chatgpt_start_failed, msg) + CodexDictation.about404(app, msg));
             });
         }
     }

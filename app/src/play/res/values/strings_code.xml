@@ -72,7 +72,8 @@
     <!-- Toast after the user stopped the running task. -->
     <string name="service_stopped_toast">Stopped.</string>
     <!-- Result of the check of a model: it can use tools. No period. -->
-    <string name="conn_check_tools">It can call a tool, so it can use Buddy\'s tools</string>
+    <string name="conn_check_tools">It can use Buddy’s tools</string>
+    <string name="conn_check_tools_failed">It can’t use Buddy’s tools</string>
     <!-- %1$s = the service or model. -->
     <string name="conn_no_tools_warning">%1$s answered, but couldn\'t call a tool when Buddy tested it. Like this it can chat, but not use Buddy\'s tools.</string>
 
@@ -88,6 +89,7 @@
     <!-- Row that opens the page named perms_title. -->
     <string name="setup_app_permissions">Button rules and second AI</string>
     <string name="setup_app_permissions_info">Which buttons on web pages always ask you first and which never do, and the AI that checks your notification rules\' replies.</string>
+    <string name="setup_app_permissions_short">Which buttons on web pages ask, and which AI checks replies</string>
     <string name="setup_rules_info">Let an agent act when a notification arrives: answer a message, sum up a long one, tell you what matters…</string>
     <!-- Warning under "Linux tools in new chats" while it is on. -->
     <string name="setup_dev_mode_warning">Best left off: turn Linux tools on just in the chats that need them. When they\'re on, a malicious message or web page could try to trick the agent into running commands. Approval cards still guard sending, posting, buying and deleting on web pages.</string>
@@ -113,7 +115,7 @@
     <string name="perms_reviewer_about">A temporary session without tools: it sees the rule\'s instruction, the notification and the reply, and says allow or ask you. Rules that run on another agent are checked by Claude Code (or Codex).</string>
     <!-- Follows perms_reviewer_about. "the countdown" = the time a rule's card waits before it approves itself. -->
     <string name="perms_reviewer_rules">It checks a reply before the countdown sends it, or before it goes out without asking.</string>
-    <string name="perms_rules_intro">For buttons on web pages in the background browser. A rule counts on every page. Tap a rule to remove it.</string>
+    <string name="perms_rules_intro">For buttons on web pages in the background browser. A rule counts on every page.</string>
     <!-- A button rule, on a chip. %1$s = the button's label, e.g. Send. -->
     <string name="guard_rule_all_apps">%1$s · all web pages</string>
     <!-- Under a rule's "Before acting" choice, tappable. %1$s = the reviewer, e.g. Claude Code · Haiku. -->
@@ -135,10 +137,10 @@
     <!-- On the card of the model Qwen4, the only one Buddy Code runs on the phone. -->
     <string name="onphone_note_qwen4">By Alibaba. Big and slow, for longer tasks such as building an app. Runs on Buddy\'s own engine.</string>
     <!-- One of three short facts side by side, next to "Works without internet". A few words. -->
-    <string name="onphone_fact_simple">Handles longer tasks, but slowly</string>
+    <string name="onphone_lead">It works without internet, and nothing you write leaves the phone. It handles longer tasks, but slowly.</string>
     <string name="conn_phone_small">Qwen4 is slower than the models online and makes more mistakes. It can still do tasks with several steps, such as building a small app.</string>
     <!-- %1$s = the phone's memory, like "15.6 GB". "storage" = the phone's storage, where the model's files are. -->
-    <string name="conn_phone_ram">This phone has %1$s of memory. Qwen4 uses about 6 GB of it while it runs, and reads the rest of the model from storage.</string>
+    <string name="conn_phone_ram">This phone has %1$s of memory. Qwen4 uses about 7 GB of it while it runs, and reads the rest of the model from storage.</string>
     <!-- On the Storage page, under "Models on this phone". -->
     <string name="storage_models_info">Models downloaded for chats</string>
 
@@ -183,6 +185,8 @@
     <string name="screen_app_again">Connect again</string>
     <!-- Button: end the connection of the two apps. -->
     <string name="screen_app_remove">Remove pairing</string>
+    <!-- Under the question whether to end the pairing (web_remove_title with the other app's name). -->
+    <string name="screen_app_remove_text">Agents can no longer use the phone\'s screen, until you connect the two apps again.</string>
     <!-- State of the connection. -->
     <string name="screen_app_on">Connected. Agents can use this phone\'s screen.</string>
     <!-- State. %1$s = the other app's name. "Screen access" is what that app calls its accessibility service: use the words of its string mcp_access_off. -->
@@ -209,8 +213,6 @@
     <string name="tools_group_lent">From %1$s</string>
     <!-- Row under the apps a chat's agent used, each with its approval mode: it opens the app where the modes are set. %1$s = that app's name. -->
     <string name="chat_approvals_lent">Change this in %1$s</string>
-    <!-- A short message: the tap on Approve or Deny, on the small screen over the app in front, didn't count. -->
-    <string name="screen_card_covered">Another app\'s window is over this screen. Close it and tap again.</string>
     <!-- A line in the chat, over the button Continue, and a short message: why the agent waits. Each one names that button with the
          word it has in your language (browser_continue). "A call" is a phone call. The last one is for a pause the user asked for. -->
     <string name="lent_paused_touch">Paused because you touched the screen. Tap Continue to go on.</string>

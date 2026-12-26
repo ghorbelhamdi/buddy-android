@@ -50,6 +50,11 @@ final class Auto {
         return s != null && s.auto && eligible(c, s);
     }
 
+    /** Auto sends the chat's next message: the chat is on Auto, and no agent picked by hand waits for its work to end. */
+    static boolean next(Context c, Sessions.Session s) {
+        return applies(c, s) && s.nextAgent.isEmpty();
+    }
+
     // ------------------------------------------------------------------ routes
 
     /** Every route, in the user's order of the rows, ticked as this chat has them (ses null: all ticked). */

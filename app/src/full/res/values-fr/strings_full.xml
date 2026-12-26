@@ -36,7 +36,7 @@
     <string name="onboarding_safety_auto_title">Agir en autonomie</string>
     <string name="onboarding_safety_auto_text">Aucune confirmation : l\'agent fait simplement ce que vous avez demandé, comme allumer une caméra ou une lampe.</string>
     <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
-    <string name="onboarding_safety_note">Vous pouvez modifier ce choix pour chaque appli à tout moment : Paramètres → Sécurité et approbations → Autorisations des applis. Réglez une appli sur Libre pour que l\'agent y travaille sans confirmation, ou sur Strict pour que Buddy lui-même vous demande.</string>
+    <string name="onboarding_safety_note">Vous pouvez modifier ce choix pour chaque appli à tout moment : Paramètres → Sécurité et approbations → Autorisations des applis. Réglez une appli sur « Libre » pour que l\'agent y travaille sans confirmation, ou sur « Demander avant » pour que Buddy lui-même vous demande.</string>
     <!-- "Settings" = Android's Settings app. -->
     <string name="onboarding_try_text">Essayez une première tâche. Buddy va ouvrir les Paramètres et les lire pour vous.</string>
     <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
@@ -103,8 +103,7 @@
     <string name="bubble_pill_hold_hint">appui long sur la bulle : Arrêter et plus encore</string>
     <!-- %1$s: the current status text. -->
     <string name="bubble_pill_status_hold_hint">%1$s · appui long sur la bulle : Arrêter et plus encore</string>
-    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide
-         (about 12 characters); longer labels are cut off. -->
+    <!-- Hold menu: the actions in a column out of the bubble while it is held, each with its name beside it. Keep them short. -->
     <string name="menu_stop_task">Arrêter</string>
     <string name="menu_pause">Pause</string>
     <!-- Dictate an extra instruction for the agent while it works. -->
@@ -194,7 +193,6 @@
     <string name="steps_none">Aucune étape pour cette discussion pour l\'instant.</string>
     <string name="steps_run">%1$s · %2$s · %3$d étapes · %4$s</string>
     <string name="steps_run_live">%1$s · %2$d étapes jusqu\'ici</string>
-    <string name="steps_context">contexte %1$s</string>
     <string name="steps_no_actions">Aucune action sur le téléphone lors de cette exécution.</string>
     <string name="steps_earlier">%1$d étapes précédentes non affichées.</string>
     <string name="steps_done">terminée</string>
@@ -219,8 +217,10 @@
     <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
     <string name="setup_step_name_a11y">Activer le service d\'accessibilité</string>
     <string name="setup_outside_background">Travailler en arrière-plan</string>
+    <string name="setup_outside_background_short">Les agents de vos propres sessions travaillent sur un écran caché : vous continuez à utiliser le téléphone. Nécessite le mode arrière-plan.</string>
     <string name="setup_outside_background_info">Les agents de vos propres sessions travaillent sur un écran caché, comme une discussion en mode arrière-plan : vous continuez à utiliser votre téléphone, et ils continuent quand il est verrouillé. Les cartes et les questions vous arrivent toujours. Une étape pour vos propres yeux, comme une connexion, amène son appli sur votre écran. Le mode arrière-plan doit être configuré.</string>
-    <string name="setup_live_agent">La voix en direct utilise</string>
+    <string name="setup_live_agent">Agent pour la voix en direct</string>
+    <string name="setup_assist_opens">Le bouton de l\'assistant ouvre</string>
     <string name="setup_live_agent_default">Par défaut</string>
     <string name="setup_live_agent_info">La voix en direct lancée en maintenant la bulle ou le bouton marche/arrêt ouvre un nouveau chat avec cet agent. Par défaut, c’est ton agent par défaut (actuellement %1$s).</string>
     <string name="setup_live_continue">Reprendre le dernier chat</string>
@@ -228,6 +228,7 @@
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Contrôle du téléphone</string>
     <string name="phone_control_info">Autorisez les agents à lire l’écran, à appuyer et à saisir du texte, et affichez la bulle flottante. Le chat et les pièces jointes fonctionnent même si cette option est désactivée.</string>
+    <string name="phone_control_short">Les agents peuvent lire, appuyer et écrire pour vous</string>
     <string name="chat_only">Continuer avec le chat uniquement</string>
     <string name="phone_control_off">Le contrôle du téléphone est désactivé dans les paramètres de Buddy.</string>
     <string name="setup_chat_bubble">Bulle de discussion</string>
@@ -241,6 +242,10 @@
     <string name="setup_tap_app">Plein écran</string>
     <string name="setup_tap_panel_info">Ouvre la discussion flottante par-dessus l\'appli en cours. Appuyez longuement sur la bulle pour plus d\'options.</string>
     <string name="setup_tap_app_info">Ouvre la discussion en plein écran dans Buddy. Appuyez longuement sur la bulle pour plus d\'options.</string>
+    <string name="settings_bubble_panel">Un appui ouvre la discussion</string>
+    <string name="settings_bubble_talk">Un appui ouvre le micro</string>
+    <string name="settings_bubble_app">Un appui ouvre Buddy en plein écran</string>
+    <string name="settings_bubble_off">La bulle est désactivée</string>
     <string name="setup_panel_size">Taille du panneau</string>
     <string name="setup_panel_full">Grand</string>
     <string name="setup_panel_compact">Compact</string>
@@ -248,6 +253,7 @@
     <string name="setup_tap_to_talk_info">Un appui ouvre le micro : dites ce que vous voulez, le message part dès que vous marquez une pause. Appuyez longuement sur la bulle pour la discussion et plus encore.</string>
     <string name="setup_voice_cards">Répondre aux cartes à la voix</string>
     <string name="setup_voice_cards_info">Après la lecture d\'une carte, Buddy écoute : dites « approuver » ou « refuser », ou l\'option voulue. Nécessite « Lire les réponses à voix haute ». Pas quand le téléphone est verrouillé. Toute personne à portée de voix pourrait répondre.</string>
+    <string name="setup_voice_cards_short">Toute personne à portée de voix pourrait répondre</string>
     <string name="voice_card_approval">Buddy a besoin de votre accord. %1$s</string>
     <string name="voice_card_question">Buddy demande : %1$s Options : %2$s</string>
     <string name="voice_card_hint">Dites approuver ou refuser.</string>
@@ -259,7 +265,8 @@
     <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
     <string name="setup_check_updates_info">Vous avez Buddy %1$s. Vous pouvez aussi demander à n\'importe quel agent : « mets-toi à jour ».</string>
     <string name="setup_ask_new_apps">Demander pour chaque nouvelle appli</string>
-    <string name="setup_ask_new_apps_info">La première fois qu\'un agent travaille dans une appli que vous n\'avez pas réglée dans %1$s, Buddy demande s\'il peut y travailler seul ou s\'il doit d\'abord vous demander, et garde votre réponse pour cette appli. Seulement dans les discussions sur Demander, et jamais pour les applis bancaires et de paiement, les Paramètres et les boutiques d\'applis, qui demandent toujours.</string>
+    <string name="setup_ask_new_apps_info">La première fois qu\'un agent travaille dans une appli que vous n\'avez pas réglée dans %1$s, Buddy demande s\'il peut y travailler seul ou s\'il doit d\'abord vous demander, et garde votre réponse pour cette appli. Seulement dans les discussions sur « Selon l\'appli », et jamais pour les applis bancaires et de paiement, les Paramètres et les boutiques d\'applis, qui demandent toujours.</string>
+    <string name="setup_ask_new_apps_short">Une fois par appli. Banque, Paramètres et boutiques d\'applis demandent toujours</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <!-- Android's installer is open. Install is the installer's button: use the label Android shows in your language. -->
@@ -294,6 +301,18 @@
     <string name="background_using_screen">Buddy utilise l\'écran un instant…</string>
     <string name="background_ready">Prêt</string>
     <string name="background_ready_info">Activez-le pour chaque discussion : Options de la discussion → Travailler en arrière-plan.</string>
+    <string name="background_ready_short">Les agents peuvent travailler sur un écran que vous ne voyez pas.</string>
+    <string name="settings_background_ready">Le mode arrière-plan est prêt</string>
+    <string name="settings_background_asleep">Le mode arrière-plan ne tourne pas</string>
+    <string name="background_mute_short">Elles n\'émettent aucun son pendant qu\'un agent les utilise</string>
+    <string name="background_keep">Le garder actif</string>
+    <string name="background_restart_short">Nécessite le Wi-Fi une fois</string>
+    <string name="debug_lock_short">Buddy le réactive quand Android l\'arrête</string>
+    <string name="background_fixed_short">Ouvre un port accessible aux autres sur votre réseau, mais seule la clé de Buddy permet d\'entrer</string>
+    <string name="background_shell_short">Un message ou une page qu\'ils lisent pourrait essayer de les piéger</string>
+    <string name="background_shell_ask_short">Désactivé, rien ne sépare un agent piégé de votre téléphone</string>
+    <string name="background_install_short">La carte de Buddy est alors la seule question</string>
+    <string name="background_about">Comment ça marche et ce qui est sûr</string>
     <string name="background_paired">Associé</string>
     <string name="background_asleep">Son programme auxiliaire ne tourne pas. Il démarre avec la première tâche en arrière-plan, ou maintenant. Après un redémarrage du téléphone, appuyez sur Démarrer maintenant : Buddy active le Débogage sans fil pour cela (le Wi-Fi doit être connecté).</string>
     <string name="background_start_now">Démarrer maintenant</string>
@@ -301,14 +320,16 @@
     <string name="background_needs_linux">Le mode arrière-plan a besoin du Linux de Buddy. Installez d\'abord un agent.</string>
     <string name="background_needs_service">Activez d\'abord le service d\'accessibilité de Buddy.</string>
     <string name="background_no_dialog">Buddy n\'a pas vu la fenêtre d\'association à temps. Réessayez.</string>
-    <string name="background_remove">Supprimer</string>
+    <string name="background_remove">Supprimer le mode arrière-plan</string>
+    <string name="background_remove_title">Supprimer le mode arrière-plan ?</string>
     <string name="background_remove_text">Buddy oublie l\'association et arrête son programme auxiliaire. Les discussions travaillent de nouveau sur le vrai écran.</string>
     <string name="background_default">Les nouvelles discussions travaillent en arrière-plan</string>
     <string name="background_default_info">Chaque discussion garde son propre interrupteur dans Options de la discussion.</string>
-    <string name="background_restart">Redémarrer après un redémarrage du téléphone</string>
+    <string name="background_restart">Après un redémarrage</string>
     <string name="background_restart_info">Après un redémarrage du téléphone, Buddy active lui-même le Débogage sans fil et démarre le programme auxiliaire, une fois le téléphone déverrouillé. Il faut du Wi-Fi après le redémarrage, sur un réseau où le Débogage sans fil est toujours autorisé. Si cela n\'a pas marché, appuyez sur Démarrer maintenant.</string>
     <string name="background_restart_cant">Ce téléphone ne laisse pas Buddy activer lui-même le Débogage sans fil, donc cela ne peut pas fonctionner ici : après un redémarrage, appuyez sur Démarrer maintenant.</string>
     <string name="chat_bg_connected">Connecté</string>
+    <string name="chat_bg_pill">Caché</string>
     <string name="chat_bg_disconnected">Non connecté</string>
     <string name="chat_bg_not_set_up">Non configuré</string>
     <string name="chat_bg_checking">Vérification…</string>
@@ -336,6 +357,8 @@
     <string name="hub_tool_phone_shell">Commande sur le téléphone : %1$s</string>
     <string name="chat_background_short">Son propre écran ; vous continuez à utiliser votre téléphone.</string>
     <string name="chat_shell_ask_short">Une carte d\'approbation montre d\'abord chaque commande du téléphone. Désactivé, plus rien ne sépare un agent trompé de votre téléphone.</string>
+    <string name="schedule_wake_line">Toute personne à côté peut voir l\'écran pendant l\'exécution</string>
+    <string name="chat_shell_ask_line">Désactivé, un agent trompé pourrait en lancer une</string>
     <string name="tool_install_apk">Installer une appli</string>
     <string name="tool_install_apk_info">Ouvre l\'installateur d\'Android pour une appli créée par un agent ; vous appuyez sur Installer</string>
     <string name="tool_wait_for_install">Attendre une installation</string>
@@ -355,7 +378,7 @@
     <string name="tool_sms_list_info">SMS récents ; nécessite le mode arrière-plan</string>
     <string name="hub_tool_call_log">Lit le journal d\'appels</string>
     <string name="hub_tool_sms_list">Lit les SMS</string>
-    <string name="background_older">L\'assistant d\'avant la mise à jour tourne encore : les discussions en arrière-plan peuvent encore marcher. Pour lancer le nouveau, Buddy a besoin une fois du débogage sans fil : touchez Démarrer maintenant.</string>
+    <string name="background_older">L\'assistant d\'avant la mise à jour tourne encore. Pour lancer le nouveau, Buddy a besoin une fois du débogage sans fil : touchez Démarrer maintenant.</string>
     <string name="routines_row">Tâches enregistrées pour les refaire en quelques secondes</string>
     <plurals name="routines_row_saved">
         <item quantity="one">%d routine</item>
@@ -366,7 +389,7 @@
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Garder le débogage sans fil activé</string>
     <string name="debug_lock_info">Quand le téléphone le désactive, Buddy le réactive (en Wi-Fi), pour que l’assistant puisse toujours redémarrer.</string>
-    <string name="background_fixed">Redémarrer sans Wi-Fi</string>
+    <string name="background_fixed">Sans Wi-Fi</string>
     <string name="background_fixed_info">Certains téléphones arrêtent le programme auxiliaire quand on branche ou débranche un câble, et il faut normalement du Wi-Fi pour le relancer. Avec cette option, le débogage du téléphone écoute aussi sur un port fixe jusqu’au redémarrage du téléphone, et Buddy peut relancer le programme auxiliaire partout. Les autres appareils du même réseau peuvent atteindre ce port, mais il leur faut la clé de Buddy pour entrer. Si le téléphone demande un jour d’autoriser le débogage pour un appareil inconnu, refusez.</string>
     <string name="background_fixed_on">Le port est ouvert jusqu’au redémarrage du téléphone. D’ici là, le débogage sans fil peut rester désactivé. Après un redémarrage, le programme auxiliaire a besoin du Wi-Fi une fois.</string>
     <string name="background_fixed_later">Prend effet au prochain démarrage du programme auxiliaire en Wi-Fi.</string>
@@ -388,7 +411,8 @@
     <string name="takeover_give_back">Le rendre</string>
     <string name="takeover_more_time">Plus de temps</string>
     <string name="takeover_stop">L’arrêter ici</string>
-    <string name="takeover_reminder">%1$s attend depuis une minute pendant que tu as son écran. Écris-lui quelque chose (il récupère son écran avec), ou :</string>
+    <string name="takeover_reminder">%1$s attend son écran. Si tu écris un message, il récupère son écran avec.</string>
+    <string name="wake_unlock">Déverrouiller</string>
     <string name="takeover_note_back">Tu as eu son écran pendant %1$s et tu l’as rendu</string>
     <string name="takeover_note_stopped">Tu l’as arrêté dans son appli</string>
     <string name="takeover_failed">Impossible de remettre l’appli en place : %1$s</string>

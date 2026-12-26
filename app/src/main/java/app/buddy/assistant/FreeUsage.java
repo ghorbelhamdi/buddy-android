@@ -24,9 +24,16 @@ final class FreeUsage {
     static final class Gauge {
         final int used;
         final String text;
+        /** What it counts alone ("5-hour window"), where text is this and the share left; else null. */
+        final String name;
         final long reset;
 
         Gauge(int used, String text, long reset) {
+            this(used, text, reset, null);
+        }
+
+        Gauge(int used, String text, long reset, String name) {
+            this.name = name;
             this.used = used;
             this.text = text;
             this.reset = reset;
@@ -231,10 +238,11 @@ final class FreeUsage {
         }
     }
 
-    private static long iso(String s) {
+    static long iso(String s) {
         if (s == null || s.isEmpty()) return 0;
         try {
-            return java.time.Instant.parse(s).toEpochMilli();
+            // (with any offset: a program in Buddy's Linux may write the phone's own instead of Z)
+            return java.time.OffsetDateTime.parse(s).toInstant().toEpochMilli();
         } catch (Exception e) {
             return 0;
         }

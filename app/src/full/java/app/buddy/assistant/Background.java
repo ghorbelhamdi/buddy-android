@@ -42,8 +42,6 @@ final class Background {
     static final int PORT = 8771;
     /** Where the helper's own output goes (the shell user's folder): read back when it doesn't start. */
     private static final String LOG = "/data/local/tmp/buddy-helper.log";
-    /** Buddy's adb keeps a server of its own: another app's (Termux's) on the usual port has other keys. */
-    private static final String ADB = "export HOME=/root ANDROID_ADB_SERVER_PORT=5138; ";
     private static final String SECURE = "android.permission.WRITE_SECURE_SETTINGS";
 
     /** Set up, step by step; the screen shows it. */
@@ -117,19 +115,24 @@ final class Background {
     static int display(Context c, String chat) throws Unavailable {
         DisplayMetrics m = c.getResources().getDisplayMetrics();
         String open = "open\t" + chat + "\t" + m.widthPixels + "\t" + m.heightPixels + "\t" + m.densityDpi;
-        String id;
+        String made;
         try {
-            id = call(c, open);
+            made = call(c, open);
         } catch (IOException e) {
             String why = start(c);
             if (why != null) throw new Unavailable(why);
             try {
-                id = call(c, open);
+                made = call(c, open);
             } catch (IOException e2) {
                 throw new Unavailable(String.valueOf(e2.getMessage()));
             }
         }
-        int d = Integer.parseInt(id.trim());
+        int d = DisplayPower.id(made);
+        // whether the hidden screen goes dark with the phone's: this phone may have been one of those until an update of
+        // Android, or of Buddy ("unreadable", or a helper that doesn't say, as before Android 14: what is known stays)
+        String kind = DisplayPower.kindIn(made);
+        if (kind.equals(DisplayPower.SHARED)) Prefs.setBackgroundSharedPower(c, true);
+        else if (kind.equals(DisplayPower.OWN) || kind.equals(DisplayPower.DEVICE)) Prefs.setBackgroundSharedPower(c, false);
         TakeOver.watchFrom(c); // (the user opening this chat's app themselves pauses it, see TakeOver)
         displays.put(chat, d);
         keepAlive(c.getApplicationContext());
@@ -232,7 +235,10 @@ final class Background {
         }
     }
 
-    /** One finger along the points on the chat's display, in that time (a tap or a long press: one point). */
+    /**
+     * One finger along the points on the chat's display, in that time (a tap or a long press: one point). False: it
+     * didn't take it. A display that sleeps and can't be woken is an exception that says why, for the agent.
+     */
     static boolean gesture(Context c, String chat, List<float[]> points, long ms) {
         if (points.isEmpty()) return false;
         StringBuilder b = new StringBuilder("gesture\t").append(chat).append('\t').append(ms);
@@ -241,6 +247,7 @@ final class Background {
             call(c, b.toString());
             return true;
         } catch (IOException e) {
+            if (DisplayPower.asleep(e.getMessage())) throw new IllegalStateException(e.getMessage());
             return false;
         }
     }
@@ -343,35 +350,110 @@ final class Background {
     }
 
     private static byte[] request(Context c, String command, int waitMs) throws IOException {
+        try {
+            return ask(c, command, waitMs);
+        } catch (IOException e) {
+            // the hidden screen went dark with the phone's own: such a phone (issue #91). Kept, so
+            // "Keep the screen on while it works" holds the screen for a background chat there, also locked
+            if (!DisplayPower.dark(e.getMessage())) throw e;
+            Prefs.setBackgroundSharedPower(c, true);
+            String[] a = command.split("\t", 3);
+            String why = light(c, a.length > 1 ? a[1] : "");
+            if (why != null) throw new IOException(e.getMessage() + why);
+        }
+        return ask(c, command, waitMs); // (it's on now: the step once more)
+    }
+
+    // ------------------------------------------------------------------ the phone's screen turned on for a run
+
+    /**
+     * chat → the message it works on (Session.said) for which the phone's screen was turned on last. By the message and
+     * not by the agent's turn: a team's leader that carries on by itself is still at the same work.
+     */
+    private static final Map<String, Long> lit = new ConcurrentHashMap<>();
+
+    /** The chat whose work this one does: a sub-agent's is its parent's, and so is what a team's leader gave a member. */
+    private static Sessions.Session top(Context c, Sessions.Session s) {
+        Sessions.Session p = s.parent.isEmpty() ? null : ChatHub.get(c).sessions.find(s.parent);
+        return p == null || !s.member.isEmpty() && s.toldBy.isEmpty() /* the user wrote to the member */ ? s : p;
+    }
+
+    /** Was the phone's screen turned on for the run this chat works in now? KeepAwake then holds it. */
+    static boolean litFor(Context c, Sessions.Session s) {
+        Sessions.Session top = top(c, s);
+        Long at = lit.get(top.id);
+        return at != null && at == top.said;
+    }
+
+    /** Did the user ask for the screen: "Keep the screen on while it works", or a scheduled run's "Wake the phone"? */
+    private static boolean wantsScreen(Sessions.Session s) {
+        return s.awake || (s.scheduledRun || s.carryScheduled) && s.schedule != null && s.schedule.wake;
+    }
+
+    /**
+     * A step met a hidden screen that is dark with the phone's own (issue #91). Where the user asked for the screen,
+     * it is turned on, locked, once in a run: off again after that, it was the user or the half hour is over, and it
+     * stays off. Null: it's on, the step can be tried again. Else what the agent is told after the reason.
+     */
+    private static String light(Context c, String chat) {
+        Sessions.Session s = ChatHub.get(c).sessions.find(chat);
+        if (s == null) return ""; // (a session outside Buddy has no such switch)
+        Sessions.Session top = top(c, s);
+        boolean wanted = wantsScreen(s) || wantsScreen(top);
+        synchronized (lit) { // (a team's steps can meet it at once: the second waits for the first's light)
+            if (!DisplayPower.light(wanted, top.said, lit.get(top.id))) {
+                if (!wanted) return ". With \"Keep the screen on while it works\" on for the chat (Chat options), Buddy turns "
+                        + "the phone's screen on when a step needs it, without unlocking the phone, and keeps it on while "
+                        + "the chat works";
+                return BuddyCore.screenOn(c) ? null : ". Buddy turned the phone's screen on for this run once and it went off "
+                        + "again, so it stays off: the user can turn it on";
+            }
+            lit.put(top.id, (long) top.said); // (before it comes on: KeepAwake looks as soon as it does)
+            try {
+                ask(c, "light\t" + chat, 20_000);
+            } catch (IOException e) {
+                if (!BuddyCore.screenOn(c)) lit.remove(top.id); // (it didn't come on: not this run's one time)
+                return String.valueOf(e.getMessage()).contains("unknown command") ? "" // (an earlier Buddy's helper)
+                        : ". Buddy couldn't turn the phone's screen on for it: " + e.getMessage();
+            }
+        }
+        ScreenLayer screen = BuddyCore.get().screen();
+        if (screen != null) BuddyCore.get().runOnMain(screen::holdScreenChanged);
+        return null;
+    }
+
+    private static byte[] ask(Context c, String command, int waitMs) throws IOException {
+        String key = Prefs.backgroundKey(c);
+        if (key == null) throw new IOException("no answer"); // (no helper of this kind was ever started)
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress("127.0.0.1", PORT), 1500);
+            s.setSoTimeout(Math.min(waitMs, 5_000));
+            HelperWire.Asked asked = HelperWire.ask(s.getInputStream(), s.getOutputStream(), key, command);
+            s.setSoTimeout(waitMs);
+            return asked.answer(command.startsWith("frame\t") || command.startsWith("exec\t"));
+        }
+    }
+
+    /**
+     * A line to a helper of Buddy 3.0 or older, which takes a token: only to see that one still runs and to have it start
+     * this version's (handOver). The token opens nothing else, and it is forgotten once this version's helper has its key.
+     * What it answers isn't proved by anything: null when nothing does.
+     */
+    private static String askOld(Context c, String command, int waitMs) {
+        String token = Prefs.backgroundToken(c);
+        if (token == null) return null;
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", PORT), 1500);
             s.setSoTimeout(waitMs);
-            s.getOutputStream().write((Prefs.backgroundToken(c) + "\n" + command + "\n").getBytes(StandardCharsets.UTF_8));
+            s.getOutputStream().write((token + "\n" + command + "\n").getBytes(StandardCharsets.UTF_8));
             s.getOutputStream().flush();
             InputStream in = s.getInputStream();
             ByteArrayOutputStream head = new ByteArrayOutputStream();
-            for (int ch; (ch = in.read()) >= 0 && ch != '\n'; ) head.write(ch);
+            for (int ch; head.size() < 4096 && (ch = in.read()) >= 0 && ch != '\n'; ) head.write(ch);
             String line = new String(head.toByteArray(), StandardCharsets.UTF_8);
-            if (!line.startsWith("OK")) {
-                String why = line.startsWith("ERR ") ? line.substring(4) : "no answer";
-                // the hidden screen went dark with the phone's own: such a phone (a Pixel 6a, issue #91). Kept, so
-                // "Keep the screen on while it works" holds the screen for a background chat there, also locked
-                if (why.contains("sleeps and wakes")) {
-                    Prefs.setBackgroundSharedPower(c);
-                    why += ". With \"Keep the screen on while it works\" on for the chat (Chat options), Buddy keeps the "
-                            + "screen on while the chat works, also while the phone is locked, so it doesn't go dark mid-task";
-                }
-                throw new IOException(why);
-            }
-            String rest = line.length() > 3 ? line.substring(3) : "";
-            if (!command.startsWith("frame\t") && !command.startsWith("exec\t")) return rest.getBytes(StandardCharsets.UTF_8);
-            int n = Integer.parseInt(rest.trim());
-            byte[] body = new byte[n];
-            for (int at = 0, r; at < n; at += r) {
-                r = in.read(body, at, n - at);
-                if (r < 0) throw new IOException("cut off");
-            }
-            return body;
+            return line.startsWith("OK ") ? line.substring(3) : null;
+        } catch (IOException e) {
+            return null;
         }
     }
 
@@ -398,7 +480,7 @@ final class Background {
     }
 
     /**
-     * A command through the helper only if it already runs (this version's or an earlier one's): never starts it, so
+     * A command through the helper only if it already runs: never starts it, so
      * nothing opens on the user's screen. {exit code, output}, or null when no helper answers. Blocks: not for the
      * main thread.
      */
@@ -467,15 +549,15 @@ final class Background {
     }
 
     /**
-     * Is a helper from an earlier Buddy still running (it answers, with another version)? Chats still work through
-     * it; only starting this version's needs Wireless debugging (issue #79: it showed as just "not running").
+     * Is a helper from an earlier Buddy still running (it answers, with another version)? It can start this version's by
+     * itself (handOver); where that fails, Wireless debugging is needed (issue #79: it showed as just "not running").
      */
     static boolean olderRunning(Context c) {
         try {
             String r = call(c, "ping").trim();
             return !r.isEmpty() && !r.startsWith(Shell.VERSION + " ");
         } catch (IOException e) {
-            return false;
+            return askOld(c, "ping", 5_000) != null;
         }
     }
 
@@ -732,8 +814,21 @@ final class Background {
         }
     }
 
-    /** The helper switches USB debugging on, so it outlives Wireless debugging going off (see Shell's "stay"). */
+    /** How the running helper's hidden screens get their power (see DisplayPower), for a report, or null. */
+    static String power(Context c) {
+        try {
+            return DisplayPower.powerIn(call(c, "ping").trim());
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The helper runs: its key is given out to nobody else, and it switches USB debugging on, so it outlives Wireless
+     * debugging going off (see Shell's "stay").
+     */
     private static void stay(Context c) {
+        HelperKeys.done();
         try {
             call(c, "stay");
         } catch (IOException ignored) {
@@ -744,11 +839,12 @@ final class Background {
     /**
      * The command line, run as the shell user, that ends a running helper and starts this version's. The pattern is
      * anchored: unanchored it also matches the shell that runs this very line (which names the helper further on), and
-     * killed it before the new helper started.
+     * killed it before the new helper started. Nothing secret is in it: whoever gets to see it learns nothing (HelperKeys).
      */
     private static String helperLine(Context c) {
         return "pkill -f '^app_process.*assistant.Shell'; CLASSPATH=" + c.getPackageCodePath()
-                + " setsid app_process / " + Shell.class.getName() + " " + PORT + " " + Prefs.backgroundToken(c)
+                + " setsid app_process / " + Shell.class.getName() + " " + PORT + " " + HelperKeys.authority(c)
+                + " " + android.os.Process.myUid() / 100_000
                 + " >" + LOG + " 2>&1 </dev/null &";
     }
 
@@ -760,15 +856,13 @@ final class Background {
     static boolean handOver(Context c) {
         if (!olderRunning(c)) return false;
         // (the old helper ends on the way, before its answer: no answer is expected)
-        execIfRunning(c, "pm grant " + c.getPackageName() + " " + SECURE + " >/dev/null 2>&1; " + helperLine(c), 15);
-        for (int i = 0; i < 20; i++) {
-            if (alive(c)) {
-                stay(c);
-                return true;
-            }
-            sleep(300);
+        HelperKeys.expect(STARTED_MS);
+        String line = "pm grant " + c.getPackageName() + " " + SECURE + " >/dev/null 2>&1; " + helperLine(c);
+        if (execIfRunning(c, line, 15) == null) {
+            askOld(c, "exec\t15\t" + android.util.Base64.encodeToString(line.getBytes(StandardCharsets.UTF_8),
+                    android.util.Base64.NO_WRAP), 35_000);
         }
-        return false;
+        return cameUp(c);
     }
 
     /** Buddy started after an update: an earlier version's helper hands over to this one's, by itself. */
@@ -777,19 +871,23 @@ final class Background {
         new Thread(() -> {
             synchronized (starting) {
                 if (!alive(c)) handOver(c);
+                if (!alive(c)) return;
+                BuddyService.restoreAccess(c); // (asked at Buddy's start already, when no helper could answer yet)
+                moveKey(c);
             }
         }, "helper-handover").start();
     }
 
-    /** The helper answers within a few seconds of its start. */
+    /** The helper answers within a few seconds of its start (it asks Buddy for its key first). */
     private static boolean cameUp(Context c) {
-        for (int i = 0; i < 12; i++) {
+        long by = android.os.SystemClock.elapsedRealtime() + 9_000;
+        do {
             if (alive(c)) {
                 stay(c);
                 return true;
             }
             sleep(300);
-        }
+        } while (android.os.SystemClock.elapsedRealtime() < by);
         return false;
     }
 
@@ -802,7 +900,7 @@ final class Background {
     }
 
     /**
-     * The user switched "Start again without Wi-Fi" (see FixedPort). On: with the helper running, Wireless debugging on
+     * The user switched "Without Wi-Fi" (see FixedPort). On: with the helper running, Wireless debugging on
      * and no chat on a hidden screen, now (the helper starts anew); else with the helper's next start. Off: the port is
      * given up now, which ends the helper too; it starts again at once where Wireless debugging is on. done: told after.
      */
@@ -831,12 +929,46 @@ final class Background {
         }, "fixed-port").start();
     }
 
+    /**
+     * Runs a line of Buddy's own adb, with its key (see AdbKey). paired: the phone trusts that key, or did until this
+     * moment (remove).
+     */
+    private static String adb(Context c, boolean paired, String script, int timeoutSec) throws Exception {
+        return adb(c, paired, script, null, timeoutSec);
+    }
+
+    /** input: what the line reads, for what doesn't belong on a command line; null: nothing. */
+    private static String adb(Context c, boolean paired, String script, String input, int timeoutSec) throws Exception {
+        java.io.File key = new java.io.File(c.getFilesDir(), "adb"); // Buddy's own storage, not Buddy's Linux
+        key.mkdirs();
+        boolean own = key.isDirectory();
+        return Linux.exec(c, own ? key.getAbsolutePath() + ":" + AdbKey.DIR : null,
+                AdbKey.home(own, paired) + script, input, timeoutSec);
+    }
+
+    /**
+     * An earlier Buddy's key still in the old place, and the helper runs without adb: moved now if debugging can be
+     * reached as it is, so that the old copy doesn't stay until the helper's next start. Else that start does it.
+     */
+    private static void moveKey(Context c) {
+        if (!Linux.installed(c) || !new java.io.File(Linux.root(c), "root/.android/adbkey").isFile()) return;
+        int port = fixedOpen() ? FixedPort.PORT : Prefs.backgroundAdbPort(c);
+        if (port <= 0 || !listening(port)) return;
+        try {
+            adb(c, true, AdbKey.tryOn(port), 40);
+        } catch (Exception ignored) { // (the old key is still there)
+        }
+    }
+
     private static void closeFixedPort(Context c) {
         try {
-            Linux.exec(c, ADB + "adb start-server >/dev/null 2>&1; " + FixedPort.close() + "adb kill-server >/dev/null 2>&1", 40);
+            adb(c, true, AdbKey.START + FixedPort.close() + "adb kill-server >/dev/null 2>&1", 40);
         } catch (Exception ignored) { // (it ends with the phone's next restart)
         }
     }
+
+    /** How long a helper that was started may take to ask for its key. */
+    private static final long STARTED_MS = 60_000;
 
     private static String launch(Context c, List<Integer> ports) {
         boolean overFixed = ports.size() == 1 && ports.get(0) == FixedPort.PORT;
@@ -850,20 +982,24 @@ final class Background {
         // each port on the phone's own address first, then on its Wi-Fi address: a Pixel on Android 17 answered
         // "failed to connect to 127.0.0.1" while Wireless debugging listened there (issue #79)
         // (over the fixed port there is nothing to discover)
-        String script = ADB + "adb start-server >/dev/null 2>&1; mp=''; for i in " + (overFixed ? "" : "1 2 3 4") + "; do "
+        // what takes the connection has to prove that it is this phone's adb: other apps can listen on a port too, and adb
+        // itself doesn't tell (see HelperKeys)
+        String proof = HelperKeys.expect(150_000 + STARTED_MS);
+        String script = "read -r proof; " + AdbKey.START + "mp=''; for i in " + (overFixed ? "" : "1 2 3 4") + "; do "
                 + "mp=$(adb mdns services 2>/dev/null | awk '/_adb-tls-connect._tcp/ {n=split($NF,a,\":\"); print a[n]; exit}'); "
                 + "[ -n \"$mp\" ] && break; sleep 1; done; ok=''; for p in $mp" + list + "; do for h in " + hosts() + "; do "
                 // what adb said for each port, for the reason when none works (it was guessed as "not paired")
                 + "d=$h:$p; r=$(timeout 8 adb connect $d 2>&1); s=$(timeout 5 adb -s $d get-state 2>&1); "
                 + "echo \"TRIED $d: $r / $s\" | tr '\\n' ' '; echo; "
-                + "if [ \"$s\" = device ]; then echo PORT=$p; ok=1; "
+                + "if [ \"$s\" = device ]; then " + AdbKey.proved("content call --uri content://" + HelperKeys.authority(c)
+                + " --user " + android.os.Process.myUid() / 100_000 + " --method proof") + "echo PORT=$p; ok=1; " + AdbKey.used()
                 + "adb -s $d shell \"pm grant " + c.getPackageName() + " " + SECURE + "\" >/dev/null 2>&1; "
                 + (fix ? FixedPort.open() : "")
                 + "adb -s $d shell \"" + helper + "\"; sleep 2; echo LOG=; "
                 + "adb -s $d shell \"tail -c 1500 " + LOG + "\" 2>&1; break; fi; "
                 + "adb disconnect $d >/dev/null 2>&1; done; [ -n \"$ok\" ] && break; done; adb kill-server >/dev/null 2>&1";
         try {
-            String out = Linux.exec(c, script, 150);
+            String out = adb(c, true, script, proof + "\n", 150);
             Matcher m = Pattern.compile("PORT=(\\d+)").matcher(out);
             if (m.find() && Integer.parseInt(m.group(1)) != FixedPort.PORT) Prefs.setBackgroundAdbPort(c, Integer.parseInt(m.group(1)));
             if (out.contains("FIXED=no")) fixedRefused = true;
@@ -1064,7 +1200,7 @@ final class Background {
     }
 
     /**
-     * The switch "Start again after a restart". Turned on, it is for the restarts to come: the boot the phone is in
+     * The switch "After a restart". Turned on, it is for the restarts to come: the boot the phone is in
      * counts as done, so a helper that isn't running now is still the user's to start.
      */
     static void setRestart(Context c, boolean on) {
@@ -1380,7 +1516,7 @@ final class Background {
                     return;
                 }
                 // (on the phone's own address, then its Wi-Fi one, as for connecting: issue #79)
-                String paired = Linux.exec(svc, ADB + "adb start-server >/dev/null 2>&1; ok=''; for p in" + tryPorts + "; do "
+                String paired = adb(svc, setUp(svc), AdbKey.START + "ok=''; for p in" + tryPorts + "; do "
                         + "for h in " + hosts() + "; do "
                         + "r=$(timeout 15 adb pair $h:$p " + found[0] + " 2>&1 | tail -2); echo \"$h:$p: $r\"; "
                         + "case \"$r\" in *'Successfully paired'*) ok=1; break;; esac; done; [ -n \"$ok\" ] && break; done; "
@@ -1410,6 +1546,7 @@ final class Background {
 
     /** Forget the pairing and stop the helper (its displays go with it). */
     static void remove(final Context c) {
+        final boolean paired = setUp(c);
         Prefs.setBackgroundPaired(c, false);
         displays.clear();
         keepWhy(null, false);
@@ -1418,12 +1555,14 @@ final class Background {
             HiddenMute.restoreAllNow(c); // while the helper still runs: what Buddy silenced is heard again
             try {
                 call(c, "quit");
-            } catch (IOException ignored) {
+            } catch (IOException e) {
+                askOld(c, "quit", 5_000);
             }
+            Prefs.forgetBackgroundKey(c);
             if (Prefs.backgroundFixed(c) && fixedOpen()) closeFixedPort(c); // (while its key is still there)
             Prefs.setBackgroundFixed(c, false);
             try {
-                Linux.exec(c, "rm -f /root/.android/adbkey /root/.android/adbkey.pub", 30);
+                if (paired) adb(c, true, AdbKey.forget(), 30); // (unpaired, a key in the old place isn't Buddy's)
             } catch (Exception ignored) {
             }
         }).start();

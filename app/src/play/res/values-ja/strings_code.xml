@@ -35,7 +35,8 @@
     <string name="schedule_info">設定した時刻に、Buddy があなたが入力したのと同じようにこのメッセージをチャットへ送ります。エージェントとオプションはこのチャットのものです。承認カードはこれまでどおりあなたを待ちます。アラームの設定など、ほかのアプリを開く手順には、あなたのタップが必要です。</string>
     <string name="schedule_message_hint">送る内容（例：このページを見て新着を教えて）</string>
     <string name="service_stopped_toast">停止しました。</string>
-    <string name="conn_check_tools">ツールを呼び出せるので、Buddy のツールを使える</string>
+    <string name="conn_check_tools">Buddy のツールを使えます</string>
+    <string name="conn_check_tools_failed">Buddy のツールを使えません</string>
     <string name="conn_no_tools_warning">%1$s は応答しましたが、Buddy のテストでツールを呼び出せませんでした。このままでもチャットはできますが、Buddy のツールは使えません。</string>
     <string name="settings_voice_sub">音声入力と出力、言語、返信の読み上げ</string>
     <string name="settings_safety_sub">ボタンのルール、通知ルール、Linux ツール、ファイル</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">通知ルールが代わりに送る返信をチェックします。どちらかを設定してください。</string>
     <string name="setup_app_permissions">ボタンのルールとレビュー AI</string>
     <string name="setup_app_permissions_info">ウェブページのどのボタンで毎回先に確認し、どのボタンでは確認しないか。また、通知ルールの返信をチェックする AI を選べます。</string>
+    <string name="setup_app_permissions_short">確認するウェブページのボタンと、返信をチェックする AI</string>
     <string name="setup_rules_info">通知が届いたら、エージェントに対応を任せられます。メッセージへの返信、長いメッセージの要約、大事な点のお知らせなど。</string>
     <string name="setup_dev_mode_warning">普段はオフにして、必要なチャットでだけ Linux ツールをオンにしてください。オンのときは、悪意のあるメッセージやウェブページが、エージェントをだましてコマンドを実行させようとするおそれがあります。ウェブページでの送信、投稿、購入、削除は引き続き承認カードで保護されます。</string>
     <string name="setup_face_note">背景が透明な PNG か WebP がおすすめです。「チャット」の一番上と、「セッション」の返信の横に表示されます。</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">通知ルールのレビュー AI</string>
     <string name="perms_reviewer_about">ツールを使わない一時的なセッションです。ルールの指示、通知、返信を見て、許可するか、あなたに確認するかを判断します。ほかのエージェントで動くルールは、Claude Code（または Codex）がチェックします。</string>
     <string name="perms_reviewer_rules">カウントダウンで返信が送信される前や、確認なしで送信される前に、内容をチェックします。</string>
-    <string name="perms_rules_intro">バックグラウンドブラウザで開くウェブページのボタンが対象です。ルールはすべてのページに適用されます。ルールをタップすると削除できます。</string>
+    <string name="perms_rules_intro">バックグラウンドブラウザで開くウェブページのボタンが対象です。ルールはすべてのページに適用されます。</string>
     <string name="guard_rule_all_apps">%1$s · すべてのウェブページ</string>
     <string name="rules_checker">レビュー AI：%1$s。タップすると変更できます。</string>
     <string name="rules_example_calendar_text">予約や配達のことなら、カレンダーの予定を用意して。保存は自分でします。</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">エンジンは Buddy に含まれています。モデルは Hugging Face から取得します。Buddy は各ダウンロードをチェックサムで確認します。</string>
     <string name="onphone_runs_on_own">自動では GPU、次に CPU を試します。</string>
     <string name="onphone_note_qwen4">Alibaba 製。大きくて遅く、アプリ作りなどの長い作業向け。Buddy 独自のエンジンで動きます。</string>
-    <string name="onphone_fact_simple">長めの作業もできますが、時間がかかります</string>
+    <string name="onphone_lead">インターネットなしで動作し、入力した内容がスマートフォンの外に出ることはありません。長めの作業もこなせますが、時間がかかります。</string>
     <string name="conn_phone_small">Qwen4 はオンラインのモデルより遅く、間違いも多めです。それでも、小さなアプリを作るといった複数の手順がある作業ができます。</string>
-    <string name="conn_phone_ram">このスマホのメモリは %1$s です。Qwen4 は動作中にそのうち約 6 GB を使い、モデルの残りはストレージから読み込みます。</string>
+    <string name="conn_phone_ram">このスマホのメモリは %1$s です。Qwen4 は動作中にそのうち約 7 GB を使い、モデルの残りはストレージから読み込みます。</string>
     <string name="storage_models_info">チャット用にダウンロードしたモデル</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">接続</string>
     <string name="screen_app_again">もう一度接続</string>
     <string name="screen_app_remove">ペア設定を解除</string>
+    <string name="screen_app_remove_text">2 つのアプリをもう一度接続するまで、エージェントはスマートフォンの画面を使えなくなります。</string>
     <string name="screen_app_on">接続済みです。エージェントはこのスマートフォンの画面を使えます。</string>
     <string name="screen_app_off">接続済みですが、画面へのアクセスがオフです。%1$s を開いてオンにしてください。</string>
     <string name="screen_app_silent">%1$s が応答しません。画面へのアクセスがオフになっている可能性があります。</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">ここでのチャットだけでなく、Termux や追加したパソコンのエージェントも、%1$s を通じて他のアプリを使えるようになります。</string>
     <string name="tools_group_lent">%1$s のツール</string>
     <string name="chat_approvals_lent">%1$s で変更</string>
-    <string name="screen_card_covered">別のアプリのウィンドウがこの画面に重なっています。閉じてから、もう一度タップしてください。</string>
     <string name="lent_paused_touch">画面に触れたため一時停止しました。「続行」をタップすると再開します。</string>
     <string name="lent_paused_call">通話のため一時停止しました。「続行」をタップすると再開します。</string>
     <string name="lent_paused">一時停止中：「続行」をタップするまでスマートフォンを自由に使えます。</string>

@@ -21,12 +21,12 @@ final class Edition {
     // compile exactly as they did when the numbers were written there.
     /** The server for agents, the helper and the web page (McpServer). */
     static final int PORT = 8765;
-    /** The terminal's microphone (MicServer). */
-    static final int MIC_PORT = 8766;
     /** SSH into Buddy's Linux from Termux (SshServer). */
     static final int SSH_PORT = 8767;
     /** The on-phone engine (OnPhone). */
     static final int ENGINE_PORT = 8772;
+    /** The Bluetooth service a watch finds this app by (WatchLink). */
+    static final java.util.UUID WATCH_SERVICE = WatchWire.SERVICE;
     /** The name `ssh` knows Buddy's Linux by in Termux (the Termux command in Settings adds it there). */
     static final String SSH_HOST = "buddy";
 
@@ -110,15 +110,6 @@ final class Edition {
     }
 
     static void checkRow(CheckActivity a, java.util.List<CheckActivity.Result> into) {
-    }
-
-    /**
-     * What Approve on the notice of a card for a step on the screen opens: a small screen over the app in front, where the
-     * user approves it (Cards.Card.smallScreen). card: its number. Null: a notice approves by itself here, as no other
-     * app lends the screen.
-     */
-    static android.content.Intent approveIntent(Context c, long card) {
-        return null;
     }
 
     /** What only the full Buddy has; null in the other apps. */

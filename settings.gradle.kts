@@ -22,3 +22,8 @@ if (file("mcp-app").isDirectory) {
     include(":mcp")
     project(":mcp").projectDir = file("mcp-app")
 }
+// Buddy's app for a watch, which a checkout can lack too.
+if (file("watch-app").isDirectory) {
+    include(":watch")
+    project(":watch").projectDir = file("watch-app")
+}

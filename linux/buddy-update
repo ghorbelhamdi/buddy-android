@@ -22,12 +22,13 @@
 # links to it before it moves.
 mode=update
 case ${1:-} in --cancel|--recover) mode=${1#--}; a=${2:-} ;; *) a=${1:-} ;; esac
-flags=""
+flags="" allow=""
 case "$a" in
   codex) pkg=@openai/codex; bin=codex ;;
   pi) pkg=@earendil-works/pi-coding-agent; bin=pi; flags=--ignore-scripts ;;
   copilot) pkg=@github/copilot; bin=copilot ;;
-  opencode) pkg=@opencode/cli; bin=opencode ;;
+  # (its install script puts its program in place, and npm 12 runs one only when told; an older npm warns and goes on)
+  opencode) pkg=@opencode/cli; bin=opencode; allow=--allow-scripts=$pkg ;;
   *) echo "buddy-update: no agent \"$a\"" >&2; exit 2 ;;
 esac
 # (other folders, and a package file and version, for the tests: never the ones in use)
@@ -164,7 +165,7 @@ if [ -z "${BUDDY_UPDATE_SPEC:-}" ] && [ -f "${0%/*}/buddy-progress" ]; then
   sh "${0%/*}/buddy-progress" npm "$pkg@$v" $flags 2>/dev/null </dev/null 9>&- &
   looks=$!
 fi
-npm install -g --prefix "$NEW" --no-fund --no-audit --loglevel http $flags "${BUDDY_UPDATE_SPEC:-$pkg@$v}" 2>&1 9>&- | tee -a "$LOG" \
+npm install -g --prefix "$NEW" --no-fund --no-audit --loglevel http $flags $allow "${BUDDY_UPDATE_SPEC:-$pkg@$v}" 2>&1 9>&- | tee -a "$LOG" \
   || fail install "npm couldn't install $pkg $v."
 [ -z "$looks" ] || kill "$looks" 2>/dev/null
 looks=""

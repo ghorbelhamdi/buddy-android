@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="WearStart" parent="WearTheme">
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+    </style>
+</resources>

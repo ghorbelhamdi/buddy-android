@@ -2,11 +2,11 @@
 """Checks a built app against the rules of its edition, without a phone.
 
   guard.py <app> <input>... [--warn] [--warn-only <rule>,...] [--summary] [--allow <file>] [--no-sources]
-  guard.py mcp <input>... --release
+  guard.py mcp|watch|watch-play <input>... --release
   guard.py --list-classes <input>...
   guard.py --self-test
 
-<app> is an app of tools/editions.list (github, fdroid, play, mcp). Each <input> is an APK, an AAB, a .dex, a .so, a
+<app> is an app of tools/editions.list (github, fdroid, play, mcp, watch, watch-play). Each <input> is an APK, an AAB, a .dex, a .so, a
 text AndroidManifest.xml, or a folder holding any of those and .class files (javac's output). Everything given is
 read as one app, so tools/check.sh passes the linked resources (base.apk), the classes folder and the native
 libraries' folder together.
@@ -50,6 +50,17 @@ Rules for mcp (Buddy MCP):
   mcp/exported   other apps reach only McpMainActivity, McpPairActivity, McpToolService and McpAccessService, and the
                  last one only Android itself (permission BIND_ACCESSIBILITY_SERVICE)
   mcp/play-cert  with --release: the certificate Google Play signs Buddy Code with is known (Edition.PLAY_CERT)
+Rules for watch and watch-play (the watch app, from GitHub and from Google Play); tools/api_check.py looks for calls its oldest Android doesn't have:
+  watch/permission   none but Bluetooth, the microphone, the sound settings and vibration, so no INTERNET
+  watch/lib          no native libraries at all
+  watch/exported     other apps reach only an activity that opens from the launcher or as the assistant
+  watch/backup       allowBackup is false: the key of the phone is in the app's files
+  watch/debug        nothing of watch-app/src/debug outside a debuggable build; with --release, not debuggable
+  watch/id           with --release: the application id is the app's in tools/editions.list, and the version code is
+                     BuildInfo's with the app's code-add. Google Play refuses another id, and never gives a code back
+  watch/store        with --release, watch-play: only for watches (uses-feature android.hardware.type.watch, required),
+                     and it says that it needs the phone's app (com.google.android.wearable.standalone is false)
+  watch/name         no class has the name of one that only other apps have, so a name always means one class
 
 --warn prints the problems and exits 0; --warn-only makes only the named rules (a name covers its sub-rules, so
 'code' covers code/string) non-fatal. --summary prints the counts per rule, and in full only the problems that aren't
@@ -122,6 +133,9 @@ MCP_CLASSES = ("Bubble", "Background", "Shell", "Updates", "Installs")
 # What other apps may reach, and the permission it must ask of them.
 MCP_EXPORTED = {"McpMainActivity": None, "McpPairActivity": None, "McpToolService": None,
                 "McpAccessService": "android.permission.BIND_ACCESSIBILITY_SERVICE"}
+
+WATCH_PERMISSIONS = ("BLUETOOTH", "BLUETOOTH_CONNECT", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "VIBRATE")
+WATCH_ACTIONS = ("android.intent.action.MAIN", "android.intent.action.ASSIST")
 
 EM_AARCH64, EM_HEXAGON = 183, 164
 PAGE_16K = 0x4000
@@ -527,7 +541,8 @@ def parse_xmltree(text):
                 continue
             value = a.group(2)
             q = re.match(r'"(.*)" \(Raw: "(.*)"\)$', value) or re.match(r'"(.*)"$', value)
-            stack[-1][1].attrs[a.group(1)] = q.group(1) if q else value
+            # (an AAB's manifest keeps what was written beside every value: false (Raw: "false"))
+            stack[-1][1].attrs[a.group(1)] = q.group(1) if q else re.sub(r' \(Raw: ".*"\)$', "", value)
     return root
 
 
@@ -1138,6 +1153,69 @@ def check_mcp(app, info):
     return problems
 
 
+def java_names(kind, wanted):
+    """The class names of the files in this checkout's folders of that kind whose apps pass wanted."""
+    _, _, entries = editions.parse(os.path.join(TOOLS, "editions.list"))
+    return {f[:-5] for k, p, apps, _ in entries if k == kind and wanted(apps)
+            for _, _, files in os.walk(os.path.join(ROOT, p)) for f in files if f.endswith(".java")}
+
+
+def check_watch(app, info, release=False, for_debug=None):
+    """for_debug: the classes that only a build for testing has, by default those of watch-app/src/debug."""
+    problems = [Problem("watch/lib", where) for where, _ in app.libs]
+    debuggable = False
+    if app.manifest is not None:
+        for e in app.manifest.root.iter():
+            if e.tag.startswith("uses-permission") and e.get("name") not in [
+                    "android.permission." + p for p in WATCH_PERMISSIONS]:
+                problems.append(Problem("watch/permission", describe(e, "name")))
+        parts = {app.manifest.qualify(e.get("name") or "?"): e for a in app.manifest.root.children if a.tag == "application"
+                 for e in a.children if e.tag in Manifest.COMPONENTS + ("activity-alias",)}
+        for tag, c, _ in app.manifest.exported():
+            actions = [e.get("name") for e in parts[c].iter() if e.tag == "action"]
+            if tag not in ("activity", "activity-alias") or not actions or set(actions) - set(WATCH_ACTIONS):
+                problems.append(Problem("watch/exported", "%s %s is exported%s" % (
+                    tag, c, " for " + ", ".join(sorted(set(actions) - set(WATCH_ACTIONS))) if actions else "")))
+        for a in (e for e in app.manifest.root.children if e.tag == "application"):
+            if a.get("allowBackup") != "false":
+                problems.append(Problem("watch/backup", "allowBackup isn't false"))
+            debuggable = a.get("debuggable") == "true"
+    names = {c[len(PKG) + 1:].split("$", 1)[0] for c in app.classes if c.startswith(PKG + ".")}
+    if for_debug is None:
+        for_debug = java_names("java-debug", lambda apps: "watch" in apps)
+    if release and debuggable:
+        problems.append(Problem("watch/debug", "the app is debuggable"))
+    if not debuggable:
+        problems += [Problem("watch/debug", "%s.%s is only for a build for testing" % (PKG, c)) for c in sorted(names & for_debug)]
+    others = java_names("java", lambda apps: "watch" not in apps)
+    problems += [Problem("watch/name", "%s.%s is also a class of another app" % (PKG, c)) for c in sorted(names & others)]
+    info.append("watch: %d classes, %s" % (len(names), "debuggable" if debuggable else "not debuggable"))
+    return problems
+
+
+def check_watch_release(app, name, listed=os.path.join(TOOLS, "editions.list")):
+    """What Google Play, or an update over the app from GitHub, goes by."""
+    if app.manifest is None:
+        return [Problem("watch/id", "no manifest")]
+    root = app.manifest.root
+    with open(os.path.join(ROOT, "app/src/main/java/app/buddy/assistant/BuildInfo.java"), encoding="utf-8") as f:
+        code = int(re.search(r"VERSION_CODE = (\d+)", f.read()).group(1)) + editions.code_add(listed, name)
+    want = editions.parse(listed)[0][name]
+    problems = []
+    if root.get("package") != want:
+        problems.append(Problem("watch/id", "the id is %s, not %s" % (root.get("package"), want)))
+    if root.get("versionCode") != str(code):
+        problems.append(Problem("watch/id", "the version code is %s, not %d" % (root.get("versionCode"), code)))
+    if name == "watch-play":
+        if not any(e.tag == "uses-feature" and e.get("name") == "android.hardware.type.watch" and e.get("required") != "false"
+                   for e in root.iter()):
+            problems.append(Problem("watch/store", "no required uses-feature android.hardware.type.watch"))
+        if not any(e.tag == "meta-data" and e.get("name") == "com.google.android.wearable.standalone" and e.get("value") == "false"
+                   for e in root.iter()):
+            problems.append(Problem("watch/store", "com.google.android.wearable.standalone isn't false"))
+    return problems
+
+
 def string_hits(strings):
     """string -> [(label, match)] for the play patterns."""
     hits = {}
@@ -1209,7 +1287,7 @@ def framework():
     return _FRAMEWORK[0]
 
 
-def run_checks(name, app, allow, sources=True, downloaded=None, idle=None):
+def run_checks(name, app, allow, sources=True, downloaded=None, idle=None, release=False):
     fw = framework()
     info = []
     problems = check_every(app, name, fw, allow, info, never_runs(name) if idle is None else idle)
@@ -1217,6 +1295,8 @@ def run_checks(name, app, allow, sources=True, downloaded=None, idle=None):
         problems += check_play(app, info, sources=sources, downloaded=downloaded)
     elif name == "mcp":
         problems += check_mcp(app, info)
+    elif name in ("watch", "watch-play"):
+        problems += check_watch(app, info, release=release)
     return problems, info
 
 
@@ -1271,7 +1351,8 @@ def main(argv):
     # (the checkout has a folder play/, the store's texts: only --list-classes takes no app, so there it is an input)
     if pos and pos[0] in ids and not (opts["list"] and os.path.exists(pos[0])):
         name = pos.pop(0)
-    if not pos or (name is None and not opts["list"]) or (opts["release"] and (name != "mcp" or opts["list"])):
+    if not pos or (name is None and not opts["list"]) or (
+            opts["release"] and (name not in ("mcp", "watch", "watch-play") or opts["list"])):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     try:
@@ -1283,9 +1364,11 @@ def main(argv):
         print("\n".join(list_classes(app)))
         return 0
 
-    problems, info = run_checks(name, app, read_allow(opts["allow"]), sources=opts["sources"])
-    if opts["release"]:
+    problems, info = run_checks(name, app, read_allow(opts["allow"]), sources=opts["sources"], release=opts["release"])
+    if opts["release"] and name == "mcp":
         problems += check_mcp_release(app, play_cert())
+    elif opts["release"]:
+        problems += check_watch_release(app, name)
 
     def soft(p):
         return opts["warn"] or any(p.rule == r or p.rule.startswith(r + "/") for r in opts["warn_only"])
@@ -1534,6 +1617,44 @@ def self_test():
             expect("release with PLAY_CERT %r" % cert, {p.rule for p in check_mcp_release(app, cert)}, want)
         app.all_strings = set(app.all_strings) | {"ab" * 32}
         expect("release with PLAY_CERT in the code", {p.rule for p in check_mcp_release(app, "ab" * 32)}, set())
+        # the watch app: its permissions, what others may reach of it, and what only a build for testing has
+        for tag, manifest, want in (("watch-ok", "watch.xml", set()),
+                                    ("watch-bad", "watch-bad.xml", {"watch/permission", "watch/exported", "watch/backup"})):
+            for form, inputs in sorted(build(tag, manifest, base_classes).items()):
+                problems, _ = run_checks("watch", load(inputs), [])
+                expect("the watch app: %s (%s)" % (manifest, form), {p.rule for p in problems}, want)
+                said = sorted(p.detail for p in problems if p.rule == "watch/exported")
+                if want and said != ["activity app.buddy.fixture.Home is exported for android.intent.action.VIEW",
+                                     "receiver app.buddy.fixture.Ping is exported"]:
+                    failures.append("the watch app: what is exported (%s): %s" % (form, said))
+        app = load(build("watch-shell", "watch.xml", base_classes + ("app.buddy.assistant.Shell",), libs=[stt])["apk"])
+        expect("the watch app with a class of another", {p.rule for p in check_watch(app, [])}, {"watch/lib", "watch/name"})
+        expect("the watch app with a class for testing", {p.rule for p in check_watch(app, [], for_debug={"Shell"})},
+               {"watch/lib", "watch/name", "watch/debug"})
+        app = load(build("watch-debug", "watch-debug.xml", base_classes)["apk"])
+        for release, want in ((False, set()), (True, {"watch/debug"})):
+            expect("a debuggable watch app, release %s" % release,
+                   {p.rule for p in check_watch(app, [], release=release, for_debug={"Shell"})}, want)
+        # what only counts once it goes out: the id, the version code, and for Google Play that it's a watch's
+        with open(os.path.join(ROOT, "app/src/main/java/app/buddy/assistant/BuildInfo.java"), encoding="utf-8") as f:
+            code = int(re.search(r"VERSION_CODE = (\d+)", f.read()).group(1))
+        for tag, name, package, plus, feature, alone, want in (
+                ("good", "watch-play", "app.buddy.code", 1000000, "", "false", set()),
+                ("github", "watch", "app.buddy.watch", 0, "", "false", set()),
+                ("swapped", "watch-play", "app.buddy.watch", 0, "", "false", {"watch/id"}),
+                ("phone-code", "watch-play", "app.buddy.code", 0, "", "false", {"watch/id"}),
+                ("optional", "watch-play", "app.buddy.code", 1000000, ' android:required="false"', "false", {"watch/store"}),
+                ("alone", "watch-play", "app.buddy.code", 1000000, "", "true", {"watch/store"})):
+            made = os.path.join(work, "watch-%s.xml" % tag)
+            with open(made, "w", encoding="utf-8") as f:
+                f.write("""<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="%s" android:versionCode="%d">
+                    <uses-feature android:name="android.hardware.type.watch"%s />
+                    <application android:allowBackup="false" android:hasCode="false"><meta-data
+                        android:name="com.google.android.wearable.standalone" android:value="%s" /></application>
+                    </manifest>""" % (package, code + plus, feature, alone))
+            for form, inputs in sorted(build("watch-release-" + tag, made, base_classes).items()):
+                expect("a watch app to release: %s (%s)" % (tag, form),
+                       {p.rule for p in check_watch_release(load(inputs), name)}, want)
         if never_runs("github") or PKG + ".BuddyCore" not in never_runs("mcp") or never_runs("mcp") & {
                 PKG + ".ScreenService", PKG + ".Edition"}:
             failures.append("never_runs: app/src/main's classes, for mcp only")

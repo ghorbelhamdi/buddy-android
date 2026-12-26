@@ -151,7 +151,7 @@ final class McpScreenHost implements ScreenHost, McpSession.Around {
      * Buddy Code decides, and the step waits here for its answer, on the call's own thread: nothing is sent again after it,
      * so nothing is done twice. After a yes the target must still say what it said as the question went out. Only what
      * Buddy MCP does itself, a routine started here or its own test, has its card in this app. The reviewer of Smart works
-     * in Buddy Code and knows a chat's request, so there is none for it: Smart is as Hard then, which lets a tap go that
+     * in Buddy Code and knows a chat's request, so there is none for it: Smart is as Ask first then, which lets a tap go that
      * no rule holds back, and asks about Enter.
      */
     @Override
@@ -163,7 +163,7 @@ final class McpScreenHost implements ScreenHost, McpSession.Around {
         boolean link = r.kind == Risk.Kind.OPEN_URL; // (which has no window that could go)
         if (!link) ScreenGuard.fresh(s);
         String was = r.seen.get();
-        if (!link && !(RiskHold.shows(was, r.label, r.kind == Risk.Kind.TAP ? r.draft : field(was)) && onScreen(s, was))) return NOT_ASKED;
+        if (!link && !(RiskHold.shows(was, r.label, r.draft) && onScreen(s, was))) return NOT_ASKED;
         boolean justASend = r.send && !r.money && !r.otherRisk;
         r.id = Long.toHexString(RANDOM.nextLong());
         r.searched = searched();
@@ -198,11 +198,6 @@ final class McpScreenHost implements ScreenHost, McpSession.Around {
         Tools.CARD_SHOWN.set(true); // whoever touches the screen after it looks again where the target is
         ScreenGuard.go(() -> log.add(System.currentTimeMillis(), c.incognito, r.kind.name(), r.app, r.label, r.draft, a.said));
         return null;
-    }
-
-    /** What Enter's field holds is on the card only as far as this call typed it, so nothing is compared there. */
-    private static String field(String seen) {
-        return seen == null ? null : seen.substring(seen.lastIndexOf('\0') + 1);
     }
 
     /** Says where the question is (main thread). */

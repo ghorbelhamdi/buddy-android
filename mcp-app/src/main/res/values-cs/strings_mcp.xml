@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Schválili jste těsně předtím</string>
     <string name="mcp_by_rule">Povoleno nastavením chatu</string>
     <string name="mcp_by_countdown">Schváleno vaším pravidlem pro oznámení</string>
-    <string name="mcp_by_reviewer">Povolil kontrolor</string>
+    <string name="mcp_by_reviewer">Povolila druhá AI</string>
     <string name="mcp_by_other">Schváleno v Buddy Code</string>
     <string name="mcp_may">Co agenti smějí</string>
     <string name="mcp_others">Ostatní: %1$s</string>

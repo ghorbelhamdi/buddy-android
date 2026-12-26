@@ -67,7 +67,8 @@ final class McpServer {
         java.io.File attachment(String id);
     }
 
-    private final String token;
+    /** This install's own token (Prefs.token): what agents outside Buddy use. Buddy's own calls have shorter-lived ones. */
+    private volatile String token;
     private final Handler handler;
     private static final long HEAD_MS = 30_000;
     private static final int LINE_MAX = 16 * 1024, HEADERS_MAX = 100, STRANGER_BODY = 16 * 1024;
@@ -76,9 +77,13 @@ final class McpServer {
      * Each run's own token, and the chat it stands for. A chat's agent gets this one instead of Buddy's token (see
      * Helper.runFor): a request made with it belongs to that chat whatever its address says, so an agent can't leave
      * out or change "?chat=" to shed what applies to its chat (a sub-agent's read-only rule, "Always ask", another
-     * chat's run rule or waiting approval). It stops working when the run's helper ends.
+     * chat's run rule or waiting approval). It stops working when the run's helper ends. It is on no command line, but
+     * all agents run as the same Android user: one with Linux tools that looks for another run's token on purpose, in that
+     * run's environment or files, can still find it.
      */
     private static final Map<String, String> RUNS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** What kind of run a token is for, unless it is the chat's own (RunKind.OWN). */
+    private static final Map<String, String> KINDS = new java.util.concurrent.ConcurrentHashMap<>();
     /** Each chat's latest run token, in this process only: a kept one from before a restart isn't there. */
     private static final Map<String, String> LATEST = new java.util.concurrent.ConcurrentHashMap<>();
     /** The chat's latest token before each grant: back when that run was refused (refused). */
@@ -137,33 +142,52 @@ final class McpServer {
         android.content.SharedPreferences.Editor e = sp.edit();
         long now = System.currentTimeMillis();
         for (Map.Entry<String, ?> v : sp.getAll().entrySet()) {
-            String[] chatAt = String.valueOf(v.getValue()).split("\\|", 2);
-            long at = 0;
-            try {
-                at = chatAt.length == 2 ? Long.parseLong(chatAt[1]) : 0;
-            } catch (NumberFormatException ignored) {
+            String saved = String.valueOf(v.getValue()), kind = RunKind.kind(saved);
+            if (now - RunKind.at(saved) > RUN_KEPT_MS) {
+                e.remove(v.getKey());
+                continue;
             }
-            if (now - at > RUN_KEPT_MS) e.remove(v.getKey());
-            else RUNS.putIfAbsent(v.getKey(), chatAt[0]);
+            if (!RunKind.OWN.equals(kind)) KINDS.putIfAbsent(v.getKey(), kind); // (first: no call is taken for the user's)
+            RUNS.putIfAbsent(v.getKey(), RunKind.chat(saved));
         }
         e.apply();
     }
 
-    static String grant(String chat) {
+    /** kind: for whom the run works (RunKind). */
+    static String grant(String chat, String kind) {
         byte[] b = new byte[24];
         new java.security.SecureRandom().nextBytes(b);
         StringBuilder t = new StringBuilder("run-");
         for (byte x : b) t.append(String.format("%02x", x));
+        if (!RunKind.OWN.equals(kind)) KINDS.put(t.toString(), kind);
         RUNS.put(t.toString(), chat);
         String was = LATEST.put(chat, t.toString());
         if (was != null) BEFORE.put(t.toString(), was);
-        if (kept != null) kept.edit().putString(t.toString(), chat + "|" + System.currentTimeMillis()).apply();
+        if (kept != null) kept.edit().putString(t.toString(), RunKind.save(chat, System.currentTimeMillis(), kind)).apply();
         return t.toString();
+    }
+
+    /** The tokens of Buddy's own small jobs, and the one part of the server each opens ("/event", the relay). */
+    private static final Map<String, String> JOBS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A token for a job of Buddy's that belongs to no chat, good for addresses that begin with path until endJob. */
+    static String job(String path) {
+        byte[] b = new byte[24];
+        new java.security.SecureRandom().nextBytes(b);
+        StringBuilder t = new StringBuilder("job-");
+        for (byte x : b) t.append(String.format("%02x", x));
+        JOBS.put(t.toString(), path);
+        return t.toString();
+    }
+
+    static void endJob(String jobToken) {
+        if (jobToken != null) JOBS.remove(jobToken);
     }
 
     static void revoke(String runToken) {
         if (runToken == null) return;
         RUNS.remove(runToken);
+        KINDS.remove(runToken);
         STOPPED.remove(runToken);
         BEFORE.remove(runToken);
         if (kept != null) kept.edit().remove(runToken).apply();
@@ -256,22 +280,71 @@ final class McpServer {
         pool.shutdownNow();
     }
 
+    private static final PortHold PORT_HOLD = new PortHold();
+
+    /**
+     * Before anything of Buddy's goes to the server, waits for this process to have the port: a token sent earlier would
+     * reach whoever has it. False: it doesn't, and another app may (portTaken).
+     */
+    static boolean ready(long ms) {
+        return PORT_HOLD.await(ms);
+    }
+
+    static boolean portTaken() {
+        return PORT_HOLD.taken();
+    }
+
+    /** Why Buddy can't work without its port, for the user. */
+    static String noPort(android.content.Context c) {
+        return portTaken() ? c.getString(R.string.server_port_taken, PORT) : c.getString(R.string.check_server_bad, PORT);
+    }
+
+    /**
+     * Another app had the port: an agent outside Buddy, or a run left from Buddy's earlier process, may have shown it a
+     * token meanwhile. None of those opens anything from here on, and the user is told.
+     */
+    private void replaceTokens() {
+        android.content.Context c = BuddyApp.context();
+        for (String t : RUNS.keySet()) revoke(t);
+        token = Prefs.newToken(c);
+        ServerKey.tell(c);
+    }
+
+    /** The user wants a new token: the earlier one is over at once. */
+    void newToken() {
+        token = Prefs.newToken(BuddyApp.context());
+    }
+
     private void acceptLoop() {
         while (running) {
-            try {
-                ServerSocket ss = new ServerSocket();
+            // (closed when accepting fails: left open, it would keep the port, and no new one could be opened)
+            try (ServerSocket ss = new ServerSocket()) {
                 ss.setReuseAddress(true);
-                ss.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT));
+                try {
+                    ss.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), PORT));
+                } catch (IOException e) {
+                    PORT_HOLD.refused(android.os.SystemClock.elapsedRealtime());
+                    throw e;
+                }
                 socket = ss;
-                while (running) {
-                    final Socket s = ss.accept();
-                    pool.execute(() -> handle(s));
+                boolean late = PORT_HOLD.wasTaken();
+                if (late) replaceTokens();
+                SshServer.dropCode();
+                PORT_HOLD.held();
+                if (late) ServerKey.restartRemotes(BuddyApp.context()); // (they couldn't start meanwhile)
+                try {
+                    while (running) {
+                        final Socket s = ss.accept();
+                        pool.execute(() -> handle(s));
+                    }
+                } finally {
+                    PORT_HOLD.lost();
                 }
             } catch (IOException e) {
                 if (!running) return;
                 Log.w(TAG, "server error, retrying", e);
                 try {
-                    Thread.sleep(2000);
+                    Thread.sleep(500);
                 } catch (InterruptedException ie) {
                     return;
                 }
@@ -396,6 +469,13 @@ final class McpServer {
                 return;
             }
             if (remote && "/pair".equals(path) && "POST".equals(method)) { // a computer asks to be paired (Tailnet.pair)
+                // not from the phone itself, nor from a web page open on a computer: a browser names the page's origin, and
+                // the address the page has is its own (DNS rebinding)
+                if (WebDevices.fromPhone(s.getInetAddress(), s.getLocalAddress()) || headers.containsKey("origin")
+                        || !WebPolicy.phoneHost(headers.get("host"), s.getLocalAddress().getHostAddress(), PORT)) {
+                    send(out, 403, "text/plain", "not from here\n");
+                    return;
+                }
                 String name = null;
                 int nq = rawPath.indexOf("name=");
                 if (nq >= 0) name = java.net.URLDecoder.decode(rawPath.substring(nq + 5).split("&")[0], "UTF-8");
@@ -415,13 +495,24 @@ final class McpServer {
                 }
                 known(s);
                 CALLER_CHAT.set(null);
-                CALLER_KEY.set(OutsideSessions.OUTSIDE + "-" + dev.id); // each computer has a hidden screen of its own
-                CALLER_REMOTE.set(dev.name);
+                // each computer has a hidden screen of its own, and each session on it that names itself (#213); Buddy
+                // Code has no hidden screens, so the name says nothing there
+                String slot = Edition.FULL ? headers.get(OutsideSlot.HEADER.toLowerCase(Locale.ROOT)) : null;
+                boolean named = slot != null && OutsideSlot.valid(slot);
+                CALLER_KEY.set(OutsideSlot.key(dev.id, named ? slot : null));
+                CALLER_REMOTE.set(named ? OutsideSessions.named(dev.name, slot) : dev.name);
                 byte[] body;
                 try {
                     body = readBody(in, headers, BODY);
                 } catch (TooLarge e) {
                     send(out, 413, null, null);
+                    return;
+                }
+                // (answered only now that the request is read to its end, so the caller gets to read why)
+                String no = slot != null && !named ? OutsideSlot.BAD_NAME
+                        : Edition.FULL && "POST".equals(method) ? OutsideSessions.admit(dev.id, slot) : null;
+                if (no != null) {
+                    send(out, named ? 429 : 400, "application/json", new JSONObject().put("error", no).toString());
                     return;
                 }
                 CALLER_GONE.set(() -> gone(s, in));
@@ -442,10 +533,13 @@ final class McpServer {
             // (a terminal, Remote Control), which has no chat
             String auth0 = headers.get("authorization");
             String shown = auth0 != null && auth0.startsWith("Bearer ") ? auth0.substring(7) : xKey;
+            final String kind = shown == null ? null : KINDS.get(shown); // (before its chat: the run may end in between, see revoke)
             chat = shown == null ? null : RUNS.get(shown);
-            if (chat != null) known = true;
+            String part = shown == null ? null : JOBS.get(shown);
+            if (chat != null || part != null && path.startsWith(part)) known = true;
             CALLER_CHAT.set(chat);
             CALLER_RUN.set(chat != null ? shown : null);
+            CALLER_KIND.set(chat != null ? kind : null);
             // the hidden screen a call works on: its chat's, or, for a session outside Buddy, the outside sessions'
             CALLER_KEY.set(chat != null ? chat : OutsideSessions.OUTSIDE);
             if (known) {
@@ -492,7 +586,9 @@ final class McpServer {
 
             if ("/event".equals(path) && "POST".equals(method)) {
                 try {
-                    handler.onEvent(new JSONObject(new String(body, StandardCharsets.UTF_8)));
+                    JSONObject ev = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                    if (chat != null) ev.put("buddy_run", tag(shown)); // (whose it is: see RunEnds; a stop's says it itself)
+                    handler.onEvent(ev);
                 } catch (JSONException e) {
                     Log.w(TAG, "bad event", e);
                 }
@@ -539,6 +635,7 @@ final class McpServer {
             CALLER_DEADLINE.remove();
             CALLER_CHAT.remove();
             CALLER_RUN.remove();
+            CALLER_KIND.remove();
             CALLER_KEY.remove();
             CALLER_REMOTE.remove();
             try {
@@ -553,6 +650,15 @@ final class McpServer {
     static final ThreadLocal<String> CALLER_CHAT = new ThreadLocal<>();
     /** The token of the run this call came from, or null for another session: an approval is that run's only. */
     static final ThreadLocal<String> CALLER_RUN = new ThreadLocal<>();
+
+    /** The kind of that run (RunKind), or null for another session and a chat's own run. */
+    private static final ThreadLocal<String> CALLER_KIND = new ThreadLocal<>();
+
+    /** The kind of the run in this chat that makes the current request (on this thread); RunKind.OWN when none does. */
+    static String callerKind(String chat) {
+        String kind = chat != null && chat.equals(CALLER_CHAT.get()) ? CALLER_KIND.get() : null;
+        return kind == null ? RunKind.OWN : kind;
+    }
 
     /** Has this run (a CALLER_RUN) ended, or been stopped? */
     static boolean over(String run) {
@@ -635,9 +741,11 @@ final class McpServer {
                     try {
                         result = handler.callTool(name, args);
                     } catch (Exception e) {
+                        // (one with words of its own says enough, and they can hold what was on the screen)
+                        if (e.getMessage() == null) Log.w(TAG, "tool " + name + " failed", e);
                         result = new JSONObject()
                                 .put("content", new JSONArray().put(new JSONObject()
-                                        .put("type", "text").put("text", Untrusted.defuse("Error: " + e.getMessage()))))
+                                        .put("type", "text").put("text", Untrusted.defuse("Error: " + ToolError.said(e, name)))))
                                 .put("isError", true);
                     }
                     return res.put("result", result);
@@ -646,7 +754,7 @@ final class McpServer {
                     return res.put("error", new JSONObject().put("code", -32601).put("message", "Method not found: " + method));
             }
         } catch (Exception e) {
-            return res.put("error", new JSONObject().put("code", -32603).put("message", String.valueOf(e.getMessage())));
+            return res.put("error", new JSONObject().put("code", -32603).put("message", ToolError.said(e, method)));
         }
     }
 
@@ -711,10 +819,12 @@ final class McpServer {
             case 200: return "OK";
             case 202: return "Accepted";
             case 204: return "No Content";
+            case 400: return "Bad Request";
             case 401: return "Unauthorized";
             case 403: return "Forbidden";
             case 404: return "Not Found";
             case 405: return "Method Not Allowed";
+            case 429: return "Too Many Requests";
             default: return "Status";
         }
     }

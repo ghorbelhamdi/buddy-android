@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Handler;
@@ -48,22 +47,14 @@ final class FullChatUi implements FullFeatures.ChatExtras {
 
     private LinearLayout bgChip;
 
-    /** Background mode at a glance: a dot says whether its helper is connected; a tap connects or sets it up from here. */
+    /** Background mode at a glance: on or off here, a dot when it can't work; a tap connects or sets it up from here. */
     @Override
-    public void chip(LinearLayout chips) {
-        bgChip = protect(row(a)); // only the user connects, pairs or switches it
-        bgChip.setGravity(Gravity.CENTER_VERTICAL);
-        bgChip.setPaddingRelative(dp(a, 7), dp(a, 4), dp(a, 7), dp(a, 4));
-        bgChip.addView(dot(a, MUTED, 7));
-        ImageView bgIcon = icon(a, R.drawable.ms_layers, MUTED, 14);
-        LinearLayout.LayoutParams bip = new LinearLayout.LayoutParams(dp(a, 14), dp(a, 14));
-        bip.setMarginStart(dp(a, 4));
-        bgChip.addView(bgIcon, bip);
+    public void chip(PillRow pills) {
+        bgChip = protect(ChatActivity.headPill(a, R.drawable.ms_layers, false)); // only the user connects, pairs or switches it
+        ChatActivity.pillText(bgChip).setText(R.string.chat_bg_pill);
         bgChip.setOnClickListener(v -> backgroundSheet());
         bgChip.setVisibility(Linux.installed(a) ? View.VISIBLE : View.GONE);
-        LinearLayout.LayoutParams bcp = wrap();
-        bcp.setMarginStart(dp(a, 5));
-        chips.addView(bgChip, bcp);
+        pills.add(bgChip, PillFit.SWITCHES);
     }
 
     /**
@@ -115,10 +106,8 @@ final class FullChatUi implements FullFeatures.ChatExtras {
 
     private void paintBackgroundChip() {
         if (bgChip == null) return;
-        boolean on = ses.background && bgState != 0;
-        bgChip.getChildAt(0).setBackground(oval(backgroundColor()));
-        ((ImageView) bgChip.getChildAt(1)).setImageTintList(ColorStateList.valueOf(on ? ACCENT_TEXT : MUTED));
-        bgChip.setBackground(rounded(a, on ? ACCENT_SOFT : CARD, 14));
+        ChatActivity.paintPill(a, bgChip, ses.background && bgState != 0);
+        bgChip.setForeground(bgState == 1 || bgState == 3 ? ChatActivity.cornerDot(a, ERR) : null); // (it doesn't work now)
         bgChip.setContentDescription(a.getString(R.string.background_title) + ": " + backgroundStatus());
     }
 
@@ -255,35 +244,34 @@ final class FullChatUi implements FullFeatures.ChatExtras {
     // ------------------------------------------------------ the chat's rows: Chat options and Schedule
 
     @Override
-    public void backgroundRow(LinearLayout group, int tint, Dialog[] sheet) {
+    public void backgroundRow(LinearLayout group, Dialog[] sheet) {
         boolean ready = Hidden.setUp(a);
-        addToGroup(a, group, iconSwitchRow(a, R.drawable.ms_layers, tint, a.getString(R.string.chat_background),
-                a.getString(R.string.chat_background_short), ready && ses.background, on -> {
+        group.addView(lead(switchRow(a, a.getString(R.string.chat_background), a.getString(R.string.chat_background_short),
+                ready && ses.background, on -> {
                     if (ready) {
                         hub.setBackground(ses, on);
                         return;
                     }
                     if (sheet[0] != null) sheet[0].dismiss(); // not set up yet: its sheet, with Set up
                     backgroundSheet();
-                }), 62);
+                }), icon(a, R.drawable.ms_layers, MUTED, 22)), full());
     }
 
     @Override
-    public void commandsRow(LinearLayout group, int tint) {
+    public void commandsRow(LinearLayout group) {
         // phone commands: whether this chat's ask first (issue #101), where it can run them at all
         if (ses.parent.isEmpty() && ses.dev && Prefs.phoneShell(a) && Hidden.setUp(a)) {
             boolean ask = "ask".equals(ses.shellAsk) || (!"never".equals(ses.shellAsk) && Prefs.phoneShellAsk(a));
-            addToGroup(a, group, iconSwitchRow(a, R.drawable.ms_shield_person, tint, a.getString(R.string.background_shell_ask),
-                    a.getString(R.string.chat_shell_ask_short), ask, on -> hub.setShellAsk(ses, on)), 62);
+            group.addView(lead(infoSwitchRow(a, a.getString(R.string.background_shell_ask), a.getString(R.string.chat_shell_ask_line),
+                    a.getString(R.string.chat_shell_ask_short), ask, on -> hub.setShellAsk(ses, on)),
+                    icon(a, R.drawable.ms_shield_person, MUTED, 22)), full());
         }
     }
 
     @Override
-    public void wakeRow(LinearLayout c, Schedules.Plan p) {
-        LinearLayout wake = switchRow(a, a.getString(R.string.schedule_wake), a.getString(R.string.schedule_wake_info),
-                p.wake, on -> p.wake = on);
-        wake.setPaddingRelative(dp(a, 4), dp(a, 14), dp(a, 4), dp(a, 6));
-        c.addView(wake, full());
+    public void wakeRow(LinearLayout group, Schedules.Plan p) {
+        group.addView(infoSwitchRow(a, a.getString(R.string.schedule_wake), a.getString(R.string.schedule_wake_line),
+                a.getString(R.string.schedule_wake_info), p.wake, on -> p.wake = on), full());
     }
 
     // ------------------------------------------------------ the chat's hidden screen, and its sub-agents'
@@ -618,8 +606,10 @@ final class FullChatUi implements FullFeatures.ChatExtras {
         if (why != null) why = why.replaceAll("(?m)^\\(Buddy saw [^\\n]*\\n?", "")
                 .replaceAll("\\b(?!127\\.0\\.0\\.1\\b)\\d{1,3}(?:\\.\\d{1,3}){3}\\b", "(address)").trim();
         boolean ok = problem == null && why == null;
+        String power = alive ? Background.power(a) : null; // (how the hidden screen sleeps and wakes: issue #91)
         r.add(new CheckActivity.Result(a.getString(R.string.background_title), ok, problem != null ? CheckActivity.clip(problem, 600)
-                : why != null ? CheckActivity.clip(why, 600) : a.getString(alive ? R.string.background_ready : R.string.background_paired),
+                : why != null ? CheckActivity.clip(why, 600) : a.getString(alive ? R.string.background_ready : R.string.background_paired)
+                + (power == null ? "" : "\n(hidden screen's power: " + power + ")"),
                 a.getString(R.string.check_fix), () -> a.startActivity(new Intent(a, BackgroundActivity.class))));
         return ok;
     }

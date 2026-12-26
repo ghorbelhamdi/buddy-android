@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * RunControl (pause and Stop) on a computer, run by tools/runcontrol-test.sh, with a fake clock: Stop's refusal lasts
  * its minute, the browser's pause holds the browser's tools and the phone's, resume and Stop release them, a pause with
- * nothing in it ends when the runs do, and one nobody ends runs out after five minutes, stopping what was behind it.
+ * nothing in it ends when the runs do, and one nobody ends runs out after five minutes, stopping what was behind it, also when the phone slept meanwhile.
  * The test's own thread plays the main thread; tool calls that wait run on threads of their own.
  */
 public final class RunControlTest {
@@ -45,6 +45,12 @@ public final class RunControlTest {
                 locks.add(lock);
             }
             lock.wait();
+        }
+
+        /** The phone sleeps for ms: the time goes on, later work stands still and is due that much later. */
+        synchronized void sleep(long ms) {
+            now += ms;
+            for (Object[] d : due) d[1] = (Long) d[1] + ms;
         }
 
         /** Moves the time on by ms, running what falls due on the way, in order. */
@@ -246,6 +252,9 @@ public final class RunControlTest {
         check("after the phone's pause, tap first hears SCREEN CHANGED", held != null && held.startsWith("SCREEN CHANGED"));
         check("a tool that doesn't act on the screen goes ahead", RunControl.awaitResume("open_app", true) == null);
         check("read_screen goes ahead", RunControl.awaitResume("read_screen", true) == null);
+        // (it may still be held back after that, while another chat uses the screen)
+        check("but tap doesn't before the read was made", RunControl.awaitResume("tap", true) != null);
+        RunControl.screenRead();
         check("and then tap does too", RunControl.awaitResume("tap", true) == null);
         RunControl.screenChanged();
         check("screenChanged asks for a re-read", RunControl.awaitResume("swipe", true) != null);
@@ -324,6 +333,32 @@ public final class RunControlTest {
         RunControl.pauseForBrowser("chat-1");
         clock.advance(RunControl.PAUSE_MAX_MS);
         check("the chat is stopped", events.expired == 1 && events.stopped == 1 && RunControl.revoked() != null);
+
+        fresh("the phone sleeps through a pause's end");
+        events.runs = true;
+        RunControl.pausePhone(1, 1);
+        clock.sleep(RunControl.PAUSE_MAX_MS - 1);
+        RunControl.checkOverdue();
+        check("awake before the end: still paused", RunControl.paused() && events.expired == 0);
+        clock.sleep(1);
+        RunControl.checkOverdue();
+        RunControl.checkOverdue(); // (the screen goes on, then the unlock)
+        check("awake after it: it ran out, said once", events.expired == 1);
+        clock.advance(0);
+        check("and the chat is stopped", !RunControl.paused() && events.stopped == 1 && events.ended == 1);
+        clock.advance(2 * RunControl.PAUSE_MAX_MS);
+        check("the timer that was behind does nothing more", events.expired == 1 && events.stopped == 1);
+        RunControl.pausePhone(1, 1);
+        RunControl.checkOverdue();
+        check("a new pause has its own five minutes", RunControl.paused());
+        RunControl.resume();
+        RunControl.checkOverdue();
+        check("no pause: nothing", events.expired == 1);
+        events.runs = false;
+        RunControl.pausePhone(1, 1);
+        clock.sleep(RunControl.PAUSE_MAX_MS);
+        RunControl.checkOverdue();
+        check("with nothing behind it, it ends quietly", !RunControl.paused() && events.expired == 1);
 
         fresh("a resumed pause doesn't run out later");
         events.runs = true;

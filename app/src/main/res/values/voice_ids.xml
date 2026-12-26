@@ -7,4 +7,6 @@
     <item name="voice_squash_anim" type="id" />
     <!-- the picture a step row's thumbnail is loading (WorkUi.Row, WorkView.loadThumb) -->
     <item name="thumb_of" type="id" />
+    <!-- a chat header pill: from which step of PillFit it is its icon only -->
+    <item name="pill_step" type="id" />
 </resources>

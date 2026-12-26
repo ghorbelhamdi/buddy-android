@@ -131,14 +131,15 @@ final class SetupState {
      * Buddy Code the battery exemption only for what starts without the user: a schedule, a scheduled message, a rule.)
      */
     static boolean needed(Context c, String id) {
-        if (Edition.ON_DEMAND_SERVICE && BATTERY.equals(id)) return startsByItself(c);
+        // (a watch comes in at any time, also while the phone sleeps in a pocket)
+        if (Edition.ON_DEMAND_SERVICE && BATTERY.equals(id)) return startsByItself(c) || !WatchLink.none(c);
         switch (id) {
             case A11Y: return Prefs.accessWanted(c);
             case NOTIFY: return android.os.Build.VERSION.SDK_INT >= 33;
             case LISTENER: return rulesWanted(c) || Prefs.speakReplies(c) && Prefs.pauseMediaForSpeech(c) || Prefs.pauseMediaForListening(c); // (#136)
             case EXACT: return android.os.Build.VERSION.SDK_INT >= 31 && timedTasks(c);
-            // a schedule that starts when a Bluetooth device connects, or on a named Wi-Fi network (see Events)
-            case BLUETOOTH: return android.os.Build.VERSION.SDK_INT >= 31 && Events.anyWants(c, true);
+            // a schedule that starts when a Bluetooth device connects, or on a named Wi-Fi network (see Events); a watch
+            case BLUETOOTH: return android.os.Build.VERSION.SDK_INT >= 31 && (Events.anyWants(c, true) || !WatchLink.none(c));
             case LOCATION: return Events.anyWants(c, false);
             default: return true;
         }

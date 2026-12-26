@@ -97,6 +97,7 @@ final class Linux {
 
     /** The proot command line for running {@code cmd} inside Alpine. */
     static List<String> command(Context c, String... cmd) {
+        LinuxZone.follow(root(c));
         String lib = c.getApplicationInfo().nativeLibraryDir;
         List<String> a = new ArrayList<>(Arrays.asList(lib + "/libproot.so",
                 "--kill-on-exit", "--link2symlink", "-0",
@@ -111,9 +112,9 @@ final class Linux {
         if (new File("/system/fonts").isDirectory()) a.addAll(Arrays.asList("-b", "/system/fonts:/usr/share/fonts/android"));
         a.addAll(Arrays.asList("/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8", "TERM=xterm-256color", "COLORTERM=truecolor",
                 "PATH=/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                // this app's own ports, for buddy-run, codex-remote and arecord: every Buddy app on the phone listens
-                // on its own (Edition), and the scripts are the same in each
-                "BUDDY_PORT=" + McpServer.PORT, "BUDDY_MIC_PORT=" + MicServer.PORT,
+                // this app's own port, for buddy-run and codex-remote: every Buddy app on the phone listens on its own
+                // (Edition), and the scripts are the same in each
+                "BUDDY_PORT=" + McpServer.PORT,
                 // the line buddy-run and Hermes's server put before the user's own message (Edition.MSG_MARK)
                 "BUDDY_MSG_MARK=" + Edition.MSG_MARK));
         a.addAll(Arrays.asList(cmd));
@@ -145,8 +146,21 @@ final class Linux {
     }
 
     static String exec(Context c, String shell, int timeoutSec) throws Exception {
-        Process p = builder(c, "/bin/sh", "-c", shell).start();
-        p.getOutputStream().close();
+        return exec(c, null, shell, null, timeoutSec);
+    }
+
+    /**
+     * bind: a folder of this app that only this command sees, as "its path:where it sees it"; null: none. input: what the
+     * command reads (a secret goes there: every program in the Linux can see a command line); null: nothing.
+     */
+    static String exec(Context c, String bind, String shell, String input, int timeoutSec) throws Exception {
+        ProcessBuilder pb = builder(c, "/bin/sh", "-c", shell);
+        if (bind != null) pb.command().addAll(1, Arrays.asList("-b", bind)); // (proot's own options come first)
+        Process p = pb.start();
+        try (java.io.OutputStream o = p.getOutputStream()) {
+            if (input != null) o.write(input.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignored) { // (it ended already: its output says why)
+        }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Thread reader = new Thread(() -> {
             try (InputStream in = p.getInputStream()) {
@@ -221,6 +235,25 @@ final class Linux {
         }
     }
 
+    /** killTree, off the caller's thread. Process.destroy() would end nothing: proot ignores its signal. */
+    static void stop(Process p) {
+        new Thread(() -> killTree(p), "linux-stop").start();
+    }
+
+    /**
+     * Ends what Buddy keeps running here: whatever runs one of these commands (see LinuxRuns), and p, its handle, if
+     * there is one. Takes a few seconds: not on the main thread.
+     */
+    static void end(Process p, String[]... commands) {
+        LinuxRuns.end(android.os.Process::sendSignal, commands);
+        if (p == null) return;
+        try {
+            if (!p.waitFor(1, TimeUnit.SECONDS)) killTree(p);
+        } catch (InterruptedException ignored) {
+        }
+        p.destroy(); // (closes its streams)
+    }
+
     /**
      * "apk " that waits up to that many seconds for another install in Buddy's Linux to end. apk takes one install at
      * a time and otherwise fails at once with "Unable to lock database" (the background browser's Chromium, an agent's
@@ -278,7 +311,7 @@ final class Linux {
     }
 
     /** Minimal tar reader: files, directories, symlinks, hard links, GNU long names and pax paths. */
-    private static void untar(InputStream in, File dest) throws IOException {
+    static void untar(InputStream in, File dest) throws IOException {
         byte[] h = new byte[512];
         String longName = null, longLink = null;
         while (readFully(in, h)) {
@@ -461,6 +494,7 @@ final class Linux {
         return v;
     }
 
+    /** For the app's own files; what goes into Linux is written by LinuxPath. */
     static void write(File f, String s) throws IOException {
         f.getParentFile().mkdirs();
         if (f.exists() || isLink(f)) f.delete();

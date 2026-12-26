@@ -1,0 +1,9 @@
+• A clearer design: who needs you comes first, settings in groups, bigger buttons
+• Buddy Watch: talk to Buddy from a Wear OS watch
+• Send now: correct an agent while it works
+• Local MCP servers, more voice languages
+• Scheduled tasks run while other chats work
+• Models on the phone slow down on a hot phone instead of stopping
+• Fixed: background mode with the screen off on more phones
+• Fixed: sessions end when you switch them off
+• Safer approval cards and phone tools

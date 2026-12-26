@@ -35,7 +35,8 @@
     <string name="schedule_info">Zur festgelegten Zeit schickt Buddy diese Nachricht in den Chat, als hättest du sie getippt, mit dem Agenten und den Optionen dieses Chats. Freigabekarten warten weiterhin auf dich. Ein Schritt, der eine andere App öffnet, etwa um einen Wecker zu stellen, braucht dein Tippen.</string>
     <string name="schedule_message_hint">Was gesendet wird, z. B. Sieh dir diese Seite an und sag mir, was neu ist</string>
     <string name="service_stopped_toast">Gestoppt.</string>
-    <string name="conn_check_tools">Es kann ein Tool aufrufen, also Buddys Tools nutzen</string>
+    <string name="conn_check_tools">Es kann Buddys Tools nutzen</string>
+    <string name="conn_check_tools_failed">Es kann Buddys Tools nicht nutzen</string>
     <string name="conn_no_tools_warning">%1$s hat geantwortet, konnte aber beim Test von Buddy kein Tool aufrufen. So kann es chatten, aber Buddys Tools nicht nutzen.</string>
     <string name="settings_voice_sub">Spracheingabe und -ausgabe, Sprachen, Antworten vorlesen</string>
     <string name="settings_safety_sub">Button-Regeln, Benachrichtigungsregeln, Linux-Tools, Dateien</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">Sie prüfen die Antworten, die Benachrichtigungsregeln für dich senden. Richte einen der beiden ein.</string>
     <string name="setup_app_permissions">Button-Regeln und zweite KI</string>
     <string name="setup_app_permissions_info">Welche Buttons auf Webseiten dich immer erst fragen und welche nie, und welche KI die Antworten deiner Benachrichtigungsregeln prüft.</string>
+    <string name="setup_app_permissions_short">Welche Buttons auf Webseiten fragen und welche KI Antworten prüft</string>
     <string name="setup_rules_info">Lass einen Agenten handeln, wenn eine Benachrichtigung eintrifft: eine Nachricht beantworten, eine lange zusammenfassen, dir das Wichtige sagen …</string>
     <string name="setup_dev_mode_warning">Lieber ausgeschaltet lassen und Linux-Tools nur in den Chats einschalten, die sie brauchen. Sind sie an, könnte eine bösartige Nachricht oder Webseite versuchen, den Agenten zum Ausführen von Befehlen zu verleiten. Freigabekarten schützen weiterhin Senden, Posten, Kaufen und Löschen auf Webseiten.</string>
     <string name="setup_face_note">Am besten passt ein PNG oder WebP mit transparentem Hintergrund. Es erscheint oben in „Chats“ und neben den Antworten in „Sitzungen“.</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">Zweite KI für Benachrichtigungsregeln</string>
     <string name="perms_reviewer_about">Eine temporäre Sitzung ohne Tools: Sie sieht die Anweisung der Regel, die Benachrichtigung und die Antwort und sagt „erlauben“ oder „dich fragen“. Regeln, die mit einem anderen Agenten laufen, prüft Claude Code (oder Codex).</string>
     <string name="perms_reviewer_rules">Sie prüft eine Antwort, bevor der Countdown sie sendet oder sie ohne Nachfrage rausgeht.</string>
-    <string name="perms_rules_intro">Für Buttons auf Webseiten im Hintergrund-Browser. Eine Regel gilt auf jeder Seite. Tippe auf eine Regel, um sie zu entfernen.</string>
+    <string name="perms_rules_intro">Für Buttons auf Webseiten im Hintergrund-Browser. Eine Regel gilt auf jeder Seite.</string>
     <string name="guard_rule_all_apps">%1$s · alle Webseiten</string>
     <string name="rules_checker">Zweite KI: %1$s. Tippe, um sie zu ändern.</string>
     <string name="rules_example_calendar_text">Wenn es um einen Termin oder eine Lieferung geht, bereite den Kalendereintrag vor; ich speichere ihn dann.</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">Die Engine ist Teil von Buddy; das Modell kommt von Hugging Face. Buddy prüft jeden Download anhand seiner Prüfsumme.</string>
     <string name="onphone_runs_on_own">Auto versucht erst die GPU, dann die CPU.</string>
     <string name="onphone_note_qwen4">Von Alibaba. Groß und langsam, für längere Aufgaben wie das Bauen einer App. Läuft auf Buddys eigener Engine.</string>
-    <string name="onphone_fact_simple">Schafft längere Aufgaben, aber langsam</string>
+    <string name="onphone_lead">Es läuft ohne Internet, und nichts, was du schreibst, verlässt das Handy. Es schafft längere Aufgaben, aber langsam.</string>
     <string name="conn_phone_small">Qwen4 ist langsamer als die Modelle im Netz und macht mehr Fehler. Aufgaben mit mehreren Schritten schafft es trotzdem, zum Beispiel eine kleine App bauen.</string>
-    <string name="conn_phone_ram">Dieses Telefon hat %1$s Arbeitsspeicher. Qwen4 belegt davon etwa 6 GB, während es läuft, und liest den Rest des Modells aus dem Speicher des Telefons.</string>
+    <string name="conn_phone_ram">Dieses Telefon hat %1$s Arbeitsspeicher. Qwen4 belegt davon etwa 7 GB, während es läuft, und liest den Rest des Modells aus dem Speicher des Telefons.</string>
     <string name="storage_models_info">Für Chats geladene Modelle</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">Verbinden</string>
     <string name="screen_app_again">Erneut verbinden</string>
     <string name="screen_app_remove">Kopplung entfernen</string>
+    <string name="screen_app_remove_text">Agenten können den Bildschirm des Telefons nicht mehr nutzen, bis du die beiden Apps wieder verbindest.</string>
     <string name="screen_app_on">Verbunden. Agenten können den Bildschirm dieses Telefons nutzen.</string>
     <string name="screen_app_off">Verbunden, aber der Bildschirmzugriff ist aus. Öffne %1$s und schalte ihn ein.</string>
     <string name="screen_app_silent">%1$s antwortet nicht. Vielleicht ist der Bildschirmzugriff dort aus.</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">Dann können auch Agenten in Termux und auf Computern, die du hinzugefügt hast, über %1$s andere Apps bedienen, nicht nur deine Chats hier.</string>
     <string name="tools_group_lent">Von %1$s</string>
     <string name="chat_approvals_lent">In %1$s ändern</string>
-    <string name="screen_card_covered">Über diesem Bildschirm liegt ein Fenster einer anderen App. Schließ es und tippe noch einmal.</string>
     <string name="lent_paused_touch">Pausiert, weil du den Bildschirm berührt hast. Tippe auf „Weiter“, um fortzufahren.</string>
     <string name="lent_paused_call">Pausiert wegen eines Anrufs. Tippe auf „Weiter“, um fortzufahren.</string>
     <string name="lent_paused">Pausiert: Das Smartphone gehört dir, bis du auf „Weiter“ tippst.</string>

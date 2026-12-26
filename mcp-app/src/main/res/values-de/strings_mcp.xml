@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Kurz davor von dir erlaubt</string>
     <string name="mcp_by_rule">Durch die Einstellungen des Chats erlaubt</string>
     <string name="mcp_by_countdown">Durch deine Benachrichtigungsregel erlaubt</string>
-    <string name="mcp_by_reviewer">Vom Prüfer erlaubt</string>
+    <string name="mcp_by_reviewer">Von der zweiten KI erlaubt</string>
     <string name="mcp_by_other">In Buddy Code erlaubt</string>
     <string name="mcp_may">Was Agenten dürfen</string>
     <string name="mcp_others">Die anderen: %1$s</string>

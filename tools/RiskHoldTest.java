@@ -300,8 +300,16 @@ public final class RiskHoldTest {
         View none = t("Send");
         box(box(none));
         check("no text at all", RowText.of(none), "");
+        check("a chat is a row", RowText.several(box(t("Anna"), box(t("Bitte Brot kaufen"), t("12:31")))), true);
+        check("a menu's item is none", RowText.several(box(new View(null, "Delete"), t("Chat löschen"))), false);
+        check("nor a button with its price", RowText.several(box(t("Jetzt kaufen"), t("19,99 €"))), false);
+        check("nor one that says it twice", RowText.several(new View("Senden", null, t("Senden"))), false);
         View lost = t("Send");
         box(t("Hi"), new View(null, " "), lost);
+        for (String[] b : new String[][]{{"\ue872", "Bild löschen"}, {"\ud83d\uddd1", "Chat löschen"}, {"3", "Fotos löschen"}, {"✓", "アイテムを削除"}, {"›", "Konto löschen"}}) {
+            check("nor " + b[1] + " with an icon or a counter", RowText.several(box(t(b[0]), t(b[1]))), false);
+            check("  or after it", RowText.several(box(t(b[1]), t(b[0]))), false);
+        }
         check("empty pieces", RowText.of(lost), "Hi");
     }
 

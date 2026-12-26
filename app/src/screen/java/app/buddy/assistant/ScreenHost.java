@@ -49,8 +49,8 @@ interface ScreenHost {
     String ask(ScreenCall c, String question, List<String> options) throws InterruptedException;
 
     /**
-     * A card waits for the user's answer, whoever asked: nothing is touched meanwhile. c: null from the Routines
-     * page (any thread).
+     * A card waits for the user's answer, whoever asked: nothing is touched meanwhile. On a chat's hidden screen only
+     * its own card counts, where the host can tell. c: null from the Routines page (any thread).
      */
     boolean cardWaiting(ScreenCall c);
 

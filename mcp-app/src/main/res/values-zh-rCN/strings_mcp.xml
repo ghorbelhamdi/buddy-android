@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">你在此之前刚批准过</string>
     <string name="mcp_by_rule">由对话的设置允许</string>
     <string name="mcp_by_countdown">由你的通知规则批准</string>
-    <string name="mcp_by_reviewer">审核者已允许</string>
+    <string name="mcp_by_reviewer">第二个 AI 已允许</string>
     <string name="mcp_by_other">已在 Buddy Code 中批准</string>
     <string name="mcp_may">智能体可以做什么</string>
     <string name="mcp_others">其余：%1$s</string>

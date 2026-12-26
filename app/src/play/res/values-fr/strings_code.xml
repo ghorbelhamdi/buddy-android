@@ -35,7 +35,8 @@
     <string name="schedule_info">À l\'heure prévue, Buddy envoie ce message dans la discussion comme si vous l\'aviez tapé, avec l\'agent et les options de cette discussion. Les cartes de validation vous attendent toujours. Une étape qui ouvre une autre appli, comme régler une alarme, a besoin que vous appuyiez.</string>
     <string name="schedule_message_hint">Quoi envoyer, par ex. Regarde cette page et dis-moi ce qu\'il y a de nouveau</string>
     <string name="service_stopped_toast">Arrêté.</string>
-    <string name="conn_check_tools">Il peut appeler un outil, donc utiliser les outils de Buddy</string>
+    <string name="conn_check_tools">Il peut utiliser les outils de Buddy</string>
+    <string name="conn_check_tools_failed">Il ne peut pas utiliser les outils de Buddy</string>
     <string name="conn_no_tools_warning">%1$s a répondu, mais n\'a pas pu appeler d\'outil quand Buddy l\'a testé. Ainsi, il peut discuter, mais pas utiliser les outils de Buddy.</string>
     <string name="settings_voice_sub">Entrée et sortie vocales, langues, lecture des réponses</string>
     <string name="settings_safety_sub">Règles des boutons, règles de notification, outils Linux, fichiers</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">Ils vérifient les réponses que les règles de notification envoient pour vous. Configurez l\'un des deux.</string>
     <string name="setup_app_permissions">Règles des boutons et seconde IA</string>
     <string name="setup_app_permissions_info">Quels boutons des pages Web vous demandent toujours d\'abord et lesquels jamais, et l\'IA qui vérifie les réponses de vos règles de notification.</string>
+    <string name="setup_app_permissions_short">Quels boutons des pages Web demandent, et quelle IA vérifie les réponses</string>
     <string name="setup_rules_info">Laissez un agent agir à l\'arrivée d\'une notification : répondre à un message, en résumer un long, vous dire l\'essentiel…</string>
     <string name="setup_dev_mode_warning">Mieux vaut laisser ce réglage désactivé et n\'activer les outils Linux que dans les discussions qui en ont besoin. Quand ils sont activés, un message ou une page Web malveillants pourraient tenter de pousser l\'agent à exécuter des commandes. Les cartes d\'approbation protègent toujours l\'envoi, la publication, l\'achat et la suppression sur les pages Web.</string>
     <string name="setup_face_note">Un PNG ou WebP à fond transparent donne le meilleur résultat. L\'image s\'affiche en haut de Discussions et à côté des réponses dans Sessions.</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">Seconde IA pour les règles de notification</string>
     <string name="perms_reviewer_about">Une session temporaire, sans outils : elle voit l\'instruction de la règle, la notification et la réponse, puis dit d\'autoriser ou de vous demander. Les règles confiées à un autre agent sont vérifiées par Claude Code (ou Codex).</string>
     <string name="perms_reviewer_rules">Elle vérifie une réponse avant que le compte à rebours ne l\'envoie, ou avant qu\'elle ne parte sans demander.</string>
-    <string name="perms_rules_intro">Pour les boutons des pages Web dans le navigateur en arrière-plan. Une règle vaut sur toutes les pages. Appuyez sur une règle pour la supprimer.</string>
+    <string name="perms_rules_intro">Pour les boutons des pages Web dans le navigateur en arrière-plan. Une règle vaut sur toutes les pages.</string>
     <string name="guard_rule_all_apps">%1$s · toutes les pages Web</string>
     <string name="rules_checker">Seconde IA : %1$s. Appuyez pour en changer.</string>
     <string name="rules_example_calendar_text">S\'il s\'agit d\'un rendez-vous ou d\'une livraison, prépare l\'événement de l\'agenda ; je l\'enregistrerai.</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">Le moteur fait partie de Buddy ; le modèle vient de Hugging Face. Buddy vérifie chaque téléchargement avec sa somme de contrôle.</string>
     <string name="onphone_runs_on_own">Auto essaie le GPU, puis le CPU.</string>
     <string name="onphone_note_qwen4">D\'Alibaba. Grand et lent, pour les tâches plus longues, comme créer une appli. Tourne sur le moteur de Buddy.</string>
-    <string name="onphone_fact_simple">Fait des tâches plus longues, mais lentement</string>
+    <string name="onphone_lead">Il fonctionne sans internet, et rien de ce que vous écrivez ne quitte le téléphone. Il gère des tâches plus longues, mais lentement.</string>
     <string name="conn_phone_small">Qwen4 est plus lent que les modèles en ligne et se trompe plus souvent. Il peut quand même faire des tâches en plusieurs étapes, comme créer une petite appli.</string>
-    <string name="conn_phone_ram">Ce téléphone a %1$s de mémoire. Qwen4 en utilise environ 6 Go pendant qu\'il tourne, et lit le reste du modèle depuis le stockage.</string>
+    <string name="conn_phone_ram">Ce téléphone a %1$s de mémoire. Qwen4 en utilise environ 7 Go pendant qu\'il tourne, et lit le reste du modèle depuis le stockage.</string>
     <string name="storage_models_info">Modèles téléchargés pour les discussions</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">Connecter</string>
     <string name="screen_app_again">Reconnecter</string>
     <string name="screen_app_remove">Supprimer l\'association</string>
+    <string name="screen_app_remove_text">Les agents ne pourront plus utiliser l’écran du téléphone tant que vous n’aurez pas reconnecté les deux applis.</string>
     <string name="screen_app_on">Connectée. Les agents peuvent utiliser l\'écran de ce téléphone.</string>
     <string name="screen_app_off">Connectée, mais l\'accès à l\'écran est désactivé. Ouvrez %1$s et activez-le.</string>
     <string name="screen_app_silent">%1$s ne répond pas. Son accès à l\'écran est peut-être désactivé.</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">Les agents dans Termux et sur les ordinateurs que vous avez ajoutés pourront alors aussi utiliser d\'autres applis via %1$s, et pas seulement vos discussions ici.</string>
     <string name="tools_group_lent">De %1$s</string>
     <string name="chat_approvals_lent">Modifier dans %1$s</string>
-    <string name="screen_card_covered">La fenêtre d\'une autre appli se trouve par-dessus cet écran. Fermez-la et appuyez de nouveau.</string>
     <string name="lent_paused_touch">En pause, car vous avez touché l’écran. Appuyez sur « Continuer » pour reprendre.</string>
     <string name="lent_paused_call">En pause à cause d’un appel. Appuyez sur « Continuer » pour reprendre.</string>
     <string name="lent_paused">En pause : le téléphone est à vous jusqu’à ce que vous appuyiez sur « Continuer ».</string>

@@ -19,7 +19,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">First time an agent works in %1$s. May it work there on its own, or should it ask you first? You can change this later in %2$s.</string>
     <string name="first_app_trust">%1$s: it works on its own</string>
-    <string name="first_app_hard">%1$s: it asks me first</string>
+    <string name="first_app_hard">%1$s: Send, Pay, Delete… need my OK</string>
 
     <!-- ===== Background mode (BackgroundActivity, Background): an agent works on a screen of its own that the user doesn't see ===== -->
     <!-- Note in the chat when a step needs the user and the app moves from the background screen to the real one. -->
@@ -59,10 +59,12 @@
     <string name="routines_blanks">Blanks: %1$s</string>
     <string name="routines_last_run">Ran %1$s</string>
     <string name="routines_stopped_at">stopped at step %1$d</string>
+    <string name="routines_stopped_last">Stopped at step %1$d last time</string>
     <string name="routines_card_waiting">A card is waiting for your answer: the routine starts once you’ve answered it.</string>
     <string name="routines_hidden">Run on the hidden screen</string>
     <string name="routines_hidden_info">Routines you start here run on a screen of their own, so you can keep using the phone. A card or a question still comes up for you.</string>
     <string name="routines_run">Run</string>
+    <string name="routines_show_steps">Steps</string>
     <string name="routines_running">Running…</string>
     <string name="routines_delete">Delete</string>
     <string name="routines_delete_title">Delete “%1$s”?</string>

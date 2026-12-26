@@ -14,8 +14,8 @@ import android.widget.TextView;
 import static app.buddy.assistant.Ui.*;
 
 /**
- * In a chat that works in the background: a small live picture of the chat's own screen (tap it for a bigger one)
- * and "Show on my screen", which moves the app to the real screen and lets the chat go on there. It only looks:
+ * In a chat that works in the background: a small live picture of the chat's own screen (tap it for a bigger one,
+ * or, in a sheet of its own, a big one from the start) and "Show on my screen", which moves the app to the real screen and lets the chat go on there. It only looks:
  * touches never reach the background screen.
  */
 final class BackgroundPanel extends LinearLayout {
@@ -35,6 +35,11 @@ final class BackgroundPanel extends LinearLayout {
     private long closedAt = -1;
     /** Opened by the user (the chat's own card in Screens): it stays while the screen is there, idle or not. */
     private boolean always;
+    /** The picture's height for a width of 1, once one came: the screen may lie on its side. */
+    private float shape;
+    private final LinearLayout side;
+    private final TextView label;
+    private final Button show;
     private android.widget.ImageButton close;
 
     BackgroundPanel(Activity a, Sessions.Session ses) {
@@ -56,17 +61,17 @@ final class BackgroundPanel extends LinearLayout {
             load();
         });
         addView(picture);
-        LinearLayout side = column(a);
+        side = column(a);
         side.setPaddingRelative(dp(a, 12), 0, 0, 0);
-        TextView label = text(a, a.getString(R.string.chat_background), 11, ACCENT_TEXT);
+        label = text(a, a.getString(R.string.chat_background), 11, ACCENT_TEXT);
         label.setTypeface(sans(a, 600));
         label.setLetterSpacing(0.06f);
         side.addView(label);
         app = single(text(a, "", 13, MUTED));
         side.addView(app);
-        Button show = button(a, a.getString(R.string.background_show), false);
-        show.setMinHeight(dp(a, 36));
-        show.setMinimumHeight(dp(a, 36));
+        show = button(a, a.getString(R.string.background_show), false);
+        show.setMinHeight(dp(a, 44));
+        show.setMinimumHeight(dp(a, 44));
         show.setSingleLine(false); // (beside the bigger picture it was cut to "Show on my sc")
         show.setMaxLines(2);
         show.setPaddingRelative(dp(a, 14), 0, dp(a, 14), 0);
@@ -91,22 +96,44 @@ final class BackgroundPanel extends LinearLayout {
             closedAt = ses.phoneToolAt;
             refresh();
         });
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(a, 36), dp(a, 36));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44));
         cp.gravity = Gravity.TOP;
         addView(close, cp);
         size();
         setVisibility(GONE);
     }
 
-    /** For a sheet the user opened: no folding when idle, no ×. */
+    /** For a sheet the user opened to see it bigger: no folding when idle, no ×, and the picture as big as fits, over the rest. */
     void always() {
         always = true;
         close.setVisibility(GONE);
+        setOrientation(VERTICAL);
+        setGravity(Gravity.CENTER_HORIZONTAL);
+        setBackground(null);
+        setPaddingRelative(0, 0, 0, 0);
+        picture.setOnClickListener(null);
+        picture.setClickable(false);
+        label.setVisibility(GONE);
+        side.setPaddingRelative(0, dp(a, 10), 0, 0);
+        side.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        app.setGravity(Gravity.CENTER_HORIZONTAL);
+        app.setLayoutParams(new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        LayoutParams sp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        sp.topMargin = dp(a, 8);
+        show.setLayoutParams(sp);
+        size();
         refresh();
     }
 
     private void size() {
         android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        if (always) {
+            // (the sheet's title, the app's name and the button keep their place under and over it)
+            float tall = shape > 0 ? shape : Math.max(m.heightPixels, m.widthPixels) / (float) Math.min(m.heightPixels, m.widthPixels);
+            int w = Math.min(m.widthPixels - dp(a, 48), Math.round(Math.max(dp(a, 140), m.heightPixels * 0.62f) / tall));
+            picture.setLayoutParams(new LinearLayout.LayoutParams(w, Math.round(w * tall)));
+            return;
+        }
         int w = dp(a, large ? 150 : 34); // (small: a slim row, so a question under it keeps its buttons on screen)
         picture.setLayoutParams(new LinearLayout.LayoutParams(w, Math.round(w * (m.heightPixels / (float) m.widthPixels))));
     }
@@ -145,7 +172,7 @@ final class BackgroundPanel extends LinearLayout {
         if (!shown || loading) return;
         if (!wanted) return;
         loading = true;
-        final int width = dp(a, large ? 150 : 56) * 2;
+        final int width = always ? Math.max(dp(a, 150), picture.getLayoutParams().width) : dp(a, large ? 150 : 56) * 2;
         new Thread(() -> {
             BuddyService svc = BuddyService.get();
             byte[] jpg = Background.frame(a.getApplicationContext(), ses.id, width, 70);
@@ -163,7 +190,14 @@ final class BackgroundPanel extends LinearLayout {
                 hasApp = pkg != null;
                 if (!wanted) return;
                 setVisibility(hasApp || always ? VISIBLE : GONE);
-                if (b != null) picture.setImageBitmap(b);
+                if (b != null) {
+                    picture.setImageBitmap(b);
+                    float now = b.getHeight() / (float) b.getWidth();
+                    if (always && Math.abs(now - shape) > 0.02f) {
+                        shape = now;
+                        size();
+                    }
+                }
                 app.setText(label);
                 if (Background.displayOf(ses.id) == android.view.Display.DEFAULT_DISPLAY
                         || (!always && android.os.SystemClock.elapsedRealtime() - ses.phoneToolAt > IDLE_MS)) {

@@ -17,7 +17,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">Voor het eerst werkt een agent in %1$s. Mag hij daar zelfstandig werken, of moet hij het eerst vragen? Je kunt dit later wijzigen bij %2$s.</string>
     <string name="first_app_trust">%1$s: werkt zelfstandig</string>
-    <string name="first_app_hard">%1$s: vraagt het eerst</string>
+    <string name="first_app_hard">%1$s: Verzenden, Betalen, Verwijderen… hebben mijn akkoord nodig</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Naar je scherm verplaatst: deze stap heeft jou nodig. De achtergrondmodus staat nu uit voor deze chat.</string>
@@ -56,10 +56,12 @@
     <string name="routines_blanks">Velden: %1$s</string>
     <string name="routines_last_run">Gedaan %1$s</string>
     <string name="routines_stopped_at">gestopt bij stap %1$d</string>
+    <string name="routines_stopped_last">Vorige keer gestopt bij stap %1$d</string>
     <string name="routines_card_waiting">Er wacht een kaart op je antwoord: de routine start zodra je hebt geantwoord.</string>
     <string name="routines_hidden">Op het verborgen scherm uitvoeren</string>
     <string name="routines_hidden_info">Routines die je hier start draaien op een eigen scherm, zodat je de telefoon kunt blijven gebruiken. Kaarten en vragen komen nog steeds bij jou.</string>
     <string name="routines_run">Starten</string>
+    <string name="routines_show_steps">Stappen</string>
     <string name="routines_running">Bezig…</string>
     <string name="routines_delete">Verwijderen</string>
     <string name="routines_delete_title">“%1$s” verwijderen?</string>

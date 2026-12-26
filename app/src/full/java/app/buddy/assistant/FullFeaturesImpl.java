@@ -37,6 +37,11 @@ final class FullFeaturesImpl implements FullFeatures {
     }
 
     @Override
+    public String settingsLine(Context c, String page) {
+        return FullSettings.line(c, page);
+    }
+
+    @Override
     public SetupActivity.Step accessStep(SetupActivity a) {
         return FullSettings.accessStep(a);
     }

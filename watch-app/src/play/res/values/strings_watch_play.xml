@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The watch app on Google Play, where it is a part of Buddy Code: that app's name, and where its part for the phone comes
+     from. Everything else is in watch-app/src/main/res. "Settings", "Tools and connections", "Other devices" and "Add a
+     watch" are the names used in Buddy Code on the phone. -->
+<resources>
+    <string name="wear_app_name" translatable="false">Buddy Code</string>
+    <string name="wear_connect_sub">Get Buddy Code from Google Play on your phone. There: Settings, Tools and connections, Other devices, Add a watch</string>
+</resources>

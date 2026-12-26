@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">直前にあなたが承認しました</string>
     <string name="mcp_by_rule">チャットの設定で許可されました</string>
     <string name="mcp_by_countdown">通知ルールが承認しました</string>
-    <string name="mcp_by_reviewer">レビュー担当が許可しました</string>
+    <string name="mcp_by_reviewer">2 つ目の AI が許可しました</string>
     <string name="mcp_by_other">Buddy Code で承認されました</string>
     <string name="mcp_may">エージェントに許可すること</string>
     <string name="mcp_others">その他：%1$s</string>

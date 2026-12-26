@@ -14,9 +14,10 @@ import android.view.Display;
 final class OutsideSessions {
     /**
      * The hidden screen of sessions outside Buddy (an agent in Termux, or on a PC over Tailscale): they have no chat,
-     * so they share this one, when the user switched it on (Prefs.outsideBackground). It closes after OUTSIDE_IDLE_MS
-     * without a call. A step for the user's own eyes brings its app to the real screen, and the session then works
-     * there until it has been idle that long.
+     * so they share this one (a paired computer's have one of their own, or one each by name: OutsideSlot), when the
+     * user switched it on (Prefs.outsideBackground). It closes after OUTSIDE_IDLE_MS without a call. A step for the
+     * user's own eyes brings its app to the real screen, and the session then works there until it has been idle that
+     * long.
      */
     static final String OUTSIDE = "outside";
     /** The hidden screen of routines started from Settings → Routines (an outside screen: no chat of their own). */
@@ -35,7 +36,10 @@ final class OutsideSessions {
         return outside(k) ? k : null;
     }
 
-    /** A hidden screen of sessions outside Buddy: OUTSIDE (this phone's own terminal) or OUTSIDE-<computer>. */
+    /**
+     * A hidden screen of sessions outside Buddy: OUTSIDE (this phone's own terminal), OUTSIDE-<computer>, or
+     * OUTSIDE-<computer>-<name> (a session of it that named itself, see OutsideSlot).
+     */
     static boolean outside(String key) {
         return key != null && (key.equals(OUTSIDE) || key.startsWith(OUTSIDE + "-"));
     }
@@ -72,6 +76,51 @@ final class OutsideSessions {
     /** An outside session's call starts (+1) or ends (-1), around the whole call (Tools.call). */
     static void outsideCall(String key, int delta) {
         outsideBusy.computeIfAbsent(key, k -> new java.util.concurrent.atomic.AtomicInteger()).addAndGet(delta);
+        if (delta < 0) slots.used(key, System.currentTimeMillis());
+    }
+
+    private static final OutsideSlot slots = new OutsideSlot();
+    /** Computers whose pairing the user removed: a call of theirs that was still going does nothing more. */
+    private static final java.util.Set<String> unpaired = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final OutsideSlot.Work WORK = new OutsideSlot.Work() {
+        @Override
+        public boolean busy(String key) {
+            return !idle(key, 0) || outsideHidden(key) || outsideStopped(key) != null;
+        }
+
+        @Override
+        public void freed(String key) {
+            outsideUsed.remove(key);
+            outsideBusy.remove(key);
+            outsideOnScreen.remove(key);
+        }
+    };
+
+    /**
+     * A request of a paired computer's session (name: its X-Buddy-Screen, or null) comes in: null when it may go on,
+     * else why not.
+     */
+    static String admit(String device, String name) {
+        long now = System.currentTimeMillis();
+        OutsideSlot.Answer a = slots.take(device, name, now, WORK);
+        if (a == OutsideSlot.Answer.FULL) return OutsideSlot.FULL;
+        if (a == OutsideSlot.Answer.IN) return null;
+        if (name != null) return STOPPED;
+        // one without a name keeps its connection and is told by its tools, as any stopped session
+        long until = slots.stoppedUntil(device, now);
+        if (until > 0) outsideStopped.put(OutsideSlot.key(device, null), until);
+        return null;
+    }
+
+    /** The user removed a computer's pairing: its sessions end, as with their Stop, and their hidden screens close. */
+    static void unpair(String device) {
+        unpaired.add(device); // (first: a call that comes in now is refused, whatever its name)
+        java.util.Set<String> keys = new java.util.HashSet<>(outsideUsed.keySet());
+        keys.addAll(outsideBusy.keySet());
+        keys.addAll(outsideOnScreen);
+        keys.addAll(Hidden.hiddenChats());
+        for (String k : keys) if (device.equals(OutsideSlot.device(k))) stopOutside(BuddyCore.get(), k);
+        slots.forget(device);
     }
 
     /**
@@ -158,11 +207,21 @@ final class OutsideSessions {
         return Hidden.displayOf(key) != Display.DEFAULT_DISPLAY;
     }
 
-    /** Who an outside session is: the paired computer's name, or this phone's own terminal. */
+    /** Who an outside session is: the paired computer ("PC · name" for one that named itself), or this phone's own terminal. */
     static String outsideName(Context c, String key) {
         if (OUTSIDE.equals(key)) return c.getString(R.string.outside_terminal);
         if (ROUTINES.equals(key)) return c.getString(R.string.routines_title);
-        String id = key == null ? "" : key.substring(OUTSIDE.length() + 1);
+        String id = OutsideSlot.device(key), name = OutsideSlot.name(key);
+        String computer = computerName(c, id == null ? "" : id);
+        return name == null ? computer : named(computer, name);
+    }
+
+    /** "PC · name", also on the cards of a session that gave itself a name. */
+    static String named(String computer, String name) {
+        return computer + " · " + name;
+    }
+
+    private static String computerName(Context c, String id) {
         String known = names.get(id); // asked on every repaint: the paired list is read once per computer
         if (known != null) return known;
         for (Tailnet.Device d : Tailnet.devices(c)) {
@@ -175,14 +234,20 @@ final class OutsideSessions {
         return unknown;
     }
 
+    /** Paired computers' names, by their id. */
     private static final java.util.Map<String, String> names = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * The user stopped an outside session (the Sessions tab, or Stop on the "working" notification): its hidden screen
-     * closes, its waiting cards are denied, and its calls are refused for a minute, which tells the agent to stop.
+     * closes, its waiting cards are denied, and its calls are refused for a minute, which tells the agent to stop. The
+     * same for sessions of its computer that the user doesn't see at work: the agent could go on as one of those.
      */
     static void stopOutside(BuddyCore svc, String key) {
-        outsideStopped.put(key, System.currentTimeMillis() + OUTSIDE_STOP_MS);
+        long until = System.currentTimeMillis() + OUTSIDE_STOP_MS;
+        java.util.List<String> shown = outsideWorking();
+        outsideStopped.put(key, until);
+        final java.util.List<String> more = slots.stop(key, until, shown); // (nor does it come back as a new session)
+        for (String k : more) outsideStopped.put(k, until);
         outsideUsed.remove(key);
         outsideOnScreen.remove(key);
         Hidden.close(svc, key);
@@ -190,19 +255,24 @@ final class OutsideSessions {
         if (screen != null) screen.control(ScreenLayer.STOP, key);
         svc.runOnMain(() -> {
             svc.cards().denyFrom(key);
+            for (String k : more) svc.cards().denyFrom(k);
             svc.outsideChanged();
         });
     }
 
     /** What a stopped outside session's call is told, or null when it isn't stopped. */
     static String outsideStopped(String key) {
+        String device = OutsideSlot.device(key);
+        if (device != null && unpaired.contains(device)) return STOPPED;
         Long until = outsideStopped.get(key);
         if (until == null) return null;
         if (System.currentTimeMillis() > until) {
             outsideStopped.remove(key);
             return null;
         }
-        return "STOPPED: the user stopped your work on the phone from Buddy. Don't use the phone tools now; stop and ask "
-                + "the user what they want.";
+        return STOPPED;
     }
+
+    private static final String STOPPED = "STOPPED: the user stopped your work on the phone from Buddy. Don't use the phone "
+            + "tools now; stop and ask the user what they want.";
 }

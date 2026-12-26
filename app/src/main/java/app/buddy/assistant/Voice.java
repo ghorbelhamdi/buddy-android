@@ -45,6 +45,30 @@ final class Voice {
         screenHold();
     }
 
+    /**
+     * What is listened to comes from a watch (WatchSpeech), never from this phone's microphone. Only the watch ends it, as
+     * the user's hand does with {@link #held}. For everything else in Buddy nobody listens then: what stops the phone's
+     * listening leaves it alone, and the phone's own microphone works as always, whose use ends the watch's (see listen).
+     */
+    static volatile boolean remote;
+
+    /**
+     * This one listening goes on over pauses until the user ends it: "Stops after a pause of" is on Off. Unlike with
+     * {@link #held} the mic is not in the user's hand, so endpoint() still ends one that was forgotten.
+     */
+    private static boolean open;
+    /** The pause that ends the listening now (see Prefs.voicePauseMs), for the engines. */
+    private static long pauseMs;
+
+    static long pauseMs() {
+        return pauseMs;
+    }
+
+    /** No pause ends the listening now: the mic is held or locked, a watch talks, or the user chose that. */
+    static boolean overPauses() {
+        return held || remote || open;
+    }
+
     private static SpeechRecognizer recognizer;
     /** The phone's recognizer hears Buddy's own recording, from the tap (Android 13+). */
     private static MicServer.Capture phoneCap;
@@ -59,7 +83,8 @@ final class Voice {
     private static String boundEngine;
     /** Counts recreated engines: a stale instance's callback (shut down mid-start) must not touch the new one. */
     private static int ttsGen;
-    private static String pending;
+    /** What waits for the phone's voice to start, read in order (a reply can come while another still waits). */
+    private static final java.util.Queue<String> pending = new java.util.concurrent.ConcurrentLinkedQueue<>();
     /**
      * The voice the engine started with (the one chosen in the phone's settings: a Marmalade alias, say). A reply in
      * another language switches the language; the next one back in this language gets this voice again, not the
@@ -84,38 +109,53 @@ final class Voice {
     }
 
     static boolean listening() {
-        return held || current != null || ClaudeDictation.active() || CodexDictation.active() || Parakeet.active();
+        return held || engineListening();
     }
 
     /** An engine is listening now (not only {@link #held} between two runs of one). */
     static boolean engineListening() {
+        if (remote) return false; // (nobody talks to the phone)
         return current != null || ClaudeDictation.active() || CodexDictation.active() || Parakeet.active();
+    }
+
+    /**
+     * The engine that listens now: the chosen one, or Parakeet if the phone's recognizer is chosen, this phone has none
+     * and Parakeet is there. Never Claude or ChatGPT instead: with those, what is said leaves the phone.
+     */
+    private static String engine(Context c) {
+        String e = Prefs.voiceEngine(c);
+        boolean phone = !"claude".equals(e) && !"chatgpt".equals(e) && !"parakeet".equals(e);
+        return phone && Edition.DOWNLOADED_NATIVE && !SpeechRecognizer.isRecognitionAvailable(c)
+                && Parakeet.supports(Prefs.voiceLang(c)) && Parakeet.downloaded(c) ? "parakeet" : e;
     }
 
     /** Listening now goes through the phone's recognizer, which ends by itself on a pause. */
     static boolean endsByItself(Context c) {
-        String e = Prefs.voiceEngine(c), lang = Prefs.voiceLang(c);
+        String e = engine(c), lang = Prefs.voiceLang(c);
         if ("claude".equals(e)) return !ClaudeDictation.supports(lang);
         if ("chatgpt".equals(e)) return false;
         if ("parakeet".equals(e)) return !Parakeet.supports(lang);
         return true;
     }
 
-    /** Languages offered for voice: {BCP-47 tag, name}. */
-    static final String[][] LANGUAGES = {
-            {"en-US", "English"}, {"fr-FR", "Français"}, {"de-DE", "Deutsch"}, {"ar-TN", "العربية · تونس"},
-            {"ar-SA", "العربية"}, {"es-ES", "Español"}, {"it-IT", "Italiano"}, {"pt-PT", "Português"},
-            {"nl-NL", "Nederlands"}, {"tr-TR", "Türkçe"}, {"ru-RU", "Русский"}, {"ja-JP", "日本語"},
-    };
-
+    /** A language in its own words. */
     static String languageName(String tag) {
-        for (String[] l : LANGUAGES) if (l[0].equals(tag)) return l[1];
-        return tag;
+        return SpokenLanguages.name(tag);
+    }
+
+    /** The languages to choose from: the phone's own and those of the user that aren't in the list first. */
+    static String[][] languages(Context c) {
+        return SpokenLanguages.offered(Prefs.voiceLangs(c), java.util.Locale.getDefault().stripExtensions().toLanguageTag());
     }
 
     /** Warm up the chosen engine (a chat or the bubble opened) so the first tap on the mic is quick. */
     static void prepare(Context c) {
-        String engine = Prefs.voiceEngine(c), lang = Prefs.voiceLang(c);
+        MicServer.quiet = false;
+        warmUp(c);
+    }
+
+    private static void warmUp(Context c) {
+        String engine = engine(c), lang = Prefs.voiceLang(c);
         if ("claude".equals(engine) && ClaudeDictation.supports(lang)) ClaudeDictation.prepare(c, lang);
         else if ("chatgpt".equals(engine)) CodexDictation.prepare(c);
         else if ("parakeet".equals(engine) && Parakeet.supports(lang)) Parakeet.prepare(c);
@@ -132,6 +172,11 @@ final class Voice {
         return listen(c, given, false);
     }
 
+    /** Listens for the answer to a card: a pause ends it also on Off, as nobody is asked to tap for it. */
+    static String listenForAnswer(Context c, Listener given) {
+        return listen(c, given, false, null, Math.max(0, Prefs.voicePauseMs(c)));
+    }
+
     /**
      * Queue, with Claude's dictation: if the only listening is earlier recordings still being
      * written, this one doesn't cancel them but waits in line (recording from now), its words coming after theirs.
@@ -142,30 +187,187 @@ final class Voice {
 
     /** audio: a recording kept by {@link #detach} (Redo), written instead of listening to the microphone. */
     static String listen(Context c, Listener given, boolean queue, MicServer.Capture audio) {
+        return listen(c, given, queue, audio, Prefs.voicePauseMs(c));
+    }
+
+    private static String listen(Context c, Listener given, boolean queue, MicServer.Capture audio, long pause) {
         if (!micAllowed(c)) return c.getString(R.string.voice_mic_needed);
         if (CodexLive.on()) return c.getString(R.string.live_mic_busy); // the call has the microphone
-        if (!(queue && queues(c) && ClaudeDictation.onlyWriting())) stopListening();
+        if (remote || !(queue && queues(c) && ClaudeDictation.onlyWriting())) stopEngine();
+        remote = false; // (a watch that was talking has just been told)
+        MicServer.quiet = false;
         interrupted = false;
         stopSpeaking();
+        open = pause == EndOfSpeech.OFF && !held;
+        pauseMs = open ? pause : Math.max(0, pause);
         final Listener e = endpoint(c, given), l = holdingScreen(e); // (e: what endpoint() watches, for unwatchOnError)
         screenHold(); // On while it listens, off when it's done (see KeepAwake)
         SpeechPause.listen(c); // before the microphone starts, so it hears the user and not the video (#56)
+        return begin(c, e, l, given, audio);
+    }
+
+    /** The chosen engine starts. e: what endpoint() watches; l: who hears of it; given: who asked. */
+    private static String begin(Context c, Listener e, Listener l, Listener given, MicServer.Capture audio) {
         String lang = Prefs.voiceLang(c);
         // Claude's dictation (on the user's Claude plan) for the languages it supports; otherwise the phone's
-        if ("claude".equals(Prefs.voiceEngine(c)) && ClaudeDictation.supports(lang)) {
+        String engine = engine(c);
+        if ("claude".equals(engine) && ClaudeDictation.supports(lang)) {
             return unwatchOnError(e, ClaudeDictation.listen(c, lang, l, given, audio));
         }
-        if ("chatgpt".equals(Prefs.voiceEngine(c))) return unwatchOnError(e, CodexDictation.listen(c, l));
+        if ("chatgpt".equals(engine)) return unwatchOnError(e, CodexDictation.listen(c, l));
         // Parakeet on this phone, for the languages it has (its pause is the microphone's loudness: it shows no words
         // while the user talks, so endpoint()'s words rule never ends it)
-        if ("parakeet".equals(Prefs.voiceEngine(c)) && Parakeet.supports(lang)) return unwatchOnError(e, Parakeet.listen(c, l));
+        if ("parakeet".equals(engine) && Parakeet.supports(lang)) return unwatchOnError(e, Parakeet.listen(c, l));
         if (!SpeechRecognizer.isRecognitionAvailable(c)) return unwatchOnError(e, c.getString(R.string.voice_no_recognizer));
+        if (open) {
+            new OnAndOn(c, l, lang).start();
+            return null;
+        }
         current = l;
-        // Buddy's own recording for the mic by hand; hands-free listening (cards, talk, notes) as before, on the
-        // recognizer's own microphone
-        startPhone(c, l, lang, held && ownAudio(c));
+        // Buddy's own recording for the mic by hand; hands-free listening that a pause ends (cards, talk, notes) as
+        // before, on the recognizer's own microphone
+        startPhone(c, l, lang, overPauses() && ownAudio(c));
         return null;
     }
+
+    /** The listening of {@link OnAndOn}, null once it was cancelled. */
+    private static PhoneParts parts;
+
+    /**
+     * The phone's recognizer with no pause that ends it (Off): it ends by itself on one, so it starts again until the
+     * user is done, as the mic by hand does (ManualMic), and l hears of all its runs as one listening.
+     */
+    private static final class OnAndOn implements Listener {
+        private final Context app;
+        private final Listener l;
+        private final String lang;
+        private final PhoneParts all = new PhoneParts();
+
+        OnAndOn(Context c, Listener l, String lang) {
+            app = c.getApplicationContext();
+            this.l = l;
+            this.lang = lang;
+            parts = all;
+        }
+
+        void start() {
+            all.begin(android.os.SystemClock.uptimeMillis());
+            current = this;
+            startPhone(app, this, lang, ownAudio(app));
+        }
+
+        @Override
+        public void onPartial(String text) {
+            l.onPartial(all.partial(text));
+        }
+
+        @Override
+        public void onFinal(String text) {
+            next(all.words(text, open), null);
+        }
+
+        @Override
+        public void onEnd(String message) {
+            if (parts != all) { // (cancelled)
+                l.onEnd(message);
+                return;
+            }
+            boolean silent = app.getString(R.string.voice_didnt_catch).equals(message);
+            next(all.none(silent, open, android.os.SystemClock.uptimeMillis()), message);
+        }
+
+        private void next(PhoneParts.Next what, String message) {
+            switch (what) {
+                case AGAIN:
+                    start();
+                    return;
+                case NOTHING:
+                    l.onEnd(message);
+                    return;
+                case DRAFT:
+                    interrupted = true;
+                    if (message != null) android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_LONG).show();
+                    break;
+                default:
+            }
+            l.onFinal(all.all());
+        }
+
+        @Override
+        public void onLevel(float level) {
+            l.onLevel(level);
+        }
+
+        @Override
+        public void onStatus(String status) {
+            // (at each pause it says that it finishes, but here it goes on)
+            if (!open || !app.getString(R.string.voice_finishing).equals(status)) l.onStatus(status);
+        }
+    }
+
+    // ------------------------------------------------------------- a watch's words
+
+    /** Why the chosen engine can't hear a watch, for the user, or null when it can. */
+    static String remoteWhy(Context c) {
+        String lang = Prefs.voiceLang(c), engine = engine(c);
+        boolean phone = phoneFor(c, lang) || !"claude".equals(engine) && !"chatgpt".equals(engine) && !"parakeet".equals(engine);
+        if (!phone) return null;
+        if (!SpeechRecognizer.isRecognitionAvailable(c)) return c.getString(R.string.voice_no_recognizer);
+        // it would open this phone's microphone instead
+        if (!ownAudio(c)) return c.getString(R.string.watch_talk_engine);
+        return micAllowed(c) ? null : c.getString(R.string.voice_mic_needed); // (Android asks it of who uses the recognizer)
+    }
+
+    /**
+     * The engine gets ready for a watch that came to the front, without a try of this phone's microphone. Not beside the
+     * Terminal, whose programs may be recording the user.
+     */
+    static void prepareRemote(Context c) {
+        if (listening() || remote || MicServer.hosted() || remoteWhy(c) != null) return;
+        MicServer.quiet = true;
+        warmUp(c);
+    }
+
+    /**
+     * Listens to from, which a watch fills, as to a held microphone: until finishRemote or cancelRemote. Nothing of what
+     * the phone does for a user in front of it (the screen stays on, what is read aloud stops, music pauses). Returns an
+     * error message, or null when started; the phone's own microphone goes first.
+     */
+    static String listenTo(Context c, MicServer.Capture from, Listener l) {
+        String why = remoteWhy(c);
+        if (why != null) return why;
+        if (listening() || remote || CodexLive.on()) return c.getString(R.string.watch_talk_busy);
+        remote = true;
+        open = false;
+        pauseMs = Math.max(0, Prefs.voicePauseMs(c));
+        MicServer.given = from;
+        try {
+            why = begin(c, l, l, l, null);
+        } finally {
+            MicServer.given = null; // (whatever became of it: never a later recording's)
+            if (why != null) remote = false;
+        }
+        return why;
+    }
+
+    /** The watch said that this was all: the words come as after a tap on Send. */
+    static void finishRemote() {
+        if (remote) finishEngine();
+    }
+
+    /** The listener hears onEnd(null), if it hasn't heard of the end already. */
+    static void cancelRemote() {
+        if (!remote) return;
+        stopEngine();
+        remote = false;
+    }
+
+    /** The watch's words came, or it ended without: the listener says so. */
+    static void remoteOver() {
+        remote = false;
+    }
+
+    // ------------------------------------------------------------- the phone's recognizer
 
     /** Which recognizer run is the current one (an abandoned one's callbacks are dropped). */
     private static Object phoneRun;
@@ -178,7 +380,7 @@ final class Voice {
         final Object run = new Object();
         // the mic by hand: the words heard stand when the recognizer ends with no result (fed Buddy's audio, its final
         // result comes empty). Hands-free (a card's answer, talk, a note), a rejected guess answers nothing, as before
-        final boolean keepHeard = held;
+        final boolean keepHeard = overPauses();
         phoneRun = run;
         // Recording starts now, in Buddy; the recognizer gets it all once it's up (no first words lost)
         if (own) {
@@ -217,6 +419,11 @@ final class Voice {
                     phoneCap = null;
                 }
             }
+        }
+        if (remote && phoneCap == null) { // (without the pipe it would hear this phone's microphone)
+            finish();
+            l.onEnd(c.getString(R.string.watch_talk_engine));
+            return;
         }
         phonePartial = "";
         final HeardWords heard = new HeardWords(); // (the recognizer forgets what came before a pause)
@@ -257,7 +464,9 @@ final class Voice {
                     return;
                 }
                 l.onEnd(error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                        ? c.getString(R.string.voice_didnt_catch) : error == SpeechRecognizer.ERROR_CLIENT ? null
+                        ? c.getString(R.string.voice_didnt_catch)
+                        // (no message tells a watch that the phone's own microphone was used)
+                        : error == SpeechRecognizer.ERROR_CLIENT && !remote ? null
                         : c.getString(R.string.voice_error, error));
             }
 
@@ -333,6 +542,11 @@ final class Voice {
                     k.end();
                     phoneCap = null;
                     closePhoneIn();
+                    if (remote) {
+                        finish();
+                        l.onEnd(c.getString(R.string.watch_talk_engine));
+                        return;
+                    }
                     startPhone(c, l, lang, false);
                     return;
                 }
@@ -431,22 +645,33 @@ final class Voice {
      * Buddy's own end of listening (issue #60), on top of the engine's: done once the words heard so far haven't
      * changed for the chosen pause after the user started speaking, or at the longest recording. Noise around (music,
      * a car) keeps the engine listening, as it waits for quiet; it doesn't make new words, so this pause still ends.
+     * On Off no pause does, but a listening nobody spoke in or that was forgotten ends here, whichever engine it is.
      */
     private static Listener endpoint(Context c, final Listener l) {
-        final long pause = Prefs.voicePauseMs(c), max = Prefs.voiceMaxMs(c);
-        if (pause <= 0 && max <= 0) return l; // Auto: the engine decides, as before
+        final long pause = pauseMs, max = Prefs.voiceMaxMs(c);
+        final boolean off = open;
+        if (!off && pause <= 0 && max <= 0) return l; // Auto: the engine decides, as before
         final long started = android.os.SystemClock.elapsedRealtime();
+        final EndOfSpeech eos = new EndOfSpeech(pause, started); // (asked only on Off)
         // Parakeet's words come a piece at a time (15 s or more each): no pause between them is the user's, so only
         // the longest recording applies (its own pause is the microphone's loudness)
         final boolean words = !silentWhileListening(c);
+        final Context app = c.getApplicationContext();
         final Listener[] me = new Listener[1];
         final String[] last = {""};
         final long[] changed = {0};
         final Runnable tick = new Runnable() {
             @Override
             public void run() {
-                if (watched != me[0]) return;
+                if (watched != me[0] || off && !open) return; // (over, or on Off the user has just ended it)
                 long now = android.os.SystemClock.elapsedRealtime();
+                if (off && (eos.forgotten(now) || MicRules.tooLong(started, now))) {
+                    watched = null;
+                    // the user hasn't tapped: what was heard stays in the message box, unsent
+                    if (eos.spoke()) interruptListening();
+                    else finishListening();
+                    return;
+                }
                 boolean pauseDone = !held && words && pause > 0 && !last[0].trim().isEmpty() && now - changed[0] >= pause;
                 if ((!held && max > 0 && now - started >= max) || pauseDone) {
                     watched = null;
@@ -463,6 +688,7 @@ final class Voice {
                 if (!t.equals(last[0])) {
                     last[0] = t;
                     changed[0] = android.os.SystemClock.elapsedRealtime();
+                    if (!t.trim().isEmpty()) eos.words(changed[0]);
                 }
                 l.onPartial(text);
             }
@@ -476,11 +702,18 @@ final class Voice {
             @Override
             public void onEnd(String message) {
                 if (watched == me[0]) watched = null;
+                if (MicRules.keepsWords(off, message, last[0])) {
+                    interrupted = true;
+                    android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_LONG).show();
+                    l.onFinal(last[0]);
+                    return;
+                }
                 l.onEnd(message);
             }
 
             @Override
             public void onLevel(float level) {
+                if (off) eos.feed(level, android.os.SystemClock.elapsedRealtime());
                 l.onLevel(level);
             }
 
@@ -502,6 +735,11 @@ final class Voice {
 
     /** Stop listening now; whatever was heard so far is delivered as the final result. */
     static void finishListening() {
+        if (!remote) finishEngine();
+    }
+
+    private static void finishEngine() {
+        open = false;
         if (ClaudeDictation.active()) {
             ClaudeDictation.finish();
             return;
@@ -532,6 +770,7 @@ final class Voice {
     private static boolean interrupted;
 
     static void interruptListening() {
+        if (remote) return;
         interrupted = true;
         finishListening();
     }
@@ -545,7 +784,7 @@ final class Voice {
 
     /** The engine shows no words while it listens (Parakeet): the box shows the dots instead. */
     static boolean silentWhileListening(Context c) {
-        return "parakeet".equals(Prefs.voiceEngine(c)) && Parakeet.supports(Prefs.voiceLang(c));
+        return "parakeet".equals(engine(c)) && Parakeet.supports(Prefs.voiceLang(c));
     }
 
     /** Listening goes through Claude's dictation, which can queue recordings (see listen). */
@@ -565,6 +804,12 @@ final class Voice {
     }
 
     static void stopListening() {
+        if (!remote) stopEngine();
+    }
+
+    private static void stopEngine() {
+        open = false;
+        parts = null;
         if (ClaudeDictation.active()) {
             ClaudeDictation.cancel();
             return;
@@ -685,7 +930,7 @@ final class Voice {
         }
         if (tts == null) {
             boundEngine = wanted;
-            pending = clean;
+            pending.add(clean); // (first: an engine that can't start may say so before the next line is done)
             final boolean pinned = !Prefs.ttsEngine(app).isEmpty();
             final int gen = ++ttsGen;
             tts = wanted == null
@@ -694,7 +939,7 @@ final class Voice {
         } else if (ttsReady) {
             say(clean);
         } else {
-            pending = clean;
+            pending.add(clean);
         }
     }
 
@@ -713,18 +958,13 @@ final class Voice {
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
             } catch (Exception ignored) {
             }
-            String text = pending;
-            pending = null;
-            if (text != null) say(text);
+            for (String text; (text = pending.poll()) != null; ) say(text);
             return;
         }
-        String text = pending;
-        pending = null;
-        if (!pinned) return; // (the phone's own default failed too: nothing more to try)
         // the engine the user pinned can't speak (uninstalled, or its data missing): drop it and read with the phone's
-        // default instead, once this failed instance is out of the way
-        Prefs.setTtsEngine(app, "");
-        final int said = sayGen; // (stopped meanwhile: the reply isn't read after all)
+        // default instead, once this failed instance is out of the way. When that default is what failed, there is
+        // nothing more to try for these; the next reply starts it anew
+        if (pinned) Prefs.setTtsEngine(app, "");
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             if (gen != ttsGen) return;
             try {
@@ -734,7 +974,9 @@ final class Voice {
             tts = null;
             ttsReady = false;
             boundEngine = null;
-            if (text != null && said == sayGen) phoneSpeak(app, text);
+            java.util.List<String> left = new ArrayList<>(pending); // (empty if it was stopped meanwhile)
+            pending.clear();
+            if (pinned) for (String text : left) phoneSpeak(app, text);
         });
     }
 
@@ -813,6 +1055,10 @@ final class Voice {
         return "";
     }
 
+    /** One at a time, so that replies are read in the order they came. */
+    private static final java.util.concurrent.Executor SAYING =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> new Thread(r, "tts-language"));
+
     /**
      * Speak in the reply's own language, keeping the voice the user chose in the phone's text-to-speech settings (a
      * Marmalade alias, say): only a reply in another language changes the language, and the engine picks its own voice
@@ -823,7 +1069,7 @@ final class Voice {
         final Context c = appCtx;
         final int gen = sayGen;
         sayPending++;
-        new Thread(() -> {
+        SAYING.execute(() -> {
             java.util.Locale loc = c == null ? null : detectLanguage(c, text);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 // (stopped while its language was being found: it doesn't come after all, and Stop counted it out)
@@ -862,7 +1108,7 @@ final class Voice {
                 }
                 tts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(), "buddy-" + System.nanoTime());
             });
-        }, "tts-language").start();
+        });
     }
 
     /**
@@ -919,14 +1165,14 @@ final class Voice {
 
     /** Buddy is reading something aloud (the phone's voice, ChatGPT's, ElevenLabs' or a speech server's). */
     static boolean isSpeaking() {
-        return CodexSpeech.active() || CloudSpeech.active() || pending != null || sayPending > 0
+        return CodexSpeech.active() || CloudSpeech.active() || !pending.isEmpty() || sayPending > 0
                 || (tts != null && ttsReady && tts.isSpeaking());
     }
 
     static void stopSpeaking() {
         sayGen++;
         sayPending = 0; // (the ones still finding their language belong to the stopped reading)
-        pending = null;
+        pending.clear();
         CodexSpeech.stop();
         CloudSpeech.stop();
         if (tts != null && ttsReady) tts.stop();

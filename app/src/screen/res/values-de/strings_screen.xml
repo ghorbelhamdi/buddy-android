@@ -17,7 +17,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">Zum ersten Mal arbeitet ein Agent in %1$s. Darf er dort selbstständig arbeiten oder soll er dich erst fragen? Du kannst das später unter %2$s ändern.</string>
     <string name="first_app_trust">%1$s: arbeitet selbstständig</string>
-    <string name="first_app_hard">%1$s: fragt mich zuerst</string>
+    <string name="first_app_hard">%1$s: Senden, Bezahlen, Löschen … brauchen mein OK</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Auf deinen Bildschirm geholt: Dieser Schritt braucht dich. Der Hintergrundmodus ist für diesen Chat jetzt aus.</string>
@@ -56,10 +56,12 @@
     <string name="routines_blanks">Felder: %1$s</string>
     <string name="routines_last_run">Zuletzt %1$s</string>
     <string name="routines_stopped_at">angehalten bei Schritt %1$d</string>
+    <string name="routines_stopped_last">Letztes Mal bei Schritt %1$d gestoppt</string>
     <string name="routines_card_waiting">Eine Karte wartet auf deine Antwort: Die Routine startet, sobald du sie beantwortet hast.</string>
     <string name="routines_hidden">Auf dem versteckten Bildschirm ausführen</string>
     <string name="routines_hidden_info">Hier gestartete Routinen laufen auf einem eigenen Bildschirm, sodass du das Handy weiter nutzen kannst. Karten und Fragen erscheinen trotzdem bei dir.</string>
     <string name="routines_run">Starten</string>
+    <string name="routines_show_steps">Schritte</string>
     <string name="routines_running">Läuft…</string>
     <string name="routines_delete">Löschen</string>
     <string name="routines_delete_title">„%1$s“ löschen?</string>

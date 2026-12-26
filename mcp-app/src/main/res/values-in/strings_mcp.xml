@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Anda menyetujuinya tepat sebelumnya</string>
     <string name="mcp_by_rule">Diizinkan oleh setelan chat</string>
     <string name="mcp_by_countdown">Disetujui oleh aturan notifikasi Anda</string>
-    <string name="mcp_by_reviewer">Diizinkan oleh peninjau</string>
+    <string name="mcp_by_reviewer">Diizinkan oleh AI kedua</string>
     <string name="mcp_by_other">Disetujui di Buddy Code</string>
     <string name="mcp_may">Yang boleh dilakukan agen</string>
     <string name="mcp_others">Lainnya: %1$s</string>

@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Net daarvoor door jou toegestaan</string>
     <string name="mcp_by_rule">Toegestaan door de instellingen van de chat</string>
     <string name="mcp_by_countdown">Goedgekeurd door je meldingsregel</string>
-    <string name="mcp_by_reviewer">Toegestaan door de beoordelaar</string>
+    <string name="mcp_by_reviewer">Toegestaan door de tweede AI</string>
     <string name="mcp_by_other">Toegestaan in Buddy Code</string>
     <string name="mcp_may">Wat agents mogen</string>
     <string name="mcp_others">De andere: %1$s</string>

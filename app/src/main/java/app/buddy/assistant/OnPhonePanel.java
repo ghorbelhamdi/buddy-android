@@ -31,7 +31,7 @@ final class OnPhonePanel {
 
     private final android.app.Activity a;
     private final LinearLayout body;
-    /** With the paragraph on what these models are (the tab says it its own way). */
+    /** With the lines on what these models are and where a chat picks one (the tab says it its own way). */
     private final boolean intro;
     private final Handler main = new Handler(Looper.getMainLooper());
     /**
@@ -86,87 +86,15 @@ final class OnPhonePanel {
         ready = null;
         heat = null;
         main.removeCallbacks(live);
-        if (intro) { // what these models are, at a glance (it was a paragraph)
-            LinearLayout facts = row(a);
-            facts.setGravity(Gravity.TOP);
-            int[][] f = {{R.drawable.ms_lock, R.string.onphone_fact_private}, {R.drawable.bd_offline, R.string.onphone_fact_offline},
-                    {R.drawable.bd_bolt, R.string.onphone_fact_simple}};
-            for (int i = 0; i < f.length; i++) {
-                LinearLayout t = column(a);
-                t.setGravity(Gravity.CENTER_HORIZONTAL);
-                t.setBackground(rounded(a, CARD, 14));
-                t.setPaddingRelative(dp(a, 8), dp(a, 12), dp(a, 8), dp(a, 12));
-                t.addView(icon(a, f[i][0], OK, 20));
-                TextView ft = text(a, a.getString(f[i][1]), 12, TEXT2);
-                ft.setGravity(Gravity.CENTER);
-                ft.setPaddingRelative(0, dp(a, 8), 0, 0);
-                t.addView(ft, full());
-                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
-                if (i > 0) tp.setMarginStart(dp(a, 8));
-                facts.addView(t, tp);
-            }
-            body.addView(facts, full());
-            TextView hint = text(a, a.getString(R.string.onphone_pick_hint), 12, MUTED);
-            hint.setPaddingRelative(dp(a, 4), dp(a, 10), dp(a, 4), 0);
-            body.addView(hint, full());
+        if (intro) { // what these models are, in two lines
+            TextView lead = text(a, a.getString(R.string.onphone_lead), 15, TEXT2);
+            lead.setPaddingRelative(dp(a, 4), 0, dp(a, 4), 0);
+            body.addView(lead, full());
         }
-
-        boolean sd = Edition.DOWNLOADED_NATIVE && OnPhone.snapdragon();
-        String ran = OnPhone.ranOn(a);
-        body.addView(header(a.getString(R.string.onphone_runs_on), Edition.DOWNLOADED_NATIVE && !sd || ran.isEmpty() ? null : a.getString(R.string.onphone_ran_on, label(ran))), full());
-        // why the NPU and GPU are off: an old graphics driver, an older Snapdragon, or not a Snapdragon
-        int why = OnPhone.plainOnly() ? R.string.onphone_old_driver
-                : OnPhone.qualcomm() && !OnPhone.i8mm() ? R.string.onphone_old_snapdragon : R.string.onphone_not_snapdragon;
-        Object[][] devs = {{"auto", a.getString(R.string.onphone_dev_auto), R.drawable.ms_auto_awesome},
-                {"npu", a.getString(R.string.onphone_dev_npu), R.drawable.ms_memory},
-                {"gpu", a.getString(R.string.onphone_dev_gpu), R.drawable.bd_gpu}, {"cpu", a.getString(R.string.onphone_dev_cpu), R.drawable.bd_cpu}};
-        // Qwen4 runs on Buddy's own engine, which can use the GPU of other phones too: the pick holds for it there
-        // (in Buddy Code it is the only engine, so its choices show before Qwen4 is downloaded too, without the NPU)
-        OnPhone.Model q = sd ? null : OnPhone.model(BuddyEngine.ID);
-        boolean own = !Edition.DOWNLOADED_NATIVE || q != null && OnPhone.downloaded(a, q) && OnPhone.buddyEngine(a, q);
-        String picked = sd || own ? OnPhone.device(a) : "cpu";
-        LinearLayout box = row(a);
-        box.setPaddingRelative(dp(a, 4), dp(a, 4), dp(a, 4), dp(a, 4));
-        box.setBackground(rounded(a, CARD, 16));
-        for (Object[] o : devs) {
-            String id = (String) o[0];
-            if (!Edition.DOWNLOADED_NATIVE && "npu".equals(id)) continue;
-            boolean on = id.equals(picked), off = !on && !sd && !(own ? !"npu".equals(id) : "cpu".equals(id));
-            LinearLayout cell = column(a);
-            cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setPaddingRelative(dp(a, 2), dp(a, 9), dp(a, 2), dp(a, 8));
-            if (on) cell.setBackground(rounded(a, CARD2, 12));
-            else cell.setBackgroundResource(ripple(a, false));
-            cell.addView(icon(a, (Integer) o[2], on ? ACCENT_TEXT : MUTED, 20));
-            TextView dl = single(text(a, (String) o[1], 13, on ? TEXT : MUTED));
-            dl.setTypeface(sans(a, on ? 600 : 500));
-            dl.setGravity(Gravity.CENTER);
-            dl.setPaddingRelative(0, dp(a, 4), 0, 0);
-            cell.addView(dl, full());
-            if (off) cell.setAlpha(0.38f);
-            cell.setContentDescription((String) o[1]);
-            cell.setSelected(on);
-            cell.setOnClickListener(v -> {
-                if (off) android.widget.Toast.makeText(a, why, android.widget.Toast.LENGTH_LONG).show();
-                else if (!on) {
-                    OnPhone.setDevice(a, id);
-                    build();
-                }
-            });
-            box.addView(cell, weight1());
-        }
-        body.addView(box, full());
-        TextView ri = text(a, own ? a.getString(R.string.onphone_runs_on_own) : !sd ? a.getString(why) : a.getString(R.string.onphone_runs_on_info), 12, MUTED);
-        ri.setPaddingRelative(dp(a, 4), dp(a, 8), dp(a, 4), 0);
-        body.addView(ri, full());
-
-        LinearLayout tg = group(a);
-        tg.addView(iconSwitchRow(a, R.drawable.bd_think, EngineUi.AMBER, a.getString(R.string.onphone_think),
-                a.getString(R.string.onphone_think_short), OnPhone.think(a), on -> OnPhone.setThink(a, on)), full());
-        LinearLayout.LayoutParams tgp = full();
-        tgp.topMargin = dp(a, 16);
-        body.addView(tg, tgp);
-
+        // Without a model, the models come first: there is nothing to run yet. With one, people come back for how it
+        // runs, so that is on top, and the models start with the ones that are here.
+        boolean any = !OnPhone.downloaded(a).isEmpty();
+        if (any) runs();
         if (OnPhone.warmable(a)) { // Qwen4 on the GPU: is a new chat ready to start, and how warm the phone may get
             body.addView(header(a.getString(R.string.onphone_qwen_section), null), full());
             ready = new EngineUi.ReadyCard(a, CARD);
@@ -176,34 +104,142 @@ final class OnPhonePanel {
             LinearLayout.LayoutParams hp = full();
             hp.topMargin = dp(a, 10);
             body.addView(heat.view, hp);
-            if (Edition.FULL) body.addView(freeRow(), hp); // (closing other apps takes background mode's helper)
             if (shown) main.postDelayed(live, 1000);
         }
+        models(any);
+        if (OnPhone.warmable(a) && Edition.FULL) { // (closing other apps takes background mode's helper)
+            LinearLayout.LayoutParams fp = full();
+            fp.topMargin = dp(a, 20);
+            body.addView(freeRow(), fp);
+        }
+        if (!any) runs();
 
-        body.addView(header(a.getString(R.string.onphone_models), a.getString(R.string.onphone_free_space,
-                Formatter.formatShortFileSize(a, Linux.root(a).getUsableSpace()))), full());
-        boolean first = true;
+        if (intro) quiet(a.getString(R.string.onphone_pick_hint), 16); // where a chat picks one of them
+        quiet(downloadNote(a, a.getString(R.string.onphone_source, OnPhone.ENGINE)), intro ? 8 : 16);
+        Map<String, StringBuilder> by = new java.util.LinkedHashMap<>(); // who made them, and their licences
         for (OnPhone.Model m : OnPhone.MODELS) {
             if (!OnPhone.offered(a, m)) continue;
-            LinearLayout.LayoutParams mp = full();
-            if (!first) mp.topMargin = dp(a, 10);
-            first = false;
-            body.addView(modelCard(m), mp);
+            StringBuilder s = by.get(m.license);
+            if (s == null) by.put(m.license, new StringBuilder(m.name));
+            else s.append(", ").append(m.name);
         }
+        for (Map.Entry<String, StringBuilder> l : by.entrySet()) quiet(l.getValue() + ": " + l.getKey(), 8);
+    }
 
-        TextView src = text(a, downloadNote(a, a.getString(R.string.onphone_source, OnPhone.ENGINE)), 12, MUTED);
-        src.setPaddingRelative(dp(a, 4), dp(a, 16), dp(a, 4), 0);
-        body.addView(src, full());
+    private void quiet(String s, int top) {
+        TextView t = text(a, s, 12, MUTED);
+        t.setPaddingRelative(dp(a, 4), dp(a, top), dp(a, 4), 0);
+        body.addView(t, full());
+    }
+
+    /** The model to start with, the one trained for the phone; null where it isn't offered or wasn't tried. */
+    private OnPhone.Model startWith() {
+        OnPhone.Model m = OnPhone.model("gemma-4-e2b-buddy");
+        return m != null && OnPhone.offered(a, m) && OnPhone.untested(a, m) == 0 ? m : null;
+    }
+
+    /** The models: the one to start with on its own while there is none, else the ones on the phone first. */
+    private void models(boolean any) {
+        OnPhone.Model start = any ? null : startWith();
+        if (start != null) {
+            body.addView(header(a.getString(R.string.onphone_start_with), null), full());
+            LinearLayout g = rowGroup(a, CARD, 16);
+            g.addView(modelRow(start, true), full());
+            body.addView(g, full());
+        }
+        LinearLayout g = rowGroup(a, CARD, 16);
+        for (int pass = 0; pass < 2; pass++) {
+            for (OnPhone.Model m : OnPhone.MODELS) {
+                if (m == start || !OnPhone.offered(a, m) || OnPhone.downloaded(a, m) != (pass == 0)) continue;
+                g.addView(modelRow(m, false), full());
+            }
+        }
+        if (g.getChildCount() == 0) return;
+        body.addView(header(a.getString(start != null ? R.string.onphone_others : R.string.onphone_models),
+                a.getString(R.string.onphone_free_short, Formatter.formatShortFileSize(a, Linux.root(a).getUsableSpace()))), full());
+        body.addView(g, full());
+    }
+
+    /** "How they run": where (its choices in a sheet), and thinking. */
+    private void runs() {
+        body.addView(header(a.getString(R.string.onphone_how), null), full());
+        LinearLayout g = rowGroup(a, CARD, 16);
+        String picked = OnPhone.snapdragon() && Edition.DOWNLOADED_NATIVE || ownEngine() ? OnPhone.device(a) : "cpu";
+        String ran = OnPhone.ranOn(a), sub;
+        if (!(Edition.DOWNLOADED_NATIVE && OnPhone.snapdragon()) && !ownEngine()) sub = a.getString(whyCpu());
+        else if (!ran.isEmpty() && (!Edition.DOWNLOADED_NATIVE || OnPhone.snapdragon())) sub = a.getString(R.string.onphone_ran_on, label(ran));
+        else sub = "auto".equals(picked) ? a.getString(R.string.onphone_auto_sub) : null;
+        g.addView(linkRow(a, a.getString(R.string.onphone_runs_on), sub, deviceName(picked), v -> deviceSheet(picked)), full());
+        g.addView(switchRow(a, a.getString(R.string.onphone_think), a.getString(R.string.onphone_think_short),
+                OnPhone.think(a), on -> OnPhone.setThink(a, on)), full());
+        body.addView(g, full());
+    }
+
+    /** Why the NPU and GPU are off: an old graphics driver, an older Snapdragon, or not a Snapdragon. */
+    private static int whyCpu() {
+        return OnPhone.plainOnly() ? R.string.onphone_old_driver
+                : OnPhone.qualcomm() && !OnPhone.i8mm() ? R.string.onphone_old_snapdragon : R.string.onphone_not_snapdragon;
+    }
+
+    /**
+     * Qwen4 runs on Buddy's own engine, which can use the GPU of other phones too: the pick holds for it there (in Buddy
+     * Code it is the only engine, so its choices show before Qwen4 is downloaded too, without the NPU).
+     */
+    private boolean ownEngine() {
+        if (!Edition.DOWNLOADED_NATIVE) return true;
+        OnPhone.Model q = OnPhone.snapdragon() ? null : OnPhone.model(BuddyEngine.ID);
+        return q != null && OnPhone.downloaded(a, q) && OnPhone.buddyEngine(a, q);
+    }
+
+    private String deviceName(String id) {
+        return a.getString("auto".equals(id) ? R.string.onphone_dev_auto : "npu".equals(id) ? R.string.onphone_dev_npu
+                : "gpu".equals(id) ? R.string.onphone_dev_gpu : R.string.onphone_dev_cpu);
+    }
+
+    /** Where the models run: Auto, NPU, GPU or CPU; one this phone can't use is grey and says why when it's tapped. */
+    private void deviceSheet(String picked) {
+        boolean sd = Edition.DOWNLOADED_NATIVE && OnPhone.snapdragon(), own = ownEngine();
+        LinearLayout c = column(a);
+        String info = a.getString(own ? R.string.onphone_runs_on_own : sd ? R.string.onphone_runs_on_info : whyCpu());
+        sheetTitle(c, a.getString(R.string.onphone_runs_on), info);
+        LinearLayout g = sheetGroup(a, c, null, 50);
+        final android.app.Dialog[] d = new android.app.Dialog[1];
+        for (String id : OnPhone.DEVICES) {
+            if (!Edition.DOWNLOADED_NATIVE && "npu".equals(id)) continue;
+            boolean on = id.equals(picked), off = !on && !sd && !(own ? !"npu".equals(id) : "cpu".equals(id));
+            LinearLayout r = row(a);
+            r.setPaddingRelative(dp(a, 16), 0, dp(a, 16), 0);
+            r.setMinimumHeight(dp(a, 56));
+            r.setBackgroundResource(ripple(a, false));
+            r.addView(icon(a, "auto".equals(id) ? R.drawable.ms_auto_awesome : "npu".equals(id) ? R.drawable.ms_memory
+                    : "gpu".equals(id) ? R.drawable.bd_gpu : R.drawable.bd_cpu, on ? ACCENT_TEXT : MUTED, 22));
+            TextView t = title(a, deviceName(id), 15);
+            t.setPaddingRelative(dp(a, 12), 0, dp(a, 12), 0);
+            r.addView(t, weight1());
+            if (off) t.setTextColor(MUTED); // (no radio: it can't be picked; readable, as a tap says why)
+            else r.addView(radio(a, on));
+            r.setContentDescription(deviceName(id));
+            r.setSelected(on);
+            r.setOnClickListener(v -> {
+                if (off) {
+                    android.widget.Toast.makeText(a, whyCpu(), android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                d[0].dismiss();
+                if (on) return;
+                OnPhone.setDevice(a, id);
+                build();
+            });
+            g.addView(r, full());
+        }
+        d[0] = bottomSheet(a, protect(c)); // (the page is the user's own too)
+        d[0].show();
     }
 
     /** A section's label, with a quiet fact at its end (or none). */
     private View header(String label, String fact) {
-        LinearLayout h = row(a);
-        h.setPaddingRelative(dp(a, 4), dp(a, 20), dp(a, 4), dp(a, 8));
-        TextView l = text(a, label, 13, MUTED);
-        l.setTypeface(sans(a, 600));
-        h.addView(l, weight1());
-        if (fact != null) h.addView(single(text(a, fact, 12, MUTED)));
+        LinearLayout h = sectionLabel(a, label, text(a, fact == null ? "" : fact, 13, MUTED));
+        h.setPaddingRelative(dp(a, 4), dp(a, 20), dp(a, 4), dp(a, 8)); // (the page has its own 16dp)
         return h;
     }
 
@@ -218,11 +254,10 @@ final class OnPhonePanel {
         }
     }
 
-    /** A model as a card of its own: what it is, whether it is on the phone, its size and licence. */
-    private View modelCard(OnPhone.Model m) {
+    /** A model's row: its name and size, its state, its one button, and what it is good for. */
+    private View modelRow(OnPhone.Model m, boolean start) {
         LinearLayout r = column(a);
-        r.setBackground(rounded(a, CARD, 18));
-        r.setPaddingRelative(dp(a, 14), dp(a, 14), dp(a, 14), dp(a, 14));
+        r.setPaddingRelative(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
         boolean have = OnPhone.downloaded(a, m), going = m.id.equals(busy);
         boolean free = busy == null && !Parakeet.busy; // one download at a time, Parakeet's (Settings → Voice) included
         boolean bad = failed.containsKey(m.id) && !have && !going;
@@ -230,9 +265,11 @@ final class OnPhonePanel {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(tintTile(a, R.drawable.bd_cube, have ? OK : ACCENT_TEXT));
         LinearLayout names = column(a);
-        TextView name = text(a, m.name, 16, TEXT);
-        name.setTypeface(sans(a, 600));
-        names.addView(name);
+        names.setPaddingRelative(0, 0, dp(a, 10), 0);
+        names.addView(title(a, m.name, 15));
+        TextView size = text(a, Formatter.formatShortFileSize(a, m.size), 13, MUTED);
+        size.setPaddingRelative(0, dp(a, 1), 0, 0);
+        names.addView(size);
         String status = null;
         if (going) {
             status = OnPhone.backendReady(a, m) ? a.getString(R.string.onphone_downloading, pct(OnPhone.progress(a, m), m.size))
@@ -249,50 +286,46 @@ final class OnPhonePanel {
                 ((LinearLayout.LayoutParams) ck.getLayoutParams()).setMarginEnd(dp(a, 4));
                 sl.addView(ck);
             }
-            sl.addView(text(a, status, 12, bad ? ERR : have ? OK : MUTED), weight1());
+            sl.addView(text(a, status, 13, bad ? ERR : have ? OK : MUTED), weight1());
             LinearLayout.LayoutParams slp = full();
             slp.topMargin = dp(a, 2);
             names.addView(sl, slp);
         }
         head.addView(names, weight1());
         Button b = going ? outlinedButton(a, a.getString(R.string.onphone_cancel), TEXT)
-                : have ? button(a, a.getString(R.string.onphone_delete), false)
-                : button(a, a.getString(R.string.onphone_download), free);
-        if (have && !going) {
-            b.setTextColor(ERR);
-            b.setBackground(rounded(a, ERR_SOFT, 12));
-        }
+                : have ? dangerButton(a, a.getString(R.string.onphone_delete))
+                : button(a, a.getString(R.string.onphone_get), start && free); // (one orange button on the page)
+        b.setMinimumWidth(dp(a, 72));
+        b.setContentDescription(b.getText() + ", " + m.name);
         b.setEnabled(going || have || free);
         b.setOnClickListener(v -> {
             if (going) {
                 OnPhone.cancel(a);
             } else if (have) {
                 confirmSheet(a, a.getString(R.string.onphone_delete_title, m.name), a.getString(R.string.onphone_delete_text),
-                        a.getString(R.string.onphone_delete), true, () -> {
+                        a.getString(R.string.onphone_delete), true, true, () -> {
                             OnPhone.delete(a, m);
                             build();
                         });
             } else if (OnPhone.untested(a, m) != 0) {
                 confirmSheet(a, a.getString(R.string.onphone_untested_title, m.name), a.getString(OnPhone.untested(a, m)),
-                        a.getString(R.string.onphone_download), false, () -> start(m));
+                        a.getString(R.string.onphone_download), false, true, () -> start(m));
             } else {
                 start(m);
             }
         });
         head.addView(b, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(a, 44)));
         r.addView(head, full());
-        TextView note = text(a, a.getString(m.note), 13, TEXT2);
-        note.setPaddingRelative(0, dp(a, 10), 0, 0);
+        TextView note = text(a, a.getString(m.note), 14, TEXT2);
+        note.setPaddingRelative(0, dp(a, 8), 0, 0);
         r.addView(note, full());
         int untested = OnPhone.untested(a, m);
         if (untested != 0) {
-            TextView warn = text(a, a.getString(untested), 13, EngineUi.AMBER);
+            TextView warn = text(a, a.getString(untested), 13, WARN);
             warn.setPaddingRelative(0, dp(a, 8), 0, 0);
             r.addView(warn, full());
         }
-        // its size and licence; while it downloads, how far that is (a bar of each model's size beside the largest's
-        // stood here: it said nothing the number doesn't)
-        if (going) {
+        if (going) { // how far the download is
             // (the engine comes first when it isn't there yet: that download's progress then, as the line above says)
             float done = (OnPhone.backendReady(a, m) ? pct(OnPhone.progress(a, m), m.size)
                     : pct(OnPhone.engineProgress(a), OnPhone.engineSize())) / 100f;
@@ -302,17 +335,11 @@ final class OnPhonePanel {
             barP.topMargin = dp(a, 12);
             r.addView(bar, barP);
         }
-        TextView size = monoText(a, a.getString(R.string.onphone_size_license,
-                Formatter.formatShortFileSize(a, m.size), m.license), 12, MUTED);
-        size.setPaddingRelative(0, dp(a, 10), 0, 0);
-        r.addView(size, full());
         long kept = have || going ? 0 : OnPhone.progress(a, m); // a download that stopped: its files can go too
         if (kept > 0) {
-            Button rm = button(a, a.getString(R.string.onphone_delete_part, Formatter.formatShortFileSize(a, kept)), false);
-            rm.setTextColor(ERR);
-            rm.setBackground(rounded(a, ERR_SOFT, 12));
+            Button rm = dangerButton(a, a.getString(R.string.onphone_delete_part, Formatter.formatShortFileSize(a, kept)));
             rm.setOnClickListener(v -> confirmSheet(a, a.getString(R.string.onphone_delete_title, m.name),
-                    a.getString(R.string.onphone_delete_text), a.getString(R.string.onphone_delete), true, () -> {
+                    a.getString(R.string.onphone_delete_text), a.getString(R.string.onphone_delete), true, true, () -> {
                         if (m.id.equals(busy)) return; // (it went on downloading meanwhile)
                         failed.remove(m.id);
                         OnPhone.delete(a, m);
@@ -329,8 +356,8 @@ final class OnPhonePanel {
     private View freeRow() {
         LinearLayout r = row(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setBackground(rounded(a, CARD, 18));
-        r.setPaddingRelative(dp(a, 16), dp(a, 14), dp(a, 12), dp(a, 14));
+        r.setBackground(rounded(a, CARD, 20));
+        r.setPaddingRelative(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
         LinearLayout t = column(a);
         t.addView(title(a, a.getString(R.string.onphone_free_title), 15));
         final TextView sub = text(a, "", 13, MUTED);
@@ -376,7 +403,7 @@ final class OnPhonePanel {
         android.net.ConnectivityManager cm = a.getSystemService(android.net.ConnectivityManager.class);
         if (cm != null && cm.isActiveNetworkMetered()) {
             confirmSheet(a, a.getString(R.string.onphone_metered_title), a.getString(R.string.onphone_metered_text, m.name,
-                    Formatter.formatShortFileSize(a, need)), a.getString(R.string.onphone_download), false, () -> go(m));
+                    Formatter.formatShortFileSize(a, need)), a.getString(R.string.onphone_download), false, true, () -> go(m));
             return;
         }
         go(m);

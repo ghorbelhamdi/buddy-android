@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Vous l\'avez approuvée juste avant</string>
     <string name="mcp_by_rule">Autorisée par les réglages de la discussion</string>
     <string name="mcp_by_countdown">Approuvée par votre règle de notification</string>
-    <string name="mcp_by_reviewer">Autorisée par le vérificateur</string>
+    <string name="mcp_by_reviewer">Autorisée par la seconde IA</string>
     <string name="mcp_by_other">Approuvée dans Buddy Code</string>
     <string name="mcp_may">Ce que les agents peuvent faire</string>
     <string name="mcp_others">Les autres : %1$s</string>

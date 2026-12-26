@@ -39,6 +39,8 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
     private final TextView address;
     private final Button resume;
     private final LinearLayout typing, dialogRow;
+    /** Full screen: "Paused while you use the browser" with Continue, a line of its own so the address keeps its room. */
+    private final LinearLayout pausedRow;
     private final TextView dialogText;
     private final ImageButton fold, outside;
     private final EditText field;
@@ -57,63 +59,64 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPaddingRelative(dp(a, 12), dp(a, 4), dp(a, 4), dp(a, 4));
         if (full) {
-            ImageButton close = iconButton(a, R.drawable.ms_arrow_back, a.getString(R.string.chat_back));
+            head.setPaddingRelative(dp(a, 6), dp(a, 4), dp(a, 6), dp(a, 4));
+            ImageButton close = iconButton(a, R.drawable.ms_close, a.getString(R.string.common_close));
             close.setOnClickListener(v -> a.finish());
-            head.addView(close, new LayoutParams(dp(a, 40), dp(a, 40)));
+            head.addView(close, new LayoutParams(dp(a, 44), dp(a, 44)));
+            // the page before, beside the address as in any browser; leaving is the cross, so one arrow means one thing
+            ImageButton back = iconButton(a, R.drawable.ms_arrow_back, a.getString(R.string.browser_back));
+            back.setOnClickListener(v -> {
+                touched();
+                Browser.later(() -> Browser.back(key));
+            });
+            head.addView(back, new LayoutParams(dp(a, 44), dp(a, 44)));
         }
         LinearLayout titles = column(a);
-        TextView label = text(a, a.getString(R.string.browser_live_title), 11, ACCENT_TEXT);
-        label.setTypeface(sans(a, 600));
-        label.setLetterSpacing(0.06f);
-        titles.addView(label);
-        address = single(monoText(a, "", 12, MUTED));
+        if (!full) {
+            TextView label = text(a, a.getString(R.string.browser_live_title), 11, ACCENT_TEXT);
+            label.setTypeface(sans(a, 600));
+            label.setLetterSpacing(0.06f);
+            titles.addView(label);
+        }
+        address = single(full ? text(a, "", 14, MUTED) : monoText(a, "", 12, MUTED));
         address.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         if (full) { // a real address bar: tap it to type a site or a search
-            address.setTextSize(14);
-            address.setBackground(outlined(a, CARD, 12, OUTLINE, 1));
-            address.setPaddingRelative(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
+            address.setMinHeight(dp(a, 44));
+            address.setGravity(Gravity.CENTER_VERTICAL);
+            address.setBackground(rounded(a, CARD, 22));
+            address.setPaddingRelative(dp(a, 14), dp(a, 4), dp(a, 14), dp(a, 4));
             address.setEllipsize(TextUtils.TruncateAt.END);
             address.setOnClickListener(v -> editAddress());
-            // (how much of an address fits is known once it is laid out, and changes with Continue beside it)
+            // (how much of an address fits is known once it is laid out, and changes with the button after it)
             address.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (r - l != or - ol) post(this::refresh);
             });
-            LayoutParams ap = full();
-            ap.topMargin = dp(a, 4);
-            titles.addView(address, ap);
+            titles.addView(address, full());
         } else {
             titles.addView(address);
         }
         head.addView(titles, weight1());
         resume = button(a, a.getString(R.string.browser_continue), true);
-        resume.setMinHeight(dp(a, 34));
-        resume.setMinimumHeight(dp(a, 34));
         resume.setPaddingRelative(dp(a, 14), 0, dp(a, 14), 0);
         resume.setOnClickListener(v -> {
             RunControl.resume();
             refresh();
         });
-        head.addView(resume, new LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 34)));
+        if (!full) head.addView(resume, new LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 44)));
         // a page that refuses this browser, or keeps its buttons off for it: the same page in the phone's own
-        outside = !full ? null : iconButton(a, R.drawable.ms_open_in_new, a.getString(R.string.browser_open_outside), MUTED);
+        outside = !full ? null : iconButton(a, R.drawable.ms_open_in_new, a.getString(R.string.browser_open_outside));
         if (outside != null) {
             outside.setOnClickListener(v -> {
                 String[] page = Browser.page(key);
                 if (web(page)) openLink(a, page[0]);
             });
-            head.addView(outside, new LayoutParams(dp(a, 40), dp(a, 40)));
+            head.addView(outside, new LayoutParams(dp(a, 44), dp(a, 44)));
         }
-        ImageButton back = iconButton(a, R.drawable.ms_arrow_back, a.getString(R.string.browser_back), MUTED);
-        back.setOnClickListener(v -> {
-            touched();
-            Browser.later(() -> Browser.back(key));
-        });
-        if (full) head.addView(back, new LayoutParams(dp(a, 40), dp(a, 40)));
-        ImageButton kb = iconButton(a, R.drawable.ms_keyboard_hide, a.getString(R.string.browser_keyboard), MUTED);
-        kb.setRotation(180); // the "hide keyboard" symbol upside down reads as "show"
-        kb.setOnClickListener(v -> toggleTyping());
-        head.addView(kb, new LayoutParams(dp(a, 40), dp(a, 40)));
-        if (!full) {
+        if (!full) { // (full screen has the typing row always)
+            ImageButton kb = iconButton(a, R.drawable.ms_keyboard_hide, a.getString(R.string.browser_keyboard), MUTED);
+            kb.setRotation(180); // the "hide keyboard" symbol upside down reads as "show"
+            kb.setOnClickListener(v -> toggleTyping());
+            head.addView(kb, new LayoutParams(dp(a, 40), dp(a, 40)));
             ImageButton expand = iconButton(a, R.drawable.ms_open_in_full, a.getString(R.string.browser_full_screen), MUTED);
             expand.setOnClickListener(v -> a.startActivity(new Intent(a, BrowserActivity.class).putExtra("key", key)));
             head.addView(expand, new LayoutParams(dp(a, 40), dp(a, 40)));
@@ -128,6 +131,19 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         }
         addView(head, full());
 
+        pausedRow = !full ? null : row(a);
+        if (pausedRow != null) {
+            pausedRow.setPaddingRelative(dp(a, 16), dp(a, 6), dp(a, 6), dp(a, 6));
+            pausedRow.setBackground(rounded(a, CARD, 20));
+            TextView paused = text(a, a.getString(R.string.browser_paused_toast), 14, TEXT);
+            paused.setPaddingRelative(0, 0, dp(a, 10), 0);
+            pausedRow.addView(paused, weight1());
+            pausedRow.addView(resume, wrap());
+            LayoutParams pp = full();
+            pp.setMargins(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 8));
+            addView(pausedRow, pp);
+        }
+
         dialogRow = row(a);
         dialogRow.setGravity(Gravity.CENTER_VERTICAL);
         dialogRow.setPaddingRelative(dp(a, 12), dp(a, 6), dp(a, 8), dp(a, 6));
@@ -136,10 +152,10 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         dialogRow.addView(dialogText, weight1());
         Button no = button(a, a.getString(android.R.string.cancel), false);
         no.setOnClickListener(v -> answerDialog(false));
-        dialogRow.addView(no, new LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 36)));
+        dialogRow.addView(no, new LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 44)));
         Button yes = button(a, a.getString(android.R.string.ok), true);
         yes.setOnClickListener(v -> answerDialog(true));
-        LayoutParams yp = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 36));
+        LayoutParams yp = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 44));
         yp.setMarginStart(dp(a, 6));
         dialogRow.addView(yes, yp);
         LayoutParams drp = full();
@@ -165,7 +181,8 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         // no suggestions or learning: this may be a password the user types for a site
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         field.setPaddingRelative(dp(a, 12), dp(a, 8), dp(a, 12), dp(a, 8));
-        field.setBackground(outlined(a, BG, 12, OUTLINE, 1));
+        field.setMinHeight(dp(a, 44));
+        field.setBackground(outlined(a, BG, 16, OUTLINE, 1));
         field.setOnEditorActionListener((v, id, e) -> {
             if (id == EditorInfo.IME_ACTION_SEND || (e != null && e.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
                 typeNow();
@@ -180,10 +197,12 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
             touched();
             Browser.later(() -> Browser.key(key, "Backspace"));
         });
-        LayoutParams bp = new LayoutParams(dp(a, 48), dp(a, 40));
+        LayoutParams bp = new LayoutParams(dp(a, 48), dp(a, 44));
         bp.setMarginStart(dp(a, 6));
         typing.addView(bs, bp);
-        Button enter = button(a, a.getString(R.string.browser_enter), false);
+        ImageButton enter = iconButton(a, R.drawable.ms_arrow_upward, a.getString(R.string.browser_enter), ACCENT_TEXT);
+        enter.setBackground(rounded(a, CARD2, 22));
+        enter.setForeground(a.getDrawable(ripple(a, true)));
         enter.setOnClickListener(v -> {
             touched();
             String t = field.getText().toString();
@@ -193,7 +212,7 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
                 Browser.key(key, "Enter");
             });
         });
-        LayoutParams ep = new LayoutParams(LayoutParams.WRAP_CONTENT, dp(a, 40));
+        LayoutParams ep = new LayoutParams(dp(a, 44), dp(a, 44));
         ep.setMarginStart(dp(a, 6));
         typing.addView(enter, ep);
         typing.setVisibility(full ? VISIBLE : GONE);
@@ -258,7 +277,7 @@ final class BrowserPanel extends LinearLayout implements Browser.Listener {
         } else {
             address.setText(page == null || page[0].isEmpty() ? a.getString(R.string.browser_no_page) : page[0]);
         }
-        resume.setVisibility(RunControl.pausedForBrowser() ? VISIBLE : GONE);
+        (full ? pausedRow : resume).setVisibility(RunControl.pausedForBrowser() ? VISIBLE : GONE);
         if (fold != null) fold.setImageResource(folded ? R.drawable.ms_expand_more : R.drawable.ms_expand_less);
         frame.setVisibility(folded ? GONE : VISIBLE);
         if (folded) typing.setVisibility(GONE);

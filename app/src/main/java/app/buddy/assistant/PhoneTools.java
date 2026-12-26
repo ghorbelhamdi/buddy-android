@@ -42,7 +42,7 @@ final class PhoneTools {
     static final java.util.Set<String> NAMES = new java.util.HashSet<>(java.util.Arrays.asList(
             "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "device_status",
             "take_photo", "location", "notifications", "media", "calendar_events", "add_calendar_event"));
-    /** Not in a notification rule's run: they read the user's things or send something out. */
+    /** Not in a notification rule's run, nor in Check again (Triggers.othersRun): they read the user's things or send something out. */
     private static final java.util.Set<String> NOT_IN_RULES = new java.util.HashSet<>(java.util.Arrays.asList(
             "clipboard_read", "share", "save_to_downloads", "take_photo", "location", "notifications", "calendar_events"));
 
@@ -109,8 +109,8 @@ final class PhoneTools {
                 + "when known. Buddy asks the user first, every time.", Tools.props()));
     }
 
-    JSONObject call(String name, JSONObject a, boolean ruleRun) throws Exception {
-        if (ruleRun && NOT_IN_RULES.contains(name)) {
+    JSONObject call(String name, JSONObject a, boolean others) throws Exception {
+        if (others && NOT_IN_RULES.contains(name)) {
             return text("Not available in a notification rule's run. Say in your reply what you wanted to do.");
         }
         try {
@@ -187,6 +187,8 @@ final class PhoneTools {
             done.countDown();
         });
         done.await(5, TimeUnit.SECONDS);
+        if (done.getCount() == 0 && err.get() == null)
+            PasteOk.wrote(ScreenCall.current(svc).screenKey(), android.os.SystemClock.elapsedRealtime());
         return err.get() == null ? "Copied: the user can paste it now." : "Couldn't copy: " + err.get();
     }
 
@@ -318,7 +320,7 @@ final class PhoneTools {
         final File f = path.isEmpty() ? null : agentFile(path);
         if (f != null) {
             Uri u = FilesProvider.shareUri(f.getName());
-            send.setType(svc.getContentResolver().getType(u)).putExtra(Intent.EXTRA_STREAM, u)
+            send.setType(svc.getContentResolver().getType(u)).putExtra(Intent.EXTRA_STREAM, FilesProvider.shared(u))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             send.setClipData(ClipData.newRawUri(f.getName(), u));
         } else {
@@ -478,11 +480,12 @@ final class PhoneTools {
         String chat = McpServer.CALLER_CHAT.get();
         String saved = null;
         if (chat != null && chat.matches("[A-Za-z0-9_-]+")) {
-            File dir = new File(Linux.root(svc), "root/.buddy/sessions/" + chat + "/files");
-            if (dir.isDirectory() || dir.mkdirs()) {
-                String name = "photo-" + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".jpg";
-                copy(new FileInputStream(shot), new java.io.FileOutputStream(new File(dir, name)));
-                saved = "/root/.buddy/sessions/" + chat + "/files/" + name;
+            String to = "/root/.buddy/sessions/" + chat + "/files/photo-"
+                    + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date()) + ".jpg";
+            try {
+                LinuxPath.write(Linux.root(svc), to, out -> java.nio.file.Files.copy(shot.toPath(), out), 0600);
+                saved = to;
+            } catch (java.io.IOException ignored) { // (no copy: the agent has the picture itself)
             }
         }
         BitmapFactory.Options o = new BitmapFactory.Options();

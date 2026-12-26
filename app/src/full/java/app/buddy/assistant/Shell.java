@@ -41,23 +41,26 @@ import java.util.Map;
  * Buddy's helper for background mode. It is NOT part of the app's own process: Buddy starts it over adb as the shell
  * user (app_process with the APK as its class path), because only the shell user may make a display that other apps
  * run on. It owns one invisible display per chat and does there what Buddy's accessibility service does on the real
- * screen: open an app, tap, swipe, press Back, and hand out a picture of it.
+ * screen: open an app, tap, swipe, press Back, and hand out a picture of it. On phones where Android ties such a
+ * display to the phone's own screen, it makes them through a virtual device instead (ShellDevice, issue #91).
  *
- * It listens on 127.0.0.1 only and every connection starts with the token Buddy started it with. For background mode
- * it acts on the displays it made itself and nowhere else (the one thing it does on the real screen is bring an app
- * there, for "Show on my screen"). `exec` is the exception: it runs a command line as the shell user, for Buddy's
- * phone_shell tool. Buddy sends it only when the user turned Phone commands on, and after their approval card
- * unless they turned that off too (see SideloadTools.phoneShell): the token is what stands between an app on this phone
- * and that. Buddy also sends it to install an app without Android's dialog, after the user's yes on
- * Buddy's own card or their tap on Update (see Background.install), when they turned that on.
+ * It listens on 127.0.0.1 only and does nothing for anyone but Buddy: both prove on each connection that they know the
+ * key the helper fetched from Buddy at its start (HelperWire, HelperKeys). For background mode
+ * it acts on the displays it made itself and nowhere else (what it does on the real screen is bring an app there, for
+ * "Show on my screen", and turn it on, locked, for a chat that may ask for that: see light). `exec` is the exception:
+ * it runs a command line as the shell user, for Buddy's phone_shell tool. Buddy sends it only when the user turned
+ * Phone commands on, and after their approval card unless they turned that off too (see SideloadTools.phoneShell): the
+ * key is what stands between an app on this phone and that. Buddy also sends it to install an app without Android's
+ * dialog, after the user's yes on Buddy's own card or their tap on Update (see Background.install), when they turned
+ * that on.
  *
- * One request per connection, lines of UTF-8: the token, the command, its arguments separated by tabs. The answer is
+ * One request per connection, lines of UTF-8: the command and its arguments, separated by tabs. The answer is
  * "OK …" or "ERR …" in one line; `frame` and `exec` answer "OK <bytes>" followed by that many bytes (a JPEG; the
  * exit code, a line break and the output).
  */
 public final class Shell {
     /** Raised when the protocol changes: Buddy restarts a helper that answers another number. */
-    static final int VERSION = 14; // (14: no change of its own; started by the earlier one, issue #79)
+    static final int VERSION = 17; // (17: both sides prove the key on every connection; 16: a refused touch is tried once more; 15: virtual devices and "light"; "open" and "ping" name a display's power, issue #91)
     /** A chat's display goes when nothing was asked of it for this long (Buddy keeps the ones in use alive). */
     private static final long IDLE_MS = 10 * 60_000;
 
@@ -72,11 +75,12 @@ public final class Shell {
         volatile Bitmap still;
         /** When the chat last acted on it or said it's still at work (looking at it doesn't count). */
         volatile long active = SystemClock.uptimeMillis();
-        /**
-         * The display has a power group of its own, so it can sleep and wake without the phone's screen doing the
-         * same. Asked of the system when the display is made; unknown counts as shared.
-         */
-        boolean ownPower;
+        /** The display's power group, asked of the system when it is made (0: the phone's own, see DisplayPower). */
+        int group;
+        /** It belongs to the helper's virtual device (see ShellDevice). */
+        boolean device;
+        /** Why it doesn't, where the phone's own power group made it worth a try; null: it does, or needn't. */
+        String noDevice;
     }
 
     /**
@@ -86,11 +90,18 @@ public final class Shell {
      */
     private static volatile boolean sharedPower;
 
-    /** What an action on a display answers when it sleeps with the phone's screen and can't be woken alone. */
-    private static final String ASLEEP = "the phone's screen is off, and on this phone the hidden screen sleeps and wakes"
-            + " with it: background mode works here only while the phone's screen is on";
+    /** An app that Android doesn't let on a virtual device's display, and one that didn't come there. */
+    private static final String REFUSED = "this app doesn't allow itself to be shown on a hidden screen like this phone's:"
+            + " it can be used only on the phone's own screen, without background mode";
+    private static final String NOT_THERE = "nothing opened on the hidden screen: the app may not allow itself to be shown"
+            + " there. It can still be used on the phone's own screen, without background mode";
 
-    /** The display's power group (0 is the phone's own), or 0 when it can't be read (stderr says why). */
+    /** Why the last power group couldn't be read. */
+    private static volatile String unread;
+    /** How the display made last gets its power, for "ping": a bug report then shows it. Null before the first. */
+    private static volatile String lastPower;
+
+    /** The display's power group (0 is the phone's own), or DisplayPower.UNREAD. */
     @android.annotation.SuppressLint({"BlockedPrivateApi", "SoonBlockedPrivateApi", "DiscouragedPrivateApi", "PrivateApi"})
     private static int powerGroup(android.view.Display d) {
         try {
@@ -99,13 +110,15 @@ public final class Shell {
             android.view.Display.class.getMethod("getDisplayInfo", ic).invoke(d, info);
             return ic.getField("displayGroupId").getInt(info);
         } catch (Throwable t) {
-            System.err.println("BUDDY_SHELL no power group: " + t);
-            return 0;
+            unread = String.valueOf(cause(t)).replace('\n', ' ');
+            return DisplayPower.UNREAD;
         }
     }
 
     private static final Map<String, Screen> screens = new HashMap<>();
     private static DisplayManager dm;
+    /** The shell package's context dm was made with. */
+    private static Context context;
     /** Why this phone gives the helper no display manager (then there are no screens of its own), or null. */
     private static String noDisplays;
     private static Handler frames;
@@ -115,14 +128,14 @@ public final class Shell {
     private Shell() {
     }
 
+    /** port, where Buddy gives out the key (HelperKeys), and the Android user Buddy is installed for. */
     public static void main(String[] a) throws Exception {
         final int port = Integer.parseInt(a[0]);
-        final String token = a[1];
         Looper.prepareMainLooper();
         try {
             dm = displayManager();
         } catch (Throwable e) { // an Android version or a maker's build that differs: the commands still work, and "open" says why
-            Throwable cause = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+            Throwable cause = cause(e);
             noDisplays = String.valueOf(cause);
             System.err.println("BUDDY_SHELL no displays: " + noDisplays);
             cause.printStackTrace();
@@ -130,7 +143,16 @@ public final class Shell {
         HandlerThread ht = new HandlerThread("frames");
         ht.start();
         frames = new Handler(ht.getLooper());
-        final ServerSocket server = new ServerSocket(port, 16, InetAddress.getByName("127.0.0.1"));
+        final ServerSocket server;
+        final String key;
+        try {
+            server = new ServerSocket(port, 16, InetAddress.getByName("127.0.0.1"));
+            key = key(a[1], a[2]); // (with the port in hand: a helper that can't listen takes no key)
+        } catch (Exception e) { // why goes to its log, which Buddy reads; the port is free again
+            System.err.println("BUDDY_SHELL not started: " + e);
+            System.exit(1);
+            return;
+        }
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -140,7 +162,7 @@ public final class Shell {
                         new Thread(new Runnable() {
                             @Override
                             public void run() {
-                                serve(s, token);
+                                serve(s, key);
                             }
                         }).start();
                     } catch (Exception e) {
@@ -159,6 +181,15 @@ public final class Shell {
                 main.postDelayed(this, 30_000);
             }
         }, 30_000);
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (screens) {
+                    ShellDevice.tidy();
+                }
+                main.postDelayed(this, 60_000);
+            }
+        });
         main.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -169,6 +200,36 @@ public final class Shell {
         System.out.println("BUDDY_SHELL " + VERSION + " " + android.os.Process.myPid());
         System.out.flush();
         Looper.loop();
+    }
+
+    /** This helper's key, from Buddy, which gives it to the shell user alone. */
+    private static String key(String authority, String user) throws Exception {
+        Process p = new ProcessBuilder("content", "call", "--uri", "content://" + authority, "--user", user,
+                "--method", "key").redirectErrorStream(true).start();
+        p.getOutputStream().close();
+        if (!p.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
+        StringBuilder said = new StringBuilder();
+        for (String l; (l = line(p.getInputStream())) != null; ) said.append(l).append('\n');
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\bkey=([0-9a-f]{64})\\b").matcher(said);
+        if (!m.find()) throw new IllegalStateException("Buddy gave the helper no key: " + said.toString().trim());
+        return m.group(1);
+    }
+
+    /** What a call by reflection really failed with. */
+    private static Throwable cause(Throwable t) {
+        return t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null ? t.getCause() : t;
+    }
+
+    /** A system service by its name, or null when this phone has none. */
+    @android.annotation.SuppressLint("PrivateApi")
+    static android.os.IBinder binder(String name) throws Exception {
+        return (android.os.IBinder) Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, name);
+    }
+
+    /** The same as its interface (an AIDL class of Android's own), or null. */
+    @android.annotation.SuppressLint("PrivateApi")
+    static Object service(String name, String type) throws Exception {
+        return Class.forName(type + "$Stub").getMethod("asInterface", android.os.IBinder.class).invoke(null, binder(name));
     }
 
     /** A DisplayManager that acts as the shell user: there is no app here, so its context is the system's, renamed. */
@@ -223,21 +284,18 @@ public final class Shell {
         };
         Constructor<DisplayManager> dc = DisplayManager.class.getDeclaredConstructor(Context.class);
         dc.setAccessible(true);
+        context = ctx;
         return dc.newInstance(ctx);
     }
 
-    private static void serve(Socket s, String token) {
+    private static void serve(Socket s, String key) {
         try {
             s.setSoTimeout(15_000);
             InputStream in = s.getInputStream();
             OutputStream out = s.getOutputStream();
-            String given = line(in), cmd = line(in);
-            if (given == null || cmd == null || !java.security.MessageDigest.isEqual(given.getBytes(StandardCharsets.UTF_8),
-                    token.getBytes(StandardCharsets.UTF_8))) {
-                out.write("ERR no\n".getBytes(StandardCharsets.UTF_8));
-                return;
-            }
-            String[] a = cmd.split("\t", -1);
+            HelperWire.Request asked = HelperWire.take(in, out, key);
+            if (asked == null) return;
+            String[] a = asked.command.split("\t", -1);
             byte[] body = null;
             String answer;
             try {
@@ -252,19 +310,25 @@ public final class Shell {
                     answer = "OK " + run(a);
                 }
             } catch (Throwable e) {
-                Throwable c = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
-                answer = "ERR " + String.valueOf(c).replace('\n', ' ');
+                Throwable c = cause(e);
+                // (the helper's own reasons are sentences for the agent: without the exception's name in front)
+                answer = "ERR " + (c instanceof Refused ? c.getMessage() : String.valueOf(c)).replace('\n', ' ');
                 body = null;
             }
-            out.write((answer + "\n").getBytes(StandardCharsets.UTF_8));
-            if (body != null) out.write(body);
-            out.flush();
+            asked.answer(answer, body);
         } catch (Exception ignored) {
         } finally {
             try {
                 s.close();
             } catch (Exception ignored) {
             }
+        }
+    }
+
+    /** Not done, for a reason the agent is told as it stands. */
+    private static final class Refused extends IllegalStateException {
+        Refused(String why) {
+            super(why);
         }
     }
 
@@ -281,10 +345,16 @@ public final class Shell {
 
     private static String run(String[] a) throws Exception {
         switch (a[0]) {
-            case "ping": // version, pid, and what's wrong with it if anything
-                return VERSION + " " + android.os.Process.myPid() + (noDisplays == null ? "" : " nodisplays " + noDisplays);
-            case "open": // open <chat> <w> <h> <dpi>: the chat's display, made now if it has none → its id
-                return String.valueOf(open(a[1], Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])).id);
+            case "ping": // version, pid, how its last display gets its power, and what's wrong with it if anything
+                return VERSION + " " + android.os.Process.myPid() + (lastPower == null ? "" : " power "
+                        + (sharedPower ? "shared after all, seen when it slept or woke; read as " : "") + lastPower)
+                        + (noDisplays == null ? "" : " nodisplays " + noDisplays);
+            case "open": { // open <chat> <w> <h> <dpi>: the chat's display, made now if it has none → its id and kind
+                Screen s = open(a[1], Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
+                // (no kind before Android 14: no step there can tell that the display sleeps, so the phone's screen is
+                // never turned on for one, and Buddy isn't to hold it on while the phone is locked either)
+                return s.id + (tellsSleep() ? " " + kind(s) : "");
+            }
             case "close":
                 close(a[1]);
                 return "";
@@ -304,10 +374,13 @@ public final class Shell {
             case "keep": // the chat is still at work: its display stays
                 screen(a[1]).active = SystemClock.uptimeMillis();
                 return "";
+            case "light": // light <chat>: the phone's own screen on, for a chat whose display sleeps and wakes with it
+                light(screen(a[1]));
+                return "";
             case "start": { // start <chat> <component>: the app's screen, on the chat's display
                 Screen s = awake(a[1]);
                 component(a[2]);
-                return am("start", "--display", String.valueOf(s.id), "-n", a[2], "-a", "android.intent.action.MAIN",
+                return start(s, a[2].substring(0, a[2].indexOf('/')), "start", "--display", String.valueOf(s.id), "-n", a[2], "-a", "android.intent.action.MAIN",
                         "-c", "android.intent.category.LAUNCHER");
             }
             case "view": { // view <chat> <uri> [package]: a link, opened on the chat's display
@@ -319,7 +392,7 @@ public final class Shell {
                     c.add("-p");
                     c.add(a[3]);
                 }
-                return am(c.toArray(new String[0]));
+                return start(s, a.length > 3 ? a[3] : "", c.toArray(new String[0]));
             }
             case "show": // show <component>: bring that app to the real screen ("Show on my screen")
                 component(a[1]);
@@ -334,7 +407,7 @@ public final class Shell {
                     xs[i - 3] = Float.parseFloat(a[i].substring(0, comma));
                     ys[i - 3] = Float.parseFloat(a[i].substring(comma + 1));
                 }
-                gesture(s.id, ms, xs, ys);
+                gesture(s, ms, xs, ys);
                 return "";
             }
             case "key": { // key <chat> <keycode>
@@ -396,7 +469,8 @@ public final class Shell {
     private static Screen awake(String chat) {
         Screen s = screen(chat);
         s.active = SystemClock.uptimeMillis();
-        if (!wake(s)) throw new IllegalStateException(ASLEEP);
+        String dark = wake(s);
+        if (dark != null) throw new Refused(dark);
         return s;
     }
 
@@ -407,8 +481,8 @@ public final class Shell {
      * when the phone's screen is off, and wakes where it was.
      */
     private static void rest(Screen s) throws Exception {
-        if (wakeDisplay == null) wake(s); // (it looks the power service up)
-        if (power == null) return;
+        powerCalls();
+        if (interactive == null) return;
         if (!s.resting) s.still = shot(s); // asleep it draws nothing: the chat's small picture keeps this one
         s.resting = true;
         sleepIfAllRest(s);
@@ -421,7 +495,9 @@ public final class Shell {
      * display rests; until then a resting display's app stays awake.
      */
     private static void sleepIfAllRest(Screen any) throws Exception {
-        if (sharedPower || !any.ownPower) return; // its sleep would be the phone's screen's too
+        if (!alone(any)) return; // its sleep would be the phone's screen's too
+        // Android 14 and the first 15: only the group would sleep, its app would stay resumed (DisplayPower.worksAsleep)
+        if (wakeDisplay == null) return;
         synchronized (screens) {
             for (Screen x : screens.values()) if (!x.resting) return;
         }
@@ -465,7 +541,7 @@ public final class Shell {
         }
         for (Screen s : all) {
             try {
-                if (s.resting && power != null && Boolean.TRUE.equals(interactive.invoke(power, s.id))) sleepIfAllRest(s);
+                if (s.resting && interactive != null && on(s.id)) sleepIfAllRest(s);
                 // nobody said the run ended (Buddy was restarted or updated mid-run): no app stays awake for good
                 else if (!s.resting && SystemClock.uptimeMillis() - s.active > UNATTENDED_MS) rest(s);
             } catch (Throwable ignored) {
@@ -473,33 +549,69 @@ public final class Shell {
         }
     }
 
-    private static Object power;
-    private static Method wakeDisplay, interactive;
+    private static volatile Object power;
+    /** The power service's calls, looked up once: null where this Android doesn't have one. */
+    private static volatile Method wakeDisplay, interactive;
+
+    private static synchronized void powerCalls() throws Exception {
+        if (power != null) return;
+        Object p = service("power", "android.os.IPowerManager");
+        interactive = method(p, "isDisplayInteractive", int.class);
+        wakeDisplay = method(p, "wakeUpWithDisplayId", long.class, int.class, String.class, String.class, int.class);
+        power = p;
+    }
+
+    /** Can this Android say whether a single display sleeps (14 and newer)? */
+    private static boolean tellsSleep() {
+        try {
+            powerCalls();
+            return interactive != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static Method method(Object o, String name, Class<?>... takes) {
+        try {
+            return o.getClass().getMethod(name, takes);
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+    }
+
+    /** May this display sleep and wake by itself? Not when the phone's own screen does the same with it. */
+    private static boolean alone(Screen s) {
+        return !sharedPower && DisplayPower.alone(s.group);
+    }
+
+    private static String kind(Screen s) {
+        return sharedPower ? DisplayPower.SHARED : DisplayPower.kind(s.group, s.device);
+    }
 
     /**
      * The chat's display, awake. It has a power state of its own, and Android puts it to sleep with the phone (the
      * power button, the screen's timeout): its apps then stop drawing and take no touches, while the phone's own
-     * screen stays off, as it should. Waking it is for this display alone (Android 14+; before that there's no such
-     * call, and waking "the device" would light the phone's screen: not done). Whether it sleeps is asked of the
-     * power service: the display's own state goes on saying "on".
+     * screen stays off, as it should. Waking it is for this display alone (from Android 15's second quarterly release;
+     * before that there's no such call, and waking "the device" would light the phone's screen: not done, and not
+     * needed, because its apps go on there, see DisplayPower.worksAsleep). Whether it sleeps is asked of the power
+     * service: the display's own state goes on saying "on".
      *
-     * False: it sleeps and stays so, because waking it would light the phone's own screen (they share their power).
+     * Null: a step can be tried (it is awake, or its apps go on all the same, or this Android can't say). Else it sleeps
+     * and stays so, and this is why, for the agent.
      */
-    private static boolean wake(Screen s) {
+    private static String wake(Screen s) {
         s.resting = false;
         s.still = null;
+        boolean asleep = false;
         try {
-            if (wakeDisplay == null) {
-                Class<?> sm = Class.forName("android.os.ServiceManager");
-                Object binder = sm.getMethod("getService", String.class).invoke(null, "power");
-                power = Class.forName("android.os.IPowerManager$Stub").getMethod("asInterface", android.os.IBinder.class)
-                        .invoke(null, binder);
-                interactive = power.getClass().getMethod("isDisplayInteractive", int.class);
-                wakeDisplay = power.getClass().getMethod("wakeUpWithDisplayId", long.class, int.class, String.class,
-                        String.class, int.class);
-            }
-            if (on(s.id)) return true;
-            if (sharedPower || !s.ownPower) return false;
+            powerCalls();
+            if (interactive == null || on(s.id) || DisplayPower.worksAsleep(s.group, wakeDisplay != null)) return null;
+            asleep = true;
+            if (!alone(s)) return !sharedPower && s.group < 0 ? DisplayPower.DARK_UNREAD + " (" + unread + ")" : DisplayPower.DARK;
+            // Android itself holds a virtual device's displays back in lockdown (from Android 16's second quarterly
+            // release), and wakes them after it
+            if (s.device && lockdown()) return DisplayPower.ASLEEP + ", and " + LOCKDOWN + ": it isn't woken until the user"
+                    + " unlocks the phone";
             boolean phoneOff = !on(android.view.Display.DEFAULT_DISPLAY);
             wakeDisplay.invoke(power, SystemClock.uptimeMillis(), 2 /* an application asked */, "buddy:background",
                     "com.android.shell", s.id);
@@ -508,19 +620,71 @@ public final class Shell {
             if (phoneOff && on(android.view.Display.DEFAULT_DISPLAY)) {
                 sharedPower = true;
                 sleepDisplay(android.view.Display.DEFAULT_DISPLAY);
-                return false;
+                return DisplayPower.DARK;
             }
-            for (int i = 0; i < 20 && !on(s.id); i++) Thread.sleep(50);
+            if (!comesOn(s.id)) return DisplayPower.ASLEEP + ", and Android didn't wake it when asked";
             Thread.sleep(800); // its apps come back to life
-        } catch (Throwable ignored) { // an Android without these calls: as it is
+        } catch (Throwable t) { // an Android whose calls differ: as it is
+            if (asleep) return DisplayPower.ASLEEP + ", and waking it failed: " + cause(t);
         }
-        return true;
+        return null;
+    }
+
+    /** Waits a moment for a display that was asked to wake. */
+    private static boolean comesOn(int displayId) throws Exception {
+        for (int i = 0; i < 40 && !on(displayId); i++) Thread.sleep(50);
+        return on(displayId);
+    }
+
+    private static final String LOCKDOWN = "the user has put the phone in lockdown (or it doesn't say whether they have)";
+
+    /** Has the user put the phone in lockdown? Then nothing here wakes; nor when the phone doesn't say. */
+    private static boolean lockdown() {
+        try {
+            return DisplayPower.lockdown(ShellDevice.run("dumpsys trust"));
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /**
+     * The phone's own screen turned on, for a chat whose display sleeps and wakes with it and is dark: only there, and
+     * only when Buddy asks for it (the user chose that, see Background.light). It is never unlocked by this. When the
+     * screen has gone dark only moments ago the phone isn't locked yet, and waking it would call the lock off: then it
+     * is locked first, and stays dark if that doesn't work.
+     */
+    private static synchronized void light(Screen s) throws Exception {
+        powerCalls();
+        if (interactive == null || on(s.id)) return;
+        if (alone(s)) throw new Refused("the hidden screen has its own power");
+        if (!on(android.view.Display.DEFAULT_DISPLAY)) {
+            if (lockdown()) throw new Refused(LOCKDOWN);
+            if (!lock()) throw new Refused("the phone didn't lock first");
+            power.getClass().getMethod("wakeUp", long.class, int.class, String.class, String.class)
+                    .invoke(power, SystemClock.uptimeMillis(), 2 /* an application asked */, "buddy:background", "com.android.shell");
+        }
+        if (!comesOn(s.id)) throw new Refused("the hidden screen stayed asleep with the phone's screen turned on");
+        Thread.sleep(800); // its apps come back to life
+    }
+
+    /** The phone is locked, now if it wasn't yet. True too for one whose lock screen asks for nothing. */
+    private static boolean lock() throws Exception {
+        Object wm = service("window", "android.view.IWindowManager");
+        Method locked = wm.getClass().getMethod("isKeyguardLocked");
+        if (Boolean.TRUE.equals(locked.invoke(wm))) return true;
+        wm.getClass().getMethod("lockNow", android.os.Bundle.class).invoke(wm, (Object) null);
+        for (int i = 0; i < 40; i++) {
+            Thread.sleep(50);
+            if (Boolean.TRUE.equals(locked.invoke(wm))) return true;
+        }
+        return Boolean.FALSE.equals(wm.getClass().getMethod("isKeyguardSecure", int.class).invoke(wm, 0));
     }
 
     private static Screen open(String chat, int w, int h, int dpi) throws Exception {
         if (!chat.matches("[A-Za-z0-9_-]{1,64}")) throw new IllegalArgumentException("bad chat");
         if (dm == null) throw new IllegalStateException("this phone doesn't let the helper make a screen of its own (" + noDisplays + ")");
         synchronized (screens) {
+            dropGone();
             Screen old = screens.get(chat);
             if (old != null) {
                 old.used = SystemClock.uptimeMillis();
@@ -528,53 +692,104 @@ public final class Shell {
                 wake(old);
                 return old;
             }
-                        if (w < 200 || h < 200 || w > 4096 || h > 4096 || dpi < 80 || dpi > 800) throw new IllegalArgumentException("bad size");
-            final Screen s = new Screen();
-            s.w = w;
-            s.h = h;
-            s.reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2);
-            s.reader.setOnImageAvailableListener(new ImageReader.OnImageAvailableListener() {
-                @Override
-                public void onImageAvailable(ImageReader r) {
-                    try {
-                        Image img = r.acquireLatestImage();
-                        if (img == null) return;
-                        synchronized (s) {
-                            if (s.latest != null) s.latest.close();
-                            s.latest = img;
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
-            }, frames);
-            // a display of its own that others' apps may run on: with its own focus (so the user's keyboard stays
-            // theirs), never locked, and whatever is on it ends with it instead of landing on the real screen
-            int flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC | DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
-                    | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY | (1 << 6) /* supports touch */
-                    | (1 << 8) /* destroy content on removal */;
-            if (Build.VERSION.SDK_INT >= 33) flags |= (1 << 10) /* trusted */ | (1 << 11) /* own display group */
-                    | (1 << 12) /* always unlocked */ | (1 << 13) /* no touch feedback */;
-            // own focus, and it never takes the top focus from the phone's screen: when its app started or was touched,
-            // the phone's own window lost focus and the keyboard wouldn't open in Buddy's chat until it was reopened
-            if (Build.VERSION.SDK_INT >= 34) flags |= (1 << 14) /* own focus */ | (1 << 15) /* device display group */
-                    | (1 << 16) /* steal top focus disabled */;
-            s.display = dm.createVirtualDisplay("buddy-" + chat, w, h, dpi, s.reader.getSurface(), flags);
-            if (s.display == null) throw new IllegalStateException("the system made no display");
-            s.id = s.display.getDisplay().getDisplayId();
-            s.ownPower = powerGroup(s.display.getDisplay()) != 0;
-            hideKeyboard(s.id);
+            if (w < 200 || h < 200 || w > 4096 || h > 4096 || dpi < 80 || dpi > 800) throw new IllegalArgumentException("bad size");
+            Screen s = make(chat, w, h, dpi);
+            lastPower = kind(s) + (s.group < 0 ? " (" + unread + ")" : " (group " + s.group + ")")
+                    + (s.noDevice == null ? "" : ", no virtual device: " + s.noDevice);
+            System.err.println("BUDDY_SHELL display " + s.id + ": " + lastPower);
             screens.put(chat, s);
             return s;
+        }
+    }
+
+    /**
+     * A display for the chat. The ordinary one first, as on every phone. One that Android put in the phone's own power
+     * group would go dark with the phone's screen, so there, before anything runs on it, it goes again and one of a
+     * virtual device takes its place; if this phone refuses that, or it lands in the same group, it's the ordinary one
+     * after all. In lockdown no virtual device is tried, since a refusal then would say nothing of the phone: this
+     * display stays an ordinary one until it closes ("ping" says so), and the next one made is tried again. Only the
+     * display that stays is ever named to Buddy.
+     */
+    private static Screen make(String chat, int w, int h, int dpi) throws Exception {
+        Screen s = display(chat, w, h, dpi, false);
+        if (!DisplayPower.tryDevice(s.group, Build.VERSION.SDK_INT, ShellDevice.refused())) {
+            if (s.group == 0) s.noDevice = ShellDevice.refused();
+            return s;
+        }
+        if (lockdown()) {
+            s.noDevice = "not tried, " + LOCKDOWN;
+            return s;
+        }
+        drop(s);
+        Screen d = null;
+        String why;
+        try {
+            d = display(chat, w, h, dpi, true);
+            if (DisplayPower.alone(d.group)) return d;
+            why = "its display landed in group " + d.group;
+        } catch (Throwable t) {
+            why = String.valueOf(cause(t));
+        }
+        if (d != null) drop(d);
+        ShellDevice.refuse(why);
+        dropDevice();
+        s = display(chat, w, h, dpi, false);
+        s.noDevice = ShellDevice.refused();
+        return s;
+    }
+
+    private static Screen display(String chat, int w, int h, int dpi, boolean device) throws Exception {
+        final Screen s = new Screen();
+        s.w = w;
+        s.h = h;
+        s.device = device;
+        s.reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2);
+        s.reader.setOnImageAvailableListener(new ImageReader.OnImageAvailableListener() {
+            @Override
+            public void onImageAvailable(ImageReader r) {
+                try {
+                    Image img = r.acquireLatestImage();
+                    if (img == null) return;
+                    synchronized (s) {
+                        if (s.latest != null) s.latest.close();
+                        s.latest = img;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }, frames);
+        // a display of its own that others' apps may run on: with its own focus (so the user's keyboard stays
+        // theirs), never locked, and whatever is on it ends with it instead of landing on the real screen
+        int flags = DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC | DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
+                | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY | (1 << 6) /* supports touch */
+                | (1 << 8) /* destroy content on removal */;
+        if (Build.VERSION.SDK_INT >= 33) flags |= (1 << 10) /* trusted */ | (1 << 11) /* own display group */
+                | (1 << 12) /* always unlocked */ | (1 << 13) /* no touch feedback */;
+        // own focus, and it never takes the top focus from the phone's screen: when its app started or was touched,
+        // the phone's own window lost focus and the keyboard wouldn't open in Buddy's chat until it was reopened
+        if (Build.VERSION.SDK_INT >= 34) flags |= (1 << 14) /* own focus */ | (1 << 15) /* device display group */
+                | (1 << 16) /* steal top focus disabled */;
+        // (asking for a group of its own would take a device's display out of the device's group, back to the phone's)
+        if (device) flags &= ~(1 << 11);
+        try {
+            String name = "buddy-" + chat;
+            s.display = device ? ShellDevice.display(context, name, w, h, dpi, s.reader.getSurface(), flags)
+                    : dm.createVirtualDisplay(name, w, h, dpi, s.reader.getSurface(), flags);
+            if (s.display == null) throw new IllegalStateException("the system made no display");
+            s.id = s.display.getDisplay().getDisplayId();
+            s.group = powerGroup(s.display.getDisplay());
+            hideKeyboard(s.id);
+            return s;
+        } catch (Throwable t) {
+            drop(s);
+            throw t;
         }
     }
 
     /** No on-screen keyboard for this display: by default it would pop up on the real screen, over what the user does. */
     private static void hideKeyboard(int displayId) {
         try {
-            Class<?> sm = Class.forName("android.os.ServiceManager");
-            Object binder = sm.getMethod("getService", String.class).invoke(null, "window");
-            Object wm = Class.forName("android.view.IWindowManager$Stub").getMethod("asInterface", android.os.IBinder.class)
-                    .invoke(null, binder);
+            Object wm = service("window", "android.view.IWindowManager");
             wm.getClass().getMethod("setDisplayImePolicy", int.class, int.class).invoke(wm, displayId, 2 /* hide */);
         } catch (Throwable ignored) {
         }
@@ -586,8 +801,29 @@ public final class Shell {
             s = screens.remove(chat);
         }
         if (s == null) return;
+        drop(s);
+        if (s.device) dropDevice();
+    }
+
+    /** The virtual device goes with the last display that belongs to it. */
+    private static void dropDevice() {
+        synchronized (screens) {
+            for (Screen x : screens.values()) if (x.device) return;
+            ShellDevice.close();
+        }
+    }
+
+    /** Displays that Android took away with the virtual device (the user can forget it in Settings): closed here too. */
+    private static void dropGone() {
+        for (String k : new ArrayList<>(screens.keySet())) {
+            Screen s = screens.get(k);
+            if (s.device && !s.display.getDisplay().isValid()) close(k);
+        }
+    }
+
+    private static void drop(Screen s) {
         try {
-            s.display.release();
+            if (s.display != null) s.display.release();
         } catch (Exception ignored) {
         }
         synchronized (s) {
@@ -635,6 +871,89 @@ public final class Shell {
         }
     }
 
+    /**
+     * An app or a link started on the chat's display. Some apps don't allow themselves on a virtual device's display:
+     * Android says nothing of it in the command's answer and opens a notice there instead, or nothing. So the helper
+     * looks at what is on the display, for two seconds at most, and says so rather than leave the agent a black
+     * screen. pkg: the app that is to open, or "" (a link: whichever takes it).
+     */
+    private static String start(Screen s, String pkg, String... args) throws Exception {
+        String before = s.device ? top(s.id) : null;
+        if (DisplayPower.refusal(before)) { // (left from something an app tried earlier)
+            leaveNotice(s);
+            before = top(s.id);
+        }
+        String said = am(args);
+        String top = before;
+        for (int i = 0; s.device && top != null && i < 10; i++) {
+            Thread.sleep(200);
+            top = top(s.id);
+            if (DisplayPower.refusal(top)) {
+                leaveNotice(s);
+                throw new Refused(REFUSED);
+            }
+            if (top != null && (pkg.isEmpty() ? !top.isEmpty() && !top.equals(before) : top.startsWith(pkg + "/"))) break;
+        }
+        if ("".equals(top)) throw new Refused(NOT_THERE);
+        return said;
+    }
+
+    private static void leaveNotice(Screen s) throws Exception {
+        try {
+            key(s.id, KeyEvent.KEYCODE_BACK);
+        } catch (Exception ignored) { // (it stays then: the next app opens over it)
+        }
+        Thread.sleep(300);
+    }
+
+    /** The activity in front on a display ("package/class"), "" when there is none, or null when it can't be read. */
+    private static String top(int displayId) {
+        try {
+            android.app.ActivityManager.RunningTaskInfo t = front(displayId);
+            return t == null || t.topActivity == null ? "" : t.topActivity.flattenToString();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** The task in front on a display, or null when there is none. */
+    private static android.app.ActivityManager.RunningTaskInfo front(int displayId) throws Exception {
+        Object tasks = service("activity_task", "android.app.IActivityTaskManager");
+        List<?> l = (List<?>) tasks.getClass().getMethod("getTasks", int.class, boolean.class, boolean.class, int.class)
+                .invoke(tasks, 1, false, false, displayId);
+        return l.isEmpty() ? null : (android.app.ActivityManager.RunningTaskInfo) l.get(0);
+    }
+
+    /**
+     * No window of the chat's display took a touch, though an app shows there (seen once, after the app had been on the
+     * user's screen and came back; opening it again brought touch back). The task in front there is brought to its front
+     * once more, by its number: nothing is started, and it stays on its display. t: what was in front there before the
+     * touch was first tried. True: it still is, and the display shows exactly what it showed before, so the touch meets
+     * what it was meant for. Else it isn't tried again: the agent looks first.
+     */
+    private static boolean toFront(Screen s, android.app.ActivityManager.RunningTaskInfo t) {
+        try {
+            if (t == null) return false;
+            Bitmap before = shot(s);
+            if (!same(t, front(s.id))) return false; // (another app came up, or the user took this one to their screen)
+            Object tasks = service("activity_task", "android.app.IActivityTaskManager");
+            tasks.getClass().getMethod("moveTaskToFront", Class.forName("android.app.IApplicationThread"), String.class, int.class,
+                    int.class, android.os.Bundle.class).invoke(tasks, null, "com.android.shell", t.taskId,
+                    android.app.ActivityManager.MOVE_TASK_NO_USER_ACTION, null);
+            Thread.sleep(600);
+            Bitmap after = shot(s);
+            return same(t, front(s.id)) && before != null && after != null && before.sameAs(after);
+        } catch (Throwable x) {
+            System.err.println("BUDDY_SHELL not brought to the front: " + cause(x));
+            return false;
+        }
+    }
+
+    /** The same task on the same screen of its app? (A picture alone doesn't tell: an app may forbid them, all black.) */
+    private static boolean same(android.app.ActivityManager.RunningTaskInfo a, android.app.ActivityManager.RunningTaskInfo b) {
+        return b != null && a.taskId == b.taskId && a.topActivity != null && a.topActivity.equals(b.topActivity);
+    }
+
     private static String am(String... args) throws Exception {
         String[] cmd = new String[args.length + 2];
         cmd[0] = "cmd";
@@ -654,7 +973,7 @@ public final class Shell {
      * A command line, run by sh as the shell user, for at most that many seconds: its exit code (-1: it ran out of
      * time and was stopped), a line break, and what it printed (errors too), the last 200,000 bytes of it.
      */
-    private static byte[] exec(int seconds, String command) throws Exception {
+    static byte[] exec(int seconds, String command) throws Exception {
         final Process p = new ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start();
         p.getOutputStream().close();
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -751,18 +1070,37 @@ public final class Shell {
         return MotionEvent.obtain(down, at, action, 1, pp, pc, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
     }
 
-    /** One finger down at the first point, along the others in ms, and up: a tap, a long press (one point, long) or a swipe. */
-    private static void gesture(int displayId, long ms, float[] xs, float[] ys) throws Exception {
-        ms = Math.max(1, Math.min(ms, 60_000));
-        long down = SystemClock.uptimeMillis();
+    /**
+     * The finger goes down: when it did. Refused, it is tried once more for a finger left down by an earlier touch that
+     * broke off, and once after toFront. Only the finger's coming down is ever tried again, never a touch that has begun;
+     * and the last time only after refusals that came at once: no window took it. One that took its time ran out of it
+     * instead (a window that doesn't answer), and may still arrive.
+     */
+    private static long down(Screen s, float x, float y) throws Exception {
+        android.app.ActivityManager.RunningTaskInfo at = null;
         try {
-            inject(touch(down, down, MotionEvent.ACTION_DOWN, xs[0], ys[0]), displayId);
-        } catch (Exception first) { // a finger left down by an earlier touch that broke off: lift it, once more
-            cancelTouch(displayId, down, xs[0], ys[0]);
-            Thread.sleep(60);
-            down = SystemClock.uptimeMillis();
-            inject(touch(down, down, MotionEvent.ACTION_DOWN, xs[0], ys[0]), displayId);
+            at = front(s.id);
+        } catch (Exception ignored) { // (an Android whose call differs: no toFront there)
         }
+        long from = SystemClock.uptimeMillis();
+        for (int i = 0; ; i++) {
+            long down = SystemClock.uptimeMillis();
+            try {
+                inject(touch(down, down, MotionEvent.ACTION_DOWN, x, y), s.id);
+                return down;
+            } catch (Exception e) {
+                cancelTouch(s.id, down, x, y);
+                if (i == 0) Thread.sleep(60);
+                else if (i > 1 || SystemClock.uptimeMillis() - from > 1000 || !toFront(s, at)) throw e;
+            }
+        }
+    }
+
+    /** One finger down at the first point, along the others in ms, and up: a tap, a long press (one point, long) or a swipe. */
+    private static void gesture(Screen s, long ms, float[] xs, float[] ys) throws Exception {
+        int displayId = s.id;
+        ms = Math.max(1, Math.min(ms, 60_000));
+        long down = down(s, xs[0], ys[0]);
         boolean lifted = false;
         try {
             int steps = xs.length == 1 ? 0 : (int) Math.max(xs.length - 1, ms / 12);

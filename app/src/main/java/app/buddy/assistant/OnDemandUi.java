@@ -5,7 +5,6 @@ import android.app.Dialog;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
 /**
@@ -44,19 +43,10 @@ final class OnDemandUi {
             return;
         }
         LinearLayout c = Ui.column(a);
-        c.addView(Ui.title(a, a.getString(R.string.setup_step_background_title), 18));
-        TextView m = Ui.text(a, a.getString(R.string.core_battery_rules), 14, Ui.MUTED);
-        m.setPaddingRelative(0, Ui.dp(a, 6), 0, Ui.dp(a, 18));
-        c.addView(m);
-        LinearLayout btns = Ui.row(a);
+        Ui.sheetTitle(c, a.getString(R.string.setup_step_background_title), a.getString(R.string.core_battery_rules));
         Button no = Ui.button(a, a.getString(R.string.onboarding_skip_for_now), false);
         Button yes = Ui.button(a, a.getString(R.string.setup_allow), true);
-        btns.addView(no, new LinearLayout.LayoutParams(0, Ui.dp(a, 48), 1));
-        LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0, Ui.dp(a, 48), 1);
-        yp.setMarginStart(Ui.dp(a, 10));
-        btns.addView(yes, yp);
-        c.addView(btns, Ui.full());
-        Dialog d = Ui.bottomSheet(a, c);
+        Dialog d = Ui.footerSheet(a, c, Ui.sheetButtons(a, no, yes), false);
         no.setOnClickListener(v -> d.dismiss());
         yes.setOnClickListener(v -> {
             ask(a);
@@ -79,7 +69,9 @@ final class OnDemandUi {
 
     /** The switch under the command that gives an agent in another terminal the phone tools (Settings). */
     static View terminalSwitch(Activity a) {
-        return Ui.protect(Ui.switchRow(a, a.getString(R.string.core_terminal_switch), a.getString(R.string.core_terminal_switch_info),
-                Prefs.terminalTools(a), OutsideSessions::setTerminalTools));
+        LinearLayout r = Ui.switchRow(a, a.getString(R.string.core_terminal_switch), a.getString(R.string.core_terminal_switch_info),
+                Prefs.terminalTools(a), OutsideSessions::setTerminalTools);
+        r.setPaddingRelative(0, Ui.dp(a, 14), 0, 0); // (the card has the room at the sides)
+        return Ui.protect(r);
     }
 }

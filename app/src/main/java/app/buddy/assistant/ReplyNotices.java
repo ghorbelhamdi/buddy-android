@@ -48,7 +48,8 @@ final class ReplyNotices {
         return Prefs.noticeReply(c) && may(c, s);
     }
 
-    private static boolean may(Context c, Sessions.Session s) {
+    /** Is it a chat the user may write in from elsewhere: not incognito, nor a sub-agent's? */
+    static boolean may(Context c, Sessions.Session s) {
         return s != null && NoticeReply.chat(s.incognito || ChatHub.get(c).topChat(s).incognito,
                 !s.parent.isEmpty() && s.member.isEmpty());
     }
@@ -140,8 +141,8 @@ final class ReplyNotices {
         else Triggers.approvalDone(app, chat);
     }
 
-    /** As the user's message, the way one typed in the chat goes. An error text, or null when sent. */
-    private static String send(Context app, Sessions.Session s, String words) {
+    /** As the user's message, the way one typed in the chat goes (also a watch's). An error text, or null when sent. */
+    static String send(Context app, Sessions.Session s, String words) {
         if (!s.running && !Auto.applies(app, s) && !SetupState.signedIn(app, s.backend))
             return app.getString(R.string.rules_log_not_signed_in, s.brainName());
         ChatHub hub = ChatHub.get(app);

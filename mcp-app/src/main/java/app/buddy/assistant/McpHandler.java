@@ -234,7 +234,11 @@ final class McpHandler {
             JSONObject result = result(call, asked.optString("method"), params == null ? new JSONObject() : params);
             return result.has("error") ? result : new JSONObject().put("result", result);
         } catch (Exception e) {
-            return said("Error: " + e.getMessage());
+            JSONObject params = asked.optJSONObject("params");
+            String tool = params == null ? "" : params.optString("name");
+            // (one with words of its own says enough, and they can hold what was on the screen)
+            if (e.getMessage() == null) android.util.Log.w("BuddyMcp", "call failed", e);
+            return said("Error: " + ToolError.said(e, tool.isEmpty() ? asked.optString("method") : tool));
         }
     }
 

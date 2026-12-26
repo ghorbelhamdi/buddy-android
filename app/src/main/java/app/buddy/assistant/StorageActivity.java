@@ -49,8 +49,8 @@ public class StorageActivity extends Screen {
     private static final ExecutorService clearer = Executors.newSingleThreadExecutor();
 
     private ChatHub hub;
-    private TextView uses, freeText, progress, chatsHead;
-    private LinearLayout chatsCard, sharedCard, upkeepCard, upkeep;
+    private TextView uses, freeText, progress, chatsHead, freeHead, useHead;
+    private LinearLayout chatsCard, freeCard, useCard, upkeepCard, upkeep;
     private FilePlaces.Tally stop = new FilePlaces.Tally();
     /** The measuring under way: what an earlier one still posts is dropped. */
     private int gen;
@@ -135,9 +135,14 @@ public class StorageActivity extends Screen {
         body.addView(chatsHead, full());
         chatsCard = card(this);
         body.addView(chatsCard, full());
-        body.addView(section(this, getString(R.string.storage_shared)), full());
-        sharedCard = card(this);
-        body.addView(sharedCard, full());
+        freeHead = section(this, getString(R.string.storage_can_free));
+        body.addView(freeHead, full());
+        freeCard = card(this);
+        body.addView(freeCard, full());
+        useHead = section(this, getString(R.string.storage_in_use));
+        body.addView(useHead, full());
+        useCard = card(this);
+        body.addView(useCard, full());
         measure();
     }
 
@@ -332,21 +337,21 @@ public class StorageActivity extends Screen {
         chatsCard.setVisibility(any ? View.VISIBLE : View.GONE);
     }
 
+    /** What isn't a chat's, the largest first: what the user can free, then what is only there to know. */
     private void renderShared() {
-        sharedCard.removeAllViews();
         final boolean busy = clearing || Maintenance.cleaning.get() || Storage.busy(hub);
         final boolean remote = !busy && Storage.remoteBusy();
         List<Map.Entry<String, Long>> l = new ArrayList<>(shared.entrySet());
         Collections.sort(l, (a, b) -> Long.compare(b.getValue(), a.getValue()));
-        List<View> rows = new ArrayList<>();
+        List<View> rows = new ArrayList<>(), used = new ArrayList<>();
         for (Map.Entry<String, Long> e : l) {
             if (e.getValue() <= 0) continue;
             View v = sharedRow(e.getKey(), e.getValue(), busy, remote);
-            if (v != null) rows.add(v);
+            if (v != null) (e.getKey().startsWith("agent:") ? used : rows).add(v);
         }
         if (done && total >= 0) {
             long rest = Math.max(0, total - measured());
-            if (rest > 0) rows.add(partRow(this, getString(R.string.storage_rest), getString(R.string.storage_rest_info),
+            if (rest > 0) used.add(partRow(this, getString(R.string.storage_rest), getString(R.string.storage_rest_info),
                     rest, null, true, null, null));
         }
         if (!backups.isEmpty()) {
@@ -356,11 +361,18 @@ public class StorageActivity extends Screen {
                     getResources().getQuantityString(R.plurals.storage_backups_count, backups.size(), backups.size()),
                     b, null, true, null, this::backupsSheet));
         }
+        fill(freeHead, freeCard, rows);
+        fill(useHead, useCard, used);
+    }
+
+    private void fill(View head, LinearLayout card, List<View> rows) {
+        card.removeAllViews();
         for (int i = 0; i < rows.size(); i++) {
-            if (i > 0) sharedCard.addView(divider(this), lineParams(this));
-            sharedCard.addView(rows.get(i), full());
+            if (i > 0) card.addView(divider(this), lineParams(this));
+            card.addView(rows.get(i), full());
         }
-        sharedCard.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+        head.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+        card.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private View sharedRow(final String key, final long bytes, boolean busy, boolean remote) {
@@ -390,6 +402,12 @@ public class StorageActivity extends Screen {
                                 getString(R.string.storage_tmp_title), getString(R.string.storage_tmp_body, size(this, bytes)),
                                 getString(R.string.storage_clear), true, true,
                                 () -> clear(key, true, () -> Storage.clearTmp(getApplicationContext()))), null);
+            case "android": // (no Remove when only the user's own files are left there)
+                return partRow(this, getString(R.string.storage_android), busy ? busyInfo : getString(R.string.storage_android_info),
+                        bytes, Storage.hasAndroidTools(this) ? getString(R.string.setup_remove) : null, !busy, () -> confirmSheet(this,
+                                getString(R.string.storage_android_title), getString(R.string.storage_android_body),
+                                getString(R.string.setup_remove), true, true,
+                                () -> clear(key, true, () -> Storage.clearAndroid(getApplicationContext()))), null);
             case "steps":
                 return partRow(this, getString(R.string.storage_steps), getString(R.string.storage_steps_info), bytes,
                         getString(R.string.main_delete_action), !clearing, () -> confirmSheet(this,
@@ -691,7 +709,8 @@ public class StorageActivity extends Screen {
                 final boolean[] with = {size > 0}, forget = {false};
                 if (size > 0) {
                     LinearLayout sw = switchRow(a, a.getString(R.string.delete_own_folder),
-                            ses.folder + " · " + size(a, size), true, on -> with[0] = on);
+                            a.getString(R.string.delete_own_folder_info,
+                                    size(a, size).replace(' ', '\u00a0')), true, on -> with[0] = on); // (the size on one line)
                     sw.setPaddingRelative(dp(a, 4), dp(a, 8), dp(a, 4), dp(a, 12));
                     c.addView(sw, full());
                 }
@@ -754,8 +773,10 @@ public class StorageActivity extends Screen {
                                 Runnable onAction, Runnable onTap) {
         LinearLayout r = row(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPaddingRelative(dp(c, 16), dp(c, 12), dp(c, 12), dp(c, 12));
+        int v = action != null ? 8 : 12; // (a button is higher than the text beside it, which keeps its 12)
+        r.setPaddingRelative(dp(c, 16), dp(c, v), dp(c, 12), dp(c, v));
         LinearLayout t = column(c);
+        t.setPaddingRelative(0, dp(c, 12 - v), 0, dp(c, 12 - v));
         TextView n = text(c, name, 15, TEXT);
         n.setMaxLines(2);
         n.setEllipsize(TextUtils.TruncateAt.END);
@@ -775,20 +796,18 @@ public class StorageActivity extends Screen {
             Button btn = button(c, action, false);
             btn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
             btn.setPaddingRelative(dp(c, 12), 0, dp(c, 12), 0);
-            btn.setMinHeight(dp(c, 36));
-            btn.setMinimumHeight(dp(c, 36));
             btn.setEnabled(enabled);
             btn.setAlpha(enabled ? 1f : 0.4f);
-            if (onAction != null) btn.setOnClickListener(v -> onAction.run());
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 36));
+            if (onAction != null) btn.setOnClickListener(x -> onAction.run());
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 44));
             bp.setMarginStart(dp(c, 10));
             r.addView(btn, bp);
         } else if (onTap != null) {
-            r.addView(icon(c, R.drawable.ms_chevron_right, MUTED, 22));
+            r.addView(MainActivity.chevron(c));
         }
         if (onTap != null) {
             r.setBackgroundResource(ripple(c, false));
-            r.setOnClickListener(v -> onTap.run());
+            r.setOnClickListener(x -> onTap.run());
         }
         return r;
     }
@@ -803,6 +822,8 @@ public class StorageActivity extends Screen {
     private static TextView section(Context c, String s) {
         TextView t = text(c, s, 13, MUTED);
         t.setPaddingRelative(dp(c, 4), dp(c, 20), dp(c, 4), dp(c, 8));
+        t.setTypeface(sans(c, 600));
+        t.setAccessibilityHeading(true);
         return t;
     }
 

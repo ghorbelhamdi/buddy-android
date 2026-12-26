@@ -1,6 +1,6 @@
 # Buddy Code privacy policy
 
-*Last updated: 23 December 2026*
+*Last updated: 26 December 2026*
 
 Buddy Code is an open-source Android app (Apache 2.0) by Hamdi Ghorbel, on Google Play as `app.buddy.code`. In the app it is called Buddy. It runs AI agents of your choice in chats on your phone. This policy says what data it handles, where that data goes and why. The source code is public at https://github.com/ghorbelhamdi/buddy-android, so every statement here can be checked.
 
@@ -60,7 +60,7 @@ Agents get data from your phone only through the tools below. Each has a switch 
 
 ## Voice
 
-The microphone is used only after you tap the mic, start live voice, or open Buddy with the assistant gesture, a headset's button or **Talk**.
+The microphone is used only after you tap the mic, start live voice, or open Buddy with the assistant gesture, a headset's button or **Talk**. When you talk on a watch you added, the sound comes from the watch's own microphone. Only if the phone's speech recognizer can't take that sound, it may open the phone's microphone instead: Buddy ends that after about two seconds, and after the second time no longer uses it for a watch.
 
 - **Voice input** goes to the engine you pick in Settings: your phone's speech recognizer (often Google's, under its own policy), Claude's dictation (Anthropic) or ChatGPT's (OpenAI).
 - **Live voice** sends the conversation's sound to OpenAI, under your ChatGPT account, and plays ChatGPT's voice. It can go on while you use another app, with a notification that ends it.
@@ -77,7 +77,7 @@ Under each reply is **Report**. When you send one, we get:
 - the names of the agent and the model, and Buddy Code's version;
 - the start of your message (at most 4 KB), only if you switch that on.
 
-A report has no name, account or device identifier in it. It is sent over HTTPS and stored privately with Cloudflare (Workers and Workers KV), which runs the server for us. That server sees your IP address, as any server does, uses it for a minute to limit how many reports come from one place, and doesn't store it with the report. We read reports to find harmful answers and to improve how Buddy Code guards against them. We don't share them.
+A report has no name, account or device identifier in it. It is sent over HTTPS and stored privately with Cloudflare (Workers and Workers KV), which runs the server for us. That server sees your IP address, as any server does, uses it to limit how many reports come from one place, and doesn't store it. For the day's count it keeps a code made from the address and a random number, which is deleted when the day ends (UTC) and isn't linked to the report. We read reports to find harmful answers and to improve how Buddy Code guards against them. We don't share them.
 
 Reports are deleted after 90 days. To have one deleted earlier, write to the address at the end, with about when you sent it and a few words of the reply.
 
@@ -90,6 +90,8 @@ A report that can't be sent waits in the app and goes out later. One from an inc
 These are all off until you turn them on.
 
 - **Other devices** shows your chats in a browser on a device you pair. The data goes from your phone to that device over Tailscale, a private network you set up yourself (https://tailscale.com/privacy-policy), not through us.
+- **A watch** you add gets your chats (never incognito ones) and Buddy's questions, and sends what you write or say there. The sound from its microphone goes to your phone, and there to the engine you picked (see Voice). All of this goes directly between the two over Bluetooth, encrypted. The phone keeps the watch's name, its Bluetooth address, when it was last in touch and a key for it until you remove it.
+- **The app on the watch**, a small one of its own, has no internet permission: Bluetooth to your phone is its only connection. On the watch it keeps the key, your phone's name and Bluetooth address, and its own settings, and none of your chats. The microphone there is used only while the watch shows that it listens. What you type goes through the watch's own keyboard, and **Read aloud** uses the watch's own voice; those aren't part of Buddy. **Remove** on the phone shuts the watch out at once, and **Forget this phone** on the watch deletes the key there.
 - **Phone tools on Tailscale** and **phone tools in your own sessions** let agents on your computers, or in a terminal app on this phone, use the tools above. Each needs a key that Buddy makes. What they read goes to those agents' AI services.
 - **Remote Control** connects a session in Buddy with your Claude app (through Anthropic) or the ChatGPT app (through OpenAI).
 - **SSH** into Buddy's Linux works from this phone only.
@@ -115,22 +117,25 @@ Every permission of Buddy Code, what it is for, and what happens without it:
 | Permission | What it is for |
 |---|---|
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Reaching the services above; waiting while the phone is offline |
-| `HIDE_OVERLAY_WINDOWS` | Keeping other apps' windows off the small card on which you approve a step |
+| `HIDE_OVERLAY_WINDOWS` | Keeping other apps' windows off Buddy Code's screens and the small card on which you approve a step |
 | `ACCESS_WIFI_STATE` | Offering the Wi-Fi network you are on when you set a scheduled message to start there |
 | `POST_NOTIFICATIONS` | Approvals, finished tasks and work in progress. Without it, you see them only in the app |
 | `VIBRATE` | A short buzz with an approval card or a reply |
 | `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` | Voice input and live voice. Without them, you type |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Finishing the work you started (a task, an install, a download) while you use other apps, with a notification that says so |
+| `FOREGROUND_SERVICE_CONNECTED_DEVICE` | Staying in reach of a watch you added, with a notification that says so |
 | `FOREGROUND_SERVICE_MICROPHONE` | Keeping a live voice call going while you use another app |
-| `WAKE_LOCK` | Finishing a rule's or a scheduled message's work with the screen off |
-| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Asking Android not to hold back rules and scheduled messages. Without it, they may run late |
+| `WAKE_LOCK` | Finishing a rule's or a scheduled message's work, or a task you started on a watch, with the screen off, and answering a watch you added |
+| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Asking Android not to hold back rules and scheduled messages, nor a watch. Without it, they may run late, and the watch may not reach Buddy |
 | `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED` | Scheduled messages at their time, also after a restart. Without exact alarms, they come a few minutes late |
 | `SET_ALARM` | Setting an alarm or a timer in your clock app when you ask for one |
 | `READ_CALENDAR` | Reading your calendar, as above. Without it, agents can't |
 | `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` | Your location, as above, never in the background. Without them, agents can't get it |
-| `BLUETOOTH_CONNECT`, `BLUETOOTH` (Android 11 and older) | Starting a scheduled message when a Bluetooth device you pick connects |
+| `BLUETOOTH_CONNECT`, `BLUETOOTH` (Android 11 and older) | Starting a scheduled message when a Bluetooth device you pick connects; reaching a watch you added |
 | Notification access | Notification rules, the notifications tool and what is playing, as above |
 | Seeing installed apps | Naming apps in rules and for agents. Buddy Code sees only apps that have an icon to open them, and an app that lends the screen |
+
+The app on the watch has five of its own: `BLUETOOTH_CONNECT` and `BLUETOOTH` (Android 11 and older) to reach your phone, `RECORD_AUDIO` to talk (without it, you type), `MODIFY_AUDIO_SETTINGS` to switch on the microphone on watches that keep it off, and `VIBRATE` for a question or an answer.
 
 ## Children
 

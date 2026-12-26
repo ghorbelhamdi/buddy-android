@@ -116,8 +116,8 @@ public class SchedulesActivity extends Screen implements ChatHub.Listener {
             });
             Button pause = button(this, getString(p.paused ? R.string.schedules_resume : R.string.schedules_pause), false);
             pause.setOnClickListener(v -> Schedules.setPaused(this, s, !p.paused));
-            btns.addView(run, new LinearLayout.LayoutParams(0, dp(this, 40), 1));
-            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(this, 40), 1);
+            btns.addView(run, new LinearLayout.LayoutParams(0, dp(this, 44), 1));
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(0, dp(this, 44), 1);
             pp.setMarginStart(dp(this, 8));
             btns.addView(pause, pp);
             card.addView(btns, gap(10));
@@ -135,9 +135,11 @@ public class SchedulesActivity extends Screen implements ChatHub.Listener {
             lt.setEllipsize(android.text.TextUtils.TruncateAt.END);
             tx.addView(lt);
             r.addView(tx, weight1());
-            ImageButton x = iconButton(this, R.drawable.ms_close, getString(R.string.later_cancel), MUTED);
-            x.setOnClickListener(v -> Schedules.cancelLater(this, s, l.id));
-            r.addView(x, new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
+            // both open all of it, with Cancel there: the ✕ alone lost a reminder at one stray tap
+            ImageButton x = iconButton(this, R.drawable.ms_close, getString(ChatCards.cancelLabel(l)), MUTED);
+            x.setOnClickListener(v -> ChatCards.laterSheet(this, s, l, true));
+            r.setOnClickListener(v -> ChatCards.laterSheet(this, s, l, true));
+            r.addView(x, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
             card.addView(r, gap(8));
         }
         return card;

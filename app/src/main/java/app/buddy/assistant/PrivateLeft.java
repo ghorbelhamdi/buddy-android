@@ -12,6 +12,8 @@ import java.util.Set;
  * agents' records, ChatHub.forget) and its own folders in the workspace (the one it has, and one it made before it
  * moved to a project). Kept in Buddy's settings, outside backups: a backup leaves them out while they are listed
  * (Backup), and Buddy tries the removal again at its next start (ChatHub). An entry goes once both parts are gone.
+ * A folder can also be listed while another incognito chat still works in one below it: it is removed by the first
+ * start that finds no chat there.
  */
 final class PrivateLeft {
     private PrivateLeft() {
@@ -54,6 +56,28 @@ final class PrivateLeft {
         if (folders.isEmpty()) b.append("\n#folders"); // (nothing to remove there: that part is done)
         s.add(b.toString());
         sp(c).edit().putStringSet(KEY, s).commit();
+        PrivateSeen.add(BackupPlan.names(id, folders));
+    }
+
+    /**
+     * A chat that isn't incognito works in this folder: it, and one it is in, are that chat's work as well now, so
+     * they stay and aren't listed any more.
+     */
+    static synchronized void keep(Context c, String folder) {
+        Set<String> s = new HashSet<>();
+        boolean changed = false;
+        for (String x : sp(c).getStringSet(KEY, new HashSet<>())) {
+            String now = BackupPlan.keep(x, folder);
+            changed |= !x.equals(now);
+            if (now != null) s.add(now);
+        }
+        if (changed) sp(c).edit().putStringSet(KEY, s).commit();
+    }
+
+    /** The chat is there again: nothing of it is a leftover any more. */
+    static synchronized void back(Context c, String id) {
+        Set<String> s = new HashSet<>(sp(c).getStringSet(KEY, new HashSet<>()));
+        if (s.removeIf(x -> x.equals(id) || x.startsWith(id + "\n"))) sp(c).edit().putStringSet(KEY, s).commit();
     }
 
     /** A part of its removal is confirmed; the entry goes with the second. */

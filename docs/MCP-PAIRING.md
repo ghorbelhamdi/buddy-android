@@ -81,7 +81,7 @@ All on Buddy MCP's page:
 
 | Row | What it does |
 |---|---|
-| App permissions | For each app: **Hard** asks before Send, Pay, Delete and the like, and is how every app starts. **Smart** has the reviewer AI in Buddy Code check every other tap too. **Trust** works without asking. Also your own lists of buttons that always ask or never do |
+| App permissions | For each app: **Ask first** asks before Send, Pay, Delete and the like, and is how every app starts. **Smart** has the reviewer AI in Buddy Code check every other tap too. **Trust** works without asking. Also your own lists of buttons that always ask or never do |
 | Tools | Switches off single tools, such as taking pictures of the screen |
 | Routines | Tasks an agent saved as their steps. Start them from here or from a button on the home screen |
 | Ask about each new app | The first time an agent works in an app, you choose its mode |

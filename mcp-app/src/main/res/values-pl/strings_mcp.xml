@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Zatwierdzone przez ciebie tuż przedtem</string>
     <string name="mcp_by_rule">Dozwolone w ustawieniach czatu</string>
     <string name="mcp_by_countdown">Zatwierdzone przez twoją regułę powiadomień</string>
-    <string name="mcp_by_reviewer">Dozwolone przez weryfikatora</string>
+    <string name="mcp_by_reviewer">Dozwolone przez drugi model AI</string>
     <string name="mcp_by_other">Zatwierdzone w Buddy Code</string>
     <string name="mcp_may">Co mogą agenci</string>
     <string name="mcp_others">Pozostałe: %1$s</string>

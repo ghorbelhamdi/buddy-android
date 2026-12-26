@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy is sorry: the eyes and the mouth turned down. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="93dp" android:height="93dp" android:viewportWidth="52" android:viewportHeight="52">
+    <group android:translateX="-28" android:translateY="-31">
+        <path android:fillColor="#FFFFF8F1" android:pathData="M41,32L67,32A13,13,0,0,1,80,45L80,58A13,13,0,0,1,67,71L49,71L38,80.5C36.7,81.6,34.8,80.7,34.8,79L34.8,71.6A13,13,0,0,1,28,60L28,45A13,13,0,0,1,41,32Z" />
+        <path android:strokeColor="#FF4A3228" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M41,46.5Q45,50,49,46.5M59,46.5Q63,50,67,46.5" />
+        <path android:fillColor="#73F49678" android:pathData="M38.6,55M35.3,55A3.3,2.2,0,1,1,41.9,55A3.3,2.2,0,1,1,35.3,55M69.4,55M66.1,55A3.3,2.2,0,1,1,72.7,55A3.3,2.2,0,1,1,66.1,55" />
+        <path android:strokeColor="#FF4A3228" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M49.5,58.5Q54,55,58.5,58.5" />
+    </group>
+</vector>

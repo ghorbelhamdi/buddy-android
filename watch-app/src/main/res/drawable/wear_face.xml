@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy at rest: happy closed eyes, open smile, rosy cheeks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="93dp" android:height="93dp" android:viewportWidth="52" android:viewportHeight="52">
+    <group android:translateX="-28" android:translateY="-31">
+        <path android:fillColor="#FFFFF8F1" android:pathData="M41,32L67,32A13,13,0,0,1,80,45L80,58A13,13,0,0,1,67,71L49,71L38,80.5C36.7,81.6,34.8,80.7,34.8,79L34.8,71.6A13,13,0,0,1,28,60L28,45A13,13,0,0,1,41,32Z" />
+        <path android:strokeColor="#FF4A3228" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M41,48.5Q45,43.6,49,48.5M59,48.5Q63,43.6,67,48.5" />
+        <path android:fillColor="#73F49678" android:pathData="M38.6,55M35.3,55A3.3,2.2,0,1,1,41.9,55A3.3,2.2,0,1,1,35.3,55M69.4,55M66.1,55A3.3,2.2,0,1,1,72.7,55A3.3,2.2,0,1,1,66.1,55" />
+        <path android:fillColor="#FF4A3228" android:pathData="M47.5,54.5L60.5,54.5C60.5,58.7,57.6,61.5,54,61.5C50.4,61.5,47.5,58.7,47.5,54.5Z" />
+        <path android:fillColor="#FFF07864" android:pathData="M50.6,59.7C51.6,60.7,52.7,61.2,54,61.2C55.3,61.2,56.4,60.7,57.4,59.7C56.4,58.8,55.3,58.4,54,58.4C52.7,58.4,51.6,58.8,50.6,59.7Z" />
+    </group>
+</vector>

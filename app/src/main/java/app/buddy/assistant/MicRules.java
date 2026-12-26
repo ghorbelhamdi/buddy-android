@@ -77,6 +77,30 @@ final class MicRules {
         }
     }
 
+    // ------------------------------------------------------------------ an engine that fails
+
+    /**
+     * On Off (no pause ends the listening) an engine failed with this message: whether the words shown so far go to the
+     * message box, unsent. They can be minutes of talk by then. Without a message it was cancelled, words and all.
+     */
+    static boolean keepsWords(boolean off, String message, String heard) {
+        return off && message != null && !heard.trim().isEmpty();
+    }
+
+    // ------------------------------------------------------------------ the microphone server
+
+    /** MicServer's socket is opened again this long after it failed. */
+    static final long REOPEN_MS = 2000;
+
+    /**
+     * Whether MicServer opens its socket again after it failed: only while a Terminal or a dictation still wants it
+     * (never after stop or release), nobody has opened one meanwhile, and the start it belongs to is the latest one
+     * (each start has its own number).
+     */
+    static boolean opensAgain(boolean wanted, boolean open, int start, int latest) {
+        return wanted && !open && start == latest;
+    }
+
     // ------------------------------------------------------------------ slide to cancel
 
     /**

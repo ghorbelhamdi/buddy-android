@@ -34,8 +34,8 @@ final class Backup {
      * Buddy's settings and chats (the services' list and choices stay out, as their keys do). Only the full Buddy has
      * routines: the other apps neither save them nor take them from one of its backups.
      */
-    private static final String[] PREFS = Edition.FULL ? new String[]{"buddy", "buddy_sessions", "browser", "routines"}
-            : new String[]{"buddy", "buddy_sessions", "browser"};
+    private static final String[] PREFS = Edition.FULL ? new String[]{"buddy", "buddy_sessions", "routines"}
+            : new String[]{"buddy", "buddy_sessions"};
     /** OpenCode 2's database: conversations and sign-ins in one file (see the class comment). */
     private static final String OC_DB = "root/.local/share/opencode/opencode.db";
     /** In Buddy's Linux, what to keep (no sign-ins): projects without their builds, skills, the agents' conversations. */
@@ -57,33 +57,11 @@ final class Backup {
     static volatile boolean opencodeLeftOut;
     /** ...and that restore found no Node in Buddy's Linux to do it with (OpenCode's install brings it). */
     static volatile boolean opencodeNoNode;
-    /**
-     * Settings that never leave this phone in a backup and are never taken from one: the tokens that open Buddy's
-     * phone tools and its background helper (anyone holding the file would hold them), and what belongs to this
-     * phone's own set-up (its pairing, its services).
-     */
-    private static final java.util.Set<String> OWN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "token", "bg_token", "bg_paired", "bg_adb_port", "providers", "tailnet_devices",
-            "speech_server", // (where replies go to be read aloud: a backup file can't send them to someone else)
-            // (what this phone did after its last restart, and whether its accessibility service is on)
-            "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "phone_control_off", "a11y_consent_v3", "a11y_restored_at",
-            "bg_why", "bg_why_at", "bg_why_pair", // (why this phone's background mode didn't start)
-            "bg_shared_power", // (how this phone's hidden screens are powered)
-            "bg_mute_repaired", // (this phone's apps an older Buddy left silent have been mended, see HiddenMute)
-            // what this phone's OpenCode is signed in to, and the models that brings (its sign-ins stay this phone's)
-            "opencode_account", "opencode_go", "opencode_models", "opencode_free_only",
-            // the user's yes to what notification access is for: said on this phone, for this phone (RulesActivity)
-            "notice_consent", "notice_consent_v2",
-            // which app on this phone lends its screen (Buddy Code's McpLink): the user's yes is that app's, for this phone
-            "tool_provider", "tool_provider_cert", "tool_provider_label",
-            // incognito chats' leftovers still being removed (their ids and folder names: PrivateLeft)
-            "private_left"));
-
-    /** Never in a backup's settings: this phone's own (OWN, with each paired computer's key in tailnet_devices). */
+    /** Never in a backup's settings: this phone's own (BackupKeys, with each paired computer's key in tailnet_devices). */
     static boolean ownKey(String k) {
         // (Buddy Code's switch for the user's own terminals: a restored phone has a new token, which none of them knows)
         if (Edition.ON_DEMAND_SERVICE && "terminal_tools".equals(k)) return true;
-        return OWN.contains(k) || k.startsWith("agent_default_");
+        return BackupKeys.own(k);
     }
 
     /** A settings file without this phone's own keys (ownKey), whatever their type. */
@@ -99,20 +77,6 @@ final class Backup {
         m.appendTail(b);
         return b.toString();
     }
-    /**
-     * Settings a backup can't loosen: on restore this phone's own values stay. A backup is a file from outside, and
-     * one made to harm (or just made on a phone set up differently) shouldn't switch on phone commands, Linux tools
-     * or Trust for everything, add an MCP server or a "never ask" button.
-     */
-    private static final java.util.Set<String> SAFETY = new java.util.HashSet<>(java.util.Arrays.asList(
-            "bg_shell", "bg_shell_ask", "agents_tap_buddy", "dev", "autonomous_default", "guard_builtin", "guard_allow",
-            "ssh_server", "remote_session", "codex_remote", "mcp_servers", "ask_new_apps", "tailnet_tools", "outside_background",
-            "outside_screen", // (the phone's screen for sessions outside Buddy)
-            "notice_reply", // (what other apps with notification access can write to Buddy)
-            "sms_codes", // (whether sms_list shows codes in messages)
-            "bg_fixed", // (the phone's debugging on a port other devices on the network can reach)
-            "bg_restart", // (Buddy switching Wireless debugging on by itself after a restart)
-            "bg_install")); // (installing apps without Android's dialog)
 
     private Backup() {
     }
@@ -129,9 +93,11 @@ final class Backup {
         runs.incrementAndGet();
         if (Edition.ON_DEMAND_SERVICE) CoreService.need(c, CoreService.Why.BACKUP,
                 "backup " + Thread.currentThread().getId(), c.getString(R.string.core_why_backup));
+        PrivateSeen.begin(); // (before the first look at the chats: nothing comes between the two)
         try {
             return make(c);
         } finally {
+            PrivateSeen.end();
             runs.decrementAndGet();
             if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.BACKUP, "backup " + Thread.currentThread().getId());
         }
@@ -151,62 +117,113 @@ final class Backup {
     }
 
     /**
-     * What a backup must leave out, as one text: the incognito chats (and their members), their folders, attachments
-     * and agents' records, and what deleted ones left (PrivateLeft). Read from the chats on the main thread.
+     * Runs this on the main thread, where the chats are, and gives its answer. No answer in 10 seconds: it isn't run
+     * any more, and the text late is thrown.
      */
-    private static String privateNow(Context c) throws Exception {
-        final StringBuilder b = new StringBuilder();
-        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+    static <T> T onMain(Context c, int late, java.util.concurrent.Callable<T> what) throws Exception {
+        final java.util.concurrent.FutureTask<T> task = new java.util.concurrent.FutureTask<>(what);
+        final java.util.concurrent.atomic.AtomicBoolean settled = new java.util.concurrent.atomic.AtomicBoolean();
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-            try {
-                java.util.List<Sessions.Session> chats = new java.util.ArrayList<>(ChatHub.get(c).sessions.all);
-                java.util.List<String> rows = new java.util.ArrayList<>();
-                for (Sessions.Session s : chats) {
-                    boolean hidden = s.incognito;
-                    for (Sessions.Session p : chats) hidden |= p.incognito && p.id.equals(s.parent);
-                    if (!hidden) continue;
-                    StringBuilder r = new StringBuilder(s.id).append('|').append(s.folder).append('|').append(s.madeFolder)
-                            .append('|').append(s.ownFolder);
-                    for (Sessions.Msg m : s.messages) for (String f : m.files) r.append(',').append(f);
-                    rows.add(r.toString());
-                }
-                for (PrivateLeft.Entry e : PrivateLeft.all(c)) rows.add("left|" + e.id + "|" + e.folders);
-                java.util.Collections.sort(rows);
-                for (String r : rows) b.append(r).append('\n');
-            } finally {
-                done.countDown();
-            }
+            if (settled.compareAndSet(false, true)) task.run();
         });
-        if (!done.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new Exception(c.getString(R.string.backup_private_changed));
-        StringBuilder ids = new StringBuilder(b);
-        for (String line : b.toString().split("\n")) { // (and the ids its agents' records are found by: a new conversation)
-            String id = line.startsWith("left|") ? line.substring(5).split("\\|")[0] : line.split("\\|")[0];
-            if (id.isEmpty()) continue;
-            File ses = new File(Linux.root(c), "root/.buddy/sessions/" + id);
-            for (String n : new String[]{"claude-session", "codex-thread", "copilot-session", "pi-session", "vibe-session",
-                    "muse-session", "grok-session", "agy-conversation", "opencode-session", "hermes-session"})
-                ids.append(id).append(':').append(n).append('=').append(Storage.allIds(ses, n, ".+")).append('\n');
+        try {
+            try {
+                return task.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (java.util.concurrent.TimeoutException e) {
+                if (settled.compareAndSet(false, true)) throw new Exception(c.getString(late));
+                return task.get(); // (it began just now: what it does counts)
+            }
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof Exception ? (Exception) e.getCause() : e;
         }
-        return ids.toString();
+    }
+
+    /** One look at the chats and at what deleted incognito ones left (see BackupPlan). */
+    private static BackupPlan plan(Context c) throws Exception {
+        return onMain(c, R.string.backup_private_changed, () -> {
+            List<BackupPlan.Chat> chats = new java.util.ArrayList<>();
+            for (Sessions.Session s : ChatHub.get(c).sessions.all) chats.add(row(s));
+            java.util.Map<String, List<String>> left = new java.util.HashMap<>();
+            for (PrivateLeft.Entry e : PrivateLeft.all(c)) left.put(e.id, e.folders);
+            return new BackupPlan(chats, left);
+        });
+    }
+
+    private static BackupPlan.Chat row(Sessions.Session s) {
+        java.util.Set<String> files = new java.util.HashSet<>();
+        for (Sessions.Msg m : new java.util.ArrayList<>(s.messages)) files.addAll(m.files);
+        return new BackupPlan.Chat(s.id, s.parent, s.incognito, s.folder, s.ownFolder, s.madeFolder, files);
+    }
+
+    /**
+     * A chat changed (Sessions.write; also a new one, its first folder, a renamed one, a member's): a backup under way
+     * hears what an incognito one has, or a member or helper of one.
+     */
+    static void changed(Sessions chats, Sessions.Session s) {
+        if (!PrivateSeen.on()) return;
+        Sessions.Session p = s;
+        for (int i = 0; p != null && !p.incognito && i < 9; i++) p = p.parent.isEmpty() ? null : chats.find(p.parent);
+        if (p != null && p.incognito) PrivateSeen.add(BackupPlan.names(row(s)));
+    }
+
+    /**
+     * An incognito chat (or a member or helper of one) is deleted: a backup under way hears the ids of its agents'
+     * records now, as they go with its folder. One that is working may still begin another: that backup stops.
+     */
+    static void goes(Context c, Sessions.Session s) {
+        if (!PrivateSeen.on()) return;
+        java.util.Set<String> ids = recordIds(c, s.id);
+        PrivateSeen.add(ids == null || s.running ? java.util.Collections.singleton("unknown:" + s.id) : ids);
+    }
+
+    /** The files in a chat's folder in Linux that hold the ids its agents' records are found by. */
+    private static final String[] RECORDS = {"claude-session", "codex-thread", "copilot-session", "pi-session", "vibe-session",
+            "muse-session", "grok-session", "agy-conversation", "opencode-session", "hermes-session"};
+
+    /** Every id in them, as "file=id"; null when one can't be read. */
+    private static java.util.Set<String> recordIds(Context c, String chat) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        File ses = new File(Linux.root(c), "root/.buddy/sessions/" + chat);
+        for (String n : RECORDS) {
+            List<String> l = Storage.allIds(ses, n, ".+");
+            if (l == null) return null;
+            for (String id : l) out.add(n + "=" + id);
+        }
+        return out;
     }
 
     /**
      * A private chat's folder in Linux left out, and its agents' own records of it: files and folders named by the
-     * conversation's id (OpenCode's in its database, cleaned by id).
+     * conversation's id (OpenCode's in its database, cleaned by id). What was left out is added to ids.
      */
-    private static void records(Context c, String chat, StringBuilder without, StringBuilder ocWithout) throws Exception {
+    private static void records(Context c, String chat, StringBuilder without, StringBuilder ocWithout, java.util.Set<String> ids)
+            throws Exception {
         without.append(exclude("root/.buddy/sessions/" + chat));
-        File ses = new File(Linux.root(c), "root/.buddy/sessions/" + chat);
         // (every id, however long the list: a Lite chat adds one each turn; one that can't be read stops the backup)
-        for (String n : new String[]{"claude-session", "codex-thread", "copilot-session", "pi-session", "vibe-session",
-                "muse-session", "grok-session", "agy-conversation"}) {
-            List<String> l = Storage.allIds(ses, n, "[A-Za-z0-9._-]{8,}");
-            if (l == null) throw new Exception(c.getString(R.string.backup_private_unsafe, "root/.buddy/sessions/" + chat + "/" + n));
-            for (String id : l) without.append("--exclude='*").append(id).append("*' ");
+        java.util.Set<String> mine = recordIds(c, chat);
+        if (mine == null) throw new Exception(c.getString(R.string.backup_private_unsafe, "root/.buddy/sessions/" + chat));
+        for (String r : mine) {
+            String n = r.substring(0, r.indexOf('=')), id = r.substring(r.indexOf('=') + 1);
+            if (n.equals("hermes-session")) continue; // (Hermes' records aren't in a backup)
+            if (n.equals("opencode-session")) {
+                if (id.matches("[A-Za-z0-9_-]{8,}")) ocWithout.append(' ').append(id);
+            } else if (id.matches("[A-Za-z0-9._-]{8,}")) without.append("--exclude='*").append(id).append("*' ");
         }
-        List<String> oc = Storage.allIds(ses, "opencode-session", "[A-Za-z0-9_-]{8,}");
-        if (oc == null) throw new Exception(c.getString(R.string.backup_private_unsafe, "root/.buddy/sessions/" + chat + "/opencode-session"));
-        for (String id : oc) ocWithout.append(' ').append(id);
+        ids.addAll(mine);
+    }
+
+    /** Is something private by now that this backup didn't leave out (also if it is gone again)? */
+    private static boolean becamePrivate(Context c, BackupPlan plan, java.util.Set<String> records) throws Exception {
+        BackupPlan now = plan(c);
+        PrivateSeen.add(now.leftOut()); // (what was private at the start and isn't any more takes nothing away)
+        java.util.Set<String> chats = new java.util.HashSet<>(plan.hidden);
+        chats.addAll(now.hidden);
+        for (String id : chats) { // (a new conversation of an agent, in a chat that was there at the start too)
+            java.util.Set<String> ids = recordIds(c, id);
+            if (ids == null) return true;
+            PrivateSeen.add(ids);
+        }
+        return plan.missed(PrivateSeen.added(), records);
     }
 
     private static String make(Context c) throws Exception {
@@ -217,37 +234,16 @@ final class Backup {
         ocLinux.delete();
         opencodeLeftOut = false;
         // an incognito chat isn't in a backup: neither its file, nor what was attached to it, nor its folder in Linux.
-        // What is private is looked at again at the end: one made or used meanwhile stops the backup (privateNow)
-        final String privateAtStart = privateNow(c);
-        java.util.Set<String> private_ = new java.util.HashSet<>();
+        // Decided from one look at the chats, and at the end nothing else may have become private (becamePrivate)
+        final BackupPlan plan = plan(c);
+        final java.util.Set<String> records = new java.util.HashSet<>();
         StringBuilder without = new StringBuilder(), ocWithout = new StringBuilder();
-        java.util.List<Sessions.Session> chats = new java.util.ArrayList<>(ChatHub.get(c).sessions.all);
-        // what goes in of Buddy's own files: the saved files of the chats in it, and only what those chats show
-        java.util.List<String> chatFiles = new java.util.ArrayList<>();
+        // (a deleted one's session folder is kept until its agents' records are gone: their ids are in it)
+        for (String id : plan.hidden) records(c, id, without, ocWithout, records);
+        // (a name keeps letters of any language, FilePlaces.ownName, and Files can rename it to anything)
+        for (String f : plan.folders) without.append(exclude("root/.buddy/work/" + f));
+        // the attachments that go in: only what the saved chats show
         java.util.Set<String> shown = new java.util.HashSet<>();
-        for (Sessions.Session s : chats) {
-            boolean hidden = s.incognito;
-            for (Sessions.Session p : chats) hidden |= p.incognito && p.id.equals(s.parent); // (its team and its helpers)
-            if (!hidden) {
-                chatFiles.add(s.id + ".json"); // (its attachments: from its saved file, below)
-                continue;
-            }
-            private_.add(s.id + ".json");
-            for (Sessions.Msg m : new java.util.ArrayList<>(s.messages)) private_.addAll(m.files);
-            records(c, s.id, without, ocWithout);
-            // (a helper's or a look-up member's own folder, Helpers.folder: named by its id, in no chat's folder)
-            without.append(exclude("root/.buddy/work/sub-agents/" + s.id));
-            // (its name keeps letters of any language, FilePlaces.ownName, and Files can rename it to anything)
-            if (s.ownFolder && !s.folder.isEmpty()) without.append(exclude("root/.buddy/work/" + s.folder));
-            // (and the folder it made for itself, when it moved to a project since: that one is its own still)
-            if (!s.madeFolder.isEmpty() && !s.madeFolder.equals(s.folder)) without.append(exclude("root/.buddy/work/" + s.madeFolder));
-        }
-        // what deleted incognito chats left in Linux, until its removal is confirmed (PrivateLeft)
-        for (PrivateLeft.Entry e : PrivateLeft.all(c)) {
-            records(c, e.id, without, ocWithout); // (its folder is kept until its records are gone: their ids are in it)
-            without.append(exclude("root/.buddy/work/sub-agents/" + e.id)); // (a deleted helper's, while it goes)
-            for (String f : e.folders) without.append(exclude("root/.buddy/work/" + f));
-        }
         if (Linux.installed(c)) {
             String out = Linux.exec(c, "cd / && rm -f /tmp/buddy-backup.tar.gz; p=$(ls -d " + TAR_PARTS + " 2>/dev/null); "
                     + "[ -z \"$p\" ] || tar czf /tmp/buddy-backup.tar.gz --exclude=node_modules --exclude=build "
@@ -267,8 +263,8 @@ final class Backup {
                     + "--exclude='root/.buddy/sessions/*/agy-home' --exclude='root/.buddy/sessions/*/grok-home' "
                     + "--exclude='root/.buddy/sessions/*/copilot' --exclude='root/.buddy/sessions/*/claude-notes' "
                     + "$p 2>&1 && echo DONE", 1800);
-            File made = new File(Linux.root(c), "tmp/buddy-backup.tar.gz");
             if (!out.contains("DONE")) throw new Exception(out);
+            File made = LinuxPath.file(Linux.root(c), "tmp/buddy-backup.tar.gz");
             if (made.isFile()) {
                 if (!made.renameTo(linux)) copyFile(made, linux);
                 made.delete();
@@ -281,7 +277,7 @@ final class Backup {
                     + " copy /" + OC_DB + " $o/" + OC_DB + ocWithout + " 2>&1) && [ \"$(printf '%s\\n' \"$r\" | tail -1)\" = OK ] "
                     + "&& (cd $o && tar czf /tmp/buddy-oc.tar.gz " + OC_DB + ") && echo OC_DONE || { echo OC_LEFT_OUT; printf '%s\\n' \"$r\"; }; "
                     + "fi; rm -rf $o", 1800);
-            File ocMade = new File(Linux.root(c), "tmp/buddy-oc.tar.gz");
+            File ocMade = LinuxPath.file(Linux.root(c), "tmp/buddy-oc.tar.gz");
             if (oc.contains("OC_DONE") && ocMade.isFile()) {
                 if (!ocMade.renameTo(ocLinux)) copyFile(ocMade, ocLinux);
             } else if (oc.contains("OC_LEFT_OUT") || oc.contains("[timed out")) {
@@ -295,20 +291,34 @@ final class Backup {
             z.putNextEntry(new ZipEntry("buddy-backup.txt"));
             z.write(("Buddy " + BuildInfo.VERSION + " backup\n").getBytes());
             for (String p : PREFS) {
+                // (what waited to be written is, first: the file could still hold what an incognito chat has just taken out)
+                c.getSharedPreferences(p, Context.MODE_PRIVATE).edit().commit();
                 File f = new File(prefsDir, p + ".xml");
                 if (!f.isFile()) continue;
                 String xml = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8");
                 // services and their choices only make sense with their keys, which stay on this phone, nor the tokens,
-                // the paired computers' keys and this phone's pairing: the one list the restore keeps out too (OWN)
-                if (p.equals("buddy")) xml = withoutOwn(xml);
+                // the paired computers' keys and this phone's pairing: the one list the restore keeps out too (BackupKeys)
+                if (p.equals("buddy")) {
+                    xml = withoutOwn(xml);
+                    java.util.Map<String, Object> has; // (nor others' words to an incognito chat's rule)
+                    try {
+                        has = readPrefs(xml);
+                    } catch (Exception odd) { // (then neither goes in at all)
+                        has = java.util.Collections.emptyMap();
+                    }
+                    xml = BackupWords.put(xml, "waiting", BackupWords.waiting(String.valueOf(has.get("waiting")), plan.saved));
+                    xml = BackupWords.put(xml, "rule_chats", BackupWords.ruleChats(String.valueOf(has.get("rule_chats")), plan.saved));
+                    xml = BackupWords.put(xml, "rule_known", BackupWords.ruleChats(String.valueOf(has.get("rule_known")), plan.saved));
+                }
                 z.putNextEntry(new ZipEntry("prefs/" + p + ".xml"));
                 z.write(xml.getBytes("UTF-8"));
             }
             // (a chat's file as saved, never one half written, ".tmp", nor what was taken out of a message before it went;
             // read once, and its attachments taken from those very bytes: a message saved meanwhile brings its own)
-            for (String n : chatFiles) {
+            for (String id : plan.saved) {
+                String n = id + ".json";
                 File f = new File(new File(c.getFilesDir(), "chats"), n);
-                if (!f.isFile() || private_.contains(n)) continue;
+                if (!f.isFile()) continue;
                 byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
                 try {
                     org.json.JSONArray ms = new org.json.JSONObject(new String(bytes, "UTF-8")).optJSONArray("messages");
@@ -342,11 +352,14 @@ final class Backup {
             ocLinux.delete();
         }
         // something became private while the backup was made (an incognito chat begun or used, a chat switched to it):
-        // it may be in the backup, which goes
-        if (!privateAtStart.equals(privateNow(c))) {
-            tmp.delete();
-            throw new Exception(c.getString(R.string.backup_private_changed));
+        // it may be in the backup, which goes; also when that can't be said
+        boolean safe = false;
+        try {
+            safe = !becamePrivate(c, plan, records);
+        } finally {
+            if (!safe) tmp.delete();
         }
+        if (!safe) throw new Exception(c.getString(R.string.backup_private_changed));
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
         v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Buddy");
@@ -363,22 +376,60 @@ final class Backup {
 
     /**
      * Puts a backup's chats, settings and files in place of this phone's, then restarts Buddy so they're read fresh.
-     * Its Linux part needs Buddy's Linux set up first: false when it was skipped for that.
+     * Its Linux part needs Buddy's Linux set up first: false when it was skipped for that. The restart is asked for here,
+     * for whoever called: the page can be gone by the end, and until the restart no chat is saved any more.
      */
     static boolean restore(Context c, Uri uri) throws Exception {
-        // the backup's chats take the place of this phone's: an incognito chat would go without its own clean-up (its
-        // folder and its agents' records left behind, then in the next backup). Closed first, it cleans up after itself
-        for (Sessions.Session s : new java.util.ArrayList<>(ChatHub.get(c).sessions.all))
-            if (s.incognito) throw new IllegalArgumentException(c.getString(R.string.backup_restore_incognito));
         runs.incrementAndGet();
+        restores.incrementAndGet();
         if (Edition.ON_DEMAND_SERVICE) CoreService.need(c, CoreService.Why.BACKUP,
                 "backup " + Thread.currentThread().getId(), c.getString(R.string.core_why_restore));
         try {
-            return restoreNow(c, uri);
+            synchronized (RESTORES) {
+                final boolean before = ChatHub.restoring; // (one that worked, with Buddy about to start again)
+                boolean done = false;
+                try {
+                    onMain(c, R.string.hub_something_wrong, () -> { // (in one step: none can be begun in between)
+                        noIncognito(c);
+                        ChatHub.restoring = true;
+                        return null;
+                    });
+                    boolean all = restoreNow(c, uri);
+                    done = true;
+                    // (longer when there is more to read than that it's done)
+                    restartIn(c.getApplicationContext(), all && !opencodeLeftOut ? 2500 : 6000);
+                    return all;
+                } finally {
+                    if (!done) ChatHub.restoring = before;
+                }
+            }
         } finally {
+            restores.decrementAndGet();
             runs.decrementAndGet();
             if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.BACKUP, "backup " + Thread.currentThread().getId());
         }
+    }
+
+    /** Restores go one after the other: they share their folders. */
+    private static final Object RESTORES = new Object();
+    /** Those under way or waiting for their turn. */
+    private static final java.util.concurrent.atomic.AtomicInteger restores = new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Starts Buddy again after this long, and not in the middle of another restore. */
+    private static void restartIn(Context app, long ms) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            if (restores.get() > 0) restartIn(app, 1000);
+            else restart(app);
+        }, ms);
+    }
+
+    /**
+     * The backup's chats take the place of this phone's: an incognito chat would go without its own clean-up (its
+     * folder and its agents' records left behind, then in the next backup). Closed first, it cleans up after itself.
+     */
+    private static void noIncognito(Context c) {
+        for (Sessions.Session s : ChatHub.get(c).sessions.all)
+            if (s.incognito) throw new IllegalArgumentException(c.getString(R.string.backup_restore_incognito));
     }
 
     private static boolean restoreNow(Context c, Uri uri) throws Exception {
@@ -406,11 +457,15 @@ final class Backup {
         File linux = new File(staging, "linux.tar.gz"), ocLinux = new File(staging, "linux-opencode.tar.gz");
         boolean hasLinux = linux.isFile() || ocLinux.isFile();
         if (hasLinux && Linux.installed(c)) {
-            File in = new File(Linux.root(c), "tmp/buddy-restore.tar.gz"), ocIn = new File(Linux.root(c), "tmp/buddy-restore-oc.tar.gz");
-            in.delete();
-            ocIn.delete();
-            if (linux.isFile()) copyFile(linux, in);
-            if (ocLinux.isFile()) copyFile(ocLinux, ocIn);
+            for (File f : new File[]{linux, ocLinux}) {
+                String to = "tmp/" + (f == linux ? "buddy-restore.tar.gz" : "buddy-restore-oc.tar.gz");
+                LinuxPath.delete(Linux.root(c), to);
+                if (f.isFile()) LinuxPath.write(Linux.root(c), to, o -> {
+                    try (InputStream in = new FileInputStream(f)) {
+                        pump(in, o);
+                    }
+                }, 0600);
+            }
             writeScript(c);
             // only the parts a backup holds, and nothing that reaches outside them: the archive is a file from
             // outside, and unpacked as it is at / it could write over Buddy's own scripts. So: every name must sit
@@ -475,60 +530,74 @@ final class Backup {
         File crop = new File(staging, "files/face.anim.crop"), myCrop = new File(c.getFilesDir(), "face.anim.crop");
         if (crop.isFile()) copyFile(crop, myCrop);
         else if (face.isFile()) myCrop.delete();
-        // the chats are the backup's: its chat files (2.2.26 on), or none, and then the chats in its settings (before);
-        // the chats in memory save nothing more until the restart, so they can't write over them
-        ChatHub.get(c).sessions.freeze();
-        File chats = new File(c.getFilesDir(), "chats");
-        Linux.deleteTree(chats);
-        chats.mkdirs();
-        File savedChats = new File(staging, "files/chats");
-        File[] cs = savedChats.listFiles();
-        if (cs != null) for (File f : cs) if (f.isFile() && f.getName().endsWith(".json")) {
-            File to = new File(chats, f.getName());
-            try { // every restored chat asks as App permissions say: "Routine allowed" is chosen on this phone, by hand
-                org.json.JSONObject o = new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"));
-                o.remove("approvals");
-                o.remove("shell_ask"); // (nor does it run phone commands without cards: chosen on this phone, by hand)
-                if (!Edition.FULL) { // what the full Buddy's Chat options set about other apps' screens, which nothing here shows
-                    o.remove("background");
-                    o.remove("allowed");
-                }
-                // nor does a chat switch on a tool for itself that this phone has off (say, reading SMS): only its
-                // "off" choices come along (Chat options → Tools)
-                org.json.JSONObject tl = o.optJSONObject("tools");
-                if (tl != null) {
-                    org.json.JSONObject off = new org.json.JSONObject();
-                    for (java.util.Iterator<String> k = tl.keys(); k.hasNext(); ) {
-                        String n = k.next();
-                        if (!tl.optBoolean(n, true)) off.put(n, false);
-                    }
-                    o.put("tools", off);
-                }
-                // nor does a chat bring Linux tools along onto a phone that starts chats without them: a chat with a
-                // scheduled task would run with a shell there unseen. The user switches them on again in the chat
-                if (!Prefs.devMode(c)) o.put("dev", false);
-                try (OutputStream w = new FileOutputStream(to)) {
-                    w.write(o.toString().getBytes("UTF-8"));
-                }
-            } catch (org.json.JSONException notAChat) {
-                copyFile(f, to);
+        // the chats are the backup's: its chat files (2.2.26 on), or those in its settings (before), a file each as well.
+        // Chats and settings are written whole beside this phone's first, and only then take their place (ChatsSwap):
+        // a restore cut off before that leaves the old ones
+        final Sessions sessions = ChatHub.get(c).sessions;
+        ChatsSwap swap = new ChatsSwap(c.getFilesDir());
+        java.util.Map<String, File> settings = new java.util.LinkedHashMap<>();
+        java.util.Map<String, Object> buddy = null;
+        boolean swapped = false, placed = false, frozen = false;
+        try {
+            File fresh = swap.begin();
+            File[] cs = new File(staging, "files/chats").listFiles();
+            if (cs != null) for (File f : cs) {
+                String n = f.getName();
+                if (!f.isFile() || !n.endsWith(".json")) continue;
+                String chat = BackupChats.restored(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"),
+                        n.substring(0, n.length() - 5), Edition.FULL, Prefs.devMode(c));
+                if (chat != null) ChatsSwap.write(new File(fresh, n), chat.getBytes("UTF-8"));
             }
-        }
-        for (String p : PREFS) {
-            File f = new File(staging, "prefs/" + p + ".xml");
-            if (!f.isFile()) continue;
-            String xml = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8");
-            if (p.equals("buddy")) { // Buddy's settings: the backup's, except what stays this phone's (see merge)
-                android.content.SharedPreferences sp = c.getSharedPreferences(p, Context.MODE_PRIVATE);
-                java.util.Map<String, Object> merged = merge(c, readPrefs(xml), sp.getAll());
+            for (String p : PREFS) {
+                File f = new File(staging, "prefs/" + p + ".xml");
+                if (!f.isFile()) continue;
+                java.util.Map<String, Object> has = readPrefs(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"));
+                String xml;
+                if (p.equals("buddy")) {
+                    buddy = has;
+                    continue;
+                } else if (p.equals("buddy_sessions")) {
+                    java.util.Map<String, String> before = BackupChats.before(has.get("all"), Edition.FULL, Prefs.devMode(c));
+                    if (before != null) { // (where both are there, the setting holds the whole list: Sessions.load)
+                        fresh = swap.begin();
+                        for (java.util.Map.Entry<String, String> e : before.entrySet())
+                            ChatsSwap.write(new File(fresh, e.getKey() + ".json"), e.getValue().getBytes("UTF-8"));
+                        has.put("order", new org.json.JSONArray(before.keySet()).toString());
+                    }
+                    xml = BackupChats.settings(has, "order", "current");
+                } else xml = BackupChats.settings(has, "all"); // (the routines)
+                File to = new File(prefsDir, p + ".xml.new");
+                settings.put(p, to);
+                ChatsSwap.write(to, xml.getBytes("UTF-8"));
+            }
+            // the chats in memory save nothing more until the restart, so they can't write over the backup's
+            // (frozen: by this restore, not by one before it that worked: only then may they save again when this fails)
+            frozen = onMain(c, R.string.hub_something_wrong, () -> {
+                noIncognito(c); // (none can have come: looked at once more before a chat is touched)
+                return sessions.freeze();
+            });
+            if (!sessions.flush()) throw new Exception(c.getString(R.string.hub_something_wrong)); // (a save under way ends first)
+            swap.swap();
+            swapped = true;
+            if (buddy != null) { // Buddy's settings: the backup's, except what stays this phone's (see merge)
+                android.content.SharedPreferences sp = c.getSharedPreferences("buddy", Context.MODE_PRIVATE);
+                java.util.Map<String, Object> merged = merge(c, buddy, sp.getAll());
                 android.content.SharedPreferences.Editor e = sp.edit().clear();
                 for (java.util.Map.Entry<String, Object> v : merged.entrySet()) put(e, v.getKey(), v.getValue());
                 e.commit();
-                continue;
             }
-            c.getSharedPreferences(p, Context.MODE_PRIVATE); // loaded, so nothing pending writes over the new file later
-            try (OutputStream o = new FileOutputStream(new File(prefsDir, p + ".xml"))) {
-                o.write(xml.getBytes("UTF-8"));
+            for (java.util.Map.Entry<String, File> e : settings.entrySet()) {
+                // (loaded, and what waited to be written is: nothing pending writes over the new file later)
+                c.getSharedPreferences(e.getKey(), Context.MODE_PRIVATE).edit().commit();
+                File to = new File(prefsDir, e.getKey() + ".xml");
+                if (!e.getValue().renameTo(to)) throw new java.io.IOException(to.getName());
+            }
+            placed = true;
+        } finally {
+            if (!placed) {
+                swap.undo(swapped);
+                for (File f : settings.values()) f.delete();
+                if (frozen) new android.os.Handler(android.os.Looper.getMainLooper()).post(sessions::thaw);
             }
         }
         boolean skipped = hasLinux && !linuxDone;
@@ -537,7 +606,7 @@ final class Backup {
     }
 
     /** Starts Buddy again in a new process, so the restored settings and chats are what it reads. */
-    static void restart(Context c) {
+    private static void restart(Context c) {
         Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         android.app.PendingIntent pi = android.app.PendingIntent.getActivity(c, 0, i,
                 android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_CANCEL_CURRENT);
@@ -548,19 +617,21 @@ final class Backup {
 
     /**
      * A backup's settings as they go onto this phone. This phone's own stay for its tokens, pairing and API key
-     * services (OWN), for every switch that decides what an agent may do (SAFETY) and for where downloads and requests go
-     * (see stays). An app gets the stricter of the two modes, so Trust only if this phone trusts it already, and
+     * services, for every switch that decides what an agent may do and for where downloads and requests go (see
+     * BackupKeys, which also says what is taken at all). An app gets the stricter of the two modes, so Trust only if
+     * this phone trusts it already, and
      * notification rules that differ from this phone's arrive paused: both act without asking, so they start with
      * the user's own OK here.
      */
     private static java.util.Map<String, Object> merge(Context c, java.util.Map<String, Object> backup, java.util.Map<String, ?> mine) {
+        backup = BackupKeys.known(backup);
         java.util.Map<String, Object> out = new java.util.LinkedHashMap<>();
         for (java.util.Map.Entry<String, Object> e : backup.entrySet()) {
             String k = e.getKey();
-            if (stays(k)) continue;
+            if (BackupKeys.looser(k, e.getValue())) continue;
             if (!Edition.FULL && Edition.restoreSkips(k, e.getValue())) continue; // (a setting of the full Buddy's alone)
             if (k.startsWith("app_safety_")) { // the stricter of the two; Trust only where this phone trusts already
-                // (an app with no setting here has the mode Buddy gives it by default: Hard for a bank or a
+                // (an app with no setting here has the mode Buddy gives it by default: Ask first for a bank or a
                 // messenger, which a backup's Smart must not undo)
                 Object here = mine.get(k);
                 if (here == null) here = Guard.mode(c, k.substring("app_safety_".length()), null);
@@ -570,8 +641,9 @@ final class Backup {
         }
         for (java.util.Map.Entry<String, ?> e : mine.entrySet()) {
             String k = e.getKey();
-            // this phone's own choice for an app stays where the backup has none, or a looser one
-            if (stays(k) || k.startsWith("app_safety_") && !out.containsKey(k)) out.put(k, e.getValue());
+            // this phone's own choice for an app, or for a switch that protects, stays where the backup has none, or a looser one
+            if (BackupKeys.stays(k) || !out.containsKey(k) && (k.startsWith("app_safety_") || BackupKeys.looser(k, backup.get(k))))
+                out.put(k, e.getValue());
             if (!Edition.FULL && !out.containsKey(k) && Edition.restoreSkips(k, backup.get(k))) out.put(k, e.getValue());
         }
         // "always ask" buttons: this phone's and the backup's, both
@@ -602,16 +674,7 @@ final class Backup {
         return out;
     }
 
-    /** A setting that is never taken from a backup: this phone's own value stays (or none). */
-    private static boolean stays(String k) {
-        return ownKey(k) || SAFETY.contains(k)
-                // where Buddy's Linux downloads from, where an agent's requests go, and who reviews its steps
-                || k.startsWith("mirror") || k.startsWith("api_base_") || k.startsWith("reviewer")
-                // which phone tools agents get (Settings → Tools and connections → Tools)
-                || k.startsWith("tool_on:");
-    }
-
-    /** An app's mode by how much it asks: none or Trust 0, Smart 1, Hard 2. */
+    /** An app's mode by how much it asks: none or Trust 0, Smart 1, Ask first 2. */
     private static int strictness(Object mode) {
         return "hard".equals(mode) ? 2 : "smart".equals(mode) ? 1 : 0;
     }
@@ -660,11 +723,11 @@ final class Backup {
 
     /** Puts linux/opencode-db.js (in the app) where the backup and restore run it, as this version has it. */
     private static void writeScript(Context c) throws Exception {
-        File out = new File(Linux.root(c), OC_SCRIPT.substring(1));
-        out.getParentFile().mkdirs();
-        try (InputStream in = c.getAssets().open("linux/opencode-db.js"); OutputStream o = new FileOutputStream(out)) {
-            pump(in, o);
-        }
+        LinuxPath.write(Linux.root(c), LinuxPath.followed(Linux.root(c), "/root/bin") + "/opencode-db.js", o -> {
+            try (InputStream in = c.getAssets().open("linux/opencode-db.js")) {
+                pump(in, o);
+            }
+        }, 0600);
     }
 
     private static void addTree(ZipOutputStream z, File dir, String prefix, java.util.Set<String> without) throws Exception {
@@ -686,7 +749,7 @@ final class Backup {
     }
 
     /** in to out; neither is closed. */
-    private static void pump(InputStream in, OutputStream out) throws Exception {
+    private static void pump(InputStream in, OutputStream out) throws java.io.IOException {
         byte[] buf = new byte[64 * 1024];
         int n;
         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);

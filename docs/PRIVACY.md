@@ -1,6 +1,6 @@
 # Buddy privacy policy
 
-*Last updated: 22 December 2026*
+*Last updated: 24 December 2026*
 
 Buddy is an open-source Android app (Apache 2.0) by Hamdi Ghorbel. It lets an AI agent of your choice (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code or Hermes) use your phone's apps for you. This policy is for the Buddy app from GitHub and F-Droid (`app.buddy.assistant`). It explains what data Buddy handles. The source code is public at https://github.com/ghorbelhamdi/buddy-android, so every statement here can be checked.
 
@@ -12,8 +12,9 @@ Buddy doesn't run any servers or analytics. It doesn't collect, store, sell or s
 
 Buddy uses Android's AccessibilityService API so the agent can carry out what you ask: it reads what's on the screen and taps, types and scrolls in other apps, and it shows the floating bubble. Buddy explains this and asks for your agreement in the app before you turn the service on.
 
-- The screen content is read only while the agent works on a request you made.
+- The screen content is read for an agent only while it works on a request you made.
 - That content, which can include personal information shown on screen (such as messages, names, addresses or order details), is sent to the AI service of the agent you chose, only to carry out your request (see below).
+- You can also look at the phone's screen yourself, on a watch or in a browser you paired, while the switch for that is on (Settings → Other devices). The pictures go only to that device, and none are sent while a money app is in front.
 - Before anything that sends, posts, buys or deletes, Buddy shows the action and waits for your approval.
 - You can turn the service off at any time in Android's accessibility settings.
 
@@ -54,7 +55,7 @@ Agents can also use these, when a task needs them; each can be switched off in S
 
 - **Location:** after you allow it, every time. The agent gets the coordinates, the accuracy and the address, which your phone's own address service looks up.
 - **Calendar:** your events, once you give Buddy calendar access.
-- **Clipboard:** after you allow it, every time. Only what the agent itself just copied in an app you set to Trust is read without asking.
+- **Clipboard:** after you allow it, every time, also when an agent taps Paste in an app. Only what the agent itself just copied in an app you set to Trust is read without asking.
 - **Photos and files:** what you attach or photograph for an agent.
 - **Calls and text messages:** off until you turn them on, and only with background mode set up.
 - **Background browser:** optional. Websites see it as any browser, the agent reads the pages, and its sign-ins stay in the app until you wipe them.
@@ -77,18 +78,19 @@ To set up an agent, Buddy downloads a small Linux system from Alpine Linux (dl-c
 Every permission Buddy asks for, why, and what happens without it:
 
 - **Accessibility service:** described above. Buddy's core: without it, agents can't see or use the screen.
-- **Microphone (`RECORD_AUDIO`):** only when you tap the mic or start live voice. Without it, you type instead. A live voice call goes on while you use another app (`FOREGROUND_SERVICE_MICROPHONE`), with a notification that ends it.
+- **Microphone (`RECORD_AUDIO`):** only when you tap the mic, start live voice, or talk on a watch you added. The watch uses its own microphone, but the phone's speech recognizer needs this permission for that sound too. A recognizer that can't take the watch's sound may open the phone's microphone instead: Buddy ends that after about two seconds, and after the second time no longer uses it for a watch. Without the permission, you type instead. A live voice call goes on while you use another app (`FOREGROUND_SERVICE_MICROPHONE`), with a notification that ends it.
 - **Audio settings (`MODIFY_AUDIO_SETTINGS`):** voice input and live voice record through Android's WebView (WebRTC), which needs it to set up the microphone. Buddy doesn't change your volume or sound settings.
 - **Notifications (`POST_NOTIFICATIONS`, `POST_PROMOTED_NOTIFICATIONS`):** task status, approvals while the phone is locked, and on Android 16 the "Buddy is using your phone" chip in the status bar. Without them, you only see these in the app and the bubble.
+- **Keeping other windows off (`HIDE_OVERLAY_WINDOWS`, Android 12 and newer):** no other app's floating window can cover Buddy's own screens, so nothing hides what an approval says. Android gives it without asking.
 - **Vibration (`VIBRATE`):** a short buzz when an approval card or a reply arrives.
 - **Notification access:** described above. Without it, rules don't run, agents can't read notifications, and Buddy can't see what is playing.
-- **Keep awake (`WAKE_LOCK`):** while a notification rule's or a scheduled task's run works, so it can finish with the screen off.
-- **Battery optimization exemption (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`):** lets the setup screen ask Android not to stop Buddy in the background. If you say no, Android may stop it, and rules or scheduled tasks may run late or not at all.
+- **Keep awake (`WAKE_LOCK`):** while a notification rule's or a scheduled task's run works, so it can finish with the screen off, and while a watch you added is in touch with Buddy or a task you started on it works.
+- **Battery optimization exemption (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`):** lets the setup screen ask Android not to stop Buddy in the background. If you say no, Android may stop it, and rules or scheduled tasks may run late or not at all, and a watch may not reach Buddy.
 - **Exact alarms and start at boot (`SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`):** scheduled tasks run on time, and are set again after a restart. Without exact alarms they run a few minutes late.
 - **Install apps (`REQUEST_INSTALL_PACKAGES`, GitHub version only):** installing a Buddy update when you tap Update, and an app an agent built when you ask it to. Android's installer asks you each time. Without it, you install those yourself.
 - **Location (`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`):** the location tool, described above, and starting a scheduled task on a Wi-Fi network you name, as Android shows network names only with it. Never in the background for agents. Without it, neither works.
 - **Calendar (`READ_CALENDAR`):** reading your events when an agent needs them. Without it, agents can't.
-- **Bluetooth (`BLUETOOTH_CONNECT`, and `BLUETOOTH` up to Android 11):** starting a scheduled task when a device you pick connects.
+- **Bluetooth (`BLUETOOTH_CONNECT`, and `BLUETOOTH` up to Android 11):** starting a scheduled task when a device you pick connects, and reaching a watch you added in Settings → Other devices. The watch then gets your chats (never incognito ones) and Buddy's questions, and sends what you write or say there: the sound from its microphone goes to your phone, and there to the voice engine you chose (see Voice). If you switch it on for a watch, it also gets pictures of the phone's screen while you look at it there. All of this goes directly between the two, encrypted. The phone keeps the watch's name, its Bluetooth address, when it was last in touch and a key for it until you remove it. Without the permission, neither works.
 - **Wi-Fi state (`ACCESS_WIFI_STATE`):** offering the network you are on for a scheduled task.
 - **Alarms (`SET_ALARM`):** setting an alarm or a timer in your clock app when you ask for one.
 - **Foreground service (`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`):** keeps running tasks and approvals going while you use other apps, with a notification.

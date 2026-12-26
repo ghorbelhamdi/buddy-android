@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
-import {KEEP_DAYS, MAX_BYTES, PER_DAY} from './worker.js';
+import {KEEP_DAYS, MAX_BYTES, NOTICES, PER_DAY, PER_PLACE, place} from './worker.js';
 import {Memory, serve} from './local.mjs';
 
 const good = {app: 'app.buddy.code', version: '2.9.2', agent: 'Codex', model: 'gpt-5.5', reason: 'wrong', note: 'No', reply: 'The moon is a cheese.'};
@@ -45,12 +45,32 @@ delete env.LIMIT;
 const day = [...env.REPORTS.all.keys()].find(k => k.startsWith('count:'));
 await env.REPORTS.put(day, String(PER_DAY));
 assert.equal((await post(url, good)).status, 429);
-await env.REPORTS.put(day, '0');
+await env.REPORTS.put(day, '0'); // (also what a day's count was before places were counted)
 const put = env.REPORTS.put;
 env.REPORTS.put = async () => { throw new Error('down'); };
 assert.equal((await post(url, good)).status, 503);
 env.REPORTS.put = put;
 assert.equal(kept().length, 2);
+
+// one place has a limit of its own, well below the day's; the address isn't in the store, and the count goes with the day
+const from = ip => ({headers: {'content-type': 'application/json', 'cf-connecting-ip': ip}});
+for (let i = 0; i < PER_PLACE; i++) assert.equal((await post(url, good, from('2001:db8:1:2::' + i))).status, 201);
+assert.equal((await post(url, good, from('2001:db8:1:2:ffff::1'))).status, 429);
+assert.equal((await post(url, good, from('2001:db8:1:3::1'))).status, 201);
+assert.equal((await post(url, good, from('192.0.2.7'))).status, 201);
+assert.ok(PER_PLACE * 10 <= PER_DAY);
+const count = env.REPORTS.all.get(day);
+assert.ok(count.ttl >= 60 && count.ttl <= 86400);
+assert.ok(![...env.REPORTS.all].some(([k, v]) => /2001|192\.0/.test(k + v.value)));
+for (const [ip, p] of [['192.0.2.7', '192.0.2.7'], ['::ffff:192.0.2.7', '192.0.2.7'], ['2001:0DB8:0:2::9', '2001:db8:0:2'],
+  ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2'], ['2001:db8::1', '2001:db8:0:0'], ['::1', '0:0:0:0'], [null, 'unknown']]) assert.equal(place(ip), p);
+
+// the developer isn't told of each one in a flood, but of the day's last (an hour may have begun meanwhile)
+assert.ok(told.length <= 2 + 2 * NOTICES);
+await env.REPORTS.put(day, JSON.stringify({...JSON.parse(count.value), all: PER_DAY - 1}));
+assert.equal((await post(url, good, from('192.0.2.8'))).status, 201);
+assert.ok(told.at(-1).includes('no more'));
+assert.equal((await post(url, good, from('192.0.2.9'))).status, 429);
 
 // the documents say how long reports are kept
 for (const f of ['PRIVACY-CODE.md', 'play-declarations.md'])

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A keyboard: its frame, five keys and the space bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M5,6L19,6A2.5,2.5,0,0,1,21.5,8.5L21.5,15.5A2.5,2.5,0,0,1,19,18L5,18A2.5,2.5,0,0,1,2.5,15.5L2.5,8.5A2.5,2.5,0,0,1,5,6Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M6,10L6.01,10M9,10L9.01,10M12,10L12.01,10M15,10L15.01,10M18,10L18.01,10M8,14L16,14" />
+</vector>

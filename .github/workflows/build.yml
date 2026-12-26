@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # needed to attach the APK to a GitHub release on tags
+  contents: read
 
 jobs:
   # buddy-run's translation of each agent's output, on recorded runs (linux/test/run.sh); jq comes with the runner. And
@@ -28,10 +28,15 @@ jobs:
 
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to attach the APK to a GitHub release on tags
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: true # proot and libandroid-shmem (third_party/)
+          persist-credentials: false # (only the publishing step below gets the token)
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -48,15 +53,21 @@ jobs:
         env:
           NDK_VERSION: 27.2.12479018
 
+      # Buddy's own engine, which runs Qwen4: in the GitHub APK and Buddy Code only (app/src/engine)
+      - name: Build the Buddy Engine
+        run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" tools/engine_for_gradle.sh
+
       # Release signing is optional: add the BUDDY_KEYSTORE_BASE64 and BUDDY_KEYSTORE_PASSWORD
       # repository secrets to get a signed APK; otherwise the APK is unsigned.
       - name: Decode signing key
+        id: key
         env:
           KEYSTORE_BASE64: ${{ secrets.BUDDY_KEYSTORE_BASE64 }}
         if: env.KEYSTORE_BASE64 != ''
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "BUDDY_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
 
       # Buddy Code's upload key for Google Play is optional too: the BUDDY_UPLOAD_KEYSTORE_BASE64 and
       # BUDDY_UPLOAD_KEYSTORE_PASSWORD secrets (key alias "upload"); without them its AAB is signed with the release
@@ -69,21 +80,23 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "BUDDY_UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
-      # Buddy's own engine, which runs Qwen4: in the GitHub APK and Buddy Code only (app/src/engine)
-      - name: Build the Buddy Engine
-        run: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" tools/engine_for_gradle.sh
-
       # github: the release here. fdroid: F-Droid builds it from this source too, and ships this signed copy when its
       # own build comes out identical (reproducible builds), so users can switch between the two. play: Buddy Code,
       # whose AAB is uploaded to Google Play by hand (its APK is built for the checks below). mcp: Buddy MCP, the
-      # companion app of Buddy Code, released here beside Buddy once it knows Google Play's certificate (below).
-      - name: Build release APKs (GitHub, F-Droid, Buddy Code, Buddy MCP) and Buddy Code's AAB
+      # companion app of Buddy Code, released here beside Buddy once it knows Google Play's certificate (below). watch:
+      # Buddy's app for a watch, released here too, and as an AAB for Buddy Code's Wear OS track on Google Play.
+      - name: Build release APKs (GitHub, F-Droid, Buddy Code, Buddy MCP, the watch app) and Buddy Code's two AABs
         env:
           BUDDY_KEYSTORE_PASSWORD: ${{ secrets.BUDDY_KEYSTORE_PASSWORD }}
           BUDDY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.BUDDY_UPLOAD_KEYSTORE_PASSWORD }}
         run: >-
           ./gradlew --no-daemon assembleGithubRelease assembleFdroidRelease assemblePlayRelease bundlePlayRelease
-          :mcp:assembleRelease
+          :mcp:assembleRelease :watch:assembleGithubRelease :watch:bundlePlayRelease
+
+      # Nothing after this signs anything
+      - name: Remove the keys
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/upload.jks"
 
       - name: Collect APK
         run: |
@@ -96,7 +109,6 @@ jobs:
           # named so nobody picks it by mistake: it doesn't update itself (F-Droid's Binaries line must match this name)
           cp "$fd" "dist/fdroid-check-only-${GITHUB_REF_NAME//\//-}.apk"
           FDROID_APK_FILE=$PWD/dist/fdroid-check-only-${GITHUB_REF_NAME//\//-}.apk
-          echo "FDROID_APK=$FDROID_APK_FILE" >> "$GITHUB_ENV"
           ls -l dist
           # (a release without the engine would be one without Qwen4)
           unzip -l "dist/buddy-${GITHUB_REF_NAME//\//-}.apk" | grep -q libbuddyengine.so
@@ -107,12 +119,12 @@ jobs:
           name: buddy-apk
           path: dist/*.apk
 
-      # Kept out of dist/, so neither is attached to a GitHub release from here: Buddy Code's AAB goes to Google Play by
-      # hand, and Buddy MCP's APK has a check of its own to pass first ("Add Buddy MCP to the release"). The engine goes
-      # into Buddy Code too, and never into Buddy MCP.
-      - name: Collect Buddy Code's AAB and Buddy MCP's APK
+      # Kept out of dist/, so none is attached to a GitHub release from here: Buddy Code's two AABs go to Google Play by
+      # hand, Buddy MCP's APK has a check of its own to pass first ("Add Buddy MCP to the release"), and the watch app's
+      # joins after the checks. The engine goes into Buddy Code too, and never into Buddy MCP.
+      - name: Collect Buddy Code's AABs and the APKs of Buddy MCP and the watch app
         run: |
-          mkdir -p dist-play dist-mcp
+          mkdir -p dist-play dist-mcp dist-watch dist-watch-play
           aab=$(find app/build/outputs/bundle/playRelease -name '*.aab' | head -1)
           cp "$aab" "dist-play/buddy-code-${GITHUB_REF_NAME//\//-}.aab"
           echo "PLAY_AAB=$PWD/$aab" >> "$GITHUB_ENV"
@@ -121,7 +133,13 @@ jobs:
           mcp=dist-mcp/buddy-mcp-${GITHUB_REF_NAME//\//-}.apk
           cp "$(find mcp-app/build/outputs/apk/release -name '*.apk' | head -1)" "$mcp"
           echo "MCP_APK=$PWD/$mcp" >> "$GITHUB_ENV"
-          ls -l dist-play dist-mcp
+          watch=dist-watch/buddy-watch-${GITHUB_REF_NAME//\//-}.apk
+          cp "$(find watch-app/build/outputs/apk/github/release -name '*.apk' | head -1)" "$watch"
+          echo "WATCH_APK=$PWD/$watch" >> "$GITHUB_ENV"
+          watch_aab=dist-watch-play/buddy-code-watch-${GITHUB_REF_NAME//\//-}.aab
+          cp "$(find watch-app/build/outputs/bundle/playRelease -name '*.aab' | head -1)" "$watch_aab"
+          echo "WATCH_AAB=$PWD/$watch_aab" >> "$GITHUB_ENV"
+          ls -l dist-play dist-mcp dist-watch dist-watch-play
           unzip -l "$aab" | grep -q ' base/lib/arm64-v8a/libbuddyengine.so$'
           if unzip -l "$mcp" | grep -q libbuddyengine.so; then echo "The engine is in Buddy MCP's APK"; exit 1; fi
 
@@ -135,18 +153,36 @@ jobs:
           name: buddy-mcp-apk
           path: dist-mcp/*.apk
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: buddy-watch-apk
+          path: dist-watch/*.apk
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: buddy-code-watch-aab
+          path: dist-watch-play/*.aab
+
       # The phone build (build.sh) takes the same tools/editions.list, and Gradle must make the app it makes: the same
-      # manifest and classes for the GitHub APK, Buddy Code and Buddy MCP. The guard fails the build when Buddy Code's AAB holds
-      # screen, adb or updater code, a permission for it, the full Buddy's strings or what its agents are told, a component
-      # its code lacks, or an arm64 library that isn't aligned for 16 KB pages; and when Buddy MCP's APK holds a
-      # permission to install or to use the internet, native code, or a class of the full Buddy.
+      # manifest and classes for the GitHub APK, Buddy Code, Buddy MCP and the watch app. The guard fails the build when Buddy
+      # Code's AAB holds screen, adb or updater code, a permission for it, the full Buddy's strings or what its agents are
+      # told, a component its code lacks, or an arm64 library that isn't aligned for 16 KB pages; when Buddy MCP's APK
+      # holds a permission to install or to use the internet, native code, or a class of the full Buddy; and when the watch
+      # app's holds any permission but its five, or what only a build for testing has, or its AAB for Google Play another id
+      # or version code than Buddy Code's watch app has. tools/api_check.py fails it when the
+      # watch app calls something Android 6 doesn't have.
       - name: Check the apps against the phone build and the guard
         run: |
           python3 tools/manifest_compare.py github "$FULL_APK" --classes
           python3 tools/manifest_compare.py play "$PLAY_APK" --classes
           python3 tools/manifest_compare.py mcp "$MCP_APK" --classes
+          python3 tools/manifest_compare.py watch "$WATCH_APK" --classes
           python3 tools/guard.py play "$PLAY_AAB" --summary
           python3 tools/guard.py mcp "$MCP_APK" --summary
+          python3 tools/guard.py watch "$WATCH_APK" --release --summary
+          python3 tools/api_check.py watch "$WATCH_APK"
+          python3 tools/guard.py watch-play "$WATCH_AAB" --release --summary
+          python3 tools/api_check.py watch-play "$WATCH_AAB"
 
       # What a phone gets from the AAB: Google Play splits it with bundletool, which also writes the attribute that has
       # Android extract the native programs to files. Without it proot and the engine can't start.
@@ -159,6 +195,8 @@ jobs:
           curl -fsSL -o "$jar" "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
           echo "$BUNDLETOOL_SHA256  $jar" | sha256sum -c -
           python3 tools/split_check.py "$PLAY_AAB" --bundletool "$jar"
+          # (the watch app has no native programs: it only has to be a bundle that Google Play can split)
+          java -jar "$jar" validate --bundle="$WATCH_AAB"
 
       # Without the certificate Google Play signs Buddy Code with, Buddy MCP would refuse the Buddy Code everybody has.
       # Until it is in (Edition.PLAY_CERT), a release goes out without Buddy MCP; Buddy's own files don't wait for it.
@@ -172,6 +210,12 @@ jobs:
           else
             echo "::warning::This release has no buddy-mcp.apk: tools/guard.py mcp --release failed"
           fi
+
+      - name: Add the watch app to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          cp "$WATCH_APK" dist/
+          cp "$WATCH_APK" dist/buddy-watch.apk # the fixed name, for the links to the newest version
 
       - name: Publish GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -192,42 +236,78 @@ jobs:
           notes=$(gh release view "$GITHUB_REF_NAME" --json body -q .body)
           case "$notes" in
             *"Which file?"*) ;;
-            *) printf '%s\n\n%s\n' "$notes" "**Which file?** Download \`buddy.apk\`: it updates itself. Buddy is also on [F-Droid](https://f-droid.org/packages/app.buddy.assistant/), where each version arrives a few days after it is released here. \`fdroid-check-only-$GITHUB_REF_NAME.apk\` is only there for F-Droid's reproducible-build check, and doesn't update itself.$mcp" \
+            *) printf '%s\n\n%s\n' "$notes" "**Which file?** Download \`buddy.apk\`: it updates itself. Buddy is also on [F-Droid](https://f-droid.org/packages/app.buddy.assistant/), where each version arrives a few days after it is released here. \`fdroid-check-only-$GITHUB_REF_NAME.apk\` is only there for F-Droid's reproducible-build check, and doesn't update itself. \`buddy-watch.apk\` goes on a watch, not on the phone ([how](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/WATCH.md)).$mcp" \
                  | gh release edit "$GITHUB_REF_NAME" --notes-file - ;;
           esac
 
-      # What F-Droid does with Buddy, and will do with Buddy MCP: build the APK again, unsigned, somewhere else, and check
-      # it matches the signed one above but for the signature. After publishing, so a mismatch shows up red without
-      # holding the release back.
+  # What F-Droid does with Buddy, and will do with Buddy MCP: build the APK again, unsigned, somewhere else, and check it
+  # matches the signed one above but for the signature. After publishing, so a mismatch shows up red without holding the
+  # release back; and in a job of its own, which has no key, no secret and a token that only reads.
+  reproducible:
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SIGNED: ${{ needs.apk.outputs.signed }}
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: true
-          path: rebuild-check # a second copy at another path, as F-Droid's build machine would have
+          path: rebuild-check # another path than the first copy's, as F-Droid's build machine would have
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-read-only: true # (nothing from here goes into a later build)
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: buddy-apk
+          path: first
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: buddy-mcp-apk
+          path: first
+
+      - name: Install what compares two APKs
+        run: >-
+          pip install --quiet --only-binary :all: --require-hashes -r rebuild-check/tools/requirements-ci.txt
 
       - name: Check the F-Droid APK is reproducible
         run: |
-          pip install --quiet apksigcopier
           export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1):$PATH" # apksigner
+          fdroid=$PWD/first/fdroid-check-only-${GITHUB_REF_NAME//\//-}.apk
           cd rebuild-check
-          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018" native/build.sh
-          env -u BUDDY_KEYSTORE ./gradlew --no-daemon assembleFdroidRelease
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" >/dev/null
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" native/build.sh
+          ./gradlew --no-daemon assembleFdroidRelease
           unsigned=$(find app/build/outputs/apk/fdroid/release -name '*.apk' | head -1)
-          if [[ -n "${BUDDY_KEYSTORE:-}" ]]; then
-            apksigcopier compare --unsigned "$FDROID_APK" "$unsigned"
+          if [[ "$SIGNED" == true ]]; then
+            apksigcopier compare --unsigned "$fdroid" "$unsigned"
           else
-            cmp "$FDROID_APK" "$unsigned"
+            cmp "$fdroid" "$unsigned"
           fi
           echo "The F-Droid APK is reproducible"
+        env:
+          NDK_VERSION: 27.2.12479018
 
       - name: Check Buddy MCP's APK is reproducible
         run: |
           export PATH="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1):$PATH" # apksigner
+          mcp=$PWD/first/buddy-mcp-${GITHUB_REF_NAME//\//-}.apk
           cd rebuild-check
-          env -u BUDDY_KEYSTORE ./gradlew --no-daemon :mcp:assembleRelease
+          ./gradlew --no-daemon :mcp:assembleRelease
           unsigned=$(find mcp-app/build/outputs/apk/release -name '*.apk' | head -1)
-          if [[ -n "${BUDDY_KEYSTORE:-}" ]]; then
-            apksigcopier compare --unsigned "$MCP_APK" "$unsigned"
+          if [[ "$SIGNED" == true ]]; then
+            apksigcopier compare --unsigned "$mcp" "$unsigned"
           else
-            cmp "$MCP_APK" "$unsigned"
+            cmp "$mcp" "$unsigned"
           fi
           echo "Buddy MCP's APK is reproducible"

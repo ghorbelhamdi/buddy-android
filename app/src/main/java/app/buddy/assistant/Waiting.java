@@ -13,6 +13,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,13 +23,15 @@ import java.util.concurrent.ConcurrentHashMap;
  * while they weren't on the phone, or a second check that objected). The run ends at once instead of waiting on
  * them, and they send, change or skip each reply later. One per conversation: a newer run's reply replaces it.
  * Kept in Prefs; the notifications' reply fields only in memory (they don't survive a restart, and then Send
- * copies the reply and opens the app instead).
+ * copies the reply and opens the app instead). An incognito chat's are in memory only, and go with the chat.
  */
 final class Waiting {
     static final class Item {
-        /** The conversation: the rule's job key (rule id, app, who). */
+        /** The conversation: the rule's job key (rule id, app, who and the app's id for it, see RulePeople). */
         String key = "";
         String pkg = "", app = "", who = "", chat = "";
+        /** Who wrote, as the rule knows people (Triggers.Job.people), one per line: sending the reply is the user's OK. */
+        String people = "";
         /** Their messages the reply answers, one per line. */
         String messages = "";
         String draft = "";
@@ -39,7 +42,7 @@ final class Waiting {
         long at;
 
         JSONObject json() throws org.json.JSONException {
-            return new JSONObject().put("key", key).put("pkg", pkg).put("app", app).put("who", who).put("chat", chat)
+            return new JSONObject().put("key", key).put("pkg", pkg).put("app", app).put("who", who).put("chat", chat).put("people", people)
                     .put("messages", messages).put("draft", draft).put("why", why).put("stamp", stamp).put("at", at);
         }
 
@@ -50,6 +53,7 @@ final class Waiting {
             it.app = o.optString("app");
             it.who = o.optString("who");
             it.chat = o.optString("chat");
+            it.people = o.optString("people");
             it.messages = o.optString("messages");
             it.draft = o.optString("draft");
             it.why = o.optString("why");
@@ -68,6 +72,8 @@ final class Waiting {
     private static final String CHANNEL = "waiting", TAG = "waiting";
     /** The notifications' reply fields, by conversation (they can't be saved). */
     private static final Map<String, Notification.Action> replies = new ConcurrentHashMap<>();
+    /** The incognito chats' replies: never saved. */
+    private static final List<Item> unsaved = new ArrayList<>();
     /** The list or the chats screen, while open: told when the list changes (main thread). */
     static Runnable listener;
 
@@ -82,6 +88,9 @@ final class Waiting {
             for (int i = 0; i < a.length(); i++) out.add(Item.of(a.getJSONObject(i)));
         } catch (Exception ignored) {
         }
+        if (unsaved.isEmpty()) return out;
+        out.addAll(unsaved);
+        out.sort((a, b) -> Long.compare(a.at, b.at));
         return out;
     }
 
@@ -91,32 +100,74 @@ final class Waiting {
     }
 
     /** Adds the reply, replacing the conversation's earlier one. */
-    static synchronized void put(Context c, Item item, Notification.Action reply) {
-        List<Item> items = all(c);
-        for (int i = items.size() - 1; i >= 0; i--) if (items.get(i).key.equals(item.key)) items.remove(i);
-        items.add(item);
-        if (reply != null) replies.put(item.key, reply);
-        else replies.remove(item.key);
-        save(c, items);
+    static void put(Context c, Item item, Notification.Action reply) {
+        ChatHub.get(c); // (made before this class is locked: starting, it comes here with its own lock held)
+        synchronized (Waiting.class) {
+            List<Item> items = all(c);
+            items.removeIf(x -> x.key.equals(item.key));
+            items.add(item);
+            if (reply != null) replies.put(item.key, reply);
+            else replies.remove(item.key);
+            save(c, items);
+        }
     }
 
-    static synchronized void remove(Context c, String key) {
-        List<Item> items = all(c);
-        boolean found = false;
-        for (int i = items.size() - 1; i >= 0; i--) {
-            if (items.get(i).key.equals(key)) {
-                items.remove(i);
-                found = true;
+    /** A conversation goes on under another key (Triggers.takeOver): so does its waiting reply. */
+    static void rekey(Context c, String from, String to) {
+        ChatHub.get(c);
+        synchronized (Waiting.class) {
+            List<Item> items = all(c);
+            for (Item it : items) {
+                if (!it.key.equals(from)) continue;
+                it.key = to;
+                Notification.Action reply = replies.remove(from);
+                if (reply != null) replies.put(to, reply);
+                save(c, items);
+                return;
             }
         }
-        replies.remove(key);
-        if (found) save(c, items);
+    }
+
+    static void remove(Context c, String key) {
+        ChatHub.get(c);
+        synchronized (Waiting.class) {
+            List<Item> items = all(c);
+            replies.remove(key);
+            if (items.removeIf(x -> x.key.equals(key))) save(c, items);
+        }
+    }
+
+    /** This chat went incognito, or back: its replies are taken out of what is saved, or saved again. */
+    static void incognito(Context c, String chat) {
+        ChatHub.get(c);
+        synchronized (Waiting.class) {
+            List<Item> items = all(c);
+            for (Item it : items) {
+                if (!it.chat.equals(chat)) continue;
+                save(c, items);
+                return;
+            }
+        }
+    }
+
+    /** An incognito chat is deleted: its replies go too. */
+    static void forget(Context c, String chat) {
+        ChatHub.get(c);
+        synchronized (Waiting.class) {
+            List<Item> items = all(c);
+            for (Item it : items) if (it.chat.equals(chat)) replies.remove(it.key);
+            if (items.removeIf(x -> x.chat.equals(chat))) save(c, items);
+            else if (items.isEmpty()) notifyWaiting(c, items); // (Buddy ended since: its replies went, not their notification)
+        }
     }
 
     private static void save(Context c, List<Item> items) {
         JSONArray a = new JSONArray();
+        List<Item> open = new ArrayList<>();
+        unsaved.clear();
+        for (Item it : items) (Triggers.incognito(c, it.chat) ? unsaved : open).add(it);
         try {
-            for (Item it : items) a.put(it.json());
+            for (Item it : open) a.put(it.json());
         } catch (Exception ignored) {
         }
         Prefs.setWaiting(c, a.toString());
@@ -127,7 +178,7 @@ final class Waiting {
 
     /** Has the conversation moved on since the reply was written? Read from its notification as it is now. */
     static State state(Item it) {
-        Triggers.Note now = NotificationWatcher.current(it.pkg, it.who);
+        Triggers.Note now = NotificationWatcher.current(it.pkg, it.who, RulePeople.id(it.key));
         if (now == null) return replies.containsKey(it.key) ? State.OK : State.GONE;
         boolean mine = false, theirs = false;
         if (it.stamp > 0) {
@@ -142,7 +193,7 @@ final class Waiting {
 
     /** Can Send reply from the notification? Otherwise it copies the reply and opens the app. */
     static boolean canReply(Item it) {
-        Triggers.Note now = NotificationWatcher.current(it.pkg, it.who);
+        Triggers.Note now = NotificationWatcher.current(it.pkg, it.who, RulePeople.id(it.key));
         return now != null && now.reply != null || replies.containsKey(it.key);
     }
 
@@ -151,9 +202,10 @@ final class Waiting {
      * when there's none left, copies it and opens the app. Either way it leaves the list.
      */
     static Sent send(Context c, Item it, String text) {
-        Triggers.Note now = NotificationWatcher.current(it.pkg, it.who);
+        Triggers.Note now = NotificationWatcher.current(it.pkg, it.who, RulePeople.id(it.key));
         Notification.Action a = now != null && now.reply != null ? now.reply : replies.get(it.key);
         remove(c, it.key);
+        Triggers.learn(c, it.key, Arrays.asList(it.people.split("\n")), it.chat);
         if (a != null && Triggers.sendReply(c, a, text)) {
             Triggers.sentFromList(c, it, text);
             return Sent.SENT;
@@ -180,14 +232,17 @@ final class Waiting {
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, c.getString(R.string.waiting_channel),
                 NotificationManager.IMPORTANCE_LOW));
         List<String> names = new ArrayList<>();
-        for (Item it : items) if (!names.contains(it.who)) names.add(it.who);
-        String text = c.getString(R.string.waiting_banner_text, android.text.TextUtils.join(", ", names));
+        for (Item it : items) if (!unsaved.contains(it) && !names.contains(it.who)) names.add(it.who);
+        boolean secret = names.isEmpty(); // (only incognito chats' replies: who wrote stays out of it)
+        String text = secret ? c.getString(R.string.waiting_channel)
+                : c.getString(R.string.waiting_banner_text, android.text.TextUtils.join(", ", names));
         Notification n = new Notification.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(R.string.waiting_title))
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setNumber(items.size())
+                .setLocalOnly(secret)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(PendingIntent.getActivity(c, 7, new Intent(c, WaitingActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE))

@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -33,7 +34,8 @@ final class Ui {
     // Palette: filled by Theme.load() from the appearance settings (dark/light, accent, surface).
     static int BG = 0xFF121110, CARD = 0xFF1D1B19, CARD2 = 0xFF2A2724, TEXT = 0xFFF3EFE8, MUTED = 0xFFA39D93,
             TEXT2 = 0xFFC9C3B9,       // secondary text: previews, body copy under titles
-            ACCENT = 0xFFD97757, OK = 0xFF5CC08A, USER = 0xFF4A3A2E, ERR = 0xFFE58A7A,
+            ACCENT = 0xFFD97757, USER = 0xFF4A3A2E,
+            OK = 0xFF5CC08A, ERR = 0xFFE58A7A, WARN = 0xFFE8A04C, // readable as small text on BG, CARD and CARD2
             ON_ACCENT = 0xFF1A1714,   // text on ACCENT
             ACCENT_TEXT = 0xFFD97757, // accent used as text on BG/CARD (darker in light mode)
             NAV = 0xFF24221F,         // the floating bottom nav pill
@@ -54,6 +56,11 @@ final class Ui {
 
     static int dp(Context c, int v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
+    }
+
+    /** Is the app's language written from right to left? (For a drawable that points somewhere: layouts turn by themselves.) */
+    static boolean rtl(Context c) {
+        return c.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
     }
 
     /** The app's language, for changing the case of text the user sees (Turkish i/İ). */
@@ -338,6 +345,24 @@ final class Ui {
         return b;
     }
 
+    /** The red action: Stop, Delete, Turn off, Deny. */
+    static Button dangerButton(Context c, String label) {
+        Button b = button(c, label, false);
+        b.setTextColor(ERR);
+        b.setBackground(rounded(c, ERR_SOFT, 14));
+        return b;
+    }
+
+    /** An action in words alone, at the end of a heading ("Set all"): accent, 44dp high. */
+    static Button textAction(Context c, String label, View.OnClickListener l) {
+        Button b = button(c, label, false);
+        b.setTextColor(ACCENT_TEXT);
+        b.setBackgroundResource(ripple(c, false));
+        b.setPaddingRelative(dp(c, 10), 0, dp(c, 10), 0);
+        b.setOnClickListener(l);
+        return b;
+    }
+
     static LinearLayout.LayoutParams full() {
         return new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
     }
@@ -370,7 +395,20 @@ final class Ui {
         TextView t = text(c, s, 13, MUTED);
         t.setTypeface(sans(c, 600));
         t.setPaddingRelative(dp(c, 20), dp(c, 20), dp(c, 20), dp(c, 8));
+        t.setAccessibilityHeading(true);
         return t;
+    }
+
+    /** The same with something at its end: a textAction ("Set all") or a quiet text ("96 GB free"). */
+    static LinearLayout sectionLabel(Context c, String s, View end) {
+        LinearLayout r = row(c);
+        TextView t = sectionLabel(c, s);
+        t.setPaddingRelative(0, 0, dp(c, 12), 0);
+        r.addView(t, weight1());
+        r.addView(end, wrap());
+        boolean tap = end.hasOnClickListeners(); // (a button brings its own 44dp and the space around its words)
+        r.setPaddingRelative(dp(c, 20), dp(c, tap ? 8 : 20), dp(c, tap ? 10 : 20), dp(c, tap ? 0 : 8));
+        return r;
     }
 
     /** A screen's large title (34sp, tight), as on Chats and Settings. */
@@ -410,6 +448,25 @@ final class Ui {
         group.addView(row, full());
     }
 
+    /**
+     * A rounded group that draws the thin lines between its rows itself: add them with addView(row), and a row that is
+     * hidden (GONE) takes its line with it. bg: CARD on a page, BG in a sheet. textStartDp: where the rows' text begins,
+     * and so the lines: 16 for plain link and switch rows, 50 with an icon before them, 68 with a tile (see lead).
+     * On a page it goes in with inset(c).
+     */
+    static LinearLayout rowGroup(Context c, int bg, int textStartDp) {
+        LinearLayout g = group(c);
+        g.setBackground(rounded(c, bg, bg == CARD ? 20 : 18));
+        GradientDrawable line = new GradientDrawable();
+        line.setColor(LINE);
+        line.setSize(1, Math.max(1, dp(c, 1)));
+        int in = dp(c, textStartDp);
+        boolean rtl = rtl(c);
+        g.setDividerDrawable(new android.graphics.drawable.InsetDrawable(line, rtl ? 0 : in, 0, rtl ? in : 0, 0));
+        g.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        return g;
+    }
+
     /** Layout params for a card or group inset 16dp from the screen's sides. */
     static LinearLayout.LayoutParams inset(Context c) {
         LinearLayout.LayoutParams p = full();
@@ -420,16 +477,21 @@ final class Ui {
     /** Each agent's own color (as text on BG/CARD): Claude Code clay, Codex blue, OpenCode green, Antigravity violet,
      *  Grok grey, Copilot teal, Pi amber, Mistral Vibe orange, Muse Code blue, Hermes gold. */
     static int agentColor(String backend) {
-        if ("vibe".equals(backend)) return DARK ? 0xFFFF9D66 : 0xFFB8470A;
-        if ("hermes".equals(backend)) return DARK ? 0xFFFFD75E : 0xFF7A5C00;
-        if ("muse".equals(backend)) return DARK ? 0xFF8DB8FF : 0xFF1F5FD1;
-        if ("codex".equals(backend)) return DARK ? 0xFF9DB3FF : 0xFF3C5FCC;
-        if ("opencode".equals(backend)) return DARK ? 0xFF7FD6A7 : 0xFF23855A;
-        if ("agy".equals(backend)) return DARK ? 0xFFBFA9FF : 0xFF6A4FD0;
-        if ("grok".equals(backend)) return DARK ? 0xFFD7D3CC : 0xFF5A554E;
-        if ("copilot".equals(backend)) return DARK ? 0xFF6FD3D9 : 0xFF0F7C84;
-        if ("pi".equals(backend)) return DARK ? 0xFFE8C46A : 0xFF8A6A12;
-        return DARK ? 0xFFE89A7C : 0xFFB4532F;
+        return agentColor(backend, DARK);
+    }
+
+    /** The same on a dark or a light ground, whatever the phone's theme is (a watch is always dark). */
+    static int agentColor(String backend, boolean dark) {
+        if ("vibe".equals(backend)) return dark ? 0xFFFF9D66 : 0xFFB8470A;
+        if ("hermes".equals(backend)) return dark ? 0xFFFFD75E : 0xFF7A5C00;
+        if ("muse".equals(backend)) return dark ? 0xFF8DB8FF : 0xFF1F5FD1;
+        if ("codex".equals(backend)) return dark ? 0xFF9DB3FF : 0xFF3C5FCC;
+        if ("opencode".equals(backend)) return dark ? 0xFF7FD6A7 : 0xFF23855A;
+        if ("agy".equals(backend)) return dark ? 0xFFBFA9FF : 0xFF6A4FD0;
+        if ("grok".equals(backend)) return dark ? 0xFFD7D3CC : 0xFF5A554E;
+        if ("copilot".equals(backend)) return dark ? 0xFF6FD3D9 : 0xFF0F7C84;
+        if ("pi".equals(backend)) return dark ? 0xFFE8C46A : 0xFF8A6A12;
+        return dark ? 0xFFE89A7C : 0xFFB4532F;
     }
 
     /** 40×40 tile with "CC" (Claude Code), "CX" (Codex), "OC" (OpenCode), "AG" (Antigravity), "GK" (Grok), "CP"
@@ -474,7 +536,7 @@ final class Ui {
         return l;
     }
 
-    /** The "Linux tools" chip beside a chat's model chip: a terminal icon and the name (see paintLinuxChip). */
+    /** The bubble's "Linux tools" chip, beside its model chip: a terminal icon and the name (see paintLinuxChip). */
     static LinearLayout linuxChip(Context c) {
         LinearLayout l = row(c);
         l.setPaddingRelative(dp(c, 6), dp(c, 3), dp(c, 8), dp(c, 3));
@@ -495,12 +557,13 @@ final class Ui {
     }
 
     /**
-     * The line under a chat's header that says how the chat asks before its agent's actions (see Session.approvals),
-     * and opens the choice: a shield, "Approvals · Ask", a chevron. Paint it with paintApprovals.
+     * The line under the bubble's header that says how the chat asks before its agent's actions (see Session.approvals),
+     * and opens the choice: a shield, "Approvals · App by app", a chevron. Paint it with paintApprovals.
      */
     static LinearLayout approvalsLine(Context c) {
         LinearLayout l = row(c);
         l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setMinimumHeight(dp(c, 44));
         l.setPaddingRelative(dp(c, 16), dp(c, 6), dp(c, 12), dp(c, 6));
         l.addView(icon(c, R.drawable.ms_shield_person, MUTED, 15));
         TextView t = single(text(c, "", 13, MUTED));
@@ -510,13 +573,13 @@ final class Ui {
         return l;
     }
 
-    /** The choice's short name: Ask, Routine allowed, Always ask. */
+    /** The choice's short name: App by app, Routine allowed, Always ask. */
     static String approvalsName(Context c, String choice) {
         return c.getString("routine".equals(choice) ? R.string.chat_approvals_routine
                 : "strict".equals(choice) ? R.string.chat_approvals_strict : R.string.chat_approvals_ask);
     }
 
-    /** Ask: quiet. Any other choice stands out in the accent, so it can't be on without being seen. */
+    /** App by app: quiet. Any other choice stands out in the accent, so it can't be on without being seen. */
     static void paintApprovals(Context c, LinearLayout line, String choice) {
         boolean own = !choice.isEmpty();
         int color = own ? ACCENT_TEXT : MUTED;
@@ -605,7 +668,6 @@ final class Ui {
         void onToggle(boolean on);
     }
 
-    /** Title + subtitle with a switch on the right. */
     /** Accessibility extra that marks a view (and everything inside it) as off-limits to agents. */
     static final String PROTECTED = "app.buddy.protected";
 
@@ -624,38 +686,153 @@ final class Ui {
         return v;
     }
 
+    /**
+     * Is another app's window over Buddy's screen where this touch is? Up to Android 11 also one anywhere on the screen; from
+     * 12 on those are kept off (setHideOverlayWindows) but for a small video or call window, which may stay in its corner.
+     */
+    static boolean covered(MotionEvent e) {
+        int over = MotionEvent.FLAG_WINDOW_IS_OBSCURED | (android.os.Build.VERSION.SDK_INT >= 31 ? 0 : MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED);
+        return (e.getFlags() & over) != 0;
+    }
+
+    /** A touch on v counts only while no other app's window covers it, which the user is told. For what gives an agent a yes. */
+    static <T extends View> T uncovered(T v) {
+        v.setOnTouchListener((b, e) -> {
+            if (!covered(e)) return false;
+            b.setPressed(false);
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                android.widget.Toast.makeText(b.getContext(), R.string.screen_card_covered, android.widget.Toast.LENGTH_LONG).show();
+            }
+            return true;
+        });
+        return v;
+    }
+
+    /** A row that folds what is under it open and shut on a tap: screen readers hear which it is, and do either. */
+    static <T extends View> T folds(T row, boolean open) {
+        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.addAction(open ? android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_COLLAPSE
+                        : android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
+            }
+
+            @Override
+            public boolean performAccessibilityAction(View host, int action, android.os.Bundle args) {
+                if (action == (open ? android.view.accessibility.AccessibilityNodeInfo.ACTION_COLLAPSE
+                        : android.view.accessibility.AccessibilityNodeInfo.ACTION_EXPAND)) return host.performClick();
+                return super.performAccessibilityAction(host, action, args);
+            }
+        });
+        return row;
+    }
+
+    /** Title + subtitle with a switch at the end. */
     static LinearLayout switchRow(Context c, String title, String sub, boolean on, Toggle l) {
-        LinearLayout r = row(c);
-        r.setPaddingRelative(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14));
-        r.setBackgroundResource(ripple(c, false));
-        LinearLayout texts = column(c);
-        texts.addView(title(c, title, 15));
-        if (sub != null && !sub.isEmpty()) {
-            TextView s = text(c, sub, 13, MUTED);
-            s.setPaddingRelative(0, dp(c, 2), dp(c, 12), 0);
-            texts.addView(s);
+        return new SwitchRow(c, title, sub, on, l);
+    }
+
+    /**
+     * A switch row whose short line is not the whole story: an (i) before the switch opens a sheet with the full text
+     * (what it costs, what it opens up). A sentence the user must know before they turn it on belongs in the short line.
+     */
+    static LinearLayout infoSwitchRow(Activity a, String title, String sub, String full, boolean on, Toggle l) {
+        SwitchRow r = new SwitchRow(a, title, sub, on, l);
+        r.addView(infoButton(a, title, full), 1);
+        return r;
+    }
+
+    /** The (i) that opens a text's full version (see infoSheet); 44dp wide, for the end of a row or a heading. */
+    static ImageButton infoButton(Activity a, String title, String full) {
+        ImageButton i = iconButton(a, R.drawable.ms_info, a.getString(R.string.common_more_about, title), MUTED);
+        i.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        i.setPadding(dp(a, 12), dp(a, 14), dp(a, 12), dp(a, 14)); // (a 20dp glyph)
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(a, 44), dp(a, 48));
+        p.setMarginEnd(dp(a, 4));
+        i.setLayoutParams(p);
+        i.setOnClickListener(v -> infoSheet(a, title, full));
+        return i;
+    }
+
+    /** A sheet that only explains: a title, the full text (it scrolls), Close. */
+    static void infoSheet(Activity a, String title, CharSequence full) {
+        LinearLayout c = column(a);
+        sheetTitle(c, title, null);
+        TextView t = text(a, "", 15, TEXT2);
+        t.setText(full);
+        t.setLineSpacing(dp(a, 3), 1f);
+        t.setPaddingRelative(0, dp(a, 10), 0, dp(a, 18));
+        c.addView(t, full());
+        Button close = button(a, a.getString(R.string.common_close), false);
+        Dialog d = footerSheet(a, c, sheetButtons(a, close), false);
+        close.setOnClickListener(v -> d.dismiss());
+        d.show();
+    }
+
+    /** See switchRow. Screen readers hear a switch and whether it is on. */
+    static final class SwitchRow extends LinearLayout {
+        private final FrameLayout track;
+        private final View knob;
+        private boolean on;
+
+        private SwitchRow(Context c, String title, String sub, boolean on, Toggle l) {
+            super(c);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setPaddingRelative(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14));
+            setBackgroundResource(ripple(c, false));
+            LinearLayout texts = column(c);
+            texts.addView(title(c, title, 15));
+            if (sub != null && !sub.isEmpty()) {
+                TextView s = text(c, sub, 13, MUTED);
+                s.setPaddingRelative(0, dp(c, 2), dp(c, 12), 0);
+                texts.addView(s);
+            }
+            addView(texts, weight1());
+            track = new FrameLayout(c);
+            knob = new View(c);
+            track.addView(knob);
+            addView(track, new LinearLayout.LayoutParams(dp(c, 48), dp(c, 28)));
+            set(on);
+            setOnClickListener(v -> {
+                set(!this.on);
+                l.onToggle(this.on);
+            });
         }
-        r.addView(texts, weight1());
-        final FrameLayout track = new FrameLayout(c);
-        final View knob = new View(c);
-        final boolean[] state = {on};
-        Runnable paint = () -> {
-            track.setBackground(rounded(c, state[0] ? ACCENT : CARD2, 14));
-            knob.setBackground(oval(state[0] ? ON_ACCENT : MUTED));
+
+        /** Shows it on or off without telling the listener (a change that was called off, or came from elsewhere). */
+        void set(boolean on) {
+            this.on = on;
+            Context c = getContext();
+            track.setBackground(rounded(c, on ? ACCENT : CARD2, 14));
+            knob.setBackground(oval(on ? ON_ACCENT : MUTED));
             FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(dp(c, 20), dp(c, 20),
-                    Gravity.CENTER_VERTICAL | (state[0] ? Gravity.END : Gravity.START));
+                    Gravity.CENTER_VERTICAL | (on ? Gravity.END : Gravity.START));
             kp.leftMargin = kp.rightMargin = dp(c, 4);
             knob.setLayoutParams(kp);
-        };
-        track.addView(knob);
-        paint.run();
-        r.addView(track, new LinearLayout.LayoutParams(dp(c, 48), dp(c, 28)));
-        r.setOnClickListener(v -> {
-            state[0] = !state[0];
-            paint.run();
-            l.onToggle(state[0]);
-        });
-        return r;
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info); // (a delegate's too, as protect's)
+            info.setClassName("android.widget.Switch");
+            info.setCheckable(true);
+            info.setChecked(on);
+        }
+    }
+
+    /** A row that opens something (see ListRow): title, short line, value, chevron; line and value may be null. */
+    static ListRow linkRow(Context c, String title, String sub, String value, View.OnClickListener open) {
+        return new ListRow(c, title, sub, value, open);
+    }
+
+    /** Puts an icon or a tile before a link or switch row's text: a 22dp icon starts the text 50dp in, a 40dp tile 68. */
+    static <T extends LinearLayout> T lead(T row, View v) {
+        ViewGroup.LayoutParams was = v.getLayoutParams();
+        LinearLayout.LayoutParams p = was == null ? wrap() : new LinearLayout.LayoutParams(was.width, was.height);
+        p.setMarginEnd(dp(row.getContext(), 12));
+        row.addView(v, 0, p);
+        return row;
     }
 
     /** A 36×36 tile with an icon in a colour of its own, on that colour's soft shade: what a row is about, at a glance. */
@@ -667,32 +844,6 @@ final class Ui {
         p.setMarginEnd(dp(c, 12));
         ic.setLayoutParams(p);
         return ic;
-    }
-
-    /** A switch row (see switchRow) with a tinted icon tile before its text. */
-    static LinearLayout iconSwitchRow(Context c, int icon, int color, String title, String sub, boolean on, Toggle l) {
-        LinearLayout r = switchRow(c, title, sub, on, l);
-        r.setPaddingRelative(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
-        r.addView(tintTile(c, icon, color), 0);
-        return r;
-    }
-
-    /** A row that opens something: a tinted icon tile, a title, a line under it, a chevron. */
-    static LinearLayout iconLinkRow(Context c, int icon, int color, String title, String sub) {
-        LinearLayout r = row(c);
-        r.setPaddingRelative(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
-        r.setBackgroundResource(ripple(c, false));
-        r.addView(tintTile(c, icon, color));
-        LinearLayout texts = column(c);
-        texts.addView(title(c, title, 15));
-        if (sub != null && !sub.isEmpty()) {
-            TextView s = text(c, sub, 13, MUTED);
-            s.setPaddingRelative(0, dp(c, 2), dp(c, 12), 0);
-            texts.addView(s);
-        }
-        r.addView(texts, weight1());
-        r.addView(icon(c, R.drawable.ms_chevron_right, MUTED, 22));
-        return r;
     }
 
     /** A group of rows inside a sheet (the sheet is CARD: the group is a shade apart), under a small label. */
@@ -708,20 +859,52 @@ final class Ui {
         return g;
     }
 
-    /** A small one-line segmented control (fits next to an app name). */
+    /** The same with thin lines between its rows (see rowGroup). label: null for none. */
+    static LinearLayout sheetGroup(Context c, LinearLayout into, String label, int textStartDp) {
+        LinearLayout.LayoutParams p = full();
+        if (label == null) {
+            p.topMargin = dp(c, 14);
+        } else {
+            TextView t = text(c, label, 12, MUTED);
+            t.setTypeface(sans(c, 600));
+            t.setPaddingRelative(dp(c, 4), dp(c, 16), dp(c, 4), dp(c, 8));
+            t.setAccessibilityHeading(true);
+            into.addView(t, full());
+        }
+        LinearLayout g = rowGroup(c, BG, textStartDp);
+        into.addView(g, p);
+        return g;
+    }
+
+    /** A sheet's title, and the line under it (null: none). */
+    static void sheetTitle(LinearLayout into, String title, String sub) {
+        Context c = into.getContext();
+        TextView t = title(c, title, 19);
+        t.setAccessibilityHeading(true);
+        into.addView(t, full());
+        if (sub == null || sub.isEmpty()) return;
+        TextView s = text(c, sub, 14, TEXT2);
+        s.setPaddingRelative(0, dp(c, 6), 0, 0);
+        into.addView(s, full());
+    }
+
+    /** A small one-line segmented control (fits next to an app name): 44dp to touch, though what shows of it is lower. */
     static LinearLayout compact(android.content.Context c, String[][] options, String selected, Pick l) {
         LinearLayout box = row(c);
-        box.setPaddingRelative(dp(c, 2), dp(c, 2), dp(c, 2), dp(c, 2));
-        box.setBackground(rounded(c, CARD, 10));
+        box.setBackground(new android.graphics.drawable.InsetDrawable(rounded(c, BG, 10), 0, dp(c, 6), 0, dp(c, 6))); // (it stands on a CARD)
+        box.setPaddingRelative(dp(c, 2), 0, dp(c, 2), 0); // (after the background, which brings a padding of its own)
         for (String[] o : options) {
             boolean on = o[0].equals(selected);
             TextView t = text(c, o[1], 12, on ? TEXT : MUTED);
             t.setSingleLine(true);
             t.setTypeface(sans(c, on ? 600 : 500));
             t.setGravity(Gravity.CENTER);
-            t.setPaddingRelative(dp(c, 9), dp(c, 6), dp(c, 9), dp(c, 6));
-            if (on) t.setBackground(rounded(c, CARD2, 8));
+            if (on) t.setBackground(new android.graphics.drawable.InsetDrawable(rounded(c, CARD2, 8), 0, dp(c, 8), 0, dp(c, 8)));
             else t.setBackgroundResource(ripple(c, false));
+            t.setPaddingRelative(dp(c, 9), 0, dp(c, 9), 0);
+            t.setMinHeight(dp(c, 44));
+            t.setMinWidth(dp(c, 44));
+            t.setSelected(on);
             t.setOnClickListener(v -> {
                 if (!on) l.onPick(o[0]);
             });
@@ -954,6 +1137,7 @@ final class Ui {
         private final TextView more;
         private LinearLayout box;
         private View heading;
+        private boolean grouped, searched;
 
         /** size: how many rows may come (a search box goes on top from SEARCH_FROM on), top: its margin above, in dp. */
         Rows(Context c, LinearLayout into, int size, int top) {
@@ -964,9 +1148,16 @@ final class Ui {
                 LinearLayout.LayoutParams p = full();
                 p.topMargin = dp(c, top);
                 into.addView(et, p);
+                searched = true;
             }
             more = text(c, "", 13, MUTED);
             more.setPaddingRelative(dp(c, 4), dp(c, 10), dp(c, 4), dp(c, 10));
+        }
+
+        /** Each service's rows (and the agent's own) in a group of their own, with lines between them. For a sheet. */
+        Rows grouped() {
+            grouped = true;
+            return this;
         }
 
         void head(View h) {
@@ -977,8 +1168,10 @@ final class Ui {
 
         void add(String key, boolean picked, java.util.function.Supplier<View> make) {
             if (box == null) {
-                box = column(c);
-                into.addView(box, full());
+                box = grouped ? rowGroup(c, BG, 50) : column(c);
+                LinearLayout.LayoutParams p = full();
+                if (grouped && searched && heading == null) p.topMargin = dp(c, 10); // (off the search box)
+                into.addView(box, p);
             }
             rows.add(new Object[]{key, picked, make, box, heading, null});
         }
@@ -1026,16 +1219,26 @@ final class Ui {
 
     /** services: also the models of the services saved in Buddy (not for runs outside a chat, like the reviewer's). */
     static void modelSheet(Activity a, String backend, String current, String defaultHint, boolean services, Pick l) {
+        modelSheet(a, a.getString(R.string.chat_model_title, Account.nameOf(backend)), null, backend, current, defaultHint, services, l);
+    }
+
+    /** The same for the safety checks' model: a title of its own, as the chats keep theirs. */
+    static void reviewerModelSheet(Activity a, String backend, String current, Pick l) {
+        modelSheet(a, a.getString(R.string.agents_small_title), a.getString(R.string.agents_small_sub), backend, current,
+                a.getString("claude".equals(backend) ? R.string.reviewer_default_claude : R.string.reviewer_default_codex), false, l);
+    }
+
+    private static void modelSheet(Activity a, String title, String sub, String backend, String current, String defaultHint,
+                                   boolean services, Pick l) {
         final Dialog[] d = new Dialog[1];
         Models.refresh(a, () -> { // a service's list changed meanwhile: the sheet again, with it
             if (d[0] == null || !d[0].isShowing() || a.isFinishing()) return;
             d[0].dismiss();
-            modelSheet(a, backend, current, defaultHint, services, l);
+            modelSheet(a, title, sub, backend, current, defaultHint, services, l);
         });
         LinearLayout c = column(a);
-        TextView h = title(a, a.getString(R.string.chat_model_title, Account.nameOf(backend)), 18);
-        h.setPaddingRelative(0, 0, 0, dp(a, 8));
-        c.addView(h);
+        sheetTitle(c, title, sub);
+        c.addView(new View(a), new LinearLayout.LayoutParams(1, dp(a, 8)));
         boolean known = false;
         java.util.List<String[]> options = Models.options(backend, services);
         Rows rows = new Rows(a, c, options.size(), 0);
@@ -1105,12 +1308,21 @@ final class Ui {
         return t;
     }
 
-    static ProgressBar thinBar(Context c) {
-        ProgressBar p = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
-        p.setIndeterminate(true);
-        p.setIndeterminateTintList(ColorStateList.valueOf(ACCENT));
-        p.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 2)));
-        return p;
+    /**
+     * A plan's or a key's bar, filled by what is LEFT while its colour goes by what is used (UsageGauge.color): nothing
+     * left is an empty bar on a red ground. used: percent. Its words ("38% left") say the same, so it is silent itself.
+     */
+    static View leftBar(Context c, int used, int heightDp) {
+        int u = Math.max(0, Math.min(100, used)), r = heightDp / 2 + 1;
+        LinearLayout track = row(c);
+        track.setBackground(rounded(c, u >= 100 ? Theme.withAlpha(ERR, 0x66) : CARD2, r));
+        View fill = new View(c);
+        fill.setBackground(rounded(c, UsageGauge.color(u), r));
+        track.addView(fill, new LinearLayout.LayoutParams(0, dp(c, heightDp), 100 - u));
+        track.addView(new View(c), new LinearLayout.LayoutParams(0, dp(c, heightDp), u));
+        track.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        track.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, heightDp)));
+        return track;
     }
 
     /**
@@ -1351,16 +1563,15 @@ final class Ui {
         copy.setImageTintList(android.content.res.ColorStateList.valueOf(MUTED));
         copy.setContentDescription(c.getString(R.string.chat_copy_quote));
         copy.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        copy.setPadding(dp(c, 10), dp(c, 10), dp(c, 10), dp(c, 10));
+        copy.setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 14));
         copy.setBackgroundResource(ripple(c, true));
         copy.setOnClickListener(v -> {
             c.getSystemService(android.content.ClipboardManager.class)
                     .setPrimaryClip(android.content.ClipData.newPlainText("Buddy", copyText(quote)));
             if (copied != null) copied.run();
         });
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(c, 36), dp(c, 36));
-        cp.setMarginStart(dp(c, 4));
-        cp.topMargin = -dp(c, 6);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44));
+        cp.topMargin = -dp(c, 10); // (the icon in line with the first words)
         box.addView(copy, cp);
         return box;
     }
@@ -1374,8 +1585,8 @@ final class Ui {
     static LinearLayout replyActions(Context c, String text, Runnable copied, Runnable quote, Runnable fork) {
         LinearLayout acts = row(c);
         acts.setTag("acts");
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34));
-        cp.setMarginStart(-dp(c, 5)); // the icon itself in line with the text
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44));
+        cp.setMarginStart(-dp(c, 14)); // the icon itself in line with the text
         acts.addView(replyAction(c, R.drawable.ms_content_copy, R.string.chat_copy_whole_reply, x -> {
             c.getSystemService(android.content.ClipboardManager.class)
                     .setPrimaryClip(android.content.ClipData.newPlainText("Buddy", text));
@@ -1383,15 +1594,15 @@ final class Ui {
         }), cp);
         // read this reply aloud (issue #124), in the voice set in Settings; a tap while it is read stops it
         acts.addView(replyAction(c, R.drawable.ms_volume_up, R.string.chat_read_reply, x -> Voice.toggle(c, text)),
-                new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+                new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)));
         // (issue #44: the reply's own text may be selectable, so these are buttons rather than a long press)
         if (quote != null) {
             acts.addView(replyAction(c, R.drawable.ms_format_quote, R.string.chat_quote, x -> quote.run()),
-                    new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+                    new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)));
         }
         if (fork != null) {
             acts.addView(replyAction(c, R.drawable.ms_call_split, R.string.chat_fork, x -> fork.run()),
-                    new LinearLayout.LayoutParams(dp(c, 34), dp(c, 34)));
+                    new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)));
         }
         return acts;
     }
@@ -1402,7 +1613,7 @@ final class Ui {
         b.setImageTintList(ColorStateList.valueOf(MUTED));
         b.setContentDescription(c.getString(label));
         b.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        b.setPadding(dp(c, 9), dp(c, 9), dp(c, 9), dp(c, 9)); // a 16dp icon in a 34dp target
+        b.setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 14)); // a 16dp icon in a 44dp target
         b.setBackgroundResource(ripple(c, true));
         b.setOnClickListener(onClick);
         return b;
@@ -1424,7 +1635,7 @@ final class Ui {
             line = quoteLine(c, view, "", CARD2);
             ImageButton unquote = iconButton(c, R.drawable.ms_close, c.getString(R.string.chat_quote_remove), MUTED);
             unquote.setOnClickListener(x -> set(null));
-            view.addView(unquote, new LinearLayout.LayoutParams(dp(c, 36), dp(c, 36)));
+            view.addView(unquote, new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)));
         }
 
         /** The message quoted into the box (null: none). */
@@ -2050,6 +2261,18 @@ final class Ui {
 
     /** A bottom sheet dialog: CARD, top radius 28, a handle, and the given content (scrolls when tall). */
     static Dialog bottomSheet(Activity a, View content) {
+        return bottomSheet(a, content, null);
+    }
+
+    /**
+     * A bottom sheet whose footer (its buttons, see sheetButtons) stays in sight under the content, which scrolls.
+     * protect: agents can't touch the content nor the footer (see protect); each is marked, as neither is in the other.
+     */
+    static Dialog footerSheet(Activity a, View content, View footer, boolean protect) {
+        return bottomSheet(a, protect ? protect(content) : content, protect ? protect(footer) : footer);
+    }
+
+    private static Dialog bottomSheet(Activity a, View content, View footer) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         SheetBox box = new SheetBox(a);
@@ -2067,7 +2290,15 @@ final class Ui {
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(content, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        box.addView(scroll, full());
+        if (footer == null) {
+            box.addView(scroll, full());
+        } else {
+            // (height 0 with a weight: as high as its content, or what the footer leaves of the screen)
+            box.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+            LinearLayout.LayoutParams fp = full();
+            fp.topMargin = dp(a, 12);
+            box.addView(footer, fp);
+        }
         d.setContentView(box);
         Window w = d.getWindow();
         if (w != null) {
@@ -2084,7 +2315,29 @@ final class Ui {
     /** Buddy's home on GitHub. */
     static final String REPO = "https://github.com/ghorbelhamdi/buddy-android";
 
-    /** A sheet asking to confirm; the action runs on the destructive button. */
+    /**
+     * A sheet's buttons side by side, each as wide as the others, or one under the other when a label doesn't fit: a
+     * long translation or a large font isn't cut off. The one that does it goes last.
+     */
+    static LinearLayout sheetButtons(Context c, Button... buttons) {
+        FitRow r = new FitRow(c, dp(c, 8));
+        for (int i = 0; i < buttons.length; i++) {
+            Button b = buttons[i];
+            b.setSingleLine(false);
+            b.setMaxLines(2);
+            b.setMinHeight(dp(c, 50));
+            b.setMinimumHeight(dp(c, 50));
+            LinearLayout.LayoutParams p = weight1();
+            if (i > 0) p.setMarginStart(dp(c, 10));
+            r.addView(b, p);
+        }
+        return r;
+    }
+
+    /**
+     * A sheet asking to confirm; the action runs on its button. title: the question, naming what it is about ("Remove
+     * background mode?"); action: one or two words ("Remove"), as the title has said the rest; destructive: a red one.
+     */
     static void confirmSheet(Activity a, String title, String message, String action, boolean destructive, Runnable onYes) {
         confirmSheet(a, title, message, action, destructive, false, onYes);
     }
@@ -2093,25 +2346,12 @@ final class Ui {
     static void confirmSheet(Activity a, String title, String message, String action, boolean destructive, boolean protect,
                              Runnable onYes) {
         LinearLayout c = column(a);
-        c.addView(title(a, title, 18));
-        if (message != null) {
-            TextView m = text(a, message, 14, MUTED);
-            m.setPaddingRelative(0, dp(a, 6), 0, dp(a, 18));
-            c.addView(m);
-        }
-        LinearLayout btns = row(a);
+        sheetTitle(c, title, message);
         Button no = button(a, a.getString(android.R.string.cancel), false);
-        Button yes = button(a, action, !destructive);
-        if (destructive) {
-            yes.setTextColor(ERR);
-            yes.setBackground(rounded(a, ERR_SOFT, 12));
-        }
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
-        btns.addView(no, bp);
-        LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
-        yp.setMarginStart(dp(a, 10));
-        btns.addView(yes, yp);
-        c.addView(btns, full());
+        Button yes = destructive ? dangerButton(a, action) : button(a, action, true);
+        LinearLayout.LayoutParams bp = full();
+        bp.topMargin = dp(a, 18);
+        c.addView(sheetButtons(a, no, yes), bp);
         Dialog d = bottomSheet(a, protect ? protect(c) : c);
         no.setOnClickListener(v -> d.dismiss());
         yes.setOnClickListener(v -> {
@@ -2127,6 +2367,12 @@ final class Ui {
      * ragged lines that are hard to read. "Close" leaves it as it is.
      */
     static void messageSheet(Activity a, String title, String message, String action, boolean destructive, Runnable onYes) {
+        messageSheet(a, title, message, action, destructive, false, onYes);
+    }
+
+    /** As above; protected: agents can't press it (see protect). */
+    static void messageSheet(Activity a, String title, String message, String action, boolean destructive, boolean protect,
+                             Runnable onYes) {
         LinearLayout c = column(a);
         c.addView(title(a, title, 18));
         TextView m = text(a, "", 14, TEXT);
@@ -2143,19 +2389,10 @@ final class Ui {
         mp.topMargin = dp(a, 12);
         mp.bottomMargin = dp(a, 18);
         c.addView(m, mp);
-        LinearLayout btns = row(a);
         Button no = button(a, a.getString(R.string.common_close), false);
-        Button yes = button(a, action, !destructive);
-        if (destructive) {
-            yes.setTextColor(ERR);
-            yes.setBackground(rounded(a, ERR_SOFT, 12));
-        }
-        btns.addView(no, new LinearLayout.LayoutParams(0, dp(a, 48), 1));
-        LinearLayout.LayoutParams yp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
-        yp.setMarginStart(dp(a, 10));
-        if (onYes != null) btns.addView(yes, yp); // (nothing to do but read it: Close alone)
-        c.addView(btns, full());
-        Dialog d = bottomSheet(a, c);
+        Button yes = destructive ? dangerButton(a, action) : button(a, action, true);
+        c.addView(onYes == null ? sheetButtons(a, no) : sheetButtons(a, no, yes), full()); // (nothing to do but read it: Close alone)
+        Dialog d = bottomSheet(a, protect ? protect(c) : c);
         no.setOnClickListener(v -> d.dismiss());
         yes.setOnClickListener(v -> {
             d.dismiss();

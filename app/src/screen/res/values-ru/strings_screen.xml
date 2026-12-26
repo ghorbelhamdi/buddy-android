@@ -19,7 +19,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">Агент впервые работает в приложении %1$s. Может ли он работать там сам или должен сначала спросить? Это можно изменить позже в разделе «%2$s».</string>
     <string name="first_app_trust">%1$s: работает сам</string>
-    <string name="first_app_hard">%1$s: сначала спрашивает</string>
+    <string name="first_app_hard">%1$s: «Отправить», «Оплатить», «Удалить»… только с моего согласия</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Перенесено на ваш экран: этот шаг нужно сделать вам. Фоновый режим для этого чата теперь выключен.</string>
@@ -58,10 +58,12 @@
     <string name="routines_blanks">Поля: %1$s</string>
     <string name="routines_last_run">Запускался %1$s</string>
     <string name="routines_stopped_at">остановился на шаге %1$d</string>
+    <string name="routines_stopped_last">В прошлый раз остановилось на шаге %1$d</string>
     <string name="routines_card_waiting">Карточка ждёт вашего ответа: сценарий начнётся, как только вы ответите.</string>
     <string name="routines_hidden">Выполнять на скрытом экране</string>
     <string name="routines_hidden_info">Сценарии, запущенные здесь, выполняются на отдельном экране, и вы можете пользоваться телефоном. Карточки и вопросы всё равно появятся у вас.</string>
     <string name="routines_run">Запустить</string>
+    <string name="routines_show_steps">Шаги</string>
     <string name="routines_running">Выполняется…</string>
     <string name="routines_delete">Удалить</string>
     <string name="routines_delete_title">Удалить «%1$s»?</string>

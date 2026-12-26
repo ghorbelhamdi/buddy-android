@@ -1,7 +1,8 @@
 #!/bin/bash
 # Models on this phone (Buddy's OnPhone) and Parakeet's speech to text: fetches llama.cpp's engine, the models,
 # sherpa-onnx's libraries and the speech model, each checked against its SHA-256.
-#   onphone-get engine <url> <sha256>              llama.cpp's official Android build → $D/engine/{bin,lib}
+#   onphone-get engine <url> <sha256>              llama.cpp's official Android build → $D/tmp/engine.tgz, which
+#                                                  Buddy takes out of its Linux and unpacks (OnPhone.takeEngine)
 #   onphone-get model <url> <sha256> <file>        a model → $D/models/<file>
 #   onphone-get stt-lib <url> <sha256> <version>   sherpa-onnx's Android libraries → $D/stt/lib (+ VERSION)
 #   onphone-get stt-model <url> <sha256> <file>    a file of the speech model → $D/stt/model/<file>
@@ -30,35 +31,7 @@ fetch() { # url sha256 target
 
 case "${1:-}" in
   engine)
-    cd "$D/tmp" || exit 1
     fetch "$2" "$3" "$D/tmp/engine.tgz" || exit 1
-    rm -rf x new && mkdir -p x new/bin new/lib
-    tar xzf engine.tgz -C x || { echo "Couldn't unpack the engine."; exit 1; }
-    src=$(find x -name llama-server -type f | head -1)
-    [ -n "$src" ] || { echo "The engine has no llama-server."; exit 1; }
-    top=$(dirname "$src")
-    [ "$(basename "$top")" = bin ] && libs=$(dirname "$top")/lib || libs=$top
-    cp "$src" new/bin/ || { echo "Couldn't copy the engine."; exit 1; }
-    for f in "$libs"/lib*.so; do
-      [ -f "$f" ] || continue
-      case "$(basename "$f")" in
-        *-impl.so) [ "$(basename "$f")" = libllama-server-impl.so ] || continue ;;
-      esac
-      cp "$f" new/lib/ || { echo "Couldn't copy the engine's libraries."; exit 1; }
-    done
-    [ -f new/lib/libllama.so ] || { echo "The engine has no libllama.so."; exit 1; }
-    # the official build keeps its debug symbols (about 230 MB): without them it's about 30 MB
-    command -v strip >/dev/null || apk --wait 60 add -q binutils >/dev/null 2>&1
-    if command -v strip >/dev/null; then
-      for f in new/bin/* new/lib/*; do
-        case "$f" in *htp-v*) ;; *) strip --strip-unneeded "$f" 2>/dev/null ;; esac
-      done
-    fi
-    chmod 755 new/bin/* && chmod 644 new/lib/*
-    rm -rf "$D/engine.old"
-    if [ -d "$D/engine" ]; then mv "$D/engine" "$D/engine.old" || { echo "Couldn't replace the engine."; exit 1; }; fi
-    mv new "$D/engine" || { echo "Couldn't put the engine in place."; exit 1; }
-    rm -rf "$D/engine.old" x engine.tgz
     echo "OK"
     ;;
   model)

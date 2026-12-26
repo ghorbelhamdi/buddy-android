@@ -2,19 +2,20 @@ plugins {
     id("com.android.application") version "9.4.1" apply false
 }
 
-// tools/editions.list is the one list of what goes into each app: the full Buddy (github, fdroid), Buddy Code (play)
-// and Buddy MCP (mcp). build.sh and tools/check.sh read it through tools/editions.py; the app and mcp-app modules read
-// it through the functions below, so the phone build and Gradle take the same folders. It is checked here as
-// tools/editions.py checks it, because a typo that Gradle skipped quietly would leave a folder out of only one build.
+// tools/editions.list is the one list of what goes into each app: the full Buddy (github, fdroid), Buddy Code (play),
+// Buddy MCP (mcp) and the watch app (watch, and watch-play for Google Play). build.sh and tools/check.sh read it through tools/editions.py; the app,
+// mcp-app and watch-app modules read it through the functions below, so the phone build and Gradle take the same
+// folders. It is checked here as tools/editions.py checks it, because a typo that Gradle skipped quietly would leave a
+// folder out of only one build.
 val editionKinds = setOf(
-    "java", "res", "res-overlay", "assets", "assets-pick", "manifest", "manifest-add", "jnilibs", "engine",
+    "java", "java-debug", "res", "res-overlay", "assets", "assets-pick", "manifest", "manifest-add", "jnilibs", "engine",
 )
 val editionRows: List<List<String>> = file("tools/editions.list").readLines()
     .map { it.substringBefore('#').trim() }
     .filter { it.isNotEmpty() }
     .map { it.split(Regex("""\s+""")) }
 // the lines that give one app one value, rather than a path to several apps
-val editionValues = setOf("id", "apk", "min-sdk")
+val editionValues = setOf("id", "apk", "min-sdk", "code-add")
 val editionIds: Map<String, String> =
     editionRows.filter { it[0] == "id" && it.size == 3 }.associate { it[1] to it[2] }
 for (row in editionRows) {
@@ -39,6 +40,10 @@ extra["editionId"] = { app: String ->
 extra["editionMinSdk"] = { app: String ->
     editionRows.firstOrNull { it[0] == "min-sdk" && it[1] == app }?.get(2)?.toInt()
         ?: throw GradleException("tools/editions.list: no min-sdk line for $app")
+}
+// editionCodeAdd(app): what its version code has on top of BuildInfo's VERSION_CODE
+extra["editionCodeAdd"] = { app: String ->
+    editionRows.firstOrNull { it[0] == "code-add" && it[1] == app }?.get(2)?.toInt() ?: 0
 }
 // editionPaths(kind, app): the paths of that kind for the app, relative to the repository root, in list order. A
 // path that doesn't exist yet is kept: Gradle skips missing folders by itself.

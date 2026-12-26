@@ -56,6 +56,11 @@ final class Browser {
     /** The chat key of the tab the user opens from Settings (signing in to sites), and of agents outside Buddy's chats. */
     static final String USER = "user";
     private static final long IDLE_STOP_MS = 3 * 60_000L, FRAME_GAP_MS = 280;
+    private static final long DAY = 24 * 3600_000L, WEEK = 7 * DAY;
+    /** The longest an update downloads, and then takes to put it in place (usually well under a minute). */
+    private static final long UPDATE_DOWNLOAD_MIN = 40, UPDATE_PLACE_MIN = 10;
+    /** What an update may take up beside the installed Chromium, with room to spare. */
+    private static final long UPDATE_SPACE = 1_500_000_000L;
 
     static volatile State state = State.OFF;
     static volatile String detail = "";
@@ -66,6 +71,9 @@ final class Browser {
     private static final ScheduledExecutorService acks = Executors.newSingleThreadScheduledExecutor();
     private static Context app;
     private static Process proc;
+    /** The weekly update of Chromium while it runs, and whether it is past the download (see maybeUpdate). */
+    private static Process updating;
+    private static boolean replacing;
     private static OutputStream pipe;
     private static String js;
     private static final AtomicInteger ids = new AtomicInteger();
@@ -170,6 +178,10 @@ final class Browser {
                 return;
             }
             state = State.STARTING;
+            if (updating != null && !replacing) { // (an update still downloading gives way: it has changed nothing yet)
+                endIfAlive(updating);
+                updating = null;
+            }
         }
         set(installed(app) ? State.STARTING : State.INSTALLING, "");
         work.execute(Browser::run);
@@ -187,6 +199,7 @@ final class Browser {
             try {
                 Helper.sync(a);
                 String out = Linux.exec(a, "/bin/sh /root/bin/buddy-browser install 2>&1", 1800);
+                if (out.contains("BUDDY_INSTALLED")) upToDate(a);
                 set(out.contains("BUDDY_INSTALLED") ? State.OFF : State.ERROR,
                         out.contains("BUDDY_INSTALLED") ? "" : Linux.lockNote(a, lastLines(out)));
             } catch (Exception e) {
@@ -195,9 +208,139 @@ final class Browser {
         });
     }
 
+    // ----------------------------------------------------------------- update
+
+    private static android.content.SharedPreferences kept(Context c) {
+        return c.getSharedPreferences("browser_update", Context.MODE_PRIVATE);
+    }
+
+    /** The installed Chromium's version, or "" before its first start or update with this Buddy. */
+    static String version(Context c) {
+        return installed(c) ? kept(c).getString("version", "") : "";
+    }
+
+    /** Chromium is the newest there is right now: the next look is in a week. */
+    private static void upToDate(Context c) {
+        kept(c).edit().putLong("done", System.currentTimeMillis()).apply();
+    }
+
+    /** A week since Chromium was up to date, and a day since the last try (a clock set back counts as long ago). */
+    static boolean updateDue(long now, long done, long tried) {
+        return (now - done >= WEEK || now < done) && (now - tried >= DAY || now < tried);
+    }
+
+    static boolean unmetered(Context c) {
+        android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+        return cm != null && cm.getActiveNetwork() != null && !cm.isActiveNetworkMetered();
+    }
+
+    /**
+     * Brings Chromium up to date once a week, without a word: only while it isn't running, on a network that isn't
+     * metered and with room for it. A start of the browser ends the download; only while the new version is being put
+     * in place does it wait for that (see awaitUpdate). One that fails leaves the version there is, and is tried again
+     * a day later; one cut off while it was put in place is finished by the next start (linux/buddy-browser). Buddy
+     * Code does it only while its service can run, which keeps Android from putting Buddy to sleep in the middle of it.
+     */
+    static void maybeUpdate(Context c) {
+        final Context a = c.getApplicationContext();
+        android.content.SharedPreferences k = kept(a);
+        if (!available(a) || !updateDue(System.currentTimeMillis(), k.getLong("done", 0), k.getLong("tried", 0))) return;
+        if (Edition.ON_DEMAND_SERVICE && !CoreService.up() && Screen.foreground == null) return;
+        work.execute(() -> {
+            try {
+                if (installed(a) && unmetered(a) && Linux.root(a).getUsableSpace() > UPDATE_SPACE) update(a);
+            } catch (Exception e) {
+                android.util.Log.w("BuddyBrowser", "update", e);
+            }
+        });
+    }
+
+    private static void update(Context a) throws Exception {
+        Helper.sync(a);
+        final Process p;
+        synchronized (Browser.class) {
+            if (proc != null || updating != null || state == State.INSTALLING || state == State.STARTING) return;
+            kept(a).edit().putLong("tried", System.currentTimeMillis()).apply();
+            p = updating = Linux.builder(a, "/bin/sh", "/root/bin/buddy-browser", "update").start();
+            replacing = false;
+        }
+        android.net.ConnectivityManager cm = a.getSystemService(android.net.ConnectivityManager.class);
+        android.net.ConnectivityManager.NetworkCallback net = new android.net.ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities is) {
+                if (!is.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) endDownload(p);
+            }
+        };
+        acks.schedule(() -> endDownload(p), UPDATE_DOWNLOAD_MIN, TimeUnit.MINUTES);
+        boolean done = false;
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+            if (Edition.ON_DEMAND_SERVICE) {
+                CoreService.need(a, CoreService.Why.INSTALL, "browser update", a.getString(R.string.core_why_browser));
+                if (CoreService.denied()) return; // (the user left Buddy just now)
+            }
+            cm.registerDefaultNetworkCallback(net);
+            for (String line; (line = in.readLine()) != null; ) {
+                if (line.equals("BUDDY_DOWNLOADED")) {
+                    synchronized (Browser.class) {
+                        if (updating != p) break; // (the browser was started meanwhile)
+                        replacing = true;
+                    }
+                    acks.schedule(() -> endIfAlive(p), UPDATE_PLACE_MIN, TimeUnit.MINUTES);
+                    p.getOutputStream().write("go\n".getBytes(StandardCharsets.UTF_8));
+                    p.getOutputStream().flush();
+                } else if (line.equals("BUDDY_UPDATED")) {
+                    done = true;
+                } else if (line.startsWith("BUDDY_VERSION ")) {
+                    kept(a).edit().putString("version", line.substring(14).trim()).apply();
+                }
+            }
+        } finally {
+            try {
+                cm.unregisterNetworkCallback(net);
+            } catch (Exception ignored) { // (it wasn't registered)
+            }
+            endIfAlive(p);
+            synchronized (Browser.class) {
+                if (updating == p) {
+                    updating = null;
+                    replacing = false;
+                }
+                Browser.class.notifyAll();
+            }
+            if (Edition.ON_DEMAND_SERVICE) CoreService.release(a, CoreService.Why.INSTALL, "browser update");
+        }
+        if (!done) return;
+        upToDate(a);
+        changed();
+    }
+
+    /** Ends an update that is still downloading: nothing has changed yet. */
+    private static void endDownload(Process p) {
+        synchronized (Browser.class) {
+            if (updating != p || replacing) return;
+            updating = null;
+        }
+        endIfAlive(p);
+    }
+
+    private static void endIfAlive(Process p) {
+        if (p.isAlive()) Linux.stop(p);
+    }
+
+    /** An update being put in place is seen through before Chromium starts (it is ended after UPDATE_PLACE_MIN). */
+    private static void awaitUpdate() throws InterruptedException {
+        long end = SystemClock.elapsedRealtime() + (UPDATE_PLACE_MIN + 1) * 60_000L;
+        synchronized (Browser.class) {
+            for (long left; updating != null && (left = end - SystemClock.elapsedRealtime()) > 0; ) Browser.class.wait(left);
+        }
+    }
+
     private static void run() {
         Process p;
+        final boolean fresh;
         try {
+            awaitUpdate();
+            fresh = !installed(app);
             Helper.sync(app);
             String lang = java.util.Locale.getDefault().toLanguageTag();
             ProcessBuilder pb = Linux.builder(app, "/usr/bin/env", "BUDDY_LANG=" + lang, "/bin/sh", "/root/bin/buddy-browser", "run");
@@ -252,6 +395,9 @@ final class Browser {
             call("Target.setDiscoverTargets", new JSONObject().put("discover", true), null, 5000);
             call("Browser.setDownloadBehavior", new JSONObject().put("behavior", "deny"), null, 5000);
             used();
+            String product = v.optString("product"); // "HeadlessChrome/155.0.1.2"
+            kept(app).edit().putString("version", product.substring(product.indexOf('/') + 1)).apply();
+            if (fresh) upToDate(app);
             set(State.READY, "");
             main.removeCallbacks(idleCheck);
             main.postDelayed(idleCheck, 60_000);
@@ -340,7 +486,7 @@ final class Browser {
             }
         } catch (InterruptedException ignored) {
         }
-        if (p.isAlive()) p.destroyForcibly();
+        if (p.isAlive()) Linux.killTree(p); // (Chromium too, not proot alone)
         synchronized (Browser.class) {
             if (proc == p) {
                 proc = null;
@@ -357,7 +503,10 @@ final class Browser {
         public void run() {
             if (state != State.READY) return;
             if (viewers.isEmpty() && SystemClock.elapsedRealtime() - lastUse > IDLE_STOP_MS) {
-                work.execute(Browser::stop);
+                work.execute(() -> {
+                    stop();
+                    maybeUpdate(app);
+                });
                 return;
             }
             main.postDelayed(this, 60_000);
@@ -969,7 +1118,10 @@ final class Browser {
     /** Wipes the browser's profile: every sign-in, cookie, history and cache. Not on the main thread. */
     static void wipe(Context c) {
         stop();
-        Linux.deleteTree(new File(Linux.root(c), "root/.buddy/browser"));
+        try {
+            Linux.deleteTree(new File(LinuxPath.file(Linux.root(c), "root/.buddy"), "browser"));
+        } catch (java.io.IOException ignored) { // (~/.buddy is a link: what it leads to isn't the browser's)
+        }
         c.getSharedPreferences("browser", 0).edit().remove("signins").apply(); // from the Signed-in sites list Buddy had
         changed();
     }

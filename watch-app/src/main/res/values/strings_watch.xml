@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the watch app, as short as they can be (wear_). What the phone says about watches is in
+     app/src/main/res/values/strings.xml (watch_). -->
+<resources>
+    <string name="wear_app_name" translatable="false">Buddy</string>
+    <!-- Under Buddy's face, which is the button -->
+    <string name="wear_tap_talk">Tap to talk</string>
+    <string name="wear_tap_type">Tap to type</string>
+    <string name="wear_connecting">Connecting</string>
+    <string name="wear_chats">Chats</string>
+    <string name="wear_controls">Controls</string>
+    <string name="wear_type">Type</string>
+    <string name="wear_talk">Talk</string>
+    <!-- Talking -->
+    <string name="wear_starting">Starting</string>
+    <string name="wear_listening">Listening</string>
+    <string name="wear_moment">One moment</string>
+    <string name="wear_cancel">Cancel</string>
+    <string name="wear_done">Done</string>
+    <string name="wear_send">Send</string>
+    <string name="wear_sending">Sending</string>
+    <string name="wear_say_again">Say it again</string>
+    <string name="wear_answer">Your answer</string>
+    <string name="wear_nothing_heard">I heard nothing</string>
+    <string name="wear_no_words">Your phone can\'t turn speech into text now</string>
+    <string name="wear_no_mic">This watch has no microphone</string>
+    <string name="wear_mic_no">The microphone isn\'t allowed</string>
+    <string name="wear_mic_silent">The watch\'s microphone gives no sound</string>
+    <string name="wear_mic_failed">The microphone is busy</string>
+    <!-- What didn't work -->
+    <string name="wear_not_connected">Not connected</string>
+    <string name="wear_no_answer">No answer from the phone</string>
+    <!-- Nobody knows whether the phone has it. Sent again, it still arrives only once. -->
+    <string name="wear_not_sent">It may not have arrived. Send it again?</string>
+    <string name="wear_too_long">That is too long for one message</string>
+    <string name="wear_far">Phone out of reach</string>
+    <string name="wear_far_sub">Bring it closer, or unlock it and open Buddy there</string>
+    <string name="wear_try_again">Try again</string>
+    <string name="wear_bluetooth_off">Bluetooth is off</string>
+    <string name="wear_turn_on">Turn on</string>
+    <string name="wear_bluetooth_no">Bluetooth isn\'t allowed</string>
+    <string name="wear_allow">Allow</string>
+    <string name="wear_stranger">Your phone doesn\'t know this watch</string>
+    <string name="wear_connect_again">Connect it again</string>
+    <string name="wear_key_gone">The saved key can\'t be read</string>
+    <string name="wear_versions">Update Buddy</string>
+    <string name="wear_versions_sub">On the phone and on the watch</string>
+    <string name="wear_wrong">Something other than Buddy answered</string>
+    <!-- Connecting with the phone. "Settings", "Other devices" and "Add a watch" are the names used in Buddy on the phone. -->
+    <string name="wear_connect">Connect your phone</string>
+    <string name="wear_connect_sub">There, open Buddy, Settings, Tools and connections, Other devices, Add a watch</string>
+    <string name="wear_for_watch">This app belongs on your watch</string>
+    <string name="wear_which_phone">Which phone?</string>
+    <string name="wear_same_ask">Same code on your phone?</string>
+    <string name="wear_same">Same code</string>
+    <string name="wear_approve_on">Approve it on your phone</string>
+    <string name="wear_open_phone">Your phone isn\'t ready</string>
+    <string name="wear_pair_denied">Your phone said no</string>
+    <string name="wear_no_buddy">Buddy didn\'t answer</string>
+    <string name="wear_no_phone">No phone found</string>
+    <string name="wear_no_phone_sub">Pair the watch with your phone first</string>
+    <string name="wear_not_saved">The watch couldn\'t save the key</string>
+    <!-- A chat -->
+    <string name="wear_new_chat">New chat</string>
+    <!-- %1$s is the agent: "New chat, Codex" -->
+    <string name="wear_new_with">New chat, %1$s</string>
+    <string name="wear_all_chats">All chats</string>
+    <string name="wear_search">Search</string>
+    <string name="wear_working">Working</string>
+    <!-- How far the agent is: "Step 6, 48 s", and after a minute "Step 6, 01:20" -->
+    <string name="wear_step">Step %1$d, %2$s</string>
+    <string name="wear_seconds">%1$d s</string>
+    <string name="wear_waits">Waits for you</string>
+    <string name="wear_tap_answer">Tap to answer</string>
+    <string name="wear_messages">Show the messages</string>
+    <string name="wear_see_screen">See the screen</string>
+    <string name="wear_stop">Stop</string>
+    <string name="wear_add">Add something</string>
+    <string name="wear_back">Back</string>
+    <!-- Short answers. They are sent to the agent as they are. -->
+    <string name="wear_yes">Yes</string>
+    <string name="wear_no">No</string>
+    <string name="wear_go_on">Go on</string>
+    <string name="wear_explain">Explain that</string>
+    <string name="wear_more">More</string>
+    <!-- A question on the phone -->
+    <!-- An agent: "Claude Code asks" -->
+    <string name="wear_asks">%1$s asks</string>
+    <string name="wear_approve">Approve</string>
+    <string name="wear_deny">Deny</string>
+    <string name="wear_approved">Approved</string>
+    <string name="wear_denied">Denied</string>
+    <string name="wear_answered">Answered</string>
+    <string name="wear_card_gone">This isn\'t waiting any more</string>
+    <string name="wear_say_else">Say something else</string>
+    <string name="wear_unlock">Unlock your phone to approve</string>
+    <string name="wear_approve_phone">Approve this on your phone</string>
+    <!-- When the ring has run out, what is asked happens; a tap on this text stops the ring -->
+    <string name="wear_by_itself">Goes ahead soon. Tap to wait</string>
+    <string name="wear_on_phone">Finish on your phone</string>
+    <string name="wear_on_phone_sub">Buddy waits for you there</string>
+    <string name="wear_not_now">Not now</string>
+    <string name="wear_confirm">Confirm on your phone</string>
+    <!-- What a chat starts with, and its options -->
+    <string name="wear_agent">Agent</string>
+    <string name="wear_model">Model</string>
+    <string name="wear_effort">Thinking</string>
+    <!-- No model was chosen: the agent takes its usual one -->
+    <string name="wear_by_agent">Usual</string>
+    <string name="wear_background">Background</string>
+    <string name="wear_background_sub">Phone stays free</string>
+    <string name="wear_linux">Linux tools</string>
+    <string name="wear_approvals">Approvals</string>
+    <!-- The three ways of approving have the same names as on the phone -->
+    <string name="wear_ask">App by app</string>
+    <string name="wear_ask_sub">Each app as you set it</string>
+    <string name="wear_routine_ok">Routine allowed</string>
+    <string name="wear_routine_sub">Small steps go ahead</string>
+    <string name="wear_strict">Always ask</string>
+    <string name="wear_strict_sub">Before every step</string>
+    <string name="wear_make_team">Make a team</string>
+    <!-- Sent to the agent; %1$s is what the user said -->
+    <string name="wear_team_ask">Make a team for this: %1$s</string>
+    <string name="wear_pinned">Pinned</string>
+    <string name="wear_archive">Archive</string>
+    <string name="wear_unarchive">Back from the archive</string>
+    <string name="wear_delete">Delete</string>
+    <string name="wear_delete_sure">Tap again to delete</string>
+    <!-- The controls -->
+    <string name="wear_screen">Screen</string>
+    <string name="wear_team">Team</string>
+    <string name="wear_routines">Routines</string>
+    <string name="wear_stop_all">Stop all</string>
+    <string name="wear_rules">Rules</string>
+    <string name="wear_usage">Usage</string>
+    <string name="wear_settings">Settings</string>
+    <string name="wear_nothing_works">No chat is working now</string>
+    <string name="wear_no_team">No team is working now</string>
+    <string name="wear_stopped">Everything is stopped</string>
+    <string name="wear_stop_team">Stop the team</string>
+    <string name="wear_tell_team">Tell the team</string>
+    <string name="wear_none">Nothing here yet</string>
+    <string name="wear_off">Off</string>
+    <string name="wear_on">On</string>
+    <string name="wear_run_now">Run now</string>
+    <string name="wear_started">Started</string>
+    <string name="wear_last_result">Last result</string>
+    <string name="wear_new_routine">New routine</string>
+    <!-- Sent to the agent; %1$s is what the user said -->
+    <string name="wear_routine_ask">Make a routine of this: %1$s</string>
+    <!-- An agent, and the time its usage starts again: "Claude Code, until 14:00" -->
+    <string name="wear_until">%1$s, until %2$s</string>
+    <!-- The watch's own settings -->
+    <string name="wear_aloud">Read aloud</string>
+    <string name="wear_vibrate">Vibrate</string>
+    <string name="wear_auto_send">Send by itself</string>
+    <string name="wear_auto_send_sub">After 2 seconds</string>
+    <string name="wear_connected">Connected</string>
+    <string name="wear_forget">Forget this phone</string>
+    <string name="wear_forget_sure">Tap again to forget</string>
+</resources>

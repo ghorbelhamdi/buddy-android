@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Lo aprobaste justo antes</string>
     <string name="mcp_by_rule">Permitido por los ajustes del chat</string>
     <string name="mcp_by_countdown">Aprobado por tu regla de notificaciones</string>
-    <string name="mcp_by_reviewer">Permitido por el revisor</string>
+    <string name="mcp_by_reviewer">Permitido por la segunda IA</string>
     <string name="mcp_by_other">Aprobado en Buddy Code</string>
     <string name="mcp_may">Lo que pueden hacer los agentes</string>
     <string name="mcp_others">Las demás: %1$s</string>

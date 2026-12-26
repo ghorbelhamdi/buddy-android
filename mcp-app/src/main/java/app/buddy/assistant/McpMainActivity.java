@@ -209,10 +209,10 @@ public class McpMainActivity extends McpScreen {
         addToGroup(this, g, link(R.drawable.mcp_routine, ACCENT_TEXT, getString(R.string.routines_title),
                 routines == 0 ? getString(R.string.routines_none) : getString(R.string.mcp_routines_saved, routines),
                 v -> startActivity(new Intent(this, RoutinesActivity.class))), 56);
-        addToGroup(this, g, toggle(getString(R.string.mcp_ask_new), getString(R.string.mcp_ask_new_info, getString(R.string.perms_mode_hard)),
-                Prefs.askNewApps(this), on -> Prefs.setAskNewApps(this, on)), 16);
-        addToGroup(this, g, toggle(getString(R.string.setup_agents_tap), getString(R.string.mcp_tap_buddy_info),
-                Prefs.agentsTapBuddy(this), on -> Prefs.setAgentsTapBuddy(this, on)), 16);
+        addToGroup(this, g, beside(getString(R.string.mcp_ask_new), getString(R.string.mcp_ask_new_info, getString(R.string.perms_mode_hard)),
+                Prefs.askNewApps(this), on -> Prefs.setAskNewApps(this, on)), 56);
+        addToGroup(this, g, beside(getString(R.string.setup_agents_tap), getString(R.string.mcp_tap_buddy_info),
+                Prefs.agentsTapBuddy(this), on -> Prefs.setAgentsTapBuddy(this, on)), 56);
         addToGroup(this, g, link(R.drawable.mcp_alert, ERR, getString(R.string.mcp_stop), getString(R.string.mcp_stop_info), v -> {
             RunControl.stop(); // (also without the service: a call may wait in Buddy Code)
             Toast.makeText(this, R.string.service_stopped_toast, Toast.LENGTH_LONG).show();
@@ -220,7 +220,14 @@ public class McpMainActivity extends McpScreen {
         return g;
     }
 
-    /** "Trust: 2 · Smart: 1 · The others: Hard", of the apps that are installed. */
+    /** A switch among rows with an icon: its text begins where theirs does. */
+    private View beside(String title, String info, boolean on, Toggle flipped) {
+        View r = toggle(title, info, on, flipped);
+        r.setPaddingRelative(dp(this, 56), r.getPaddingTop(), r.getPaddingEnd(), r.getPaddingBottom());
+        return r;
+    }
+
+    /** "Trust: 2 · Smart: 1 · The others: Ask first", of the apps that are installed. */
     private String modes() {
         int trust = 0, smart = 0;
         for (Map.Entry<String, String> e : Prefs.appSafetyAll(this).entrySet()) {

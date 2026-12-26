@@ -35,7 +35,8 @@
     <string name="schedule_info">Belirlenen saatte Buddy bu mesajı, siz yazmışsınız gibi bu sohbetin aracısı ve seçenekleriyle sohbete gönderir. Onay kartları yine sizi bekler. Alarm kurmak gibi başka bir uygulama açan bir adım için dokunmanız gerekir.</string>
     <string name="schedule_message_hint">Ne gönderilecek, örn. Bu sayfaya bak ve yenilikleri söyle</string>
     <string name="service_stopped_toast">Durduruldu.</string>
-    <string name="conn_check_tools">Bir aracı çağırabiliyor, yani Buddy\'nin araçlarını kullanabilir</string>
+    <string name="conn_check_tools">Buddy’nin araçlarını kullanabilir</string>
+    <string name="conn_check_tools_failed">Buddy’nin araçlarını kullanamaz</string>
     <string name="conn_no_tools_warning">%1$s yanıt verdi ama Buddy test ettiğinde bir araç çağıramadı. Bu hâliyle sohbet edebilir ama Buddy\'nin araçlarını kullanamaz.</string>
     <string name="settings_voice_sub">Sesli giriş ve çıkış, diller, yanıtları sesli okuma</string>
     <string name="settings_safety_sub">Düğme kuralları, bildirim kuralları, Linux araçları, dosyalar</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">Bildirim kurallarının sizin yerinize gönderdiği yanıtları denetlerler. İkisinden birini kurun.</string>
     <string name="setup_app_permissions">Düğme kuralları ve ikinci yapay zeka</string>
     <string name="setup_app_permissions_info">Web sayfalarındaki hangi düğmelerin her zaman önce size soracağı, hangilerinin hiç sormayacağı ve bildirim kurallarınızın yanıtlarını denetleyen yapay zeka.</string>
+    <string name="setup_app_permissions_short">Web sayfalarında hangi düğmeler sorar, yanıtları hangi yapay zeka denetler</string>
     <string name="setup_rules_info">Bir bildirim geldiğinde bir ajan devreye girsin: bir mesajı yanıtlasın, uzun olanı özetlesin, size önemli olanı söylesin…</string>
     <string name="setup_dev_mode_warning">Kapalı tutmanız daha iyi olur: Linux araçlarını yalnızca ihtiyaç duyan sohbetlerde açın. Açıkken kötü amaçlı bir mesaj veya web sayfası, ajanı komut çalıştırmaya kandırmaya çalışabilir. Onay kartları web sayfalarında gönderme, paylaşma, satın alma ve silme işlemlerini korumaya devam eder.</string>
     <string name="setup_face_note">En iyi sonucu şeffaf arka planlı bir PNG veya WebP verir. Sohbetler ekranının üstünde ve Oturumlar\'daki yanıtların yanında görünür.</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">Bildirim kuralları için ikinci yapay zeka</string>
     <string name="perms_reviewer_about">Araçsız, geçici bir oturum: kuralın talimatını, bildirimi ve yanıtı görür; izin verilmesini ya da size sorulmasını söyler. Başka bir ajanla çalışan kuralları Claude Code (veya Codex) denetler.</string>
     <string name="perms_reviewer_rules">Bir yanıtı, geri sayım göndermeden veya yanıt sorulmadan gitmeden önce denetler.</string>
-    <string name="perms_rules_intro">Arka plan tarayıcısındaki web sayfalarının düğmeleri için. Bir kural her sayfada geçerlidir. Kaldırmak için bir kurala dokunun.</string>
+    <string name="perms_rules_intro">Arka plan tarayıcısındaki web sayfalarının düğmeleri için. Bir kural her sayfada geçerlidir.</string>
     <string name="guard_rule_all_apps">%1$s · tüm web sayfaları</string>
     <string name="rules_checker">İkinci yapay zeka: %1$s. Değiştirmek için dokunun.</string>
     <string name="rules_example_calendar_text">Bir randevu veya teslimatla ilgiliyse takvim etkinliğini hazırla, ben kaydederim.</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">Motor Buddy\'nin bir parçasıdır; model Hugging Face\'ten gelir. Buddy her indirmeyi sağlama toplamıyla kontrol eder.</string>
     <string name="onphone_runs_on_own">Otomatik önce GPU\'yu, sonra CPU\'yu dener.</string>
     <string name="onphone_note_qwen4">Alibaba\'dan. Büyük ve yavaş; uygulama geliştirmek gibi uzun görevler için. Buddy\'nin kendi motoruyla çalışır.</string>
-    <string name="onphone_fact_simple">Uzun görevleri yapar ama yavaştır</string>
+    <string name="onphone_lead">İnternetsiz çalışır ve yazdığınız hiçbir şey telefondan çıkmaz. Daha uzun işleri de yapar, ama yavaştır.</string>
     <string name="conn_phone_small">Qwen4, çevrimiçi modellerden daha yavaştır ve daha çok hata yapar. Yine de küçük bir uygulama geliştirmek gibi birkaç adımlı görevleri yapabilir.</string>
-    <string name="conn_phone_ram">Bu telefonda %1$s bellek var. Qwen4 çalışırken bunun yaklaşık 6 GB\'ını kullanır ve modelin geri kalanını depolama alanından okur.</string>
+    <string name="conn_phone_ram">Bu telefonda %1$s bellek var. Qwen4 çalışırken bunun yaklaşık 7 GB\'ını kullanır ve modelin geri kalanını depolama alanından okur.</string>
     <string name="storage_models_info">Sohbetler için indirilen modeller</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">Bağla</string>
     <string name="screen_app_again">Yeniden bağla</string>
     <string name="screen_app_remove">Eşleştirmeyi kaldır</string>
+    <string name="screen_app_remove_text">İki uygulamayı yeniden bağlayana kadar ajanlar telefonun ekranını kullanamaz.</string>
     <string name="screen_app_on">Bağlı. Ajanlar bu telefonun ekranını kullanabilir.</string>
     <string name="screen_app_off">Bağlı, ama ekran erişimi kapalı. %1$s uygulamasını açıp ekran erişimini açın.</string>
     <string name="screen_app_silent">%1$s yanıt vermiyor. Ekran erişimi kapalı olabilir.</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">O zaman yalnızca buradaki sohbetleriniz değil, Termux\'taki ve eklediğiniz bilgisayarlardaki ajanlar da %1$s üzerinden diğer uygulamaları kullanabilir.</string>
     <string name="tools_group_lent">%1$s araçları</string>
     <string name="chat_approvals_lent">Bunu %1$s içinde değiştirin</string>
-    <string name="screen_card_covered">Bu ekranın üzerinde başka bir uygulamanın penceresi var. Onu kapatıp yeniden dokunun.</string>
     <string name="lent_paused_touch">Ekrana dokunduğunuz için duraklatıldı. Sürdürmek için “Devam” düğmesine dokunun.</string>
     <string name="lent_paused_call">Bir arama nedeniyle duraklatıldı. Sürdürmek için “Devam” düğmesine dokunun.</string>
     <string name="lent_paused">Duraklatıldı: “Devam” düğmesine dokunana kadar telefon sizde.</string>

@@ -20,12 +20,12 @@ final class Edition {
     // so both apps can be installed and run side by side.
     /** The server for agents, the helper and the web page (McpServer). */
     static final int PORT = 8775;
-    /** The terminal's microphone (MicServer). */
-    static final int MIC_PORT = 8776;
     /** SSH into Buddy Code's Linux from Termux (SshServer). */
     static final int SSH_PORT = 8777;
     /** The on-phone engine (OnPhone). */
     static final int ENGINE_PORT = 8782;
+    /** The Bluetooth service a watch finds this app by (WatchLink): not the full Buddy's, as both may be on one phone. */
+    static final java.util.UUID WATCH_SERVICE = WatchWire.SERVICE_CODE;
     /** The name `ssh` knows Buddy Code's Linux by in Termux: "buddy" stays the full Buddy's. */
     static final String SSH_HOST = "buddy-code";
 
@@ -105,14 +105,6 @@ final class Edition {
     /** Check Buddy: the same app's row, on the check's thread. */
     static void checkRow(CheckActivity a, java.util.List<CheckActivity.Result> into) {
         ScreenAppRow.check(a, into);
-    }
-
-    /**
-     * What Approve on the notice of a card for a step on the screen opens: a small screen over the app in front, where the
-     * user approves it (Cards.Card.smallScreen). card: its number.
-     */
-    static android.content.Intent approveIntent(Context c, long card) {
-        return ScreenApprovalActivity.intent(c, card);
     }
 
     /** What only the full Buddy has. */

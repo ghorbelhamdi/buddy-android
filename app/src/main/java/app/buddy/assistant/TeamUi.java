@@ -55,17 +55,21 @@ final class TeamUi {
     /** edit: the chat's own team, changed while it is on (its members keep their chats): the button saves. */
     static void setup(final Activity a, final Sessions.Session ses, Team from, boolean[] known, final boolean keepMembers,
                       boolean atEnd, final boolean edit, final Done done) {
-        final Team[] team = {from != null ? from.copy() : Team.preset(a, Team.PIPE, ses.backend)};
-        final String[] leader = {ses.backend, ses.model == null ? "" : ses.model};
-        final LinearLayout box = protect(column(a)); // only the user sets a team up
-        final Dialog d = bottomSheet(a, box); // (which scrolls what is longer than the screen)
+        final NextAgent next = Models.next(ses); // (an agent or model picked while the chat works leads from then on)
+        final Team[] team = {from != null ? from.copy() : Team.preset(a, Team.PIPE, next.agent)};
+        final String[] leader = {next.agent, next.model};
+        final LinearLayout box = column(a);
+        // Cancel and Start stay in sight under the members: the team can be started as it is proposed
+        final Button back = button(a, a.getString(R.string.team_cancel), false);
+        final Button go = button(a, a.getString(edit ? R.string.team_save_changes : R.string.team_start), true);
+        final Dialog d = footerSheet(a, box, sheetButtons(a, back, go), true); // only the user sets a team up
         final Runnable[] render = new Runnable[1];
         // everything on one sheet: the shape, the members in it with their agents, where they work and the apps;
         // what the user already said in the chat is filled in and marked so
         render[0] = () -> {
             box.removeAllViews();
             final Team t = team[0];
-            box.addView(title(a, a.getString(R.string.team_setup_title), 20));
+            sheetTitle(box, a.getString(R.string.team_setup_title), null);
             section(a, box, a.getString(R.string.team_sec_shape), known[0]);
             LinearLayout tiles = row(a);
             String[][] shapes = {{Team.LEAD, a.getString(R.string.team_lead)}, {Team.PIPE, a.getString(R.string.team_pipe)},
@@ -130,26 +134,17 @@ final class TeamUi {
             TextView then = text(a, a.getString(R.string.team_then_asks), 13, TEXT2);
             then.setPaddingRelative(dp(a, 2), dp(a, 16), 0, 0);
             box.addView(then);
-            LinearLayout buttons = row(a);
-            Button back = button(a, a.getString(R.string.team_cancel), false);
-            back.setOnClickListener(v -> d.dismiss());
-            Button go = button(a, a.getString(edit ? R.string.team_save_changes : R.string.team_start), true);
             go.setEnabled(!t.members.isEmpty());
             go.setAlpha(go.isEnabled() ? 1f : 0.5f);
-            go.setOnClickListener(v -> {
-                d.dismiss();
-                // (the user's team now: none is the leader's to drop unasked; a change keeps the leader's own helpers its own)
-                if (!edit) for (Team.Member m : t.members) m.helper = false;
-                done.done(t, leader[0], leader[1]);
-            });
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
-            bp.setMarginEnd(dp(a, 8));
-            buttons.addView(back, bp);
-            buttons.addView(go, new LinearLayout.LayoutParams(0, dp(a, 48), 2));
-            LinearLayout.LayoutParams bsp = full();
-            bsp.topMargin = dp(a, 16);
-            box.addView(buttons, bsp);
         };
+        back.setOnClickListener(v -> d.dismiss());
+        go.setOnClickListener(v -> {
+            Team t = team[0];
+            d.dismiss();
+            // (the user's team now: none is the leader's to drop unasked; a change keeps the leader's own helpers its own)
+            if (!edit) for (Team.Member m : t.members) m.helper = false;
+            done.done(t, leader[0], leader[1]);
+        });
         render[0].run();
         d.show();
     }
@@ -161,6 +156,7 @@ final class TeamUi {
         r.setPaddingRelative(dp(c, 2), dp(c, 18), 0, dp(c, 8));
         TextView n = text(c, name, 14, TEXT);
         n.setTypeface(sans(c, 600));
+        n.setAccessibilityHeading(true);
         r.addView(n, weight1());
         if (from) r.addView(single(text(c, c.getString(R.string.team_from_message), 12, ACCENT_TEXT)));
         box.addView(r, full());
@@ -363,7 +359,7 @@ final class TeamUi {
             String on = Account.nameOf(ses.backend) + (ses.model == null || ses.model.isEmpty() ? "" : " · " + Models.label(ses.backend, ses.model));
             String leadState = leaderWord(a, ses, Team.waits(hub, ses));
             View lead = info(a, Team.LEADER, a.getString(R.string.team_leader), Team.leaderColor(a), on, a.getString(R.string.team_this_chat),
-                    null, leadState, ses.running, true, here == ses, null, here == ses ? () -> shown.dialog.dismiss() : () -> {
+                    null, leadState, ses.running, true, false, here == ses, null, here == ses ? () -> shown.dialog.dismiss() : () -> {
                         shown.dialog.dismiss();
                         ChatActivity.openInTeam(a, ses, here, ses); // (from a member's chat back to the team's)
                     });
@@ -375,7 +371,7 @@ final class TeamUi {
                 // (one with a hidden screen at all: hasApp answers from its last look, so the panel looks again soon)
                 screens |= h != null && h.background && Hidden.displayOf(h.id) != android.view.Display.DEFAULT_DISPLAY;
                 cards.add(info(a, m.id, m.name, Team.color(a, m.color), m.shown(ses, h), m.goal, h == null ? null : h.lastReply, state(a, h),
-                        h != null && h.running, false, h == here, screen ? h : null,
+                        h != null && h.running, false, !Team.PIPE.equals(t.structure), h == here, screen ? h : null,
                         // (the one whose chat this is: the panel closes, back to it)
                         h == null ? null : h == here ? () -> shown.dialog.dismiss() : () -> {
                             shown.dialog.dismiss();
@@ -394,34 +390,33 @@ final class TeamUi {
                 box.addView(facts, fp);
             }
             } // (members)
-            LinearLayout foot = row(a);
-            foot.setGravity(Gravity.CENTER_VERTICAL);
             // (Change is the team's chat's own button: from a member's chat, it's the leader who changes it)
             TextView hint = text(a, a.getString(change != null ? R.string.team_change_hint : R.string.team_change_hint_leader), 13, MUTED);
-            foot.addView(hint, weight1());
-            if (change != null) {
-                Button ch = button(a, a.getString(R.string.team_change), false);
-                ch.setOnClickListener(v -> {
-                    shown.dialog.dismiss();
-                    change.run();
-                });
-                LinearLayout.LayoutParams chp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(a, 44));
-                chp.setMarginStart(dp(a, 12));
-                foot.addView(ch, chp);
-            }
+            LinearLayout.LayoutParams hintp = full();
+            hintp.topMargin = dp(a, 14);
+            box.addView(hint, hintp);
+            List<Button> foot = new ArrayList<>();
             if (off != null) {
                 Button o = button(a, a.getString(R.string.team_off_yes), false);
                 o.setOnClickListener(v -> {
                     shown.dialog.dismiss();
                     off.run();
                 });
-                LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(a, 44));
-                op.setMarginStart(dp(a, 12));
-                foot.addView(o, op);
+                foot.add(o);
             }
-            LinearLayout.LayoutParams ftp = full();
-            ftp.topMargin = dp(a, 14);
-            box.addView(foot, ftp);
+            if (change != null) {
+                Button ch = button(a, a.getString(R.string.team_change), false);
+                ch.setOnClickListener(v -> {
+                    shown.dialog.dismiss();
+                    change.run();
+                });
+                foot.add(ch);
+            }
+            if (!foot.isEmpty()) {
+                LinearLayout.LayoutParams ftp = full();
+                ftp.topMargin = dp(a, 10);
+                box.addView(sheetButtons(a, foot.toArray(new Button[0])), ftp);
+            }
             // the screens live while it is open: drawn again every few seconds
             tick.removeCallbacksAndMessages(null);
             if (screens) tick.postDelayed(again[0], 3000);
@@ -465,11 +460,12 @@ final class TeamUi {
 
     /**
      * One's card in the panel: its mark and name in its colour, its agent, what it is for, its last answer and what it
-     * does now; here: the chat it was opened from (outlined); screen: a member with an app on its hidden screen (the
-     * screen live, and Show on my screen); open: its own chat, or null.
+     * does now; half: one of two side by side, where what it does goes under the name, which it left no room; here: the
+     * chat it was opened from (outlined); screen: a member with an app on its hidden screen (the screen live, and Show on
+     * my screen); open: its own chat, or null.
      */
     private static View info(final Activity c, String memberId, String name, int color, String on, String goal, String last, String state,
-                             boolean working, boolean leader, boolean here, final Sessions.Session screen, final Runnable open) {
+                             boolean working, boolean leader, boolean half, boolean here, final Sessions.Session screen, final Runnable open) {
         LinearLayout card = column(c);
         card.setBackground(outlined(c, CARD2, 16, here ? color : leader ? Theme.withAlpha(color, 0x80) : CARD2, 2));
         card.setPaddingRelative(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
@@ -482,8 +478,12 @@ final class TeamUi {
         nm.addView(n, weight1());
         TextView st = single(text(c, state, 12, working ? TEXT : MUTED));
         if (working) st.setTypeface(sans(c, 600));
-        nm.addView(st);
+        if (!half) nm.addView(st);
         card.addView(nm, full());
+        if (half) {
+            st.setPaddingRelative(0, dp(c, 4), 0, 0);
+            card.addView(st);
+        }
         TextView o = single(text(c, on, 12, TEXT2));
         o.setPaddingRelative(0, dp(c, 4), 0, 0);
         card.addView(o);
@@ -637,10 +637,10 @@ final class TeamUi {
                              String effort, final Pick onAgent, final Pick onModel, Pick onEffort, final Runnable rename, final Runnable remove) {
         LinearLayout card = column(a);
         card.setBackground(outlined(a, CARD2, 16, leader ? Team.leaderColor(a) : CARD2, 2));
-        card.setPaddingRelative(dp(a, 10), dp(a, 8), dp(a, 10), dp(a, 10));
+        card.setPaddingRelative(dp(a, 10), dp(a, 2), dp(a, 10), dp(a, 10));
         LinearLayout nm = row(a);
         nm.setGravity(Gravity.CENTER_VERTICAL);
-        nm.setMinimumHeight(dp(a, 32));
+        nm.setMinimumHeight(dp(a, 44));
         nm.addView(dot(a, color, 10));
         TextView n = single(text(a, name, 14, TEXT));
         n.setTypeface(sans(a, 600));
@@ -648,13 +648,17 @@ final class TeamUi {
         nm.addView(n, weight1());
         if (sub != null) nm.addView(text(a, sub, 11, MUTED));
         if (rename != null) {
+            n.setGravity(Gravity.CENTER_VERTICAL);
+            n.setMinHeight(dp(a, 44));
             n.setOnClickListener(v -> rename.run());
             n.setContentDescription(a.getString(R.string.chat_menu_rename) + ": " + name);
         }
         if (remove != null) {
             ImageButton x = iconButton(a, R.drawable.ms_close, a.getString(R.string.team_remove, name), MUTED);
             x.setOnClickListener(v -> remove.run());
-            nm.addView(x, new LinearLayout.LayoutParams(dp(a, 32), dp(a, 32)));
+            LinearLayout.LayoutParams xp = new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44));
+            xp.setMarginEnd(-dp(a, 10)); // (out to the card's edge: the name keeps its room)
+            nm.addView(x, xp);
             card.setOnLongClickListener(v -> {
                 remove.run();
                 return true;
@@ -688,7 +692,7 @@ final class TeamUi {
         p.setGravity(Gravity.CENTER_VERTICAL);
         p.setBackground(outlined(a, CARD, 10, OUTLINE, 1));
         p.setPaddingRelative(dp(a, 10), 0, dp(a, 4), 0);
-        p.setMinimumHeight(dp(a, 40));
+        p.setMinimumHeight(dp(a, 44));
         p.addView(single(text(a, shown, 13, TEXT)), weight1());
         p.addView(icon(a, R.drawable.ms_expand_more, MUTED, 20));
         p.setOnClickListener(v -> {
@@ -790,7 +794,7 @@ final class TeamUi {
     }
 
     /**
-     * The message box's "To" chip: the ones a message goes to now (their marks, a name or how many), and an arrow
+     * The message box's "To" chip: the ones a message goes to now (their dots, a name or how many), and an arrow
      * that opens the picker (see sendToSheet).
      */
     static void paintTo(Context c, LinearLayout chip, Team t, java.util.Set<String> to) {
@@ -800,18 +804,16 @@ final class TeamUi {
         for (Object[] r : recipients(c, t)) {
             if (!to.contains((String) r[0])) continue;
             names.add((String) r[1]);
-            if (shown++ >= 3) continue; // (three marks at most, the others in the count)
-            TextView av = avatar(c, (String) r[0], (String) r[1], (Integer) r[2], 18);
-            av.setBackground(outlinedOval(c, (Integer) r[2], CARD2, 2));
-            LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) av.getLayoutParams();
-            if (shown > 1) p.setMarginStart(-dp(c, 3)); // (a little over the one before: its number stays readable)
-            chip.addView(av, p);
+            if (shown++ >= 3) continue; // (three dots at most, the others in the count)
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, 8), dp(c, 8));
+            p.setMarginStart(dp(c, shown > 1 ? 3 : 4));
+            chip.addView(dot(c, (Integer) r[2], 8), p);
         }
         String label = names.size() == 1 ? c.getString(R.string.team_to, names.get(0)) : c.getString(R.string.team_to_n, names.size());
-        TextView n = single(text(c, label, 13, TEXT));
+        TextView n = single(title(c, label, 13));
         n.setPaddingRelative(dp(c, 6), 0, dp(c, 2), 0);
         chip.addView(n);
-        chip.addView(icon(c, R.drawable.ms_expand_less, MUTED, 16));
+        chip.addView(icon(c, R.drawable.ms_expand_more, MUTED, 16));
         chip.setContentDescription(c.getString(R.string.team_to_desc, android.text.TextUtils.join(", ", names)));
     }
 
@@ -931,14 +933,12 @@ final class TeamUi {
         n.setPaddingRelative(dp(c, 8), 0, dp(c, 8), 0);
         head.addView(n, weight1());
         Button all = button(c, c.getString(R.string.team_show_all), false);
-        all.setMinHeight(dp(c, 36));
-        all.setMinimumHeight(dp(c, 36));
         all.setMinWidth(0);
         all.setMinimumWidth(0);
         all.setPaddingRelative(dp(c, 12), 0, dp(c, 12), 0);
         all.setTextSize(13);
         all.setOnClickListener(v -> showAll.run());
-        head.addView(all, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 36)));
+        head.addView(all, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 44)));
         card.addView(head, full());
         for (Object[] w : who) {
             TextView l = text(c, "", 13, TEXT2);
@@ -954,18 +954,25 @@ final class TeamUi {
         return card;
     }
 
-    /** One in the team bar: its mark (ringed in the chat it is), and what it does now in a word. */
-    static View barItem(Context c, String id, String name, int color, String word, boolean working, boolean here) {
-        LinearLayout r = row(c);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout ring = new FrameLayout(c);
-        if (here) ring.setBackground(outlinedOval(c, 0x00000000, color, 2));
-        ring.addView(avatar(c, id, name, color, 20), new FrameLayout.LayoutParams(dp(c, 20), dp(c, 20), Gravity.CENTER));
-        r.addView(ring, new LinearLayout.LayoutParams(dp(c, 28), dp(c, 28)));
-        TextView w = single(text(c, word, 12, working || here ? TEXT : MUTED));
-        if (working) w.setTypeface(sans(c, 600));
-        w.setPaddingRelative(dp(c, 4), 0, dp(c, 10), 0);
-        r.addView(w);
+    /** One in the team bar: its dot and its name, and under them what it does now in a word; here: the chat it is. */
+    static View barItem(Context c, String name, int color, String word, boolean working, boolean here) {
+        LinearLayout r = column(c);
+        r.setGravity(Gravity.CENTER);
+        r.setMinimumHeight(dp(c, 48));
+        r.setPaddingRelative(dp(c, 5), dp(c, 6), dp(c, 5), dp(c, 6));
+        if (here) r.setBackground(rounded(c, CARD2, 14));
+        LinearLayout nm = row(c);
+        nm.setGravity(Gravity.CENTER_VERTICAL);
+        nm.addView(dot(c, color, 8), new LinearLayout.LayoutParams(dp(c, 8), dp(c, 8)));
+        TextView n = single(text(c, name, 13, here ? TEXT : TEXT2));
+        n.setTypeface(sans(c, 600));
+        n.setMaxWidth(dp(c, 120));
+        n.setPaddingRelative(dp(c, 5), 0, 0, 0);
+        nm.addView(n);
+        r.addView(nm, wrap());
+        TextView w = single(text(c, word, 12, working ? TEXT2 : MUTED));
+        w.setPaddingRelative(0, dp(c, 1), 0, 0);
+        r.addView(w, wrap());
         r.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         return r;
     }
@@ -994,16 +1001,16 @@ final class TeamUi {
      */
     static LinearLayout frame(Context c, String name, String on, int color, String quoteFrom, String quote) {
         LinearLayout f = column(c);
-        f.setBackground(corners(c, Theme.withAlpha(color, 0x24), 18, 18, 18, 6));
-        f.setPaddingRelative(dp(c, 14), dp(c, 10), dp(c, 14), dp(c, 12));
+        f.setBackground(rounded(c, CARD, 18));
+        f.setPaddingRelative(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12));
         LinearLayout h = row(c);
         h.setGravity(Gravity.CENTER_VERTICAL);
         h.addView(dot(c, color, 8));
-        TextView n = single(text(c, name, 13, color));
+        TextView n = single(text(c, name, 14, color));
         n.setTypeface(sans(c, 600));
         n.setPaddingRelative(dp(c, 6), 0, dp(c, 6), 0);
         h.addView(n);
-        h.addView(single(text(c, on, 11, MUTED)), weight1());
+        h.addView(single(text(c, on, 12, MUTED)), weight1());
         f.addView(h, full());
         if (quote != null && !quote.isEmpty()) {
             TextView q = text(c, "", 12, TEXT2);
@@ -1012,7 +1019,7 @@ final class TeamUi {
             q.setText(s);
             q.setMaxLines(3);
             q.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            q.setBackground(rounded(c, Theme.withAlpha(BG, 0x80), 10));
+            q.setBackground(rounded(c, BG, 10));
             q.setPaddingRelative(dp(c, 10), dp(c, 6), dp(c, 10), dp(c, 6));
             LinearLayout.LayoutParams qp = full();
             qp.topMargin = dp(c, 6);

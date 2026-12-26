@@ -63,8 +63,11 @@ final class SlotProgress {
         return m.find() ? Long.parseLong(m.group(1)) : none;
     }
 
-    /** A look at it. log: the end of the server's log (null: none); now: this caller's clock (ms). */
-    synchronized void look(Slot s, String log, long now) {
+    /**
+     * A look at it. log: the end of the server's log (null: none); now: this caller's clock (ms), which stands still
+     * while the server is halted (OnPhone.brake); halted: for how long it was in this request, which its log counts in.
+     */
+    synchronized void look(Slot s, String log, long now, long halted) {
         long before = looked;
         looked = now;
         if (s == null) return; // (no answer this time: what is known stays)
@@ -94,12 +97,12 @@ final class SlotProgress {
         // how long it has read or written, by the server itself (a line every batch after three seconds, and every three
         // seconds): it began at least that long ago, which is all there is to go by where a screen opened midway
         m = Pattern.compile(of + "prompt processing, .*, t = +([0-9.]{1,12}) s /").matcher(log);
-        while (m.find()) began = Math.min(began, now - (long) (1000 * Double.parseDouble(m.group(1))));
+        while (m.find()) began = Math.min(began, now - Math.max(0, (long) (1000 * Double.parseDouble(m.group(1))) - halted));
         if (wrote == 0) return;
         m = Pattern.compile(of + "n_gen = +(\\d{1,9}), tg = +([0-9.]{1,12}) t/s").matcher(log);
         while (m.find()) {
             double speed = Double.parseDouble(m.group(2));
-            if (speed > 0) wrote = Math.min(wrote, now - (long) (1000 * (Integer.parseInt(m.group(1)) - 1) / speed));
+            if (speed > 0) wrote = Math.min(wrote, now - Math.max(0, (long) (1000 * (Integer.parseInt(m.group(1)) - 1) / speed) - halted));
         }
         began = Math.min(began, wrote);
     }
@@ -123,11 +126,11 @@ final class SlotProgress {
 
     /**
      * As the Buddy Engine's status file has it: "reading <done> <total> <tokens/s> <seconds> <skin °C> 0 <saved> <prompt>",
-     * "writing <tokens> <tokens/s> <seconds> <skin °C> 0 <saved> <prompt>" or "idle <skin °C> 0". (The 0: it never
-     * pauses to cool.) Reading without its size known yet counts as idle: there is no share of it to show.
+     * "writing <tokens> <tokens/s> <seconds> <skin °C> 0 <saved> <prompt>" or "idle <skin °C> 0". (The 0: 1
+     * while it is halted to cool.) Reading without its size known yet counts as idle: there is no share of it to show.
      */
-    synchronized String line(long now, double skin) {
-        String heat = String.format(Locale.US, "%.1f 0", skin);
+    synchronized String line(long now, double skin, boolean paused) {
+        String heat = String.format(Locale.US, "%.1f %d", skin, paused ? 1 : 0);
         if (!working) return "idle " + heat;
         if (written > 0) {
             double s = Math.max(0, changed - wrote) / 1000.0;

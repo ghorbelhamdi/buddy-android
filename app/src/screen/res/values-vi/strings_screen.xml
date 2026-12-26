@@ -19,7 +19,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">Đây là lần đầu một tác nhân làm việc trong %1$s. Nó được tự làm ở đó, hay phải hỏi bạn trước? Bạn có thể đổi sau trong %2$s.</string>
     <string name="first_app_trust">%1$s: tự làm việc</string>
-    <string name="first_app_hard">%1$s: hỏi tôi trước</string>
+    <string name="first_app_hard">%1$s: Gửi, Thanh toán, Xóa… cần tôi đồng ý</string>
 
     <!-- ===== The background browser: its live view in a chat, its cards and Settings (Browser, BrowserTools, BrowserPanel, BrowserActivity) ===== -->
     <string name="background_brought">Đã chuyển sang màn hình của bạn: bước này cần bạn. Chế độ nền hiện đã tắt cho cuộc trò chuyện này.</string>
@@ -58,10 +58,12 @@
     <string name="routines_blanks">Ô trống: %1$s</string>
     <string name="routines_last_run">Đã chạy %1$s</string>
     <string name="routines_stopped_at">dừng ở bước %1$d</string>
+    <string name="routines_stopped_last">Lần trước dừng ở bước %1$d</string>
     <string name="routines_card_waiting">Có một thẻ đang chờ bạn trả lời: quy trình sẽ bắt đầu khi bạn trả lời xong.</string>
     <string name="routines_hidden">Chạy trên màn hình ẩn</string>
     <string name="routines_hidden_info">Quy trình bắt đầu từ đây chạy trên màn hình riêng, nên bạn vẫn dùng điện thoại được. Thẻ và câu hỏi vẫn hiện cho bạn.</string>
     <string name="routines_run">Chạy</string>
+    <string name="routines_show_steps">Các bước</string>
     <string name="routines_running">Đang chạy…</string>
     <string name="routines_delete">Xóa</string>
     <string name="routines_delete_title">Xóa “%1$s”?</string>

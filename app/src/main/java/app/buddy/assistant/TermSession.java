@@ -184,11 +184,14 @@ final class TermSession implements TermEmulator.Host {
         write(s.getBytes(StandardCharsets.UTF_8));
     }
 
-    /** Pasted text: bracketed if the program asked for it, newlines as Enter. */
     void paste(String text) {
-        String t = text.replace("\r\n", "\r").replace('\n', '\r');
-        if (emulator.bracketedPaste) t = "\033[200~" + t.replace("\033[201~", "") + "\033[201~";
-        write(t);
+        write(pasted(text, emulator.bracketedPaste));
+    }
+
+    /** Pasted text: bracketed if the program asked for it, newlines as Enter. Of the control characters only tab stays. */
+    static String pasted(String text, boolean bracketed) {
+        String t = text.replace("\r\n", "\r").replace('\n', '\r').replaceAll("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\x9f]", "");
+        return bracketed ? "\033[200~" + t + "\033[201~" : t;
     }
 
     @Override

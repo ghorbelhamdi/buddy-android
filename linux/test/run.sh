@@ -291,6 +291,10 @@ bash ./opencode-db.sh || failed=$((failed + 1))
 n=$((n + 1))
 bash ./skills.sh || failed=$((failed + 1))
 
+# What a project folder may start with Linux tools on and off
+n=$((n + 1))
+bash ./project.sh || failed=$((failed + 1))
+
 # linux/buddy-update: an npm agent's update beside the one in use, on a stand-in package (nothing downloaded)
 n=$((n + 1))
 bash ./update.sh || failed=$((failed + 1))
@@ -302,6 +306,14 @@ bash ./progress.sh || failed=$((failed + 1))
 # onphone-get's downloads (Parakeet's libraries and model), with a stand-in curl
 n=$((n + 1))
 bash ./onphone-get.sh || failed=$((failed + 1))
+
+# the Android build tools' setup leaves no download behind (android-app/setup-toolchain.sh), offline
+n=$((n + 1))
+bash ./toolchain.sh || failed=$((failed + 1))
+
+# the background browser's weekly update (buddy-browser update), offline
+n=$((n + 1))
+bash ./browser.sh || failed=$((failed + 1))
 
 # Antigravity's install, update and glibc (linux/buddy-agy), offline
 n=$((n + 1))
@@ -415,6 +427,23 @@ tools_run() { # tools_run <agent>
   rm -rf "$H/.buddy/sessions/runtools"
   HOME=$H BUDDY_TEST_EVENTS="$H/events-tools" bash ../buddy-run test ask runtools "$1" 0 hi >/dev/null 2>&1
 }
+# The user's servers that run as a command are asked for before the agent starts, the others are not; none in a lite chat
+# or a rule's run
+echo '[{"name":"files","tools":[],"sigs":"","command":true},{"name":"web","tools":[],"sigs":"","command":false}]' > "$H/.buddy/mcp-servers.json"
+cp "$H/bin/curl" "$H/curl-tools"
+printf '#!%s\n[[ "$*" == */mcpx/* ]] && { sleep 1; echo "${@: -1}" >> "%s/warm"; }\n' "$H/bin/bash" "$H" > "$H/bin/curl"
+cp "$H/.local/bin/opencode" "$H/opencode-tools"
+printf '#!%s\necho agent >> "%s/warm"\n' "$H/bin/bash" "$H" > "$H/.local/bin/opencode"
+warm_run() { # warm_run <Linux tools: 0, 1, rule> <lite or nothing>
+  rm -f "$H/warm"
+  HOME=$H BUDDY_TEST_EVENTS="$H/events-warm" bash ../buddy-run test ask runwarm opencode "$1" hi "" "" "" "" "$2" >/dev/null 2>&1
+  sed 's|.*/mcpx/||' "$H/warm" | uniq | paste -sd' ' -
+}
+check warm-first "$(warm_run 0 '')" 'files agent'
+check warm-lite "$(warm_run 0 lite)" agent
+check warm-rule "$(warm_run rule '')" agent
+rm -f "$H/.buddy/mcp-servers.json"
+mv -f "$H/curl-tools" "$H/bin/curl"; mv -f "$H/opencode-tools" "$H/.local/bin/opencode"
 names() { tools_run opencode; grep -o 'phone_ prefix.*exact names' "$H/oc-got"; }
 allowed() { tools_run agy; jq -r '[.[] | select(startswith("mcp("))] | join(" ")' "$H/agy-got"; }
 rm -f "$H/.buddy/phone-tools" "$H/tools.json"
@@ -467,6 +496,137 @@ check lite-note-pc-2 "$(lite_note 1 mypc/gemma)" 'shell||1'
 check lite-note-qwen4-2 "$(lite_note 1)" 'bash|inside the folder you start in. Then hand it over.|0'
 rm -rf "$H/.local/lib" "$H/.buddy/providers/mypc.json"
 rm -rf "$H/bin/curl" "$H/.local/bin/opencode" "$H/.local/bin/agy" "$H/.buddy/providers/onphone.json" "$H/.buddy/screen-prompt.md" "$H/.buddy/system-prompt.md"
+# Stop, Delete and what an earlier run left, before and beside a run's pid file. The stand-in for Claude Code leaves a
+# line in agent-ran each time it is started, and works for as long as the file "work" is there.
+rm -f "$H/bin/curl"
+for t in find flock sha256sum; do p=$(command -v "$t") && ln -sf "$p" "$H/bin/$t"; done
+printf '#!%s\necho x >> "%s/agent-ran"\necho '"'"'{"type":"system","session_id":"abc"}'"'"'\nfor i in {1..60}; do [ -e "%s/work" ] || break; sleep 1; done\n' \
+  "$H/bin/bash" "$H" "$H" > "$H/.local/bin/claude"
+chmod +x "$H/.local/bin/claude"
+tag_of() { printf '%s' "$1" | sha256sum | cut -c1-16; }
+helper() { HOME=$H BUDDY_TEST_UNTRACED=${UNTRACED-1} BUDDY_TEST_EVENTS="$H/events-stop" bash ../buddy-run "$@" >/dev/null 2>&1; }
+ran() { wc -l 2>/dev/null < "$H/agent-ran" | tr -d ' '; }
+said() { jq -r .type "$H/events-stop" 2>/dev/null | paste -sd, -; }
+until_there() { for _ in {1..100}; do [ -s "$1" ] && return 0; sleep 0.1; done; return 1; }
+afresh() { rm -f "$H/agent-ran" "$H/work"; : > "$H/events-stop"; }
+
+afresh
+helper test stop runstop "$(tag_of run-a)"
+helper run-a ask runstop claude 0 hi
+check stop-before-start "$(ran) $(said)" ' buddy_stopped,buddy_done'
+check stop-mark-used "$(ls "$H/.buddy/sessions/runstop" | grep -c cancel-)" 0
+afresh
+helper run-a ask runstop claude 0 hi
+check stop-once-only "$(ran) $(said)" '1 system,buddy_done'
+afresh
+helper test stop runstop "$(tag_of run-a)"
+helper run-b ask runstop claude 0 hi
+check stop-other-run "$(ran) $(said)" '1 system,buddy_done'
+helper test stop runstop
+helper test stop runstop2
+check stop-no-tag "$(ls "$H/.buddy/sessions/runstop" | grep -c cancel-) $(ls -d "$H/.buddy/sessions/runstop2" 2>/dev/null)" '1 '
+helper test stop runstop "../../../oops"
+check stop-bad-tag "$(ls "$H/.buddy/sessions/runstop" | grep -c cancel-)" 1
+# marks nobody used go a day later
+touch -d '2 days ago' "$H/.buddy/sessions/runstop/cancel-$(tag_of run-a)"
+: > "$H/.buddy/sessions/runstop/cancel-new"
+helper test prune 0123456789ab
+check stop-marks-pruned "$(ls "$H/.buddy/sessions/runstop" | grep cancel-)" 'cancel-new'
+
+afresh
+helper test delete rungone
+helper run-a ask rungone claude 0 hi
+check delete-before-start "$(ran) $(said) $(ls -d "$H/.buddy/sessions/rungone" 2>/dev/null)" '  '
+rm -f "$H/.buddy/gone/rungone" # (Buddy, when a backup brought the chat back)
+helper run-a ask rungone claude 0 hi
+check delete-chat-back "$(ran)" 1
+
+# A pid file with some other process's number (the phone was started again): no run, and that process is left alone
+foreign() { # foreign <case> <command…>: with a sleeping stranger's number in the chat's pid file
+  sleep 60 & local other=$!
+  printf '%s %s\n' "$other" 0123456789abcdef > "$H/.buddy/sessions/runstop/pid"
+  afresh
+  helper "${@:2}"
+  sleep 1
+  check "$1" "$(ran) $(kill -0 "$other" 2>/dev/null && echo alive)" "$want alive"
+  kill "$other" 2>/dev/null; wait "$other" 2>/dev/null
+}
+want=1 foreign foreign-ask run-c ask runstop claude 0 hi
+want='' foreign foreign-stop test stop runstop
+want='' foreign foreign-reap test reap runstop
+want='' foreign foreign-reap-orphan test reap-orphan runstop
+
+# A run without a tracer has lost its proot (here none has one): the next message ends it and is answered. One with a
+# tracer works on, and the message is refused. trace.py is the tracer, as proot is on the phone.
+cat > "$H/trace.py" <<'EOF'
+import ctypes, os, signal, sys
+libc = ctypes.CDLL(None, use_errno=True)
+libc.ptrace.argtypes = [ctypes.c_long, ctypes.c_long, ctypes.c_void_p, ctypes.c_void_p]
+pid = os.fork()
+if pid == 0:
+    os.kill(os.getpid(), signal.SIGSTOP)
+    os.execvp(sys.argv[1], sys.argv[1:])
+os.waitpid(pid, os.WUNTRACED)
+if libc.ptrace(0x4206, pid, None, 0x0E) != 0: # PTRACE_SEIZE, and all it starts too (TRACEFORK, VFORK, CLONE)
+    os.kill(pid, signal.SIGKILL)
+    sys.exit(9)
+os.kill(pid, signal.SIGCONT)
+while True:
+    at, st = os.waitpid(-1, 0x40000000) # __WALL
+    if not os.WIFSTOPPED(st):
+        if at == pid:
+            sys.exit(0)
+        continue
+    sig = os.WSTOPSIG(st)
+    libc.ptrace(7, at, None, None if st >> 16 or sig == signal.SIGTRAP else sig) # PTRACE_CONT, with its signal
+EOF
+start_run() { # start_run <token> [traced]: a run that works until "work" goes, in the background; its pid in RUNNING
+  rm -f "$H/.buddy/sessions/runstop/pid"; afresh; : > "$H/work"
+  ${2:+python3 "$H/trace.py"} env HOME="$H" BUDDY_TEST_EVENTS="$H/events-stop" bash ../buddy-run "$1" ask runstop claude 0 hi >/dev/null 2>&1 &
+  until_there "$H/agent-ran"
+  read -r RUNNING _ < "$H/.buddy/sessions/runstop/pid"
+}
+alive() { kill -0 "$RUNNING" 2>/dev/null && echo alive || echo ended; }
+start_run run-d
+rm -f "$H/work.next"
+helper run-e ask runstop claude 0 again & asked=$!
+for _ in {1..150}; do [ "$(ran)" = 2 ] && break; sleep 0.1; done
+check orphan-ended "$(alive) $(ran)" 'ended 2'
+rm -f "$H/work"; wait "$asked"
+check orphan-answered "$(jq -r 'select(.type == "buddy_error" and (.quiet | not)) | .text' "$H/events-stop" | grep -c 'still working')" 0
+# where the kernel says "no tracer" of everything (of the helper too), that says nothing: the run is left alone
+start_run run-d
+UNTRACED='' helper test reap-orphan runstop
+check no-tracers-shown "$(alive)" alive
+UNTRACED='' helper run-e ask runstop claude 0 again; code=$?
+check no-tracers-shown-ask "$code $(alive) $(ran)" '75 alive 1'
+helper test stop runstop "$(tag_of run-d)"
+check no-tracers-shown-stop "$(alive) $(jq -r 'select(.type == "buddy_stopped") | .buddy_run' "$H/events-stop")" "ended $(tag_of run-d)"
+rm -f "$H/work"
+start_run run-d
+helper test reap-orphan runstop
+check orphan-reaped "$(alive) $(ls "$H/.buddy/sessions/runstop/pid" 2>/dev/null)" 'ended '
+rm -f "$H/work"
+start_run run-d
+helper test delete runstop
+sleep 1
+check delete-while-running "$(alive) $(ls -d "$H/.buddy/sessions/runstop" 2>/dev/null)" 'ended '
+rm -f "$H/work" "$H/.buddy/gone/runstop"
+mkdir -p "$H/.buddy/sessions/runstop"
+if command -v python3 >/dev/null && python3 "$H/trace.py" true 2>/dev/null; then
+  start_run run-f traced
+  helper test reap-orphan runstop
+  check traced-goes-on "$(alive)" alive
+  helper run-g ask runstop claude 0 again; code=$?
+  check traced-refuses "$code $(alive) $(ran)" '75 alive 1'
+  # stopped by its own tag, the other's Stop (that of the message it refused) leaving it alone
+  helper test stop runstop "$(tag_of run-g)"
+  check traced-other-stop "$(alive)" alive
+  helper test stop runstop "$(tag_of run-f)"
+  check traced-stopped "$(alive)" ended
+  rm -f "$H/work"
+else echo "skip the runs with a tracer (no python3 that may trace)"; fi
+wait
 n=$((n + 1))
 if command -v javac >/dev/null && command -v java >/dev/null; then bash ../../tools/limits-test.sh || failed=$((failed + 1))
 else echo "skip limits-test (no JDK)"; fi

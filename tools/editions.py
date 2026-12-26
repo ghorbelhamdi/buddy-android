@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Reads tools/editions.list, the one list of what goes into each app (github, fdroid, play, mcp).
+"""Reads tools/editions.list, the one list of what goes into each app (github, fdroid, play, mcp,
+watch, watch-play).
 
   editions.py apps                     the apps, one per line
   editions.py id <app>                 the application id
   editions.py apk <app>                the path of the APK build.sh writes
   editions.py min-sdk <app>            the oldest API level it runs on
+  editions.py code-add <app>           what is added to VERSION_CODE for its version code
   editions.py paths <kind> <app>       the paths of that kind for the app that exist, in list order
   editions.py paths --all <kind> <app> the same, including paths that don't exist yet
   editions.py stage <app> <dir>        copies the app's assets-pick files into <dir> with their relative paths and
@@ -17,7 +19,8 @@ import os
 import shutil
 import sys
 
-KINDS = ("java", "res", "res-overlay", "assets", "assets-pick", "manifest", "manifest-add", "jnilibs", "engine")
+KINDS = ("java", "java-debug", "res", "res-overlay", "assets", "assets-pick", "manifest", "manifest-add", "jnilibs",
+         "engine")
 
 
 class ListError(Exception):
@@ -37,23 +40,30 @@ def min_sdk(path, app):
     return int(levels[app])
 
 
+def code_add(path, app):
+    """What the app's version code has on top of BuildInfo's VERSION_CODE: 0 without a line."""
+    return int(read(path)[4].get(app, 0))
+
+
 def read(path):
-    """parse's three, and the min-sdk lines by app."""
-    ids, apks, levels, rows = {}, {}, {}, []
+    """parse's three, and the min-sdk and code-add lines by app."""
+    ids, apks, levels, adds, rows = {}, {}, {}, {}, []
     with open(path, encoding="utf-8") as f:
         for n, raw in enumerate(f, 1):
             fields = raw.split("#", 1)[0].split()
             if not fields:
                 continue
             kind = fields[0]
-            if kind in ("id", "apk", "min-sdk"):
+            if kind in ("id", "apk", "min-sdk", "code-add"):
                 if len(fields) != 3:
                     raise ListError("%s:%d: '%s' takes an app and one value" % (path, n, kind))
-                target = {"id": ids, "apk": apks, "min-sdk": levels}[kind]
+                target = {"id": ids, "apk": apks, "min-sdk": levels, "code-add": adds}[kind]
                 if fields[1] in target:
                     raise ListError("%s:%d: a second '%s' line for %s" % (path, n, kind, fields[1]))
                 if kind == "min-sdk" and not fields[2].isdigit():
                     raise ListError("%s:%d: min-sdk takes an API level, not '%s'" % (path, n, fields[2]))
+                if kind == "code-add" and not fields[2].isdigit():
+                    raise ListError("%s:%d: code-add takes a number, not '%s'" % (path, n, fields[2]))
                 target[fields[1]] = fields[2]
             elif kind in KINDS:
                 if len(fields) < 3:
@@ -61,7 +71,7 @@ def read(path):
                 rows.append((n, kind, fields[1], fields[2:]))
             else:
                 raise ListError("%s:%d: unknown kind '%s'" % (path, n, kind))
-    for kind, target in (("apk", apks), ("min-sdk", levels)):
+    for kind, target in (("apk", apks), ("min-sdk", levels), ("code-add", adds)):
         for app in target:
             if app not in ids:
                 raise ListError("%s: %s line for %s, which has no id line" % (path, kind, app))
@@ -79,7 +89,7 @@ def read(path):
         if kind == "assets-pick" and not files:
             raise ListError("%s:%d: assets-pick names no files" % (path, n))
         entries.append((kind, p, apps, files))
-    return ids, apks, entries, levels
+    return ids, apks, entries, levels, adds
 
 
 def main(argv):
@@ -104,6 +114,8 @@ def main(argv):
             print((ids if argv[0] == "id" else apks)[app_arg(argv[1])])
         elif len(argv) == 2 and argv[0] == "min-sdk":
             print(min_sdk(os.path.join(root, "tools", "editions.list"), app_arg(argv[1])))
+        elif len(argv) == 2 and argv[0] == "code-add":
+            print(code_add(os.path.join(root, "tools", "editions.list"), app_arg(argv[1])))
         elif len(argv) in (3, 4) and argv[0] == "paths":
             every = argv[1] == "--all"
             kind, app = argv[-2], app_arg(argv[-1])

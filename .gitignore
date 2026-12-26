@@ -4,6 +4,7 @@ build/
 app/src/main/jniLibs/
 app/build/
 mcp-app/build/
+watch-app/build/
 dist/
 .gradle/
 .kotlin/

@@ -36,7 +36,7 @@
     <string name="onboarding_safety_auto_title">Bekerja sendiri</string>
     <string name="onboarding_safety_auto_text">Tanpa pop-up: agen langsung melakukan apa yang Anda minta, seperti menyalakan kamera atau lampu.</string>
     <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
-    <string name="onboarding_safety_note">Anda dapat mengubahnya per aplikasi kapan saja: Setelan → Keamanan dan persetujuan → Izin aplikasi. Setel aplikasi ke Percaya agar agen bisa bekerja di sana tanpa pop-up, atau ke Ketat agar Buddy sendiri yang bertanya kepada Anda.</string>
+    <string name="onboarding_safety_note">Anda dapat mengubahnya per aplikasi kapan saja: Setelan → Keamanan dan persetujuan → Izin aplikasi. Setel aplikasi ke “Percaya” agar agen bisa bekerja di sana tanpa pop-up, atau ke “Tanya dulu” agar Buddy sendiri yang bertanya kepada Anda.</string>
     <!-- "Settings" = Android's Settings app. -->
     <string name="onboarding_try_text">Coba tugas pertama. Buddy akan membuka Setelan dan membacanya untuk Anda.</string>
     <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
@@ -103,8 +103,7 @@
     <string name="bubble_pill_hold_hint">tekan lama balon untuk Akhiri tugas dan lainnya</string>
     <!-- %1$s: the current status text. -->
     <string name="bubble_pill_status_hold_hint">%1$s · tekan lama balon untuk Akhiri tugas dan lainnya</string>
-    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide
-         (about 12 characters); longer labels are cut off. -->
+    <!-- Hold menu: the actions in a column out of the bubble while it is held, each with its name beside it. Keep them short. -->
     <string name="menu_stop_task">Akhiri tugas</string>
     <string name="menu_pause">Jeda</string>
     <!-- Dictate an extra instruction for the agent while it works. -->
@@ -194,7 +193,6 @@
     <string name="steps_none">Belum ada langkah untuk chat ini.</string>
     <string name="steps_run">%1$s · %2$s · %3$d langkah · %4$s</string>
     <string name="steps_run_live">%1$s · %2$d langkah sejauh ini</string>
-    <string name="steps_context">konteks %1$s</string>
     <string name="steps_no_actions">Tidak ada tindakan di ponsel dalam eksekusi ini.</string>
     <string name="steps_earlier">%1$d langkah sebelumnya tidak ditampilkan.</string>
     <string name="steps_done">selesai</string>
@@ -219,8 +217,10 @@
     <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
     <string name="setup_step_name_a11y">Aktifkan layanan aksesibilitas</string>
     <string name="setup_outside_background">Bekerja di latar belakang</string>
+    <string name="setup_outside_background_short">Agen di sesi Anda sendiri bekerja di layar tersembunyi, jadi Anda tetap bisa memakai ponsel. Perlu mode latar belakang.</string>
     <string name="setup_outside_background_info">Agen di sesi Anda sendiri bekerja di layar tersembunyi, seperti chat dalam mode latar belakang: Anda tetap memakai ponsel, dan mereka terus berjalan saat ponsel terkunci. Kartu dan pertanyaan tetap datang kepada Anda. Langkah yang perlu mata Anda, seperti masuk akun, membawa aplikasinya ke layar Anda. Perlu mode latar belakang yang sudah disiapkan.</string>
-    <string name="setup_live_agent">Suara langsung memakai</string>
+    <string name="setup_live_agent">Agen untuk suara langsung</string>
+    <string name="setup_assist_opens">Tombol asisten membuka</string>
     <string name="setup_live_agent_default">Default</string>
     <string name="setup_live_agent_info">Suara langsung dari menahan gelembung atau tombol daya memulai chat baru dengan agen ini. Default adalah agen default-mu (sekarang %1$s).</string>
     <string name="setup_live_continue">Lanjutkan chat terakhir</string>
@@ -228,6 +228,7 @@
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Kontrol ponsel</string>
     <string name="phone_control_info">Izinkan agen membaca, mengetuk, dan mengetik di layar serta tampilkan gelembung mengambang. Chat dan lampiran tetap berfungsi saat opsi ini nonaktif.</string>
+    <string name="phone_control_short">Agen bisa membaca, mengetuk, dan mengetik untuk Anda</string>
     <string name="chat_only">Lanjutkan hanya dengan chat</string>
     <string name="phone_control_off">Kontrol ponsel dinonaktifkan di setelan Buddy.</string>
     <string name="setup_chat_bubble">Balon chat</string>
@@ -247,6 +248,10 @@
     <string name="setup_tap_panel_info">Membuka chat mengambang di atas aplikasi yang sedang Anda gunakan. Tekan lama balon untuk opsi lainnya.</string>
     <!-- Explains the "Full app" choice. -->
     <string name="setup_tap_app_info">Membuka chat dalam layar penuh di Buddy. Tekan lama balon untuk opsi lainnya.</string>
+    <string name="settings_bubble_panel">Ketukan membuka chat</string>
+    <string name="settings_bubble_talk">Ketukan membuka mikrofon</string>
+    <string name="settings_bubble_app">Ketukan membuka Buddy layar penuh</string>
+    <string name="settings_bubble_off">Balon chat nonaktif</string>
     <!-- Setting: the size of the floating chat panel. Title above two short choices. -->
     <string name="setup_panel_size">Ukuran panel chat</string>
     <!-- Choice: the panel fills the screen. Keep it short. -->
@@ -258,6 +263,7 @@
     <string name="setup_tap_to_talk_info">Satu ketukan membuka mikrofon: ucapkan keinginan Anda dan pesan terkirim saat Anda berhenti sejenak. Tekan lama balon untuk membuka chat dan lainnya.</string>
     <string name="setup_voice_cards">Jawab kartu dengan suara</string>
     <string name="setup_voice_cards_info">Setelah kartu dibacakan, Buddy mendengarkan: ucapkan “setujui” atau “tolak”, atau opsi yang Anda inginkan. Memerlukan “Bacakan balasan”. Tidak saat ponsel terkunci. Siapa pun yang berada dalam jangkauan suara bisa menjawab.</string>
+    <string name="setup_voice_cards_short">Siapa pun yang mendengar bisa menjawab</string>
     <string name="voice_card_approval">Buddy memerlukan persetujuan Anda. %1$s</string>
     <string name="voice_card_question">Buddy bertanya: %1$s Opsi: %2$s</string>
     <string name="voice_card_hint">Ucapkan setujui atau tolak.</string>
@@ -269,7 +275,8 @@
     <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
     <string name="setup_check_updates_info">Anda memakai Buddy %1$s. Atau minta agen mana pun: “update dirimu”.</string>
     <string name="setup_ask_new_apps">Tanyakan untuk setiap aplikasi baru</string>
-    <string name="setup_ask_new_apps_info">Saat pertama kali agen bekerja di aplikasi yang belum Anda atur di %1$s, Buddy bertanya apakah agen boleh bekerja sendiri di sana atau harus bertanya dulu, dan menyimpan jawaban Anda untuk aplikasi itu. Hanya di chat dengan mode Tanya, dan tidak pernah untuk aplikasi perbankan dan pembayaran, Setelan, dan toko aplikasi, yang selalu bertanya.</string>
+    <string name="setup_ask_new_apps_info">Saat pertama kali agen bekerja di aplikasi yang belum Anda atur di %1$s, Buddy bertanya apakah agen boleh bekerja sendiri di sana atau harus bertanya dulu, dan menyimpan jawaban Anda untuk aplikasi itu. Hanya di chat dengan mode “Per aplikasi”, dan tidak pernah untuk aplikasi perbankan dan pembayaran, Setelan, dan toko aplikasi, yang selalu bertanya.</string>
+    <string name="setup_ask_new_apps_short">Sekali per aplikasi. Perbankan, Setelan, dan toko aplikasi selalu bertanya</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <!-- Android's installer is open. Install is the installer's button: use the label Android shows in your language. -->
@@ -304,6 +311,18 @@
     <string name="background_using_screen">Buddy sedang memakai layar sebentar…</string>
     <string name="background_ready">Siap</string>
     <string name="background_ready_info">Aktifkan per chat: Opsi chat → Bekerja di latar belakang.</string>
+    <string name="background_ready_short">Agen bisa bekerja di layar yang tidak Anda lihat.</string>
+    <string name="settings_background_ready">Mode latar belakang siap</string>
+    <string name="settings_background_asleep">Mode latar belakang tidak berjalan</string>
+    <string name="background_mute_short">Aplikasi tidak bersuara selagi dipakai agen</string>
+    <string name="background_keep">Agar tetap berjalan</string>
+    <string name="background_restart_short">Perlu Wi-Fi sekali</string>
+    <string name="debug_lock_short">Buddy mengaktifkannya lagi saat Android menghentikannya</string>
+    <string name="background_fixed_short">Membuka port yang bisa dijangkau orang lain di jaringan Anda, tetapi hanya kunci Buddy yang bisa masuk</string>
+    <string name="background_shell_short">Pesan atau halaman yang mereka baca bisa mencoba menipu mereka</string>
+    <string name="background_shell_ask_short">Jika nonaktif, tidak ada penghalang antara agen yang tertipu dan ponsel Anda</string>
+    <string name="background_install_short">Kartu Buddy lalu menjadi satu-satunya pertanyaan</string>
+    <string name="background_about">Cara kerjanya dan apa yang aman</string>
     <string name="background_paired">Tersambung</string>
     <string name="background_asleep">Pembantunya tidak berjalan. Pembantu dimulai bersama tugas latar belakang pertama, atau sekarang. Setelah ponsel dimulai ulang, ketuk Mulai sekarang: Buddy mengaktifkan Proses debug nirkabel untuk itu (Wi-Fi harus terhubung).</string>
     <string name="background_start_now">Mulai sekarang</string>
@@ -311,14 +330,16 @@
     <string name="background_needs_linux">Mode latar belakang memerlukan Linux Buddy. Instal agen dulu.</string>
     <string name="background_needs_service">Aktifkan layanan aksesibilitas Buddy dulu.</string>
     <string name="background_no_dialog">Buddy tidak melihat dialog penyambungan tepat waktu. Coba lagi.</string>
-    <string name="background_remove">Hapus</string>
+    <string name="background_remove">Hapus mode latar belakang</string>
+    <string name="background_remove_title">Hapus mode latar belakang?</string>
     <string name="background_remove_text">Buddy melupakan penyambungan dan menghentikan pembantunya. Chat kembali bekerja di layar asli.</string>
     <string name="background_default">Chat baru bekerja di latar belakang</string>
     <string name="background_default_info">Setiap chat tetap punya tombolnya sendiri di Opsi chat.</string>
-    <string name="background_restart">Mulai lagi setelah ponsel dimulai ulang</string>
+    <string name="background_restart">Setelah dimulai ulang</string>
     <string name="background_restart_info">Setelah ponsel dimulai ulang, Buddy mengaktifkan Proses debug nirkabel dan memulai pembantunya sendiri, begitu kunci ponsel dibuka. Ini memerlukan Wi-Fi setelah mulai ulang, di jaringan yang selalu mengizinkan Proses debug nirkabel. Jika tidak berhasil, ketuk Mulai sekarang.</string>
     <string name="background_restart_cant">Ponsel ini tidak mengizinkan Buddy mengaktifkan Proses debug nirkabel sendiri, jadi fitur ini tidak bisa berfungsi di sini: setelah mulai ulang, ketuk Mulai sekarang.</string>
     <string name="chat_bg_connected">Terhubung</string>
+    <string name="chat_bg_pill">Tersembunyi</string>
     <string name="chat_bg_disconnected">Tidak terhubung</string>
     <string name="chat_bg_not_set_up">Belum disiapkan</string>
     <string name="chat_bg_checking">Memeriksa…</string>
@@ -346,6 +367,8 @@
     <string name="hub_tool_phone_shell">Perintah ponsel: %1$s</string>
     <string name="chat_background_short">Agen punya layar sendiri; Anda tetap bisa memakai ponsel.</string>
     <string name="chat_shell_ask_short">Kartu persetujuan menampilkan setiap perintah ponsel lebih dulu. Jika nonaktif, tidak ada penghalang antara agen yang tertipu dan ponsel Anda.</string>
+    <string name="schedule_wake_line">Siapa pun di dekat Anda bisa melihat layar selama berjalan</string>
+    <string name="chat_shell_ask_line">Jika nonaktif, agen yang tertipu bisa menjalankannya</string>
     <string name="tool_install_apk">Instal aplikasi</string>
     <string name="tool_install_apk_info">Membuka penginstal Android untuk aplikasi buatan agen; Anda yang mengetuk Instal</string>
     <string name="tool_wait_for_install">Tunggu instalasi</string>
@@ -365,7 +388,7 @@
     <string name="tool_sms_list_info">SMS terbaru; perlu Mode latar belakang</string>
     <string name="hub_tool_call_log">Membaca log panggilan</string>
     <string name="hub_tool_sms_list">Membaca SMS</string>
-    <string name="background_older">Pembantu dari sebelum pembaruan masih berjalan, jadi chat latar belakang mungkin masih berfungsi. Untuk memulai yang baru, Buddy perlu Debugging nirkabel sekali: ketuk Mulai sekarang.</string>
+    <string name="background_older">Pembantu dari sebelum pembaruan masih berjalan. Untuk memulai yang baru, Buddy perlu Debugging nirkabel sekali: ketuk Mulai sekarang.</string>
     <string name="routines_row">Tugas yang disimpan untuk diulang dalam hitungan detik</string>
     <plurals name="routines_row_saved">
         <item quantity="other">%d rutinitas</item>
@@ -375,7 +398,7 @@
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Biarkan debugging nirkabel tetap aktif</string>
     <string name="debug_lock_info">Saat ponsel mematikannya, Buddy menyalakannya lagi (di Wi-Fi), agar helper selalu bisa dimulai lagi.</string>
-    <string name="background_fixed">Mulai lagi tanpa Wi-Fi</string>
+    <string name="background_fixed">Tanpa Wi-Fi</string>
     <string name="background_fixed_info">Beberapa ponsel menghentikan pembantu saat kabel dicolokkan atau dicabut, dan biasanya perlu Wi-Fi untuk memulainya lagi. Jika ini aktif, proses debug ponsel juga menerima koneksi di port tetap sampai ponsel dimulai ulang, sehingga Buddy bisa memulai pembantu di mana saja. Perangkat lain di jaringan yang sama bisa menjangkau port ini, tetapi memerlukan kunci Buddy untuk masuk. Jika ponsel meminta izin proses debug untuk perangkat yang tidak Anda kenal, tolaklah.</string>
     <string name="background_fixed_on">Port terbuka sampai ponsel dimulai ulang. Sampai saat itu, debugging nirkabel boleh tetap mati. Setelah itu, pembantu memerlukan Wi-Fi satu kali.</string>
     <string name="background_fixed_later">Mulai berlaku saat pembantu dimulai lagi di Wi-Fi.</string>
@@ -397,7 +420,8 @@
     <string name="takeover_give_back">Kembalikan</string>
     <string name="takeover_more_time">Tambah waktu</string>
     <string name="takeover_stop">Hentikan di sini</string>
-    <string name="takeover_reminder">%1$s sudah menunggu satu menit selagi layarnya ada padamu. Tulis sesuatu untuknya (layarnya kembali bersama pesan itu), atau:</string>
+    <string name="takeover_reminder">%1$s menunggu layarnya. Jika kamu menulis pesan, layarnya kembali bersama pesan itu.</string>
+    <string name="wake_unlock">Buka kunci</string>
     <string name="takeover_note_back">Layarnya ada padamu selama %1$s lalu kamu kembalikan</string>
     <string name="takeover_note_stopped">Kamu menghentikannya di aplikasinya</string>
     <string name="takeover_failed">Aplikasi tidak bisa dikembalikan: %1$s</string>

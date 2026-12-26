@@ -5,6 +5,27 @@ final class WebPolicy {
     private WebPolicy() {
     }
 
+    /**
+     * Does a request's Host name the phone as its owner would: by its Tailscale address, or by the name Tailscale gives it
+     * (one word, or under ts.net)? Any other name is somebody else's that leads here.
+     */
+    static boolean phoneHost(String host, String address, int port) {
+        if (host == null || !host.endsWith(":" + port)) return false;
+        String h = host.substring(0, host.length() - (":" + port).length()).toLowerCase(java.util.Locale.ROOT);
+        return h.equals(address) || h.matches("[a-z0-9-]*[a-z-][a-z0-9-]*") || h.matches("([a-z0-9-]+\\.)+ts\\.net\\.?");
+    }
+
+    private static final java.util.Set<String> AGENT_FOLDERS = new java.util.HashSet<>(java.util.Arrays.asList(".claude", ".codex",
+            ".opencode", ".grok", ".muse", ".vibe", ".pi", ".copilot", ".gemini", ".agents", ".agent", "_agents", "_agent"));
+    private static final java.util.Set<String> AGENT_FILES = new java.util.HashSet<>(java.util.Arrays.asList(".mcp.json",
+            "opencode.json", "opencode.jsonc"));
+
+    /** Is this file or folder part of an agent's settings in a project? They can start commands: set on the phone only. */
+    static boolean agentSetting(String path) {
+        for (String part : path.split("/")) if (AGENT_FOLDERS.contains(part)) return true;
+        return AGENT_FILES.contains(path.substring(path.lastIndexOf('/') + 1));
+    }
+
     static boolean weaker(String old, String next, String strict, String middle, String loose) {
         java.util.List<String> modes = java.util.Arrays.asList(strict, middle, loose);
         int a = modes.indexOf(old), b = modes.indexOf(next);

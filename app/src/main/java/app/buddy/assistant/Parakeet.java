@@ -54,7 +54,7 @@ final class Parakeet {
             {"decoder.int8.onnx", "11845274", "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5"},
             {"joiner.int8.onnx", "6355277", "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"},
             {"encoder.int8.onnx", "652282294", "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479"}};
-    /** Parakeet v3's languages. Of Buddy's (Voice.LANGUAGES) it has all but Arabic, Turkish and Japanese. */
+    /** Parakeet v3's languages. Of Buddy's (SpokenLanguages) it has the European ones, without Turkish. */
     private static final java.util.Set<String> SUPPORTED = new java.util.HashSet<>(java.util.Arrays.asList(
             "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt",
             "ro", "sk", "sl", "es", "sv", "ru", "uk"));
@@ -78,7 +78,13 @@ final class Parakeet {
 
     /** Where the downloads land, in Buddy's Linux (with the models on this phone). */
     private static File dir(Context c) {
-        return new File(Linux.root(c), "root/.buddy/onphone/stt");
+        try {
+            LinuxPath.file(Linux.root(c), OnPhone.DIR + "/stt/model"); // (nor is a folder in it a link)
+            LinuxPath.file(Linux.root(c), OnPhone.DIR + "/stt/tmp");
+            return LinuxPath.file(Linux.root(c), OnPhone.DIR + "/stt");
+        } catch (java.io.IOException e) { // (a link: what it leads to is no download of ours)
+            return new File(c.getNoBackupFilesDir(), "no-stt");
+        }
     }
 
     /** The model the helper loads, out of Linux's reach (and out of Android's backups). */
@@ -222,7 +228,9 @@ final class Parakeet {
      * may have changed them since the archive's check), then takes them out of Linux.
      */
     private static String takeLibs(Context c) {
-        File from = new File(dir(c), "lib"), to = libDir(c), fresh = new File(to.getParentFile(), "lib.new");
+        File from = new File(dir(c), "lib");
+        if (Linux.isLink(from)) return c.getString(R.string.parakeet_lib_mismatch);
+        File to = libDir(c), fresh = new File(to.getParentFile(), "lib.new");
         Linux.deleteTree(fresh);
         fresh.mkdirs();
         try {
@@ -478,13 +486,13 @@ final class Parakeet {
         }
         finishing = false;
         l.onPartial("");
-        final EndOfSpeech eos = new EndOfSpeech(Prefs.voicePauseMs(app));
+        final EndOfSpeech eos = new EndOfSpeech(Voice.pauseMs());
         MicServer.levels = v -> {
             pieces.level(v); // (here, on the capture thread: it comes with its chunk)
             main.post(() -> {
                 if (listener != l || finishing) return;
                 l.onLevel(v);
-                if (eos.feed(v) && !Voice.held) finish(); // the user paused: send (not while the mic is held or locked)
+                if (eos.feed(v) && !Voice.overPauses()) finish(); // the user paused: send
             });
         };
         if (!MicServer.startCapture(app)) {

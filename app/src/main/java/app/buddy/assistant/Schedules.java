@@ -20,7 +20,6 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,9 +35,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * screen, and a partial wake lock lets the run finish with the screen off. Only when the agent needs the screen while
  * the phone is locked does the run wait (see awaitUnlock): a notification asks the user to unlock (with "Wake the
  * phone for this task" the screen comes on too, see WakeActivity), and after an hour without that the run stops.
- * A chat that's still working, an agent that isn't signed in, or Buddy's service being off while Phone control is on
- * skips the task with a notification. Another chat at work, a pause or no internet make it wait for an hour at most.
- * Main thread, except awaitUnlock (a phone tool's thread).
+ * An agent that isn't signed in, or Buddy's service being off while Phone control is on, skips the task with a
+ * notification. Other chats at work, and their cards, don't hold it up; its own chat does, and what it really shares
+ * with another (see holdFor, and awaitTurn for the phone's screen). How long it waits is in DueTasks, which keeps what
+ * waits over a restart too.
+ * Main thread, except awaitUnlock and awaitTurn (a phone tool's thread).
  *
  * A schedule can also start on events instead of, or as well as, times (see Events): the charger, Wi-Fi, a Bluetooth
  * device, the first unlock of the day. Those runs take the same way, within a daily cap and 10 minutes apart.
@@ -92,7 +93,8 @@ public final class Schedules extends BroadcastReceiver {
         String text = "";
         /**
          * Wake the phone for this task: when the run needs the screen while the phone sleeps, the screen comes on, and
-         * a lock screen without a PIN, pattern or fingerprint goes (see WakeActivity). Off unless the user turns it on.
+         * a lock screen without a PIN, pattern or fingerprint goes (see WakeActivity). A background chat's comes on
+         * only where its hidden screen sleeps with the phone's, and stays locked. Off unless the user turns it on.
          */
         boolean wake;
         /** Only tell the user when there's news: the agent can end a run without a notification (see ChatHub, QUIET). */
@@ -274,18 +276,19 @@ public final class Schedules extends BroadcastReceiver {
 
     static final String ACTION_FIRE = "app.buddy.assistant.SCHEDULE";
     private static final String CHANNEL = "schedules", TAG = "schedule";
-    /** How long a task waits for Buddy to be free, or a run for the user to unlock, before giving up. */
-    private static final long WAIT_MS = 3600_000L, LOOK_MS = 30_000L, UNLOCK_WAIT_MS = 45_000L;
+    /** How long a run waits for the user to unlock, or for another chat to leave the screen, before giving up. */
+    private static final long WAIT_MS = 3600_000L, LOOK_MS = 30_000L, SOON_MS = 3000L, UNLOCK_WAIT_MS = 45_000L,
+            LOOK_WAKE_MS = 10_000L;
     private static final Handler main = new Handler(Looper.getMainLooper());
-    /** Tasks whose time came while Buddy was busy: chat id → when they're given up (elapsedRealtime). Main thread. */
-    private static final Map<String, Long> waiting = new LinkedHashMap<>();
-    /** Of those, the ones an event started: chat id → the event, for the agent ("the charger is connected"). */
-    private static final Map<String, String> because = new java.util.HashMap<>();
+    /** Tasks whose time came and that wait, from listen on. Main thread. */
+    private static final DueTasks waiting = new DueTasks();
     /** Chats in a scheduled task's run (the phone tools look them up from their own threads). */
     private static final Set<String> running = ConcurrentHashMap.newKeySet();
     /** Runs waiting for the user to unlock, by chat id: until when (elapsedRealtime). */
     private static final Map<String, Long> needScreen = new ConcurrentHashMap<>();
-    private static PowerManager.WakeLock wake;
+    /** Runs waiting for another chat to leave the phone's screen, by chat id: how long already. */
+    private static final Map<String, ScreenTurn.Wait> needTurn = new ConcurrentHashMap<>();
+    private static PowerManager.WakeLock wake, lookWake;
     private static Context app;
     private static boolean pumping;
 
@@ -305,6 +308,10 @@ public final class Schedules extends BroadcastReceiver {
         public void onReceive(Context c, Intent i) {
             BuddyCore.get().keepRunning();
             sync(c.getApplicationContext());
+            // what runs in the Linux by now looks there again, and SSH sessions start without Buddy
+            if (Intent.ACTION_TIMEZONE_CHANGED.equals(i.getAction())) new Thread(() -> {
+                if (Linux.installed(c)) LinuxZone.follow(Linux.root(c));
+            }, "linux-zone").start();
         }
     }
 
@@ -327,6 +334,8 @@ public final class Schedules extends BroadcastReceiver {
 
     private static void set(Context c, Sessions.Session s, long after) {
         long at = s.schedule == null || s.schedule.paused ? 0 : s.schedule.next(after);
+        // the clock was set back, or the phone went west: this time of today had its run already
+        if (at != 0 && DueTasks.slot(at).equals(due(c).getString(RAN + s.id, null))) at = s.schedule.next(at);
         if (at == 0 && s.schedule != null && !s.schedule.paused) {
             // no time of its own (a plan of events only): no alarm, but a run an event started still waits its turn
             c.getSystemService(AlarmManager.class).cancel(alarm(c, s.id, 0));
@@ -354,8 +363,8 @@ public final class Schedules extends BroadcastReceiver {
     /** The chat's alarm goes (its schedule was removed, or the chat deleted), and whatever of it waited. */
     static void cancel(Context c, String id) {
         c.getSystemService(AlarmManager.class).cancel(alarm(c, id, 0));
-        waiting.remove(id);
-        because.remove(id);
+        drop(c, id);
+        due(c).edit().remove(RAN + id).apply();
         if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.SCHEDULE, id);
         clearNotice(c, id);
     }
@@ -374,7 +383,7 @@ public final class Schedules extends BroadcastReceiver {
 
     private static void cancelLater(Context c, Sessions.Session s, Later l) {
         c.getSystemService(AlarmManager.class).cancel(laterAlarm(c, s.id, l.id));
-        waiting.remove(s.id + "/" + l.id);
+        drop(c, s.id + "/" + l.id);
         if (Edition.ON_DEMAND_SERVICE) CoreService.release(c, CoreService.Why.SCHEDULE, s.id + "/" + l.id);
     }
 
@@ -422,13 +431,33 @@ public final class Schedules extends BroadcastReceiver {
             c.getSystemService(AlarmManager.class).cancel(alarm(c, String.valueOf(id), 0));
             return;
         }
-        set(c, s, Math.max(System.currentTimeMillis(), at)); // never this same time again
-        // an earlier time of this chat may still wait (several times a day): one run does for both, and it gets
-        // this time's full hour before it is given up
-        waiting.put(id, SystemClock.elapsedRealtime() + WAIT_MS);
-        if (Edition.ON_DEMAND_SERVICE) hold(c, s, id);
+        long now = System.currentTimeMillis();
+        // an earlier time of this chat may still wait (several times a day): one run does for both
+        enqueue(c, s, id, at > 0 ? at : now, null);
+        if (at > 0) due(c).edit().putString(RAN + id, DueTasks.slot(at)).apply();
+        set(c, s, Math.max(now, at)); // never this same time again
+        lookSoon();
+    }
+
+    /** A task is due: it waits here until pump starts it, written down in case Buddy ends before that. */
+    private static void enqueue(Context c, Sessions.Session s, String key, long at, String event) {
         listen(c);
-        pump();
+        waiting.add(key, at, event, System.currentTimeMillis());
+        save(c);
+        if (Edition.ON_DEMAND_SERVICE) hold(c, s, key);
+    }
+
+    /** It waits no more: it starts now, or never. */
+    private static void drop(Context c, String key) {
+        listen(c); // (what was written down is read first, or this would write it away)
+        if (waiting.remove(key)) save(c);
+    }
+
+    /** At once, not when Android gets to it: a task that is starting must not start again after a crash. */
+    private static void save(Context c) {
+        Set<String> now = waiting.save();
+        android.content.SharedPreferences p = due(c);
+        if (!now.equals(p.getStringSet("chats", new java.util.HashSet<>()))) p.edit().putStringSet("chats", now).commit();
     }
 
     /** Buddy Code: its service runs from a task's time on, until the task starts (its run holds it then) or is given up. */
@@ -436,28 +465,25 @@ public final class Schedules extends BroadcastReceiver {
         CoreService.need(c, CoreService.Why.SCHEDULE, key, c.getString(R.string.core_why_schedule, s.label()));
     }
 
-    /**
-     * Buddy Code: Android refused the service a task that is due needs, so it waits until the user opens Buddy (the
-     * notice asks them to). Android may end Buddy before that: the chats are saved, and serviceStarted takes them up.
-     * A message the agent scheduled isn't: it stays in its chat until it is sent, and sync sets its alarm again.
-     */
-    private static void saveDue(Set<String> keys) {
-        Set<String> chats = new java.util.HashSet<>();
-        for (String k : keys) if (k.indexOf('/') < 0) chats.add(k);
-        android.content.SharedPreferences p = due(app);
-        if (!chats.equals(p.getStringSet("chats", new java.util.HashSet<>()))) p.edit().putStringSet("chats", chats).apply();
-    }
+    /** In due: a chat's last time of day that came (DueTasks.slot). */
+    private static final String RAN = "ran ";
 
+    /** What waits (DueTasks.save); a message the agent scheduled isn't here, it stays in its chat until it is sent. */
     private static android.content.SharedPreferences due(Context c) {
         return c.getSharedPreferences("due_tasks", Context.MODE_PRIVATE);
     }
 
-    /** Buddy Code: the service refused before runs now, so what waited for it starts, with its full hour again. */
+    /** Buddy Code: the service refused before runs now, so what waited for it starts, with its full wait again. */
     static void serviceReady(Context c) {
         listen(c);
-        for (String key : new ArrayList<>(waiting.keySet())) waiting.put(key, SystemClock.elapsedRealtime() + WAIT_MS);
-        pump();
+        again();
+        lookSoon();
         for (String key : CoreService.holders(CoreService.Why.SCHEDULE)) if (key.startsWith(AUTO)) autoWake(c, key.substring(AUTO.length()));
+    }
+
+    /** What waits only until the user opened Buddy (its notice asked them to) isn't given up for that. */
+    private static void again() {
+        for (String key : waiting.keys()) waiting.get(key).since = System.currentTimeMillis();
     }
 
     private static final String AUTO = "auto ";
@@ -471,14 +497,16 @@ public final class Schedules extends BroadcastReceiver {
         CoreService.release(c, CoreService.Why.SCHEDULE, AUTO + id);
     }
 
+    /** Does this chat's task wait for its turn? Main thread. */
+    static boolean waits(String chat) {
+        return waiting.has(chat);
+    }
+
     /** The Scheduled page's Run now: the chat's task starts as at its time (or waits, as it would then). */
     static void runNow(Context c, Sessions.Session s) {
-        if (s.schedule == null || waiting.containsKey(s.id)) return;
-        app = c.getApplicationContext();
-        waiting.put(s.id, SystemClock.elapsedRealtime() + WAIT_MS);
-        if (Edition.ON_DEMAND_SERVICE) hold(c, s, s.id);
-        listen(c);
-        pump();
+        if (s.schedule == null || waiting.has(s.id)) return;
+        enqueue(c, s, s.id, System.currentTimeMillis(), null);
+        pump(); // (at once: who asked is told whether it started)
     }
 
     /**
@@ -486,14 +514,11 @@ public final class Schedules extends BroadcastReceiver {
      * scheduled one does. Not past the chat's cap for today, nor within 10 minutes of the last event that came for it.
      */
     static boolean fireEvent(Context c, Sessions.Session s, String english) {
-        if (s.schedule == null || s.schedule.paused || waiting.containsKey(s.id)) return false;
+        if (s.schedule == null || s.schedule.paused || waiting.has(s.id)) return false;
         if (!Events.allowed(c, s)) return false;
         Events.tried(c, s.id);
-        because.put(s.id, english);
-        waiting.put(s.id, SystemClock.elapsedRealtime() + WAIT_MS);
-        if (Edition.ON_DEMAND_SERVICE) hold(c, s, s.id);
-        listen(c);
-        pump();
+        enqueue(c, s, s.id, System.currentTimeMillis(), english);
+        lookSoon();
         return true; // (taken: it runs, or waits its turn)
     }
 
@@ -519,10 +544,8 @@ public final class Schedules extends BroadcastReceiver {
             notice(c, s, c.getString(R.string.schedule_reminder_title), l.text);
             return;
         }
-        waiting.put(chat + "/" + id, SystemClock.elapsedRealtime() + WAIT_MS);
-        if (Edition.ON_DEMAND_SERVICE) hold(c, s, chat + "/" + id);
-        listen(c);
-        pump();
+        enqueue(c, s, chat + "/" + id, l.at, null);
+        lookSoon();
     }
 
     private static Later later(Sessions.Session s, String id) {
@@ -530,39 +553,64 @@ public final class Schedules extends BroadcastReceiver {
         return null;
     }
 
-    private static final Runnable look = Schedules::pump;
+    private static final DueTasks.Looks looks = new DueTasks.Looks(new DueTasks.Main() {
+        @Override
+        public void post(Runnable r, long ms) {
+            main.postDelayed(r, ms);
+        }
+
+        @Override
+        public void cancel(Runnable r) {
+            main.removeCallbacks(r);
+        }
+    }, Schedules::pump);
+
+    /**
+     * Something may let a task start: pump looks once the main thread is through with what it has. The phone stays awake
+     * for that, and for a team's leader about to carry on: the alarm or the run that kept it so may be over by then.
+     */
+    private static void lookSoon() {
+        if (waiting.isEmpty()) return;
+        if (lookWake == null) {
+            lookWake = app.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "buddy:schedule-look");
+            lookWake.setReferenceCounted(false);
+        }
+        lookWake.acquire(LOOK_WAKE_MS);
+        looks.soon();
+    }
 
     /** Starts what waits, skips what can't run, gives up on what waited too long. */
     private static void pump() {
         if (pumping || app == null) return;
         pumping = true;
         try {
-            if (Edition.ON_DEMAND_SERVICE) {
-                saveDue(CoreService.denied() ? waiting.keySet() : java.util.Collections.<String>emptySet());
-                if (CoreService.denied()) return; // (serviceReady comes back here)
-            }
+            if (Edition.ON_DEMAND_SERVICE && CoreService.denied()) return; // (serviceReady comes back here)
             ChatHub hub = ChatHub.get(app);
-            long now = SystemClock.elapsedRealtime();
-            for (String key : new ArrayList<>(waiting.keySet())) {
-                Long until = waiting.get(key);
+            boolean soon = false; // (a chat's run is over but for its last seconds: see atWork)
+            for (String key : waiting.keys()) {
+                DueTasks.Task t = waiting.get(key);
                 int slash = key.indexOf('/');
                 Sessions.Session s = hub.sessions.find(slash < 0 ? key : key.substring(0, slash));
                 Later l = s == null || slash < 0 ? null : later(s, key.substring(slash + 1));
-                if (until == null || s == null || (slash < 0 ? s.schedule == null : l == null)) {
-                    waiting.remove(key);
-                    because.remove(key);
+                if (t == null || s == null || (slash < 0 ? s.schedule == null : l == null)) {
+                    drop(app, key);
                     if (Edition.ON_DEMAND_SERVICE) CoreService.release(app, CoreService.Why.SCHEDULE, key);
                     continue;
                 }
-                String skip = noScreen(app) ? SetupState.accessText(app, FullFeatures.ACCESS_LOG) // its screen is how the agent works
-                        : !SetupState.signedIn(app, s.backend) ? app.getString(R.string.rules_log_not_signed_in, s.brainName())
-                        : s.running && l == null ? app.getString(R.string.schedule_skip_running) : null;
-                if (skip == null && busy(hub)) { // the agent's own message waits for its chat to finish, too
-                    if (now < until) continue;
-                    skip = app.getString(R.string.schedule_skip_busy);
+                // (an agent or model picked while the chat worked: this is its next message, so it goes there)
+                if (!s.nextAgent.isEmpty() && !atWork(hub, s)) hub.switchNow(s, false);
+                String agent = Models.next(s).agent; // (the picked one also while the chat still works)
+                String skip = SetupState.signedIn(app, agent) ? null : app.getString(R.string.rules_log_not_signed_in, Account.nameOf(agent));
+                if (skip == null) {
+                    DueTasks.Hold hold = holdFor(hub, s);
+                    DueTasks.Look look = DueTasks.look(t, hold, System.currentTimeMillis(), SystemClock.elapsedRealtime());
+                    if (look == DueTasks.Look.WAIT) {
+                        soon |= hold == DueTasks.Hold.CHAT && !s.running;
+                        continue;
+                    }
+                    if (look == DueTasks.Look.GIVE_UP) skip = whyNot(hold);
                 }
-                waiting.remove(key);
-                String event = because.remove(key);
+                drop(app, key); // (before it starts: whatever happens now, it doesn't start twice)
                 if (Edition.ON_DEMAND_SERVICE) CoreService.release(app, CoreService.Why.SCHEDULE, key); // (its run holds it now)
                 if (l != null) {
                     s.later.remove(l); // sent once, whatever happens now
@@ -570,18 +618,79 @@ public final class Schedules extends BroadcastReceiver {
                     hub.changed();
                 }
                 if (skip != null) notice(app, s, app.getString(R.string.schedule_skipped_title, s.label()), skip);
-                else start(s, l, event);
+                else start(s, l, t);
             }
-            main.removeCallbacks(look);
-            if (!waiting.isEmpty()) main.postDelayed(look, LOOK_MS);
+            if (waiting.isEmpty()) looks.stop();
+            else looks.again(soon ? SOON_MS : LOOK_MS);
         } finally {
             pumping = false;
         }
     }
 
+    /** What this chat's task has to wait for now. Other chats at work and cards waiting for the user are no reason. */
+    private static DueTasks.Hold holdFor(ChatHub hub, Sessions.Session s) {
+        if (atWork(hub, s)) return DueTasks.Hold.CHAT;
+        if (noScreen(app)) return DueTasks.Hold.SERVICE; // its screen is how the agent works
+        if (RunControl.paused() || RunControl.revoked() != null) return DueTasks.Hold.PAUSE;
+        if (AgentUpdates.updating(s.backend)) return DueTasks.Hold.SHARED;
+        boolean onPhone = onPhone(s);
+        for (Sessions.Session o : new ArrayList<>(hub.sessions.all)) {
+            if (o == s || !o.running) continue;
+            // the engine answers one chat at a time and keeps one chat's text read: two in turns would both read all
+            // of theirs again for every step. A chat whose card waits for the user isn't using it
+            if (onPhone && onPhone(o) && !BuddyCore.get().cards().waitingIn(o)) return DueTasks.Hold.SHARED;
+            if (memoryLow()) return DueTasks.Hold.SHARED; // one agent more, and Android may end the one at work
+        }
+        return !onPhone && !online() ? DueTasks.Hold.OFFLINE : DueTasks.Hold.NONE;
+    }
+
+    /** The chat itself works, or its team does, or its leader is about to carry on (Team.carryOnSoon). */
+    private static boolean atWork(ChatHub hub, Sessions.Session s) {
+        if (s.running || s.carrySoonUntil > SystemClock.elapsedRealtime() || outlived(s.id)) return true;
+        for (Sessions.Session h : Team.all(hub, s.id)) if (h.running) return true;
+        return false;
+    }
+
     /**
-     * Another chat at work (they'd share the screen), a pause, Stop's minute, a card waiting for the user or no
-     * internet: the task waits, as notification rules' runs do.
+     * Is a run of this chat still going that Buddy doesn't count: one from before Buddy restarted, or one just ending?
+     * It would refuse the message (buddy-run looks at the same file), and the task would be lost.
+     */
+    private static boolean outlived(String chat) {
+        String path = "root/.buddy/sessions/" + chat + "/pid";
+        java.io.File f = new java.io.File(Linux.root(app), path);
+        // (from before the phone's own restart: that number is some other process's now)
+        if (f.lastModified() < System.currentTimeMillis() - SystemClock.elapsedRealtime()) return false;
+        try {
+            String pid = new String(LinuxPath.read(Linux.root(app), path, 200), java.nio.charset.StandardCharsets.UTF_8).trim().split(" ")[0];
+            return pid.matches("[0-9]+") && new java.io.File("/proc/" + pid).exists();
+        } catch (java.io.IOException e) { // (none, or it ended just now)
+            return false;
+        }
+    }
+
+    private static boolean onPhone(Sessions.Session s) {
+        Providers.P p = Providers.of(Models.effective(s));
+        return p != null && OnPhone.ID.equals(p.id);
+    }
+
+    private static boolean memoryLow() {
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+        app.getSystemService(android.app.ActivityManager.class).getMemoryInfo(m);
+        return m.lowMemory;
+    }
+
+    /** Why a task that waited is skipped, as it is. */
+    private static String whyNot(DueTasks.Hold hold) {
+        switch (hold) {
+            case SERVICE: return SetupState.accessText(app, FullFeatures.ACCESS_LOG);
+            case OFFLINE: return app.getString(R.string.schedule_skip_offline);
+            default: return app.getString(R.string.schedule_skip_day);
+        }
+    }
+
+    /**
+     * Another chat at work, a pause, Stop's minute, a card waiting for the user or no internet: a chat on Auto waits to
+     * send its message again, as notification rules' runs do (occupied). Scheduled tasks wait for less (see holdFor).
      */
     static boolean busy(ChatHub hub) {
         return occupied(hub) || !online();
@@ -600,8 +709,8 @@ public final class Schedules extends BroadcastReceiver {
                 || RunControl.paused() || RunControl.revoked() != null;
     }
 
-    /** event: what started it, when an event did (for the agent: "the charger is connected"), else null. */
-    private static void start(Sessions.Session s, Later l, String event) {
+    private static void start(Sessions.Session s, Later l, DueTasks.Task due) {
+        String event = due.event;
         String text = l != null ? l.text : s.schedule.text;
         boolean locked = Triggers.locked(app);
         StringBuilder prompt = new StringBuilder(l != null
@@ -614,6 +723,9 @@ public final class Schedules extends BroadcastReceiver {
                 : "[BUDDY_SCHEDULED] The user set this chat to send the message below " + s.schedule.english()
                 + ", and Buddy sent it now on its own: they may not be watching. Do it as if they had just typed it; "
                 + "approval cards still wait for them.\n");
+        if (due.late(System.currentTimeMillis())) {
+            prompt.append("It is late: it was due ").append(english(due.at)).append(" and had to wait until now.\n");
+        }
         if (locked && Hidden.on(app, s.id)) {
             // this chat works on a screen of its own: the lock doesn't stop its phone tools (issue #35: told
             // otherwise, the agent gave up without trying)
@@ -634,7 +746,7 @@ public final class Schedules extends BroadcastReceiver {
                     .append("a problem, or something for them to do.\n");
         }
         prompt.append('\n').append(text);
-        String err = ChatHub.get(app).sendScheduled(s, text, prompt.toString());
+        String err = ChatHub.get(app).sendScheduled(s, text, prompt.toString(), l != null);
         if (err != null) {
             notice(app, s, app.getString(R.string.schedule_skipped_title, s.label()), err);
             return;
@@ -661,6 +773,9 @@ public final class Schedules extends BroadcastReceiver {
     private static final ChatHub.Listener hubListener = new ChatHub.Listener() {
         @Override
         public void onChatsChanged() {
+            // (not at once: Auto may be about to hand this chat's message on, and others hear of its end after this. First
+            // here, so that the phone is kept awake for it before the ended run lets go below)
+            lookSoon();
             if (!running.isEmpty()) {
                 ChatHub hub = ChatHub.get(app);
                 for (String id : new ArrayList<>(running)) {
@@ -668,6 +783,7 @@ public final class Schedules extends BroadcastReceiver {
                     // (or its leader's turn is over and its team isn't done: the run goes on, see Team.carryOn)
                     if (s != null && ((s.running && s.scheduledRun) || s.carryScheduled)) continue;
                     running.remove(id);
+                    needTurn.remove(id);
                     if (needScreen.remove(id) != null) clearNotice(app, id);
                 }
                 if (running.isEmpty()) {
@@ -675,7 +791,6 @@ public final class Schedules extends BroadcastReceiver {
                     wakeOver();
                 }
             }
-            if (!waiting.isEmpty()) pump();
         }
 
         @Override
@@ -686,6 +801,7 @@ public final class Schedules extends BroadcastReceiver {
     private static void listen(Context c) {
         if (app != null) return;
         app = c.getApplicationContext();
+        waiting.load(due(app).getStringSet("chats", new java.util.HashSet<>()), System.currentTimeMillis());
         ChatHub.get(app).addListener(hubListener);
     }
 
@@ -693,18 +809,14 @@ public final class Schedules extends BroadcastReceiver {
     static void serviceStarted(Context c) {
         listen(c);
         sync(c);
-        if (Edition.ON_DEMAND_SERVICE) takeUpDue(c);
-    }
-
-    /** Buddy Code: tasks whose time came while Android refused the service, before it ended Buddy (saveDue). */
-    private static void takeUpDue(Context c) {
-        for (String id : new ArrayList<>(due(c).getStringSet("chats", new java.util.HashSet<>()))) {
-            Sessions.Session s = ChatHub.get(c).sessions.find(id);
-            if (s == null || s.schedule == null || s.schedule.paused || waiting.containsKey(id)) continue;
-            waiting.put(id, SystemClock.elapsedRealtime() + WAIT_MS);
-            hold(c, s, id);
+        if (Edition.ON_DEMAND_SERVICE) {
+            again();
+            for (String key : waiting.keys()) {
+                Sessions.Session s = ChatHub.get(c).sessions.find(key);
+                if (s != null) hold(c, s, key);
+            }
         }
-        pump();
+        lookSoon(); // what still waited when Buddy ended
     }
 
     // --------------------------------------------------- the screen while locked
@@ -736,7 +848,7 @@ public final class Schedules extends BroadcastReceiver {
         long stop = Math.min(until, now + UNLOCK_WAIT_MS);
         while (Triggers.locked(c) && SystemClock.elapsedRealtime() < stop) {
             Thread.sleep(1000);
-            main.post(() -> ChatHub.get(c).onToolActivity()); // waiting for the user isn't the agent hanging
+            main.post(() -> ChatHub.get(c).onToolActivity(chat)); // waiting for the user isn't the agent hanging
         }
         if (!Triggers.locked(c)) {
             needScreen.remove(chat);
@@ -751,15 +863,62 @@ public final class Schedules extends BroadcastReceiver {
                     + "the user to unlock it. Nothing was done. Call " + tool + " again to keep waiting for them, or "
                     + "finish what you can without the screen.";
         }
-        main.post(() -> { // an hour without the user: the run stops, and says so once
-            Sessions.Session s = ChatHub.get(c).sessions.find(chat);
-            if (s == null || !needScreen.containsKey(chat)) return;
-            needScreen.remove(chat);
-            s.scheduledRun = false; // this notification instead of the usual one at the end
-            ChatHub.get(c).stop(s);
-            notice(c, s, c.getString(R.string.schedule_stopped_title, s.label()), c.getString(R.string.schedule_skip_screen));
+        main.post(() -> { // an hour without the user
+            if (needScreen.remove(chat) != null) stopRun(c, chat, R.string.schedule_skip_screen);
         });
         return "STOPPED: the phone stayed locked for an hour, so this scheduled task is stopped. Don't call any more tools.";
+    }
+
+    /**
+     * A step on the phone's own screen (a phone tool's thread), by a chat or a session outside Buddy (key). When a
+     * scheduled task's run is one of the two that want the screen, the one that comes second waits a little for the
+     * other (ScreenTurn): null when it may go on, and then ScreenTurn.done follows; otherwise what the agent is told.
+     */
+    static String awaitTurn(BuddyCore c, String key, String tool) throws InterruptedException {
+        if (key == null) return null; // (Buddy's own run of a routine, which the user just started)
+        String chat = McpServer.CALLER_CHAT.get();
+        ChatHub hub = ChatHub.get(c);
+        java.util.function.Predicate<String> works = k -> {
+            Sessions.Session o = hub.sessions.find(k);
+            return o == null ? OutsideSessions.outside(k) : o.running;
+        };
+        long stop = SystemClock.elapsedRealtime() + UNLOCK_WAIT_MS, waited = 0;
+        while (true) {
+            if (McpServer.over(McpServer.CALLER_RUN.get())) return "STOPPED: this run is over. Nothing was done.";
+            boolean scheduled = chat != null && running.contains(chat);
+            // (another chat's card shows over the screen, where nothing may be tapped until it is answered)
+            boolean covered = scheduled && c.cards().ownsNotices() && c.cards().confirming();
+            if (!covered && ScreenTurn.take(key, scheduled, SystemClock.elapsedRealtime(), works)) {
+                if (chat != null) needTurn.remove(chat);
+                return null;
+            }
+            long now = SystemClock.elapsedRealtime();
+            if (scheduled) waited = needTurn.computeIfAbsent(chat, k -> new ScreenTurn.Wait()).held(now);
+            if (now >= stop || waited >= WAIT_MS) break;
+            Thread.sleep(1000);
+            main.post(() -> hub.onToolActivity(chat)); // waiting for the other chat isn't the agent hanging
+        }
+        if (chat == null || !needTurn.containsKey(chat)) {
+            return "BUSY: a scheduled task in another chat is using the phone's screen. Nothing was done. Call " + tool
+                    + " again to keep waiting for it, or finish what you can without the screen.";
+        }
+        if (waited < WAIT_MS) {
+            return "BUSY: another chat is using the phone's screen, or its question covers it. Nothing was done. Call " + tool
+                    + " again to keep waiting for it, or finish what you can without the screen.";
+        }
+        main.post(() -> {
+            if (needTurn.remove(chat) != null) stopRun(c, chat, R.string.schedule_skip_turn);
+        });
+        return "STOPPED: another chat used the phone's screen for an hour, so this scheduled task is stopped. Don't call any more tools.";
+    }
+
+    /** A run that waited an hour for something in vain stops, and says so once. */
+    private static void stopRun(Context c, String chat, int why) {
+        Sessions.Session s = ChatHub.get(c).sessions.find(chat);
+        if (s == null) return;
+        s.scheduledRun = false; // this notification instead of the usual one at the end
+        ChatHub.get(c).stop(s);
+        notice(c, s, c.getString(R.string.schedule_stopped_title, s.label()), c.getString(why));
     }
 
     // ---------------------------------------------------------- notifications
@@ -801,7 +960,7 @@ public final class Schedules extends BroadcastReceiver {
      */
     static String agentTool(Context c, String chat, String name, JSONObject a) throws Exception {
         if (chat == null) return "Only in Buddy's own chats.";
-        if (Triggers.ruleRun(chat)) return "Not available in a notification rule's run.";
+        if (Triggers.othersRun(chat)) return "Not available in a notification rule's run.";
         java.util.concurrent.FutureTask<String> t = new java.util.concurrent.FutureTask<>(() -> {
             Sessions.Session s = ChatHub.get(c).sessions.find(chat);
             if (s == null) return "This chat is gone.";

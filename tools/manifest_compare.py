@@ -4,7 +4,7 @@
   manifest_compare.py <app> <gradle apk> [--phone <apk>] [--classes]
   manifest_compare.py --self-test
 
-It compares the manifest of an APK Gradle built for <app> (github, fdroid, play or mcp) with the one the phone build
+It compares the manifest of an APK Gradle built for <app> (github, fdroid, play, mcp or watch) with the one the phone build
 makes: tools/manifest.py's manifest linked by aapt2, as tools/build-steps.sh does. Without --phone it runs those steps
 itself in a temporary folder, which needs aapt2 (on PATH or under $ANDROID_HOME/build-tools) and the framework jar
 (SDK_JAR, or $ANDROID_HOME/platforms/android-<compileSdk>); --phone compares with an APK build.sh made instead.

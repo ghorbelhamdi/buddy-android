@@ -1,13 +1,14 @@
 #!/bin/bash
 # Run by the Buddy app inside its built-in Linux (Alpine, through proot).
-#   buddy-run <token> ask <session> <claude|codex|opencode|agy|grok|copilot|pi|vibe|muse|hermes> <dev:0|1|rule|play> <message> [model] [attachment-ids]
+#   buddy-run <token|-> ask <session> <claude|codex|opencode|agy|grok|copilot|pi|vibe|muse|hermes> <dev:0|1|rule|play> <message> [model] [attachment-ids]
 #             [effort] [fresh] [lite] [folder]
 #     (folder: the chat's project folder, a path inside the workspace; none = the workspace itself)
 #     (rule: a notification rule's run, working for someone else's message: no shell, files or web tools;
 #      play: the Play version, which has no Linux tools at all)
 #                                    run the agent on the message in that session, streaming events to the app
-#   buddy-run <token> stop <session>       stop that session's running request
+#   buddy-run <token> stop <session> [tag]   stop that session's running request (tag: only that run, also before it began)
 #   buddy-run <token> reap <session>       end what is left of a run whose helper died, without a word to the chat
+#   buddy-run <token> reap-orphan <session>   the same, only when that run lost its proot; one in good health goes on
 #   buddy-run <token> delete <session> [forget]   remove that session's folder (forget: and its agents' own records)
 #   buddy-run <token> prune <id,id,...>    remove the folders of chats not in the list
 #   buddy-run <token> ping                 answer the app's setup check
@@ -19,8 +20,9 @@
 #   buddy-run <token> recent               list recent Claude Code / Codex sessions from their history (buddy_recent)
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
+# (-: the token comes as the first line of the input, where no other program can read it as it could a command line)
 # Every event sent to the app carries "buddy_session" so the app can route it.
-HELPER_VERSION=71
+HELPER_VERSION=73
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -29,6 +31,7 @@ D=$HOME/.buddy
 W=$D/work
 mkdir -p "$W" "$D/sessions"
 TOKEN=${1:-}
+[ "$TOKEN" != - ] || IFS= read -r TOKEN || TOKEN=
 CMD=${2:-}
 # Buddy's server, on the port the app passes: each Buddy app on the phone has its own (the default is the full Buddy's)
 URL=http://127.0.0.1:${BUDDY_PORT:-8765}
@@ -36,8 +39,11 @@ URL=http://127.0.0.1:${BUDDY_PORT:-8765}
 # the default is the full Buddy's). "recent" knows both apps' lines: a conversation can come from the other one.
 MARK=${BUDDY_MSG_MARK:-User message from the Buddy bubble:}
 
+# with_token: curl's settings with the run's token, for its -K, so that the token is on no command line (nor below: jq
+# finds it in its environment)
+with_token() { printf 'header = "Authorization: Bearer %s"\n' "$TOKEN"; }
 post() { # post one JSON event to the app
-  curl -s -m 5 -o /dev/null -X POST -H "Authorization: Bearer $TOKEN" \
+  curl -s -m 5 -o /dev/null -X POST -K <(with_token) \
     -H 'Content-Type: application/json' --data-binary @- "$URL/event"
 }
 # Tests (linux/test/run.sh, the runs): events go to a file instead of the app.
@@ -233,6 +239,32 @@ run_rec() {
   [ -f "$1" ] && read -r RP RT x < "$1" 2>/dev/null && [[ "$RP" =~ ^[0-9]+$ ]] && [ -z "$x" ] || { RP="" RT=""; return 1; }
 }
 run_pid() { run_rec "$1" && echo "$RP"; }
+# run_is <pid> <chat>: is this process that chat's run? A pid file can outlive its run, and after the phone's restart its
+# number can be any other process's: that one is no run, and never killed.
+run_is() {
+  local a=()
+  { mapfile -d '' -t -n 5 a; } 2>/dev/null < "/proc/$1/cmdline" || return 1
+  case ${a[1]:-} in buddy-run|*/buddy-run) ;; *) return 1 ;; esac
+  [ "${a[3]:-}" = ask ] && [ "${a[4]:-}" = "$2" ]
+}
+# run_orphan <pid> <chat>: has this run lost its proot? A healthy one always has a tracer, proot, so none at two looks a
+# second apart means it can neither work nor end by itself (see end_run). Anything that can't be read counts as healthy.
+# So does a "none" where it says nothing: a kernel that hides tracers says it of this helper too, which has its proot (the
+# tests have none: BUDDY_TEST_UNTRACED).
+untraced() {
+  local k v
+  while read -r k v; do
+    [ "$k" = TracerPid: ] && { [ "$v" = 0 ]; return; }
+  done 2>/dev/null < "/proc/$1/status"
+  return 1
+}
+run_orphan() {
+  [ -n "${BUDDY_TEST_UNTRACED:-}" ] || ! untraced "$$" || return 1
+  run_is "$1" "$2" && untraced "$1" && sleep 1 && run_is "$1" "$2" && untraced "$1"
+}
+# A chat that was deleted leaves this, outside its folder: a run of it that was still on its way doesn't start.
+# (a backup can bring the chat back: Buddy takes the mark away then, see ChatHub.startUp)
+GONE=$D/gone
 pid_publish() { # pid_publish <chat folder> <pid> <tag>
   local t="$1/pid.new.$$"
   printf '%s %s\n' "$2" "$3" > "$t" && mv -f "$t" "$1/pid"
@@ -464,16 +496,21 @@ case "$CMD" in
   stop)
     # (with the run's tag, the 4th argument: only that run, not one that began since the stop was asked for)
     SID=${3:-}; valid_sid "$SID" || exit 2
-    P=$D/sessions/$SID/pid
-    [ -d "$D/sessions/$SID" ] || exit 0
-    pid_lock "$D/sessions/$SID" || exit 1
-    if run_rec "$P"; then
-      [ -n "${4:-}" ] && [ -n "$RT" ] && [ "$4" != "$RT" ] && exit 0 # (an older helper's run has no tag)
-      rm -f "$P"
-      pid_unlock # (never held across telling the app or waiting for the run to end)
-      jq -cn --arg s "$SID" '{type:"buddy_stopped",buddy_session:$s}' | post
-      end_run "$RP"
+    S=$D/sessions/$SID P=$D/sessions/$SID/pid T=${4:-}
+    [[ "$T" =~ ^[0-9a-f]{16}$ ]] || T=""
+    [ -d "$S" ] || { [ -n "$T" ] && [ ! -e "$GONE/$SID" ] && mkdir -p "$S"; } || exit 0
+    pid_lock "$S" || exit 1
+    # that run hasn't said it is there: it may be about to. The mark, for it alone, has it end before its agent starts
+    # (an older helper's run has no tag)
+    if ! run_rec "$P" || { [ -n "$T" ] && [ -n "$RT" ] && [ "$T" != "$RT" ]; }; then
+      [ -n "$T" ] && : > "$S/cancel-$T"
+      exit 0
     fi
+    rm -f "$P"
+    pid_unlock # (never held across telling the app or waiting for the run to end)
+    # (whose end this is, as the chat's next run may be at work by the time it arrives)
+    jq -cn --arg s "$SID" --arg r "$RT" '{type:"buddy_stopped",buddy_session:$s,buddy_run:$r}' | post
+    run_is "$RP" "$SID" && end_run "$RP"
     exit 0 ;;
   reap)
     # the app saw this chat's helper die without a word: what is left of its run goes, quietly
@@ -485,13 +522,32 @@ case "$CMD" in
       [ -n "${4:-}" ] && [ -n "$RT" ] && [ "$4" != "$RT" ] && exit 0 # (an older helper's run has no tag)
       rm -f "$P"
       pid_unlock
-      end_run "$RP"
+      run_is "$RP" "$SID" && end_run "$RP"
     fi
+    exit 0 ;;
+  reap-orphan)
+    # Buddy started again and this chat was at work before: its run may go on in good health, and then it is left alone
+    SID=${3:-}; valid_sid "$SID" || exit 2
+    P=$D/sessions/$SID/pid
+    run_rec "$P" && run_orphan "$RP" "$SID" || exit 0
+    R=$RP
+    pid_lock "$D/sessions/$SID" || exit 1
+    run_rec "$P" && [ "$RP" = "$R" ] || exit 0 # (the chat's next message was here first)
+    rm -f "$P"
+    pid_unlock
+    end_run "$R"
     exit 0 ;;
   delete)
     SID=${3:-}; valid_sid "$SID" || exit 2
     S=$D/sessions/$SID
-    R=$(run_pid "$S/pid") && kill_tree "$R"
+    # (with the lock, so a run on its way is either there already, and ended here, or finds the mark. Without it when it
+    # can't be had: the chat goes all the same)
+    mkdir -p "$S" "$GONE" && pid_lock "$S"
+    : > "$GONE/$SID"
+    R=$(run_pid "$S/pid")
+    pid_unlock
+    # (one that lost its proot ends only when it is killed: see end_run)
+    if [ -n "$R" ] && run_is "$R" "$SID"; then if untraced "$R"; then end_run "$R"; else kill_tree "$R"; fi; fi
     # forget (an incognito chat, or the user's tick on the delete sheet): the agents own records of the conversation go
     # too. What couldn't be removed is said as it came, in $D/forget-failed-<session> (the app shows it), and the exit
     # is 3; nothing is tried again.
@@ -593,15 +649,19 @@ case "$CMD" in
       [ -n "$(find "$d" -maxdepth 0 -mmin -60)" ] && continue
       rm -rf "${d:?}"
     done
+    # marks nobody used up (a run that was refused, one that never started): no run is on its way for a day
+    find "$D"/sessions/*/ -maxdepth 1 -type f -name 'cancel-*' -mmin +1440 -exec rm -f {} + 2>/dev/null
+    find "$GONE" -maxdepth 1 -type f -mmin +1440 -exec rm -f {} + 2>/dev/null
     exit 0 ;;
   ask) SID=${3:-}; BACKEND=${4:-claude}; DEV=${5:-0}; MSG=${6:-}; MODEL=${7:-}; FILES=${8:-}; EFFORT=${9:-}
     [[ "$EFFORT" =~ ^[a-z]{1,16}$ ]] || EFFORT="" # the agent's own level names, whatever they are
     FRESH=${10:-}; LITE=0; [ "${11:-}" = lite ] && LITE=1; FOLDER=${12:-}; INCOGNITO=${13:-} ;;
-  *) echo "usage: buddy-run <token> ask|stop|reap|delete|prune|ping|cmdprocs|cmdkill ..." >&2; exit 2 ;;
+  *) echo "usage: buddy-run <token> ask|stop|reap|reap-orphan|delete|prune|ping|cmdprocs|cmdkill ..." >&2; exit 2 ;;
 esac
 
 valid_sid "$SID" || exit 2
 [ -z "$MSG" ] && exit 0
+[ -e "$GONE/$SID" ] && exit 0 # (the chat was deleted: nobody waits for a word of it)
 # A model of a service saved in Buddy (Settings, Agents and models) comes as @service/model. The agent is pointed at
 # the relay on Buddy, which adds the key (it never enters Linux); $D/providers/<service>.json says which kinds of
 # address the service has and its models context sizes.
@@ -697,11 +757,28 @@ typed_now() {
 # (from here to its pid file in place, alone: see pid_lock)
 RUNTAG=$(printf '%s' "$TOKEN" | sha256sum | cut -c1-16)
 # (a lock that can't be had is no run still going: not Helper.BUSY, so this helper's end ends the chat's "working")
-pid_lock "$S" || { event buddy_error "This session is busy. Try again in a moment."; exit 1; }
-if run_rec "$S/pid" && kill -0 "$RP" 2>/dev/null; then
+session_busy() { event buddy_error "This session is busy. Try again in a moment."; exit 1; }
+pid_lock "$S" || { [ -e "$GONE/$SID" ] || session_busy; exit 0; }
+while run_rec "$S/pid" && run_is "$RP" "$SID"; do
+  OLD=$RP
+  if ! run_orphan "$OLD" "$SID"; then
+    run_is "$OLD" "$SID" || break # (it ended while it was looked at)
+    pid_unlock
+    event buddy_error "This session is still working. Tap Stop first, or start another session."
+    exit 75 # (Helper.BUSY: the run that is still going ends the chat's "working", this helper's end doesn't)
+  fi
+  # what Android left of an earlier run: ended first, or two agents would be in the chat. Without the lock, as it takes
+  # seconds (a Stop meanwhile leaves its mark for this run), so who has the chat is looked at again after
+  rm -f "$S/pid"
   pid_unlock
-  event buddy_error "This session is still working. Tap Stop first, or start another session."
-  exit 75 # (Helper.BUSY: the run that is still going ends the chat's "working", this helper's end doesn't)
+  end_run "$OLD"
+  pid_lock "$S" || { [ -e "$GONE/$SID" ] || session_busy; exit 0; }
+done
+if [ -e "$GONE/$SID" ]; then # deleted while this run was on its way: what it made above goes again
+  drop_empty_own
+  rm -f "$S/pid.lock"
+  rmdir "$S" 2>/dev/null
+  exit 0
 fi
 
 # The chat was just switched to this agent: it starts a conversation of its own. One it had in this chat before
@@ -748,6 +825,13 @@ trap '[ -n "$RUN" ] && kill_tree "$RUN"; own_pid_gone; exit 1' TERM INT HUP
 # This run is the chat's from here on, while it gets ready too (fetching attachments, before its agent starts): a Stop
 # then ends it, and its agent never starts. Its tag (from its token, which stays out of the file) lets a stop that was
 # asked for an earlier run leave this one alone.
+# (one that came before this moment left a mark for this run: it ends as if stopped now)
+if [ -e "$S/cancel-$RUNTAG" ]; then
+  rm -f "$S/cancel-$RUNTAG"
+  pid_unlock
+  event buddy_stopped
+  exit 0
+fi
 pid_publish "$S" "$$" "$RUNTAG"
 pid_unlock
 
@@ -764,7 +848,7 @@ if [ -n "${FILES:-}" ]; then
   IFS=, read -ra ids <<< "$FILES"
   for id in "${ids[@]}"; do
     [[ "$id" =~ ^[A-Za-z0-9._-]{1,120}$ && "$id" != *..* ]] || continue
-    if curl -s -f -m 120 -H "Authorization: Bearer $TOKEN" "$URL/file/$id" -o "$S/files/$id"; then
+    if curl -s -f -m 120 -K <(with_token) "$URL/file/$id" -o "$S/files/$id"; then
       ATT+=("$S/files/$id")
       case "${id,,}" in *.jpg|*.jpeg|*.png|*.webp|*.gif) IMGS+=("$S/files/$id") ;; esac
     else
@@ -948,6 +1032,20 @@ mcp_extra() {
   if [ "${DEV:-}" = rule ] || [ ! -s "$D/mcp-servers.json" ]; then echo '[]'; return; fi
   jq -c '[.[] | select((.name // "") | test("^[a-z0-9_]{1,32}$")) | select(.name != "phone")]' "$D/mcp-servers.json" 2>/dev/null || echo '[]'
 }
+# Those of them that run as a command are started before the agent is: Buddy ends one that nobody used for a while, and
+# npx and uvx can take longer to start here than an agent waits for a server (10 seconds, some), which then answers
+# without its tools. Quick when they run already. One not there after a minute goes on starting, and so does the run.
+warm_servers() {
+  [ "${LITE:-0}" = 1 ] && return 0 # (a lite chat gets none of them)
+  local n w=()
+  for n in $(jq -r '.[] | select(.command == true) | .name' <<<"$EXTRA" 2>/dev/null); do
+    curl -s -m 60 -o /dev/null -X POST -K <(with_token) -H 'Content-Type: application/json' \
+      -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"initialize"}' "$URL/mcpx/$n" &
+    w+=("$!")
+  done
+  [ ${#w[@]} -eq 0 ] || wait "${w[@]}"
+  return 0
+}
 # A line for the agents that list MCP tools only by file (agy, grok): the other servers and their tools.
 mcp_extra_note() {
   jq -r 'map(select((.sigs // "") != "") | "\"" + .name + "\": " + .sigs) | if length > 0 then
@@ -959,7 +1057,7 @@ EXTRA=$(mcp_extra)
 
 # The phone's tools as Buddy's server lists them for this chat, a JSON array; nothing when it doesn't answer.
 phone_answer() {
-  curl -s -m 10 -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  curl -s -m 10 -X POST -K <(with_token) -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
     "$URL/mcp?chat=$SID" | jq -c '.result.tools | select(type == "array" and length > 0)' 2>/dev/null
 }
@@ -982,12 +1080,80 @@ phone_sigs() {
     | join(", ")' 2>/dev/null
 }
 
+# A project's own hooks, MCP servers and plugins are commands of whoever wrote that project: an agent that would start
+# them runs them only in a chat with Linux tools, where it may run commands anyway. Without them (and in a notification
+# rule's run) the project's plain instructions still go to the agent, as text.
+# The run's folder and those above it up to the workspace, the workspace first, by their real places.
+project_dirs() {
+  local top dir up=""
+  top=$(cd "$W" && pwd -P) && dir=$(cd "$CWD" && pwd -P) || return 1
+  while [ "$dir" != "$top" ]; do
+    case "$dir" in "$top"/*) ;; *) return 1 ;; esac
+    up=$dir$'\n'$up dir=${dir%/*}
+  done
+  printf '%s\n%s' "$top" "$up"
+}
+# A file's real path, when it is a plain file inside the workspace.
+in_work() {
+  local real
+  real=$(readlink -f "$1" 2>/dev/null) || return 1
+  case "$real" in "$(cd "$W" && pwd -P)"/*) [ -f "$real" ] && printf '%s\n' "$real" ;; *) return 1 ;; esac
+}
+# What Claude Code would read there by itself: each folder's CLAUDE.md files (AGENTS.md when there are none), the files
+# they bring in with @path, the rules, and the names of the skills. At most 40 KB: it goes in one argument.
+project_notes() {
+  local dirs=() files=() d f i seen=$'\n' left=40000 text head skills=""
+  mapfile -t dirs < <(project_dirs)
+  for d in "${dirs[@]}"; do
+    for f in "$d/CLAUDE.md" "$d/.claude/CLAUDE.md" "$d/CLAUDE.local.md"; do [ -f "$f" ] && files+=("$f"); done
+  done
+  [ ${#files[@]} -gt 0 ] || for d in "${dirs[@]}"; do
+    for f in "$d/AGENTS.md" "$d/.claude/AGENTS.md"; do [ -f "$f" ] && files+=("$f"); done
+  done
+  for d in "${dirs[@]}"; do
+    for f in "$d"/.claude/rules/*.md; do [ -f "$f" ] && files+=("$f"); done
+    [ "$DEV" = rule ] || for f in "$d"/.claude/skills/*/SKILL.md; do
+      f=$(in_work "$f") && skills+="- $f$(sed -n '2,20s/^description: */: /p' "$f" | head -1 | cut -c1-300)"$'\n'
+    done
+  done
+  for ((i = 0; i < ${#files[@]} && i < 50 && left > 0; i++)); do
+    f=$(in_work "${files[i]}") || continue
+    case "$seen" in *$'\n'"$f"$'\n'*) continue ;; esac
+    seen+=$f$'\n'
+    text=$(head -c "$left" "$f" | tr -d '\000')
+    head=$'\n\n'"Contents of $f (project instructions):"$'\n\n'
+    printf '%s%s' "$head" "$text"
+    left=$((left - ${#head} - $(printf '%s' "$text" | wc -c)))
+    while IFS= read -r d; do
+      case "$d" in "~/"*) d=$HOME/${d#??} ;; /*) ;; *) d=${f%/*}/$d ;; esac
+      files+=("$d")
+    done < <(printf '%s\n' "$text" | sed '/^ *```/,/^ *```/d; s/`[^`]*`//g' | grep -oE '(^|[[:space:]])@[^[:space:]]+' | sed 's/^[[:space:]]*@//')
+  done
+  [ -z "$skills" ] || printf '\n\nThe project'"'"'s own skills; read the file of one whose task comes up:\n%s' "${skills:0:8000}"
+}
+# The first of these files or folders in the run's folder or above it, when Linux tools are off: Muse Code and
+# Antigravity have no switch to leave a project's own hooks and servers out.
+project_runs() {
+  [ "$DEV" != 1 ] || return 1
+  local d f
+  while IFS= read -r d; do
+    for f in "$@"; do [ -e "$d/$f" ] || [ -L "$d/$f" ] || continue; printf '%s' "$d/$f"; return 0; done
+  done < <(project_dirs)
+  return 1
+}
+project_refused() { # project_refused <agent's name> <the file>
+  event buddy_error "$1 would run this project's own commands ($2), and Linux tools are off here. Turn them on for this \
+chat, or pick another agent."
+}
+
 # ---------------------------------------------------------------- Claude Code
 run_claude() {
-  local mcp tools n
-  mcp=$(jq -cn --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --arg auth "Bearer $TOKEN" --argjson x "$EXTRA" \
-    '{mcpServers:({phone:{type:"http",url:$url,headers:{Authorization:$auth},timeout:600000}}
-      + ($x | map({key:.name, value:{type:"http",url:($base + .name),headers:{Authorization:$auth},timeout:600000}}) | from_entries))}')
+  local tools n
+  ( umask 077
+    BUDDY_AUTH="Bearer $TOKEN" jq -cn --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --argjson x "$EXTRA" \
+      '$ENV.BUDDY_AUTH as $auth | {mcpServers:({phone:{type:"http",url:$url,headers:{Authorization:$auth},timeout:600000}}
+        + ($x | map({key:.name, value:{type:"http",url:($base + .name),headers:{Authorization:$auth},timeout:600000}}) | from_entries))}' \
+      > "$S/claude-mcp.json" )
   link_skills
   tools=("mcp__phone" "WebSearch" "WebFetch" "Read(/$S/files/**)" "Read(/$D/GUIDE.md)" "Skill"
     "Read(/$HOME/.agents/skills/**)" "Read(/$HOME/.claude/skills/**)")
@@ -1015,9 +1181,11 @@ run_claude() {
     hooks:{PostToolUse:[{matcher:"*", hooks:[{type:"command", command:$cmd, timeout:15}]}]}}')
   local args=(-p "$MSG" --output-format stream-json --verbose --include-partial-messages
     --settings "$settings"
-    --mcp-config "$mcp" --strict-mcp-config
+    --mcp-config "$S/claude-mcp.json" --strict-mcp-config
     --allowedTools "${tools[@]}" "${deny[@]}"
-    --append-system-prompt "$SYSTEM")
+    --append-system-prompt "$SYSTEM$([ "$DEV" = 1 ] || project_notes)")
+  # (none of the project's own settings, hooks or plugins: see project_dirs)
+  [ "$DEV" = 1 ] || args+=(--setting-sources user)
   [ -s "$S/claude-session" ] && args+=(--resume "$(cat "$S/claude-session")")
   [ -n "${MODEL:-}" ] && args+=(--model "${SVCM:-$MODEL}")
   [ -n "${EFFORT:-}" ] && args+=(--effort "$EFFORT")
@@ -1025,7 +1193,9 @@ run_claude() {
   # gets the real context size, not the one it guesses for a model it does not know; the plan stays for the rest
   local keyenv=()
   if [ -n "$SVC" ]; then
-    keyenv=(env -u ANTHROPIC_API_KEY ANTHROPIC_BASE_URL="$URL/llm/$SVC/a" ANTHROPIC_AUTH_TOKEN="$TOKEN"
+    unset ANTHROPIC_API_KEY
+    export ANTHROPIC_AUTH_TOKEN=$TOKEN
+    keyenv=(env ANTHROPIC_BASE_URL="$URL/llm/$SVC/a"
       ANTHROPIC_MODEL="$SVCM" ANTHROPIC_DEFAULT_OPUS_MODEL="$SVCM" ANTHROPIC_DEFAULT_SONNET_MODEL="$SVCM"
       ANTHROPIC_DEFAULT_HAIKU_MODEL="$SVCM" CLAUDE_CODE_SUBAGENT_MODEL="$SVCM")
     local win
@@ -1279,6 +1449,17 @@ ${app}- After a command, read its output before the next step. If a build fails,
 these exact names. Right at the start of a chat they can still be connecting: if one answers that there is no such \
 tool, it's not missing, call it again in your next step." > "$S/system.md"
   fi
+  # without Linux tools the project's own config and plugins stay out (see project_dirs), and OpenCode then leaves its
+  # AGENTS.md out too: those go in with Buddy's own instructions, the nearest first, as OpenCode has them
+  local own=() notes=() d f
+  if [ "$DEV" != 1 ]; then
+    own=(env OPENCODE_DISABLE_PROJECT_CONFIG=1)
+    while IFS= read -r d; do
+      for f in "$d/AGENTS.md" "$d/CLAUDE.md"; do
+        [ -f "$f" ] && { f=$(in_work "$f") && notes=("$f" "${notes[@]}"); break; }
+      done
+    done < <(project_dirs)
+  fi
   local cfg v2=0 v23=0
   oc2 && v2=1
   # OpenCode 2 before 2.3 ignores instructions given through OPENCODE_CONFIG_CONTENT (the model never saw this
@@ -1319,13 +1500,14 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   # OpenCode 2 only takes codemode under mcp.servers; without it the phone tools hide behind one "execute" tool
   local x=$EXTRA
   [ "${LITE:-0}" = 1 ] && x='[]'
-  cfg=$(jq -cn --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --arg auth "Bearer $TOKEN" --arg sys "$sysfile" \
+  cfg=$(BUDDY_AUTH="Bearer $TOKEN" jq -cn --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" \
+    --argjson sys "$(printf '%s\n' "${notes[@]}" "$sysfile" | jq -Rnc '[inputs | select(. != "")]')" \
     --arg dev "$DEV" --arg v2 "$v2" --arg v23 "$v23" --arg lite "${LITE:-0}" --arg att "${#ATT[@]}" --arg build "$BUILD" --argjson x "$x" '
-    {type:"remote", url:$url, headers:{Authorization:$auth}, oauth:false} as $phone
+    {type:"remote", url:$url, headers:{Authorization:$ENV.BUDDY_AUTH}, oauth:false} as $phone
     | ({phone:$phone} + ($x | map({key:.name, value:($phone + {url:($base + .name)})}) | from_entries)) as $all
     | (if $v2 == "1" then {mcp:{servers:($all | map_values(. + {codemode:false, timeout:{execution:600000}}))}}
        else {mcp:($all | map_values(. + {timeout:600000}))} end)
-    + {instructions:[$sys], autoupdate:false, share:"disabled"}
+    + {instructions:$sys, autoupdate:false, share:"disabled"}
     + (if $dev == "1" then {} elif $dev == "rule" then {permission:{bash:"ask", edit:"ask", webfetch:"ask"}}
        else {permission:{bash:"ask", edit:"ask"}} end)
     # lite: only the phone tools. Not those OpenCode has itself, nor those of MCP servers in the OpenCode config of
@@ -1348,11 +1530,15 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   if [ -n "$SVC" ]; then
     # (only the chat's model: this config goes in one environment variable, and Linux takes none of 128 KB, about
     # 1100 models: a service with a longer list could not start OpenCode at all)
-    cfg=$(jq -c --argjson c "$cfg" --arg url "$URL/llm/$SVC" --arg t "$TOKEN" --arg id "buddy-$SVC" --arg m "$SVCM" '
-      (if .local == true then {timeout:900000} else {} end) as $wait   # a local model: 15 minutes, as Buddy waits
-      | (if .openai != "" then {npm:"@ai-sdk/openai-compatible", options:({baseURL:($url + "/o"), apiKey:$t} + $wait)}
-       else {npm:"@ai-sdk/anthropic", options:({baseURL:($url + "/a/v1"), apiKey:$t} + $wait)} end) as $p
-      | $c + {provider:{($id):($p + {name:.name, models:({($m): (.models[$m] // {name:$m})} | with_entries(.value = ({name:.value.name}
+    cfg=$(BUDDY_CFG=$cfg BUDDY_KEY=$TOKEN jq -c --arg url "$URL/llm/$SVC" --arg id "buddy-$SVC" --arg m "$SVCM" '
+      # a local model: 15 minutes, as Buddy waits. The one on this phone also pauses while the phone is too hot, for up to
+      # ten minutes: no limit for the whole answer, and 30 minutes (as the relay) for its beginning, which OpenCode gives
+      # five, and between two parts of it. A model that gets nowhere is ended by Buddy
+      (if $id == "buddy-onphone" then {timeout:false, headerTimeout:1800000, chunkTimeout:1800000}
+       elif .local == true then {timeout:900000} else {} end) as $wait
+      | (if .openai != "" then {npm:"@ai-sdk/openai-compatible", options:({baseURL:($url + "/o"), apiKey:$ENV.BUDDY_KEY} + $wait)}
+       else {npm:"@ai-sdk/anthropic", options:({baseURL:($url + "/a/v1"), apiKey:$ENV.BUDDY_KEY} + $wait)} end) as $p
+      | ($ENV.BUDDY_CFG | fromjson) + {provider:{($id):($p + {name:.name, models:({($m): (.models[$m] // {name:$m})} | with_entries(.value = ({name:.value.name}
           + (if .value.window > 0 then {limit:{context:.value.window, output:([.value.window / 4, 32000] | min | floor)}}
              else {} end))))})}}' "$D/providers/$SVC.json") || return 1
   fi
@@ -1365,9 +1551,8 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   [ "${LITE:-0}" = 1 ] && [ "$v23" = 1 ] && [ ! -s "$S/opencode-session" ] && args+=(--title Buddy)
   [ -n "$SVC" ] && MODEL="buddy-$SVC/$SVCM"
   [ -n "${MODEL:-}" ] && args+=(-m "$MODEL")
-  local f
   for f in "${ATT[@]}"; do args+=(-f "$f"); done
-  cd "$CWD" && OPENCODE_CONFIG_CONTENT=$cfg opencode "${args[@]}" -- "$MSG" </dev/null 2>"$S/last-error.log"
+  cd "$CWD" && OPENCODE_CONFIG_CONTENT=$cfg "${own[@]}" opencode "${args[@]}" -- "$MSG" </dev/null 2>"$S/last-error.log"
 }
 
 # The model's thinking, from stdin, as a thinking block the chat shows folded (nothing when it is blank).
@@ -1476,8 +1661,8 @@ run_agy() {
     [ -e "$f" ] && [ "${f##*/}" != mcp_config.json ] && ln -sfn "$f" "$h/.gemini/config/${f##*/}"
   done
   ( umask 077
-    jq -n --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --arg auth "Bearer $TOKEN" --argjson x "$EXTRA" \
-      '{mcpServers:({phone:{url:$url, headers:{Authorization:$auth}, timeoutSeconds:600}}
+    BUDDY_AUTH="Bearer $TOKEN" jq -n --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --argjson x "$EXTRA" \
+      '$ENV.BUDDY_AUTH as $auth | {mcpServers:({phone:{url:$url, headers:{Authorization:$auth}, timeoutSeconds:600}}
         + ($x | map({key:.name, value:{url:($base + .name), headers:{Authorization:$auth}, timeoutSeconds:600}}) | from_entries))}' \
       > "$h/.gemini/config/mcp_config.json" )
   # the phone's tools as the server lists them, and their arguments: agy itself only lists tool names, and reads a
@@ -1822,8 +2007,8 @@ run_copilot() {
   local c=$S/copilot n f sys=$SYSTEM
   mkdir -p "$c/instructions/.github/instructions" "$c/read"
   ( umask 077
-    jq -n --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --arg auth "Bearer $TOKEN" --argjson x "$EXTRA" \
-      '{mcpServers:({phone:{type:"http", url:$url, headers:{Authorization:$auth}, tools:["*"], timeout:600000}}
+    BUDDY_AUTH="Bearer $TOKEN" jq -n --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" --argjson x "$EXTRA" \
+      '$ENV.BUDDY_AUTH as $auth | {mcpServers:({phone:{type:"http", url:$url, headers:{Authorization:$auth}, tools:["*"], timeout:600000}}
         + ($x | map({key:.name, value:{type:"http", url:($base + .name), headers:{Authorization:$auth}, tools:["*"],
             timeout:600000}}) | from_entries))}' > "$c/mcp.json" )
   # (--prompt=: a message that starts with "-" would be read as an option)
@@ -2443,6 +2628,7 @@ fi
 # ------------------------------------------------------------------------ run
 (
   trap - EXIT TERM INT HUP
+  warm_servers
   if [ "$BACKEND" = opencode ]; then
     if ! have opencode; then event buddy_error "OpenCode isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
     ended run_opencode | stream_opencode
@@ -2460,6 +2646,9 @@ fi
     if [ "$DEV" = rule ]; then event buddy_error "Antigravity can't run notification rules yet. Pick another agent for this rule."; exit 0; fi
     # (a new Linux around the old home folder has agy without its glibc)
     if ! why=$(agy_ready); then event buddy_error "$why"; exit 0; fi
+    if own=$(project_runs {.agents,.agent,_agents,_agent}/{hooks.json,mcp_config.json,plugins}); then
+      project_refused Antigravity "$own"; exit 0
+    fi
     # the last run's raw events stay in the session folder, for checking how agy reports its steps
     : > "$S/agy-last.jsonl"
     ended run_agy | stream_agy
@@ -2554,6 +2743,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     name="Mistral Vibe"
   elif [ "$BACKEND" = muse ]; then
     if [ ! -x "$MUSE" ]; then event buddy_error "Muse Code isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if own=$(project_runs .muse/hooks.json .mcp.json); then project_refused "Muse Code" "$own"; exit 0; fi
     : > "$S/muse-last.jsonl"
     ended run_muse | stream_muse
     status=${PIPESTATUS[0]}

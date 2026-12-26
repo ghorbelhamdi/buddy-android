@@ -42,6 +42,13 @@ final class ClaudeDictation {
         boolean discard;
         long holdStart, asked, headSince;
         String lastText = "";
+        /** When lastText last changed. */
+        long wordsAt;
+
+        /** The user is done talking, by this level: they paused, or only a noise goes on after their words. */
+        boolean over(float v) {
+            return eos.feed(v) || !lastText.isEmpty() && eos.noiseLeft(wordsAt, System.currentTimeMillis());
+        }
 
         Job(Voice.Listener l, Object owner, Context app, String code, EndOfSpeech eos) {
             this.l = l;
@@ -100,7 +107,7 @@ final class ClaudeDictation {
         if (!SetupState.planSignedIn(c, "claude")) return c.getString(R.string.dictation_claude_sign_in);
         final Context app = c.getApplicationContext();
         final String code = code(lang);
-        final Job j = new Job(l, owner, app, code, new EndOfSpeech(Prefs.voicePauseMs(c))); // the pause chosen in Settings (issue #118)
+        final Job j = new Job(l, owner, app, code, new EndOfSpeech(Voice.pauseMs())); // the pause chosen in Settings (issue #118)
         jobs.add(j);
         l.onPartial("");
         if (audio != null) { // (its turn in line, then written like any other)
@@ -114,7 +121,7 @@ final class ClaudeDictation {
         j.cap = MicServer.capture(app, v -> main.post(() -> {
             if (j.done || j.finishing) return;
             l.onLevel(v);
-            if (j.eos.feed(v) && !Voice.held) finish(j); // the user paused: send (not while the mic is held or locked)
+            if (j.over(v) && !Voice.overPauses()) finish(j); // the user paused: send
         }));
         boolean captured = j.cap != null;
         if (!captured) j.cap = MicServer.Capture.none();
@@ -142,7 +149,7 @@ final class ClaudeDictation {
     private static void next() {
         if (jobs.isEmpty()) {
             MicServer.levels = null;
-            MicServer.stop();
+            MicServer.release();
         } else if (jobs.get(0).headSince == 0) run(jobs.get(0));
     }
 
@@ -157,7 +164,7 @@ final class ClaudeDictation {
             } catch (Exception ignored) {
             } finally {
                 main.post(() -> {
-                    if (jobs.isEmpty()) MicServer.stop();
+                    if (jobs.isEmpty()) MicServer.release();
                 });
             }
         }, "claude-dictation-prep").start();
@@ -278,7 +285,7 @@ final class ClaudeDictation {
             j.cap.end();
         }
         MicServer.levels = null;
-        MicServer.stop();
+        MicServer.release();
         if (session != null && !session.exited) clearPrompt();
         for (Job j : all) if (!j.discard) j.l.onEnd(null);
     }
@@ -336,6 +343,7 @@ final class ClaudeDictation {
         if (session != null && !session.exited && lang.equals(sessionLang)) return;
         if (session != null) session.finish();
         session = null;
+        sessionLang = null; // (set once it can take words: one that failed to start is not used again)
         // first-run answers, folder trust, and the dictation language for this folder only
         // Claude Code's /voice checks that SoX is installed; recording itself goes through Buddy's stand-in rec/arecord
         String out = Linux.exec(c, "set -e; command -v sox >/dev/null || " + Linux.apk(60) + "add -q sox; mkdir -p " + DIR + "/.claude; f=/root/.claude.json; [ -s $f ] || echo '{}' > $f;"
@@ -348,7 +356,6 @@ final class ClaudeDictation {
         // stderr off the screen: the sound library's complaints would otherwise be read back as the words
         session = TermSession.startHidden(c, 200, 200, // Was 30x100, its box overflowed at ~950 characters
                 "cd " + DIR + " && exec claude 2>>/tmp/dictation.err");
-        sessionLang = lang;
         // wait for the prompt, then switch voice mode on (hold to talk)
         long until = System.currentTimeMillis() + 30_000;
         while (System.currentTimeMillis() < until && !session.exited && !session.emulator.screenText().contains("❯")) {
@@ -357,8 +364,13 @@ final class ClaudeDictation {
         if (session.exited || !session.emulator.screenText().contains("❯")) throw new Exception(c.getString(R.string.dictation_claude_code_no_start));
         Thread.sleep(400);
         session.write("/voice hold\r");
-        Thread.sleep(1500);
+        // voice mode can take seconds to come on; held before that, the key only types spaces and the words are lost
+        long asked = System.currentTimeMillis();
+        do Thread.sleep(100);
+        while (!session.exited && ClaudePrompt.voiceStarting(session.emulator.screenText(), System.currentTimeMillis() - asked));
+        if (session.exited) throw new Exception(c.getString(R.string.dictation_claude_code_no_start));
         clearPrompt();
+        sessionLang = lang;
     }
 
     /** Hold space: Claude Code's push-to-talk works from key repeat, so keep pressing it while the user talks. */
@@ -381,11 +393,15 @@ final class ClaudeDictation {
                     String t = promptText();
                     if (!t.equals(j.lastText)) {
                         j.lastText = t;
+                        j.wordsAt = System.currentTimeMillis();
                         j.l.onPartial(t);
                     }
                     // Claude's box holds about 18,000 characters in the 200x200 terminal;
                     // past that its start scrolls out of sight and is lost. Stop well before, the words kept as a draft
-                    if (!j.finishing && t.length() > SAFE_CHARS) Voice.interruptListening();
+                    if (!j.finishing && t.length() > SAFE_CHARS) {
+                        if (Voice.remote) Voice.finishRemote(); // (the watch gets the words so far)
+                        else Voice.interruptListening();
+                    }
                 }
                 main.postDelayed(this, 40);
             }

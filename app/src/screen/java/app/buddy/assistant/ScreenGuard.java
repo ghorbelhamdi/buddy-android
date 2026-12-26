@@ -42,10 +42,14 @@ final class ScreenGuard {
             return ownScreen("taps");
         }
         AccessibilityNodeInfo target = element != null ? element : hit;
-        if (target == null) return null;
+        if (target == null) throw new IllegalArgumentException("nothing to judge"); // (see guardBlind)
         String pkg = ScreenTools.str(target.getPackageName());
         firstUse(c, pkg);
         String mode = mode(c, pkg);
+        if (pastes(target) || hit != null && pastes(hit)) {
+            String blocked = guardPaste(c, target, pkg);
+            if (blocked != null) return blocked;
+        }
         if ("trust".equals(mode)) return null;
         String label = buttonLabel(target);
         // (what an incognito chat pressed isn't kept, and in Buddy MCP nothing else would say so later)
@@ -59,29 +63,296 @@ final class ScreenGuard {
         r.draft = draft == null ? null : draft.toString();
         r.floor = floor(pkg, target) || (hit != null && floor(ScreenTools.str(hit.getPackageName()), hit));
         boolean userAsks = Guard.listed(ctx, "ask", label, pkg);
-        boolean ask = userAsks || r.floor
-                || (Prefs.guardBuiltin(ctx) && (riskyLabel(target) != null || (hit != null && riskyLabel(hit) != null)));
+        boolean quickReply = quickReply(target);
+        String word = riskyLabel(target), under = hit == null ? null : riskyLabel(hit);
+        if (quickReply) { // (its text is on its button: what stands in a field belongs to another app)
+            field = null;
+            // (Buddy MCP compares this with the field, so it says none, and the card is what shows the reply)
+            r.draft = Edition.MCP ? null : rawButtonLabel(target, true);
+            if (r.draft != null) r.label = ScreenTools.cut(r.draft, 40);
+        }
+        r.about = about(r.floor ? rowName(target) : null, word, under);
+        boolean ask = userAsks || r.floor || quickReply || (Prefs.guardBuiltin(ctx) && (word != null || under != null));
         if (!ask) return "smart".equals(mode) ? review(c, r, target, field, true) : null;
-        r.send = sends(ctx, target) || (hit != null && sends(ctx, hit));
+        r.send = quickReply || sends(ctx, target) || (hit != null && sends(ctx, hit));
         // a send's draft is the message itself: an approval for another text doesn't cover it (a card asks instead)
-        r.named = r.send && r.draft != null;
+        r.named = r.send && (r.draft != null || quickReply);
         // what an OK given only for sending isn't spent on: a button whose own word pays, buys, deletes… Not a
         // "Send" in a money app (no send for a rule, but what the user's "Send 50 to Anna" was for), nor a
         // switch or a button on the user's list, which have no such word
         r.otherRisk = !r.send && (otherRisk(target) || otherRisk(hit));
         // the run rule covers a button that only sends, and not one the user listed as always asking
-        r.ruleEligible = !userAsks && sends(ctx, target) && (hit == null || riskyLabel(hit) == null || sends(ctx, hit));
+        r.ruleEligible = !userAsks && (quickReply || sends(ctx, target)) && (hit == null || riskyLabel(hit) == null || sends(ctx, hit));
         return approve(c, r, target, field);
     }
 
+    /** An app's Paste, also in an app on Trust: the clipboard is the user's, not that app's. */
+    private String guardPaste(ScreenCall c, AccessibilityNodeInfo target, String pkg) throws InterruptedException {
+        if (PasteOk.free(c.screenKey(), android.os.SystemClock.elapsedRealtime())) return null;
+        Risk r = new Risk(Risk.Kind.TAP);
+        r.label = buttonLabel(target);
+        r.pkg = pkg;
+        r.paste = r.floor = r.named = r.otherRisk = true;
+        String blocked = approve(c, r, target, null);
+        if (blocked == null && Edition.MCP && Tools.CARD_SHOWN.get()) PasteOk.allow(c.screenKey(), android.os.SystemClock.elapsedRealtime());
+        return blocked;
+    }
+
+    private boolean pastes(AccessibilityNodeInfo n) {
+        if (n.isEditable()) return false; // (what is written in a field is no button's name)
+        AccessibilityNodeInfo b = ScreenTools.clickableAncestor(n, false);
+        String id = b == null ? null : b.getViewIdResourceName();
+        return "android:id/paste".equals(id) || "android:id/pasteAsPlainText".equals(id) || PasteOk.named(rawButtonLabel(n, true), pasteWords());
+    }
+
+    /** The languages an app's menu may be in beside the phone's own: Buddy's. */
+    private static final String LANGUAGES = "en,ar,cs,de,es,fr,hi,in,it,ja,ko,ne,nl,pl,pt,pt-PT,ru,tr,uk,vi,zh-CN,zh-TW";
+    private static java.util.Set<String> pasteWords;
+    private static android.os.LocaleList pasteWordsFor;
+
+    /** What Android calls Paste, and Paste as plain text, in those languages. */
+    private java.util.Set<String> pasteWords() {
+        android.os.LocaleList phone = android.content.res.Resources.getSystem().getConfiguration().getLocales();
+        synchronized (ScreenGuard.class) {
+            if (pasteWords != null && phone.equals(pasteWordsFor)) return pasteWords;
+            java.util.List<Locale> all = new java.util.ArrayList<>();
+            for (int i = 0; i < phone.size(); i++) all.add(phone.get(i));
+            for (String tag : LANGUAGES.split(",")) all.add(Locale.forLanguageTag(tag));
+            int plain = android.content.res.Resources.getSystem().getIdentifier("android:string/paste_as_plain_text", null, null);
+            java.util.Set<String> words = new java.util.HashSet<>();
+            for (Locale l : all) {
+                android.content.res.Configuration in = new android.content.res.Configuration();
+                in.setLocale(l);
+                android.content.res.Resources r = ctx.createConfigurationContext(in).getResources();
+                words.add(r.getString(android.R.string.paste));
+                if (plain != 0) words.add(r.getString(plain));
+            }
+            pasteWordsFor = phone;
+            return pasteWords = words;
+        }
+    }
+
+    private static String about(String... lines) {
+        StringBuilder b = new StringBuilder();
+        for (String l : lines) if (l != null) b.append(b.length() == 0 ? "" : "\n").append(l.replace('\n', ' '));
+        return b.length() == 0 ? null : b.toString();
+    }
+
+    /** What a row of Settings is about: its first text, or the one beside its switch. Null: none. */
+    private String rowName(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo row = ScreenTools.clickableAncestor(n, false);
+        if (row == null) row = n;
+        String name = firstText(row, new int[]{40});
+        if (name != null) return onOff(name) ? pageName(row, name) : name;
+        String beside = RowText.of(new Node(row)).trim();
+        return beside.isEmpty() ? null : beside.split("\n")[0];
+    }
+
+    /** A row that says only "On" or "Off" is its page's own switch: the page's title, else what it says. */
+    private String pageName(AccessibilityNodeInfo row, String says) {
+        AccessibilityWindowInfo w = row.getWindow();
+        String title = w == null || w.getTitle() == null ? "" : w.getTitle().toString().trim();
+        String pkg = ScreenTools.str(row.getPackageName());
+        return title.isEmpty() || pkg != null && title.equals(screenTools.appLabel(pkg)) ? says : title; // ("Settings" is any page of it)
+    }
+
+    /** In English or as Android says it in the phone's language. */
+    private static boolean onOff(String s) {
+        if (s.equalsIgnoreCase("on") || s.equalsIgnoreCase("off")) return true;
+        android.content.res.Resources r = android.content.res.Resources.getSystem();
+        for (String name : new String[]{"capital_on", "capital_off"}) {
+            int id = r.getIdentifier(name, "string", "android");
+            if (id != 0 && s.equalsIgnoreCase(r.getString(id))) return true;
+        }
+        return false;
+    }
+
+    private static String firstText(AccessibilityNodeInfo n, int[] left) {
+        if (n == null || left[0]-- <= 0) return null;
+        String own = String.valueOf(n.getClassName()).endsWith("Switch") ? null : shortLabel(n, true); // (a switch's own text is On or Off)
+        for (int i = 0; own == null && i < n.getChildCount() && left[0] > 0; i++) own = firstText(child(n, i), left);
+        return own;
+    }
+
+    /** Runs that may tap where nothing can be read, after the user's OK. */
+    private final BlindTaps blindTaps = new BlindTaps();
+
     /**
-     * Enter in field, after text was typed there: null when it may be pressed, otherwise why not. Hard always asks; Smart
-     * lets the reviewer decide, as for a tap the rules don't catch. web: the field is part of a web page.
+     * What is under the finger, for a touch. Null, only in the full Buddy: nothing there can be read, and guardBlind
+     * decides. A window that only just opens gets a moment first, unless the touch needs no question anyway.
+     */
+    AccessibilityNodeInfo hitAt(ScreenCall c, int x, int y) throws InterruptedException {
+        AccessibilityNodeInfo hit = nodeAt(screenTools.windows(), x, y);
+        if (hit != null) return hit;
+        AccessibilityWindowInfo w = windowAt(screenTools.windows(), x, y);
+        String pkg = pkgOf(c, w);
+        if (blindFree(c, w, pkg)) return null;
+        Thread.sleep(LookAgain.WAIT_MS);
+        return nodeAt(screenTools.windows(), x, y);
+    }
+
+    /**
+     * A tap at a point where nothing can be read, as an app can hide its windows from Buddy: null when it may go ahead.
+     * Only the app decides then: on Trust it goes, otherwise the user is asked, for this app and the next minutes.
+     */
+    String guardBlind(ScreenCall c, int x, int y) throws InterruptedException {
+        if (host.cardWaiting(c)) {
+            return "BLOCKED: a card is waiting for the user's answer. Wait for it; don't tap anything.";
+        }
+        AccessibilityWindowInfo w = windowAt(screenTools.windows(), x, y);
+        String pkg = pkgOf(c, w);
+        if (w == null && pkg == null) return "Not tapped: Buddy can't tell what is there now. Call read_screen, then try again.";
+        if (Ids.ours(pkg)) return ownScreen("taps");
+        if (!blindFree(c, w, pkg)) firstUse(c, pkg);
+        if (blindFree(c, w, pkg)) return null;
+        Risk r = new Risk(Risk.Kind.TAP);
+        r.pkg = pkg;
+        r.app = pkg != null ? screenTools.appLabel(pkg) : w == null || w.getTitle() == null ? null : ScreenTools.cut(w.getTitle().toString(), 60);
+        r.money = Guard.moneyApp(ctx, pkg);
+        r.otherRisk = true; // (it could be any button)
+        r.blind = true;
+        r.blindApp = !eachAsks(c) && (pkg == null || !r.money); // (an app with money asks for each tap)
+        String blocked = decided(c, r);
+        if (blocked == null && r.blindApp && Risk.BY_USER.equals(r.by)) {
+            blindTaps.allow(run(c), blindKey(w, pkg), android.os.SystemClock.elapsedRealtime());
+        }
+        return blocked;
+    }
+
+    /** No question for a tap there: the app is on Trust, or the user allowed it a moment ago. An unknown app asks. */
+    private boolean blindFree(ScreenCall c, AccessibilityWindowInfo w, String pkg) {
+        return pkg != null && "trust".equals(mode(c, pkg))
+                || !eachAsks(c) && blindTaps.allowed(run(c), blindKey(w, pkg), android.os.SystemClock.elapsedRealtime());
+    }
+
+    /** A rule's run, a helper that only looks and a chat on "Always ask": no OK of theirs is for more than one tap. */
+    private boolean eachAsks(ScreenCall c) {
+        return c.rule || c.lookOnly || "strict".equals(host.approvals(c));
+    }
+
+    private static String run(ScreenCall c) {
+        return c.screenKey() + "|" + c.run;
+    }
+
+    /** What an OK there is for: the app, or only the window when the app isn't known. */
+    private static String blindKey(AccessibilityWindowInfo w, String pkg) {
+        return pkg != null ? pkg : w != null ? "window " + w.getId() : "";
+    }
+
+    /** The app of the window under a finger, also when what is in it can't be read; null: not known. */
+    private String pkgOf(ScreenCall c, AccessibilityWindowInfo w) {
+        if (w == null) return screenTools.frontPkg(c);
+        AccessibilityNodeInfo root = w.getRoot();
+        if (root != null && root.getPackageName() != null) return root.getPackageName().toString();
+        if (w.getType() == AccessibilityWindowInfo.TYPE_SYSTEM) return Guard.SYSTEM_UI;
+        ScreenService s = ScreenService.get();
+        return s == null ? null : s.windowPkg(w.getId());
+    }
+
+    /**
+     * The on-screen keyboard is under the finger: its Enter or Send key sends what is in the app's field, which the key
+     * doesn't say and the keyboard's own app has no setting for. So its keys are type_text's to press, which asks where
+     * the field's app asks. Null when the touch may be judged on: elsewhere, for a letter, or with that app on Trust.
+     */
+    String keyboard(ScreenCall c, int x, int y) {
+        List<AccessibilityWindowInfo> windows = screenTools.windows();
+        AccessibilityWindowInfo w = windowAt(windows, x, y);
+        if (w == null || w.getType() != AccessibilityWindowInfo.TYPE_INPUT_METHOD) return null;
+        AccessibilityNodeInfo field = screenTools.findFocusedInput(false);
+        if (field == null || !ScreenTools.secret(field)) {
+            String front = screenTools.frontPkg(c), pkg = field == null ? front : ScreenTools.str(field.getPackageName());
+            if (front != null && pkg != null && "trust".equals(mode(c, front)) && "trust".equals(mode(c, pkg))) return null;
+            if (w.getRoot() != null && letter(nodeAt(windows, x, y))) return null;
+        }
+        return "Not tapped: that is the on-screen keyboard. Use type_text to write, with submit true to press Enter, or press "
+                + "back to close it.";
+    }
+
+    /** A key that only types one letter or digit. */
+    private static boolean letter(AccessibilityNodeInfo key) {
+        if (key == null) return false;
+        CharSequence s = key.getText() != null && key.getText().length() > 0 ? key.getText() : key.getContentDescription();
+        return s != null && s.length() > 0 && s.length() == Character.charCount(Character.codePointAt(s, 0))
+                && Character.isLetterOrDigit(Character.codePointAt(s, 0));
+    }
+
+    /**
+     * Would this stroke press what it starts on (hit), instead of moving what is around it? Then it is judged like a tap
+     * (guard). What isn't a button counts only with a risky label, as an app may handle its touches itself.
+     */
+    boolean presses(AccessibilityNodeInfo hit, int x1, int y1, int x2, int y2, long ms) {
+        StrokePress p = new StrokePress();
+        p.slop = android.view.ViewConfiguration.get(ctx).getScaledTouchSlop();
+        if (Math.hypot(x2 - x1, y2 - y1) <= p.slop) return true; // (a tap, whatever is there)
+        AccessibilityNodeInfo button = hit;
+        for (int i = 0; button != null && i < 8 && !pressable(button); i++) button = parent(button);
+        if (button == null || !pressable(button)) {
+            if (riskyLabel(hit) == null) return false;
+            button = hit;
+        }
+        Rect r = new Rect();
+        button.getBoundsInScreen(r);
+        p.left = r.left;
+        p.top = r.top;
+        p.right = r.right;
+        p.bottom = r.bottom;
+        p.checkable = button.isCheckable();
+        p.longPressMs = android.view.ViewConfiguration.getLongPressTimeout();
+        p.screenHeight = ctx.getResources().getDisplayMetrics().heightPixels;
+        AccessibilityNodeInfo cur = button;
+        for (int i = 0; cur != null && i < 60; i++, cur = parent(cur)) {
+            if ("android.webkit.WebView".contentEquals(String.valueOf(cur.getClassName()))) p.web = true;
+            if (cur.isScrollable()) scrolls(cur, p);
+        }
+        return p.presses(x1, y1, x2, y2, ms);
+    }
+
+    static boolean pressable(AccessibilityNodeInfo n) {
+        return n.isClickable() || n.isLongClickable() || n.isCheckable();
+    }
+
+    /** Which way n scrolls, as far as it says so. */
+    private static void scrolls(AccessibilityNodeInfo n, StrokePress p) {
+        for (AccessibilityNodeInfo.AccessibilityAction a : n.getActionList()) {
+            int id = a.getId();
+            if (id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.getId()
+                    || id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.getId()) p.vertical = true;
+            if (id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.getId()
+                    || id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.getId()) p.sideways = true;
+        }
+        String cls = String.valueOf(n.getClassName());
+        if (cls.endsWith("HorizontalScrollView") || cls.endsWith("ViewPager")) p.sideways = true;
+        else if (cls.endsWith("ScrollView") || cls.endsWith("ListView")) p.vertical = true;
+        AccessibilityNodeInfo.CollectionInfo in = n.getCollectionInfo();
+        if (in == null) return;
+        if (in.getRowCount() > 1 && in.getColumnCount() <= 1) p.vertical = true;
+        if (in.getColumnCount() > 1 && in.getRowCount() <= 1) p.sideways = true;
+    }
+
+    /**
+     * A reply that the notification shade suggests on a button of its own: one tap sends it, and no word of it says so.
+     * By the ids Android gives that row; any other button without an id in a notification counts too.
+     */
+    private static boolean quickReply(AccessibilityNodeInfo n) {
+        if (!Guard.SYSTEM_UI.contentEquals(String.valueOf(n.getPackageName()))) return false;
+        AccessibilityNodeInfo button = ScreenTools.clickableAncestor(n, false);
+        if (button == null) return false;
+        java.util.List<String> around = new java.util.ArrayList<>();
+        AccessibilityNodeInfo cur = parent(button);
+        for (int i = 0; cur != null && i < 20; i++, cur = parent(cur)) around.add(cur.getViewIdResourceName());
+        return Guard.quickReply(ScreenTools.str(button.getClassName()), button.getViewIdResourceName(), around);
+    }
+
+    /**
+     * Enter in field, after text was typed there: null when it may be pressed, otherwise why not. Ask first always asks; Smart
+     * lets the reviewer decide, as for a tap the rules don't catch, but not in a notification rule's run, which works for
+     * someone else's message: there Enter asks as the rule says. text: all the field holds, as that is what Enter sends;
+     * null when it can't be read. web: the field is part of a web page.
      */
     String guardEnter(ScreenCall c, AccessibilityNodeInfo field, String mode, String text, boolean web) throws InterruptedException {
         if (Edition.MCP) GO.remove();
-        boolean smart = "smart".equals(mode);
-        if (!smart && !"hard".equals(mode)) return null;
+        if (!"smart".equals(mode) && !"hard".equals(mode)) return null;
+        boolean smart = "smart".equals(mode) && !c.rule;
         Risk r = new Risk(Risk.Kind.ENTER);
         r.pkg = ScreenTools.str(field.getPackageName());
         r.draft = text;
@@ -90,10 +361,24 @@ final class ScreenGuard {
         // box from a checkout form. An app the user put on the chat's own list keeps its rule
         r.listedOnly = web || Guard.browser(ctx, r.pkg);
         boolean byRule = r.send && !field.isPassword();
-        if (smart) return review(c, r, field, field, byRule);
-        r.named = r.send;
+        r.named = true;
         r.ruleEligible = byRule;
-        return approve(c, r, field, field);
+        String blocked = smart ? review(c, r, field, field, byRule) : approve(c, r, field, field);
+        // (Buddy MCP has compared the field with what was asked by then: McpScreenHost.approve)
+        if (blocked == null && !Edition.MCP && text != null && !text.equals(holds(field, ""))) {
+            return "the text in the field changed while Buddy was asking. Call read_screen, and do the step again if it is still needed.";
+        }
+        return blocked;
+    }
+
+    /**
+     * All the text a field holds now, or null when it can't be told: it can't be read, or it says it is empty although typed
+     * was just put into it.
+     */
+    static String holds(AccessibilityNodeInfo field, String typed) {
+        if (!field.refresh()) return null;
+        CharSequence now = field.isShowingHintText() ? "" : field.getText();
+        return now == null || now.length() == 0 && !typed.trim().isEmpty() ? null : now.toString();
     }
 
     /**
@@ -108,7 +393,7 @@ final class ScreenGuard {
         return approve(c, r, target, field);
     }
 
-    /** A notification rule's run wants to open a link: null when it may, otherwise the card's answer. */
+    /** A notification rule's run, or Check again, wants to open a link: null when it may, otherwise the card's answer. */
     String guardLink(ScreenCall c, String url) throws InterruptedException {
         Risk r = new Risk(Risk.Kind.OPEN_URL);
         r.draft = url;
@@ -375,8 +660,8 @@ final class ScreenGuard {
 
     /**
      * The agent is about to tap or type in an app the user has set no mode for: Buddy asks, once, whether it works
-     * there on its own (Trust) or asks first (Hard), and keeps the answer as the app's setting in App permissions.
-     * Only where the choice is the user's to make and they are there to make it: a chat on "Ask" (the other two
+     * there on its own (Trust) or asks first (Ask first), and keeps the answer as the app's setting in App permissions.
+     * Only where the choice is the user's to make and they are there to make it: a chat on "App by app" (the other two
      * choices already say how the chat asks), not a sub-agent, a notification rule's or a scheduled task's run, not
      * with the phone locked, and never for money apps, Settings and stores, which stay on asking (Guard.allowable).
      * Unanswered, the app keeps its default mode.
@@ -423,8 +708,9 @@ final class ScreenGuard {
     }
 
     // The three ways to a part of the screen, for everything that decides about a touch. In the full Buddy they are
-    // Android's own calls, and nothing found means go ahead. In Buddy MCP a part that must be there and can't be read is
-    // asked for once more, and then the touch is off (Unread): what is there could be anything.
+    // Android's own calls, and a tap where nothing is found goes by its app's setting (guardBlind). In Buddy MCP a part
+    // that must be there and can't be read is asked for once more, and then the touch is off (Unread): what is there
+    // could be anything.
 
     /** The window's first node. */
     static AccessibilityNodeInfo root(AccessibilityWindowInfo w) {
@@ -482,8 +768,8 @@ final class ScreenGuard {
         return isBuddy(root) && !ScreenHost.get().context().getPackageName().contentEquals(root.getPackageName());
     }
 
-    /** What a tap at (x, y) would hit: the topmost app window's deepest node there. */
-    static AccessibilityNodeInfo nodeAt(List<AccessibilityWindowInfo> windows, int x, int y) {
+    /** The topmost window at (x, y) that takes a tap there; null, only in the full Buddy: none is known. */
+    static AccessibilityWindowInfo windowAt(List<AccessibilityWindowInfo> windows, int x, int y) {
         AccessibilityWindowInfo top = null;
         Rect r = new Rect();
         for (AccessibilityWindowInfo w : windows) {
@@ -492,7 +778,14 @@ final class ScreenGuard {
             if (!passes(w)) top = w; // (what counts is the app under this one's own bubble)
         }
         if (Edition.MCP && top == null) throw new Unread(); // (no windows at all, too)
+        return top;
+    }
+
+    /** What a tap at (x, y) would hit: the topmost app window's deepest node there. */
+    static AccessibilityNodeInfo nodeAt(List<AccessibilityWindowInfo> windows, int x, int y) {
+        AccessibilityWindowInfo top = windowAt(windows, x, y);
         if (top == null) return null;
+        Rect r = new Rect();
         AccessibilityNodeInfo n = root(top);
         if (n == null) return null;
         for (int depth = 0; depth < 60; depth++) {
@@ -607,7 +900,7 @@ final class ScreenGuard {
     private static String shortLabel(AccessibilityNodeInfo n, boolean whole) {
         for (CharSequence cs : new CharSequence[]{n.getText(), n.getContentDescription()}) {
             if (cs == null) continue;
-            String s = cs.toString().trim().replaceAll("\\s+", " ");
+            String s = SeenText.label(cs.toString()).trim().replaceAll("\\s+", " ");
             if (s.isEmpty()) continue;
             return s.length() > 40 && !whole ? s.substring(0, 40) + "…" : s;
         }
@@ -619,14 +912,16 @@ final class ScreenGuard {
      * labels), or null when it looks harmless.
      */
     static String riskyLabel(AccessibilityNodeInfo n) {
+        final boolean row = row(n);
         AccessibilityNodeInfo cur = n;
         for (int i = 0; cur != null && i < 4; i++) {
-            String hit = risky(cur);
+            boolean button = button(cur);
+            String hit = risky(cur, button, row);
             if (hit != null) return hit;
             if (cur.isClickable()) {
                 for (int c = 0; c < Math.min(cur.getChildCount(), 6); c++) { // an icon button's label child
                     AccessibilityNodeInfo ch = child(cur, c);
-                    String h = ch == null ? null : risky(ch);
+                    String h = ch == null ? null : risky(ch, button, row);
                     if (h != null) return h;
                 }
                 break; // the button itself: don't look at its surroundings
@@ -636,14 +931,28 @@ final class ScreenGuard {
         return null;
     }
 
-    private static String risky(AccessibilityNodeInfo n) {
+    /** Is n in something to tap that is no button but a row with more to say: several texts, or a box to tick? */
+    private static boolean row(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo cur = n;
+        for (int i = 0; cur != null && i < 4; i++, cur = parent(cur)) {
+            if (cur.isClickable()) return !button(cur) && (RowText.several(new Node(cur)) || hasCheckable(cur, 4));
+            if (button(cur)) return false;
+        }
+        return false;
+    }
+
+    /** A real button, by its class. */
+    private static boolean button(AccessibilityNodeInfo n) {
+        String cls = String.valueOf(n.getClassName());
+        return cls.endsWith("Button") && !cls.endsWith("RadioButton") && !cls.endsWith("ToggleButton");
+    }
+
+    private static String risky(AccessibilityNodeInfo n, boolean button, boolean row) {
         for (CharSequence cs : new CharSequence[]{n.getText(), n.getContentDescription(), n.getTooltipText()}) {
             if (cs == null) continue;
-            String s = cs.toString().trim();
-            // a button label ("Send", "Pay now", "Delete chat"): starts with the word and is short, so a chat
-            // preview like "Sarah, the audio call ended" isn't mistaken for a Call button
-            if (s.isEmpty() || s.length() > 30 || s.split("\\s+").length > 4) continue;
-            if (Guard.RISKY.matcher(s).find()) return s;
+            // a button label ("Send", "Pay now", "Delete chat"), not a chat preview like "Sarah, the audio call ended"
+            String l = SeenText.label(cs.toString()), s = row ? Guard.riskyRow(l) : Guard.riskyText(l, button, true);
+            if (s != null) return s;
         }
         String id = n.getViewIdResourceName();
         if (id != null && Guard.RISKY_ID.matcher(id.toLowerCase(Locale.ROOT)).find()) {
@@ -659,7 +968,7 @@ final class ScreenGuard {
     static boolean sends(android.content.Context c, AccessibilityNodeInfo n) {
         String l = n == null ? null : riskyLabel(n);
         if (l == null || Guard.moneyApp(c, n.getPackageName())) return false;
-        return Guard.SEND.matcher(l.trim()).find() || Guard.SEND_ID.matcher(l.trim()).find();
+        return Guard.sendLabel(l);
     }
 
     /**
@@ -668,18 +977,24 @@ final class ScreenGuard {
      */
     static boolean otherRisk(AccessibilityNodeInfo n) {
         String l = n == null ? null : riskyLabel(n);
-        return l != null && !Guard.SEND.matcher(l.trim()).find() && !Guard.SEND_ID.matcher(l.trim()).find();
+        return l != null && !Guard.sendLabel(l);
     }
 
     /**
      * A tap that asks whatever its label says, in an app that isn't on Trust: anything in a permission dialog or an
-     * installer (their buttons are the decision: Allow, Install), and a switch or checkbox in Settings (accessibility
-     * services, unknown sources, a lock). The built-in words don't know "Allow" or "Install" in every language, and a
-     * switch has no word at all. Moving around in Settings stays free: headings, plain rows.
+     * installer (their buttons are the decision: Allow, Install), Install in an app store, the yes in a dialog of Android's
+     * own or of Google's services, and a switch or checkbox in Settings (accessibility services, unknown sources, a lock).
+     * An installer's OK says neither of it, and a switch has no word at all. Moving around in Settings stays free: headings, plain rows.
      */
     static boolean floor(String pkg, AccessibilityNodeInfo n) {
         if (pkg == null || n == null) return false;
         if (Guard.DECISION_APP.matcher(pkg).find()) return true;
+        boolean dialogs = Guard.DIALOG_APP.matcher(pkg).find();
+        if (dialogs || Guard.STORE_APP.matcher(pkg).find()) {
+            AccessibilityNodeInfo b = ScreenTools.clickableAncestor(n, false);
+            String l = b == null ? null : rawButtonLabel(b, true);
+            return l != null && ButtonWords.grants(l) || dialogs && b != null && "android:id/button1".equals(b.getViewIdResourceName());
+        }
         if (!Guard.SETTINGS_APP.matcher(pkg).find()) return false;
         // the row this tap is in: the tapped node or the nearest clickable thing around it (not the list itself)
         AccessibilityNodeInfo row = n;

@@ -19,7 +19,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">智能体第一次在 %1$s 中操作。让它自行操作，还是先问你？之后可在“%2$s”中更改。</string>
     <string name="first_app_trust">%1$s：自行操作</string>
-    <string name="first_app_hard">%1$s：先问我</string>
+    <string name="first_app_hard">%1$s：发送、支付、删除等需要我同意</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">已移到你的屏幕：这一步需要你来做。这个对话的后台模式现已关闭。</string>
@@ -58,10 +58,12 @@
     <string name="routines_blanks">空白：%1$s</string>
     <string name="routines_last_run">%1$s运行过</string>
     <string name="routines_stopped_at">在第 %1$d 步停止</string>
+    <string name="routines_stopped_last">上次停在第 %1$d 步</string>
     <string name="routines_card_waiting">有一张卡片在等你回答：回答后例行任务就会开始。</string>
     <string name="routines_hidden">在隐藏屏幕上运行</string>
     <string name="routines_hidden_info">从这里启动的例行任务在单独的屏幕上运行，你可以继续使用手机。卡片和问题仍会显示给你。</string>
     <string name="routines_run">运行</string>
+    <string name="routines_show_steps">步骤</string>
     <string name="routines_running">运行中…</string>
     <string name="routines_delete">删除</string>
     <string name="routines_delete_title">删除“%1$s”？</string>

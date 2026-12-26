@@ -22,6 +22,8 @@ final class ScreenCall {
     String key;
     /** The chat's run is a notification rule's (Triggers.ruleRun), or a scheduled task's. */
     boolean rule, scheduled;
+    /** It works over other people's messages, a rule's run or Check again (Triggers.othersRun): some tools are off. */
+    boolean others;
     /** The chat is a sub-agent or a team's member (Helpers.is), and one that only looks things up. */
     boolean helper, lookOnly;
     /** The chat is in lite mode (Lite). */
@@ -64,6 +66,7 @@ final class ScreenCall {
         String key = McpServer.CALLER_KEY.get();
         call.key = OutsideSessions.outside(key) ? key : null;
         call.rule = Triggers.ruleRun(call.chat);
+        call.others = Triggers.othersRun(call.chat);
         call.scheduled = ses != null && ses.scheduledRun;
         call.helper = Helpers.is(c, call.chat);
         call.lookOnly = Helpers.lookOnly(c, call.chat);
@@ -91,7 +94,7 @@ final class ScreenCall {
     /** For a screen layer in another app. */
     JSONObject toJson() throws JSONException {
         return new JSONObject() // (a null is left out)
-                .put("chat", chat).put("chatTitle", chatTitle).put("run", run).put("key", key).put("rule", rule)
+                .put("chat", chat).put("chatTitle", chatTitle).put("run", run).put("key", key).put("rule", rule).put("others", others)
                 .put("scheduled", scheduled).put("helper", helper).put("lookOnly", lookOnly).put("lite", lite)
                 .put("cardOpen", cardOpen).put("approvals", approvals).put("allowedApps", new JSONArray(allowedApps))
                 .put("incognito", incognito).put("awake", awake).put("off", new JSONArray(off)).put("locale", locale)
@@ -109,6 +112,7 @@ final class ScreenCall {
         call.run = o.optString("run", null);
         call.key = o.optString("key", null);
         call.rule = o.optBoolean("rule", true);
+        call.others = o.optBoolean("others", call.rule); // (a Buddy from before it had this says only rule)
         call.scheduled = o.optBoolean("scheduled", true);
         call.helper = o.optBoolean("helper", true);
         call.lookOnly = o.optBoolean("lookOnly", true);

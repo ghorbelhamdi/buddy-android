@@ -83,6 +83,11 @@ final class Rules {
             return any(words, n.title + "\n" + n.text);
         }
 
+        /** Who its From knows this message by (see RulePeople), or "": it names nobody, or the app gives no id. */
+        String person(Triggers.Note n) {
+            return from.trim().isEmpty() ? "" : RulePeople.person(any(from, n.who()), n.id, n.senderId);
+        }
+
         /** "From Sarah · with “price”", or null when the rule takes every notification of its app. */
         String filters(Context c) {
             List<String> parts = new ArrayList<>();

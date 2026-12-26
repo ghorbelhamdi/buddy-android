@@ -28,6 +28,8 @@ final class RemoteSession {
     /** Its own folder, so `--continue` resumes this conversation and never a bubble chat. */
     static final String DIR = "/root/remote";
 
+    private static final String CLAUDE = "stty cols 100 rows 40; exec claude --remote-control \"";
+
     static volatile State state = State.OFF;
     static volatile String detail = "", url = null;
 
@@ -39,6 +41,10 @@ final class RemoteSession {
     private static int quickFails;
     /** A start is in progress (prepare() can take a while on first run): don't begin a second one. */
     private static boolean starting;
+    /** Raised by every start and stop: the threads of an earlier one change nothing any more. */
+    private static int turn;
+    /** One start or end at a time: a start first ends what is left of the session before. */
+    private static final Object ONE = new Object();
 
     private RemoteSession() {
     }
@@ -67,50 +73,82 @@ final class RemoteSession {
         return proc != null || starting;
     }
 
+    private static synchronized boolean mine(int t) {
+        return turn == t;
+    }
+
+    /** From a start's own thread: nothing once it was stopped. */
+    private static synchronized void set(int t, State s, String d) {
+        if (turn == t) set(s, d);
+    }
+
     /** Start if switched on and not running (called on service start and from Settings). */
     static void ensure(Context c) {
         final Context app = c.getApplicationContext();
+        if (!Prefs.remoteSession(app)) {
+            stop(); // (one an earlier process of Buddy's left running)
+            return;
+        }
+        final int t;
         synchronized (RemoteSession.class) {
-            if (!Prefs.remoteSession(app) || proc != null || starting) return;
+            if (proc != null || starting) return;
             if (!SetupState.planSignedIn(app, "claude")) {
                 set(State.ERROR, app.getString(R.string.remote_sign_in_first));
                 return;
             }
             starting = true;
+            t = ++turn;
         }
-        set(State.STARTING, app.getString(R.string.remote_starting));
-        new Thread(() -> run(app)).start();
+        set(t, State.STARTING, app.getString(R.string.remote_starting));
+        new Thread(() -> run(app, t)).start();
     }
 
     static void stop() {
-        Process p;
+        final Process p;
+        final int t;
         synchronized (RemoteSession.class) {
+            t = ++turn;
+            starting = false;
             p = proc;
             proc = null;
             keepOpen = null;
         }
-        if (p != null) p.destroy();
+        new Thread(() -> {
+            synchronized (ONE) {
+                if (mine(t)) end(p); // (else a later start or stop does it)
+            }
+        }, "remote-session-off").start();
         url = null;
         quickFails = 0; // turning it off and on again starts with fresh retries
-        set(State.OFF, "");
+        set(t, State.OFF, ""); // (not over a start that came right after)
     }
 
-    private static void run(Context app) {
+    /**
+     * The session's processes: the proot, by the command run() gives it, and the terminal in it, should the proot be
+     * gone. No other session of Claude Code is started that way, in a chat or in a terminal.
+     */
+    private static void end(Process p) {
+        Linux.end(p, new String[]{"/bin/sh", "-c", "cd " + DIR + " && exec script -qfc '" + CLAUDE},
+                new String[]{"script", "-qfc", CLAUDE});
+    }
+
+    private static void run(Context app, int t) {
         try {
-            prepare(app);
-            boolean resume = hasConversation(app);
-            String cmd = "stty cols 100 rows 40; exec claude --remote-control \"" + Prefs.remoteName(app) + "\""
-                    + (resume ? " --continue" : "");
-            Process p = Linux.builder(app, "/bin/sh", "-c",
-                    "cd " + DIR + " && exec script -qfc '" + cmd.replace("'", "'\\''") + "' /root/.buddy/remote.log").start();
-            synchronized (RemoteSession.class) {
-                starting = false;
-                if (!Prefs.remoteSession(app)) {
-                    p.destroy();
-                    return;
+            Process p;
+            synchronized (ONE) {
+                if (!mine(t)) return;
+                end(null);
+                prepare(app);
+                boolean resume = hasConversation(app);
+                String cmd = CLAUDE + Prefs.remoteName(app) + "\"" + (resume ? " --continue" : "");
+                synchronized (RemoteSession.class) {
+                    if (turn != t) return; // switched off meanwhile
+                    p = Linux.builder(app, "/bin/sh", "-c",
+                            "cd " + DIR + " && exec script -qfc '" + cmd.replace("'", "'\\''") + "' /root/.buddy/remote.log").start();
+                    starting = false;
+                    proc = p;
+                    keepOpen = p.getOutputStream();
                 }
-                proc = p;
-                keepOpen = p.getOutputStream();
             }
             lastStart = System.currentTimeMillis();
             Pattern u = Pattern.compile("https://claude\\.ai/code/session_[A-Za-z0-9_]+");
@@ -123,20 +161,21 @@ final class RemoteSession {
                     if (tail.length() > 20000) tail.delete(0, tail.length() - 10000);
                     String plain = tail.toString().replaceAll("\u001B\\[[0-9;?]*[ -/]*[@-~]", "");
                     Matcher m = u.matcher(plain);
-                    if (state != State.ACTIVE && (m.find() || plain.contains("/rc active"))) {
+                    if (state != State.ACTIVE && mine(t) && (m.find() || plain.contains("/rc active"))) {
                         Matcher all = u.matcher(plain);
                         while (all.find()) url = all.group();
                         quickFails = 0;
-                        set(State.ACTIVE, "");
+                        set(t, State.ACTIVE, "");
                     }
                 }
             }
             p.waitFor();
         } catch (Exception e) {
-            set(State.ERROR, app.getString(R.string.remote_start_failed, e.getMessage()));
+            set(t, State.ERROR, app.getString(R.string.remote_start_failed, e.getMessage()));
         }
         boolean wanted;
         synchronized (RemoteSession.class) {
+            if (turn != t) return;
             starting = false;
             wanted = proc != null && Prefs.remoteSession(app);
             proc = null;
@@ -147,25 +186,28 @@ final class RemoteSession {
         // it stopped on its own: start again, backing off if it keeps failing right away
         if (System.currentTimeMillis() - lastStart < 30_000) quickFails++;
         if (quickFails >= 3) {
-            set(State.ERROR, app.getString(R.string.remote_keeps_stopping));
+            set(t, State.ERROR, app.getString(R.string.remote_keeps_stopping));
             return;
         }
-        set(State.STARTING, app.getString(R.string.remote_restarting));
-        main.postDelayed(() -> ensure(app), 3000L * (quickFails + 1));
+        set(t, State.STARTING, app.getString(R.string.remote_restarting));
+        main.postDelayed(() -> {
+            if (mine(t)) ensure(app);
+        }, 3000L * (quickFails + 1));
     }
 
     /** First-run answers, folder trust and the phone tools, so the hidden terminal never waits on a question. */
     private static void prepare(Context app) throws Exception {
-        String token = Prefs.token(app);
+        if (!McpServer.ready(10_000)) throw new Exception(McpServer.noPort(app)); // (its agent shows the token there)
         String url = "http://127.0.0.1:" + McpServer.PORT + "/mcp";
-        String out = Linux.exec(app, "set -e; command -v script >/dev/null || " + Linux.apk(120) + "add -q util-linux-misc; mkdir -p " + DIR + ";"
+        // (the token comes in on its input, so it is on no command line)
+        String out = Linux.exec(app, null, "set -e; cat > /tmp/buddy-auth.$$; trap 'rm -f /tmp/buddy-auth.$$' EXIT; command -v script >/dev/null || " + Linux.apk(120) + "add -q util-linux-misc; mkdir -p " + DIR + ";"
                 + " f=/root/.claude.json; [ -s $f ] || echo '{}' > $f;"
-                + " jq --arg d " + DIR + " --arg u " + url + " --arg a 'Bearer " + token + "'"
+                + " jq --arg d " + DIR + " --arg u " + url + " --rawfile a /tmp/buddy-auth.$$"
                 + " '.hasCompletedOnboarding=true | .theme=(.theme // \"dark\") | .fullscreenUpsellSeenCount=99"
                 + " | .hasSeenAutoDefaultNotice=true | .projects[$d].hasTrustDialogAccepted=true"
                 + " | .projects[$d].hasCompletedProjectOnboarding=true"
                 + " | .mcpServers.phone={type:\"http\", url:$u, headers:{Authorization:$a}}' $f > /tmp/claude.json"
-                + " && cat /tmp/claude.json > $f && echo PREP_OK", 300);
+                + " && cat /tmp/claude.json > $f && echo PREP_OK", "Bearer " + Prefs.token(app), 300);
         if (!out.contains("PREP_OK")) throw new Exception(Linux.lockNote(app, out.trim()));
     }
 

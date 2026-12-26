@@ -8,6 +8,8 @@
 #   <project>/assets/...            (optional)
 #   <project>/app.properties        (optional: versionCode=1, versionName=1.0, minSdk=26)
 # Output: <project>/build/app.apk
+# Every app is signed with the one key in ~/.buddy/keys/apps.jks, made by the first build. Its password is in the file
+# next to it, or, to keep it out of files, in BUDDY_KEYSTORE_PASSWORD (then for every build, the first one too).
 set -euo pipefail
 P=$(cd "${1:?usage: build-apk.sh <project-dir>}" && pwd)
 SDK_JAR=${SDK_JAR:-$HOME/android-sdk/android-36/android.jar}
@@ -68,12 +70,25 @@ EOF
 echo "5/5 Sign"
 if [ ! -f "$KEYDIR/apps.jks" ]; then
   mkdir -p "$KEYDIR"; chmod 700 "$KEYDIR"
-  head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24 > "$KEYDIR/password"
-  chmod 600 "$KEYDIR/password"
-  keytool -genkeypair -keystore "$KEYDIR/apps.jks" -alias apps -keyalg RSA -keysize 2048 -validity 10000 \
-    -storepass "$(cat "$KEYDIR/password")" -keypass "$(cat "$KEYDIR/password")" -dname "CN=Buddy apps" >/dev/null 2>&1
+  if [ -z "${BUDDY_KEYSTORE_PASSWORD:-}" ]; then
+    (umask 077; head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24 > "$KEYDIR/password")
+  fi
 fi
-apksigner sign --ks "$KEYDIR/apps.jks" --ks-key-alias apps --ks-pass "file:$KEYDIR/password" \
+if [ -n "${BUDDY_KEYSTORE_PASSWORD:-}" ]; then
+  export BUDDY_KEYSTORE_PASSWORD
+  FROM=env WHERE=BUDDY_KEYSTORE_PASSWORD
+elif [ -s "$KEYDIR/password" ]; then
+  chmod 600 "$KEYDIR/password"
+  FROM=file WHERE=$KEYDIR/password
+else
+  echo "No signing password: set BUDDY_KEYSTORE_PASSWORD, or put back $KEYDIR/password" >&2; exit 1
+fi
+if [ ! -f "$KEYDIR/apps.jks" ]; then
+  MADE=$(keytool -genkeypair -keystore "$KEYDIR/apps.jks" -alias apps -keyalg RSA -keysize 2048 -validity 10000 \
+    -storepass:$FROM "$WHERE" -keypass:$FROM "$WHERE" -dname "CN=Buddy apps" 2>&1) \
+    || { echo "The signing key couldn't be made: $MADE" >&2; exit 1; }
+fi
+apksigner sign --ks "$KEYDIR/apps.jks" --ks-key-alias apps --ks-pass "$FROM:$WHERE" \
   --out "$OUT/app.apk" "$OUT/aligned.apk"
 apksigner verify "$OUT/app.apk"
 echo "Built $OUT/app.apk"

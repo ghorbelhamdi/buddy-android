@@ -47,6 +47,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         // pause and Stop run on the main thread's clock, with or without the screen service
         RunControl.setClock(new MainClock());
         RunControl.addListener(new RunEffects());
+        RunControl.addListener(new PauseWake(this));
         AssistActivity.syncButtons(this);
         Theme.load(this);
         Models.set("claude", Prefs.claudeModels(this));
@@ -95,11 +96,16 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         }, 8000);
     }
 
-    /** The agents' newest versions, for a dot on a chat's agent chip: AgentUpdates.maybeCheck asks at most once a day. */
+    /**
+     * The agents' newest versions, for a dot on a chat's agent chip: AgentUpdates.maybeCheck asks at most once a day.
+     * And the background browser's own update, and the on-phone models' engine when an update of Buddy needs a new one.
+     */
     private final Runnable agentUpdateCheck = new Runnable() {
         @Override
         public void run() {
             AgentUpdates.maybeCheck(BuddyCore.this);
+            Browser.maybeUpdate(BuddyCore.this); // (once a week)
+            OnPhone.maybeGetEngine(BuddyCore.this);
             main.postDelayed(this, 6 * 3600_000L);
         }
     };
@@ -178,6 +184,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
             if (Prefs.codexRemote(this)) CoreService.need(this, CoreService.Why.REMOTE, "codex",
                     getString(R.string.core_why_remote, "Codex"));
         }
+        WatchLink.start(this);
         Schedules.serviceStarted(this);
         Events.start(this);
         main.removeCallbacks(remotes);
@@ -202,6 +209,15 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         SshServer.ensure(this);
         CodexRemote.ensure(this);
     };
+
+    /** The Remote Control sessions once more: those that are on and don't run start (ServerKey). */
+    void remotesAgain() {
+        main.post(remotes);
+    }
+
+    void newServerToken() {
+        server.newToken();
+    }
 
     /** A chat screen opened or closed: a card waiting in the chat screens has its notification only while out of sight. */
     void viewChanged() {
@@ -374,7 +390,8 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
     }
 
     void onToolActivity(String tool, boolean background) {
-        main.post(() -> ChatHub.get(this).onToolActivity());
+        final String chat = McpServer.CALLER_CHAT.get(); // (known on this thread only)
+        main.post(() -> ChatHub.get(this).onToolActivity(chat));
         ScreenLayer s = screen;
         if (s != null) s.onToolActivity(tool, background);
     }
@@ -557,6 +574,12 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         return openCards.containsKey(String.valueOf(chat));
     }
 
+    /** Does a card keep the calling tool from touching anything now? offScreen: it works off the phone's screen (ScreenTurn). */
+    boolean cardHolds(boolean offScreen) {
+        return ScreenTurn.cardHolds(cards().confirming(), offScreen, Helpers.cardChat(this, McpServer.CALLER_CHAT.get()),
+                BuddyCore::cardWaiting);
+    }
+
     private static synchronized int cardsOpen(String chat, int by) {
         String k = String.valueOf(chat);
         int n = Math.max(0, (openCards.containsKey(k) ? openCards.get(k) : 0) + by);
@@ -587,6 +610,8 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
                 shown = getString(R.string.tools_card_detail, summary, why);
             }
         }
+        String first = canAuto ? Triggers.first(this, chat) : null; // (then neither the countdown nor "Don't ask" counts)
+        if (first != null) shown = getString(R.string.tools_card_detail, summary, first);
         if (now) {
             noteRuleApproved(chat, summary);
             return RULE_APPROVED;
@@ -595,6 +620,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         // (a team member's or a working sub-agent's: in the chat the user talks to, saying who wants it)
         String answer = card(Helpers.cardText(this, chat, shown), Helpers.cardChat(this, chat), cd,
                 rule ? (cd + 60) * 1000L : Math.max(5 * 60_000L, (cd + 60) * 1000L), null);
+        if (first != null) Triggers.answered(this, chat, answer);
         if (!TIMED_OUT.equals(answer)) return answer;
         return rule ? NOT_NOW : "DENIED: the user did not answer within 5 minutes. Do not do it.";
     }
@@ -609,7 +635,8 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
     String askRuleReply(String summary, String chat, java.util.function.BooleanSupplier stale) throws InterruptedException {
         int cd = Triggers.countdown(chat);
         boolean now = Triggers.instant(chat);
-        String shown = summary, why = "";
+        String first = Triggers.first(this, chat); // (then neither the countdown nor "Don't ask" counts)
+        String shown = first == null ? summary : getString(R.string.tools_card_detail, summary, first), why = first == null ? "" : first;
         if (cd > 0 || now) {
             showStatus(getString(R.string.rules_status_checking));
             String objection = Triggers.review(this, chat, summary);
@@ -628,8 +655,13 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         if (cd == 0 && Triggers.locked(this)) return LATER + why;
         String answer = card(shown, chat, cd, (cd + 60) * 1000L, stale);
         if (TIMED_OUT.equals(answer)) return LATER + why;
+        Triggers.answered(this, chat, answer);
         return answer;
     }
+
+    /** A yes from a watch while the phone is locked (Card.whileLocked), which the user allowed for that watch. */
+    static final String LOCKED_APPROVED = "APPROVED by the user from their watch; the phone is locked, so do only what needs "
+            + "no screen. For a step on the phone's screen, ask again once it is unlocked.";
 
     /** Pick the presenter and its notification together. The screen may have connected since the tool called. */
     private void showCard(Cards.Card card, String key, String from) {
@@ -653,8 +685,9 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
      * waiting) or until stale turns true (STALE); the card is then taken down. countdown: seconds after which it
      * approves itself (0: none).
      */
-    private String card(String text, String chat, int countdown, long waitMs, java.util.function.BooleanSupplier stale)
+    private String card(String said, String chat, int countdown, long waitMs, java.util.function.BooleanSupplier stale)
             throws InterruptedException {
+        final String text = SeenText.of(said); // (as the card has it)
         final CountDownLatch done = new CountDownLatch(1);
         final AtomicReference<Boolean> answer = new AtomicReference<>();
         final AtomicReference<String> change = new AtomicReference<>();
@@ -683,6 +716,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         card.inBuddyOnly = phoneOnly;
         final ScreenLayer layer = screen(); // (the same one hears of its end)
         card.smallScreen = layer != null && !layer.local() && Cards.screenStep();
+        card.onScreen = Cards.onScreen();
         if (layer != null && !layer.cardComing()) {
             if (phoneOnly) main.post(() -> WebDevices.cardGone(text));
             return NOT_ASKED;
@@ -717,7 +751,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         String stopped = key == null || Boolean.TRUE.equals(answer.get()) ? null : OutsideSessions.outsideStopped(key);
         if (stopped != null) return stopped; // denied by the user's Stop on the whole session, not just this card
         return Boolean.TRUE.equals(answer.get())
-                ? "APPROVED by the user. Go ahead."
+                ? card.whileLocked ? LOCKED_APPROVED : "APPROVED by the user. Go ahead."
                 : "DENIED by the user. Do not do it; ask what they want instead.";
     }
 
@@ -780,6 +814,13 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
      */
     String askQuestion(final String question, final java.util.List<String> options, boolean handsOn,
                        java.util.function.Supplier<String> stepDone, String look) throws InterruptedException {
+        return askQuestion(question, options, handsOn, stepDone, look, true);
+    }
+
+    /** skip: false for a question whose own options say "not now" (see Cards.Card.noSkip). */
+    String askQuestion(final String asked, final java.util.List<String> options, boolean handsOn,
+                       java.util.function.Supplier<String> stepDone, String look, boolean skip) throws InterruptedException {
+        final String question = SeenText.of(asked); // (as the card has it)
         final CountDownLatch done = new CountDownLatch(1);
         final AtomicReference<Boolean> picked = new AtomicReference<>();
         final AtomicReference<String> answer = new AtomicReference<>();
@@ -799,6 +840,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         final String from = McpServer.CALLER_REMOTE.get();
         final Cards.Card card = new Cards.Card(question, options, chat, cb, !handsOn, 0);
         card.inBuddyOnly = WebDevices.phoneOnly(question); // (a setup question)
+        card.noSkip = !skip;
         final ScreenLayer layer = screen(); // (the same one hears of its end)
         if (layer != null && !layer.cardComing()) return NOT_ASKED;
         showCard(card, key, from);

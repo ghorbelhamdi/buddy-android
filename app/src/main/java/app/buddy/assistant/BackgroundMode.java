@@ -100,10 +100,10 @@ interface BackgroundMode {
     /** May Buddy switch Wireless debugging on by itself? */
     boolean canSwitchWireless(Context c);
 
-    /** The user switched "Start again after a restart". */
+    /** The user switched "After a restart". */
     void setRestart(Context c, boolean on);
 
-    /** The user switched "Start again without Wi-Fi": the fixed port is asked for, or given up. */
+    /** The user switched "Without Wi-Fi": the fixed port is asked for, or given up. */
     void setFixedPort(Context c, boolean on);
 
     /** The user switched "Mute apps on hidden screens": those apps are silenced, or heard again. */

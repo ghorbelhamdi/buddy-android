@@ -42,7 +42,7 @@ public class SkillsActivity extends Screen {
         root.addView(top, full());
         ScrollView sv = new ScrollView(this);
         body = column(this);
-        body.setPaddingRelative(dp(this, 20), dp(this, 4), dp(this, 20), dp(this, 32));
+        body.setPaddingRelative(dp(this, 16), dp(this, 4), dp(this, 16), dp(this, 32));
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
@@ -60,49 +60,62 @@ public class SkillsActivity extends Screen {
 
     private void render() {
         body.removeAllViews();
-        body.addView(text(this, getString(R.string.skills_intro), 13, MUTED), full());
+        body.addView(words(text(this, getString(R.string.skills_intro), 13, MUTED)), full());
         if (!Linux.installed(this)) {
-            body.addView(text(this, getString(R.string.skills_need_linux), 15, TEXT), gap(18));
+            body.addView(words(text(this, getString(R.string.skills_need_linux), 15, TEXT)), gap(18));
             return;
         }
         List<Skills.Skill> all = Skills.all(this);
-        if (all.isEmpty()) body.addView(text(this, getString(R.string.skills_none), 15, TEXT), gap(18));
-        for (int i = 0; i < all.size(); i++) body.addView(skillRow(all.get(i)), gap(i == 0 ? 14 : 4));
-        LinearLayout btns = row(this);
+        if (all.isEmpty()) body.addView(words(text(this, getString(R.string.skills_none), 15, TEXT)), gap(18));
+        if (!all.isEmpty()) body.addView(skills(all), gap(16));
         Button imp = button(this, getString(R.string.skills_import), all.isEmpty());
         imp.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK));
         Button write = button(this, getString(R.string.skills_write), false);
         write.setOnClickListener(v -> writeSheet());
-        btns.addView(imp, new LinearLayout.LayoutParams(0, dp(this, 48), 1));
-        LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, dp(this, 48), 1);
-        wp.setMarginStart(dp(this, 8));
-        btns.addView(write, wp);
+        LinearLayout btns = sheetButtons(this, imp, write);
         body.addView(btns, gap(14));
-        body.addView(text(this, getString(R.string.skills_how), 13, MUTED), gap(12));
+        body.addView(words(text(this, getString(R.string.skills_how), 13, MUTED)), gap(12));
         List<Skills.Skill> claude = Skills.claudeOnly(this);
         if (claude.isEmpty()) return;
-        body.addView(title(this, getString(R.string.skills_claude_only), 15), gap(24));
-        body.addView(text(this, getString(R.string.skills_claude_info), 13, MUTED), gap(4)); // (Backup takes ~/.agents/skills)
-        for (int i = 0; i < claude.size(); i++) body.addView(skillRow(claude.get(i)), gap(i == 0 ? 10 : 4));
+        TextView own = sectionLabel(this, getString(R.string.skills_claude_only));
+        own.setPaddingRelative(dp(this, 4), dp(this, 24), dp(this, 4), dp(this, 4));
+        body.addView(own);
+        body.addView(words(text(this, getString(R.string.skills_claude_info), 13, MUTED)), gap(0)); // (Backup takes ~/.agents/skills)
+        body.addView(skills(claude), gap(10));
+    }
+
+    private LinearLayout skills(List<Skills.Skill> of) {
+        LinearLayout g = rowGroup(this, CARD, 16);
+        for (Skills.Skill s : of) g.addView(skillRow(s), full());
+        return g;
+    }
+
+    /** A paragraph on the page itself, in line with the headings. */
+    private TextView words(TextView t) {
+        t.setPaddingRelative(dp(this, 4), 0, dp(this, 4), 0);
+        return t;
     }
 
     private LinearLayout skillRow(Skills.Skill s) {
         LinearLayout r = row(this);
-        r.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 10), dp(this, 12));
-        r.setBackground(outlined(this, CARD, 16, OUTLINE, 1));
+        r.setMinimumHeight(dp(this, 52));
+        r.setPaddingRelative(dp(this, 16), dp(this, 12), dp(this, 12), dp(this, 12));
+        r.setBackgroundResource(ripple(this, false));
         LinearLayout t = column(this);
         t.addView(single(monoText(this, "/" + s.name, 14, s.on ? TEXT : MUTED)));
         String about = s.on ? s.description : getString(R.string.skills_off)
                 + (s.description.isEmpty() ? "" : " · " + s.description);
         if (!about.isEmpty()) {
-            TextView d = text(this, about, 12, MUTED);
+            TextView d = text(this, about, 13, MUTED);
             d.setMaxLines(3);
             d.setEllipsize(android.text.TextUtils.TruncateAt.END);
             t.addView(d);
         }
         r.addView(t, weight1());
-        r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+        android.widget.ImageView go = icon(this, R.drawable.ms_chevron_right, MUTED, 22);
+        if (rtl(this)) go.setScaleX(-1);
+        r.addView(go);
         r.setOnClickListener(v -> showSkill(s));
         return r;
     }
@@ -131,11 +144,8 @@ public class SkillsActivity extends Screen {
         b.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
         b.setTextIsSelectable(true);
         c.addView(b, gap(12));
+        Button share = button(this, getString(R.string.skills_share), true), del = dangerButton(this, getString(R.string.skills_delete));
         if (s.claude) {
-            Button share = button(this, getString(R.string.skills_share), true);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 48));
-            p.topMargin = dp(this, 14);
-            c.addView(share, p);
             share.setOnClickListener(v -> {
                 try {
                     Skills.share(this, s);
@@ -147,14 +157,12 @@ public class SkillsActivity extends Screen {
                 render();
             });
         }
-        Button del = button(this, getString(R.string.skills_delete), false);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 48));
-        lp.topMargin = dp(this, s.claude ? 8 : 14);
         if (s.buddys()) c.addView(text(this, getString(R.string.skills_buddys), 13, MUTED), gap(12));
-        else c.addView(del, lp);
-        Dialog d = sheet[0] = bottomSheet(this, protect(c));
+        LinearLayout foot = s.buddys() && !s.claude ? null : s.buddys() ? sheetButtons(this, share)
+                : s.claude ? sheetButtons(this, del, share) : sheetButtons(this, del);
+        Dialog d = sheet[0] = foot == null ? bottomSheet(this, protect(c)) : footerSheet(this, c, foot, true);
         del.setOnClickListener(v -> confirmSheet(this, getString(R.string.skills_delete_title, s.name),
-                getString(R.string.skills_delete_text), getString(R.string.skills_delete), true, () -> {
+                getString(R.string.skills_delete_text), getString(R.string.skills_delete), true, true, () -> {
                     Skills.delete(s);
                     d.dismiss();
                     render();
@@ -165,21 +173,15 @@ public class SkillsActivity extends Screen {
     /** A new skill: its name, when to use it, and the instructions. */
     private void writeSheet() {
         LinearLayout c = column(this);
-        c.addView(title(this, getString(R.string.skills_write), 18));
-        c.addView(text(this, getString(R.string.skills_write_info), 13, MUTED), gap(4));
-        EditText name = field(getString(R.string.skills_name_hint), true);
-        EditText desc = field(getString(R.string.skills_desc_hint), false);
-        EditText instr = field(getString(R.string.skills_instructions_hint), false);
+        sheetTitle(c, getString(R.string.skills_write), getString(R.string.skills_write_info));
+        EditText name = field("", true), desc = field("", false), instr = field("", false);
         instr.setMinLines(6);
         instr.setGravity(Gravity.TOP | Gravity.START);
-        c.addView(name, gap(12));
-        c.addView(desc, gap(8));
-        c.addView(instr, gap(8));
+        OtherDevicesActivity.labelled(c, getString(R.string.skills_name_hint), name, 14);
+        OtherDevicesActivity.labelled(c, getString(R.string.skills_desc_hint), desc, 10);
+        OtherDevicesActivity.labelled(c, getString(R.string.skills_instructions_hint), instr, 10);
         Button save = button(this, getString(R.string.api_keys_save), true);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52));
-        sp.topMargin = dp(this, 14);
-        c.addView(save, sp);
-        Dialog d = bottomSheet(this, protect(c));
+        Dialog d = footerSheet(this, c, sheetButtons(this, save), true);
         save.setOnClickListener(v -> {
             if (instr.getText().toString().trim().isEmpty() || desc.getText().toString().trim().isEmpty()) {
                 Toast.makeText(this, R.string.skills_need_all, Toast.LENGTH_SHORT).show();

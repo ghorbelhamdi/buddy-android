@@ -2,12 +2,14 @@
 # Run by the Buddy app inside its built-in Linux (Settings > Remote Control > Codex session): Codex's app-server with
 # remote control, so Codex here can be used from the ChatGPT app (Codex) on this phone or on a computer. Codex keeps
 # its own settings (each chat's permission is picked in ChatGPT); Buddy only adds the phone tools.
-#   codex-remote <token>
+#   codex-remote <token|->    (-: the token is the first line on stdin, not on a command line)
 # Once the server answers, it prints BUDDY_READY, then takes the app's commands on stdin, one per line:
 #   pair    prints "BUDDY_PAIR <json>" (a short-lived pairing code) or "BUDDY_PAIR_ERROR <message>"
 # Pairing runs here because it has to: the server's socket path is too long for Android, so proot moves the socket
 # somewhere only this proot knows (`codex remote-control pair` in Buddy's terminal can't reach it).
-export BUDDY_TOKEN=${1:-}
+BUDDY_TOKEN=${1:-}
+[ "$BUDDY_TOKEN" != - ] || IFS= read -r BUDDY_TOKEN || exit 1
+export BUDDY_TOKEN
 export PATH=/root/.local/bin:/root/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # status changes ("remote control handle status changed ... next_status=Connected") for the app's status line
 export RUST_LOG=warn,codex_app_server_transport::transport::remote_control=info NO_COLOR=1
@@ -25,12 +27,18 @@ codex app-server --remote-control --listen unix:// \
 server=$!
 # the server stopping ends this script too, so the app sees it and starts it again
 ( while kill -0 $server 2>/dev/null; do sleep 3; done; kill $$ 2>/dev/null ) &
+watch=$!
 
 i=0
 until codex app-server proxy </dev/null >/dev/null 2>&1; do
   kill -0 $server 2>/dev/null || exit 1
   i=$((i + 1))
-  [ $i -ge 90 ] && break
+  if [ $i -ge 90 ]; then # (not ready then: the app starts it again, or says so when it keeps on)
+    kill $watch $server 2>/dev/null
+    sleep 1 # (what the server still says comes before this, which the app shows)
+    echo "Codex's server started but didn't answer."
+    exit 1
+  fi
   sleep 1
 done
 echo BUDDY_READY

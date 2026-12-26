@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/289557"><img src="https://trendshift.io/api/badge/repositories/289557" alt="Buddy on Trendshift: #3 on GitHub Trending for Java" width="250" height="55"></a><br>
-  <sub>#3 on GitHub Trending for Java</sub>
+  <a href="https://trendshift.io/repositories/289557"><img src="https://trendshift.io/api/badge/repositories/289557" alt="Buddy on Trendshift: #1 on GitHub Trending for Java" width="250" height="55"></a><br>
+  <sub>#1 on GitHub Trending for Java</sub>
 </p>
 
 # Buddy
@@ -23,7 +23,7 @@
 
 Type or say what you want, like "reply to Sam that I'm running late" or "add a Switch 2 to my Amazon cart". Buddy reads the screen, taps and types to get it done, and asks you before anything is sent, posted, bought or deleted.
 
-It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/en/docs/claude-code) with your Claude plan, Codex with your ChatGPT plan, Google's [Antigravity CLI](https://antigravity.google) with your Google account, xAI's [Grok Build](https://x.ai/build) with your Google or X account, [GitHub Copilot CLI](https://github.com/github/copilot-cli) with your GitHub Copilot plan (Copilot Free works too), [Pi](https://pi.dev) with the plan or API key you connect to it, [Hermes](https://github.com/NousResearch/hermes-agent) with your ChatGPT or Claude plan or an API key, or [OpenCode](https://opencode.ai) with its free models and no account at all. No PC, no adb, no root, and no API key needed (you can add keys for other services, such as DeepSeek or OpenRouter, and use them with Claude Code, Codex or OpenCode).
+It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/en/docs/claude-code) with your Claude plan, Codex with your ChatGPT plan, Google's [Antigravity CLI](https://antigravity.google) with your Google account, xAI's [Grok Build](https://x.ai/build) with your Google or X account, [GitHub Copilot CLI](https://github.com/github/copilot-cli) with your GitHub Copilot plan (Copilot Free works too), [Pi](https://pi.dev) with the plan or API key you connect to it, Mistral Vibe with your Mistral account, Muse Code with your Meta account, [Hermes](https://github.com/NousResearch/hermes-agent) with your ChatGPT or Claude plan or an API key, or [OpenCode](https://opencode.ai) with its free models and no account at all. No PC, no adb, no root, and no API key needed (you can add keys for other services, such as DeepSeek or OpenRouter, and use them with Claude Code, Codex or OpenCode).
 
 <p align="center"><a href="https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy.apk"><b>Download the APK</b></a> · <a href="https://f-droid.org/packages/app.buddy.assistant/">F-Droid</a> · <a href="https://ghorbelhamdi.github.io/buddy-android/">Website</a> · Android 11+, 64-bit</p>
 
@@ -56,6 +56,7 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 | **Background browser** | Web pages in a browser inside Buddy, without taking over your screen, even while the phone is locked. Watch and use it live in the chat; it marks what you need to do (sign in, a captcha) and never types your passwords. |
 | **Routines** | "Save that as a routine": the steps of a task the agent did, run again in seconds from Settings, with blanks for what changes (a name, a time). Same checks and cards as the agent. |
 | **On your computer** | Your chats, cards, files and the phone's screens in a browser on your computer, straight from the phone over Tailscale: no account, no server. Agents can also run commands on your computer over SSH, each one approved first. |
+| **On your watch** | Talk to Buddy from a Wear OS watch, follow a chat, stop it and answer its questions, over Bluetooth to your own phone. Get [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk), which works with Buddy and Buddy Code: [how to set it up](docs/WATCH.md). |
 | **Files** | Browse Buddy's Linux, upload files of any size from the phone or your computer, and take out what agents made. Give a chat a project folder to work in. |
 | **Builds apps** | Turn on Linux tools in a chat and "make me a calculator app" builds a real APK on the phone; the GitHub version also installs it for you. |
 | **Phone tools anywhere** | The same tools as a local MCP server for your own Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi sessions, or over stdio with [mcp-bridge](mcp-bridge) for clients that start servers as commands. |
@@ -72,7 +73,7 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
   <sub>The same chats on your computer (Settings → Other devices)</sub>
 </p>
 
-> **Status: 2.6, early.** It works well day to day but has rough edges. Tested most on a OnePlus 12 (Android 16). Buddy is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI or GitHub.
+> **Status:** Buddy works well day to day but has rough edges. Tested most on a OnePlus 12. Buddy is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI, GitHub or the other companies whose agents it runs.
 
 ## How it works
 
@@ -86,14 +87,32 @@ Buddy accessibility service ◄──── MCP on 127.0.0.1 (phone tools)
 
 Buddy is a normal Android app with an accessibility service, the kind of permission screen readers use. The agent runs in a small Linux inside the app and uses Buddy's phone tools (read the screen, tap, type, scroll, open apps) over a local MCP server. No adb or Wireless debugging, and it works without Wi-Fi.
 
-## Setup
+<a id="setup"></a>
 
-You need a 64-bit Android 11+ phone, plus a Claude, ChatGPT or Google account for those agents (Grok: a Google or X account; Copilot: a GitHub account; Pi: any plan or API key it supports). OpenCode's free models need no account.
+## Install
 
-1. **Install Buddy:** [download buddy.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy.apk) and open it, or get it from [F-Droid](https://f-droid.org/packages/app.buddy.assistant/). The APK updates itself; on F-Droid each version arrives a few days later, and F-Droid updates it for you. Both are the same app with the same signature, so you can switch between them without reinstalling. Buddy also installs the apps it builds for you. (Google Play turned Buddy down for production: its policy doesn't allow apps that use accessibility to carry out tasks.)
-2. **Follow the setup guide** that opens on first launch: pick your agent, turn on the accessibility service (optional: **Continue with chat only** goes on without it), install and sign in, and try a first task.
+**Which one?** Most people want **Buddy**. Take **Buddy Code** if you prefer Google Play and don't need it to use your other apps. [How they compare](#buddy-buddy-code-and-buddy-mcp).
 
-**Install blocked or "Restricted setting"?** See [Setup in detail](docs/GUIDE.md#setup-in-detail).
+**Buddy** (64-bit phone, Android 11 or newer)
+
+1. Download [buddy.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy.apk) and open it, or get it from [F-Droid](https://f-droid.org/packages/app.buddy.assistant/).
+2. If Android asks, allow your browser to install apps. If Play Protect stops it, tap **More details → Install anyway** ([no such button?](docs/GUIDE.md#setup-in-detail)).
+3. Open Buddy and follow the setup: pick an agent, sign in, and try a first task.
+4. Is the accessibility switch greyed out ("Restricted setting")? Open Buddy's **App info → ⋮ → Allow restricted settings**, then try again. Or tap **Continue with chat only** to go on without it.
+
+**Buddy Code** (Google Play, in testing, Android 11 or newer)
+
+1. [Join the group](https://groups.google.com/g/buddy-code-testers).
+2. With the same Google account, [become a tester](https://play.google.com/apps/testing/app.buddy.code), then install it from the Play Store.
+3. Want it to use your other apps? Also install [buddy-mcp.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-mcp.apk) (Android 13 or newer) and [connect the two](docs/MCP-PAIRING.md).
+
+**Buddy Watch** (optional, for a Wear OS watch)
+
+Install [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk) on the watch from a computer, then connect it on the phone under **Other devices → Add a watch**: [step by step](docs/WATCH.md).
+
+**Accounts:** a Claude, ChatGPT or Google account for those agents (Grok: a Google or X account; Copilot: a GitHub account; Pi: any plan or API key it supports). OpenCode's free models need no account.
+
+**Good to know:** the GitHub and F-Droid versions are the same app with the same signature, so you can switch between them without reinstalling. New versions reach F-Droid some days later. Official builds come only from [our GitHub releases](https://github.com/ghorbelhamdi/buddy-android/releases), F-Droid and, for Buddy Code, Google Play. (Google Play turned Buddy itself down: its policy doesn't allow apps that use accessibility to carry out tasks.)
 
 ### Buddy, Buddy Code and Buddy MCP
 
@@ -104,14 +123,15 @@ You need a 64-bit Android 11+ phone, plus a Claude, ChatGPT or Google account fo
 | **Buddy** | The full app, described on this page | Yes | GitHub, F-Droid | 11+ |
 | **Buddy Code** | The same agents in chats, with Linux tools, a background browser, voice and schedules, and no accessibility service: [guide](docs/GUIDE-CODE.md) | Only together with Buddy MCP | Google Play, in testing: [join the group](https://groups.google.com/g/buddy-code-testers), then [become a tester](https://play.google.com/apps/testing/app.buddy.code) | 11+ |
 | **Buddy MCP** | A small app that lends Buddy Code the phone's screen: [guide](docs/MCP-PAIRING.md) | Yes, for Buddy Code | [buddy-mcp.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-mcp.apk) | 13+ |
+| **Buddy Watch** | Talk to Buddy from your watch and answer its questions: [guide](docs/WATCH.md) | No | [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk) | Wear OS, 6+ |
 
-If you use Buddy, you don't need the other two.
+If you use Buddy, you don't need Buddy Code or Buddy MCP.
 
 ## Local models
 
 **On the phone itself:** Settings → Agents and models → Add a connection → **This phone**. Download Gemma 4 or Qwen3.5 (1.2–5.2 GB) and Buddy runs it with llama.cpp on the phone's NPU (Snapdragon 8 Gen 2 and newer), GPU or CPU, offline. Chats with it use lite mode: a short prompt and a dozen phone tools, more when needed. On a OnePlus 12, Gemma 4 E2B on the NPU reads about 2,000 tokens/s and writes about 24/s: fine for simple requests like the battery or a timer, not reliable for long tasks.
 
-**Qwen4 35B-A3B on the phone:** a much bigger model on Buddy's own engine, which runs it on the phone's GPU and reads most of it from storage as it needs it. It can work through longer tasks offline, such as building and installing an app. It's a 31 GB download, tested only on a Snapdragon 8 Gen 3 with 16 GB of memory, where it reads about 41 tokens/s on average (50 at best) and writes 9 (13 at best). **[How to set it up](docs/QWEN4.md)**. (F-Droid's version of Buddy comes without it.)
+**Qwen4 35B-A3B on the phone:** a much bigger model on Buddy's own engine, which runs it on the phone's GPU and reads most of it from storage as it needs it. It can work through longer tasks offline, such as building and installing an app. It's a 31 GB download, tested only on a Snapdragon 8 Gen 3 with 16 GB of memory, where it reads about 55 tokens/s (58 at best) and writes 9 (13 at best). **[How to set it up](docs/QWEN4.md)**. (F-Droid's version of Buddy comes without it.)
 
 <p align="center">
   <a href="https://youtu.be/-6bVJiMW05o"><img src="docs/images/qwen4-offline.gif" alt="Qwen4 on the phone turns on airplane mode, then builds, installs and tests a dice app" width="320"></a><br>
@@ -131,7 +151,7 @@ Install the new APK over the old one: chats, settings and sign-ins stay (don't u
 An accessibility service is powerful, so please read this.
 
 - **Local only.** The phone tools listen on `127.0.0.1` with a random per-install token.
-- **Buddy enforces the approvals, not the agent.** Messaging, shopping and money apps start on a hard limit: Buddy itself stops on buttons like Send, Pay and Delete until you OK them.
+- **Buddy enforces the approvals, not the agent.** Messaging, shopping and money apps start on Ask first: Buddy itself stops on buttons like Send, Pay and Delete until you OK them.
 - **Prompt injection is the main risk.** A message or web page could try to give the agent orders. On-screen text is treated as content, and the approval card is the backstop, so read it.
 - **No passwords.** Buddy never types passwords, codes or payment details; it hands those to you.
 - **What leaves the phone:** only what the agent sends to its provider (Anthropic, OpenAI, Google, xAI, OpenCode's service or the provider you connected) to answer you.
@@ -172,7 +192,7 @@ git clone --recurse-submodules https://github.com/ghorbelhamdi/buddy-android.git
 
 proot and libandroid-shmem are git submodules in `third_party/` (`git submodule update --init` in an existing clone). `build.sh` needs `pkg install openjdk-17 aapt2 d8 apksigner python clang make` and android.jar from platform-36 at `~/android-sdk/android-36/android.jar`. It creates a signing key at `~/.buddy-keys/release.jks` on first run: back it up, since updates must be signed with the same key. Gradle release signing reads `BUDDY_KEYSTORE` and `BUDDY_KEYSTORE_PASSWORD` (optionally `BUDDY_KEY_ALIAS`, `BUDDY_KEY_PASSWORD`). The version lives in `BuildInfo.java`, and the project layout is in [CONTRIBUTING.md](CONTRIBUTING.md#project-layout).
 
-The same source also makes Buddy Code (`APP=play ./build.sh`) and Buddy MCP (`APP=mcp ./build.sh`).
+The same source also makes Buddy Code (`APP=play ./build.sh`), Buddy MCP (`APP=mcp ./build.sh`) and the watch app (`APP=watch ./build.sh`, and as a part of Buddy Code `APP=watch-play ./build.sh`).
 
 ## License
 

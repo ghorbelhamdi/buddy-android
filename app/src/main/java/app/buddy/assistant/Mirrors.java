@@ -8,7 +8,6 @@ import java.io.File;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 /**
  * Where Buddy's Linux downloads from (Settings → Agents and models → Download server). By default Alpine's own server
@@ -63,7 +62,10 @@ final class Mirrors {
         String id = Prefs.mirror(c);
         if (CUSTOM.equals(id)) {
             String a = Prefs.mirrorCustom(c, false);
-            if (!a.isEmpty()) return new M(CUSTOM, "", 0, a, Prefs.mirrorCustom(c, true), "");
+            if (!a.isEmpty()) {
+                String npm = npm(Prefs.mirrorCustom(c, true)); // (one saved with http:// before 3.1.0: npm's own instead)
+                return new M(CUSTOM, "", 0, a, npm == null ? "" : npm, "");
+            }
         }
         for (M m : ALL) if (m.id.equals(id)) return m;
         return ALL[0];
@@ -85,6 +87,13 @@ final class Mirrors {
         return t.matches("https?://[A-Za-z0-9.\\-]+(:\\d+)?(/[A-Za-z0-9._~/\\-]*)?") ? t : null;
     }
 
+    /** An npm registry the user typed, "" for none, null when it can't be one: https only, as nothing else vouches for npm's packages. */
+    static String npm(String typed) {
+        if (typed == null || typed.trim().isEmpty()) return "";
+        String a = address(typed);
+        return a == null || !a.startsWith("https://") ? null : a + "/";
+    }
+
     /**
      * Makes Buddy's Linux (if installed) use the chosen server: apk's list of repositories, npm's registry and the DNS
      * servers. Cheap when nothing changes; called before installs and each time the helper is synced, since the
@@ -95,27 +104,25 @@ final class Mirrors {
         if (!Linux.installed(c)) return;
         try {
             M m = current(c);
-            File repos = new File(root, "etc/apk/repositories");
-            if (repos.exists()) {
-                String was = read(repos);
+            // (any of these files may be a link of the user's to another one in Linux)
+            String repos = LinuxPath.followed(root, "etc/apk/repositories"), was = read(root, repos);
+            if (!was.isEmpty()) {
                 // each line is "[@tag ]<address>/<v3.24 or edge>/<main, community or testing>": the address changes
                 String now = was.replaceAll("(?m)^(@\\S+\\s+)?\\S+?/(v\\d+\\.\\d+|edge)/(main|community|testing)[ \\t]*$",
                         "$1" + java.util.regex.Matcher.quoteReplacement(m.alpine) + "/$2/$3");
-                if (!now.equals(was)) write(repos, now);
+                if (!now.equals(was)) LinuxPath.write(root, repos, now, 0644);
             }
             // npm's registry: only a line Buddy wrote itself is taken out again
-            File npmrc = new File(root, "root/.npmrc");
-            String rc = npmrc.exists() ? read(npmrc) : "", ours = Prefs.mirrorNpm(c);
+            String npmrc = LinuxPath.followed(root, "root/.npmrc"), rc = read(root, npmrc), ours = Prefs.mirrorNpm(c);
             String line = m.npm.isEmpty() ? "" : "registry=" + m.npm;
             if (!ours.equals(line)) {
                 if (!ours.isEmpty()) rc = ("\n" + rc).replace("\n" + ours + "\n", "\n").substring(1);
                 if (!line.isEmpty()) rc += (rc.isEmpty() || rc.endsWith("\n") ? "" : "\n") + line + "\n";
-                write(npmrc, rc);
+                LinuxPath.write(root, npmrc, rc, 0600); // (it can hold a sign-in)
                 Prefs.setMirrorNpm(c, line);
             }
             // the DNS servers: only a list Buddy wrote itself is replaced (the user's own, set in a terminal, stays)
-            File resolv = new File(root, "etc/resolv.conf");
-            String has = resolv.exists() ? read(resolv) : "", mine = Prefs.mirrorDns(c);
+            String resolv = LinuxPath.followed(root, "etc/resolv.conf"), has = read(root, resolv), mine = Prefs.mirrorDns(c);
             String dns = Linux.DNS;
             if (!m.id.isEmpty()) {
                 StringBuilder b = new StringBuilder(phoneDns(c));
@@ -123,7 +130,7 @@ final class Mirrors {
                 dns = b + Linux.DNS;
             }
             if ((has.isEmpty() || has.equals(Linux.DNS) || has.equals(mine)) && !dns.equals(has)) {
-                write(resolv, dns);
+                LinuxPath.write(root, resolv, dns, 0644);
                 Prefs.setMirrorDns(c, m.id.isEmpty() ? "" : dns);
             }
         } catch (Exception e) {
@@ -147,11 +154,12 @@ final class Mirrors {
         return b.toString();
     }
 
-    private static String read(File f) throws java.io.IOException {
-        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-    }
-
-    private static void write(File f, String s) throws java.io.IOException {
-        Files.write(f.toPath(), s.getBytes(StandardCharsets.UTF_8));
+    /** The file's text, "" when there is none. */
+    private static String read(File root, String path) throws java.io.IOException {
+        try {
+            return new String(LinuxPath.read(root, path, Integer.MAX_VALUE), StandardCharsets.UTF_8);
+        } catch (java.io.FileNotFoundException e) {
+            return "";
+        }
     }
 }

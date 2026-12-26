@@ -27,7 +27,7 @@ import static app.buddy.assistant.Ui.*;
  * Settings → Routines: the routines agents saved (see Routines). Run one here, without an agent: Buddy does its steps
  * on the screen, with the usual approval cards, and says how it went in a notification; when a step doesn't fit, that
  * notification opens a new chat with what's left, for an agent to finish (this page, in an app without chats). Tap one to
- * see its steps.
+ * see its steps, delete it, or put a button for it on the home screen.
  */
 public class RoutinesActivity extends Screen {
     private static final String CHANNEL = "routines", TAG = "routine";
@@ -172,8 +172,13 @@ public class RoutinesActivity extends Screen {
         card.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 10));
         card.addView(single(title(this, name, 15)), full());
         if (!r.optString("about").isEmpty()) card.addView(text(this, r.optString("about"), 13, MUTED), gap(2));
-        String meta = summary(this, r, blanks);
-        card.addView(text(this, meta, 13, ACCENT_TEXT), gap(8));
+        card.addView(text(this, details(this, r, blanks), 13, MUTED), gap(8));
+        int stopped = r.optLong("ran") > 0 ? r.optInt("stopped") : 0;
+        if (stopped > 0) { // it didn't get to the end last time: said on a line of its own
+            TextView at = text(this, getString(R.string.routines_stopped_last, stopped), 13, ERR);
+            at.setTypeface(sans(this, 600));
+            card.addView(at, gap(4));
+        }
         card.setOnClickListener(v -> stepsSheet(r));
         LinearLayout btns = row(this);
         String running = Routines.RUNNING.get();
@@ -183,35 +188,48 @@ public class RoutinesActivity extends Screen {
             if (blanks.isEmpty()) start(name, new JSONObject());
             else blanksSheet(name, blanks);
         });
-        Button del = button(this, getString(R.string.routines_delete), false);
-        del.setOnClickListener(v -> confirmSheet(this, getString(R.string.routines_delete_title, name),
-                getString(R.string.routines_delete_text), getString(R.string.routines_delete), true, () -> Routines.delete(this, name)));
-        btns.addView(run, new LinearLayout.LayoutParams(0, dp(this, 40), 1));
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(0, dp(this, 40), 1);
-        dp.setMarginStart(dp(this, 8));
-        btns.addView(del, dp);
-        if (canPin) { // a button for it on the home screen (the launcher asks where)
-            ImageButton home = iconButton(this, R.drawable.ms_add_to_home_screen, getString(R.string.routines_home));
-            home.setOnClickListener(v -> HomeShortcuts.pinRoutine(this, r));
-            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40));
-            hp.setMarginStart(dp(this, 8));
-            btns.addView(home, hp);
-        }
+        Button open = button(this, getString(R.string.routines_show_steps), false); // (Delete and the home screen are there)
+        open.setOnClickListener(v -> stepsSheet(r));
+        btns.addView(run, new LinearLayout.LayoutParams(0, dp(this, 44), 1));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, dp(this, 44), 1);
+        sp.setMarginStart(dp(this, 8));
+        btns.addView(open, sp);
         card.addView(btns, gap(10));
         return card;
     }
 
-    /** The steps, in plain words. */
+    /** The steps, in plain words; under them, always in sight, a button for it on the home screen, and Delete. */
     private void stepsSheet(JSONObject r) {
+        String name = r.optString("name");
         LinearLayout c = column(this);
-        c.addView(title(this, r.optString("name"), 18));
+        sheetTitle(c, name, null);
         TextView list = text(this, stepsText(this, r, false), 14, TEXT);
         list.setTextIsSelectable(true);
         c.addView(list, gap(12));
-        bottomSheet(this, protect(c)).show();
+        Dialog[] d = new Dialog[1];
+        Button del = dangerButton(this, getString(R.string.routines_delete));
+        del.setOnClickListener(v -> {
+            d[0].dismiss();
+            confirmSheet(this, getString(R.string.routines_delete_title, name), getString(R.string.routines_delete_text),
+                    getString(R.string.routines_delete), true, true, () -> Routines.delete(this, name));
+        });
+        Button home = button(this, getString(R.string.routines_home), false); // (the launcher asks where)
+        home.setOnClickListener(v -> {
+            d[0].dismiss();
+            HomeShortcuts.pinRoutine(this, r);
+        });
+        d[0] = footerSheet(this, c, canPin ? sheetButtons(this, home, del) : sheetButtons(this, del), true);
+        d[0].show();
     }
 
     static String summary(Context c, JSONObject r, List<String> blanks) {
+        String all = details(c, r, blanks);
+        return r.optLong("ran") > 0 && r.optInt("stopped") > 0
+                ? all + " · " + c.getString(R.string.routines_stopped_at, r.optInt("stopped")) : all;
+    }
+
+    /** How many steps, its blanks and when it ran last. */
+    private static String details(Context c, JSONObject r, List<String> blanks) {
         JSONArray steps = r.optJSONArray("steps");
         StringBuilder meta = new StringBuilder(c.getResources().getQuantityString(R.plurals.routines_steps,
                 steps == null ? 0 : steps.length(), steps == null ? 0 : steps.length()));
@@ -219,7 +237,6 @@ public class RoutinesActivity extends Screen {
         if (r.optLong("ran") > 0) {
             meta.append(" · ").append(c.getString(R.string.routines_last_run, android.text.format.DateUtils
                     .getRelativeTimeSpanString(r.optLong("ran"), System.currentTimeMillis(), 60000)));
-            if (r.optInt("stopped") > 0) meta.append(" · ").append(c.getString(R.string.routines_stopped_at, r.optInt("stopped")));
         }
         return meta.toString();
     }

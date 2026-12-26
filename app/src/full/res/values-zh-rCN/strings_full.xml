@@ -36,7 +36,7 @@
     <string name="onboarding_safety_auto_title">自主操作</string>
     <string name="onboarding_safety_auto_text">没有弹窗：智能体会直接完成你的要求，比如打开摄像头或开灯。</string>
     <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
-    <string name="onboarding_safety_note">你可以随时按应用更改：设置 → 安全与批准 → 应用权限。将应用设为“信任”，智能体就能在其中直接操作、不弹窗；设为“严格”，则由 Buddy 亲自询问你。</string>
+    <string name="onboarding_safety_note">你可以随时按应用更改：设置 → 安全与批准 → 应用权限。将应用设为“信任”，智能体就能在其中直接操作、不弹窗；设为“先询问”，则由 Buddy 亲自询问你。</string>
     <!-- "Settings" = Android's Settings app. -->
     <string name="onboarding_try_text">试试第一个任务吧。Buddy 会打开“设置”并替你读取内容。</string>
     <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
@@ -103,8 +103,7 @@
     <string name="bubble_pill_hold_hint">长按气泡可停止任务等</string>
     <!-- %1$s: the current status text. -->
     <string name="bubble_pill_status_hold_hint">%1$s · 长按气泡可停止任务等</string>
-    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide
-         (about 12 characters); longer labels are cut off. -->
+    <!-- Hold menu: the actions in a column out of the bubble while it is held, each with its name beside it. Keep them short. -->
     <string name="menu_stop_task">停止任务</string>
     <string name="menu_pause">暂停</string>
     <!-- Dictate an extra instruction for the agent while it works. -->
@@ -194,7 +193,6 @@
     <string name="steps_none">这个对话还没有步骤。</string>
     <string name="steps_run">%1$s · %2$s · %3$d 步 · %4$s</string>
     <string name="steps_run_live">%1$s · 目前 %2$d 步</string>
-    <string name="steps_context">上下文 %1$s</string>
     <string name="steps_no_actions">这次运行没有在手机上执行操作。</string>
     <string name="steps_earlier">未显示之前的 %1$d 个步骤。</string>
     <string name="steps_done">已完成</string>
@@ -219,8 +217,10 @@
     <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
     <string name="setup_step_name_a11y">开启无障碍服务</string>
     <string name="setup_outside_background">在后台工作</string>
+    <string name="setup_outside_background_short">你自己会话中的智能体在隐藏屏幕上工作，你可以继续使用手机。需要后台模式。</string>
     <string name="setup_outside_background_info">你自己会话中的智能体在隐藏屏幕上工作，就像后台模式的聊天：你可以继续使用手机，锁屏时它们也会继续。卡片和问题仍会发给你。需要你亲自查看的步骤（例如登录）会把相应应用移到你的屏幕上。需要先设置后台模式。</string>
-    <string name="setup_live_agent">实时语音使用</string>
+    <string name="setup_live_agent">实时语音的智能体</string>
+    <string name="setup_assist_opens">助理按键打开</string>
     <string name="setup_live_agent_default">默认</string>
     <string name="setup_live_agent_info">长按气泡或电源键开始的实时语音会用这个代理开启新对话。默认即你的默认代理（当前为 %1$s）。</string>
     <string name="setup_live_continue">继续上一个对话</string>
@@ -228,6 +228,7 @@
     <!-- Settings screen: Experience. -->
     <string name="phone_control">手机控制</string>
     <string name="phone_control_info">允许智能体读取屏幕、点按和输入文字，并显示悬浮气泡。关闭后仍可聊天和收发附件。</string>
+    <string name="phone_control_short">智能体可以替你阅读、点按和输入</string>
     <string name="chat_only">仅使用聊天功能继续</string>
     <string name="phone_control_off">Buddy 设置中的手机控制已关闭。</string>
     <string name="setup_chat_bubble">聊天气泡</string>
@@ -247,6 +248,10 @@
     <string name="setup_tap_panel_info">在当前应用上方打开悬浮对话。长按气泡可进行更多操作。</string>
     <!-- Explains the "Full app" choice. -->
     <string name="setup_tap_app_info">在 Buddy 中全屏打开对话。长按气泡可进行更多操作。</string>
+    <string name="settings_bubble_panel">点按打开对话</string>
+    <string name="settings_bubble_talk">点按打开麦克风</string>
+    <string name="settings_bubble_app">点按全屏打开 Buddy</string>
+    <string name="settings_bubble_off">聊天气泡已关闭</string>
     <!-- Setting: the size of the floating chat panel. Title above two short choices. -->
     <string name="setup_panel_size">对话面板大小</string>
     <!-- Choice: the panel fills the screen. Keep it short. -->
@@ -258,6 +263,7 @@
     <string name="setup_tap_to_talk_info">点按一下即可打开麦克风：说出你的需求，停顿时就会发送。长按气泡可打开对话及更多操作。</string>
     <string name="setup_voice_cards">用语音回答卡片</string>
     <string name="setup_voice_cards_info">朗读卡片后，Buddy 会聆听：说“批准”或“拒绝”，或者说出你要的选项。需要开启“朗读回复”。手机锁定时不可用。听得到的人都可以回答。</string>
+    <string name="setup_voice_cards_short">听得到的人都可以回答</string>
     <string name="voice_card_approval">Buddy 需要你的确认。%1$s</string>
     <string name="voice_card_question">Buddy 问：%1$s 选项：%2$s</string>
     <string name="voice_card_hint">请说批准或拒绝。</string>
@@ -269,7 +275,8 @@
     <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
     <string name="setup_check_updates_info">当前为 Buddy %1$s。你也可以对任一智能体说：“更新你自己”。</string>
     <string name="setup_ask_new_apps">每个新应用都询问</string>
-    <string name="setup_ask_new_apps_info">智能体第一次在你未在“%1$s”中设置的应用里操作时，Buddy 会询问它可以自行操作还是先问你，并为该应用记住你的回答。仅限“询问”模式的聊天，且不适用于始终询问的银行和支付应用、设置和应用商店。</string>
+    <string name="setup_ask_new_apps_info">智能体第一次在你未在“%1$s”中设置的应用里操作时，Buddy 会询问它可以自行操作还是先问你，并为该应用记住你的回答。仅限“按应用”模式的聊天，且不适用于始终询问的银行和支付应用、设置和应用商店。</string>
+    <string name="setup_ask_new_apps_short">每个应用一次。银行、设置和应用商店始终询问</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <!-- Android's installer is open. Install is the installer's button: use the label Android shows in your language. -->
@@ -304,6 +311,18 @@
     <string name="background_using_screen">Buddy 正在短暂使用屏幕…</string>
     <string name="background_ready">就绪</string>
     <string name="background_ready_info">可按对话开启：对话选项 → 在后台工作。</string>
+    <string name="background_ready_short">智能体可以在你看不到的屏幕上工作。</string>
+    <string name="settings_background_ready">后台模式已就绪</string>
+    <string name="settings_background_asleep">后台模式未在运行</string>
+    <string name="background_mute_short">智能体使用时，这些应用不会发出声音</string>
+    <string name="background_keep">保持运行</string>
+    <string name="background_restart_short">需要连接一次 Wi-Fi</string>
+    <string name="debug_lock_short">Android 关闭它后，Buddy 会重新开启</string>
+    <string name="background_fixed_short">会打开一个网络中其他人可以访问的端口，但只有 Buddy 的密钥才能进入</string>
+    <string name="background_shell_short">它们读到的消息或网页可能会试图欺骗它们</string>
+    <string name="background_shell_ask_short">关闭后，受骗的智能体与你的手机之间将没有任何阻拦</string>
+    <string name="background_install_short">届时只有 Buddy 自己的卡片会询问你</string>
+    <string name="background_about">工作原理与安全说明</string>
     <string name="background_paired">已配对</string>
     <string name="background_asleep">助手程序没有在运行。它会随第一个后台任务启动，也可以现在启动。手机重启后，请点按“立即启动”：Buddy 会为此开启“无线调试”（需已连接 Wi-Fi）。</string>
     <string name="background_start_now">立即启动</string>
@@ -311,14 +330,16 @@
     <string name="background_needs_linux">后台模式需要 Buddy 的 Linux。请先安装一个智能体。</string>
     <string name="background_needs_service">请先开启 Buddy 的无障碍服务。</string>
     <string name="background_no_dialog">Buddy 没能及时看到配对对话框。请重试。</string>
-    <string name="background_remove">移除</string>
+    <string name="background_remove">移除后台模式</string>
+    <string name="background_remove_title">移除后台模式？</string>
     <string name="background_remove_text">Buddy 会忘记这次配对并停止助手程序。对话将重新在真实屏幕上工作。</string>
     <string name="background_default">新对话在后台工作</string>
     <string name="background_default_info">每个对话在“对话选项”中仍有自己的开关。</string>
-    <string name="background_restart">重启后重新启动</string>
+    <string name="background_restart">重启后</string>
     <string name="background_restart_info">手机重启后，一旦手机解锁，Buddy 会自行开启“无线调试”并启动助手程序。重启后需要连接 Wi-Fi，并且是始终允许无线调试的网络。如果没有成功，请点按“立即启动”。</string>
     <string name="background_restart_cant">这部手机不允许 Buddy 自行开启“无线调试”，所以此功能在这里无法使用：重启后请点按“立即启动”。</string>
     <string name="chat_bg_connected">已连接</string>
+    <string name="chat_bg_pill">隐藏</string>
     <string name="chat_bg_disconnected">未连接</string>
     <string name="chat_bg_not_set_up">未设置</string>
     <string name="chat_bg_checking">正在检查…</string>
@@ -346,6 +367,8 @@
     <string name="hub_tool_phone_shell">手机命令：%1$s</string>
     <string name="chat_background_short">智能体使用自己的屏幕，你可以继续使用手机。</string>
     <string name="chat_shell_ask_short">每条手机命令都会先显示在批准卡片上。关闭后，如果智能体被欺骗，你的手机就没有任何防护。</string>
+    <string name="schedule_wake_line">运行时，附近的人都能看到屏幕</string>
+    <string name="chat_shell_ask_line">关闭后，被欺骗的智能体可能会执行命令</string>
     <string name="tool_install_apk">安装应用</string>
     <string name="tool_install_apk_info">为智能体构建的应用打开 Android 安装程序，由你点按“安装”</string>
     <string name="tool_wait_for_install">等待安装</string>
@@ -365,7 +388,7 @@
     <string name="tool_sms_list_info">最近的短信；需要后台模式</string>
     <string name="hub_tool_call_log">正在读取通话记录</string>
     <string name="hub_tool_sms_list">正在读取短信</string>
-    <string name="background_older">更新前的助手仍在运行，因此后台对话可能仍可使用。要启动新的助手，Buddy 需要一次无线调试：点按“立即启动”。</string>
+    <string name="background_older">更新前的助手仍在运行。要启动新的助手，Buddy 需要一次无线调试：点按“立即启动”。</string>
     <string name="routines_row">保存下来、几秒内可重做的任务</string>
     <plurals name="routines_row_saved">
         <item quantity="other">%d 个例行任务</item>
@@ -375,7 +398,7 @@
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">保持无线调试开启</string>
     <string name="debug_lock_info">手机关闭它时，Buddy 会（在 Wi-Fi 下）重新打开，让助手随时能再次启动。</string>
-    <string name="background_fixed">没有 Wi-Fi 时也能重新启动</string>
+    <string name="background_fixed">没有 Wi-Fi 时</string>
     <string name="background_fixed_info">有些手机在插拔数据线时会停止助手程序，而重新启动它通常需要 Wi-Fi。开启后，在手机重启之前，手机的调试功能还会在一个固定端口上接受连接，这样 Buddy 在任何地方都能启动助手程序。同一网络中的其他设备可以访问这个端口，但需要 Buddy 的密钥才能进入。如果手机询问是否允许陌生设备进行调试，请拒绝。</string>
     <string name="background_fixed_on">端口在手机重启前保持开放。在此之前，无线调试可以保持关闭。重启后，助手程序需要连接一次 Wi-Fi。</string>
     <string name="background_fixed_later">助手程序下次在 Wi-Fi 下启动时生效。</string>
@@ -397,7 +420,8 @@
     <string name="takeover_give_back">还给它</string>
     <string name="takeover_more_time">再给点时间</string>
     <string name="takeover_stop">在这里停止</string>
-    <string name="takeover_reminder">你拿着它的屏幕时,%1$s 已经等了一分钟。给它写点什么(会随屏幕一起交还),或者:</string>
+    <string name="takeover_reminder">%1$s 正在等它的屏幕。如果你输入一条消息，它会连同消息一起拿回屏幕。</string>
+    <string name="wake_unlock">解锁</string>
     <string name="takeover_note_back">你用了它的屏幕 %1$s 并已交还</string>
     <string name="takeover_note_stopped">你让它在这个应用里停止了</string>
     <string name="takeover_failed">无法把应用移回:%1$s</string>

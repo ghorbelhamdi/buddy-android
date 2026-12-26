@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Buddy on a watch: its whole manifest. It is a window to the Buddy on the phone, over Bluetooth, and no more: no INTERNET,
+     as nothing in it uses the network, and tools/guard.py refuses every permission that isn't here. It has no native
+     libraries: extractNativeLibs is only here because Gradle adds it, and the phone build must make the same. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.type.watch" />
+    <!-- Without a microphone, or where it isn't allowed, there is still the keyboard -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!-- The phone, which the watch is paired with already: Buddy never searches for devices -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Talking to Buddy: asked for at the first tap on the microphone -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Some watches keep the microphone's sound chip off, and only this may switch it on (WearMic) -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <queries>
+        <!-- The watch's own voice, to read answers aloud -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <!-- No backup and no copy to another watch: the key the phone knows this watch by is in the app's files -->
+    <application
+        android:label="@string/wear_app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/no_backup"
+        android:supportsRtl="true"
+        android:extractNativeLibs="false"
+        android:theme="@style/WearTheme">
+
+        <!-- It does nothing without Buddy on the phone -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
+
+        <!-- The only one other apps can start. It reads nothing from what starts it but that it's the watch's assistant now. -->
+        <activity
+            android:name=".WearHome"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/WearStart">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".WearTalk" android:exported="false" />
+        <activity android:name=".WearChat" android:exported="false" />
+        <activity android:name=".WearChats" android:exported="false" />
+        <activity
+            android:name=".WearCard"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity android:name=".WearList" android:exported="false" />
+        <activity android:name=".WearPair" android:exported="false" />
+        <activity android:name=".WearShot" android:exported="false" />
+        <!-- The keyboard lies over the lower part, which is empty -->
+        <activity
+            android:name=".WearType"
+            android:exported="false"
+            android:windowSoftInputMode="stateHidden|adjustNothing" />
+    </application>
+</manifest>

@@ -4,7 +4,7 @@ Thanks for helping. Bug reports, ideas, translation fixes and code are all welco
 
 ## Reporting a bug
 
-Open an [issue](https://github.com/ghorbelhamdi/buddy-android/issues/new/choose) with the bug form. The most useful details are your phone and Android version, the agent and model (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi), what you asked, and what happened instead. A screenshot of the chat (open its "N tool calls" line) usually shows where it went wrong.
+Open an [issue](https://github.com/ghorbelhamdi/buddy-android/issues/new/choose) with the bug form. The most useful details are your phone and Android version, the agent and model (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code or Hermes), what you asked, and what happened instead. A screenshot of the chat (open its "N tool calls" line) usually shows where it went wrong.
 
 Found a way for an agent to act without your approval, or to approve for you? Please don't post it publicly: see [SECURITY.md](SECURITY.md).
 
@@ -24,21 +24,23 @@ See [For developers](README.md#for-developers) in the README: `./gradlew assembl
 
 `bash linux/test/run.sh` feeds recorded runs of each agent (`linux/test/fixtures`) through `linux/buddy-run` and compares the events. CI runs it too.
 
-`APP=<name> ./build.sh` builds one of four apps, and `./gradlew` the same ones (`tools/editions.list` says what goes into each):
+`APP=<name> ./build.sh` builds one of six apps, and `./gradlew` the same ones (`tools/editions.list` says what goes into each):
 
 - `github`: Buddy as released on GitHub, which updates itself.
 - `fdroid`: the same app without the self-updater: F-Droid builds, signs and updates it.
 - `play`: Buddy Code, for Google Play.
 - `mcp`: Buddy MCP, which lends the phone's screen to Buddy Code ([docs/MCP-PAIRING.md](docs/MCP-PAIRING.md)).
+- `watch`: Buddy's app for a watch, from Android 6 on. `tools/api_check.py` fails the build when it calls something a newer Android brought, unless `tools/api-allow.txt` says what keeps older ones from it.
+- `watch-play`: the same watch app as a part of Buddy Code, made for Google Play. It has that app's id, name and icon (`watch-app/src/play/res`) and a version code of its own: `VERSION_CODE` plus 1,000,000, since Google Play takes a code only once for phones and watches together. The workflow makes its AAB, `buddy-code-watch-aab`, signed with Buddy Code's upload key.
 
 A `v*` tag makes a GitHub release with `buddy.apk` in it, which Buddy's updater looks for. `buddy-mcp.apk` joins it only when `tools/guard.py mcp --release` passes: that needs the certificate Google Play signs Buddy Code with, in `PLAY_CERT` in `mcp-app/src/main/java/app/buddy/assistant/Edition.java`. Without it, the Buddy MCP of that release wouldn't know the Buddy Code from Google Play. Buddy is released either way.
 
 ## Translations
 
-Buddy's English text is in three files: `app/src/main/res/values/strings.xml`, `app/src/screen/res/values/strings_screen.xml` for the code that uses the phone's screen (the screen tools, routines, the pause when you take the phone), and `app/src/full/res/values/strings_full.xml` for what only the full Buddy shows (the bubble, background mode, its updates). Each language has the same three files in its own `values-<code>` folders. `app/src/play/res/values*/strings_code.xml` has Buddy Code's own wording of some of the texts in `strings.xml`, and the few texts only it has; `mcp-app/src/main/res/values*/strings_mcp.xml` has Buddy MCP's own texts. The first translations were made with AI, so corrections from native speakers are very welcome.
+Buddy's English text is in three files: `app/src/main/res/values/strings.xml`, `app/src/screen/res/values/strings_screen.xml` for the code that uses the phone's screen (the screen tools, routines, the pause when you take the phone), and `app/src/full/res/values/strings_full.xml` for what only the full Buddy shows (the bubble, background mode, its updates). Each language has the same three files in its own `values-<code>` folders. `app/src/play/res/values*/strings_code.xml` has Buddy Code's own wording of some of the texts in `strings.xml`, and the few texts only it has; `mcp-app/src/main/res/values*/strings_mcp.xml` has Buddy MCP's own texts, and `watch-app/src/main/res/values*/strings_watch.xml` the watch app's. The first translations were made with AI, so corrections from native speakers are very welcome.
 
 - **Fix a translation:** edit that language's file and open a pull request. If the same text is in `strings_code.xml` too, look at it there as well.
-- **Add a language:** copy the five `values` files to `values-<code>` in the same five folders, translate them (leave out entries marked `translatable="false"`) and add the code to `app/src/main/res/xml/locales_config.xml`, so it shows up in Android's per-app language setting. `python3 tools/strings_check.py all` says what is missing. Also list the language's words for buttons that send, pay or delete in the pull request: we add them to the ones Buddy always asks about (`Guard.java`).
+- **Add a language:** copy the six `values` files to `values-<code>` in the same six folders, translate them (leave out entries marked `translatable="false"`) and add the code to `app/src/main/res/xml/locales_config.xml`, so it shows up in Android's per-app language setting. `python3 tools/strings_check.py all` says what is missing. Also list the language's words for buttons that send, pay or delete in the pull request: we add them to the ones Buddy always asks about (`Guard.java`).
 - Keep placeholders like `%1$s` and `%2$d` exactly, and escape apostrophes as `\'`.
 - New English text goes in `strings.xml`, in `strings_screen.xml` when code in `app/src/screen` uses it and `app/src/main` doesn't, or in `strings_full.xml` when only code in `app/src/full` uses it. Wherever it goes, it needs all the languages at once: `tools/strings_check.py` fails for a text one of them lacks.
 
@@ -67,6 +69,7 @@ Buddy is [Apache-2.0](LICENSE). By opening a pull request you agree that your co
 | `.../Rules.java`, `RulesActivity.java`, `NotificationWatcher.java`, `Triggers.java`, `Waiting.java`, `WaitingActivity.java` | Notification rules: the rules and their screen, notification access, the runs they start, and the replies waiting for your OK |
 | `.../Ui.java`, `Theme.java` | Components and the light/dark/accent theme |
 | `.../Linux.java` | Buddy's Linux: downloads Alpine and runs commands through proot |
+| `.../LinuxRuns.java` | Ends what Buddy keeps running in its Linux: the Remote Control session, the Codex session, the SSH server |
 | `.../Helper.java` | Runs `buddy-run` inside Linux and keeps its files up to date |
 | `.../Account.java`, `SignInActivity.java` | Install, one-tap sign-in and status for Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot and Pi |
 | `.../RemoteSession.java` | The Remote Control session |
@@ -78,6 +81,8 @@ Buddy is [Apache-2.0](LICENSE). By opening a pull request you agree that your co
 | `app/src/full/res/values/strings_full.xml` | The same for the texts only the full Buddy shows |
 | `app/src/play/res/values/strings_code.xml` | Buddy Code's own wording of some of the texts in `strings.xml`, and the few texts only it has |
 | `mcp-app/` | Buddy MCP, the app that lends the phone's screen to Buddy Code: its accessibility service (`McpAccessService`), what the screen code asks of it (`McpScreenHost`), the checks around every call of a screen tool (`McpCalls`), the service Buddy Code binds (`McpToolService`, `McpHandler`, `McpSession`), the question whether Buddy Code may use the screen and what the user answered (`McpPairActivity`, `Pairs`, `PairBook`), its cards, notices and the pause pill, its page and its texts. It compiles `app/src/main` too but starts none of the core: `BuddyCore.get()`, `ChatHub.get()` and `Linux.root()` throw there. `BUDDY_DEBUG=1 APP=mcp ./build.sh` builds it debuggable, with "Try it" on its page to run the screen tools without another app; never release that one |
+| `watch-app/` | Buddy's app for a watch, a window to the chats on the phone over Bluetooth: its own screens (`Wear...`) and texts. It compiles nothing of Buddy but `app/src/watch`. `BUDDY_DEBUG=1 APP=watch ./build.sh` builds it debuggable and adds `watch-app/src/debug`; never release that one |
+| `app/src/watch/java/.../WatchWire.java` | What a watch and the phone say to each other: pairing, the proof of the key, sealed frames. Both sides are in it, without Android, so `tools/watch-wire-test.sh` runs them against each other |
 | `app/src/pair/java/...` | What both ends of the service between Buddy Code and Buddy MCP use: the messages (`McpProtocol`), sending and receiving them (`McpPipe`, `McpOutbox`, `McpBody`, `McpBinder`) and who may send one (`CallerRules`). `tools/stranger-app.sh` builds a test app that tries the service as an app Buddy MCP doesn't know |
 | `app/src/play/java/.../McpLink.java`, `CallTable.java`, `McpWire.java`, `ScreenAppRow.java` | Buddy Code's end of that service: finding the app that lends the screen by what its service does (never by its package name; `tools/guard.py` checks that), the connection, what waits for an answer, what is said, and its row in Settings and Check Buddy |
 | `app/src/play/java/.../ReportSheet.java`, `report-endpoint/` | Buddy Code's Report under a reply, and the small server function that takes the reports |

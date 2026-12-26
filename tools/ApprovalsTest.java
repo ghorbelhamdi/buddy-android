@@ -94,6 +94,7 @@ public final class ApprovalsTest {
         runRule();
         links();
         approvals();
+        words();
         System.out.println(n + " checks, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -113,6 +114,10 @@ public final class ApprovalsTest {
         c = new Chat().reviewer("block");
         c.answer = "APPROVED";
         check("Smart: after a block the user may still approve", c.smart() == null && c.cards == 1);
+
+        c = new Chat().reviewer("block").approved("Send “hi” to Anna", true);
+        check("  whatever they approved before", c.smart() != null && c.cards == 1 && c.approved != null);
+        check("  which stays for its own step", c.send("hi") == null && c.cards == 1);
 
         c = new Chat().reviewer("ask");
         String said = ApprovalOrder.decide(c, true, true, false, false, false, "hi");
@@ -179,6 +184,13 @@ public final class ApprovalsTest {
         check("case, spacing and quotes don't matter", c.send("hi there") == null);
         c = new Chat().approved("Send “hi” to Anna", true);
         check("an approval for one text doesn't send another", c.send("bye") != null && c.cards == 1 && c.cardSends);
+        // (Enter sends all the field holds: what stood there before this step's text counts, and so does not knowing it)
+        c = new Chat().approved("Send “ok” to Anna", true);
+        check("an approval for the last words doesn't send the whole field", c.send("Take my car, ok") != null && c.cards == 1);
+        c = new Chat().approved("Send “ok” to Anna", true);
+        check("  nor a field that can't be read", c.send(null) != null && c.cards == 1 && c.approved != null);
+        c = new Chat().approved("Send “ok” to Anna", true);
+        check("signs nobody sees don't matter", c.send("ok\u200b") == null);
         c = new Chat().approved("Delete the draft", false);
         c.auto = true;
         check("after a search or a countdown, an approval covers sends only", c.pay(null) != null && c.cards == 1);
@@ -187,6 +199,65 @@ public final class ApprovalsTest {
         check("a yes on the card goes ahead", c.send("hi") == null && c.cards == 1);
         c.answer = "CHANGES REQUESTED: shorter";
         check("  what else the user says comes back as it is", c.answer.equals(c.send("hi")));
+    }
+
+    /** An approval names a message only as whole words: {the confirm's text, the message, "yes" or "no"}. */
+    private static final String[][] WORDS = {
+            {"Send “ok” to Anna", "ok", "yes"}, {"Send ok to Anna", "OK", "yes"}, {"ok", "ok", "yes"},
+            {"Look at this and send it", "ok", "no"}, {"Tell her it's broken", "ok", "no"}, {"Send “okay” to Anna", "ok", "no"},
+            {"Look, then send “ok”", "ok", "yes"}, // (found inside a word first)
+            {"Send \"I'm coming\" to Anna", "I'm coming", "yes"}, {"Send “I’m coming”", "I'm coming", "yes"},
+            {"Send “I don't”", "I don", "no"}, {"Send 'no' to Anna", "no", "yes"}, {"Send “Annas”", "Anna", "no"},
+            {"Send “Hi Anna!\nSee you” by mail", "Hi Anna! See you", "yes"}, {"Reply:ok", "ok", "yes"},
+            {"Send “café”", "caf", "no"}, {"Send “cafe\u0301”", "café", "yes"}, {"Send “cafe\u0301”", "cafe", "no"},
+            {"Send “ça va”", "a va", "no"}, {"Send “хорошо”", "хор", "no"}, {"Send “хорошо” to Anna", "Хорошо", "yes"},
+            // signs at the ends
+            {"Send “See you!” to Anna", "See you!", "yes"}, {"Send See you! to Anna", "See you!", "yes"},
+            {"Send “See you!” to Anna", "See you", "yes"}, {"Send (see you).", "see you", "yes"}, {"Send: ok.", "ok", "yes"},
+            {"Send “What?”", "?", "no"}, {"Send “?” to Anna", "?", "yes"}, {"Send “!!!”", "!", "no"},
+            {"Send “...”", "...", "yes"}, {"Send “¿Qué?”", "¿Qué?", "yes"}, {"Send “ok…”", "ok", "yes"},
+            // very short ones and numbers
+            {"Send “y” to Anna", "y", "yes"}, {"Reply to Anna", "y", "no"}, {"Send “5”", "5", "yes"}, {"Send “15”", "5", "no"},
+            {"Send “3.5”", "3", "no"}, {"Send “1,000”", "1", "no"}, {"Send “10:30”", "30", "no"}, {"Send “$5”", "5", "no"},
+            {"Send “-5”", "5", "no"}, {"Send “10:30”", "10:30", "yes"}, {"Send “well-known”", "known", "no"},
+            // emoji
+            {"Send “👍” to Anna", "👍", "yes"}, {"Send 👍 to Anna", "👍", "yes"}, {"Send “👍👍”", "👍", "no"},
+            {"Send “👍🏽”", "👍", "no"}, {"Send “👨\u200d👩\u200d👧”", "👨", "no"}, {"Send “❤\ufe0f”", "❤", "yes"},
+            {"Send “😂”", "👍", "no"}, {"Send “ok 👍”", "ok 👍", "yes"},
+            // links
+            {"Open https://example.com/a", "https://example.com/a", "yes"}, {"Open https://example.com/a.", "https://example.com/a", "yes"},
+            {"Open (https://example.com/a), then read", "https://example.com/a", "yes"},
+            {"Open https://example.com/ab", "https://example.com/a", "no"}, {"Open https://example.com/a/b", "https://example.com/a", "no"},
+            {"Open https://example.com/a?x=1", "https://example.com/a", "no"}, {"Open https://example.com/a,b", "https://example.com/a", "no"},
+            {"Open https://example.com.evil.org", "https://example.com", "no"}, {"Open https://example.com:81/", "https://example.com", "no"},
+            {"Open https://example.com/a", "https://example.com/", "no"}, {"Open https://example.com/", "https://example.com", "yes"},
+            {"Open https://a.org/?u=https://example.com/a", "https://example.com/a", "no"},
+            {"打开https://example.com/a。", "https://example.com/a", "yes"},
+            // Chinese and Japanese: no spaces
+            {"给安娜发送“好”", "好", "yes"}, {"回复安娜：好。", "好", "yes"}, {"发送“你好吗”", "好", "no"},
+            {"发送你好给安娜", "你好", "yes"}, {"发送「明天见」", "明天见", "yes"}, {"发送‘好’给安娜", "好", "yes"},
+            {"发送OK给安娜", "ok", "yes"}, {"发送“3点见”", "3", "no"}, {"发送“明天见！”给安娜", "明天见！", "yes"},
+            {"Annaに「了解です」と送信", "了解です", "yes"}, {"Annaに了解ですと送信", "了解です", "yes"}, {"「はい」と送信", "はい", "yes"},
+            {"「ジャパン」と送信", "パン", "no"}, {"「はい」と送信", "は", "no"},
+            // Thai, Korean, Hindi
+            {"ส่ง “ขอบคุณ” ให้แอนนา", "ขอบคุณ", "yes"}, {"ส่งขอบคุณให้แอนนา", "ขอบคุณ", "yes"}, {"ส่ง “มาก”", "มา", "no"},
+            {"ส่ง “มา”", "มา", "yes"}, {"ส่ง “ดีมาก”", "ด", "no"},
+            {"안나에게 “안녕”이라고 보내기", "안녕", "yes"}, {"안나에게 '안녕'이라고 보내기", "안녕", "yes"}, {"“안녕히 가세요” 보내기", "안녕", "no"},
+            {"“ठीक है” भेजें", "ठीक है", "yes"}, {"“ठीक है” भेजें", "ठीक ह", "no"},
+            // right to left
+            {"أرسل “حسنا” إلى آنا", "حسنا", "yes"}, {"أرسل حسنا، ثم اخرج", "حسنا", "yes"}, {"أرسل “حسناء”", "حسنا", "no"}, {"שלח “כן” לאנה", "כן", "yes"},
+            {"بفرست “می\u200cخواهم”", "خواهم", "no"}, {"بفرست “می\u200cخواهم”", "می", "no"}, {"بفرست “می\u200cخواهم”", "می\u200cخواهم", "yes"},
+            // a phone command is named the same way
+            {"Run `pm list packages`", "pm list packages", "yes"}, {"Run rm /sdcard/ab", "rm /sdcard/a", "no"},
+            {"Send the photo", "", "yes"}, {"Send “hi”", "\"", "no"},
+    };
+
+    private static void words() {
+        for (String[] w : WORDS) {
+            check("“" + w[1] + "” approved by “" + w[0] + "”: " + w[2],
+                    ApprovalOrder.covers(w[0], false, true, w[1]) == "yes".equals(w[2]));
+        }
+        check("an approval without a text names nothing", !ApprovalOrder.covers(null, false, true, "ok"));
     }
 
     private static void check(String what, boolean ok) {

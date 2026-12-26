@@ -82,16 +82,17 @@ function el(tag, attributes, style, ...children) {
 function page(...children) {
   const body = el('body', {}, {}, ...children), html = el('html', {}, {}, body);
   const cursor = (e) => e.style.cursor || (e.parentElement ? cursor(e.parentElement) : 'auto');
-  const window = {};
+  const window = {addEventListener() {}, removeEventListener() {}};
   const document = {
     body, documentElement: html, title: 'A page', activeElement: body,
     querySelectorAll: (s) => html.querySelectorAll(s), querySelector: (s) => html.querySelector(s),
     getElementById: (id) => html.querySelector('#' + id), elementFromPoint: () => null,
   };
   vm.runInNewContext(script, {
-    window, document, URL, location: {href: 'https://example.com/', host: 'example.com'},
+    window, document, URL, location: {href: 'https://example.com/a?b=1', host: 'example.com', origin: 'https://example.com', pathname: '/a'},
     getComputedStyle: (e) => ({display: e.style.display || 'block', visibility: 'visible', opacity: '1', cursor: cursor(e)}),
   });
+  window.__buddy.document = document;
   return window.__buddy;
 }
 
@@ -146,6 +147,105 @@ b.read(false);
 button.style.cursor = 'pointer';
 b.read(false);
 check('each reading counts its own disabled items', b.signals().check === false, b.signals());
+
+// what a field says of itself goes to SecretField (tools/secret-field-test.sh), before anything is typed in it or picked
+const code = new El('input', {id: 'f1', name: 'vcode', placeholder: 'Code de vérification', autocomplete: 'off'});
+const month = new El('select', {name: 'month', autocomplete: 'cc-exp-month'});
+code.scrollIntoView = code.focus = code.select = () => {};
+month.options = [{text: '01', value: '01'}];
+month.selectedIndex = 0;
+b = page(code, month);
+b.read(false);
+const said = b.focus(code.getAttribute('data-buddy-ref'), false);
+check('a text field says its name, id, hint and what fills it in', said.ok && said.says.ids.join() === 'f1,vcode'
+  && said.says.labels.includes('Code de vérification') && said.says.autocomplete === 'off' && said.says.multiline === false, said);
+const pick = b.focus(month.getAttribute('data-buddy-ref'), false);
+check('  a list too', pick.select && pick.says.autocomplete === 'cc-exp-month', pick);
+
+// Enter in a field: which button of the form it presses, and what a click on that button would know of it
+const typed = (attributes) => {
+  const e = el('input', attributes, {});
+  e.focus = e.select = () => {};
+  return e;
+};
+const about = (o) => ['label', 'title', 'ids', 'submits', 'payForm', 'form'].map((k) => o[k]).join('|');
+let postcode = typed({name: 'postcode'});
+let pay = el('button', {id: 'pay', title: 'Pay now'}, {}, 'Continue');
+b = page(el('form', {action: '/step3', id: 'order'}, {}, el('input', {name: 'cardnumber', autocomplete: 'cc-number'}), postcode,
+  el('div', {role: 'button'}, {}, 'Add a note'), el('button', {type: 'button'}, {}, 'Back'), pay));
+b.read(false);
+let enter = b.focus(postcode.getAttribute('data-buddy-ref'), false).button;
+check('Enter knows of the button that submits what a click on it knows', enter && enter.label === 'Continue' && enter.title === 'Pay now'
+  && enter.ids === 'pay' && enter.submits && enter.payForm && about(enter) === about(b.target(pay.getAttribute('data-buddy-ref'))), enter);
+postcode = typed({name: 'postcode'});
+b = page(el('form', {action: '/go'}, {}, postcode));
+b.read(false);
+enter = b.focus(postcode.getAttribute('data-buddy-ref'), false).button;
+check('a form without a button is still sent by Enter', enter && enter.label === '' && enter.submits && !enter.payForm && enter.form === '/go', enter);
+postcode = typed({name: 'postcode'});
+const form = el('form', {action: '/go', id: 'order'}, {}, postcode);
+const other = el('button', {form: 'news'}, {}, 'Subscribe');
+pay = el('button', {form: 'order'}, {}, 'Place order');
+pay.form = form;
+b = page(other, form, pay);
+b.read(false);
+enter = b.focus(postcode.getAttribute('data-buddy-ref'), false).button;
+check('a button outside the form that names it is the one Enter presses', enter && enter.label === 'Place order' && enter.submits, enter);
+postcode = typed({name: 'postcode'});
+b = page(postcode);
+b.read(false);
+check('a field outside a form has none', b.focus(postcode.getAttribute('data-buddy-ref'), false).button === null);
+
+// what a button sends, for the card and for telling whether it is still the same after it
+const refOf = (e) => e.getAttribute('data-buddy-ref');
+const box = typed({name: 'message', w: 1});
+box.tagName = 'TEXTAREA';
+box.value = 'a '.repeat(400) + 'the end';
+let send = el('button', {}, {}, 'Send'), title = typed({name: 'title'});
+title.value = 'hi';
+b = page(el('form', {action: '/post'}, {}, title, box, send));
+b.read(false);
+let at = b.target(refOf(send));
+check('a button says which page it is on and all of the message it sends', at.page === 'https://example.com/a'
+  && at.message === box.value && at.draft === '', at);
+b.document.activeElement = title;
+at = b.target(refOf(send));
+check('  also when another field has the focus', at.message === box.value && at.draft === 'hi', at);
+b.document.activeElement = box;
+let now = b.typed(refOf(box));
+check('Enter knows all the field holds and that it has the focus', now.text === box.value && now.focused && now.page === at.page
+  && now.button.label === 'Send', now);
+b.document.activeElement = title;
+now = b.typed(refOf(box));
+check('  and that the page moved the focus away', now.text === box.value && !now.focused, now);
+const loose = typed({name: 'note'});
+loose.tagName = 'TEXTAREA';
+loose.value = 'typed before';
+send = el('button', {}, {}, 'Post');
+b = page(loose, send);
+b.read(false);
+check('a message outside a form is not known at first', b.target(refOf(send)).message === '');
+b.focus(refOf(loose), true);
+check('  but is once an agent typed there', b.target(refOf(send)).message === 'typed before', b.target(refOf(send)));
+check('a click on an item that is gone is not armed', b.armClick(99) === false && b.armClick(refOf(send)) === true);
+
+// another site's frame inside a button: the reading says so, and the button isn't tapped through it
+const frame = el('iframe', {src: 'https://other.example/x'}, {});
+const holder = el('div', {role: 'button', 'aria-label': 'Show results'}, {}, frame);
+b = page(holder);
+text = b.read(false);
+check('a frame inside a button is named', /^\[1\] button "Show results"$/m.test(text) && /embedded frame from other\.example/.test(text), text);
+b.document.elementFromPoint = () => frame;
+at = b.target(1);
+check('  and a tap that would land in it is held', /embedded frame from other\.example/.test(at.covered), at.covered);
+b.document.elementFromPoint = () => holder;
+check('  but not one that lands on the button', b.target(1).covered === null, b.target(1).covered);
+
+// a button's name is what is seen of it
+b = page(el('button', {title: 'P\u200bay'}, {}, '\u202eP\u00ada\u200dy\u202c now'), el('button', {}, {}, 'می\u200cخواهم 👨\u200d👩'));
+text = b.read(false);
+check('unseen characters are no part of a name', /button "Pay now"/.test(text) && b.target(1).title === 'Pay', text);
+check('  joiners that shape it are', text.includes('می\u200cخواهم 👨\u200d👩'), text);
 
 // what the phone keeps: Clear takes what Gradle downloads, never its folder (gradle.properties), and the browser's
 // cache of web pages has a limit

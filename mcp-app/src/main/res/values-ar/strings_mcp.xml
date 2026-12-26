@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">وافقت عليها قبل ذلك مباشرة</string>
     <string name="mcp_by_rule">مسموح بها في إعدادات المحادثة</string>
     <string name="mcp_by_countdown">وافقت عليها قاعدة الإشعارات لديك</string>
-    <string name="mcp_by_reviewer">سمح بها المراجِع</string>
+    <string name="mcp_by_reviewer">سمح بها الذكاء الاصطناعي الثاني</string>
     <string name="mcp_by_other">تمت الموافقة في Buddy Code</string>
     <string name="mcp_may">ما يُسمح للوكلاء بفعله</string>
     <string name="mcp_others">البقية: %1$s</string>

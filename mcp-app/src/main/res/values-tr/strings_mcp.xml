@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">Hemen öncesinde siz onayladınız</string>
     <string name="mcp_by_rule">Sohbetin ayarları izin verdi</string>
     <string name="mcp_by_countdown">Bildirim kuralınız onayladı</string>
-    <string name="mcp_by_reviewer">Denetçi izin verdi</string>
+    <string name="mcp_by_reviewer">İkinci yapay zeka izin verdi</string>
     <string name="mcp_by_other">Buddy Code\'da onaylandı</string>
     <string name="mcp_may">Ajanlar ne yapabilir</string>
     <string name="mcp_others">Diğerleri: %1$s</string>

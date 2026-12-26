@@ -39,7 +39,7 @@ final class OnPhone {
     static final int CONTEXT = 49152;
 
     /** llama.cpp's release: the Snapdragon build (CPU, Adreno GPU, Hexagon NPU), or the plain one for other phones. */
-    static final String ENGINE = "b12800";
+    static final String ENGINE = "b12800"; // (another one: its log must still say what EngineTurn.listens looks for)
     private static final String ENGINE_URL = Edition.DOWNLOADED_NATIVE ? "https://github.com/ggml-org/llama.cpp/releases/download/"
             + ENGINE + "/llama-" + ENGINE + "-bin-android-arm64" : "";
     private static final String SNAPDRAGON_SHA = "e836a0eca9116079a9293b222bcbc668bc8f5f8806bb878fcde5508d0da78fb8",
@@ -48,7 +48,7 @@ final class OnPhone {
 
     /** A model Buddy offers: tested with the engine and Buddy's tools. */
     static final class Model {
-        final String id, name, file, url, sha256, license;
+        final String id, name, file, url, sha256, license; // (license: its maker and its licence)
         final long size;
         /** The context it runs with: tested to start on the NPU (a bigger one can't be mapped for it from an app). */
         final int context;
@@ -128,33 +128,33 @@ final class OnPhone {
     static final Model[] MODELS = {
             new Model("gemma-4-e2b", "Gemma 4 E2B", "google/gemma-4-E2B-it-qat-q4_0-gguf",
                     "675cff42a74c774d6cb76f76d8eacb49b48c9b93", "gemma-4-E2B_q4_0-it.gguf", 3349516256L,
-                    "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634", "Apache-2.0",
+                    "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634", "Google · Apache-2.0",
                     R.string.onphone_note_gemma_e2b, CONTEXT),
             new Model("gemma-4-e2b-buddy", "Gemma 4 E2B Buddy", "ghorbelhamdi/gemma-4-E2B-buddy-GGUF",
                     "6237eb0d49ab9569a09357b4e709ae4ca2ed7aac", "gemma-4-E2B-buddy-Q6_K.gguf", 3829835456L,
-                    "fde0fabf9b595f32952dc02e6a2906a192e7c7e4e64e1e5ff0a4dc07ab5e146b", "Apache-2.0",
+                    "fde0fabf9b595f32952dc02e6a2906a192e7c7e4e64e1e5ff0a4dc07ab5e146b", "Google · Apache-2.0",
                     R.string.onphone_note_gemma_e2b_buddy, CONTEXT),
             new Model("gemma-4-e4b", "Gemma 4 E4B", "google/gemma-4-E4B-it-qat-q4_0-gguf",
                     "4b4a2c1d584be7264f87aac328a1bc739ce81b6c", "gemma-4-E4B_q4_0-it.gguf", 5154941280L,
-                    "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", "Apache-2.0",
+                    "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee", "Google · Apache-2.0",
                     R.string.onphone_note_gemma_e4b, CONTEXT),
             new Model("qwen3.5-2b", "Qwen3.5 2B", "unsloth/Qwen3.5-2B-GGUF",
                     "f6d5376be1edb4d416d56da11e5397a961aca8ae", "Qwen3.5-2B-Q4_0.gguf", 1214873856L,
-                    "cd70221bebaee0503e0f6717e174250cd7825aa88438b3aabec9ad55731d9bb1", "Apache-2.0",
+                    "cd70221bebaee0503e0f6717e174250cd7825aa88438b3aabec9ad55731d9bb1", "Alibaba · Apache-2.0",
                     R.string.onphone_note_qwen_2b, CONTEXT),
             // Qwen4-35B-A3B (Unsloth's UD-IQ1_S, in two files) run by Buddy's own engine, with the routed experts again
             // as a 2-bit file the GPU reads (made from the Q8_0 weights, published by us); the size is all three.
             new Model(BuddyEngine.ID, "Qwen4 35B-A3B",
                     "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/3260a77d6f04ad2a5b227b1915b6a1d148140fad/UD-IQ1_S", "",
                     "Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf", 21272334624L + 10077290496L,
-                    "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee", "Apache-2.0", R.string.onphone_note_qwen4, 32768)
+                    "4356054864a5999aabbf931e13198f0c05bc3e9a65f95ab625caa412a2ce25ee", "Alibaba · Apache-2.0", R.string.onphone_note_qwen4, 32768)
                     .forBuddyEngine("Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf 419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
                             BuddyEngine.OVERLAY + " 90806094f7050db6c351288ac29b1a9f30496e02c2668cdfdf073bc90d61950c"
                                     + " https://huggingface.co/ghorbelhamdi/Qwen4-35B-A3B-buddy-experts/resolve/85aaa8eb3a969bfbfec25b9149bee3a9aaa0ca5a/"
                                     + BuddyEngine.OVERLAY),
             new Model("qwen3.5-4b", "Qwen3.5 4B", "unsloth/Qwen3.5-4B-GGUF",
                     "e87f176479d0855a907a41277aca2f8ee7a09523", "Qwen3.5-4B-Q4_0.gguf", 2583221408L,
-                    "298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb", "Apache-2.0",
+                    "298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb", "Alibaba · Apache-2.0",
                     R.string.onphone_note_qwen_4b, 32768), // at 49152 its cache didn't map for the NPU
     };
 
@@ -173,8 +173,15 @@ final class OnPhone {
         return null;
     }
 
+    /** The models' folder in Buddy's Linux. */
+    static final String DIR = "root/.buddy/onphone";
+
     private static File dir(Context c) {
-        return new File(Linux.root(c), "root/.buddy/onphone");
+        try {
+            return LinuxPath.file(Linux.root(c), DIR);
+        } catch (java.io.IOException e) { // (a link in its place: no models are there)
+            return new File(c.getNoBackupFilesDir(), "no-onphone");
+        }
     }
 
     /** The phone's memory as Android reports it (0 if it doesn't say). */
@@ -267,7 +274,7 @@ final class OnPhone {
 
     static boolean engineReady(Context c) {
         if (!Edition.DOWNLOADED_NATIVE) return false;
-        return new File(dir(c), "engine/bin/llama-server").isFile()
+        return new File(engineDir(c), "bin/llama-server").isFile()
                 && ENGINE.equals(sp(c).getString("engine", "")) && snapdragon() == sp(c).getBoolean("engine_snapdragon", false);
     }
 
@@ -341,6 +348,11 @@ final class OnPhone {
 
     /** Runs onphone-get in Buddy's Linux; null when it went through, else what went wrong. (Parakeet's too.) */
     static String get(Context c, String... args) {
+        return get(c, null, args);
+    }
+
+    /** started: told of the download's process, or null. */
+    private static String get(Context c, java.util.function.Consumer<Process> started, String... args) {
         try {
             Helper.sync(c); // (the script comes with the app's Linux files)
             String[] cmd = new String[args.length + 2];
@@ -349,6 +361,7 @@ final class OnPhone {
             System.arraycopy(args, 0, cmd, 2, args.length);
             Process p = Linux.builder(c, cmd).redirectErrorStream(true).start();
             p.getOutputStream().close();
+            if (started != null) started.accept(p);
             StringBuilder out = new StringBuilder();
             try (InputStream in = p.getInputStream()) {
                 byte[] b = new byte[4096];
@@ -371,7 +384,8 @@ final class OnPhone {
      * ENGINE_LOCK, then ENGINE_GET; nothing else is taken while ENGINE_GET is held.
      */
     static final Object DOWNLOADS = new Object();
-    private static final Object ENGINE_LOCK = new Object(), ENGINE_GET = new Object();
+    private static final Object ENGINE_LOCK = new Object();
+    private static final java.util.concurrent.locks.ReentrantLock ENGINE_GET = new java.util.concurrent.locks.ReentrantLock();
 
     /**
      * Fetches the engine if it's missing or another version; null when it's there. In Buddy Code it only says why not, as
@@ -379,12 +393,95 @@ final class OnPhone {
      */
     static String getEngine(Context c) {
         if (!Edition.DOWNLOADED_NATIVE) return "This model isn't in Buddy Code. On the phone itself it runs only Qwen4.";
-        synchronized (ENGINE_GET) {
+        return getEngine(c, false, null);
+    }
+
+    /** screen: for a download from a screen, which the user may have cancelled while it waited here. */
+    private static String getEngine(Context c, boolean screen, java.util.function.Consumer<Process> started) {
+        ENGINE_GET.lock();
+        try {
             if (engineReady(c)) return null;
+            if (screen && cancelled) return CANCELLED;
             boolean sd = snapdragon();
-            String err = get(c, "engine", ENGINE_URL + (sd ? "-snapdragon" : "") + ".tar.gz", sd ? SNAPDRAGON_SHA : PLAIN_SHA);
+            String err = get(c, started, "engine", ENGINE_URL + (sd ? "-snapdragon" : "") + ".tar.gz", sd ? SNAPDRAGON_SHA : PLAIN_SHA);
+            if (err == null) err = takeEngine(c, sd ? SNAPDRAGON_SHA : PLAIN_SHA);
             if (err == null) sp(c).edit().putString("engine", ENGINE).putBoolean("engine_snapdragon", sd).apply();
             return err;
+        } finally {
+            ENGINE_GET.unlock();
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicBoolean engineTried = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /**
+     * A model is here but its engine isn't (Buddy's update came with another one): fetched ahead of the next chat, which
+     * may be offline. Tried once while Buddy runs, without a word, on a network that isn't metered and only as long
+     * as it stays so; a chat that needs the engine meanwhile waits for it, and one that fails is fetched by that chat.
+     */
+    static void maybeGetEngine(Context c) {
+        if (!Edition.DOWNLOADED_NATIVE || engineTried.get()) return;
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            boolean needed = false;
+            for (Model m : downloaded(app)) needed |= !m.forBuddyEngine;
+            if (!needed || engineReady(app) || !Linux.installed(app) || !Browser.unmetered(app)
+                    || dir(app).getUsableSpace() < 300L * 1024 * 1024) return;
+            if (!ENGINE_GET.tryLock()) return; // (it's being fetched for a screen or a chat)
+            final android.net.ConnectivityManager cm = app.getSystemService(android.net.ConnectivityManager.class);
+            final android.net.ConnectivityManager.NetworkCallback[] net = {null};
+            try {
+                if (!engineTried.compareAndSet(false, true)) return;
+                String err = getEngine(app, false, p -> {
+                    android.net.ConnectivityManager.NetworkCallback watch = new android.net.ConnectivityManager.NetworkCallback() {
+                        @Override
+                        public void onCapabilitiesChanged(android.net.Network n, android.net.NetworkCapabilities is) {
+                            if (!is.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED) && p.isAlive()) Linux.stop(p);
+                        }
+                    };
+                    try {
+                        cm.registerDefaultNetworkCallback(watch);
+                        net[0] = watch;
+                    } catch (RuntimeException e) { // (the network can't be watched: not now, then)
+                        Linux.stop(p);
+                    }
+                });
+                if (err != null) android.util.Log.w("BuddyOnPhone", "engine: " + err);
+            } finally {
+                ENGINE_GET.unlock();
+                if (net[0] != null) cm.unregisterNetworkCallback(net[0]);
+            }
+        }, "onphone-engine").start();
+    }
+
+    /** Where llama.cpp's engine is and runs from: outside Buddy's Linux, whose files every agent with Linux tools can change. */
+    static File engineDir(Context c) {
+        return new File(c.getNoBackupFilesDir(), "onphone/engine");
+    }
+
+    /** Takes the downloaded archive out of Linux, checked as it is copied, and unpacks the engine from that copy. */
+    private static String takeEngine(Context c, String sha) {
+        File to = engineDir(c), from = new File(dir(c), "tmp/engine.tgz");
+        File tmp = new File(to.getParentFile(), "engine.tmp"), tgz = new File(tmp, "tgz"), x = new File(tmp, "x"), fresh = new File(tmp, "new");
+        Linux.deleteTree(tmp);
+        x.mkdirs();
+        try {
+            boolean right = EngineFiles.copy(from, tgz, sha);
+            //noinspection ResultOfMethodCallIgnored
+            from.delete();
+            if (!right) return "The download didn't match its checksum. Try again.";
+            try (InputStream in = new java.util.zip.GZIPInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(tgz), 65536))) {
+                Linux.untar(in, x);
+            }
+            EngineFiles.pick(x, fresh);
+            Linux.deleteTree(to);
+            if (!fresh.renameTo(to)) return "Couldn't put the engine in place.";
+            Linux.deleteTree(new File(dir(c), "engine")); // (until 3.0 it was there)
+            return null;
+        } catch (Exception e) {
+            return String.valueOf(e.getMessage());
+        } finally {
+            Linux.deleteTree(tmp);
         }
     }
 
@@ -450,7 +547,7 @@ final class OnPhone {
         if (!Edition.DOWNLOADED_NATIVE && !m.forBuddyEngine) return getEngine(c); // (why not)
         String err;
         synchronized (DOWNLOADS) {
-            err = cancelled ? CANCELLED : backendReady(c, m) ? null : m.forBuddyEngine ? NO_BUDDY_ENGINE : getEngine(c);
+            err = cancelled ? CANCELLED : backendReady(c, m) ? null : m.forBuddyEngine ? NO_BUDDY_ENGINE : getEngine(c, true, null);
             if (err == null && !cancelled && !new File(dir(c), "models/" + m.file).isFile()) err = get(c, "model", m.url, m.sha256, m.file);
             for (String p : m.parts) {
                 String[] fs = p.split(" ");
@@ -539,31 +636,130 @@ final class OnPhone {
 
     // ------------------------------------------------------------------ heat
 
-    /** Android's own reading: severe and up is where it starts closing apps to cool the phone down. */
-    static boolean tooHot(Context c) {
-        android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
-        return pm != null && pm.getCurrentThermalStatus() >= android.os.PowerManager.THERMAL_STATUS_SEVERE;
-    }
-
     /** The engine running is the Buddy Engine: it writes the status file, and pauses itself when the phone is hot. */
     private static volatile boolean ownEngine;
     /** The running engine's log (each kind writes its own): what workLine and movedAt read. */
     private static volatile File engineLog;
 
     /**
-     * Too hot for the engine that runs: Android's "severe" for the others; the Buddy Engine pauses its work there by
-     * itself and carries on once the phone has cooled (stopping it lost the request and the loaded model), so it is
-     * stopped only from "critical".
+     * Too hot for any engine. Before that, from "severe", it only pauses and carries on once the phone has cooled
+     * (stopping it lost the request and the loaded model): the Buddy Engine by itself, llama.cpp's by brake().
      */
     private static boolean mustStop(Context c) {
+        return heat(c, android.os.PowerManager.THERMAL_STATUS_CRITICAL);
+    }
+
+    /** Too hot to start one: an agent whose answer the heat ended asks again at once, and would load the model anew. */
+    private static boolean mustWait(Context c) {
+        return heat(c, android.os.PowerManager.THERMAL_STATUS_SEVERE);
+    }
+
+    private static boolean heat(Context c, int from) {
         android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
-        if (pm == null) return false;
-        boolean pauses = ownEngine && alive();
-        return pm.getCurrentThermalStatus() >= (pauses ? android.os.PowerManager.THERMAL_STATUS_CRITICAL
-                : android.os.PowerManager.THERMAL_STATUS_SEVERE);
+        return pm != null && pm.getCurrentThermalStatus() >= from;
+    }
+
+    /** llama.cpp's server is halted until the phone cools down, in the middle of a request. */
+    private static volatile boolean held;
+    private static final Object HELD_LOCK = new Object();
+    /** How long it was halted so far, all pauses together; when this pause began; heldMs as the engine's request came. */
+    private static long heldMs, heldSince, heldBefore;
+
+    private static void hold(boolean on) {
+        synchronized (HELD_LOCK) {
+            if (on == held) return;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (on) heldSince = now;
+            else heldMs += now - heldSince;
+            held = on;
+        }
+        WatchLink.changed();
+    }
+
+    /** elapsedRealtime without the pauses: a speed counts the time the server worked. */
+    private static long worked() {
+        synchronized (HELD_LOCK) {
+            return (held ? heldSince : android.os.SystemClock.elapsedRealtime()) - heldMs;
+        }
+    }
+
+    /** The connections of the requests with the engine, and the run each belongs to. */
+    private static final java.util.Map<HttpURLConnection, String> OPEN = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ThreadLocal<HttpURLConnection> MY_OPEN = new ThreadLocal<>();
+
+    /** This thread's request goes to the engine over this connection. */
+    static void connection(HttpURLConnection con) {
+        String run = McpServer.CALLER_RUN.get();
+        if (run == null) return;
+        MY_OPEN.set(con);
+        OPEN.put(con, run);
+    }
+
+    /** Hangs up for runs that are over: a halted server says nothing, so nobody would notice that the agent is gone. */
+    private static void hangUp() {
+        for (java.util.Map.Entry<HttpURLConnection, String> e : OPEN.entrySet())
+            if (McpServer.over(e.getValue())) e.getKey().disconnect();
+    }
+
+    /** An engine being ended: brake() leaves it alone. */
+    private static volatile Process ending;
+
+    /** Slows llama.cpp's server down on a hot phone and pauses it on a too hot one, by halting its process (HeatBrake). */
+    private static void brake(Context c, Process p) {
+        final int pid = pidOf(p);
+        final android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
+        if (pid <= 0 || pm == null) return;
+        new Thread(() -> {
+            HeatBrake b = new HeatBrake();
+            boolean halted = false;
+            while (p.isAlive() && p != ending) {
+                hangUp();
+                long now = android.os.SystemClock.uptimeMillis();
+                int rest = HeatBrake.NONE;
+                if (inFlight.get() == 0) b.idle();
+                else rest = b.rest(pm.getCurrentThermalStatus(), pm.getThermalHeadroom(10), now);
+                hold(rest == HeatBrake.ALL);
+                if (b.over(now)) {
+                    heatStop(p);
+                    break;
+                }
+                if (rest > 0 && !halted) halted = signal(p, pid, SIGSTOP);
+                else if (rest == 0 && halted) halted = !signal(p, pid, SIGCONT);
+                android.os.SystemClock.sleep(rest > 0 ? rest : 1000);
+                if (rest > 0 && rest < HeatBrake.ALL) {
+                    if (halted) halted = !signal(p, pid, SIGCONT);
+                    android.os.SystemClock.sleep(HeatBrake.ALL - rest);
+                }
+            }
+            hold(false);
+        }, "onphone-heat").start();
+    }
+
+    /**
+     * Ends this engine for heat, at once: another chat may hold ENGINE_LOCK while it waits for this very engine's answer,
+     * and by the time it lets go another engine may run.
+     */
+    private static void heatStop(Process p) {
+        heatStopped = ending = p;
+        new Thread(() -> {
+            end(p);
+            synchronized (ENGINE_LOCK) {
+                if (proc == p) stop();
+            }
+        }, "onphone-stop").start();
+    }
+
+    private static final int SIGCONT = 18, SIGSTOP = 19;
+
+    private static boolean signal(Process p, int pid, int signal) {
+        if (!p.isAlive() || signal == SIGSTOP && p == ending) return false; // (its number may be another's by now)
+        android.os.Process.sendSignal(pid, signal);
+        return true;
     }
 
     private static boolean watching;
+    /** The engine the heat ended: an answer it was in the middle of says so (brokeOff). */
+    private static volatile Process heatStopped;
 
     /** While the engine runs: stopped as soon as the phone gets too hot (a chat then says why on its next step). */
     private static synchronized void watchHeat(Context c) {
@@ -572,7 +768,8 @@ final class OnPhone {
         if (pm == null) return;
         watching = true;
         pm.addThermalStatusListener(c.getMainExecutor(), status -> {
-            if (proc != null && mustStop(c)) stopLater(); // (at once)
+            Process p = proc;
+            if (p != null && p.isAlive() && mustStop(c)) heatStop(p);
         });
     }
 
@@ -612,11 +809,15 @@ final class OnPhone {
 
     /** A request the engine answers starts (see ensure); endIfBegun() when its answer is through (see Relay). */
     private static void begin(boolean preload) {
-        inFlight.incrementAndGet();
+        if (inFlight.getAndIncrement() == 0) synchronized (HELD_LOCK) {
+            heldBefore = heldMs;
+        }
         if (!preload) answers.incrementAndGet();
         BEGUN.set(!preload);
         String chat = McpServer.CALLER_CHAT.get();
         MINE.set(chat);
+        if (chat != null && HOT.remove(chat)) WatchLink.changed();
+        ANSWERS.set(proc); // (inside ENGINE_LOCK: the engine ensure just found or started)
         if (chat != null) synchronized (SERVING) {
             SERVING.add(chat);
         }
@@ -629,6 +830,10 @@ final class OnPhone {
         BEGUN.remove();
         String chat = MINE.get();
         MINE.remove();
+        ANSWERS.remove();
+        HttpURLConnection con = MY_OPEN.get();
+        MY_OPEN.remove();
+        if (con != null) OPEN.remove(con);
         if (chat != null) synchronized (SERVING) {
             SERVING.remove(chat);
         }
@@ -640,6 +845,56 @@ final class OnPhone {
     /** The chats whose requests are with the engine, the one it answers first (it takes one at a time; the others wait). */
     private static final java.util.List<String> SERVING = new ArrayList<>();
     private static final ThreadLocal<String> MINE = new ThreadLocal<>();
+    /** Chats whose last request the heat ended or refused: their agent tries again for minutes, and their line says why. */
+    private static final java.util.Set<String> HOT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** The engine that answers this thread's request. */
+    private static final ThreadLocal<Process> ANSWERS = new ThreadLocal<>();
+
+    /**
+     * The engine's answer to this thread's request broke off: why, for the chat, and in engine-errors.log (its own log
+     * starts anew with the next model, and an engine Android closes writes nothing). The agent alone only knew that a
+     * connection was closed (issue #209). An engine that still runs: what broke the connection. Null when nobody waits.
+     */
+    static String brokeOff(Context c, java.io.IOException broke) {
+        Process p = ANSWERS.get();
+        if (p == null) return null;
+        boolean ended;
+        try { // (its connection goes a moment before its process is seen to have ended)
+            ended = p.waitFor(6, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            return null;
+        }
+        if (!ended && McpServer.over(McpServer.CALLER_RUN.get())) return null; // (hung up for it: hangUp)
+        boolean heat = p == heatStopped;
+        String why = ended ? EngineTurn.ended(p.exitValue(), heat)
+                : "The connection to the model on this phone broke off while it answered: "
+                + (broke.getMessage() == null ? broke.toString() : broke.getMessage());
+        try {
+            LinuxPath.append(Linux.root(c), DIR + "/engine-errors.log", java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS) + " " + why + "\n");
+        } catch (java.io.IOException ignored) {
+        }
+        return heat ? tooHot(c) : why;
+    }
+
+    /** What this thread's chat is told when the heat ended its request; its line says it too while its agent tries again. */
+    private static String tooHot(Context c) {
+        String chat = McpServer.CALLER_CHAT.get();
+        if (chat != null && HOT.add(chat)) WatchLink.changed();
+        return c.getString(R.string.onphone_too_hot);
+    }
+
+    /** The Buddy Engine answers this thread's request. */
+    static boolean own() {
+        return ownEngine && ANSWERS.get() != null;
+    }
+
+    /** The Buddy Engine gave up on this thread's request ("Generation interrupted"): the same with the reason its log has. */
+    static String interrupted(Context c) {
+        File log = engineLog;
+        String reason = log == null ? "" : EngineTurn.reason(tailText(log, 8192));
+        if (EngineTurn.stayedHot(reason)) return tooHot(c);
+        return EngineTurn.INTERRUPTED + (reason.isEmpty() ? "" : ": " + reason);
+    }
 
     /** This chat's model runs on this phone. */
     static boolean chat(Sessions.Session s) {
@@ -689,6 +944,7 @@ final class OnPhone {
         synchronized (WAITING) {
             WAITING.add(w);
         }
+        HOT.remove(chat); // (its run before this one)
         makeRoom(model);
         return w;
     }
@@ -731,16 +987,21 @@ final class OnPhone {
 
     static void stop() {
         synchronized (ENGINE_LOCK) {
-            if (proc != null) {
-                proc.destroy();
-                try {
-                    if (!proc.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) proc.destroyForcibly();
-                } catch (InterruptedException ignored) {
-                }
-            }
+            if (proc != null) end(proc);
             proc = null;
             running = "";
             ownEngine = false;
+        }
+    }
+
+    private static void end(Process p) {
+        ending = p;
+        int pid = pidOf(p);
+        if (pid > 0) signal(p, pid, SIGCONT); // (halted, it wouldn't end when asked to)
+        p.destroy();
+        try {
+            if (!p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
+        } catch (InterruptedException ignored) {
         }
     }
 
@@ -776,10 +1037,13 @@ final class OnPhone {
         }
     }
 
-    /** The same for the answers chats wait for only (15 minutes at most); a preload that is to end doesn't wait. */
+    /**
+     * Waits for the answers chats wait for, however long they take: after 15 minutes the engine was ended in the middle
+     * of one, and Qwen4 can write for longer. (An answer ends when its agent stops or the engine says nothing for long:
+     * see Relay.) Not for a preload that is to end, or a run that is over meanwhile.
+     */
     private static void waitAnswers() {
-        long by = android.os.SystemClock.elapsedRealtime() + 15 * 60_000;
-        while (answers.get() > 0 && android.os.SystemClock.elapsedRealtime() < by && !(preload && WarmUp.givingWay())) {
+        while (answers.get() > 0 && !(preload && WarmUp.givingWay()) && !McpServer.over(McpServer.CALLER_RUN.get())) {
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {
@@ -855,6 +1119,7 @@ final class OnPhone {
                 preload = forPreload;
                 String err = ensure0(c, modelId);
                 if (err == null) begin(forPreload);
+                else if (chat != null && err.equals(c.getString(R.string.onphone_too_hot)) && HOT.add(chat)) WatchLink.changed();
                 return err;
             }
         } finally {
@@ -867,9 +1132,11 @@ final class OnPhone {
     private static String ensure0(Context c, String modelId) {
         touch();
         watchHeat(c);
+        final String hot = c.getString(R.string.onphone_too_hot);
         if (mustStop(c)) { // a model works the chip hard: Android closes apps once the phone gets too hot
+            if (proc != null) heatStopped = proc;
             stop();
-            return c.getString(R.string.onphone_too_hot);
+            return hot;
         }
         Model m = model(modelId);
         if (m == null) return "No model \"" + modelId + "\" on this phone.";
@@ -878,13 +1145,15 @@ final class OnPhone {
         if (m.forBuddyEngine && !buddyEngine(c, m)) return NO_BUDDY_ENGINE; // (before another chat's model is stopped for it)
         // running with it: used as it is (a health check can be slow while it answers another request)
         if (proc != null && proc.isAlive() && m.id.equals(running)) return null;
+        if (mustWait(c)) return hot;
         // another model is answering another chat: that answer finishes first (requests waiting for this lock
         // haven't begun, so they don't count; a preload's is no answer, and isn't waited for)
         if (proc != null && proc.isAlive()) waitAnswers();
         if (preload && WarmUp.givingWay()) return PRELOAD_STOPPED;
+        if (McpServer.over(McpServer.CALLER_RUN.get())) return "This chat's run is over."; // (nobody reads it: no model is loaded for it)
+        if (mustWait(c)) return hot; // (by now)
         stop();
         killOrphans();
-        if (!m.forBuddyEngine && tooHot(c)) return c.getString(R.string.onphone_too_hot); // (Buddy's engine ran on where this one may not start)
         if (m.forBuddyEngine) return buddyEngine(c, m) ? startBuddy(c, m) : NO_BUDDY_ENGINE; // (never llama.cpp's)
         if (!engineReady(c)) { // missing, or another version than this Buddy's: fetched now
             String err = getEngine(c);
@@ -909,6 +1178,7 @@ final class OnPhone {
                 sp(c).edit().putString("ran_on", d).putString("ran_on_auto", d).apply();
                 return null;
             }
+            if (hot.equals(err)) return err;
             why.append(why.length() > 0 ? "\n" : "").append(d.toUpperCase(java.util.Locale.ROOT)).append(": ").append(err);
             // the NPU picked by hand, and the model couldn't be mapped for it (a 6 GB file on a phone's NPU): the
             // engine's own words stay, with what to do under them
@@ -926,6 +1196,7 @@ final class OnPhone {
                 sp(c).edit().putString("ran_on", "cpu").apply();
                 return null;
             }
+            if (hot.equals(err)) return err;
             why.append("\nCPU: ").append(err);
         }
         return "The model didn't start on this phone.\n" + why;
@@ -938,7 +1209,7 @@ final class OnPhone {
      */
     private static void shim(Context c) {
         File from = new File(c.getApplicationInfo().nativeLibraryDir, "libbuddyopencl.so");
-        File to = new File(dir(c), "engine/lib/libOpenCL.so");
+        File to = new File(engineDir(c), "lib/libOpenCL.so");
         if (!from.isFile() || same(from, to)) return;
         File tmp = new File(to.getPath() + ".new");
         try (java.io.InputStream in = new java.io.FileInputStream(from); java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
@@ -976,6 +1247,11 @@ final class OnPhone {
         File log = new File(c.getCacheDir(), "onphone.log");
         String key = Secrets.get(c, Providers.secretName(ID));
         if (key == null || key.isEmpty()) return "Missing Buddy Engine API key.";
+        // (the engine writes these itself: into files of its own, not through a link)
+        for (String n : new String[]{BuddyEngine.STATUS, "engine-prompts.log", "engine-errors.log", "engine-cache"}) {
+            File f = new File(dir(c), n);
+            if (Linux.isLink(f)) f.delete();
+        }
         writeSkinLimit(c);
         StringBuilder errors = new StringBuilder();
         loadingOwn = true;
@@ -991,7 +1267,7 @@ final class OnPhone {
                     sp(c).edit().putString("ran_on", loadingOn).apply();
                     return null;
                 }
-                if (PRELOAD_STOPPED.equals(err)) return err;
+                if (PRELOAD_STOPPED.equals(err) || c.getString(R.string.onphone_too_hot).equals(err)) return err;
                 errors.append(target).append(": ").append(err).append("\n");
             }
             return errors.toString();
@@ -1001,7 +1277,7 @@ final class OnPhone {
     }
 
     private static String start(Context c, Model m, String device) {
-        File engine = new File(dir(c), "engine");
+        File engine = engineDir(c);
         String dev = "none";
         for (int i = 0; i < DEV.length; i += 2) if (DEV[i].equals(device)) dev = DEV[i + 1];
         List<String> cmd = new ArrayList<>();
@@ -1046,7 +1322,9 @@ final class OnPhone {
         loadingOn = device;
         loadingSince = android.os.SystemClock.elapsedRealtime();
         try {
-            return startAndWait(c, m, pb, log);
+            String err = startAndWait(c, m, pb, log);
+            if (err == null) brake(c.getApplicationContext(), proc);
+            return err;
         } finally {
             loading = null;
         }
@@ -1061,13 +1339,16 @@ final class OnPhone {
             proc = null;
             return String.valueOf(e.getMessage());
         }
+        boolean listens = false; // (another app may have the port: nothing goes there before the engine says it's its own)
         long by = android.os.SystemClock.elapsedRealtime() + 180_000;
         while (android.os.SystemClock.elapsedRealtime() < by) {
             if (!proc.isAlive()) {
+                boolean heat = proc == heatStopped;
                 proc = null;
-                return tail(log);
+                return heat ? c.getString(R.string.onphone_too_hot) : tail(log);
             }
-            if (healthy() && proc.isAlive()) { // (a 200 from another engine on the port doesn't count)
+            if (!listens) listens = EngineTurn.listens(tailText(log, 1 << 20), PORT);
+            if (listens && healthy() && proc.isAlive()) {
                 running = m.id;
                 return null;
             }
@@ -1094,12 +1375,29 @@ final class OnPhone {
             con = (HttpURLConnection) new URL("http://127.0.0.1:" + PORT + "/health").openConnection();
             con.setConnectTimeout(1000);
             con.setReadTimeout(2000);
+            con.setRequestProperty("Connection", "close"); // (never kept for a later engine's requests)
             return con.getResponseCode() == 200;
         } catch (Exception e) {
             return false;
         } finally {
             if (con != null) con.disconnect();
         }
+    }
+
+    /**
+     * Connects to the engine p. It has the port for as long as it runs, so one that still runs now is what answered; else
+     * another app may have, and nothing is sent.
+     */
+    private static void connect(HttpURLConnection con, Process p) throws java.io.IOException {
+        con.connect();
+        if (p != null && p.isAlive()) return;
+        con.disconnect();
+        throw new java.io.IOException("The engine has ended.");
+    }
+
+    /** The same for the engine that answers this thread's request (see ensure). */
+    static void connect(HttpURLConnection con) throws java.io.IOException {
+        connect(con, ANSWERS.get());
     }
 
     // ------------------------------------------------------------------ what it's doing (the chat's line, Running now)
@@ -1110,12 +1408,23 @@ final class OnPhone {
     private static volatile boolean loadingOwn;
     private static volatile long loadingSince;
 
+    /** This chat's model waits for the phone to cool down. */
+    static boolean paused(String chat) {
+        if (loading != null) return false;
+        if (HOT.contains(chat)) return true;
+        synchronized (SERVING) {
+            return held && SERVING.contains(chat);
+        }
+    }
+
     /**
      * workLine for a chat's own line: a model loading (every chat waits for it), its own model not there yet (its agent
      * is starting, or another model is still being stopped or answers another chat), or its request being answered.
      */
     static String workLine(Context c, String chat) {
-        if (loading == null && waiting(chat)) return c.getString(R.string.onphone_prepare_starting);
+        if (paused(chat)) return c.getString(R.string.engine_note_cooling);
+        if (loading == null && waiting(chat))
+            return c.getString(answers.get() > 0 ? R.string.ready_busy : R.string.onphone_prepare_starting);
         return loading != null || serving(chat) ? workLine(c) : null;
     }
 
@@ -1130,6 +1439,7 @@ final class OnPhone {
             return c.getString(R.string.onphone_work_loading, name, chip(c, loadingOn), Rules.Rule.duration(c, (int) ((now - loadingSince) / 1000)));
         }
         if (!alive() || inFlight.get() == 0) return null;
+        if (held) return c.getString(R.string.engine_note_cooling);
         String live = liveLine(c);
         if (live != null) return live;
         return c.getString(R.string.onphone_work_reading_start);
@@ -1147,10 +1457,10 @@ final class OnPhone {
         if (!ownEngine) {
             if (!alive() || inFlight.get() == 0) return null;
             watchSlots(c);
-            return SLOTS.line(android.os.SystemClock.elapsedRealtime(), skinNow).split(" ");
+            return SLOTS.line(worked(), skinNow, held).split(" ");
         }
-        File f = new File(dir(c), BuddyEngine.STATUS);
-        return f.isFile() ? tailText(f, 256).trim().split("\\s+") : null;
+        String s = LinuxPath.tail(Linux.root(c), DIR + "/" + BuddyEngine.STATUS, 256);
+        return s == null ? null : s.trim().split("\\s+");
     }
 
     private static final SlotProgress SLOTS = new SlotProgress();
@@ -1184,9 +1494,17 @@ final class OnPhone {
                     }
                 }
                 skinNow = skin();
+                if (held) { // (a halted server answers nobody)
+                    android.os.SystemClock.sleep(SLOTS_MS);
+                    continue;
+                }
                 SlotProgress.Slot s = SlotProgress.parse(slots(key));
                 File log = engineLog;
-                SLOTS.look(s, log == null ? null : tailText(log, 16384), android.os.SystemClock.elapsedRealtime());
+                long paused;
+                synchronized (HELD_LOCK) {
+                    paused = heldMs - heldBefore;
+                }
+                SLOTS.look(s, log == null ? null : tailText(log, 16384), worked(), paused);
                 android.os.SystemClock.sleep(SLOTS_MS);
             }
         }, "onphone-slots").start();
@@ -1194,12 +1512,15 @@ final class OnPhone {
 
     /** The server's /slots answer, or null. */
     private static String slots(String key) {
+        Process p = proc;
+        if (running.isEmpty()) return null; // (being started: the port isn't known to be its own yet)
         HttpURLConnection con = null;
         try {
             con = (HttpURLConnection) new URL("http://127.0.0.1:" + PORT + "/slots").openConnection();
             con.setConnectTimeout(1000);
             con.setReadTimeout(20_000);
             con.setRequestProperty("Authorization", "Bearer " + key);
+            connect(con, p);
             if (con.getResponseCode() != 200) return null;
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
             try (java.io.InputStream in = con.getInputStream()) {
@@ -1274,6 +1595,8 @@ final class OnPhone {
         int done, total;
         /** This request's prompt: how many of its tokens a saved state gave, and its size (0: not known). */
         int reused, prompt;
+        /** The model's window in tokens, for the request and its answer together (0: not known). */
+        int context;
         double tps, seconds, skin = Double.NaN;
         boolean cooling;
         /** The skin temperature the engine pauses at; 0: this engine neither slows down nor pauses for it (llama.cpp's). */
@@ -1290,6 +1613,7 @@ final class OnPhone {
     static Progress progress(Context c) {
         Progress p = new Progress();
         p.limit = loading != null ? (loadingOwn ? skinLimit(c) : 0) : ownEngine ? skinLimit(c) : 0;
+        p.context = loading == null && ownEngine ? BuddyEngine.CONTEXT : 0;
         long now = android.os.SystemClock.elapsedRealtime();
         if (loading != null) {
             p.phase = "loading";
@@ -1352,8 +1676,9 @@ final class OnPhone {
 
     /** The file the engine reads the limit from, every second (BuddyEngine.launch names it). */
     static void writeSkinLimit(Context c) {
-        try (java.io.FileWriter w = new java.io.FileWriter(new File(dir(c), BuddyEngine.LIMIT))) {
-            w.write(skinLimit(c) + "\n");
+        if (!dir(c).isDirectory()) return;
+        try {
+            LinuxPath.write(Linux.root(c), DIR + "/" + BuddyEngine.LIMIT, skinLimit(c) + "\n", 0600);
         } catch (java.io.IOException ignored) {
         }
     }
@@ -1373,9 +1698,9 @@ final class OnPhone {
      * the engine isn't preparing.
      */
     static int preparing(Context c) {
-        File f = new File(dir(c), BuddyEngine.STATUS);
-        if (!f.isFile()) return -1;
-        String[] w = tailText(f, 256).trim().split("\\s+");
+        String s = LinuxPath.tail(Linux.root(c), DIR + "/" + BuddyEngine.STATUS, 256);
+        if (s == null) return -1;
+        String[] w = s.trim().split("\\s+");
         try {
             if (w.length >= 3 && ("preparing".equals(w[0]) || "reading".equals(w[0])))
                 return (int) Math.floor(100.0 * Integer.parseInt(w[1]) / Math.max(1, Integer.parseInt(w[2])));
@@ -1387,8 +1712,9 @@ final class OnPhone {
     /** The engine status line's first word ("reading", "writing", "idle", ...) if written since that time, else "". */
     static String statusWord(Context c, long sinceMillis) {
         File f = new File(dir(c), BuddyEngine.STATUS);
-        if (!f.isFile() || f.lastModified() < sinceMillis) return "";
-        String t = tailText(f, 256).trim();
+        String t = f.lastModified() < sinceMillis ? null : LinuxPath.tail(Linux.root(c), DIR + "/" + BuddyEngine.STATUS, 256);
+        if (t == null) return "";
+        t = t.trim();
         int sp = t.indexOf(' ');
         return sp < 0 ? t : t.substring(0, sp);
     }
@@ -1426,11 +1752,16 @@ final class OnPhone {
 
     /** One line in engine-warmup.log (the onphone folder): what the warm-up decided, for checking from Linux. */
     static void warmUpLog(Context c, String line) {
-        try (java.io.FileWriter w = new java.io.FileWriter(new File(dir(c), "engine-warmup.log"), true)) {
-            w.write(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date())
+        try {
+            LinuxPath.append(Linux.root(c), DIR + "/engine-warmup.log", new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date())
                     + " " + line + "\n");
         } catch (java.io.IOException ignored) {
         }
+    }
+
+    /** Qwen4 can start without other apps being closed for it, or is loaded already. */
+    static boolean roomToWarm(Context c) {
+        return alive() && BuddyEngine.ID.equals(running) || BuddyEngine.hasRoom(freeMemory(c));
     }
 
     /** The engine is loading a model now. */
@@ -1490,7 +1821,8 @@ final class OnPhone {
         if (saved.isEmpty()) return has;
         // the cut of each kind's latest request (lines come oldest first; -1: none since this Buddy was installed)
         long[] cut = {-1, -1};
-        for (String line : tailText(new File(dir(c), "engine-prompts.log"), 131072).split("\n")) {
+        String prompts = LinuxPath.tail(Linux.root(c), DIR + "/engine-prompts.log", 131072);
+        for (String line : (prompts == null ? "" : prompts).split("\n")) {
             int at = line.indexOf(" cut="), tools = line.indexOf(" tools="), first = line.indexOf(' ');
             if (at < 0 || tools < 0 || first < 0) continue;
             int end = line.indexOf(' ', at + 5);
@@ -1541,6 +1873,7 @@ final class OnPhone {
             con.setConnectTimeout(5000);
             con.setReadTimeout(30 * 60_000);
             con.setDoOutput(true);
+            connect(con);
             con.getOutputStream().close();
             int code = con.getResponseCode();
             String body = new String(readAll(code < 400 ? con.getInputStream() : con.getErrorStream()), java.nio.charset.StandardCharsets.UTF_8);
@@ -1558,6 +1891,7 @@ final class OnPhone {
 
     /** Ends a warm-up the engine runs by itself (warmUp): it stops within a step. */
     static void warmStop(Context c) {
+        Process p = proc;
         if (!ownEngine || !alive()) return; // (not up yet: whoever has the port isn't told the key)
         HttpURLConnection con = null;
         try {
@@ -1567,6 +1901,7 @@ final class OnPhone {
             con.setConnectTimeout(3000);
             con.setReadTimeout(5000);
             con.setDoOutput(true);
+            connect(con, p);
             con.getOutputStream().close();
             con.getResponseCode();
         } catch (java.io.IOException ignored) {
@@ -1620,10 +1955,10 @@ final class OnPhone {
     /** When the engine last showed it's moving (its log grew, or a model began loading), as elapsedRealtime; 0: never. */
     static long movedAt(Context c) {
         long now = android.os.SystemClock.elapsedRealtime();
-        if (loading != null) return now;
+        if (loading != null || held) return now;
         if (!alive()) return 0;
         // (llama.cpp's server also logs a line when it is asked with nothing to do: while it is asked, its counts say it)
-        if (!ownEngine && now - slotsAsked < SLOTS_UNSEEN_MS && SLOTS.changed() > 0) return SLOTS.changed();
+        if (!ownEngine && now - slotsAsked < SLOTS_UNSEEN_MS && SLOTS.changed() > 0) return SLOTS.changed() + now - worked();
         File log = engineLog != null ? engineLog : new File(c.getCacheDir(), "onphone.log");
         long age = System.currentTimeMillis() - log.lastModified();
         return age < 0 ? now : now - age;

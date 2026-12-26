@@ -19,14 +19,14 @@ import org.json.JSONObject;
 
 import static app.buddy.assistant.Ui.*;
 
-/** Every Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe and Muse Code session on the phone:
- *  running processes and recent history. */
+/** Every agent's sessions on the phone, in Buddy or in a terminal: running processes and recent history. */
 public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
     private static final long REFRESH_MS = 3000;
 
     private ChatHub hub;
     private LinearLayout running, recent;
-    private TextView runningEmpty, recentEmpty, runCount;
+    private TextView runningEmpty, recentEmpty;
+    private ListRow terminal;
     private FrameLayout navSlot;
     private ObjectAnimator pulse;
     private boolean visible;
@@ -67,29 +67,6 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         head.addView(sub);
         list.addView(head, full());
 
-        // a shell in Buddy's Linux
-        LinearLayout tc = row(this);
-        tc.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 12), dp(this, 14));
-        tc.setBackground(rounded(this, CARD, 20));
-        tc.setForeground(getDrawable(ripple(this, false)));
-        android.widget.FrameLayout ti = new android.widget.FrameLayout(this);
-        ti.setBackground(rounded(this, CODE, 12));
-        ti.addView(monoText(this, ">_", 14, ACCENT), new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.CENTER));
-        tc.addView(ti, new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
-        LinearLayout tt = column(this);
-        tt.setPaddingRelative(dp(this, 14), 0, dp(this, 8), 0);
-        tt.addView(title(this, getString(R.string.terminal_title), 15));
-        tt.addView(text(this, getString(TermSession.current != null && !TermSession.current.exited
-                ? R.string.monitor_terminal_running : R.string.monitor_terminal_idle), 13, MUTED));
-        tc.addView(tt, weight1());
-        tc.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-        tc.setOnClickListener(v -> startActivity(new Intent(this, TerminalActivity.class)));
-        LinearLayout.LayoutParams tp = full();
-        tp.setMargins(dp(this, 16), dp(this, 12), dp(this, 16), 0);
-        list.addView(tc, tp);
-
         FullFeatures full = Edition.full();
         outsideScreens = full == null ? null : full.outsideScreens(this);
         // sessions from outside Buddy (a paired computer, this phone's terminal) at work on the phone: what they see,
@@ -104,25 +81,16 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         outsideBox.setVisibility(View.GONE);
         list.addView(outsideBox, full());
 
-        LinearLayout rh = row(this);
-        TextView rl = sectionLabel(this, getString(R.string.monitor_running_now));
-        rl.setPaddingRelative(dp(this, 20), dp(this, 16), dp(this, 8), dp(this, 4));
-        rh.addView(rl);
-        runCount = monoText(this, "", 12, OK);
-        runCount.setTypeface(mono(this, 600));
-        runCount.setPaddingRelative(0, dp(this, 12), 0, 0);
-        rh.addView(runCount, weight1());
-        View pd = dot(this, OK, 6);
-        ((LinearLayout.LayoutParams) pd.getLayoutParams()).topMargin = dp(this, 12);
-        rh.addView(pd);
+        // the pulsing dot: this list keeps itself up to date
+        FrameLayout beat = new FrameLayout(this);
+        View pd = new View(this);
+        pd.setBackground(oval(OK));
+        beat.addView(pd, new FrameLayout.LayoutParams(dp(this, 7), dp(this, 7)));
         pulse = ObjectAnimator.ofFloat(pd, "alpha", 1f, 0.2f);
         pulse.setDuration(900);
         pulse.setRepeatMode(ValueAnimator.REVERSE);
         pulse.setRepeatCount(ValueAnimator.INFINITE);
-        TextView rs = monoText(this, getString(R.string.monitor_refresh), 12, MUTED);
-        rs.setPaddingRelative(dp(this, 6), dp(this, 12), dp(this, 20), 0);
-        rh.addView(rs);
-        list.addView(rh, full());
+        list.addView(sectionLabel(this, getString(R.string.monitor_working_now), beat), full());
 
         running = column(this);
         running.setPaddingRelative(dp(this, 16), 0, dp(this, 16), 0);
@@ -130,11 +98,20 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         runningEmpty = empty(getString(R.string.monitor_checking));
         running.addView(runningEmpty);
 
-        list.addView(sectionLabel(this, getString(R.string.monitor_recent)));
+        list.addView(sectionLabel(this, getString(R.string.monitor_earlier)));
         recent = column(this);
         list.addView(recent, full());
         recentEmpty = empty(getString(R.string.monitor_loading));
         recent.addView(recentEmpty);
+
+        // a shell in Buddy's Linux
+        LinearLayout tg = rowGroup(this, CARD, 50);
+        terminal = linkRow(this, getString(R.string.terminal_title), null, null,
+                v -> startActivity(new Intent(this, TerminalActivity.class)));
+        tg.addView(lead(terminal, icon(this, R.drawable.ms_terminal, MUTED, 22)));
+        LinearLayout.LayoutParams tp = inset(this);
+        tp.topMargin = dp(this, 16);
+        list.addView(tg, tp);
     }
 
     private LinearLayout outsideBox, outsideList;
@@ -223,6 +200,8 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         visible = true;
         hub.monitor = this;
         pulse.start();
+        terminal.sub(getString(TermSession.current != null && !TermSession.current.exited
+                ? R.string.monitor_terminal_running : R.string.monitor_terminal_info));
         request("recent");
         running.post(poll);
         outsideList.post(outsidePoll);
@@ -231,6 +210,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
     @Override
     protected void onPause() {
         visible = false;
+        hold.up(); // (a touch may end elsewhere now)
         pulse.cancel();
         if (hub.monitor == this) hub.monitor = null;
         running.removeCallbacks(poll);
@@ -260,7 +240,24 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         }
     }
 
+    private JSONArray heldProcs;
+    /** No drawing of the running sessions and the bottom bar under a finger: the row or button it is on would be replaced, and the tap lost. */
+    private final TouchHold hold = new TouchHold(r -> running.post(r), () -> showProcs(heldProcs));
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        int a = e.getActionMasked();
+        if (a == android.view.MotionEvent.ACTION_DOWN) hold.down();
+        try {
+            return super.dispatchTouchEvent(e);
+        } finally {
+            if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) hold.up();
+        }
+    }
+
     private void showProcs(JSONArray procs) {
+        heldProcs = procs;
+        if (hold.holds()) return;
         running.removeAllViews();
         // Claude Code's background service isn't a conversation: list it apart, without a Stop button.
         java.util.List<JSONObject> sessions = new java.util.ArrayList<>(), services = new java.util.ArrayList<>();
@@ -270,7 +267,6 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
             ("daemon".equals(p.optString("kind")) ? services : sessions).add(p);
         }
         int n = sessions.size();
-        runCount.setText(n > 0 ? String.valueOf(n) : "");
         navSlot.removeAllViews();
         navSlot.addView(bottomNav(this, NAV_SESSIONS, n));
         if (n == 0) {
@@ -289,65 +285,58 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
                     : !title.isEmpty() ? title
                     : getString(background ? R.string.monitor_background_session : R.string.monitor_terminal_session);
 
+            // what tells it apart from the others, and what a command line would need: in Details and in Stop's question
+            String id = p.optString("session"), cwd = p.optString("cwd");
+            final String facts = (id.length() >= 8 ? "#" + id.substring(0, 8) + " · " : "")
+                    + getString(R.string.monitor_proc_meta, Account.cliOf(backend), p.optLong("pid"), shortPath(cwd));
+
             LinearLayout card = column(this);
-            card.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
+            card.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
             card.setBackground(rounded(this, CARD, 20));
+            LinearLayout top = row(this);
+            top.setGravity(android.view.Gravity.TOP);
+            top.addView(agentTile(this, backend));
+            LinearLayout col = column(this);
+            col.setPaddingRelative(dp(this, 14), 0, 0, 0);
             LinearLayout first = row(this);
             first.addView(single(title(this, where, 15)), weight1());
-            TextView el = monoText(this, DateUtils.formatElapsedTime(p.optLong("seconds")), 12, MUTED);
+            TextView el = text(this, lasted(p.optLong("seconds")), 12, MUTED);
             el.setPaddingRelative(dp(this, 8), 0, 0, 0);
             first.addView(el);
-            card.addView(first, full());
+            col.addView(first, full());
+            String from = getString(!p.optString("buddy").isEmpty() ? R.string.monitor_in_buddy
+                    : background ? R.string.monitor_in_background : R.string.monitor_in_terminal, agent);
+            TextView meta = text(this, chat != null ? from : withFolder(from, cwd), 12, MUTED);
+            meta.setPaddingRelative(0, dp(this, 2), 0, 0);
+            col.addView(meta);
+            Cards cards = BuddyCore.get().cards();
+            boolean waits = chat != null && cards != null && cards.waitingIn(chat);
+            if (waits || chat != null && !chat.status.isEmpty())
+                col.addView(MainActivity.nowRow(this, waits ? getString(R.string.main_chat_waiting) : chat.status, waits));
+            top.addView(col, weight1());
+            card.addView(top, full());
 
-            LinearLayout tags = row(this);
-            tags.setPaddingRelative(0, dp(this, 6), 0, 0);
-            tags.addView(tag(chat != null ? "buddy" : getString(background ? R.string.monitor_tag_background
-                    : R.string.monitor_tag_terminal), chat != null || background));
-            String ses = p.optString("session");
-            if (ses.length() >= 8) {
-                TextView id = monoText(this, "#" + ses.substring(0, 8), 12, MUTED);
-                id.setPaddingRelative(dp(this, 8), 0, 0, 0);
-                tags.addView(id);
-            }
-            card.addView(tags, full());
-            TextView meta = single(monoText(this, getString(R.string.monitor_proc_meta, Account.cliOf(backend),
-                    p.optLong("pid"), shortPath(p.optString("cwd"))), 12, MUTED));
-            meta.setPaddingRelative(0, dp(this, 4), 0, 0);
-            card.addView(meta);
-            if (background && chat == null) {
-                TextView hint = text(this, getString(R.string.monitor_background_hint), 13, MUTED);
-                hint.setPaddingRelative(0, dp(this, 4), 0, 0);
-                card.addView(hint);
-            }
-            if (chat != null && !chat.status.isEmpty()) {
-                TextView st = single(monoText(this, chat.status, 12, ACCENT_TEXT));
-                st.setPaddingRelative(0, dp(this, 3), 0, 0);
-                card.addView(st);
-            }
-            LinearLayout btns = row(this);
-            if (chat != null) {
-                Button open = button(this, getString(R.string.monitor_open_chat), false);
-                open.setOnClickListener(v -> openChat(chat));
-                LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40));
-                op.setMarginEnd(dp(this, 8));
-                btns.addView(open, op);
-            }
-            Button stop = outlinedButton(this, getString(R.string.monitor_stop), ERR);
+            Button open = button(this, getString(chat != null ? R.string.monitor_open_chat : R.string.signin_details), false);
+            open.setOnClickListener(v -> {
+                if (chat != null) openChat(chat);
+                else infoSheet(this, where, from + "\n" + facts
+                        + (background ? "\n\n" + getString(R.string.monitor_background_hint) : ""));
+            });
+            Button stop = dangerButton(this, getString(R.string.monitor_stop));
             stop.setOnClickListener(v -> confirmSheet(this, getString(R.string.monitor_stop_title, agent),
-                    chat != null ? where : getString(background ? R.string.monitor_stop_background_body
-                            : R.string.monitor_stop_terminal_body),
+                    (chat != null ? where : getString(background ? R.string.monitor_stop_background_body
+                            : R.string.monitor_stop_terminal_body)) + "\n\n" + facts,
                     getString(R.string.monitor_stop), true, () -> {
                         if (chat != null) hub.stop(chat);
                         else request("kill", String.valueOf(p.optLong("pid")));
                         Toast.makeText(this, R.string.monitor_stopping, Toast.LENGTH_SHORT).show();
                     }));
-            btns.addView(stop, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40)));
             LinearLayout.LayoutParams bp = full();
-            bp.topMargin = dp(this, 12);
-            card.addView(btns, bp);
+            bp.topMargin = dp(this, 14);
+            card.addView(sheetButtons(this, open, stop), bp);
             if (chat != null) card.setOnClickListener(v -> openChat(chat));
             LinearLayout.LayoutParams cp = full();
-            cp.topMargin = dp(this, 8);
+            if (running.getChildCount() > 0) cp.topMargin = dp(this, 8);
             running.addView(card, cp);
         }
         for (JSONObject d : services) {
@@ -358,18 +347,27 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
             LinearLayout col = column(this);
             col.setPaddingRelative(dp(this, 10), 0, 0, 0);
             col.addView(text(this, getString(R.string.monitor_service_title), 14, TEXT));
-            col.addView(single(monoText(this, getString(R.string.monitor_service_meta, d.optLong("pid"),
-                    DateUtils.formatElapsedTime(d.optLong("seconds"))), 12, MUTED)));
+            col.addView(text(this, getString(R.string.monitor_service_meta, d.optLong("pid"),
+                    lasted(d.optLong("seconds"))), 12, MUTED));
             r.addView(col, weight1());
             running.addView(r, full());
         }
     }
 
-    private TextView tag(String s, boolean accent) {
-        TextView t = monoText(this, s, 11, accent ? ACCENT_TEXT : MUTED);
-        t.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
-        t.setBackground(accent ? rounded(this, ACCENT_SOFT, 6) : outlined(this, 0x00000000, 6, OUTLINE, 1));
-        return t;
+    /** For how long, in words: "45 sec", "18 min", "3 hr". */
+    private String lasted(long seconds) {
+        android.icu.util.MeasureUnit unit = seconds < 60 ? android.icu.util.MeasureUnit.SECOND
+                : seconds < 3600 ? android.icu.util.MeasureUnit.MINUTE : android.icu.util.MeasureUnit.HOUR;
+        long n = Math.max(0, seconds < 60 ? seconds : seconds < 3600 ? seconds / 60 : seconds / 3600);
+        return android.icu.text.MeasureFormat.getInstance(locale(this), android.icu.text.MeasureFormat.FormatWidth.SHORT)
+                .format(new android.icu.util.Measure(n, unit));
+    }
+
+    /** "Claude Code · in a terminal · project": the folder's name tells two sessions apart (none for the home folder). */
+    private static String withFolder(String from, String cwd) {
+        String last = cwd.replaceFirst("/+$", "");
+        if (last.isEmpty() || last.equals("/root")) return from;
+        return from + " · " + last.substring(last.lastIndexOf('/') + 1);
     }
 
     private void showRecent(JSONArray list) {
@@ -379,6 +377,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
             recent.addView(recentEmpty);
             return;
         }
+        LinearLayout g = rowGroup(this, CARD, 68);
         for (int i = 0; i < list.length(); i++) {
             final JSONObject s = list.optJSONObject(i);
             if (s == null) continue;
@@ -387,29 +386,23 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
             String title = s.optString("title");
             final String t = title.isEmpty() ? getString(R.string.monitor_no_messages) : title;
 
-            LinearLayout r = listRow(this);
-            r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            LinearLayout r = row(this);
+            r.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 12), dp(this, 12));
+            r.setBackgroundResource(ripple(this, false));
+            r.addView(agentTile(this, backend));
             LinearLayout col = column(this);
-            LinearLayout first = row(this);
-            TextView tt = title(this, t, 15);
-            tt.setMaxLines(1);
-            tt.setEllipsize(TextUtils.TruncateAt.END);
-            first.addView(tt, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            if (chat != null) {
-                TextView tag = monoText(this, "buddy", 11, ACCENT_TEXT);
-                tag.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
-                tag.setBackground(rounded(this, ACCENT_SOFT, 6));
-                LinearLayout.LayoutParams tp = wrap();
-                tp.setMarginStart(dp(this, 8));
-                first.addView(tag, tp);
-            }
-            col.addView(first, full());
-            TextView meta = single(monoText(this, Account.cliOf(backend) + " · "
-                    + MainActivity.ago(s.optLong("mtime") * 1000) + " · " + shortPath(s.optString("cwd")), 12, MUTED));
-            meta.setPaddingRelative(0, dp(this, 3), 0, 0);
+            col.setPaddingRelative(dp(this, 14), 0, dp(this, 10), 0);
+            col.addView(single(title(this, t, 15)));
+            boolean buddy = !s.optString("buddy").isEmpty();
+            String from = getString(buddy ? R.string.monitor_in_buddy : R.string.monitor_in_terminal, Account.nameOf(backend));
+            TextView meta = text(this, buddy ? from : withFolder(from, s.optString("cwd")), 13, MUTED);
+            meta.setMaxLines(2);
+            meta.setEllipsize(TextUtils.TruncateAt.END);
+            meta.setPaddingRelative(0, dp(this, 2), 0, 0);
             col.addView(meta);
             r.addView(col, weight1());
-            r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+            r.addView(text(this, MainActivity.ago(s.optLong("mtime") * 1000), 12, MUTED), wrap());
+            r.addView(MainActivity.chevron(this));
             r.setOnClickListener(v -> {
                 if (chat != null) {
                     openChat(chat);
@@ -420,8 +413,9 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
                             .putExtra("cwd", shortPath(s.optString("cwd"))));
                 }
             });
-            recent.addView(r, full());
+            g.addView(r, full());
         }
+        recent.addView(g, inset(this));
     }
 
     private void openChat(Sessions.Session chat) {

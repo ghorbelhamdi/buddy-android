@@ -156,7 +156,9 @@ final class WorkNotice implements ChatHub.Listener {
         String want = (chat == null ? "" : chat.id) + "\n" + (live != null) + names.isEmpty() + "\n"
                 + android.text.TextUtils.join("\n", why) + "\n"
                 + android.text.TextUtils.join(",", outside);
-        if (!fresh && want.equals(shown)) return;
+        // (a watch's connection and an agent's work are different types of service)
+        final boolean types = !fresh && foreground != null && foreground.otherTypes();
+        if (!fresh && !types && want.equals(shown)) return;
         fresh = false;
         shown = want;
         RunNotices.channel(svc);
@@ -187,6 +189,13 @@ final class WorkNotice implements ChatHub.Listener {
         if (promote) {
             foreground.front(ID, n.build());
             return;
+        }
+        if (types) {
+            try {
+                foreground.front(ID, n.build());
+                return;
+            } catch (RuntimeException ignored) { // it goes on with the types it has, and the notice is posted below
+            }
         }
         try {
             nm.notify(ID, n.build());

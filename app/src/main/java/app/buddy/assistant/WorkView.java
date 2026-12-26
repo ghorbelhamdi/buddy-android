@@ -55,11 +55,26 @@ final class WorkView extends FrameLayout {
     boolean all;
     private boolean drawnTapped, drawnAll;
 
+    /** Its pictures whole, fitted in a box this big (dp), rather than in a phone's frame from their top; 0: not. */
+    private int wholeWide, wholeHigh, round;
+
     WorkView(Context c, boolean small) {
         super(c);
         this.c = c;
         this.small = small;
         setBackgroundColor(0xFF0B0A09);
+    }
+
+    /** Its pictures whole from now on (see wholeWide), with round corners and a thin border; w 0: as they were. */
+    void whole(int w, int h, int round) {
+        if (w == wholeWide && h == wholeHigh && round == this.round) return;
+        wholeWide = w;
+        wholeHigh = h;
+        this.round = round;
+        setBackground(rounded(c, 0xFF0B0A09, round));
+        setClipToOutline(w > 0);
+        setForeground(w > 0 ? outlined(c, 0x00000000, round, OUTLINE, 1) : null);
+        if (picture instanceof Fit) ((Fit) picture).box(w, h);
     }
 
     /** A tile's taps are its own: what is drawn in it doesn't scroll. */
@@ -212,7 +227,22 @@ final class WorkView extends FrameLayout {
         load(f, picture);
     }
 
+    /** The whole picture, in its box; over a finished step's page, its address. */
+    private void wholePicture(String url, Bitmap b, int kind) {
+        LinearLayout col = column(c);
+        if (!url.isEmpty()) addBar(col, url);
+        picture = new Fit(c, wholeWide, wholeHigh);
+        picture.setImageBitmap(b);
+        pictureKind = kind;
+        col.addView(picture, wrap());
+        addView(col, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+    }
+
     private void framePage(String url, Bitmap b) {
+        if (wholeWide > 0) {
+            wholePicture(shown == null || url == null ? "" : url, b, Work.WEB);
+            return;
+        }
         LinearLayout col = column(c);
         col.setBackgroundColor(PAPER);
         address = url == null ? "" : url;
@@ -254,6 +284,10 @@ final class WorkView extends FrameLayout {
 
     /** The phone's screen in a phone's frame, from its top. */
     private void phone(Bitmap b) {
+        if (wholeWide > 0) {
+            wholePicture("", b, Work.PHONE);
+            return;
+        }
         FrameLayout wall = new FrameLayout(c) {
             @Override
             protected void onMeasure(int ws, int hs) {
@@ -317,10 +351,10 @@ final class WorkView extends FrameLayout {
     };
 
     /**
-     * A kept picture as a thumbnail of about this width (px), read off the main thread at a fraction of its size (a
-     * full screen's picture is megabytes; a row shows it 44 dp wide).
+     * A kept picture as a thumbnail to fit in this width and height (px), read off the main thread at a fraction of its
+     * size (a full screen's picture is megabytes; a row shows it 40 dp high).
      */
-    static void loadThumb(File f, ImageView into, int width) {
+    static void loadThumb(File f, ImageView into, int width, int height) {
         final String key = f.getPath() + "@" + width;
         Bitmap had = THUMBS.get(key);
         if (had != null) {
@@ -333,30 +367,55 @@ final class WorkView extends FrameLayout {
             o.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(path, o);
             if (o.outWidth <= 0) return;
-            // about its own width: halved while still at least as wide as the thumbnail
+            // about its own size: halved while still at least as big as the thumbnail
             int sample = 1;
-            while (o.outWidth / (sample * 2) >= width) sample *= 2;
+            while (o.outWidth / (sample * 2) >= width || o.outHeight / (sample * 2) >= height) sample *= 2;
             BitmapFactory.Options d = new BitmapFactory.Options();
             d.inSampleSize = sample;
-            // only the top of it, as the thumbnail shows (28 by 44): read that part alone when it can be
-            Bitmap top = null;
-            int high = Math.min(o.outHeight, Math.max(1, o.outWidth * 28 / 44));
-            try {
-                @SuppressWarnings("deprecation")
-                android.graphics.BitmapRegionDecoder r = android.graphics.BitmapRegionDecoder.newInstance(path, false);
-                if (r != null) {
-                    top = r.decodeRegion(new android.graphics.Rect(0, 0, o.outWidth, high), d);
-                    r.recycle();
-                }
-            } catch (Exception | OutOfMemoryError ignored) {
-            }
-            final Bitmap b = top != null ? top : BitmapFactory.decodeFile(path, d);
+            final Bitmap b = BitmapFactory.decodeFile(path, d);
             if (b == null) return;
             THUMBS.put(key, b);
             into.post(() -> {
                 if (key.equals(into.getTag(R.id.thumb_of))) into.setImageBitmap(b);
             });
         });
+    }
+
+    /** A whole picture, as big as it can be in a box (dp), in its own shape; until it is there, a phone's screen's. */
+    static final class Fit extends ImageView {
+        private int wide, high;
+
+        Fit(Context c, int wide, int high) {
+            super(c);
+            setScaleType(ScaleType.FIT_XY); // (it is measured in the picture's shape: nothing is stretched)
+            box(wide, high);
+        }
+
+        void box(int wide, int high) {
+            this.wide = dp(getContext(), wide);
+            this.high = dp(getContext(), high);
+            requestLayout();
+        }
+
+        @Override
+        public void setImageBitmap(Bitmap b) {
+            if (b != null) b.setHasMipMap(true); // (many times smaller than it is: its small text stays smooth)
+            super.setImageBitmap(b);
+        }
+
+        @Override
+        protected void onMeasure(int ws, int hs) {
+            Drawable d = getDrawable();
+            float w = d == null ? 0 : d.getIntrinsicWidth(), h = d == null ? 0 : d.getIntrinsicHeight();
+            if (w <= 0 || h <= 0) {
+                android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+                w = Math.min(m.widthPixels, m.heightPixels);
+                h = Math.max(m.widthPixels, m.heightPixels);
+            }
+            int most = MeasureSpec.getMode(ws) == MeasureSpec.UNSPECIFIED ? wide : Math.min(wide, MeasureSpec.getSize(ws));
+            float s = Math.min(most / w, high / h);
+            setMeasuredDimension(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+        }
     }
 
     /** A picture as wide as its place, from its top: a page's or a screen's start is where things are. */

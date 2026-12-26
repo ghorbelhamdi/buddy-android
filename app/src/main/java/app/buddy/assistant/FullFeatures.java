@@ -38,6 +38,12 @@ interface FullFeatures {
      */
     void settingsRows(SetupActivity a, String place, LinearLayout into);
 
+    /**
+     * How a page of Settings stands, for its row in the menu: "bubble" (what a tap on it does) or "background" (whether
+     * background mode is ready; it asks the helper, so not on the main thread). Null: nothing to say yet.
+     */
+    String settingsLine(Context c, String page);
+
     /** The setup card's step for phone control's accessibility service, which comes first while phone control is on. */
     SetupActivity.Step accessStep(SetupActivity a);
 
@@ -97,8 +103,8 @@ interface FullFeatures {
      * rows of Chat options and Schedule that only the full Buddy has. Everything is called on the main thread.
      */
     interface ChatExtras {
-        /** The chip beside Linux tools: how background mode is doing, and a tap opens its sheet. */
-        void chip(LinearLayout chips);
+        /** The pill beside Linux tools: how background mode is doing, and a tap opens its sheet. */
+        void chip(PillRow pills);
 
         /** The chat changed, or its screen came back: the chip is painted anew, and the helper asked how it is. */
         void refresh();
@@ -139,13 +145,13 @@ interface FullFeatures {
         void picture(String chat, boolean first, int width, ScreenPicture done);
 
         /** Chat options: this chat works in the background. sheet: the options' own, closed when the set-up opens. */
-        void backgroundRow(LinearLayout group, int tint, Dialog[] sheet);
+        void backgroundRow(LinearLayout group, Dialog[] sheet);
 
         /** Chat options: this chat's commands on the phone ask first, where it can run them at all. */
-        void commandsRow(LinearLayout group, int tint);
+        void commandsRow(LinearLayout group);
 
         /** Schedule: wake the phone for the task. */
-        void wakeRow(LinearLayout sheet, Schedules.Plan plan);
+        void wakeRow(LinearLayout group, Schedules.Plan plan);
     }
 
     /** ChatExtras.picture's answer. */

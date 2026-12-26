@@ -472,7 +472,8 @@ final class TeamScreens {
     private static View arrow(Activity a, boolean next, Runnable go) {
         FrameLayout f = new FrameLayout(a);
         f.setBackground(rounded(a, CARD2, 22));
-        ImageView i = icon(a, next ? R.drawable.ms_chevron_right : R.drawable.ms_arrow_back, TEXT, 20);
+        ImageView i = icon(a, R.drawable.ms_chevron_right, TEXT, 20);
+        if (next == rtl(a)) i.setRotation(180); // (it points right: back in a layout from the left, on in one from the right)
         f.addView(i, new FrameLayout.LayoutParams(dp(a, 20), dp(a, 20), Gravity.CENTER));
         f.setLayoutParams(new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
         f.setForeground(a.getDrawable(ripple(a, true)));

@@ -27,6 +27,27 @@ public class FilesProvider extends ContentProvider {
         return BuddyApp.context().getPackageName() + ".files";
     }
 
+    /** Addresses of Buddy's own files that Buddy itself put on the share sheet, so the user can pick Buddy there too. */
+    private static final java.util.Set<String> shared = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    static Uri shared(Uri uri) {
+        shared.add(uri.toString());
+        return uri;
+    }
+
+    /** A shared address Buddy opens: another app's, or one of its own that it shared itself. Nothing else is a share. */
+    static boolean takes(Uri uri) {
+        return theirs(uri.getScheme(), uri.getAuthority(), BuddyApp.context().getPackageName()) || shared.contains(uri.toString())
+                || served(uri) != null;
+    }
+
+    /** Is this the address of a file another app offers? (An authority can have a user's number in front: "0@…".) */
+    static boolean theirs(String scheme, String authority, String pkg) {
+        if (!"content".equals(scheme) || authority == null) return false;
+        String host = authority.substring(authority.lastIndexOf('@') + 1);
+        return !host.isEmpty() && !(host + ".").startsWith(pkg + ".");
+    }
+
     static Uri captureUri() {
         return Uri.parse("content://" + authority() + "/capture");
     }

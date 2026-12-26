@@ -53,23 +53,33 @@ public final class ShareActivity extends Screen {
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(root);
 
-        // a new chat with any agent that's signed in, the default first
-        c.addView(sectionLabel(this, getString(R.string.main_new_chat)));
+        // a new chat with the default agent, then the recent chats, then a new one with any other agent that's signed in
         String def = Prefs.backend(this);
-        c.addView(choice(def, getString(R.string.share_new_chat, Account.of(def).name()), null), full());
-        for (Account acc : Account.ALL) {
-            if (acc.agent.equals(def) || !SetupState.signedIn(this, acc.agent)) continue;
-            c.addView(choice(acc.agent, getString(R.string.share_new_chat, acc.name()), null), full());
-        }
+        c.addView(heading(R.string.main_new_chat));
+        c.addView(choice(def, Account.of(def).name(), null), full());
         // a working chat refuses attachments, so only idle ones are offered
         int n = 0;
         for (Sessions.Session s : new ArrayList<>(hub.sessions.all)) {
             if (n == RECENT) break;
             if (s.running || s.archived || !s.parent.isEmpty() || s.messages.isEmpty() || !SetupState.signedIn(this, s.backend)) continue;
-            if (n == 0) c.addView(sectionLabel(this, getString(R.string.main_section_recent)));
+            if (n == 0) c.addView(heading(R.string.main_section_recent));
             c.addView(choice(s.backend, s.label(), s), full());
             n++;
         }
+        boolean first = true;
+        for (Account acc : Account.ALL) {
+            if (acc.agent.equals(def) || !SetupState.signedIn(this, acc.agent)) continue;
+            if (first) c.addView(heading(R.string.share_new_chat_other));
+            first = false;
+            c.addView(choice(acc.agent, acc.name(), null), full());
+        }
+    }
+
+    /** A section's label, in line with the rows (the page has its own margin). */
+    private TextView heading(int s) {
+        TextView t = sectionLabel(this, getString(s));
+        t.setPaddingRelative(dp(this, 4), dp(this, 20), dp(this, 4), dp(this, 8));
+        return t;
     }
 
     private LinearLayout choice(String backend, String label, Sessions.Session ses) {
@@ -80,6 +90,7 @@ public final class ShareActivity extends Screen {
         TextView t = single(title(this, label, 15));
         t.setPaddingRelative(dp(this, 14), 0, 0, 0);
         r.addView(t, weight1());
+        if (ses == null) r.setContentDescription(getString(R.string.share_new_chat, label));
         r.setOnClickListener(v -> {
             if (going) return;
             going = true;
@@ -103,6 +114,10 @@ public final class ShareActivity extends Screen {
             List<String> names = new ArrayList<>();
             String err = null;
             for (Uri u : uris) {
+                if (!FilesProvider.takes(u)) {
+                    err = getString(R.string.attach_cant_open, LinuxFiles.clean(u.getLastPathSegment()));
+                    continue;
+                }
                 Object[] a = LinuxFiles.about(this, u);
                 try {
                     if (linux && (Long) a[1] > Attachments.MAX_BYTES) throw new Attachments.TooLarge("");

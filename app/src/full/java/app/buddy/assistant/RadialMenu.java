@@ -1,14 +1,8 @@
 package app.buddy.assistant;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.PixelFormat;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Rect;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -24,10 +18,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Hold the bubble: its actions fan out around it in an arc (towards the middle of the screen), joined to the
- * bubble by glowing lines, with a pulse ring. Slide onto one and let go, or let go and tap. Only the actions
- * that make sense right now are shown (Stop task, Add instruction, Stop voice, Talk, Open chat…).
- * A small window around the bubble, not a full-screen overlay (see ControlIndicator).
+ * Hold the bubble: its actions come out of it in a column, each a round button with its name beside it, towards the
+ * middle of the screen. Slide onto one and let go, or let go and tap. Only the actions that make sense right now are
+ * shown (Stop task, Add instruction, Stop voice, Talk, Open chat…), the first next to the bubble; where they go is
+ * MenuPlace's. A window only as large as they are, not a full-screen overlay (see ControlIndicator); the bubble's own
+ * window dims what is behind (Bubble.dimFlags).
  */
 final class RadialMenu {
     static final class Action {
@@ -44,14 +39,18 @@ final class RadialMenu {
         }
     }
 
+    /** The bubble's edge as it grows under the finger, and the space to the first action, from its centre. */
+    private static final int CLEAR_DP = 47;
+
     private final Context c;
     private final WindowManager wm;
     private FrameLayout win;
-    private Glow glow;
-    private final List<View> items = new ArrayList<>();
-    private final List<float[]> targets = new ArrayList<>(); // item centres in the window
+    private final List<LinearLayout> items = new ArrayList<>();
     private List<Action> actions;
-    private int originX, originY, size, hovered = -1;
+    private MenuPlace place;
+    private int hovered = -1, fromY;
+    private float hoverLeft, hoverRight;
+    private boolean passThrough;
     private Runnable onClosed;
 
     RadialMenu(Context c, WindowManager wm) {
@@ -63,62 +62,95 @@ final class RadialMenu {
         return win != null;
     }
 
+    /** It is open beside the bubble (a low screen), where the bubble's status line would be. */
+    boolean beside() {
+        return win != null && place.beside;
+    }
+
     private int dp(float v) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics());
     }
 
-    /** Open around a screen point (the bubble's centre); onRight: the bubble sits on the right edge. */
-    void open(int cx, int cy, boolean onRight, List<Action> list, Runnable closed) {
+    /** Open at a screen point (the bubble's centre); onRight: the bubble sits on the right edge; room: the screen's. */
+    void open(int cx, int cy, boolean onRight, Rect room, List<Action> list, Runnable closed) {
+        open(cx, cy, onRight, room, list, closed, null);
+    }
+
+    private void open(int cx, int cy, boolean onRight, Rect room, List<Action> list, Runnable closed, View hint) {
         close(false);
         actions = list;
         onClosed = closed;
-        size = dp(344); // the lowest action's two-line label must stay inside the window
-        originX = cx - size / 2;
-        originY = cy - size / 2;
+        int n = list.size(), edge = dp(8), gap = dp(10);
+        place = new MenuPlace(room.left + edge, room.top + edge, room.right - edge, room.bottom - edge, cx, cy, dp(CLEAR_DP),
+                onRight, n, dp(52), dp(62), dp(48), dp(4));
+        int half = place.circle / 2;
+        // the names have the room from the circles to the screen's other side
+        int most = (onRight ? place.x - half - room.left : room.right - place.x - half) - gap - edge;
+        items.clear();
+        int wide = 0;
+        for (Action a : list) {
+            LinearLayout item = item(a, onRight, most, gap);
+            item.measure(View.MeasureSpec.makeMeasureSpec(most + gap + place.circle, View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(place.pitch, View.MeasureSpec.AT_MOST));
+            wide = Math.max(wide, item.getMeasuredWidth());
+            items.add(item);
+        }
+        // the window: the column, with room around it for the action under the finger, which grows
+        int left = onRight ? place.x + half - wide - edge : place.x - half - edge, width = wide + 2 * edge;
+        int top = Math.min(place.y[0], place.y[n - 1]) - half - edge, bottom = Math.max(place.y[0], place.y[n - 1]) + half + edge;
+        hoverLeft = left;
+        hoverRight = left + width;
+        if (hint != null) { // (under or over the bubble, away from the actions)
+            hint.measure(0, 0);
+            int hw = hint.getMeasuredWidth(), hh = hint.getMeasuredHeight();
+            boolean under = place.beside || place.y[0] < cy;
+            int hy = under ? cy + dp(36) : cy - dp(36) - hh, hx = Math.max(room.left + edge, Math.min(cx - hw / 2, room.right - edge - hw));
+            left = Math.min(left, hx);
+            width = Math.max((int) hoverRight, hx + hw) - left;
+            top = Math.min(top, hy);
+            bottom = Math.max(bottom, hy + hh);
+            hint.setX(hx - left);
+            hint.setY(hy - top);
+        }
         win = new FrameLayout(c);
         win.setClipChildren(false);
-        glow = new Glow(c);
-        win.addView(glow, new FrameLayout.LayoutParams(size, size));
-        // an arc facing the middle of the screen
-        int n = list.size();
-        float radius = dp(n > 4 ? 112 : 100);
-        float span = Math.min(170f, 44f * (n - 1));
-        float mid = onRight ? 180f : 0f;
-        items.clear();
-        targets.clear();
+        win.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // (places are in screen pixels)
+        fromY = cy - top;
         for (int i = 0; i < n; i++) {
-            float a = n == 1 ? mid : mid - span / 2 + span * i / (n - 1);
-            double rad = Math.toRadians(a);
-            float tx = size / 2f + (float) (Math.cos(rad) * radius), ty = size / 2f + (float) (Math.sin(rad) * radius);
-            targets.add(new float[]{tx, ty});
-            View item = item(list.get(i));
-            int w = dp(72), h = dp(92); // room for a label on two lines
+            LinearLayout item = items.get(i);
+            int w = item.getMeasuredWidth(), h = item.getMeasuredHeight();
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h);
+            lp.leftMargin = (onRight ? place.x + half - w : place.x - half) - left;
+            lp.topMargin = place.y[i] - top - h / 2;
             win.addView(item, lp);
-            item.setX(size / 2f - w / 2f);
-            item.setY(size / 2f - dp(26));
-            item.setScaleX(0.2f);
-            item.setScaleY(0.2f);
+            // out of the bubble: from its height, small, growing around the circle
+            item.setPivotX(onRight ? w - half : half);
+            item.setPivotY(h / 2f);
+            item.setTranslationY((fromY - (place.y[i] - top)) * 0.6f);
+            item.setScaleX(0.4f);
+            item.setScaleY(0.4f);
             item.setAlpha(0f);
             final int idx = i;
             item.setOnClickListener(v -> pick(idx));
-            items.add(item);
-            item.animate().x(tx - w / 2f).y(ty - dp(26)).scaleX(1f).scaleY(1f).alpha(1f)
-                    .setStartDelay(25L * i).setDuration(320).setInterpolator(new OvershootInterpolator(1.6f))
-                    .setUpdateListener(an -> glow.invalidate()).start();
+            item.animate().translationY(0).scaleX(1f).scaleY(1f).alpha(1f)
+                    .setStartDelay(25L * i).setDuration(260).setInterpolator(new OvershootInterpolator(1.2f)).start();
         }
-        win.setOnTouchListener((v, e) -> { // a tap outside the actions closes it
-            if (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE || e.getActionMasked() == MotionEvent.ACTION_DOWN) close(true);
+        if (hint != null) win.addView(hint, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        win.setOnTouchListener((v, e) -> { // a tap outside the actions closes it (the agent's own doesn't)
+            if (!passThrough && (e.getActionMasked() == MotionEvent.ACTION_OUTSIDE || e.getActionMasked() == MotionEvent.ACTION_DOWN)) close(true);
             return false;
         });
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(size, size,
+        if (passThrough) win.setAlpha(0f);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(width, bottom - top,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | (hint != null || passThrough ? WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE : 0),
                 PixelFormat.TRANSLUCENT);
-        p.gravity = Gravity.TOP | Gravity.START;
-        p.x = originX;
-        p.y = originY;
+        p.gravity = Gravity.TOP | Gravity.LEFT;
+        p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; // (x and y are the screen's)
+        p.x = left;
+        p.y = top;
         try {
             wm.addView(win, p);
         } catch (RuntimeException e) { // the accessibility service restarted meanwhile: its window token is gone
@@ -126,87 +158,88 @@ final class RadialMenu {
             Runnable r = onClosed;
             onClosed = null;
             if (r != null) r.run(); // the bubble scales back as after any menu
-            return;
         }
-        glow.start();
     }
 
-    private View item(Action a) {
-        LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        ImageView ic = new ImageView(c);
-        ic.setImageResource(a.icon);
-        ic.setScaleType(ImageView.ScaleType.CENTER);
-        int tint = a.danger ? Ui.ERR : Ui.ACCENT;
-        ic.setImageTintList(ColorStateList.valueOf(tint));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0xF0181614);
-        bg.setStroke(dp(1.5f), Theme.withAlpha(tint, 0xCC));
-        ic.setBackground(bg);
-        ic.setElevation(dp(10));
-        box.addView(ic, new LinearLayout.LayoutParams(dp(52), dp(52)));
+    /** One action: its name on a dark or light tile, as the theme is, and its circle at the bubble's side. */
+    private LinearLayout item(Action a, boolean onRight, int most, int gap) {
+        LinearLayout r = new LinearLayout(c);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setLayoutDirection(View.LAYOUT_DIRECTION_LTR); // (which side is the bubble's, not the language's)
+        r.setClipChildren(false);
+        r.setClipToPadding(false);
+        int tint = a.danger ? Ui.ERR : Ui.ACCENT_TEXT;
         TextView t = new TextView(c);
         t.setText(a.label);
-        t.setTextColor(0xFFF4EFE6);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        t.setTextColor(Ui.TEXT);
         t.setTypeface(Ui.sans(c, 600));
-        // two short lines at most: longer labels (and most translations) don't fit one line in 72dp
+        t.setBackground(Ui.rounded(c, Ui.CARD, 18));
+        t.setPadding(dp(14), dp(7), dp(14), dp(7));
+        // on one line, a little smaller where a long translation or a large font needs it, then on two
+        int sp = 14;
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        while (sp > 12 && t.getPaint().measureText(a.label) + 2 * dp(14) > most) t.setTextSize(TypedValue.COMPLEX_UNIT_SP, --sp);
         t.setMaxLines(2);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setGravity(Gravity.CENTER_HORIZONTAL);
-        t.setLineSpacing(0, 0.9f);
-        t.setShadowLayer(dp(4), 0, 0, 0xFF000000);
-        t.setPaddingRelative(0, dp(4), 0, 0);
-        box.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        return box;
+        t.setMaxWidth(most);
+        t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        ImageView ic = Ui.icon(c, a.icon, tint, 22);
+        ic.setScaleType(ImageView.ScaleType.CENTER);
+        ic.setBackground(circle(tint, false));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(place.circle, place.circle);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (onRight) {
+            tp.rightMargin = gap;
+            r.addView(t, tp);
+            r.addView(ic, cp);
+        } else {
+            tp.leftMargin = gap;
+            r.addView(ic, cp);
+            r.addView(t, tp);
+        }
+        r.setTag(ic);
+        r.setContentDescription(a.label);
+        r.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.Button");
+            }
+        });
+        return r;
+    }
+
+    private android.graphics.drawable.Drawable circle(int tint, boolean hot) {
+        android.graphics.drawable.GradientDrawable g = Ui.oval(hot ? tint : Ui.CARD);
+        g.setStroke(dp(1.5f), tint);
+        return g;
     }
 
     /**
-     * A hint, not a menu: the actions pop halfway out with "Hold me", glow for a moment and slide back in,
-     * so people see the bubble has more to it. Can't be touched.
+     * A hint, not a menu: the actions come out with "Hold me" by the bubble and go back in after a moment, so people see
+     * the bubble has more to it. Can't be touched.
      */
-    void peek(int cx, int cy, boolean onRight, List<Action> list) {
+    void peek(int cx, int cy, boolean onRight, Rect room, List<Action> list) {
         if (win != null) return;
-        open(cx, cy, onRight, list, null);
-        if (win == null) return; // couldn't be shown: no hint this time
-        final FrameLayout w = win;
-        WindowManager.LayoutParams p = (WindowManager.LayoutParams) w.getLayoutParams();
-        p.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-        try {
-            wm.updateViewLayout(w, p);
-        } catch (RuntimeException e) { // gone meanwhile, as in open()
-            close(false);
-            return;
-        }
-        // only half way out, smaller
-        for (int i = 0; i < items.size(); i++) {
-            View it = items.get(i);
-            float[] t = targets.get(i);
-            float hx = size / 2f + (t[0] - size / 2f) * 0.62f, hy = size / 2f + (t[1] - size / 2f) * 0.62f;
-            it.animate().cancel();
-            it.animate().x(hx - dp(36)).y(hy - dp(26)).scaleX(0.72f).scaleY(0.72f).alpha(0.9f)
-                    .setStartDelay(40L * i).setDuration(360).setInterpolator(new OvershootInterpolator(2f))
-                    .setUpdateListener(an -> glow.invalidate()).start();
-        }
         TextView hint = new TextView(c);
         hint.setText(R.string.menu_peek_hint);
-        hint.setTextColor(0xFFF4EFE6);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         hint.setTypeface(Ui.sans(c, 700));
         hint.setPaddingRelative(dp(10), dp(4), dp(10), dp(4));
-        GradientDrawable hb = new GradientDrawable();
-        hb.setCornerRadius(dp(12));
-        hb.setColor(Ui.ACCENT);
-        hint.setBackground(hb);
+        hint.setBackground(Ui.rounded(c, Ui.ACCENT, 12));
         hint.setTextColor(Ui.ON_ACCENT);
-        hint.measure(0, 0);
-        w.addView(hint, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-        hint.setX(size / 2f - hint.getMeasuredWidth() / 2f);
-        hint.setY(size / 2f + dp(40));
+        open(cx, cy, onRight, room, list, null, hint);
+        if (win == null) return; // couldn't be shown: no hint this time
+        final FrameLayout w = win;
+        for (int i = 0; i < items.size(); i++) { // only part of the way out, smaller
+            items.get(i).animate().cancel();
+            items.get(i).animate().translationY((fromY - items.get(i).getMeasuredHeight() / 2f
+                            - ((FrameLayout.LayoutParams) items.get(i).getLayoutParams()).topMargin) * 0.2f)
+                    .scaleX(0.8f).scaleY(0.8f).alpha(0.9f).setStartDelay(40L * i).setDuration(360)
+                    .setInterpolator(new OvershootInterpolator(2f)).start();
+        }
         hint.setAlpha(0f);
-        hint.animate().alpha(1f).translationYBy(-dp(6)).setDuration(300).start();
+        hint.animate().alpha(1f).setDuration(300).start();
         w.postDelayed(() -> {
             if (win == w) close(true);
         }, 1900);
@@ -215,25 +248,21 @@ final class RadialMenu {
     /** The finger moved (screen coordinates, while still held after the long-press): highlight what's under it. */
     void hover(float rawX, float rawY) {
         if (win == null) return;
-        float x = rawX - originX, y = rawY - originY;
-        int best = -1;
-        float bestD = dp(40);
-        for (int i = 0; i < targets.size(); i++) {
-            float d = (float) Math.hypot(x - targets.get(i)[0], y - targets.get(i)[1]);
-            if (d < bestD) {
-                bestD = d;
-                best = i;
-            }
-        }
-        if (best == hovered) return;
-        if (hovered >= 0) items.get(hovered).animate().scaleX(1f).scaleY(1f).setDuration(120).start();
-        hovered = best;
-        if (best >= 0) {
-            items.get(best).animate().scaleX(1.22f).scaleY(1.22f).setDuration(140)
-                    .setInterpolator(new OvershootInterpolator(3f)).start();
-            items.get(best).performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-        }
-        glow.invalidate();
+        int on = place.at(rawX, rawY, hoverLeft, hoverRight);
+        if (on == hovered) return;
+        paint(hovered, false);
+        hovered = on;
+        paint(on, true);
+        if (on >= 0) items.get(on).performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+    }
+
+    private void paint(int i, boolean hot) {
+        if (i < 0) return;
+        ImageView ic = (ImageView) items.get(i).getTag();
+        int tint = actions.get(i).danger ? Ui.ERR : Ui.ACCENT_TEXT;
+        ic.setBackground(circle(tint, hot));
+        ic.setImageTintList(android.content.res.ColorStateList.valueOf(hot ? Ui.CARD : tint));
+        ic.animate().scaleX(hot ? 1.14f : 1f).scaleY(hot ? 1.14f : 1f).setDuration(130).start();
     }
 
     /** The finger was lifted: run what it's on, or stay open for a tap. */
@@ -243,11 +272,24 @@ final class RadialMenu {
     }
 
     private void pick(int i) {
+        if (win == null) return; // (picked already: it is on its way out)
         Action a = actions.get(i);
-        View v = items.get(i);
-        v.animate().scaleX(1.5f).scaleY(1.5f).alpha(0f).setDuration(180).start();
         close(true);
         a.run.run();
+    }
+
+    /** Out of the way while the agent looks at the screen or touches it, as the bubble (Bubble.setPassThrough). */
+    void setPassThrough(boolean on) {
+        passThrough = on;
+        if (win == null) return;
+        WindowManager.LayoutParams p = (WindowManager.LayoutParams) win.getLayoutParams();
+        win.setAlpha(on ? 0f : 1f);
+        if (on) p.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        else p.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        try {
+            wm.updateViewLayout(win, p);
+        } catch (RuntimeException ignored) { // gone meanwhile, as in open()
+        }
     }
 
     void close(boolean animate) {
@@ -255,7 +297,6 @@ final class RadialMenu {
         final FrameLayout w = win;
         win = null;
         hovered = -1;
-        glow.stop();
         Runnable remove = () -> {
             try {
                 wm.removeView(w);
@@ -263,75 +304,13 @@ final class RadialMenu {
             }
         };
         if (animate) {
-            for (View it : items) {
-                it.animate().x(size / 2f - it.getWidth() / 2f).y(size / 2f - dp(26)).scaleX(0.2f).scaleY(0.2f)
-                        .alpha(0f).setStartDelay(0).setDuration(180).start();
-            }
-            w.animate().alpha(0f).setDuration(200).withEndAction(remove).start();
+            for (View it : items) it.animate().scaleX(0.6f).scaleY(0.6f).alpha(0f).setStartDelay(0).setDuration(150).start();
+            w.animate().alpha(0f).setDuration(170).withEndAction(remove).start();
         } else {
             remove.run();
         }
-        if (onClosed != null) onClosed.run();
-    }
-
-    /** The pulse ring at the bubble and the lines to each action. */
-    private final class Glow extends View {
-        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
-                halo = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private ValueAnimator pulse;
-        private float t;
-
-        Glow(Context c) {
-            super(c);
-            ring.setStyle(Paint.Style.STROKE);
-            ring.setStrokeWidth(dp(2));
-            line.setStrokeWidth(dp(1.5f));
-            line.setStrokeCap(Paint.Cap.ROUND);
-        }
-
-        void start() {
-            pulse = ValueAnimator.ofFloat(0f, 1f);
-            pulse.setDuration(1400);
-            pulse.setRepeatCount(ValueAnimator.INFINITE);
-            pulse.addUpdateListener(a -> {
-                t = (float) a.getAnimatedValue();
-                invalidate();
-            });
-            pulse.start();
-        }
-
-        void stop() {
-            if (pulse != null) pulse.cancel();
-        }
-
-        @Override
-        protected void onDraw(Canvas cv) {
-            float cx = getWidth() / 2f, cy = getHeight() / 2f;
-            // soft halo behind the bubble
-            halo.setShader(new RadialGradient(cx, cy, dp(120), Theme.withAlpha(Ui.ACCENT, 0x55), 0x00000000, Shader.TileMode.CLAMP));
-            cv.drawCircle(cx, cy, dp(120), halo);
-            // two expanding rings
-            for (int k = 0; k < 2; k++) {
-                float p = (t + k * 0.5f) % 1f;
-                ring.setColor(Theme.withAlpha(Ui.ACCENT, (int) (0xAA * (1 - p))));
-                cv.drawCircle(cx, cy, dp(38) + p * dp(70), ring);
-            }
-            // energy lines to the actions (brighter on the one under the finger)
-            for (int i = 0; i < items.size(); i++) {
-                View it = items.get(i);
-                float ix = it.getX() + it.getWidth() / 2f, iy = it.getY() + dp(26);
-                boolean hot = i == hovered;
-                line.setColor(Theme.withAlpha(Ui.ACCENT, (int) ((hot ? 0xFF : 0x66) * it.getAlpha())));
-                float dx = ix - cx, dy = iy - cy, len = (float) Math.hypot(dx, dy);
-                if (len < dp(40)) continue;
-                float sx = cx + dx / len * dp(36), sy = cy + dy / len * dp(36);
-                float ex = ix - dx / len * dp(28), ey = iy - dy / len * dp(28);
-                cv.drawLine(sx, sy, ex, ey, line);
-                // a spark travelling along the line
-                float s = (t * 1.6f + i * 0.17f) % 1f;
-                line.setColor(Theme.withAlpha(0xFFFFFFFF, (int) (0xCC * it.getAlpha())));
-                cv.drawCircle(sx + (ex - sx) * s, sy + (ey - sy) * s, dp(hot ? 2.5f : 1.6f), line);
-            }
-        }
+        Runnable r = onClosed;
+        onClosed = null;
+        if (r != null) r.run();
     }
 }

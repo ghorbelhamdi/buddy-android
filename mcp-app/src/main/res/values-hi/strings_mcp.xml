@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">आपने ठीक पहले मंज़ूर किया था</string>
     <string name="mcp_by_rule">चैट की सेटिंग से अनुमति मिली</string>
     <string name="mcp_by_countdown">आपके सूचना नियम ने मंज़ूर किया</string>
-    <string name="mcp_by_reviewer">समीक्षक ने अनुमति दी</string>
+    <string name="mcp_by_reviewer">दूसरे एआई ने अनुमति दी</string>
     <string name="mcp_by_other">Buddy Code में मंज़ूर हुआ</string>
     <string name="mcp_may">एजेंट क्या कर सकते हैं</string>
     <string name="mcp_others">बाकी: %1$s</string>

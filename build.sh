@@ -1,9 +1,12 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Builds a signed release APK of one app on-device with aapt2 + javac + d8 + apksigner:
-#   APP=github|fdroid|play|mcp ./build.sh     (FLAVOR=... works too; github when neither is set)
+#   APP=github|fdroid|play|mcp|watch|watch-play ./build.sh     (FLAVOR=... works too; github when neither is set)
 # tools/editions.list says what goes into each app and where its APK goes (build/<app>/...). Only build/<app> is
 # wiped, so the other apps' builds stay. The github build is also copied to build/buddy-release.apk.
 #   BUDDY_DEBUG=1 APP=mcp ./build.sh        Buddy MCP for testing: debuggable, with "Try it" on its page. Never release it.
+#   BUDDY_DEBUG=1 APP=watch ./build.sh      the watch app for testing: debuggable, with watch-app/src/debug. Nor this one.
+#   APP=watch-play ./build.sh               the watch app as Google Play has it, as an APK to look at. Google Play takes the
+#                                           .aab that the GitHub workflow makes.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -16,6 +19,7 @@ OUT=build/$APP
 # The on-phone engine goes only into the apps the list allows (github and Buddy Code). The optional Hexagon module goes
 # only into the GitHub APK: it is built for the phone's DSP, not its CPU, and Play's checks may not accept it.
 paths --all engine "$APP"
+PATHS_ENGINE=("${PATHS[@]}")
 if [[ -n ${BUDDY_ENGINE_DIR:-} ]] && (( ${#PATHS[@]} == 0 )); then
   echo "BUDDY_ENGINE_DIR: the $APP build carries no engine (tools/editions.list)" >&2
   exit 1
@@ -29,10 +33,7 @@ if [[ -n ${BUDDY_DSP_DIR:-} && $APP != github ]]; then
   exit 1
 fi
 
-if [[ ${BUDDY_DEBUG:-} == 1 && $APP != mcp ]]; then # (before the last build is wiped; steps_resources refuses it too)
-  echo "BUDDY_DEBUG: only the mcp build can be made debuggable" >&2
-  exit 1
-fi
+if [[ ${BUDDY_DEBUG:-} == 1 ]]; then can_debug "$APP" || exit 1; fi # (before the last build is wiped)
 
 rm -rf "$OUT"
 mkdir -p "$OUT/dex"
@@ -105,13 +106,21 @@ fi
 
 # Buddy Code's rules on the finished APK: nothing of the screen, adb or updater code, or of its permissions, may be in
 # it, nor any of the full Buddy's strings or what its agents are told.
-# And Buddy MCP's: no permission to install or to use the internet, no native code, and nothing of the full Buddy.
-if [[ $APP == play || $APP == mcp ]]; then
+# Buddy MCP's: no permission to install or to use the internet, no native code, and nothing of the full Buddy.
+# And the watch app's: no permission but its five, no native code, and no phone to try it with outside a debug build.
+if [[ $APP == play || $APP == mcp || $APP == watch* ]]; then
   if ! python3 tools/guard.py "$APP" "$APK" --summary; then
     echo "$APK breaks the rules of its app (above): don't use it" >&2
     exit 1
   fi
 fi
+# The watch app also runs on Android 6, and neither javac nor d8 says a word about a call that isn't there.
+if [[ $APP == watch* ]] && ! python3 tools/api_check.py "$APP" "$APK"; then
+  echo "$APK would crash on an older watch (above): don't use it" >&2
+  exit 1
+fi
 
 ls -l "$APK"
-echo "Built $APK ($APP, $(editions id "$APP"), version $VERSION_NAME, code $VERSION_CODE)"
+echo "Built $APK ($APP, $(editions id "$APP"), version $VERSION_NAME, code $(code_of "$APP"))"
+# (a test build once went out without it, and nobody saw)
+if [[ -z ${BUDDY_ENGINE_DIR:-} ]] && (( ${#PATHS_ENGINE[@]} > 0 )); then echo "NOTE: no Buddy Engine inside (tools/engine_from_repo.sh builds with it)"; fi

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.net.Uri;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -23,22 +22,26 @@ final class Skills {
     static final class Skill {
         final String name, description;
         final File dir;
+        private final File root;
+        /** Its folder as Linux calls it, a link of the user's followed. */
+        private final String at;
         final boolean on;
         /** In Claude Code's own folder: no other agent has it. */
         final boolean claude;
 
-        Skill(File dir, boolean claude) {
+        Skill(File root, File dir, String at, boolean claude) {
+            this.root = root;
             this.dir = dir;
+            this.at = at;
             this.claude = claude;
             name = dir.getName();
-            on = new File(dir, MD).isFile();
+            on = new File(root, at + "/" + MD).isFile();
             description = SkillText.frontMatter(text())[1];
         }
 
         /** Its SKILL.md, whether it's on or off. */
         String text() {
-            File md = new File(dir, MD);
-            return read(md.isFile() ? md : new File(dir, OFF));
+            return read(root, at + "/" + (on ? MD : OFF));
         }
 
         /** Buddy's own (see OWN). */
@@ -66,26 +69,37 @@ final class Skills {
      * isn't written over it then.
      */
     static boolean makeRoom(Context c) {
-        File d = new File(dir(c), OWN), md = new File(d, "SKILL.md");
-        if (!md.isFile() || read(md).contains("new-app.sh")) return true; // (none there, or Buddy's)
+        String at = path(c) + "/";
+        File root = Linux.root(c), d = new File(dir(c), OWN), md = new File(d, "SKILL.md");
+        if (!md.isFile() || read(root, at + OWN + "/SKILL.md").contains("new-app.sh")) return true; // (none there, or Buddy's)
         String n = OWN + "-mine";
         for (int i = 2; new File(dir(c), n).exists(); i++) n = OWN + "-mine-" + i;
         File to = new File(dir(c), n);
         if (!d.renameTo(to)) return false;
         try {
-            Linux.write(new File(to, "SKILL.md"), read(new File(to, "SKILL.md")).replaceFirst("(?m)^name:.*$", "name: " + n));
+            String moved = at + n + "/SKILL.md", text = new String(LinuxPath.read(root, moved, Integer.MAX_VALUE), StandardCharsets.UTF_8);
+            LinuxPath.write(root, moved, text.replaceFirst("(?m)^name:.*$", "name: " + n), 0600);
         } catch (Exception ignored) { // (moved, under its old name inside: nothing is lost)
         }
         return true;
     }
 
     static File dir(Context c) {
-        return new File(Linux.root(c), "root/.agents/skills");
+        return new File(Linux.root(c), path(c));
+    }
+
+    /** Their folder as Linux calls it: ~/.agents may be a link of the user's to another folder there. */
+    private static String path(Context c) {
+        try {
+            return LinuxPath.followed(Linux.root(c), "/root/.agents/skills");
+        } catch (java.io.IOException e) { // (links in a circle: nothing is there)
+            return "/root/.agents/skills";
+        }
     }
 
     /** The shared skills, with those switched off: for the pages that manage them. Anything else takes enabled. */
     static List<Skill> all(Context c) {
-        return in(dir(c), false);
+        return in(c, dir(c), false);
     }
 
     /** The shared skills the agents have. */
@@ -98,23 +112,30 @@ final class Skills {
     /** The skills Claude Code keeps itself, on and off: folders of its own next to the links buddy-run makes there. */
     static List<Skill> claudeOnly(Context c) {
         File own = new File(Linux.root(c), "root/.claude/skills");
-        return isLink(own) ? new ArrayList<>() : in(own, true);
+        return isLink(own) ? new ArrayList<>() : in(c, own, true);
     }
 
-    private static List<Skill> in(File folder, boolean claude) {
+    private static List<Skill> in(Context c, File folder, boolean claude) {
         List<Skill> out = new ArrayList<>();
+        File root = Linux.root(c);
         File[] ds = folder.listFiles();
         if (ds == null) return out;
         java.util.Arrays.sort(ds);
         for (File d : ds) {
             // (Claude Code keeps what it deleted and what it got from the user's account there too)
             if (claude && (isLink(d) || d.getName().startsWith(".") || d.getName().equals("synced"))) continue;
-            File md = new File(d, MD), off = new File(d, OFF);
+            String at;
+            try {
+                at = LinuxPath.followed(root, d.getPath().substring(root.getPath().length()));
+            } catch (java.io.IOException e) {
+                continue;
+            }
+            File md = new File(root, at + "/" + MD), off = new File(root, at + "/" + OFF);
             if (!md.isFile() && !off.isFile()) continue;
             // Both: a backup or an import brought it back, so it's on. (Off is looked at first: were it the other way
             // round, a skill switched off between the two looks would lose its only file.)
             if (off.isFile() && md.isFile() && !isLink(d)) off.delete();
-            out.add(new Skill(d, claude));
+            out.add(new Skill(root, d, at, claude));
         }
         return out;
     }
@@ -153,11 +174,10 @@ final class Skills {
         String n = slug(name);
         if (n.isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_need_name));
         File d = new File(dir(c), n);
-        if (d.exists()) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
-        d.mkdirs();
+        if (d.exists() || isLink(d)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
         String desc = description.replace('\n', ' ').trim();
-        Linux.write(new File(d, "SKILL.md"), "---\nname: " + n + "\ndescription: " + (desc.contains(":") ? "\"" + desc.replace("\"", "'") + "\"" : desc)
-                + "\n---\n\n" + instructions.trim() + "\n");
+        LinuxPath.write(Linux.root(c), path(c) + "/" + n + "/SKILL.md", "---\nname: " + n + "\ndescription: " + (desc.contains(":") ? "\"" + desc.replace("\"", "'") + "\"" : desc)
+                + "\n---\n\n" + instructions.trim() + "\n", 0600);
         return n;
     }
 
@@ -185,9 +205,8 @@ final class Skills {
             String n = slug(fm[0]);
             if (n.isEmpty() || fm[2].isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
             if (n.equals(OWN)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
-            File d = new File(dir(c), n);
-            d.mkdirs();
-            Linux.write(new File(d, "SKILL.md"), md);
+            if (isLink(new File(dir(c), n))) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
+            LinuxPath.write(Linux.root(c), path(c) + "/" + n + "/SKILL.md", md, 0600);
             return n;
         }
         // the SKILL.md's folder inside the zip (the top one), and its name
@@ -208,19 +227,16 @@ final class Skills {
         String n = slug(!fm[0].isEmpty() ? fm[0] : prefix.replaceAll("/+$", "").replaceAll(".*/", ""));
         if (n.isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
         if (n.equals(OWN)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
-        File d = new File(dir(c), n);
-        d.mkdirs();
-        String root = d.getCanonicalPath() + File.separator;
+        if (isLink(new File(dir(c), n))) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
+        String to = path(c) + "/" + n + "/";
         try (ZipInputStream z = new ZipInputStream(new java.io.ByteArrayInputStream(data))) {
             for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
                 String p = e.getName();
                 if (e.isDirectory() || !p.startsWith(prefix)) continue;
-                File out = new File(d, p.substring(prefix.length()));
-                if (!out.getCanonicalPath().startsWith(root)) continue; // no paths out of the folder
-                out.getParentFile().mkdirs();
-                try (FileOutputStream f = new FileOutputStream(out)) {
-                    f.write(readAll(z));
-                }
+                String in = p.substring(prefix.length());
+                if (("/" + in + "/").contains("/../")) continue; // no paths out of the folder
+                byte[] b = readAll(z);
+                LinuxPath.write(Linux.root(c), to + in, o -> o.write(b), 0600);
             }
         }
         return n;
@@ -246,6 +262,16 @@ final class Skills {
 
     private static boolean isLink(File f) {
         return java.nio.file.Files.isSymbolicLink(f.toPath());
+    }
+
+    /** A file of Buddy's Linux as text, "" when it can't be read. */
+    private static String read(File root, String path) {
+        try {
+            String s = LinuxPath.text(root, LinuxPath.followed(root, path), 1 << 20);
+            return s == null ? "" : s;
+        } catch (java.io.IOException e) {
+            return "";
+        }
     }
 
     static String read(File f) {

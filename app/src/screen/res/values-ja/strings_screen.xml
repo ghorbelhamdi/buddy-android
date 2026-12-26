@@ -17,7 +17,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">エージェントが %1$s で初めて作業します。自分で作業させますか、それとも先に確認させますか？あとで「%2$s」で変更できます。</string>
     <string name="first_app_trust">%1$s: 自分で作業する</string>
-    <string name="first_app_hard">%1$s: 先に確認する</string>
+    <string name="first_app_hard">%1$s：送信、支払い、削除などは承認が必要</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">あなたの画面に移しました：この手順はあなたの操作が必要です。このチャットのバックグラウンド モードはオフになりました。</string>
@@ -56,10 +56,12 @@
     <string name="routines_blanks">空欄: %1$s</string>
     <string name="routines_last_run">%1$s に実行</string>
     <string name="routines_stopped_at">手順 %1$d で停止</string>
+    <string name="routines_stopped_last">前回は手順%1$dで停止</string>
     <string name="routines_card_waiting">カードがあなたの回答を待っています。回答するとルーティンが始まります。</string>
     <string name="routines_hidden">非表示の画面で実行</string>
     <string name="routines_hidden_info">ここから始めたルーティンは専用の画面で動くので、スマホを使い続けられます。カードや質問はこれまでどおり表示されます。</string>
     <string name="routines_run">実行</string>
+    <string name="routines_show_steps">手順</string>
     <string name="routines_running">実行中…</string>
     <string name="routines_delete">削除</string>
     <string name="routines_delete_title">「%1$s」を削除しますか？</string>

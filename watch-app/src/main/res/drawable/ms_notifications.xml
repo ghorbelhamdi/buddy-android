@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "notifications" (Apache-2.0). viewBox="0 -960 960 960" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M200,-200Q183,-200,171.5,-211.5Q160,-223,160,-240Q160,-257,171.5,-268.5Q183,-280,200,-280L240,-280L240,-560Q240,-643,290,-707.5Q340,-772,420,-792L420,-820Q420,-845,437.5,-862.5Q455,-880,480,-880Q505,-880,522.5,-862.5Q540,-845,540,-820L540,-792Q620,-772,670,-707.5Q720,-643,720,-560L720,-280L760,-280Q777,-280,788.5,-268.5Q800,-257,800,-240Q800,-223,788.5,-211.5Q777,-200,760,-200L200,-200ZM480,-500ZM480,-80Q447,-80,423.5,-103.5Q400,-127,400,-160L560,-160Q560,-127,536.5,-103.5Q513,-80,480,-80ZM320,-280L640,-280L640,-560Q640,-626,593,-673Q546,-720,480,-720Q414,-720,367,-673Q320,-626,320,-560L320,-280Z" />
+    </group>
+</vector>

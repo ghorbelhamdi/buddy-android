@@ -28,10 +28,19 @@ trap 'rm -rf "$WORK"' EXIT
 
 # Declared: OpenCode's instructions name the tools the app lists for the chat (22 fixed names before), grok's example is a
 # tool every chat has, AGENTS.md no longer calls Buddy the phone's chat bubble, and the guide's step for Obtainium says
-# that a release has Buddy MCP's APK too.
+# that a release has Buddy MCP's APK too. An app's mode Hard is called Ask first, the approvals
+# choice Ask is App by app, and a countdown is stopped with Wait for me.
+# The guide follows the pages for agents and models: the plan question, Get, what is set up last, Install another.
 DECLARED='s/(phone tools are named with a phone_ prefix: ).*\. Always call them/\1<names>. Always call them/
 s/(tool_name "phone__<tool>", e\.g\. phone__)[a-z_]+,/\1<tool>,/
 s/(where Buddy)( \(the phone.s chat bubble\)|, an app on this phone,)( builds things)/\1<...>\3/
+s/\b(Hard|Ask first)\b/<asks first>/g
+s/(chats on |\*\*|other than )(Ask|App by app)(, with|\*\* \(every| shows)/\1<by app>\3/g
+s/unless you tap (to stop it|\*\*Wait for me\*\* on it)/unless you <stop it>/
+s/^\| (Choose your agent \| |Which plan do you have\? \| Claude Code, Codex and OpenCode first, the others under \*\*More agents\*\*: )/| <pick the agent> | /
+s/(With no model on the phone the page starts with .*; later with how they run\. )?(One download on the phone runs at a time: )(Download|\*\*Get\*\*) is/\2<get> is/
+s/(with what you send, and one button)( \(the ones already set up come last, [^)]*\))?:/\1:/
+s/tap one to (install, sign in, update or remove it|update it, sign in or remove it)(; [^)]*\))(, \*\*Install another\*\* has the rest)?/tap one to <manage it>\2/
 s/^3\. (Each release has two identical APKs|In the app.s settings in Obtainium, set).*/3. <the APK to pick>/'
 
 failed=0

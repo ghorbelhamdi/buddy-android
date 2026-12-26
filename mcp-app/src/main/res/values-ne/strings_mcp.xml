@@ -75,7 +75,7 @@
     <string name="mcp_by_confirm">तपाईंले ठीक अघि स्वीकार गर्नुभएको थियो</string>
     <string name="mcp_by_rule">च्याटको सेटिङले अनुमति दियो</string>
     <string name="mcp_by_countdown">तपाईंको सूचना नियमले स्वीकार गर्‍यो</string>
-    <string name="mcp_by_reviewer">समीक्षकले अनुमति दियो</string>
+    <string name="mcp_by_reviewer">दोस्रो AI ले अनुमति दियो</string>
     <string name="mcp_by_other">Buddy Code मा स्वीकृत</string>
     <string name="mcp_may">एजेन्टहरूले के गर्न सक्छन्</string>
     <string name="mcp_others">बाँकी: %1$s</string>

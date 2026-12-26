@@ -46,7 +46,7 @@ final class CoreScreenHost implements ScreenHost {
 
     @Override
     public boolean cardWaiting(ScreenCall c) {
-        return core.cards().confirming();
+        return core.cardHolds(c != null && Tools.background());
     }
 
     @Override
@@ -134,13 +134,14 @@ final class CoreScreenHost implements ScreenHost {
         boolean any = false, hidden = false;
         if (atWork) {
             for (Sessions.Session s : ChatHub.get(core).sessions.all) {
-                if (!s.running || !s.awake) continue;
+                // (or a scheduled run that may wake the phone, and had to: Background.light)
+                if (!s.running || !s.awake && !Background.litFor(core, s)) continue;
                 any = true;
                 hidden |= s.background;
             }
         }
         if (!locked) return any || Voice.listening(); // And while Buddy listens (see Voice.screenHold)
-        // a hidden screen that sleeps with this one (a Pixel 6a: issue #91), and this one hasn't gone dark yet
+        // a hidden screen that sleeps with this one (issue #91), and this one is on
         return hidden && Prefs.backgroundSharedPower(core) && Hidden.setUp(core) && BuddyCore.screenOn(core);
     }
 

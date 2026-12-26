@@ -2,7 +2,7 @@
 
 Buddy Code, the Google Play app, has a **Report** button under each reply. Google Play asks for one in apps with AI chats. This small function receives those reports. It runs on Cloudflare Workers; `Edition.REPORT_URL` in `app/src/play` holds its address. The build doesn't deploy it: after a change here, run `npx wrangler deploy`.
 
-It takes a JSON report of at most 32 KB over HTTPS, stores it privately for 90 days, and sends the developer a line that a report came in, without its content. It never answers with stored reports, and it stores no address of the sender.
+It takes a JSON report of at most 32 KB over HTTPS, stores it privately for 90 days, and sends the developer a line that a report came in, without its content. It never answers with stored reports, and it stores no address of the sender. One address (an IPv6 network) can send 20 reports a day, all together 500: for that count a hash of the address with a random salt is kept until the day ends (UTC). At most 4 lines an hour are sent, and one when the day's 500 are reached.
 
 | Field | |
 |---|---|

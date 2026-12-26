@@ -62,13 +62,9 @@ final class Untrusted {
             byte[] d = MessageDigest.getInstance("SHA-256").digest(("update:" + Prefs.token(c) + ":" + chat).getBytes(StandardCharsets.UTF_8));
             StringBuilder t = new StringBuilder();
             for (int i = 0; i < 3; i++) t.append(String.format("%02x", d[i]));
-            java.io.File dir = new java.io.File(Linux.root(c), "root/.buddy/sessions/" + chat);
-            dir.mkdirs();
-            try (java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(dir, "update-code"))) {
-                o.write(t.toString().getBytes(StandardCharsets.UTF_8));
-            }
+            LinuxPath.write(Linux.root(c), "root/.buddy/sessions/" + chat + "/update-code", t.toString(), 0600);
         } catch (Exception e) { // (no code in its instructions: the plain mark, as before)
-            new java.io.File(Linux.root(c), "root/.buddy/sessions/" + chat + "/update-code").delete();
+            LinuxPath.delete(Linux.root(c), "root/.buddy/sessions/" + chat + "/update-code");
         }
     }
 
@@ -80,14 +76,8 @@ final class Untrusted {
         String c = null;
         android.content.Context app = BuddyApp.context();
         if (chat != null && app != null && chat.matches("[A-Za-z0-9._-]+")) {
-            try {
-                java.io.File f = new java.io.File(Linux.root(app), "root/.buddy/sessions/" + chat + "/update-code");
-                if (f.isFile() && f.length() <= 32) {
-                    String t = new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
-                    if (t.matches("[a-f0-9]{1,12}")) c = t;
-                }
-            } catch (Exception ignored) {
-            }
+            String t = LinuxPath.text(Linux.root(app), "root/.buddy/sessions/" + chat + "/update-code", 33);
+            if (t != null && t.trim().matches("[a-f0-9]{1,12}")) c = t.trim();
         }
         return c == null ? "[BUDDY_USER_UPDATE]" : "[BUDDY_USER_UPDATE " + c + "]";
     }

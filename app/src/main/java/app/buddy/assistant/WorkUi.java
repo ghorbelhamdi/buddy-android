@@ -73,12 +73,12 @@ final class WorkUi {
         /** The step on the whole screen (its live picture there, if it has one). */
         void full(Sessions.Msg m);
 
-        /** A row opened or closed: the chat's live picture may go to it, or from it. */
+        /** A row opened or closed. */
         void opened(Row r);
 
         /**
-         * A tap on a running step's live picture: the page in the browser to use, or the app on the hidden screen with
-         * Show on my screen (as the old work window's picture did).
+         * A tap on the live picture of this step: the page in the browser to use, or the app on the hidden screen with
+         * Show on my screen.
          */
         void livePicture(Sessions.Msg m);
 
@@ -87,6 +87,11 @@ final class WorkUi {
 
         /** A tap on the running step's row: the run's live panel (Live) shows or goes. */
         void liveToggle();
+
+        /** A tap on the running step's row does something. (In the chat not for one whose picture is in the running card.) */
+        default boolean opensLive(Work w) {
+            return true;
+        }
 
         /** The run's live panel shows (the running step's row says it is open). */
         boolean liveShown();
@@ -106,7 +111,7 @@ final class WorkUi {
         return s.startsWith("✓ ") || s.startsWith("✗ ") || s.startsWith("✎ ") ? s.substring(2) : s;
     }
 
-    /** The run's running step: the last of its steps still open (it opens by itself, and has the live picture). */
+    /** The run's running step: the last of its steps still open (its text shows live under it, see Live). */
     static boolean live(Sessions.Session ses, Sessions.Msg m) {
         if (!ses.running || m.work == null || !m.work.running) return false;
         java.util.List<Work> open = ses.open;
@@ -122,6 +127,8 @@ final class WorkUi {
 
     /** A step's panel, folded: about eight lines of text, a picture's height. */
     private static final int TEXT_DP = 196, PICTURE_DP = 236;
+    /** A finished step's small picture: the whole screen, fitted in this. */
+    private static final int THUMB_WIDE = 44, THUMB_HIGH = 40;
 
     /** Same finished step as the user sees it. A series of missed taps can alternate element numbers. */
     static boolean same(Sessions.Msg a, Sessions.Msg b) {
@@ -178,8 +185,8 @@ final class WorkUi {
      * opens what it worked on under it (WorkView: the code written, a command and its output, a change, a folder, a
      * file read, the phone or the page as a picture), in a box of about eight lines with "All N lines" to see the
      * rest there and a button for the whole screen; a step with nothing of that kind opens what it asked, what came
-     * back and how long it took. The running step opens by itself and shows its work as it comes; closed by the
-     * user, it stays closed. Several may be open at once.
+     * back and how long it took. The running step shows its text as it comes (Live); its screen or page is in the
+     * running card over the message box (LiveCard). Several may be open at once.
      */
     static final class Row {
         final Sessions.Msg msg;
@@ -200,6 +207,10 @@ final class WorkUi {
         /** auto: it opened by itself (the running step); kept: the user opened, closed or grew it since. */
         private boolean opened, expanded, shut, auto, kept, live;
         private String drawn = "", thumbOf = "";
+        /** It ran while this row showed it; when it ended: its picture comes a moment later, and has its room until then. */
+        private boolean ran;
+        private long endedAt;
+        private static final long PICTURE_WAIT_MS = 3000;
 
         Row(Context c, Sessions.Msg msg, Host host) {
             this(c, msg, host, STATE);
@@ -227,11 +238,12 @@ final class WorkUi {
             words.addView(sub);
             line.addView(words, weight1());
             // (the phone or the page after it, small)
-            thumb = new WorkView.Top(c);
-            thumb.setBackground(rounded(c, CARD2, 6));
+            thumb = new WorkView.Fit(c, THUMB_WIDE, THUMB_HIGH);
+            thumb.setBackground(rounded(c, CARD2, 5));
+            thumb.setForeground(outlined(c, 0x00000000, 5, OUTLINE, 1));
             thumb.setClipToOutline(true);
             thumb.setVisibility(View.GONE);
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(c, 44), dp(c, 28));
+            LinearLayout.LayoutParams tp = wrap();
             tp.setMarginEnd(dp(c, 8));
             line.addView(thumb, tp);
             time = text(c, "", 12, MUTED);
@@ -305,15 +317,10 @@ final class WorkUi {
                 @Override
                 public void onInitializeAccessibilityNodeInfo(View v, android.view.accessibility.AccessibilityNodeInfo i) {
                     super.onInitializeAccessibilityNodeInfo(v, i);
-                    i.setClassName(android.widget.Button.class.getName());
+                    if (v.isClickable()) i.setClassName(android.widget.Button.class.getName());
                 }
             });
             sync(false);
-        }
-
-        /** Its work view while its panel is open (the chat's live picture draws into it), else null. */
-        WorkView work() {
-            return opened && panel.getVisibility() == View.VISIBLE ? work : null;
         }
 
         boolean opened() {
@@ -322,7 +329,12 @@ final class WorkUi {
 
         /** The step's picture comes live while it runs: the phone's hidden screen, or the page in the browser. */
         static boolean livePicture(Work w) {
-            return w != null && w.running && (w.kind == Work.PHONE || w.kind == Work.WEB && w.tool.startsWith("browser_"));
+            return onScreen(w) && w.running;
+        }
+
+        /** A step on the phone's screen or on a page in the browser. */
+        static boolean onScreen(Work w) {
+            return w != null && (w.kind == Work.PHONE || w.kind == Work.WEB && w.tool.startsWith("browser_"));
         }
 
         /** Something of it for the panel: what WorkView draws, or its live picture while it runs. */
@@ -358,7 +370,7 @@ final class WorkUi {
             if (work != null) work.clear();
             box.removeAllViews();
             work = null;
-            if (had) host.opened(this); // (the live picture drawn into it lets go of it)
+            if (had) host.opened(this);
         }
 
         private void save() {
@@ -446,6 +458,8 @@ final class WorkUi {
             this.live = live;
             Work w = msg.work;
             boolean failed = msg.notDone || w != null && w.failed, now = w != null && w.running;
+            // (its screen or page is in the running card: nothing to open here until it is over)
+            boolean still = livePicture(w) && !host.opensLive(w);
             // (the running step has no panel of its own: the run's one live panel is under it, see Live)
             if (live && opened && !kept) opened = false;
             String key = (w == null ? 0 : w.version) + "|" + failed + now + opened + expanded + live + (live && host.liveShown());
@@ -480,21 +494,36 @@ final class WorkUi {
             sub.setTextColor(tint(0, true)[1]);
             time.setText(now || w == null ? "" : time(c, w.ms));
             java.io.File f = w == null || w.shot.isEmpty() ? null : w.pictureFile();
+            if (now) {
+                ran = true;
+            } else if (ran) {
+                ran = false;
+                if (f == null && onScreen(w) && !failed) {
+                    endedAt = android.os.SystemClock.uptimeMillis();
+                    view.postDelayed(() -> { // (none came: its room goes)
+                        drawn = ""; // (out of sight now: painted again when the chat is back)
+                        if (view.isShown()) sync(this.live);
+                    }, PICTURE_WAIT_MS);
+                }
+            }
+            boolean waits = f == null && endedAt > 0 && android.os.SystemClock.uptimeMillis() - endedAt < PICTURE_WAIT_MS;
+            // (as high from the start as with its picture)
+            line.setMinimumHeight(dp(c, f != null || onScreen(w) ? THUMB_HIGH + 8 : 44));
             String of = f == null ? "" : f.getPath();
             if (!of.equals(thumbOf)) {
                 thumbOf = of;
                 thumb.setImageDrawable(null);
-                int tw = dp(c, 44);
+                int tw = dp(c, THUMB_WIDE);
                 thumb.setTag(R.id.thumb_of, f == null ? null : f.getPath() + "@" + tw); // (a late one for another step isn't shown)
-                if (f != null) WorkView.loadThumb(f, thumb, tw);
+                if (f != null) WorkView.loadThumb(f, thumb, tw, dp(c, THUMB_HIGH));
             }
             boolean visual = visual(w);
-            thumb.setVisibility(f == null || opened && visual ? View.GONE : View.VISIBLE);
-            arrow.setVisibility(View.VISIBLE);
+            thumb.setVisibility(opened && visual ? View.GONE : f != null ? View.VISIBLE : waits ? View.INVISIBLE : View.GONE);
+            arrow.setVisibility(still ? View.INVISIBLE : View.VISIBLE);
             boolean shows = live ? host.liveShown() : opened;
             arrow.setImageResource(shows ? R.drawable.ms_expand_less : R.drawable.ms_expand_more);
             // open: its work in the panel; with nothing of that kind, what it asked and got (not while it runs)
-            boolean showPanel = opened && visual && !live, showMore = opened && !visual && !now && !live;
+            boolean showPanel = opened && visual && !live && !still, showMore = opened && !visual && !now && !live;
             if (showPanel && failed && w.buddysPhone()) showMore = true; // show the reason with the picture too
             if (showPanel) paintPanel(w);
             else if (work != null) drop();
@@ -502,9 +531,10 @@ final class WorkUi {
             if (showMore) details(w, s);
             more.setVisibility(showMore ? View.VISIBLE : View.GONE);
             view.setBackground(opened ? rounded(c, CARD, 14) : null);
-            line.setForeground(c.getDrawable(ripple(c, false)));
+            line.setForeground(still ? null : c.getDrawable(ripple(c, false)));
+            line.setClickable(!still);
             line.setContentDescription(s + (under.isEmpty() ? "" : ", " + under));
-            line.setStateDescription(c.getString((live ? host.liveShown() : opened) ? R.string.work_details_open : R.string.work_details_closed));
+            line.setStateDescription(still ? null : c.getString((live ? host.liveShown() : opened) ? R.string.work_details_open : R.string.work_details_closed));
         }
 
         /** The panel as the step is now: its work view (made when it opens), sized, and its footer. */
@@ -515,7 +545,7 @@ final class WorkUi {
                 // (finished: from its start; running: its end as it comes, and it stays so when it ends: no jump)
                 work.tapped = !w.running;
                 box.removeAllViews();
-                box.addView(work, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+                box.addView(work);
                 work.setOnClickListener(v -> {
                     java.io.File f = picture(msg.work);
                     if (livePicture(msg.work)) host.livePicture(msg);
@@ -526,11 +556,14 @@ final class WorkUi {
                 });
                 work.setContentDescription(c.getString(pic ? R.string.work_see_big : R.string.work_full_screen));
             }
-            // (a live picture is drawn by the chat's one live pane, not from the step: the two would fight)
+            // (a picture whole, on its own; text in the dark box, as wide as the row)
+            work.whole(pic ? 1000 : 0, pic ? PICTURE_DP : 0, pic ? 14 : 0);
+            work.setLayoutParams(new FrameLayout.LayoutParams(pic ? FrameLayout.LayoutParams.WRAP_CONTENT : FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT));
+            panel.setBackground(pic ? null : rounded(c, 0xFF0B0A09, 12));
             work.all = expanded;
             if (!livePicture(w) && WorkView.has(w)) work.show(w);
             box.max = pic ? 0 : expanded ? -1 : dp(c, TEXT_DP);
-            box.fixed = pic ? dp(c, PICTURE_DP) : 0;
             box.requestLayout();
             int n = lines(w);
             String label = w.running ? c.getString(R.string.work_follow_full)
@@ -543,36 +576,24 @@ final class WorkUi {
     }
 
     /**
-     * The run's one live panel: what its running step works on (the phone's hidden screen or the page as they are, the
-     * file being written, the command's output as it comes). A slim line stands in while a picture is coming.
+     * The run's one live panel, under its running step: the file being written, the command's output as it comes. (The
+     * hidden screen or the page it works on is in the running card, see LiveCard.)
      */
     static final class Live {
         final LinearLayout view;
         final WorkView work;
-        private final Box box;
-        private final LinearLayout slim, panel;
+        private final LinearLayout panel;
 
-        Live(Activity c, Runnable tap, Runnable full) {
+        Live(Activity c, Runnable full) {
             view = column(c);
-            slim = row(c);
-            slim.setGravity(Gravity.CENTER_VERTICAL);
-            slim.setMinimumHeight(dp(c, 44));
-            slim.setPaddingRelative(dp(c, 12), 0, dp(c, 12), 0);
-            slim.setBackground(rounded(c, 0xFF0B0A09, 12));
-            slim.addView(spinner(c, 16), new LinearLayout.LayoutParams(dp(c, 16), dp(c, 16)));
-            TextView t = text(c, c.getString(R.string.work_getting_screen), 13, 0xFFA39D93);
-            t.setPaddingRelative(dp(c, 10), 0, 0, 0);
-            slim.addView(t, weight1());
-            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            view.addView(slim, sp);
             panel = column(c);
             panel.setBackground(rounded(c, 0xFF0B0A09, 12));
             panel.setClipToOutline(true);
-            box = new Box(c);
+            Box box = new Box(c);
             box.max = dp(c, TEXT_DP);
             work = new WorkView(c, false);
-            work.setOnClickListener(v -> tap.run());
-            work.setContentDescription(c.getString(R.string.work_see_big));
+            work.setOnClickListener(v -> full.run());
+            work.setContentDescription(c.getString(R.string.work_full_screen));
             box.addView(work, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             panel.addView(box, full());
             LinearLayout foot = row(c);
@@ -594,24 +615,19 @@ final class WorkUi {
             view.addView(panel, full());
             LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             view.setLayoutParams(vp);
-            paint(false, false);
+            paint(false);
         }
 
-        void paint(boolean fresh, boolean waits) {
+        /** fresh: there is something of the step to show. */
+        void paint(boolean fresh) {
             panel.setVisibility(fresh ? View.VISIBLE : View.GONE);
-            slim.setVisibility(!fresh && waits ? View.VISIBLE : View.GONE);
-            int height = work.livePicture() ? dp(view.getContext(), PICTURE_DP) : 0;
-            if (box.fixed != height) {
-                box.fixed = height;
-                box.requestLayout();
-            }
         }
 
         /** Out of its row, and nothing held (the run is over, or the chat goes). */
         void reset() {
             if (view.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) view.getParent()).removeView(view);
             work.clear();
-            paint(false, false);
+            paint(false);
         }
 
         /** Under this row (the running step's), moved there as it is. */
@@ -626,9 +642,9 @@ final class WorkUi {
         }
     }
 
-    /** The panel's box: as tall as its content up to max (-1: no limit), or a fixed height for a picture. */
+    /** The panel's box: as tall as its content up to max (px; under 1: no limit). */
     private static final class Box extends FrameLayout {
-        int max = -1, fixed;
+        int max = -1;
 
         Box(Context c) {
             super(c);
@@ -636,8 +652,7 @@ final class WorkUi {
 
         @Override
         protected void onMeasure(int ws, int hs) {
-            if (fixed > 0) hs = MeasureSpec.makeMeasureSpec(fixed, MeasureSpec.EXACTLY);
-            else if (max > 0) hs = MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST);
+            if (max > 0) hs = MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST);
             super.onMeasure(ws, hs);
         }
     }
@@ -646,7 +661,7 @@ final class WorkUi {
 
     /**
      * The step on the whole screen, as its panel draws it with the room for all of it. A running one follows as it goes:
-     * its text as it comes, its live picture through the chat's one live pane (taken from the step's panel meanwhile,
+     * its text as it comes, its live picture through the chat's live pane (taken from the step's panel meanwhile,
      * and given back when the step ends or the view closes). Its chat screen pauses, resumes and closes it.
      */
     static final class Full {
@@ -804,22 +819,24 @@ final class WorkUi {
     static final class Summary {
         final String head, many;
         final Set<Integer> kinds = new LinkedHashSet<>();
-        final boolean bad, stopped;
+        /** known: how it ended was kept (not for the steps of an older Buddy, nor a run Android cut off). */
+        final boolean known, bad, stopped;
 
         Summary(Context a, List<Sessions.Msg> steps) {
             long ms = 0;
             String end = "";
             int count = 0;
-            boolean known = false;
+            boolean timed = false;
             for (Sessions.Msg m : steps) {
                 if (m.ranMs > 0) {
                     ms += m.ranMs;
                     end = m.ranEnd;
-                    known = true;
+                    timed = true;
                 }
                 if (m.thought == null) count++;
                 if (m.work != null) kinds.add(m.work.kind);
             }
+            known = timed;
             bad = "failed".equals(end);
             stopped = "stopped".equals(end);
             String took = known ? time(a, Math.max(1000, ms)) : "";
@@ -859,7 +876,9 @@ final class WorkUi {
         card.setMinimumHeight(dp(a, 44));
         card.setPaddingRelative(dp(a, 12), dp(a, 4), dp(a, 10), dp(a, 4));
         boolean bad = summary.bad, stopped = summary.stopped;
-        card.addView(icon(a, bad ? R.drawable.ms_error : stopped ? R.drawable.ms_close : R.drawable.ms_check, bad ? ERR : stopped ? MUTED : OK, 18));
+        // (a tick only for a run known to have ended well: one cut off has its own card under it)
+        card.addView(icon(a, bad ? R.drawable.ms_error : stopped ? R.drawable.ms_close : summary.known ? R.drawable.ms_check
+                : R.drawable.ms_build_circle, bad ? ERR : stopped || !summary.known ? MUTED : OK, 18));
         android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(head);
         line.setSpan(new android.text.style.ForegroundColorSpan(TEXT), 0, line.length(), 0);
         if (!many.isEmpty()) line.append(" · ").append(many);

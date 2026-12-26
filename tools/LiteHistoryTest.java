@@ -145,7 +145,7 @@ public final class LiteHistoryTest {
 
         // two answers after the last step: both, in order
         String two = of(Arrays.asList(user("q"), step("s"), agent("first"), agent("second")));
-        check("both final parts", two.contains("You: first\nsecond\n"));
+        check("both final parts", two.contains("You: first\n  second\n"));
 
         // the limits: the last MAX_EXCHANGES exchanges, said so
         List<LiteHistory.Item> many = new ArrayList<>();

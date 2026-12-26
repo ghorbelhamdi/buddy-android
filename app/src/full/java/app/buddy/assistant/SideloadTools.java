@@ -137,12 +137,12 @@ final class SideloadTools implements ToolProvider {
             case "phone_shell": return Tools.text(phoneShell(svc, a, call));
             case "call_log":
             case "sms_list": // they read the user's things, and a rule's run works for someone else's message
-                if (call.rule) return Tools.text("Not available in a notification rule's run. Say in your reply what you wanted to do.");
+                if (call.others) return Tools.text("Not available in a notification rule's run. Say in your reply what you wanted to do.");
                 return Tools.text("call_log".equals(tool) ? callLog(svc, a) : smsList(svc, a));
             case "update_buddy":
             case "install_apk":
             case "wait_for_install":
-                if (call.rule) return Tools.text("Not available in a notification rule's run. Tell the user what's needed instead.");
+                if (call.others) return Tools.text("Not available in a notification rule's run. Tell the user what's needed instead.");
                 return Tools.text(new Installs(svc, call).run(tool, a));
             default: throw new IllegalArgumentException("Unknown tool " + tool);
         }
@@ -179,7 +179,7 @@ final class SideloadTools implements ToolProvider {
     private static String phoneShell(BuddyCore svc, JSONObject a, ScreenCall call) throws Exception {
         BuddyService at = BuddyService.get();
         String chat = call.chat;
-        if (call.rule) return "Not available in a notification rule's run. Tell the user what's needed instead.";
+        if (call.others) return "Not available in a notification rule's run. Tell the user what's needed instead.";
         if (!Prefs.phoneShell(svc) || !Background.setUp(svc)) {
             return "Phone commands are off. Only the user turns them on: Settings → Background mode → Phone commands "
                     + "(background mode has to be set up there first). Tell them that if the task needs it; otherwise "
@@ -187,7 +187,7 @@ final class SideloadTools implements ToolProvider {
         }
         if (!ChatHub.get(svc).devFor(chat)) {
             return "Phone commands need Linux tools in this chat. Ask the user to turn them on in the chat's header (the "
-                    + "Linux tools chip under its title), wait until they say it's done, then try again.";
+                    + "Linux button under its title), wait until they say it's done, then try again.";
         }
         String cmd = a.getString("command").trim();
         if (cmd.isEmpty()) return "Give the command.";
@@ -200,7 +200,7 @@ final class SideloadTools implements ToolProvider {
         // from another computer (Phone tools on Tailscale) every command asks, whatever the switch says
         boolean remote = McpServer.CALLER_REMOTE.get() != null;
         if ((shellAsk(svc, chat) || remote) && !Guard.takeApproval(false, cmd)) {
-            String answer = svc.askConfirm(svc.getString(R.string.tools_card_shell, cmd), false);
+            String answer = svc.askConfirm(svc.getString(R.string.tools_card_shell, SeenText.command(cmd, Ui.rtl(svc))), false);
             if (!answer.startsWith("APPROVED")) return "Not run. " + answer;
         }
         svc.showActivity(svc.getString(R.string.activity_shell), null);

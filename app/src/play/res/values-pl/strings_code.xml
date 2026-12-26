@@ -35,7 +35,8 @@
     <string name="schedule_info">O ustalonej porze Buddy wysyła tę wiadomość do czatu, jakbyś ją wpisał, z agentem i opcjami tego czatu. Karty zgody nadal czekają na ciebie. Krok, który otwiera inną aplikację, np. ustawienie alarmu, wymaga twojego kliknięcia.</string>
     <string name="schedule_message_hint">Co wysłać, np. Sprawdź tę stronę i powiedz, co nowego</string>
     <string name="service_stopped_toast">Zatrzymano.</string>
-    <string name="conn_check_tools">Potrafi wywołać narzędzie, więc może używać narzędzi Buddy</string>
+    <string name="conn_check_tools">Potrafi używać narzędzi Buddy</string>
+    <string name="conn_check_tools_failed">Nie potrafi używać narzędzi Buddy</string>
     <string name="conn_no_tools_warning">%1$s odpowiada, ale nie wywołał narzędzia podczas testu Buddy. W ten sposób może rozmawiać, ale nie może używać narzędzi Buddy.</string>
     <string name="settings_voice_sub">Wejście i wyjście głosowe, języki, czytanie odpowiedzi na głos</string>
     <string name="settings_safety_sub">Reguły przycisków, reguły powiadomień, narzędzia Linuksa, pliki</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">Sprawdzają odpowiedzi, które reguły powiadomień wysyłają za ciebie. Skonfiguruj jedno z nich.</string>
     <string name="setup_app_permissions">Reguły przycisków i drugi model AI</string>
     <string name="setup_app_permissions_info">Które przyciski na stronach internetowych zawsze najpierw pytają cię o zgodę, a które nigdy, i który model AI sprawdza odpowiedzi twoich reguł powiadomień.</string>
+    <string name="setup_app_permissions_short">Które przyciski na stronach pytają i który model AI sprawdza odpowiedzi</string>
     <string name="setup_rules_info">Pozwól agentowi działać, gdy przyjdzie powiadomienie: odpowiedzieć na wiadomość, streścić długą, powiedzieć ci, co ważne…</string>
     <string name="setup_dev_mode_warning">Najlepiej zostaw to wyłączone i włączaj narzędzia Linux tylko w czatach, które ich potrzebują. Gdy są włączone, złośliwa wiadomość lub strona internetowa może próbować nakłonić agenta do uruchomienia poleceń. Karty zatwierdzenia nadal chronią wysyłanie, publikowanie, kupowanie i usuwanie na stronach internetowych.</string>
     <string name="setup_face_note">Najlepiej sprawdzi się PNG lub WebP z przezroczystym tłem. Pojawia się na górze ekranu Czaty i obok odpowiedzi w Sesjach.</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">Drugi model AI dla reguł powiadomień</string>
     <string name="perms_reviewer_about">Tymczasowa sesja bez narzędzi: widzi polecenie reguły, powiadomienie i odpowiedź, i mówi, czy zezwolić, czy zapytać ciebie. Reguły działające na innym agencie sprawdza Claude Code (lub Codex).</string>
     <string name="perms_reviewer_rules">Sprawdza odpowiedź, zanim wyśle ją odliczanie albo zanim wyjdzie ona bez pytania.</string>
-    <string name="perms_rules_intro">Dotyczy przycisków na stronach internetowych w przeglądarce w tle. Reguła działa na każdej stronie. Kliknij regułę, by ją usunąć.</string>
+    <string name="perms_rules_intro">Dotyczy przycisków na stronach internetowych w przeglądarce w tle. Reguła działa na każdej stronie.</string>
     <string name="guard_rule_all_apps">%1$s · wszystkie strony internetowe</string>
     <string name="rules_checker">Drugi model AI: %1$s. Kliknij, by go zmienić.</string>
     <string name="rules_example_calendar_text">Jeśli chodzi o wizytę lub dostawę, przygotuj wydarzenie w kalendarzu, a ja je zapiszę.</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">Silnik jest częścią Buddy\'ego; model pochodzi z Hugging Face. Buddy sprawdza każde pobranie sumą kontrolną.</string>
     <string name="onphone_runs_on_own">Auto próbuje GPU, potem CPU.</string>
     <string name="onphone_note_qwen4">Od Alibaba. Duży i wolny, do dłuższych zadań, np. budowania aplikacji. Działa na własnym silniku Buddy\'ego.</string>
-    <string name="onphone_fact_simple">Radzi sobie z dłuższymi zadaniami, ale powoli</string>
+    <string name="onphone_lead">Działa bez internetu i nic, co piszesz, nie opuszcza telefonu. Radzi sobie z dłuższymi zadaniami, ale powoli.</string>
     <string name="conn_phone_small">Qwen4 jest wolniejszy od modeli online i częściej się myli. Mimo to radzi sobie z zadaniami z kilkoma krokami, takimi jak zbudowanie małej aplikacji.</string>
-    <string name="conn_phone_ram">Ten telefon ma %1$s pamięci. Qwen4 używa z niej około 6 GB, gdy działa, a resztę modelu czyta z pamięci masowej.</string>
+    <string name="conn_phone_ram">Ten telefon ma %1$s pamięci. Qwen4 używa z niej około 7 GB, gdy działa, a resztę modelu czyta z pamięci masowej.</string>
     <string name="storage_models_info">Modele pobrane do czatów</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">Połącz</string>
     <string name="screen_app_again">Połącz ponownie</string>
     <string name="screen_app_remove">Usuń parowanie</string>
+    <string name="screen_app_remove_text">Agenci nie będą mogli używać ekranu telefonu, dopóki ponownie nie połączysz obu aplikacji.</string>
     <string name="screen_app_on">Połączono. Agenci mogą używać ekranu tego telefonu.</string>
     <string name="screen_app_off">Połączono, ale dostęp do ekranu jest wyłączony. Otwórz %1$s i go włącz.</string>
     <string name="screen_app_silent">%1$s nie odpowiada. Dostęp do ekranu może tam być wyłączony.</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">Agenci w Termuksie i na dodanych przez Ciebie komputerach też będą mogli używać innych aplikacji przez %1$s, nie tylko Twoje czaty tutaj.</string>
     <string name="tools_group_lent">Z aplikacji %1$s</string>
     <string name="chat_approvals_lent">Zmień w aplikacji %1$s</string>
-    <string name="screen_card_covered">Nad tym ekranem jest okno innej aplikacji. Zamknij je i kliknij ponownie.</string>
     <string name="lent_paused_touch">Wstrzymano, bo dotknięto ekranu. Kliknij „Kontynuuj”, by wznowić.</string>
     <string name="lent_paused_call">Wstrzymano z powodu połączenia. Kliknij „Kontynuuj”, by wznowić.</string>
     <string name="lent_paused">Wstrzymano: telefon jest twój, dopóki nie klikniesz „Kontynuuj”.</string>

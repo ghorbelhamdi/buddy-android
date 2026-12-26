@@ -163,6 +163,8 @@ public class WaitingActivity extends Screen {
         actions.setGravity(Gravity.CENTER_VERTICAL);
         TextView open = text(a, a.getString(R.string.waiting_open_chat), 13, ACCENT_TEXT);
         open.setPaddingRelative(0, dp(a, 8), dp(a, 8), dp(a, 8));
+        open.setGravity(Gravity.CENTER_VERTICAL);
+        open.setMinHeight(dp(a, 44));
         open.setOnClickListener(v -> a.startActivity(new Intent(a, ChatActivity.class).putExtra("id", it.chat)));
         if (inChat || ChatHub.get(a).sessions.find(it.chat) == null) open.setVisibility(View.INVISIBLE);
         actions.addView(open, weight1());
@@ -177,8 +179,8 @@ public class WaitingActivity extends Screen {
             if (im != null) im.showSoftInput(draft, InputMethodManager.SHOW_IMPLICIT);
         });
         actions.addView(edit, spaced(a));
-        Button send = button(a, Waiting.canReply(it) ? a.getString(R.string.waiting_send)
-                : a.getString(R.string.waiting_copy_open, it.app), true);
+        Button send = uncovered(button(a, Waiting.canReply(it) ? a.getString(R.string.waiting_send)
+                : a.getString(R.string.waiting_copy_open, it.app), true));
         send.setOnClickListener(v -> {
             String text = draft.getText().toString().trim();
             if (text.isEmpty()) return;

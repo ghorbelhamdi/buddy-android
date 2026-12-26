@@ -81,6 +81,7 @@ final class Theme {
             Ui.MUTED = 0xFFA39D93;
             Ui.OK = 0xFF5CC08A;
             Ui.ERR = 0xFFF0A090;
+            Ui.WARN = 0xFFE8A04C;
             Ui.USER = blend(accent, Ui.BG, 0.32f);
         } else {
             if ("neutral".equals(surface)) set(0xFFF4F4F3, 0xFFFFFFFF, 0xFFEAEAE8, 0xFFFFFFFF, 0xFF1C1C1C);
@@ -88,8 +89,10 @@ final class Theme {
             Ui.TEXT = 0xFF1F1B17;
             Ui.TEXT2 = 0xFF4A443D;
             Ui.MUTED = 0xFF6B635A;
-            Ui.OK = 0xFF2F9E66;
-            Ui.ERR = 0xFFC5483A;
+            // (used as small text too: at least 4.5:1 on BG, CARD and CARD2 of every surface, see tools/contrast-test.py)
+            Ui.OK = 0xFF1B6E45;
+            Ui.ERR = 0xFFA83A2E;
+            Ui.WARN = 0xFF8A5200;
             Ui.USER = blend(accent, Ui.CARD, 0.22f);
         }
         Ui.ACCENT = accent;

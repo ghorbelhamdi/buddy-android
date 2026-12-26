@@ -60,8 +60,8 @@ final class McpCards extends Cards {
 
         Waiting(ScreenCall call, String title, String body, String question, List<Choice> choices, AccessibilityNodeInfo target) {
             this.call = call;
-            this.title = title;
-            this.body = body == null || body.trim().isEmpty() ? null : body.trim();
+            this.title = SeenText.of(title);
+            this.body = body == null || body.trim().isEmpty() ? null : SeenText.of(body.trim());
             this.question = question;
             this.choices = choices;
             this.target = target;

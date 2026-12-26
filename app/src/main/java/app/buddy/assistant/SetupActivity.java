@@ -128,6 +128,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         Account.HERMES.refreshIfStale(this);
         Account.MUSE.refreshIfStale(this);
         render();
+        if (page == null) homeLines();
     }
 
     @Override
@@ -157,7 +158,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     @Override
     public void onBrowserChanged() {
-        String now = Browser.state + Browser.detail;
+        String now = Browser.state + Browser.detail + Browser.version(this);
         // (only the page that shows the browser: on the others nothing of it is drawn, and browserShown stays unset)
         if (!"background".equals(page) || now.equals(browserShown) || isFinishing() || isDestroyed()) return;
         render();
@@ -241,6 +242,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         View.OnClickListener l, l2;
         /** The agent whose install is under way: how far it is shows in place of the body. */
         Account installing;
+        /** The permission it asks for (SetupState's name for it), or null. */
+        String permission;
     }
 
     void render() {
@@ -259,8 +262,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 fullRows("bubble page", list);
                 break;
             case "voice":
-                voiceSection();
+                listeningSection();
                 readAloudSection();
+                assistSection();
+                fullRows("voice", list);
                 break;
             case "safety":
                 safetySection();
@@ -271,20 +276,19 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 break;
             case "tools":
                 connectionsSection();
+                remoteSection(); // (plain switches come before what is set up in a terminal)
                 phoneToolsSection();
-                remoteSection();
                 break;
             case "appearance":
                 appearanceSection();
                 break;
             default: // "about"
                 aboutSection();
-                footer();
                 break;
         }
     }
 
-    /** {page, icon, title, what is on it}: the Settings menu, in its order. Only the full Buddy has a bubble to set up. */
+    /** {page, icon, title, what is on it}: the Settings pages. Only the full Buddy has a bubble to set up. */
     private List<Object[]> pages() {
         List<Object[]> out = new ArrayList<>(java.util.Arrays.asList(new Object[][]{
                 {"agents", R.drawable.ms_auto_awesome, R.string.settings_agents, R.string.settings_agents_sub},
@@ -292,9 +296,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 {"voice", R.drawable.ms_mic, R.string.setup_voice, R.string.settings_voice_sub},
                 {"safety", R.drawable.ms_shield_person, R.string.settings_safety, R.string.settings_safety_sub},
                 {"background", R.drawable.ms_layers, R.string.settings_background, R.string.settings_background_sub},
-                {"tools", R.drawable.ms_terminal, R.string.settings_tools, R.string.settings_tools_sub},
+                {"tools", R.drawable.ms_build_circle, R.string.settings_tools, R.string.settings_tools_sub},
                 {"appearance", R.drawable.ms_image, R.string.setup_appearance, R.string.settings_appearance_sub},
-                {"about", R.drawable.ms_backup, R.string.settings_about, R.string.settings_about_sub},
+                {"about", R.drawable.ms_folder, R.string.settings_about, R.string.settings_about_sub},
         }));
         if (Edition.full() == null) out.removeIf(p -> "bubble".equals(p[0]));
         return out;
@@ -318,50 +322,120 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         if (page == null) render();
     }
 
-    /** The Settings menu starts with phone control (in the full Buddy) and the remaining setup steps. */
+    /**
+     * The Settings menu: phone control (in the full Buddy), what is left to set up, then the pages in three groups. Once
+     * all is set up, that card goes under them: it still opens the guide.
+     */
     private void menu() {
-        LinearLayout head = column(this);
-        head.setPaddingRelative(dp(this, 20), dp(this, 8), dp(this, 20), dp(this, 4));
-        TextView big = largeTitle(this, getString(R.string.setup_settings_title));
-        big.setPaddingRelative(0, dp(this, 12), 0, 0);
-        head.addView(big);
-        TextView sub = text(this, getString(R.string.setup_settings_subtitle), 14, TEXT2);
-        sub.setPaddingRelative(0, dp(this, 4), 0, 0);
-        head.addView(sub);
-        list.addView(head, full());
+        list.addView(largeTitle(this, getString(R.string.setup_settings_title)), full());
         fullRows("phone control", list);
+        setupDone = null;
         setupSection();
-        LinearLayout m = card();
-        boolean first = true;
-        for (Object[] p : pages()) {
-            if (!first) m.addView(divider(), lineParams());
-            first = false;
-            final String id = (String) p[0];
-            // (not navRow: what is on the page takes two lines, in the text's own font)
-            LinearLayout r = row(this);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 12), dp(this, 14));
-            r.setBackgroundResource(ripple(this, false));
-            FrameLayout ic = new FrameLayout(this);
-            ic.setBackground(rounded(this, CARD2, 12));
-            ic.addView(icon(this, (Integer) p[1], MUTED, 22), new FrameLayout.LayoutParams(dp(this, 22), dp(this, 22), Gravity.CENTER));
-            r.addView(ic, new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
-            LinearLayout t = column(this);
-            t.setPaddingRelative(dp(this, 14), 0, dp(this, 8), 0);
-            t.addView(title(this, getString((Integer) p[2]), 16));
-            TextView what = text(this, getString((Integer) p[3]), 13, MUTED);
-            what.setMaxLines(2);
-            what.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            what.setPaddingRelative(0, dp(this, 2), 0, 0);
-            t.addView(what);
-            r.addView(t, weight1());
-            r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-            r.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class).putExtra("page", id)));
-            m.addView(r, full());
+        menuGroup(R.string.settings_group_agents, "agents", "tools");
+        menuGroup(R.string.settings_group_how, "bubble", "voice", "safety", "background");
+        menuGroup(R.string.app_name, "appearance", "about");
+        if (setupDone != null) {
+            list.removeView(setupDone);
+            list.addView(setupDone);
         }
-        addCard(m);
-        footer();
     }
+
+    private void menuGroup(int heading, String... ids) {
+        LinearLayout g = section(getString(heading), 68);
+        for (Object[] p : pages()) {
+            final String id = (String) p[0];
+            if (!java.util.Arrays.asList(ids).contains(id)) continue;
+            String now = pageLine(id);
+            FrameLayout tile = new FrameLayout(this);
+            tile.setBackground(rounded(this, CARD2, 12));
+            tile.addView(icon(this, (Integer) p[1], ACCENT_TEXT, 22), new FrameLayout.LayoutParams(dp(this, 22), dp(this, 22), Gravity.CENTER));
+            tile.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
+            ListRow r = linkRow(this, getString((Integer) p[2]), now != null ? now : getString((Integer) p[3]), null,
+                    v -> startActivity(new Intent(this, SetupActivity.class).putExtra("page", id)));
+            g.addView(lead(r, tile));
+            if ("background".equals(id)) backgroundRow = r;
+            if ("about".equals(id)) aboutRow = r;
+        }
+    }
+
+    /** How a page's settings stand, for its row in the menu; null: what is on the page says more. */
+    private String pageLine(String id) {
+        switch (id) {
+            case "agents": {
+                String agent = Prefs.backend(this), model = Models.agentDefault(agent);
+                if (!SetupState.signedIn(this, agent)) return Account.nameOf(agent) + " · " + getString(R.string.agents_not_set_up);
+                return Account.nameOf(agent) + (model.isEmpty() ? "" : " · " + Models.label(agent, model));
+            }
+            case "tools": {
+                int servers = 0, paired = WatchLink.watches(this).size() + (WebDevices.on(this) ? WebDevices.devices(this).size() : 0);
+                for (McpServers.S s : McpServers.all()) if (s.on) servers++;
+                return getString(R.string.mcp_tools_count, toolCount()[0])
+                        + (servers == 0 ? "" : " · " + getString(R.string.settings_servers_on, servers))
+                        + (paired == 0 ? "" : " · " + getResources().getQuantityString(R.plurals.web_row_paired, paired, paired));
+            }
+            case "voice": {
+                List<String> names = new ArrayList<>();
+                for (String l : Prefs.voiceLangs(this).split(",")) names.add(Voice.languageName(l));
+                return android.text.TextUtils.join(", ", names);
+            }
+            case "safety": {
+                int on = rulesRunning();
+                return on == 0 ? null : getString(R.string.settings_rules_on, on);
+            }
+            case "background":
+                return backgroundLine;
+            case "appearance":
+                for (String[] m : Theme.modes(this)) if (m[0].equals(Prefs.themeMode(this))) return m[1];
+                return null;
+            case "about":
+                return backupLine;
+            default: // "bubble"
+                return Edition.full() == null ? null : Edition.full().settingsLine(this, id);
+        }
+    }
+
+    /** The two lines of the menu that take a moment (the helper is asked, Downloads is searched), and their rows. */
+    private String backgroundLine, backupLine;
+    private ListRow backgroundRow, aboutRow;
+
+    private void homeLines() {
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            FullFeatures full = Edition.full();
+            String bg = full == null ? null : full.settingsLine(app, "background");
+            List<StorageActivity.BackupFile> files = StorageActivity.backups(app);
+            String last = files.isEmpty() ? null : getString(R.string.backup_last, BackupActivity.day(this, files.get(0).time));
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || backgroundRow == null) return;
+                backgroundLine = bg;
+                backupLine = last;
+                backgroundRow.sub(bg != null ? bg : getString(R.string.settings_background_sub));
+                aboutRow.sub(last != null ? last : getString(R.string.settings_about_sub));
+            });
+        }, "settings-lines").start();
+    }
+
+    /** How many notification rules can start an agent now: none while the switch above them is off. */
+    private int rulesRunning() {
+        int on = 0;
+        if (Prefs.rulesOn(this)) for (Rules.Rule r : Rules.all(this)) if (r.on) on++;
+        return on;
+    }
+
+    /** {phone tools that are on, all of them}. */
+    private int[] toolCount() {
+        int on = 0, all = 0;
+        for (String[] g : ToolSwitch.groups(Tools.lent())) {
+            for (int i = 1; i < g.length; i++) {
+                all++;
+                if (ToolSwitch.on(this, g[i])) on++;
+            }
+        }
+        return new int[]{on, all};
+    }
+
+    /** The setup card, when all of it is done. */
+    private View setupDone;
 
     /** The setup card: what is still to do before Buddy works, or that all of it is done. */
     private void setupSection() {
@@ -372,7 +446,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         Account acc = Account.of(backend);
         Step[] steps = new Step[5];
 
-        if (control) steps[0] = full.accessStep(this); // (without it the card starts at the next one, below)
+        if (control) { // (without it the card starts at the next one, below)
+            steps[0] = full.accessStep(this);
+            steps[0].permission = SetupState.A11Y;
+        }
 
         boolean installed = SetupState.installed(this, backend);
         boolean signed = SetupState.signedIn(this, backend);
@@ -409,7 +486,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         if (!signed && !ready.isEmpty() && misfit == null) {
             java.util.List<String> names = new java.util.ArrayList<>();
             for (String r : ready) names.add(Account.nameOf(r));
-            signText += "\n\n" + getString(R.string.setup_step_signin_others, acc.name(), android.text.TextUtils.join(", ", names));
+            signText += "\n\n" + getString(R.string.setup_step_signin_ready, android.text.TextUtils.join(", ", names));
         }
         // no key and no other agent ready: OpenCode's free models need no account at all
         boolean offerFree = !signed && misfit == null && ready.isEmpty() && !acc.opencode();
@@ -463,6 +540,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 buddyBg, buddyBg ? null : getString(R.string.setup_allow), v -> startActivity(new Intent(
                         Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))),
                 null, null);
+        steps[3].permission = SetupState.BATTERY;
 
         boolean replied = Prefs.hadReply(this);
         int hint = control ? R.string.setup_step_try_body : R.string.main_empty_text;
@@ -526,9 +604,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 topGap(8));
         if (own) {
             TextView change = text(this, getString(R.string.setup_face_change), 14, ACCENT_TEXT);
-            change.setPaddingRelative(0, dp(this, 4), 0, dp(this, 4));
+            change.setMinHeight(dp(this, 44));
+            change.setGravity(Gravity.CENTER_VERTICAL);
             change.setOnClickListener(v -> pickFace());
-            ap.addView(change, topGap(6));
+            ap.addView(change, wrap());
         }
         if (own && Face.animated(this)) fullRows("face", ap); // how an animated picture plays on the bubble
         addCard(ap);
@@ -568,10 +647,12 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         top.addView(tt, weight1());
         top.addView(pill(getString(R.string.agents_change), v -> pickAgentSheet()));
         nc.addView(top, full());
-        nc.addView(switchRow(this, getString(R.string.new_chat_default_agent), getString(R.string.new_chat_default_agent_info), Prefs.newChatDefaultAgent(this), use -> Prefs.setNewChatDefaultAgent(this, use)));
+        LinearLayout auto = switchRow(this, getString(R.string.new_chat_default_agent), getString(R.string.new_chat_default_agent_info),
+                Prefs.newChatDefaultAgent(this), use -> Prefs.setNewChatDefaultAgent(this, use));
+        auto.setPaddingRelative(0, dp(this, 14), 0, dp(this, 14)); // (the card has the sides' 16dp)
+        nc.addView(auto, full());
         View line = divider();
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 1));
-        lp.topMargin = dp(this, 14);
         nc.addView(line, lp);
         nc.addView(protect(smallJobsRow()), full()); // what checks the agents' taps: the user's own choice
         addCard(nc);
@@ -624,12 +705,16 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         LinearLayout ai = card();
         ai.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
         Ui.Flow chips = new Ui.Flow(this, 8);
-        for (Account a : Account.ALL) chips.addView(agentChip(a));
-        ai.addView(chips, full());
-        TextView why = text(this, getString(R.string.agents_installed_info), 13, MUTED);
-        ai.addView(why, topGap(12));
-        TextView hint = text(this, getString(R.string.agents_installed_hint), 13, MUTED);
-        ai.addView(hint, topGap(6));
+        List<Account> missing = new ArrayList<>();
+        for (Account a : Account.ALL) {
+            if (SetupState.installed(this, a.agent)) chips.addView(agentChip(a));
+            else missing.add(a);
+        }
+        boolean none = chips.getChildCount() == 0;
+        if (!none) ai.addView(text(this, getString(R.string.agents_installed_hint), 13, MUTED), full());
+        if (!missing.isEmpty()) chips.addView(installChip(getString(none ? R.string.agents_install_first
+                : R.string.agents_install_another), missing));
+        ai.addView(chips, none ? full() : topGap(12));
         addCard(ai);
 
         // ---- more
@@ -699,8 +784,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         t.addView(text(this, getString(m.isEmpty() && svc == null ? R.string.agents_small_info_cheap : R.string.agents_small_info,
                 Account.nameOf(h)) + " " + getString(R.string.agents_small_names), 13, MUTED));
         if (svc == null) {
-            r.addView(pill(getString(R.string.agents_change), v -> modelSheet(this, h, m, getString("claude".equals(h)
-                    ? R.string.reviewer_default_claude : R.string.reviewer_default_codex), false, picked -> {
+            r.addView(pill(getString(R.string.agents_change), v -> reviewerModelSheet(this, h, m, picked -> {
                 Prefs.setReviewerModel(this, h, picked);
                 render();
             })));
@@ -711,36 +795,19 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     /** The default agent: the ones ready to answer, then the others, which lead to their setup. Then its model. */
     private void pickAgentSheet() {
         LinearLayout c = column(this);
-        TextView h = title(this, getString(R.string.agents_pick_title), 18);
-        h.setPaddingRelative(0, 0, 0, dp(this, 8));
-        c.addView(h);
+        sheetTitle(c, getString(R.string.agents_pick_title), null);
         final Dialog[] d = new Dialog[1];
         java.util.Set<String> off = notReady();
         for (int pass = 0; pass < 2; pass++) {
+            LinearLayout g = null;
             for (Account a : Account.ALL) {
                 boolean ready = !off.contains(a.agent);
                 if (ready != (pass == 0)) continue;
-                LinearLayout r = row(this);
-                r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
-                r.setBackgroundResource(ripple(this, false));
-                r.addView(agentTile(this, a.agent));
-                LinearLayout t = column(this);
-                t.setPaddingRelative(dp(this, 14), 0, 0, 0);
-                LinearLayout nm = row(this);
-                nm.setGravity(Gravity.CENTER_VERTICAL);
-                nm.addView(title(this, a.name(), 15));
-                if (a.freeTier()) {
-                    LinearLayout.LayoutParams fp = wrap();
-                    fp.setMarginStart(dp(this, 8));
-                    nm.addView(freeTag(this), fp);
-                }
-                t.addView(nm);
-                t.addView(text(this, ready ? a.tagline() : getString(R.string.agents_pick_set_up), 13, MUTED));
-                r.addView(t, weight1());
-                if (a.agent.equals(Prefs.backend(this))) r.addView(icon(this, R.drawable.ms_check, ACCENT, 22));
-                if (!ready) r.setAlpha(0.6f);
-                r.setOnClickListener(v -> {
+                if (g == null) g = sheetGroup(this, c, pass == 0 ? null : getString(R.string.agents_not_set_up), 68);
+                LinearLayout end = row(this);
+                if (a.agent.equals(Prefs.backend(this))) end.addView(icon(this, R.drawable.ms_check, ACCENT, 22));
+                if (!ready) end.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+                g.addView(agentRow(a, ready ? a.tagline() : getString(R.string.agents_pick_set_up), end, v -> {
                     d[0].dismiss();
                     if (!ready) {
                         openAgent(a.agent);
@@ -749,8 +816,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     Prefs.setBackend(this, a.agent);
                     render();
                     pickDefault(this, a.agent, this::render); // then its model (closed: it keeps the one it has)
-                });
-                c.addView(r, full());
+                }), full());
             }
         }
         d[0] = bottomSheet(this, c);
@@ -878,26 +944,73 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         return t;
     }
 
-    /** An agent with its version, or "not installed" (dashed); tap to install, sign in or update. */
+    /** An installed agent with its version; tap to update it, sign in or remove it. */
     private View agentChip(Account a) {
-        boolean has = SetupState.installed(this, a.agent);
-        String label = has ? a.name() : getString(R.string.agents_not_installed, a.name());
-        TextView t = text(this, label, 13, has ? TEXT : MUTED);
-        t.setTypeface(sans(this, 500));
-        if (has && !a.version.isEmpty()) {
-            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(label + " ");
+        TextView t = chip(a.name(), CARD2);
+        if (!a.version.isEmpty()) {
+            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(a.name() + " ");
             int from = b.length();
             b.append(a.version);
             b.setSpan(new android.text.style.ForegroundColorSpan(MUTED), from, b.length(), 0);
             b.setSpan(new android.text.style.TypefaceSpan(mono(this, 400)), from, b.length(), 0);
             t.setText(b);
         }
-        t.setPaddingRelative(dp(this, 11), dp(this, 7), dp(this, 11), dp(this, 7));
-        android.graphics.drawable.GradientDrawable bg = rounded(this, has ? CARD2 : 0x00000000, 12);
-        if (!has) bg.setStroke(dp(this, 1), MUTED, dp(this, 4), dp(this, 3));
-        t.setBackground(bg);
         t.setOnClickListener(v -> openAgent(a.agent));
         return t;
+    }
+
+    /** "Install another": a sheet with the agents that aren't here. */
+    private View installChip(String label, List<Account> missing) {
+        TextView t = chip(label, 0x00000000);
+        t.setBackground(outlined(this, 0x00000000, 12, OUTLINE, 1));
+        t.setCompoundDrawablesRelative(tinted(R.drawable.ms_add, ACCENT_TEXT), null, null, null);
+        t.setCompoundDrawablePadding(dp(this, 6));
+        t.setOnClickListener(v -> {
+            LinearLayout c = column(this);
+            sheetTitle(c, getString(R.string.agents_install_first), null);
+            LinearLayout g = sheetGroup(this, c, null, 68);
+            final Dialog[] d = new Dialog[1];
+            for (Account a : missing) g.addView(agentRow(a, a.tagline(), icon(this, R.drawable.ms_chevron_right, MUTED, 22), x -> {
+                d[0].dismiss();
+                openAgent(a.agent);
+            }), full());
+            d[0] = bottomSheet(this, c);
+            d[0].show();
+        });
+        return t;
+    }
+
+    private TextView chip(String label, int bg) {
+        TextView t = text(this, label, 13, TEXT);
+        t.setTypeface(sans(this, 500));
+        t.setMinHeight(dp(this, 44));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPaddingRelative(dp(this, 12), dp(this, 7), dp(this, 12), dp(this, 7));
+        t.setBackground(rounded(this, bg, 12));
+        return t;
+    }
+
+    /** An agent in a sheet's group: its tile, its name (and that it has a free tier), a line about it, what's at the end. */
+    private View agentRow(Account a, String sub, View end, View.OnClickListener l) {
+        LinearLayout r = row(this);
+        r.setPaddingRelative(dp(this, 16), dp(this, 12), dp(this, 16), dp(this, 12));
+        r.setBackgroundResource(ripple(this, false));
+        r.addView(agentTile(this, a.agent));
+        LinearLayout t = column(this);
+        t.setPaddingRelative(dp(this, 12), 0, dp(this, 8), 0);
+        LinearLayout nm = row(this);
+        nm.addView(title(this, a.name(), 15));
+        if (a.freeTier()) {
+            LinearLayout.LayoutParams fp = wrap();
+            fp.setMarginStart(dp(this, 8));
+            nm.addView(freeTag(this), fp);
+        }
+        t.addView(nm);
+        t.addView(text(this, sub, 13, MUTED));
+        r.addView(t, weight1());
+        if (end != null) r.addView(end);
+        r.setOnClickListener(l);
+        return r;
     }
 
     /** "Change": a small rounded button. */
@@ -929,6 +1042,62 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         return dr;
     }
 
+    /**
+     * The shell commands that set a variable for every shell: its line in ~/.bashrc ends with Buddy's mark, and one from
+     * before goes first, so there is only ever one. A line without the mark is the user's and stays; the new one comes
+     * last, on a line of its own, and counts. (sed -i would put a file in the place of a .bashrc that is a link.)
+     */
+    static String keepInBashrc(String name, String value) {
+        String mark = " # Buddy phone tools";
+        return "touch ~/.bashrc && f=$(readlink -f ~/.bashrc) && sed -i '/^export " + name + "=.*" + mark + "$/d' \"$f\""
+                + " && { [ -z \"$(tail -c 1 \"$f\")\" ] || echo >> \"$f\"; }"
+                + " && echo '" + ("export " + name + "=" + value + mark).replace("'", "'\\''") + "' >> \"$f\"";
+    }
+
+    /** The commands on Tools and connections that are unfolded: "phone", "tailnet", "ssh". */
+    private final java.util.Set<String> commandsShown = new java.util.HashSet<>();
+    /** Whose command "Phone tools on Tailscale" shows: unix, windows, or other (MCP apps). */
+    private String tailnetFor = "unix";
+
+    /**
+     * A command for a terminal: the button that copies it, and the command itself folded away under it, since most people
+     * only paste it. shown: as the page shows it, without its key; copied: made when it is copied; then: null for nothing.
+     */
+    private void command(LinearLayout into, String id, String shown, String label, java.util.function.Supplier<String> copied, Runnable then) {
+        Button copy = button(this, getString(R.string.setup_copy_command), false);
+        copy.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ms_content_copy, 0, 0, 0);
+        copy.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(TEXT));
+        copy.setCompoundDrawablePadding(dp(this, 8));
+        copy.setOnClickListener(v -> {
+            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(label, copied.get()));
+            Toast.makeText(this, R.string.setup_command_copied, Toast.LENGTH_SHORT).show();
+            if (then != null) then.run();
+        });
+        LinearLayout.LayoutParams cp = wrap();
+        cp.topMargin = dp(this, 12);
+        into.addView(copy, cp);
+        boolean open = commandsShown.contains(id);
+        LinearLayout fold = row(this);
+        fold.setMinimumHeight(dp(this, 44));
+        fold.setBackgroundResource(ripple(this, false));
+        TextView name = title(this, getString(R.string.setup_show_command), 14);
+        name.setTextColor(ACCENT_TEXT);
+        fold.addView(name, weight1());
+        fold.addView(icon(this, open ? R.drawable.ms_expand_less : R.drawable.ms_expand_more, ACCENT_TEXT, 20));
+        fold.setOnClickListener(v -> {
+            if (!commandsShown.remove(id)) commandsShown.add(id);
+            render();
+        });
+        into.addView(folds(fold, open), topGap(4));
+        if (open) into.addView(codeBlock(this, shown), topGap(4));
+    }
+
+    /** The choices of a segmented control 44dp high. */
+    private LinearLayout roomy(LinearLayout segmented) {
+        for (int i = 0; i < segmented.getChildCount(); i++) segmented.getChildAt(i).setMinimumHeight(dp(this, 44));
+        return segmented;
+    }
+
     /** The command that gives an agent in another terminal Buddy's phone tools. */
     private void phoneToolsSection() {
         list.addView(sectionLabel(this, getString(R.string.setup_phone_tools)));
@@ -939,10 +1108,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         String[][][] rows = {{{"claude", "claude"}, {"codex", "codex"}, {"opencode", "opencode"}, {"agy", "agy"}},
                 {{"grok", "grok"}, {"copilot", "copilot"}, {"pi", "pi"}}};
         for (int i = 0; i < rows.length; i++) {
-            mcp.addView(segmented(this, rows[i], mcpAgent, true, v -> {
+            mcp.addView(roomy(segmented(this, rows[i], mcpAgent, true, v -> {
                 mcpAgent = v;
                 render();
-            }), topGap(i == 0 ? 12 : 6));
+            })), topGap(i == 0 ? 12 : 6));
         }
         String token = Prefs.token(this);
         String url = "http://127.0.0.1:" + McpServer.PORT + "/mcp";
@@ -952,12 +1121,12 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 // add` has no timeout option, so that line goes under the table it just wrote
                 ? "codex mcp add phone --url " + url + " --bearer-token-env-var BUDDY_TOKEN"
                 + " && sed -i '/^\\[mcp_servers\\.phone\\]$/a tool_timeout_sec = 600' ~/.codex/config.toml"
-                + " && echo 'export BUDDY_TOKEN=" + token + "' >> ~/.bashrc && export BUDDY_TOKEN=" + token
+                + " && " + keepInBashrc("BUDDY_TOKEN", token) + " && export BUDDY_TOKEN=" + token
                 : "opencode".equals(mcpAgent)
                 // OpenCode reads extra config from OPENCODE_CONFIG_CONTENT; keep it for every shell
-                ? "echo 'export OPENCODE_CONFIG_CONTENT='\\''{\"mcp\":{\"phone\":{\"type\":\"remote\",\"url\":\"" + url
+                ? keepInBashrc("OPENCODE_CONFIG_CONTENT", "'{\"mcp\":{\"phone\":{\"type\":\"remote\",\"url\":\"" + url
                 + "\",\"oauth\":false,\"timeout\":600000,\"headers\":{\"Authorization\":\"Bearer " + token
-                + "\"}}}}'\\''' >> ~/.bashrc && . ~/.bashrc"
+                + "\"}}}}'") + " && . ~/.bashrc"
                 : "agy".equals(mcpAgent)
                 // Antigravity keeps it in ~/.gemini/config/mcp_config.json
                 ? "agy mcp add --header 'Authorization: Bearer " + token + "' phone " + url
@@ -984,23 +1153,16 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 : "claude mcp remove -s user phone >/dev/null 2>&1; claude mcp add-json -s user phone '{\"type\":\"http\",\"url\":\"" + url
                 + "\",\"headers\":{\"Authorization\":\"Bearer " + token + "\"},\"timeout\":600000}'";
         // the token is masked on screen so screenshots never leak it
-        mcp.addView(codeBlock(this, cmd.replace(token, token.substring(0, 4) + "••••••••")), topGap(12));
-        Button copy = button(this, getString(R.string.setup_copy_command), false);
-        copy.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ms_content_copy, 0, 0, 0);
-        copy.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(TEXT));
-        copy.setCompoundDrawablePadding(dp(this, 8));
-        copy.setOnClickListener(v -> {
-            ClipboardManager cm = getSystemService(ClipboardManager.class);
-            cm.setPrimaryClip(ClipData.newPlainText("Buddy MCP", cmd));
-            Toast.makeText(this, R.string.setup_command_copied, Toast.LENGTH_SHORT).show();
-            if (Edition.ON_DEMAND_SERVICE) { // (the agent it is for works while Buddy isn't open: the switch below)
-                OutsideSessions.setTerminalTools(true);
-                render();
-            }
+        command(mcp, "phone", cmd.replace(token, token.substring(0, 4) + "••••••••"), "Buddy MCP", () -> cmd, () -> {
+            if (!Edition.ON_DEMAND_SERVICE) return;
+            OutsideSessions.setTerminalTools(true); // (the agent it is for works while Buddy isn't open: the switch below)
+            render();
         });
-        LinearLayout.LayoutParams cpp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 44));
-        cpp.topMargin = dp(this, 12);
-        mcp.addView(copy, cpp);
+        mcp.addView(textAction(this, getString(R.string.setup_new_key), v -> confirmSheet(this, getString(R.string.setup_new_key_ask),
+                getString(R.string.setup_new_key_info), getString(R.string.setup_new_key), true, true, () -> {
+                    ServerKey.renew(this);
+                    render();
+                })), topGap(4));
         if (Edition.ON_DEMAND_SERVICE) mcp.addView(OnDemandUi.terminalSwitch(this), topGap(4));
         fullRows("outside", mcp);
         addCard(mcp);
@@ -1016,12 +1178,14 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         LinearLayout tn = card();
         tn.setPaddingRelative(dp(this, 16), dp(this, 6), dp(this, 16), dp(this, 16));
         boolean on = Prefs.tailnetTools(this);
-        tn.addView(protect(switchRow(this, getString(R.string.setup_tailnet), getString(R.string.setup_tailnet_info), on,
-                v -> {
+        LinearLayout tw = infoSwitchRow(this, getString(R.string.setup_tailnet), getString(R.string.setup_tailnet_short),
+                getString(R.string.setup_tailnet_info), on, v -> {
                     Prefs.setTailnetTools(this, v);
                     if (Edition.ON_DEMAND_SERVICE) Tailnet.hold(this);
                     render();
-                })));
+                });
+        tw.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10)); // (the card has the room at the sides)
+        tn.addView(protect(tw), full());
         if (on) {
             java.net.InetAddress at = Tailnet.address(this);
             tn.addView(text(this, at == null ? getString(R.string.setup_tailnet_no_address)
@@ -1041,183 +1205,153 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                         + "$r.url --header (\"Authorization: \" + $r.headers.Authorization) }";
                 // any other MCP app: the npm bridge, which pairs the same way on its first tool call (mcp-bridge/README.md)
                 String other = "npx -y buddy-phone-bridge\nBUDDY_URL=http://" + at.getHostAddress() + ":" + McpServer.PORT;
-                for (String[] k : new String[][]{{"Claude Code · Mac · Linux · WSL", unix}, {"Claude Code · Windows PowerShell", windows},
-                        {"Other MCP apps (Node.js 18+): command and environment", other}}) {
-                    final String cmd = k[1];
-                    tn.addView(sectionLabel(this, k[0]), topGap(12));
-                    tn.addView(codeBlock(this, cmd), topGap(6));
-                    Button copy = button(this, getString(R.string.setup_copy_command), false);
-                    copy.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ms_content_copy, 0, 0, 0);
-                    copy.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(TEXT));
-                    copy.setCompoundDrawablePadding(dp(this, 8));
-                    copy.setOnClickListener(v -> {
-                        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy pairing", cmd));
-                        Toast.makeText(this, R.string.setup_command_copied, Toast.LENGTH_SHORT).show();
-                    });
-                    LinearLayout.LayoutParams cpp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 44));
-                    cpp.topMargin = dp(this, 8);
-                    tn.addView(copy, cpp);
-                }
+                tn.addView(roomy(segmented(this, new String[][]{{"unix", "Mac · Linux"}, {"windows", "Windows"},
+                        {"other", getString(R.string.setup_tailnet_others)}}, tailnetFor, false, v -> {
+                    tailnetFor = v;
+                    render();
+                })), topGap(12));
+                final String cmd = "windows".equals(tailnetFor) ? windows : "other".equals(tailnetFor) ? other : unix;
+                tn.addView(text(this, "windows".equals(tailnetFor) ? "Claude Code · Windows PowerShell" : "other".equals(tailnetFor)
+                        ? getString(R.string.setup_tailnet_others_info) : "Claude Code · Mac · Linux · WSL", 13, MUTED), topGap(8));
+                command(tn, "tailnet", cmd, "Buddy pairing", () -> cmd, null);
             }
             for (Tailnet.Device d : Tailnet.devices(this)) {
                 LinearLayout r = row(this);
                 r.setGravity(Gravity.CENTER_VERTICAL);
                 r.addView(text(this, d.name, 15, TEXT), weight1());
-                Button rm = button(this, getString(R.string.schedule_remove), false);
-                rm.setTextColor(ERR);
-                rm.setOnClickListener(v -> {
-                    Tailnet.remove(this, d.id);
-                    render();
-                });
-                r.addView(rm, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40)));
+                Button rm = dangerButton(this, getString(R.string.web_remove));
+                rm.setOnClickListener(v -> confirmSheet(this, getString(R.string.web_remove_title, d.name),
+                        getString(R.string.setup_tailnet_remove_text), getString(R.string.web_remove), true, true, () -> {
+                            Tailnet.remove(this, d.id);
+                            render();
+                        }));
+                r.addView(rm, wrap());
                 tn.addView(r, topGap(10));
             }
         }
         addCard(tn);
     }
 
-    /** Voice: how Buddy listens and speaks, its languages, the assistant gesture, live voice. */
-    private void voiceSection() {
-        LinearLayout vc = card();
-        vc.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 16));
-        vc.addView(fieldLabel(getString(R.string.setup_voice_input), null));
+    /** Voices that need an agent signed in: Claude's dictation Claude Code, ChatGPT's voice Codex. Otherwise greyed out. */
+    private java.util.Set<String> noVoice() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        if (!SetupState.planSignedIn(this, "claude")) out.add("claude");
+        if (!SetupState.planSignedIn(this, "codex")) out.add("chatgpt");
+        return out;
+    }
+
+    /** Voice, when the user speaks: what hears them, when it stops, their languages. */
+    private void listeningSection() {
+        LinearLayout g = section(getString(R.string.voice_you_speak), 16);
         String engine = Prefs.voiceEngine(this);
-        // Claude's dictation needs Claude Code signed in, ChatGPT's voice needs Codex: otherwise greyed out
-        java.util.Set<String> noVoice = new java.util.HashSet<>();
-        if (!SetupState.planSignedIn(this, "claude")) noVoice.add("claude");
-        if (!SetupState.planSignedIn(this, "codex")) noVoice.add("chatgpt");
-        vc.addView(segmented(this, Edition.DOWNLOADED_NATIVE ? new String[][]{{"phone", getString(R.string.setup_voice_phone)},
-                        {"parakeet", "Parakeet"}, {"claude", "Claude"}, {"chatgpt", "ChatGPT"}}
-                        : new String[][]{{"phone", getString(R.string.setup_voice_phone)}, {"claude", "Claude"}, {"chatgpt", "ChatGPT"}},
-                engine, false, v -> {
+        List<String[]> engines = new ArrayList<>();
+        engines.add(new String[]{"phone", getString(R.string.setup_voice_phone), getString(R.string.setup_voice_input_phone)});
+        if (Edition.DOWNLOADED_NATIVE) engines.add(new String[]{"parakeet", "Parakeet", getString(R.string.setup_voice_input_parakeet)});
+        engines.add(new String[]{"claude", "Claude", getString(R.string.setup_voice_input_claude)});
+        engines.add(new String[]{"chatgpt", "ChatGPT", getString(R.string.setup_voice_input_chatgpt)});
+        pickRow(g, R.string.setup_voice_input, getString("claude".equals(engine) ? R.string.agents_on_claude
+                : "chatgpt".equals(engine) ? R.string.agents_on_chatgpt
+                : "parakeet".equals(engine) ? R.string.voice_input_parakeet_short : R.string.voice_input_phone_short),
+                null, engines.toArray(new String[0][]), engine, v -> {
                     if ("parakeet".equals(engine) && !"parakeet".equals(v)) Parakeet.stopLater(); // its memory, at once
                     Prefs.setVoiceEngine(this, v);
-                    render();
-                }, noVoice, this::needSignIn), topGap(8));
-        String engineNote = getString("claude".equals(engine) ? R.string.setup_voice_input_claude
-                : "chatgpt".equals(engine) ? R.string.setup_voice_input_chatgpt
-                : "parakeet".equals(engine) ? R.string.setup_voice_input_parakeet : R.string.setup_voice_input_phone);
-        vc.addView(text(this, engineNote, 13, MUTED), topGap(8));
-        if (Edition.DOWNLOADED_NATIVE && "parakeet".equals(engine)) parakeetRow(vc);
+                });
+        if (Edition.DOWNLOADED_NATIVE && "parakeet".equals(engine)) parakeetRow(padded(g));
         // when listening ends: the engine waits for quiet, which noise around never gives (#60)
-        vc.addView(fieldLabel(getString(R.string.setup_voice_pause), null), topGap(16));
-        vc.addView(segmented(this, new String[][]{{"0", getString(R.string.setup_voice_auto)},
+        pickRow(g, R.string.setup_voice_pause, null, getString(R.string.setup_voice_pause_info),
+                new String[][]{{"0", getString(R.string.setup_voice_auto)},
                         {"1000", getString(R.string.rules_seconds, 1)}, {"2000", getString(R.string.rules_seconds, 2)},
-                        {"3000", getString(R.string.rules_seconds, 3)}},
-                String.valueOf(Prefs.voicePauseMs(this)), false, v -> {
-                    Prefs.setVoicePauseMs(this, Long.parseLong(v));
-                    render();
-                }), topGap(8));
-        vc.addView(text(this, getString(R.string.setup_voice_pause_info), 13, MUTED), topGap(8));
-        vc.addView(fieldLabel(getString(R.string.setup_voice_max), null), topGap(16));
-        vc.addView(segmented(this, new String[][]{{"0", getString(R.string.setup_voice_no_limit)},
+                        {"3000", getString(R.string.rules_seconds, 3)}, {"-1", getString(R.string.setup_voice_pause_off)}},
+                String.valueOf(Prefs.voicePauseMs(this)), v -> Prefs.setVoicePauseMs(this, Long.parseLong(v)));
+        pickRow(g, R.string.setup_voice_max, null, null, new String[][]{{"0", getString(R.string.setup_voice_no_limit)},
                         {"60000", getString(R.string.rules_minutes, 1)}, {"120000", getString(R.string.rules_minutes, 2)},
                         {"300000", getString(R.string.rules_minutes, 5)}},
-                String.valueOf(Prefs.voiceMaxMs(this)), false, v -> {
-                    Prefs.setVoiceMaxMs(this, Long.parseLong(v));
+                String.valueOf(Prefs.voiceMaxMs(this)), v -> Prefs.setVoiceMaxMs(this, Long.parseLong(v)));
+        languageRows(g);
+        // on its own, whether replies are read aloud or not (#56)
+        g.addView(infoSwitchRow(this, getString(R.string.setup_pause_listening), getString(R.string.voice_pause_short),
+                getString(R.string.setup_pause_listening_info), Prefs.pauseMediaForListening(this), on -> {
+                    Prefs.setPauseMediaForListening(this, on);
+                    if (on) mediaAccess();
+                }));
+    }
+
+    /** A row with the value of a choice; a tap opens its sheet (see PickSheet). about: what the sheet says over it. */
+    void pickRow(LinearLayout g, int title, String line, String about, String[][] options, String now, Pick l) {
+        String shown = "";
+        for (String[] o : options) if (o[0].equals(now)) shown = o[1];
+        g.addView(linkRow(this, getString(title), line, shown, v -> PickSheet.show(this, getString(title), about, options, now,
+                noVoice(), false, picked -> {
+                    l.onPick(picked);
                     render();
-                }), topGap(8));
-        vc.addView(fieldLabel(getString(R.string.setup_voice_output), null), topGap(16));
-        String speech = Prefs.speechEngine(this);
-        vc.addView(snug(segmented(this, new String[][]{{"phone", getString(R.string.setup_voice_phone)}, {"chatgpt", "ChatGPT"},
-                        {"elevenlabs", "ElevenLabs"}, {"server", getString(R.string.setup_voice_server)}},
-                speech, false, v -> {
-            Prefs.setSpeechEngine(this, v);
-            render();
-        }, noVoice, this::needSignIn)), topGap(8));
-        vc.addView(text(this, getString("chatgpt".equals(speech) ? R.string.setup_voice_output_chatgpt
-                : "elevenlabs".equals(speech) ? R.string.setup_voice_output_elevenlabs
-                : "server".equals(speech) ? R.string.setup_voice_output_server
-                : R.string.setup_voice_output_phone), 13, MUTED), topGap(8));
-        if ("phone".equals(speech)) {
-            // which installed engine reads (Marmalade, Google…): by default the phone's own choice, followed when it changes
-            String pkg = Voice.wantedEngine(this); // (drops a pin whose engine is gone)
-            String pinned = Prefs.ttsEngine(this);
-            String name = pkg == null || pkg.isEmpty() ? getString(R.string.setup_tts_system_default)
-                    : (pinned.isEmpty() ? getString(R.string.setup_tts_system_default) + " · " + Voice.engineLabel(this, pkg)
-                    : Voice.engineLabel(this, pkg));
-            LinearLayout tr = row(this);
-            tr.setGravity(Gravity.CENTER_VERTICAL);
-            tr.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
-            tr.setBackgroundResource(ripple(this, false));
-            LinearLayout tt = column(this);
-            tt.addView(title(this, getString(R.string.setup_tts_engine), 15));
-            TextView sub = text(this, name, 13, MUTED);
-            sub.setPaddingRelative(0, dp(this, 2), 0, 0);
-            tt.addView(sub);
-            tr.addView(tt, weight1());
-            tr.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-            tr.setOnClickListener(v -> ttsEngineSheet());
-            vc.addView(tr, topGap(8));
-        }
-        if ("elevenlabs".equals(speech)) elevenLabsRows(vc);
-        if ("server".equals(speech)) speechServerRow(vc);
-        if ("chatgpt".equals(speech)) {
-            LinearLayout voices = segmented(this, CodexSpeech.VOICES, Prefs.speechVoice(this), false, v -> {
-                Prefs.setSpeechVoice(this, v);
-                render();
-                Voice.stopSpeaking();
-                Voice.speak(this, getString(R.string.setup_voice_sample));
-            });
-            vc.addView(voices, topGap(8));
-        }
-        vc.addView(fieldLabel(getString(R.string.setup_languages), Voice.languageName(Prefs.voiceLang(this))), topGap(16));
-        TextView lh = text(this, getString(R.string.setup_languages_hint), 13, MUTED);
-        vc.addView(lh, topGap(4));
-        java.util.List<String> chosen = new java.util.ArrayList<>(java.util.Arrays.asList(Prefs.voiceLangs(this).split(",")));
-        LinearLayout chipRow = null;
-        int inRow = 0;
-        for (String[] lang : Voice.LANGUAGES) {
-            if (chipRow == null || inRow == 3) {
-                chipRow = row(this);
-                vc.addView(chipRow, topGap(8));
-                inRow = 0;
-            }
-            boolean on = chosen.contains(lang[0]);
-            boolean def = lang[0].equals(Prefs.voiceLang(this));
-            TextView chip = text(this, (def ? "★ " : "") + lang[1], 13, on ? ACCENT_TEXT : TEXT);
-            chip.setTypeface(sans(this, on ? 600 : 400));
-            chip.setGravity(Gravity.CENTER);
-            chip.setSingleLine(true);
-            chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            chip.setPaddingRelative(dp(this, 8), dp(this, 8), dp(this, 8), dp(this, 8));
-            chip.setBackground(on ? outlined(this, ACCENT_SOFT, 10, Theme.withAlpha(ACCENT, 0x66), 1)
-                    : outlined(this, 0x00000000, 10, OUTLINE, 1));
-            chip.setOnClickListener(v -> {
-                java.util.List<String> cur = new java.util.ArrayList<>(java.util.Arrays.asList(Prefs.voiceLangs(this).split(",")));
-                if (cur.contains(lang[0])) {
-                    if (cur.size() == 1) return; // keep at least one
-                    cur.remove(lang[0]);
-                } else {
-                    cur.add(lang[0]);
-                }
-                Prefs.setVoiceLangs(this, android.text.TextUtils.join(",", cur));
-                render();
-            });
-            chip.setOnLongClickListener(v -> {
-                java.util.List<String> cur = new java.util.ArrayList<>(java.util.Arrays.asList(Prefs.voiceLangs(this).split(",")));
-                if (!cur.contains(lang[0])) cur.add(0, lang[0]);
-                Prefs.setVoiceLangs(this, android.text.TextUtils.join(",", cur));
-                Prefs.setVoiceLang(this, lang[0]);
+                }, this::needSignIn)));
+    }
+
+    /** The languages the user speaks, as chips, and which of them Buddy listens for at first. */
+    private void languageRows(LinearLayout g) {
+        List<String> chosen = java.util.Arrays.asList(Prefs.voiceLangs(this).split(","));
+        LinearLayout box = padded(g);
+        box.addView(title(this, getString(R.string.setup_languages), 15));
+        Ui.Flow chips = new Ui.Flow(this, 8);
+        for (String lang : chosen) {
+            View chip = chip(Voice.languageName(lang), true);
+            chip.setOnClickListener(v -> languagesSheet());
+            chip.setOnLongClickListener(v -> { // (the quick way to the row under it)
+                Prefs.setVoiceLang(this, lang);
                 render();
                 return true;
             });
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-            if (inRow > 0) cp.setMarginStart(dp(this, 6));
-            chipRow.addView(chip, cp);
-            inRow++;
+            chips.addView(chip);
         }
-        while (chipRow != null && inRow++ < 3) chipRow.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        // what long-pressing power does once Buddy is the phone's assistant app (AssistActivity)
-        vc.addView(fieldLabel(getString(R.string.setup_assist), null), topGap(16));
-        fullRows("assist", vc);
-        vc.addView(text(this, getString(R.string.setup_assist_info), 13, MUTED), topGap(8));
-        // (only the full Buddy's bubble listens over the lock screen)
-        if (Edition.FULL) vc.addView(switchRow(this, getString(R.string.setup_assist_unlocked), getString(R.string.setup_assist_unlocked_info),
-                Prefs.assistUnlockedOnly(this), on -> Prefs.setAssistUnlockedOnly(this, on)), topGap(8));
-        fullRows("voice", vc);
-        addCard(vc);
+        View add = chip(getString(R.string.perms_add), false);
+        add.setOnClickListener(v -> languagesSheet());
+        chips.addView(add);
+        box.addView(chips, topGap(10));
+        String now = Prefs.voiceLang(this);
+        List<String[]> options = new ArrayList<>();
+        for (String lang : chosen) options.add(new String[]{lang, Voice.languageName(lang)});
+        if (chosen.size() == 1) g.addView(linkRow(this, getString(R.string.setup_languages_default), null, Voice.languageName(now), null));
+        else pickRow(g, R.string.setup_languages_default, null, getString(R.string.setup_languages_tip),
+                options.toArray(new String[0][]), now, v -> Prefs.setVoiceLang(this, v));
+    }
 
+    private TextView chip(String name, boolean on) {
+        TextView t = text(this, name, 14, on ? ACCENT_TEXT : TEXT);
+        t.setTypeface(sans(this, on ? 600 : 500));
+        t.setGravity(Gravity.CENTER);
+        t.setMinHeight(dp(this, 44));
+        t.setMinWidth(dp(this, 56));
+        t.setPaddingRelative(dp(this, 14), dp(this, 8), dp(this, 14), dp(this, 8));
+        t.setBackground(rounded(this, on ? ACCENT_SOFT : CARD2, 22));
+        return t;
+    }
+
+    /** Every language Buddy can listen for, each with a switch; one stays on. */
+    private void languagesSheet() {
+        LinearLayout c = column(this);
+        sheetTitle(c, getString(R.string.setup_languages), getString(R.string.setup_languages_pick));
+        LinearLayout g = sheetGroup(this, c, null, 16);
+        for (String[] lang : Voice.languages(this)) {
+            final SwitchRow[] r = new SwitchRow[1];
+            r[0] = (SwitchRow) switchRow(this, lang[1], null, java.util.Arrays.asList(Prefs.voiceLangs(this).split(",")).contains(lang[0]), on -> {
+                List<String> cur = new ArrayList<>(java.util.Arrays.asList(Prefs.voiceLangs(this).split(",")));
+                if (on) cur.add(lang[0]);
+                else if (cur.size() > 1) cur.remove(lang[0]);
+                else r[0].set(true); // keep at least one
+                Prefs.setVoiceLangs(this, android.text.TextUtils.join(",", cur));
+                render();
+            });
+            g.addView(r[0]);
+        }
+        bottomSheet(this, c).show();
+    }
+
+    /** What long-pressing power does once Buddy is the phone's assistant app (AssistActivity). */
+    private void assistSection() {
+        LinearLayout g = section(getString(R.string.voice_power), 16);
+        fullRows("assist", g); // (only the full Buddy's bubble can start a call, or listens over the lock screen)
+        if (g.getChildCount() == 0) g.addView(linkRow(this, getString(R.string.setup_assist), null, null,
+                v -> infoSheet(this, getString(R.string.setup_assist), getString(R.string.setup_assist_info))));
     }
 
     /** Remote Control, the Codex session for the ChatGPT app, SSH; chats left from the Termux days. */
@@ -1268,7 +1402,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         // a Codex session for the ChatGPT app (CodexRemote)
         rcc.addView(divider(), lineParams());
         boolean codexIn = SetupState.planSignedIn(this, "codex");
-        rcc.addView(switchRow(this, getString(R.string.setup_codex_session), getString(R.string.setup_codex_session_info),
+        rcc.addView(infoSwitchRow(this, getString(R.string.setup_codex_session), getString(R.string.setup_codex_session_short),
+                getString(R.string.setup_codex_session_info),
                 Prefs.codexRemote(this), on -> {
             if (on && !codexIn) {
                 Toast.makeText(this, getString(R.string.setup_set_up_first, "Codex"), Toast.LENGTH_LONG).show();
@@ -1286,13 +1421,14 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             CodexRemote.State cr = CodexRemote.state;
             cs.addView(dot(this, cr == CodexRemote.State.ACTIVE ? OK : cr == CodexRemote.State.ERROR ? ERR : ACCENT, 8));
             TextView cst = monoText(this, cr == CodexRemote.State.ACTIVE ? getString(R.string.setup_codex_active)
+                    : cr == CodexRemote.State.READY ? getString(R.string.setup_codex_ready)
                     : cr == CodexRemote.State.ERROR ? CodexRemote.detail
                     : getString(cr == CodexRemote.State.STARTING ? R.string.setup_remote_starting : R.string.setup_remote_stopped),
                     12, cr == CodexRemote.State.ERROR ? ERR : MUTED);
             cst.setPaddingRelative(dp(this, 8), 0, 0, 0);
             cs.addView(cst, weight1());
             rcc.addView(cs, full());
-            if (cr == CodexRemote.State.ACTIVE) {
+            if (cr == CodexRemote.State.READY || cr == CodexRemote.State.ACTIVE) {
                 Button pairBtn = button(this, getString(R.string.setup_codex_pair), false);
                 pairBtn.setOnClickListener(v -> codexPairSheet());
                 LinearLayout.LayoutParams pbp = wrap();
@@ -1326,19 +1462,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 how.setPaddingRelative(dp(this, 16), 0, dp(this, 16), dp(this, 16));
                 how.addView(text(this, getString(R.string.setup_ssh_how), 13, MUTED));
                 // the one-time code is made when the command is copied, and masked here
-                how.addView(codeBlock(this, sshCommand("••••••••")), topGap(10));
-                Button sshCopy = button(this, getString(R.string.setup_copy_command), false);
-                sshCopy.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ms_content_copy, 0, 0, 0);
-                sshCopy.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(TEXT));
-                sshCopy.setCompoundDrawablePadding(dp(this, 8));
-                sshCopy.setOnClickListener(v -> {
-                    ClipboardManager cm = getSystemService(ClipboardManager.class);
-                    cm.setPrimaryClip(ClipData.newPlainText("Buddy SSH", sshCommand(SshServer.newCode())));
-                    Toast.makeText(this, R.string.setup_command_copied, Toast.LENGTH_SHORT).show();
-                });
-                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 44));
-                sp.topMargin = dp(this, 12);
-                how.addView(sshCopy, sp);
+                String shown = SshServer.command(this, "••••••••");
+                if (shown != null) command(how, "ssh", shown, "Buddy SSH", () -> SshServer.command(this, SshServer.newCode()), null);
                 rcc.addView(how, full());
             }
         }
@@ -1371,34 +1496,54 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     }
 
-    /** Reading replies aloud, and what goes with it. */
+    /** Voice, when Buddy speaks: whether it reads replies aloud, with which voice, and what goes with it. */
     private void readAloudSection() {
-        LinearLayout ex = card();
+        LinearLayout g = section(getString(R.string.voice_buddy_speaks), 16);
         final boolean speak = Prefs.speakReplies(this);
-        LinearLayout pauseMedia = switchRow(this, getString(R.string.setup_pause_media),
+        g.addView(switchRow(this, getString(R.string.setup_read_aloud), getString(R.string.setup_read_aloud_info),
+                speak, on -> {
+                    Prefs.setSpeakReplies(this, on);
+                    if (!on) Voice.stopSpeaking();
+                    render();
+                }));
+        String speech = Prefs.speechEngine(this);
+        pickRow(g, R.string.setup_voice, "phone".equals(speech) ? getString(R.string.voice_output_phone_short)
+                : "chatgpt".equals(speech) ? getString(R.string.agents_on_chatgpt) : null, null, new String[][]{
+                {"phone", getString(R.string.setup_voice_phone), getString(R.string.setup_voice_output_phone)},
+                {"chatgpt", "ChatGPT", getString(R.string.setup_voice_output_chatgpt)},
+                {"elevenlabs", "ElevenLabs", getString(R.string.setup_voice_output_elevenlabs)},
+                {"server", getString(R.string.setup_voice_server), getString(R.string.setup_voice_output_server)}},
+                speech, v -> Prefs.setSpeechEngine(this, v));
+        if ("phone".equals(speech)) {
+            // which installed engine reads (Marmalade, Google…): by default the phone's own choice, followed when it changes
+            String pkg = Voice.wantedEngine(this); // (drops a pin whose engine is gone)
+            String pinned = Prefs.ttsEngine(this);
+            String name = pkg == null || pkg.isEmpty() ? getString(R.string.setup_tts_system_default)
+                    : (pinned.isEmpty() ? getString(R.string.setup_tts_system_default) + " · " + Voice.engineLabel(this, pkg)
+                    : Voice.engineLabel(this, pkg));
+            g.addView(linkRow(this, getString(R.string.setup_tts_engine), name, null, v -> ttsEngineSheet()));
+        }
+        if ("elevenlabs".equals(speech)) elevenLabsRows(g);
+        if ("server".equals(speech)) speechServerRow(g);
+        if ("chatgpt".equals(speech)) pickRow(g, R.string.voice_chatgpt_voice, null, null, CodexSpeech.VOICES, Prefs.speechVoice(this), v -> {
+            Prefs.setSpeechVoice(this, v);
+            sample();
+        });
+        LinearLayout pauseMedia = infoSwitchRow(this, getString(R.string.setup_pause_media), getString(R.string.voice_pause_short),
                 getString(R.string.setup_pause_media_info), speak && Prefs.pauseMediaForSpeech(this),
                 on -> {
                     Prefs.setPauseMediaForSpeech(this, on);
                     if (on) mediaAccess();
                 });
         onlyWhileSpeaking(pauseMedia, speak);
-        // while Buddy listens: on its own, whether replies are read aloud or not (#56)
-        ex.addView(switchRow(this, getString(R.string.setup_pause_listening), getString(R.string.setup_pause_listening_info),
-                Prefs.pauseMediaForListening(this), on -> {
-                    Prefs.setPauseMediaForListening(this, on);
-                    if (on) mediaAccess();
-                }), full());
-        ex.addView(divider(), lineParams());
-        ex.addView(switchRow(this, getString(R.string.setup_read_aloud), getString(R.string.setup_read_aloud_info),
-                speak, on -> {
-                    Prefs.setSpeakReplies(this, on);
-                    if (!on) Voice.stopSpeaking();
-                    render();
-                }), full());
-        ex.addView(divider(), lineParams());
-        ex.addView(pauseMedia, full());
-        fullRows("voice cards", ex);
-        addCard(ex);
+        g.addView(pauseMedia);
+        fullRows("voice cards", g);
+    }
+
+    /** A sentence in the voice just chosen. */
+    private void sample() {
+        Voice.stopSpeaking();
+        Voice.speak(this, getString(R.string.setup_voice_sample));
     }
 
     /** Pausing media was switched on: Buddy sees what plays through notification access, so that comes next if it's off. */
@@ -1418,159 +1563,90 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         r.setClickable(speak);
     }
 
-    /** Safety and approvals: what agents may do in which app, notification rules, Linux tools, Buddy's own screens. */
+    /** Safety and approvals: what agents may do in which app, notifications, Linux tools, Buddy's own screens. */
     private void safetySection() {
-        LinearLayout ex = card();
-        LinearLayout rules = listRow(this);
-        rules.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout rt = column(this);
-        rt.addView(title(this, getString(R.string.setup_rules), 15));
-        rt.addView(text(this, getString(R.string.setup_rules_info), 13, MUTED), topGap(2));
-        rules.addView(rt, weight1());
-        int ruleCount = Rules.all(this).size();
-        if (ruleCount > 0) {
-            TextView rc = monoText(this, String.valueOf(ruleCount), 13, Prefs.rulesOn(this) ? ACCENT_TEXT : MUTED);
-            rc.setPaddingRelative(dp(this, 12), 0, dp(this, 4), 0);
-            rules.addView(rc);
-        }
-        rules.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
-        rules.setOnClickListener(v -> startActivity(new android.content.Intent(this, RulesActivity.class)));
-        ex.addView(rules, full());
-        ex.addView(divider(), lineParams());
-        ex.addView(protect(switchRow(this, getString(R.string.setup_notice_reply), getString(R.string.setup_notice_reply_info),
-                Prefs.noticeReply(this), on -> Prefs.setNoticeReply(this, on))), full());
-        ex.addView(divider(), lineParams());
-        LinearLayout perms = listRow(this);
-        perms.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout pt = column(this);
-        pt.addView(title(this, getString(R.string.setup_app_permissions), 15));
-        pt.addView(text(this, getString(R.string.setup_app_permissions_info), 13, MUTED), topGap(2));
-        perms.addView(pt, weight1());
-        perms.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
-        perms.setOnClickListener(v -> startActivity(new android.content.Intent(this, AppPermissionsActivity.class)));
-        ex.addView(perms, full());
-        fullRows("new apps", ex);
-        ex.addView(divider(), lineParams());
+        LinearLayout apps = section(Edition.FULL ? getString(R.string.safety_apps) : null, 16);
+        apps.addView(linkRow(this, getString(R.string.setup_app_permissions), getString(R.string.setup_app_permissions_short), null,
+                v -> startActivity(new Intent(this, AppPermissionsActivity.class))));
+        fullRows("new apps", apps);
+
+        LinearLayout notices = section(getString(R.string.walk_notify), 16);
+        int on = rulesRunning(), all = Rules.all(this).size();
+        notices.addView(linkRow(this, getString(R.string.setup_rules), getString(R.string.setup_rules_short),
+                all == 0 ? null : on == 0 ? getString(R.string.rules_tag_off) : getString(R.string.safety_rules_on, on),
+                v -> startActivity(new Intent(this, RulesActivity.class))));
+        notices.addView(protect(infoSwitchRow(this, getString(R.string.setup_notice_reply), getString(R.string.setup_notice_reply_short),
+                getString(R.string.setup_notice_reply_info), Prefs.noticeReply(this), now -> Prefs.setNoticeReply(this, now))));
+
+        LinearLayout linux = section(getString(R.string.check_linux), 16);
         final boolean dev = Prefs.devMode(this);
-        ex.addView(protect(switchRow(this, getString(R.string.setup_dev_mode), getString(R.string.setup_dev_mode_info),
-                dev, on -> {
-            Prefs.setDevMode(this, on);
-            render();
-        })), full());
-        if (Linux.installed(this)) { // what is in Buddy's Linux, and the way to get files in and out of it
-            ex.addView(divider(), lineParams());
-            LinearLayout files = listRow(this);
-            files.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout ft = column(this);
-            ft.addView(title(this, getString(R.string.files_title), 15));
-            ft.addView(text(this, getString(R.string.files_row_info), 13, MUTED), topGap(2));
-            files.addView(ft, weight1());
-            files.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
-            files.setOnClickListener(v -> startActivity(new android.content.Intent(this, FilesActivity.class)));
-            ex.addView(files, full());
-        }
-        fullRows("agents tap", ex);
-        if (dev) {
+        LinearLayout tools = column(this);
+        tools.addView(protect(infoSwitchRow(this, getString(R.string.setup_dev_mode), getString(R.string.setup_dev_mode_short),
+                getString(R.string.setup_dev_mode_info), dev, now -> {
+                    Prefs.setDevMode(this, now);
+                    render();
+                })), full());
+        if (dev) { // (right under its switch: what it means while it's on)
             LinearLayout.LayoutParams wp = full();
             wp.setMargins(dp(this, 12), 0, dp(this, 12), dp(this, 12));
-            ex.addView(warning(this, getString(R.string.setup_dev_mode_warning)), wp);
+            tools.addView(warning(this, getString(R.string.setup_dev_mode_warning)), wp);
         }
-        addCard(ex);
+        linux.addView(tools);
+        if (Linux.installed(this)) { // what is in Buddy's Linux, and the way to get files in and out of it
+            linux.addView(linkRow(this, getString(R.string.files_title), getString(R.string.files_row_info), null,
+                    v -> startActivity(new Intent(this, FilesActivity.class))));
+        }
+        fullRows("agents tap", list);
     }
 
     /** Background and automation: background mode, scheduled tasks and routines (the background browser follows). */
     private void automationSection() {
-        LinearLayout ex = card();
-        fullRows("background", ex);
-        View sch = navRow(R.drawable.ms_schedule, getString(R.string.schedules_title), getString(R.string.schedules_row), false,
-                SchedulesActivity.class);
-        sch.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
-        ex.addView(sch, full());
-        fullRows("routines", ex);
-        addCard(ex);
+        LinearLayout g = section(null, 68);
+        fullRows("background", g);
+        g.addView(lead(linkRow(this, getString(R.string.schedules_title), getString(R.string.schedules_row), null,
+                v -> startActivity(new Intent(this, SchedulesActivity.class))), iconTile(this, R.drawable.ms_schedule)));
+        fullRows("routines", g);
     }
 
     /** MCP servers and skills: what agents get on top of the phone tools. */
     private void connectionsSection() {
-        LinearLayout ex = card();
-        View tl = toolsRow();
-        tl.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
-        ex.addView(tl, full());
-        ex.addView(divider(), lineParams());
-        View ms = mcpRow();
-        ms.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
-        ex.addView(ms, full());
+        LinearLayout ex = rowGroup(this, CARD, 68);
+        ex.addView(toolsRow(), full());
+        ex.addView(mcpRow(), full());
         if (Edition.PLAY) Edition.toolProviderRow(this, ex);
-        ex.addView(divider(), lineParams());
-        View sk = skillsRow();
-        sk.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
-        ex.addView(sk, full());
-        ex.addView(divider(), lineParams());
-        int paired = WebDevices.devices(this).size();
-        View od = navRow(R.drawable.ms_devices, getString(R.string.web_title), !WebDevices.on(this) ? getString(R.string.web_row)
-                : getResources().getQuantityString(R.plurals.web_row_paired, paired, paired), WebDevices.on(this), OtherDevicesActivity.class);
-        od.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
-        ex.addView(od, full());
+        ex.addView(skillsRow(), full());
+        // (watches come in over Bluetooth, also with the switch for browsers off)
+        int watches = WatchLink.watches(this).size(), paired = watches + (WebDevices.on(this) ? WebDevices.devices(this).size() : 0);
+        boolean others = WebDevices.on(this) || watches > 0;
+        ex.addView(toolLink(R.drawable.ms_devices, getString(R.string.web_title), !others ? getString(R.string.web_row)
+                : getResources().getQuantityString(R.plurals.web_row_paired, paired, paired), OtherDevicesActivity.class), full());
         addCard(ex);
     }
 
-    /** Backup and about: backup, storage, updates, help, the setup check. */
+    /** Backup and about: backup, storage, updates, help, the setup check, the licences and the privacy policy. */
     private void aboutSection() {
-        LinearLayout ex = card();
-        View bk = navRow(R.drawable.ms_backup, getString(R.string.backup_title), getString(R.string.backup_row), false,
-                BackupActivity.class);
-        bk.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
-        ex.addView(bk, full());
-        ex.addView(divider(), lineParams());
-        View st = navRow(R.drawable.ms_dns, getString(R.string.storage_title), getString(R.string.storage_row), false,
-                StorageActivity.class);
-        st.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
-        ex.addView(st, full());
-        ex.addView(divider(), lineParams());
-        fullRows("updates", ex);
-        LinearLayout help = listRow(this);
-        help.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout hp = column(this);
-        hp.addView(title(this, getString(R.string.setup_help), 15));
-        hp.addView(text(this, getString(R.string.setup_help_info), 13, MUTED), topGap(2));
-        help.addView(hp, weight1());
-        help.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
-        help.setOnClickListener(v -> {
+        LinearLayout g = section(null, 16);
+        g.addView(linkRow(this, getString(R.string.backup_title), getString(R.string.backup_row), null,
+                v -> startActivity(new Intent(this, BackupActivity.class))));
+        g.addView(linkRow(this, getString(R.string.storage_title), getString(R.string.storage_row), null,
+                v -> startActivity(new Intent(this, StorageActivity.class))));
+        fullRows("updates", g);
+        g.addView(linkRow(this, getString(R.string.setup_help), getString(R.string.setup_help_info), null, v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Edition.GUIDE_URL)));
             } catch (Exception ignored) {
             }
-        });
-        ex.addView(help, full());
-        ex.addView(divider(), lineParams());
-        LinearLayout check = listRow(this);
-        check.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout ck = column(this);
-        ck.addView(title(this, getString(R.string.check_title), 15));
-        ck.addView(text(this, getString(R.string.check_info), 13, MUTED), topGap(2));
-        check.addView(ck, weight1());
-        check.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
-        check.setOnClickListener(v -> startActivity(new Intent(this, CheckActivity.class)));
-        ex.addView(check, full());
-        addCard(ex);
-    }
-
-    /** The version, the licences and the privacy policy. */
-    private void footer() {
+        }));
+        g.addView(linkRow(this, getString(R.string.check_title), getString(R.string.check_info), null,
+                v -> startActivity(new Intent(this, CheckActivity.class))));
+        LinearLayout legal = section(null, 16);
+        legal.addView(linkRow(this, getString(R.string.setup_licences), null, null, v -> licences()));
+        legal.addView(linkRow(this, getString(R.string.setup_privacy_policy), null, null, v -> openUrl(Edition.PRIVACY_URL)));
         TextView ver = monoText(this, "buddy " + BuildInfo.VERSION + " · " + getPackageName(), 12, MUTED);
         ver.setGravity(Gravity.CENTER);
-        ver.setPaddingRelative(0, dp(this, 24), 0, 0);
+        ver.setTextIsSelectable(true); // (for a report)
+        ver.setPaddingRelative(dp(this, 20), dp(this, 24), dp(this, 20), 0);
         list.addView(ver, full());
-        TextView lic = text(this, getString(R.string.setup_licences), 13, ACCENT_TEXT);
-        lic.setGravity(Gravity.CENTER);
-        lic.setPaddingRelative(0, dp(this, 8), 0, dp(this, 4));
-        lic.setOnClickListener(v -> licences());
-        list.addView(lic, full());
-        TextView priv = text(this, getString(R.string.setup_privacy_policy), 13, ACCENT_TEXT);
-        priv.setGravity(Gravity.CENTER);
-        priv.setPaddingRelative(0, dp(this, 4), 0, dp(this, 8));
-        priv.setOnClickListener(v -> openUrl(Edition.PRIVACY_URL));
-        list.addView(priv, full());
     }
 
     // ------------------------------------------------------------- setup card
@@ -1586,6 +1662,17 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         s.action2 = action2;
         s.l2 = l2;
         return s;
+    }
+
+    /** A line of the setup card that opens something, 44dp high. */
+    private View cardLink(String label, View.OnClickListener l) {
+        TextView t = text(this, label, 14, ACCENT_TEXT);
+        t.setTypeface(sans(this, 600));
+        t.setMinHeight(dp(this, 44));
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setBackgroundResource(ripple(this, false));
+        t.setOnClickListener(l);
+        return t;
     }
 
     private void setupCard(Step[] steps) {
@@ -1629,19 +1716,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
         if (!complete || open) { // with setup done, the opened card still offers the guide: to pick another agent
             // or a local model the guided way. It then starts at the choice of agent, not at its last step.
-            TextView guide = text(this, getString(R.string.setup_open_guide), 14, ACCENT_TEXT);
-            guide.setTypeface(sans(this, 600));
-            guide.setPaddingRelative(0, dp(this, 12), 0, 0);
-            guide.setOnClickListener(v -> startActivity(new Intent(this, OnboardingActivity.class).putExtra("again", complete)));
-            c.addView(guide);
-        }
-        int missing = SetupState.missing(this).size();
-        if (missing > 0) { // each permission Buddy still needs, one screen after another (Check Buddy walks them)
-            TextView walk = text(this, getString(R.string.walk_button, missing), 14, ACCENT_TEXT);
-            walk.setTypeface(sans(this, 600));
-            walk.setPaddingRelative(0, dp(this, 12), 0, 0);
-            walk.setOnClickListener(v -> startActivity(new Intent(this, CheckActivity.class).putExtra("walk", true)));
-            c.addView(walk);
+            c.addView(cardLink(getString(R.string.setup_open_guide),
+                    v -> startActivity(new Intent(this, OnboardingActivity.class).putExtra("again", complete))), full());
         }
         if (!open) {
             TextView s = text(this, complete ? getString(R.string.setup_all_set)
@@ -1658,7 +1734,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 FrameLayout circle = new FrameLayout(this);
                 if (isDone) {
                     circle.setBackground(oval(OK));
-                    ImageView ck = icon(this, R.drawable.ms_check, 0xFFFFFFFF, 16);
+                    ImageView ck = icon(this, R.drawable.ms_check, BG, 16);
                     circle.addView(ck, new FrameLayout.LayoutParams(dp(this, 16), dp(this, 16), Gravity.CENTER));
                 } else {
                     circle.setBackground(outlined(this, 0x00000000, 12, isNext ? ACCENT : CARD2, 2));
@@ -1705,9 +1781,20 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 c.addView(r, full());
             }
         }
+        // the permissions Buddy still needs, one screen after another (Check Buddy walks them): last, and not when the
+        // step above asks for that very one
+        java.util.List<String> missing = SetupState.missing(this);
+        String asked = next < 0 || !open || steps[next].permission == null ? "" : steps[next].permission;
+        if (missing.size() > (missing.contains(asked) ? 1 : 0)) {
+            LinearLayout.LayoutParams wp = full();
+            wp.topMargin = dp(this, 8);
+            c.addView(cardLink(getString(R.string.setup_missing_permissions, missing.size()),
+                    v -> startActivity(new Intent(this, CheckActivity.class).putExtra("walk", true))), wp);
+        }
         LinearLayout.LayoutParams p = full();
-        p.setMargins(dp(this, 16), dp(this, 14), dp(this, 16), 0);
+        p.setMargins(dp(this, 16), dp(this, complete ? 20 : 14), dp(this, 16), 0);
         list.addView(c, p);
+        if (complete) setupDone = c;
     }
 
     // ----------------------------------------------------------- appearance
@@ -1907,14 +1994,13 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         final Dialog d = bottomSheet(this, c);
         apply.setOnClickListener(v -> {
             String a = Mirrors.address(alpine.getText().toString());
-            String typedNpm = npm.getText().toString().trim();
-            String n = typedNpm.isEmpty() ? "" : Mirrors.address(typedNpm);
+            String n = Mirrors.npm(npm.getText().toString());
             if (a == null || n == null) {
                 Toast.makeText(this, R.string.setup_mirror_custom_bad, Toast.LENGTH_LONG).show();
                 return;
             }
             d.dismiss();
-            Prefs.setMirrorCustom(this, a, n.isEmpty() ? "" : n + "/");
+            Prefs.setMirrorCustom(this, a, n);
             chooseMirror(Mirrors.CUSTOM);
         });
         d.show();
@@ -1927,8 +2013,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
      * ElevenLabs as the voice (issue #98): Sign in (ElevenLabs' own sign-in makes a key), or paste a key; once signed
      * in, the voice and Sign out.
      */
-    private void elevenLabsRows(LinearLayout vc) {
+    private void elevenLabsRows(LinearLayout g) {
         if (!ElevenLabs.signedIn(this)) {
+            LinearLayout vc = padded(g);
             boolean busy = ElevenLabs.signingIn();
             Button in = button(this, getString(busy ? R.string.voice_elevenlabs_cancel : R.string.voice_elevenlabs_sign_in), true);
             in.setOnClickListener(v -> {
@@ -1961,7 +2048,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 }, "elevenlabs-sign-in").start();
                 in.postDelayed(this::render, 300);
             });
-            vc.addView(in, topGap(12));
+            vc.addView(in, full());
             if (busy) vc.addView(text(this, getString(R.string.voice_elevenlabs_signing_in), 13, MUTED), topGap(8));
             Button paste = button(this, getString(R.string.voice_elevenlabs_paste_key), false);
             paste.setOnClickListener(v -> elevenKeySheet());
@@ -1969,9 +2056,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             return;
         }
         String name = Prefs.elevenVoiceName(this);
-        vc.addView(fieldLabel(getString(R.string.voice_elevenlabs_voice), name.isEmpty() ? null : name), topGap(16));
-        Button pick = button(this, getString(R.string.voice_elevenlabs_pick), false);
-        pick.setOnClickListener(v -> {
+        g.addView(linkRow(this, getString(R.string.voice_elevenlabs_voice), null,
+                name.isEmpty() ? getString(R.string.voice_elevenlabs_pick) : name, v -> {
             final android.content.Context app = getApplicationContext();
             new Thread(() -> {
                 String err = null;
@@ -1987,49 +2073,34 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     else elevenVoiceSheet();
                 });
             }, "elevenlabs-voices").start();
-        });
-        vc.addView(pick, topGap(8));
-        Button out = button(this, getString(R.string.voice_elevenlabs_sign_out), false);
-        out.setOnClickListener(v -> confirmSheet(this, getString(R.string.voice_elevenlabs_sign_out), getString(R.string.voice_elevenlabs_sign_out_info),
-                getString(R.string.voice_elevenlabs_sign_out), true, () -> {
-                    ElevenLabs.signOut(this);
-                    render();
-                }));
-        vc.addView(out, topGap(8));
+        }));
+        g.addView(linkRow(this, getString(R.string.voice_elevenlabs_sign_out), null, null,
+                v -> confirmSheet(this, getString(R.string.voice_elevenlabs_sign_out_title), getString(R.string.voice_elevenlabs_sign_out_info),
+                        getString(R.string.signin_sign_out), true, () -> {
+                            ElevenLabs.signOut(this);
+                            render();
+                        })));
     }
 
     /** The user's own speech server: its address, or the way to set one up; a tap opens the sheet. */
-    private void speechServerRow(LinearLayout vc) {
+    private void speechServerRow(LinearLayout g) {
         String url = SpeechServer.saved(this)[0];
-        LinearLayout r = row(this);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
-        r.setBackgroundResource(ripple(this, false));
-        LinearLayout t = column(this);
-        t.addView(title(this, getString(url.isEmpty() ? R.string.voice_server_set_up : R.string.setup_voice_server), 15));
-        if (!url.isEmpty()) {
-            TextView sub = text(this, url, 13, MUTED);
-            sub.setPaddingRelative(0, dp(this, 2), 0, 0);
-            t.addView(sub);
-        }
-        r.addView(t, weight1());
-        r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
-        r.setOnClickListener(v -> speechServerSheet());
-        vc.addView(r, topGap(8));
+        g.addView(linkRow(this, getString(url.isEmpty() ? R.string.voice_server_set_up : R.string.setup_voice_server), url, null,
+                v -> speechServerSheet()));
     }
 
     /** Where the user's speech server is and what it needs; saving reads the sample, so a wrong address says so at once. */
     private void speechServerSheet() {
         String[] now = SpeechServer.saved(this);
         LinearLayout c = column(this);
-        c.addView(title(this, getString(now[0].isEmpty() ? R.string.voice_server_set_up : R.string.setup_voice_server), 18));
-        c.addView(text(this, getString(R.string.voice_server_info), 13, MUTED), topGap(8));
+        sheetTitle(c, getString(now[0].isEmpty() ? R.string.voice_server_set_up : R.string.setup_voice_server),
+                getString(R.string.voice_server_info));
         final EditText url = mirrorField(now[0], "http://my-server:8880/v1");
         final EditText key = mirrorField("", getString(R.string.api_keys_key_optional_hint));
         key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         key.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        final EditText model = mirrorField(now[1], getString(R.string.voice_server_model));
-        final EditText voice = mirrorField(now[2], getString(R.string.voice_server_voice));
+        final EditText model = mirrorField(now[1], "tts-1");
+        final EditText voice = mirrorField(now[2], "alloy");
         // a saved key stays with its host only: the field says so for the address as it is typed
         final Runnable hint = () -> key.setHint(getString(SpeechServer.hasKey(this)
                 && SpeechServer.sameServer(this, url.getText().toString().trim())
@@ -2049,15 +2120,14 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 hint.run();
             }
         });
-        c.addView(url, topGap(12));
-        c.addView(key, topGap(8));
-        c.addView(model, topGap(8));
-        c.addView(voice, topGap(8));
+        labelled(c, R.string.voice_server_address, url);
+        labelled(c, R.string.api_keys_key_hint, key);
+        labelled(c, R.string.chat_model, model);
+        labelled(c, R.string.setup_voice, voice);
         Button save = button(this, getString(R.string.voice_server_save), true);
-        c.addView(save, topGap(12));
-        Button remove = button(this, getString(R.string.setup_remove), false);
-        if (!now[0].isEmpty()) c.addView(remove, topGap(8));
-        final Dialog d = bottomSheet(this, protect(c)); // (agents never see or change where replies go, or the key)
+        Button remove = dangerButton(this, getString(R.string.setup_remove));
+        final Dialog d = footerSheet(this, c, now[0].isEmpty() ? sheetButtons(this, save) : sheetButtons(this, remove, save),
+                true); // (agents never see or change where replies go, or the key)
         save.setOnClickListener(v -> {
             String address = url.getText().toString().trim();
             if (!SpeechServer.addressOk(address)) {
@@ -2077,7 +2147,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             render();
             Voice.speak(this, getString(R.string.setup_voice_sample));
         });
-        remove.setOnClickListener(v -> confirmSheet(this, getString(R.string.setup_voice_server), now[0],
+        remove.setOnClickListener(v -> confirmSheet(this, getString(R.string.voice_server_remove_title), now[0],
                 getString(R.string.setup_remove), true, true, () -> {
                     Voice.stopSpeaking();
                     SpeechServer.remove(this);
@@ -2087,70 +2157,43 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         d.show();
     }
 
+    /** A field with its name over it, which stays once something is written in it. */
+    private void labelled(LinearLayout into, int name, EditText field) {
+        TextView t = text(this, getString(name), 13, MUTED);
+        field.setId(View.generateViewId());
+        t.setLabelFor(field.getId());
+        into.addView(t, topGap(14));
+        into.addView(field, topGap(4));
+    }
+
     private void elevenVoiceSheet() {
-        LinearLayout c = column(this);
-        c.addView(title(this, getString(R.string.voice_elevenlabs_voice), 18));
-        final Dialog[] d = new Dialog[1];
-        String cur = Prefs.elevenVoiceId(this);
-        for (String[] v : elevenVoices == null ? java.util.Collections.<String[]>emptyList() : elevenVoices) {
-            TextView t = text(this, (v[0].equals(cur) ? "✓  " : "") + v[1], 15, v[0].equals(cur) ? ACCENT_TEXT : TEXT);
-            t.setPaddingRelative(dp(this, 4), dp(this, 14), dp(this, 4), dp(this, 14));
-            t.setBackgroundResource(ripple(this, false));
-            t.setOnClickListener(x -> {
-                Prefs.setElevenVoice(this, v[0], v[1]);
-                if (d[0] != null) d[0].dismiss();
-                render();
-                Voice.stopSpeaking();
-                Voice.speak(this, getString(R.string.setup_voice_sample));
-            });
-            c.addView(t, full());
-        }
-        ScrollView sv = new ScrollView(this);
-        sv.addView(c);
-        d[0] = bottomSheet(this, sv);
-        d[0].show();
+        List<String[]> voices = elevenVoices == null ? new ArrayList<>() : elevenVoices;
+        PickSheet.show(this, getString(R.string.voice_elevenlabs_voice), null, names(voices), Prefs.elevenVoiceId(this), null, false, id -> {
+            for (String[] v : voices) if (v[0].equals(id)) Prefs.setElevenVoice(this, v[0], v[1]);
+            render();
+            sample();
+        }, null);
+    }
+
+    /** {value, name} of each, without what else such a list has. */
+    private static String[][] names(List<String[]> list) {
+        String[][] out = new String[list.size()][];
+        for (int i = 0; i < out.length; i++) out[i] = new String[]{list.get(i)[0], list.get(i)[1]};
+        return out;
     }
 
     /** Which installed engine the phone's voice reads with: the phone's default, or one pinned here. */
     private void ttsEngineSheet() {
-        LinearLayout c = column(this);
-        c.addView(title(this, getString(R.string.setup_tts_engine), 18));
-        c.addView(text(this, getString(R.string.setup_tts_engine_info), 13, MUTED), topGap(8));
-        final Dialog[] d = new Dialog[1];
         Voice.wantedEngine(this); // (drops a pin whose engine is gone)
         String sys = Voice.systemEngine(this);
-        String sysName = sys == null ? "" : Voice.engineLabel(this, sys);
-        String pinned = Prefs.ttsEngine(this);
-        TextView def = text(this, (pinned.isEmpty() ? "✓  " : "") + getString(R.string.setup_tts_system_default)
-                + (sysName.isEmpty() ? "" : " · " + sysName), 15, pinned.isEmpty() ? ACCENT_TEXT : TEXT);
-        def.setPaddingRelative(dp(this, 4), dp(this, 14), dp(this, 4), dp(this, 14));
-        def.setBackgroundResource(ripple(this, false));
-        def.setOnClickListener(v -> {
-            Prefs.setTtsEngine(this, "");
-            if (d[0] != null) d[0].dismiss();
-            Voice.stopSpeaking();
-            Voice.speak(this, getString(R.string.setup_voice_sample));
-            render();
-        });
-        c.addView(def, full());
-        for (String[] e : Voice.engines(this)) {
-            boolean on = e[0].equals(pinned);
-            TextView t = text(this, (on ? "✓  " : "") + e[1], 15, on ? ACCENT_TEXT : TEXT);
-            t.setPaddingRelative(dp(this, 4), dp(this, 14), dp(this, 4), dp(this, 14));
-            t.setBackgroundResource(ripple(this, false));
-            t.setOnClickListener(v -> {
-                Prefs.setTtsEngine(this, e[0]);
-                if (d[0] != null) d[0].dismiss();
-                Voice.stopSpeaking();
-                Voice.speak(this, getString(R.string.setup_voice_sample));
-                render();
-            });
-            c.addView(t, full());
-        }
-        ScrollView sv = new ScrollView(this);
-        sv.addView(c);
-        d[0] = bottomSheet(this, sv);
-        d[0].show();
+        List<String[]> engines = new ArrayList<>(Voice.engines(this));
+        engines.add(0, new String[]{"", getString(R.string.setup_tts_system_default) + (sys == null ? "" : " · " + Voice.engineLabel(this, sys))});
+        PickSheet.show(this, getString(R.string.setup_tts_engine), getString(R.string.setup_tts_engine_info), names(engines),
+                Prefs.ttsEngine(this), null, false, v -> {
+                    Prefs.setTtsEngine(this, v);
+                    sample();
+                    render();
+                }, null);
     }
 
     private void elevenKeySheet() {
@@ -2254,7 +2297,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 parakeetStart();
             }
         });
-        head.addView(b, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40)));
+        head.addView(b, wrap());
         box.addView(head, full());
         pkStatus = null;
         pkBar = null;
@@ -2289,9 +2332,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             lm.setPaddingRelative(0, dp(this, 6), 0, 0);
             box.addView(lm, full());
         }
-        vc.addView(box, topGap(12));
-        TextView src = text(this, downloadNote(this, getString(R.string.parakeet_source, Parakeet.SHERPA)), 12, MUTED);
-        src.setPaddingRelative(dp(this, 4), dp(this, 8), dp(this, 4), 0);
+        vc.addView(box, full());
+        TextView src = text(this, downloadNote(this, getString(R.string.parakeet_source)), 13, MUTED);
+        src.setPaddingRelative(0, dp(this, 8), 0, 0);
         vc.addView(src, full());
         pkMain.removeCallbacks(pkTick);
         pkGoing = going;
@@ -2356,6 +2399,24 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         list.addView(c, p);
     }
 
+    /** A group of rows (see Ui.rowGroup) at the end of the page, under its heading; null: none, only the space. */
+    LinearLayout section(String heading, int textStartDp) {
+        LinearLayout.LayoutParams p = inset(this);
+        if (heading != null) list.addView(sectionLabel(this, heading), full());
+        else p.topMargin = dp(this, list.getChildCount() == 0 ? 4 : 12);
+        LinearLayout g = rowGroup(this, CARD, textStartDp);
+        list.addView(g, p);
+        return g;
+    }
+
+    /** A row of a group for something of its own shape (chips, a download): empty, with the rows' space around it. */
+    LinearLayout padded(LinearLayout group) {
+        LinearLayout c = column(this);
+        c.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
+        group.addView(c);
+        return c;
+    }
+
     View divider() {
         View v = new View(this);
         v.setBackgroundColor(LINE);
@@ -2378,9 +2439,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     /** A fresh pairing code for the Codex session, to enter in ChatGPT on a phone or a computer. */
     /** The background browser (Browser): the switch, its state, the user's own tab and the sites it's signed in to. */
     private void browserSection() {
-        browserShown = Browser.state + Browser.detail;
-        list.addView(sectionLabel(this, getString(R.string.browser_section)));
-        LinearLayout bc = card();
+        browserShown = Browser.state + Browser.detail + Browser.version(this);
+        LinearLayout group = section(getString(R.string.browser_section), 16);
+        LinearLayout bc = column(this); // (one row: what is under the switch goes with it)
         bc.addView(switchRow(this, getString(R.string.browser_switch), Ui.downloadNote(this, getString(R.string.browser_switch_info)),
                 Prefs.browser(this), on -> {
             Prefs.setBrowser(this, on);
@@ -2398,7 +2459,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     : getString(bs == Browser.State.INSTALLING ? R.string.browser_state_installing
                     : bs == Browser.State.STARTING ? R.string.browser_state_starting
                     : bs == Browser.State.READY ? R.string.browser_state_running
-                    : Browser.installed(this) ? R.string.browser_state_idle : R.string.browser_state_not_installed),
+                    : Browser.installed(this) ? R.string.browser_state_idle : R.string.browser_state_not_installed)
+                    + (Browser.version(this).isEmpty() ? "" : " · Chromium " + Browser.version(this)),
                     12, bs == Browser.State.ERROR ? ERR : MUTED);
             stt.setPaddingRelative(dp(this, 8), 0, 0, 0);
             st.addView(stt, weight1());
@@ -2423,7 +2485,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             how.addView(wipe, wp);
             bc.addView(how, full());
         }
-        addCard(bc);
+        group.addView(bc);
     }
 
     private void codexPairSheet() {
@@ -2442,17 +2504,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         TextView how = text(this, getString(R.string.codex_pair_getting), 13, MUTED);
         how.setPaddingRelative(0, dp(this, 12), 0, 0);
         c.addView(how);
-        LinearLayout btns = row(this);
         Button close = button(this, getString(R.string.terminal_close), false);
         Button copyCode = button(this, getString(R.string.signin_copy_code), true);
         copyCode.setEnabled(false);
-        btns.addView(close, new LinearLayout.LayoutParams(0, dp(this, 44), 1));
-        LinearLayout.LayoutParams ccp = new LinearLayout.LayoutParams(0, dp(this, 44), 1);
-        ccp.setMarginStart(dp(this, 10));
-        btns.addView(copyCode, ccp);
-        LinearLayout.LayoutParams bp = full();
-        bp.topMargin = dp(this, 16);
-        c.addView(btns, bp);
+        c.addView(sheetButtons(this, close, copyCode), topGap(16));
         Dialog d = bottomSheet(this, c);
         close.setOnClickListener(v -> d.dismiss());
         d.show();
@@ -2475,25 +2530,6 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 Toast.makeText(this, R.string.signin_code_copied, Toast.LENGTH_SHORT).show();
             });
         });
-    }
-
-    /**
-     * The Termux command that lets Termux in (SshServer): its key, sent with the one-time code, then `ssh buddy`. Each
-     * Buddy app's Linux has a name of its own in Termux's ssh config (Edition.SSH_HOST), with that app's port, so
-     * setting up one never takes over the name of another installed beside it.
-     */
-    private static String sshCommand(String code) {
-        // (each bracketed part is one constant, so the full Buddy builds the same command in the same steps as before
-        // the name came from Edition, and tools/same-classes.sh finds its code unchanged)
-        return "{ command -v ssh && command -v curl; } >/dev/null || pkg install -y openssh curl;"
-                + " mkdir -p ~/.ssh && { [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519; }"
-                + " && curl -sS --fail-with-body -H 'Authorization: Bearer " + code + "' --data-binary @$HOME/.ssh/id_ed25519.pub"
-                + " http://127.0.0.1:" + McpServer.PORT
-                + ("/ssh-key && { grep -qx 'Host " + Edition.SSH_HOST + "' ~/.ssh/config 2>/dev/null"
-                + " || printf '\\nHost " + Edition.SSH_HOST + "\\n  HostName 127.0.0.1\\n  Port ")
-                + SshServer.PORT
-                + ("\\n  User root\\n' >> ~/.ssh/config; } && ssh -o StrictHostKeyChecking=accept-new " + Edition.SSH_HOST
-                + " true");
     }
 
     static java.util.List<Sessions.Session> termuxChats(android.content.Context c) {
@@ -2524,18 +2560,48 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         return sb.toString();
     }
 
+    /** The components Buddy brings along, each with its licence a tap away, then what the README says besides. */
     private void licences() {
-        ScrollView sv = new ScrollView(this);
-        TextView t = monoText(this, licenceText(this), 11, TEXT);
-        t.setTextIsSelectable(true);
-        sv.addView(t);
+        String readme = asset("third_party/README.md");
         LinearLayout c = column(this);
-        c.addView(title(this, getString(R.string.setup_licences), 18));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.6f));
-        sp.topMargin = dp(this, 10);
-        c.addView(sv, sp);
+        sheetTitle(c, getString(R.string.setup_licences), null);
+        LinearLayout g = sheetGroup(this, c, null, 16);
+        for (ThirdParty.Part p : ThirdParty.parts(readme)) {
+            g.addView(linkRow(this, p.name, p.version + " · " + p.licence, null, v -> {
+                LinearLayout one = column(this);
+                sheetTitle(one, p.name, p.licence);
+                if (!p.url.isEmpty()) {
+                    TextView at = text(this, p.url, 13, ACCENT_TEXT);
+                    at.setMinHeight(dp(this, 44));
+                    at.setGravity(Gravity.CENTER_VERTICAL);
+                    at.setOnClickListener(x -> openUrl(p.url));
+                    one.addView(at, full());
+                }
+                TextView t = monoText(this, asset("third_party/" + p.file), 11, TEXT2);
+                t.setTextIsSelectable(true);
+                one.addView(t, topGap(8));
+                bottomSheet(this, one).show();
+            }));
+        }
+        for (String note : ThirdParty.notes(readme)) {
+            TextView t = text(this, note, 13, TEXT2);
+            t.setLineSpacing(dp(this, 2), 1f);
+            t.setTextIsSelectable(true);
+            c.addView(t, topGap(14));
+        }
         bottomSheet(this, c).show();
+    }
+
+    private String asset(String path) {
+        try (java.io.InputStream in = getAssets().open(path)) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            return o.toString("UTF-8");
+        } catch (java.io.IOException e) {
+            return "";
+        }
     }
 
     void openAgent(String agent) {
@@ -2562,7 +2628,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     }
 
     /**
-     * Another agent becomes the default brain; its own step asks to install it if needed. If it can use the saved key
+     * Another agent becomes the default one; its own step asks to install it if needed. If it can use the saved key
      * it also gets that key, unless it's on its plan: nobody asked to bill the key instead.
      */
     private void useInstead(String agent, Providers.P misfit) {
@@ -2576,10 +2642,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         render();
     }
 
-    /** Pick another agent that's ready as the default brain (the setup card, when the default one isn't signed in). */
+    /** Pick another agent that's ready as the default one (the setup card, when the default one isn't signed in). */
     private void switchDefaultSheet(java.util.List<String> ready, Providers.P key) {
         LinearLayout c = column(this);
-        TextView h = title(this, getString(R.string.setup_switch_default_title), 18);
+        TextView h = title(this, getString(R.string.agents_pick_title), 18);
         h.setPaddingRelative(0, 0, 0, dp(this, 8));
         c.addView(h);
         final android.app.Dialog[] d = new android.app.Dialog[1];
@@ -2608,31 +2674,31 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     private View mcpRow() {
         List<String> names = new ArrayList<>();
         for (McpServers.S s : McpServers.all()) if (s.on) names.add(s.id);
-        return navRow(R.drawable.ms_layers, getString(R.string.mcp_title), names.isEmpty()
-                ? getString(R.string.mcp_row_none) : android.text.TextUtils.join(", ", names), !names.isEmpty(),
-                McpServersActivity.class);
+        return toolLink(R.drawable.ms_layers, getString(R.string.mcp_title), names.isEmpty()
+                ? getString(R.string.mcp_row_none) : android.text.TextUtils.join(", ", names), McpServersActivity.class);
     }
 
     /** Settings → Tools: every phone tool, each with a switch (ToolsActivity). */
     private View toolsRow() {
-        int on = 0, all = 0;
-        for (String[] g : ToolSwitch.groups(Tools.lent())) {
-            for (int i = 1; i < g.length; i++) {
-                all++;
-                if (ToolSwitch.on(this, g[i])) on++;
-            }
-        }
-        return navRow(R.drawable.ms_tune, getString(R.string.tools_title), getString(R.string.tools_row, on, all),
-                on == all, ToolsActivity.class);
+        int[] n = toolCount();
+        return toolLink(R.drawable.ms_tune, getString(R.string.tools_title), getString(R.string.tools_row, n[0], n[1]), ToolsActivity.class);
+    }
+
+    /** A row of Tools and connections: its icon's tile, its name, what is on there now. */
+    private View toolLink(int iconRes, String title, String now, Class<?> screen) {
+        ListRow r = linkRow(this, title, now, null, v -> startActivity(new Intent(this, screen)));
+        TextView line = (TextView) ((LinearLayout) r.getChildAt(0)).getChildAt(1);
+        line.setMaxLines(2); // (somebody with twenty skills sees the first ones)
+        line.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return lead(r, iconTile(this, iconRes));
     }
 
     /** Settings → Skills: instructions the agents share. */
     private View skillsRow() {
         List<String> names = new ArrayList<>();
         if (Linux.installed(this)) for (Skills.Skill s : Skills.enabled(this)) names.add("/" + s.name);
-        return navRow(R.drawable.ms_auto_awesome, getString(R.string.skills_title), names.isEmpty()
-                ? getString(R.string.skills_row_none) : android.text.TextUtils.join(" ", names), !names.isEmpty(),
-                SkillsActivity.class);
+        return toolLink(R.drawable.ms_auto_awesome, getString(R.string.skills_title), names.isEmpty()
+                ? getString(R.string.skills_row_none) : android.text.TextUtils.join(" ", names), SkillsActivity.class);
     }
 
     View navRow(int iconRes, String title, String sub, boolean on, Class<?> screen) {
@@ -2646,7 +2712,11 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         LinearLayout t = column(this);
         t.setPaddingRelative(dp(this, 12), 0, dp(this, 8), 0);
         t.addView(title(this, title, 15));
-        t.addView(single(monoText(this, sub, 12, on ? OK : MUTED)));
+        TextView s = text(this, sub, 13, on ? OK : MUTED);
+        s.setMaxLines(2); // (a list of names can be long)
+        s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        s.setPaddingRelative(0, dp(this, 2), 0, 0);
+        t.addView(s);
         r.addView(t, weight1());
         r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
         r.setOnClickListener(v -> startActivity(new Intent(this, screen)));

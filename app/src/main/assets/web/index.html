@@ -673,11 +673,11 @@ const T = /*phone*/null || {
   "chat_allowed_short": "Routine approvals in these apps go ahead until the task ends. Paying, buying, deleting, installing, passwords and security settings still ask you.",
   "chat_answer_hint": "Your answer",
   "chat_approvals": "Approvals",
-  "chat_approvals_ask": "Ask",
+  "chat_approvals_ask": "App by app",
   "chat_approvals_ask_sum": "Each app follows its own setting in %1$s.",
   "chat_approvals_routine": "Routine allowed",
   "chat_approvals_routine_sum": "Routine steps go ahead in every app, without a card. Each one is noted in the chat.",
-  "chat_approvals_short": "How this chat asks before its agent acts · new chats start on Ask",
+  "chat_approvals_short": "How this chat asks before its agent acts · new chats start on App by app",
   "chat_approvals_strict": "Always ask",
   "chat_approvals_strict_sum": "Also in apps on %1$s, Buddy asks before these steps.",
   "chat_approve": "Approve",
@@ -727,6 +727,7 @@ const T = /*phone*/null || {
   "chat_send": "Send",
   "chat_skip": "Skip",
   "chat_stop": "Stop",
+  "chat_send_now": "Send now",
   "chat_take_back": "Take back",
   "chat_team": "Team",
   "chat_type_own_answer": "Type my own answer",
@@ -860,7 +861,7 @@ const T = /*phone*/null || {
   "schedule_cap_info": "At most this many, so a flapping Wi-Fi can't use up your plan.",
   "schedule_daily": "Every day",
   "schedule_days": "Days",
-  "schedule_events": "On events",
+  "schedule_also": "Also when something happens",
   "schedule_events_info": "The message is also sent when one of these happens, at least 10 minutes apart.",
   "schedule_inexact": "Exact alarms are off for Buddy, so it may start a few minutes late.",
   "schedule_info": "At the set time Buddy sends this message into the chat as if you typed it, with this chat's agent and options. Approval cards still wait for you. If it needs the screen while the phone is locked, it asks you to unlock.",
@@ -910,7 +911,7 @@ const T = /*phone*/null || {
   "setup_agents_tap": "Let agents tap Buddy's screens",
   "setup_agents_tap_info": "For testing Buddy with an agent (for example Claude Code in Termux with the phone tools). Agents can then use the Chats list, a chat and this Settings screen. Everything that decides what they may do stays yours: the bubble, approval cards, Linux tools, Chat options and schedules, and the screens for App permissions, keys, rules, skills, background mode and backup.",
   "setup_app_permissions": "App permissions",
-  "setup_app_permissions_info": "Choose per app: Trust lets the agent work there without popups; Hard means Buddy itself asks you before Send, Pay, Delete…",
+  "setup_app_permissions_info": "Choose per app: Trust lets the agent work there without popups; Ask first means Buddy itself asks you before Send, Pay, Delete…",
   "setup_appearance": "Appearance",
   "setup_bubble_hide_in_app": "Hide while Buddy is open",
   "setup_bubble_hide_in_app_info": "No bubble over Buddy's own screens. It still comes up there for an approval card or a question, and it's back when you leave Buddy.",
@@ -924,7 +925,7 @@ const T = /*phone*/null || {
   "setup_remove": "Remove",
   "setup_rules": "Notification rules",
   "setup_rules_info": "Let an agent act when a notification arrives: answer a message, put a delivery in your calendar…",
-  "setup_settings_subtitle": "Buddy runs Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi inside the app, on your own subscription (or OpenCode's free models and Antigravity's free plan).",
+  "setup_settings_subtitle": "Agents, voice, safety and how Buddy looks.",
   "setup_settings_title": "Settings",
   "setup_step_name_a11y": "Turn on the accessibility service",
   "setup_step_name_background": "Allow background running",
@@ -1523,7 +1524,7 @@ function groupRow(r) {
       drawChat();
       const after = $(id);
       if (after) $('pane').scrollTop += after.getBoundingClientRect().top - y;
-    }, id}, done ? el('span', {style:'color:var(' + (r.bad ? '--err' : r.stopped ? '--muted' : '--ok') + ')'}, icon(r.bad || r.stopped ? I.x : I.check,18)) : mark(r.kind),
+    }, id}, done ? el('span', {style:'color:var(' + (r.bad ? '--err' : r.stopped || r.known === false ? '--muted' : '--ok') + ')'}, icon(r.bad || r.stopped ? I.x : r.known === false ? I.build_circle : I.check,18)) : mark(r.kind),
     el('span', {class:'grow'}, r.title, r.many ? el('span',{class:'muted'}, ' · ' + r.many) : null),
     ...((r.kinds || []).slice(0,4).map(k => mark(k,16))), icon(I.chev,19));
   return b;
@@ -1537,6 +1538,17 @@ async function takeBack(r) {
     if (open !== id) return;
     if (x.error) { say(x.error); return; }
     $('msg').focus(); refreshChat();
+  } catch (e) { say(e.message); }
+}
+
+/** The agent's run stops for a message that waits, and what waits goes to it at once (as in the app). */
+async function sendNow(r) {
+  const id = open;
+  try {
+    const x = await api('/web/send-now', {chat:id, index:r.at, at:r.pending, text:r.t});
+    if (open !== id) return;
+    if (x.error) say(x.error);
+    refreshChat();
   } catch (e) { say(e.message); }
 }
 
@@ -2110,6 +2122,7 @@ function row(r, live) {
     const say1 = q ? q[1] : r.t;
     return el('div', {class: 'mine'}, r.to ? el('span', {class: 'to'}, '→ ' + r.to) : null, b, el('div', {class: 'acts own',style:r.pending ? 'opacity:1' : null},
       r.pending && !inMember() ? el('button',{class:'take',onclick:() => takeBack(r)},T.chat_take_back) : null,
+      r.pending && r.now && !inMember() ? el('button',{class:'take',onclick:() => sendNow(r)},T.chat_send_now) : null,
       el('button', {'aria-label': T.chat_copy, title: T.chat_copy, onclick: e => copy(say1, e.currentTarget)}, icon(I.copy, 18)),
       el('button', {'aria-label': T.chat_quote, title: T.chat_quote, onclick: () => setQuote(r.t)}, icon(I.quote, 18)),
       r.s || r.ne || inMember() ? null : el('button', {'aria-label': T.chat_edit, title: T.chat_edit, onclick: () => edit(r.at, say1)}, icon(I.edit, 18)),
@@ -2418,7 +2431,7 @@ async function pickModel() {
   const id = open, o = await options(id);
   if (!o || open !== id) return;
   sheet((box, close) => {
-    box.append(el('h2', {}, fmt(T.chat_model_title,AGENTS[o.agent] || o.agent)), el('p', {}, T.chat_model_subtitle));
+    box.append(el('h2', {}, fmt(T.chat_model_title,AGENTS[o.picked] || o.picked || o.agent)), el('p', {}, T.chat_model_subtitle));
     if (o.auto != null) {
       const update = async body => {
         close();
@@ -2670,7 +2683,7 @@ function cardView(card, from) {
     const typed = el('div', {class: 'change', hidden: true}, own, el('button', {class: 'btn primary', onclick: () => { if (own.value.trim()) answer({change: own.value.trim()}); }}, T.chat_send));
     own.addEventListener('keydown', e => { if (e.key === 'Enter' && own.value.trim()) answer({change: own.value.trim()}); });
     const more = el('div', {class: 'row'},
-      el('button', {class: 'btn', onclick: () => answer({approve: false})}, T.chat_skip),
+      card.noSkip ? null : el('button', {class: 'btn', onclick: () => answer({approve: false})}, T.chat_skip),
       el('button', {class: 'btn', onclick: () => { typed.hidden = !typed.hidden; if (!typed.hidden) own.focus(); }}, T.chat_type_own_answer));
     box.append(row, more, typed);
   } else {
@@ -3660,7 +3673,7 @@ async function editSchedule(chat, title, plan) {
     timeGroup.append(el('h3', {}, T.schedule_days),dbox);
     timed.onchange = () => timeGroup.hidden = !timed.checked;
     timed.onchange();
-    box.append(el('h3',{},T.schedule_events),el('p',{},T.schedule_events_info));
+    box.append(el('h3',{},T.schedule_also),el('p',{},T.schedule_events_info));
     const triggers = new Map();
     const wifi = el('input',{placeholder:T.schedule_wifi_any,'aria-label':T.schedule_wifi_any,value:p.wifi || '',maxlength:128});
     const unlockFrom = el('input',{type:'time',value:hhmm(p.unlockFrom || 0),required:true});
@@ -3802,6 +3815,7 @@ function sample(path, body) {
     case '/web/files': return {path:u.searchParams.get('path'),entries:[]};
     case '/web/chat': break;
     case '/web/take-back': return {text:body.text};
+    case '/web/send-now': return {};
     case '/web/unsent': return {};
     case '/web/answer':
       if (body.stopCountdown) state.card.remaining = 0;
@@ -3828,7 +3842,7 @@ function sample(path, body) {
       step(0,'Opened the planetary catalog','example.org','3 s'),
       step(3,'Ran curl','The server took too long to respond.','8 s',{failed:true}),
       step(3,'Checked the files','2 files','1 s'),
-      {...user('Please include the date, too.'),pending:'1'});
+      {...user('Please include the date, too.'),pending:'1',now:true});
   } else if (id === 'clock') {
     d.messages.push(step(4,'Opened Clock','Clock','6 s',{picture:true,live:true}),step(4,'Looked at the screen','Clock','',{picture:true}));
     d.activity = {line:'Reading',stop:T.chat_stop,engine:{phase:'reading',summary:'Reading · 46 tok/s · 52 °C',title:'Reading your request',

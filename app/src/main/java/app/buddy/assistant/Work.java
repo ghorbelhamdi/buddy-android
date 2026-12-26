@@ -257,7 +257,9 @@ final class Work {
                         break;
                     case "open_app":
                         kind = PHONE;
-                        past = str(R.string.work_opened, in.optString("app"));
+                        String app = Triggers.appName(BuddyApp.context(), in.optString("app")); // (agents may give a package)
+                        now = str(R.string.work_opening, app);
+                        past = str(R.string.work_opened, app);
                         break;
                     case "open_url":
                         kind = PHONE;

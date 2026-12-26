@@ -263,7 +263,7 @@ public class TerminalActivity extends Screen implements TermView.Callbacks {
         super.onResume();
         if (session != null && !session.exited) term.requestFocus();
         // the phone's microphone for Claude Code's /voice in this terminal; only while it's on screen
-        MicServer.start(this, new MicServer.Host() {
+        MicServer.Host mic = new MicServer.Host() {
             @Override
             public void needMicPermission() {
                 runOnUiThread(() -> Voice.askMic(TerminalActivity.this, 7));
@@ -278,7 +278,12 @@ public class TerminalActivity extends Screen implements TermView.Callbacks {
                     statusDot.setBackground(oval(on ? ERR : (session != null && session.exited ? MUTED : OK)));
                 });
             }
-        });
+        };
+        try {
+            MicServer.start(this, mic);
+        } catch (java.io.IOException e) { // (a program that wants to record says that it is off)
+            android.util.Log.w("Buddy", "microphone for the terminal", e);
+        }
     }
 
     @Override

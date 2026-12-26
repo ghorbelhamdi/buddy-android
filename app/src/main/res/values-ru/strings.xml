@@ -5,44 +5,45 @@
     <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
 
     <!-- First-run setup guide: top bar and buttons shared by several steps. -->
-    <!-- Button at the top right of every step. Keep short. -->
-    <string name="onboarding_skip_setup">Пропустить</string>
     <string name="onboarding_skip_title">Пропустить настройку?</string>
     <!-- "Settings" = Buddy's own Settings tab. -->
     <string name="onboarding_skip_text">Завершить настройку можно в любой момент в разделе «Настройки». Пока она не закончена, чаты работать не будут.</string>
     <!-- Verb. Confirm button of the "Skip the setup guide?" sheet. -->
     <string name="onboarding_skip_action">Пропустить</string>
+    <string name="onboarding_skip_setup">Пропустить</string>
     <!-- Progress at the top of the guide, small lowercase mono text. %1$d = this step, %2$d = number of steps. -->
     <string name="onboarding_progress">шаг %1$d из %2$d</string>
     <!-- Button: go to the next step. -->
     <string name="onboarding_continue">Продолжить</string>
+    <string name="onboarding_continue_with">Продолжить: %1$s</string>
     <!-- Title of the expandable help section at the bottom of a step. -->
     <string name="onboarding_stuck">Не получается?</string>
 
     <!-- Guide, welcome screen. -->
     <string name="onboarding_welcome_title">Знакомьтесь: Buddy</string>
-    <string name="onboarding_welcome_text">Пузырёк чата, который умеет пользоваться телефоном за вас.</string>
+    <string name="onboarding_welcome_text">Агенты, которые пользуются телефоном за вас.</string>
     <string name="onboarding_welcome_ask_title">Просите своими словами</string>
     <!-- Two example requests a user could type. Translate them naturally and use your language's quotation marks. -->
-    <string name="onboarding_welcome_ask_text">«Ответь Саше, что я опаздываю», «добавь молоко в корзину».</string>
-    <string name="onboarding_welcome_plan_title">Ваша подписка, без API-ключа</string>
-    <string name="onboarding_welcome_plan_text">Claude Code работает по вашей подписке Claude. Codex с подпиской ChatGPT, Antigravity с аккаунтом Google, Grok с аккаунтом Google или X, Copilot с аккаунтом GitHub, Pi с подключённой подпиской или ключом API и бесплатные модели OpenCode тоже подойдут.</string>
+    <string name="onboarding_welcome_ask_text">«Ответь Саше, что я опаздываю»</string>
+    <string name="onboarding_welcome_plan_title">Используйте подписку, которая у вас есть</string>
+    <string name="onboarding_welcome_plan_text">Claude, ChatGPT, Google и другие, или начните бесплатно</string>
     <string name="onboarding_welcome_control_title">Всё под вашим контролем</string>
-    <string name="onboarding_welcome_control_text">Перед отправкой, публикацией, покупкой и удалением Buddy всегда спрашивает.</string>
+    <string name="onboarding_welcome_control_text">Buddy спросит, прежде чем отправить, опубликовать, купить или удалить</string>
     <!-- Small lowercase mono line under the list. -->
-    <string name="onboarding_welcome_time">настройка займёт около 5 минут</string>
+    <string name="onboarding_welcome_time">Займёт около 5 минут</string>
     <string name="onboarding_get_started">Начать</string>
 
     <!-- Guide, step: choose the agent. Agent names next to each option stay in English. -->
-    <string name="onboarding_brain_title">Выберите агента</string>
+    <string name="onboarding_plan_title">Какая у вас подписка?</string>
     <!-- "Settings" = Buddy's own Settings tab. -->
-    <string name="onboarding_brain_text">Он будет отвечать в ваших чатах. Других агентов можно добавить позже в разделе «Настройки».</string>
-    <string name="onboarding_brain_claude">Использует вашу подписку Claude (Pro или Max).</string>
-    <string name="onboarding_brain_codex">Использует вашу подписку ChatGPT.</string>
-    <string name="onboarding_brain_opencode">Аккаунт не нужен. Своих провайдеров можно подключить позже.</string>
+    <string name="onboarding_plan_text">Выберите одну для начала. Остальные можно добавить позже.</string>
+    <string name="onboarding_plan_claude">Claude Pro или Max</string>
+    <string name="onboarding_plan_opencode">Никакой: начать бесплатно, без аккаунта</string>
     <string name="onboarding_brain_local_title">Локальная модель</string>
     <string name="onboarding_brain_local">Ollama, LM Studio или llama.cpp на вашем компьютере. Ничего не уходит ИИ-компании. Работает через OpenCode.</string>
     <string name="onboarding_local_server_title">Ваш сервер моделей</string>
+    <string name="onboarding_add_server_title">Добавьте свой сервер моделей</string>
+    <string name="onboarding_add_server_text">OpenCode готов. Теперь добавьте адрес модели на вашем компьютере.</string>
     <string name="onboarding_local_server_none">Ещё не добавлен</string>
     <string name="onboarding_local_server_added">Добавлен: %1$s</string>
     <string name="onboarding_local_server_text">Запустите Ollama, LM Studio или llama.cpp на компьютере и добавьте здесь его адрес. Ключ не нужен. Выберите модель, которая хорошо справляется с вызовами инструментов: маленькие (4–8B) осилят только простые запросы.</string>
@@ -51,6 +52,7 @@
     <string name="onboarding_brain_grok">Использует ваш аккаунт Grok (вход через Google или X).</string>
     <!-- The option that installs both Claude Code and Codex. -->
     <string name="onboarding_brain_both">Установить оба и выбирать для каждого чата. По умолчанию — Claude Code.</string>
+    <string name="onboarding_more_agents">Другие агенты</string>
     <!-- Small lowercase tag next to "Claude Code". Keep very short. -->
     <string name="onboarding_recommended">рекомендуем</string>
 
@@ -113,13 +115,13 @@
 
     <!-- Guide, last step: try a first task. -->
     <string name="onboarding_try_title">Всё готово</string>
+    <string name="onboarding_try_next">На следующей странице нажмите «Новый чат», чтобы начать с %1$s.</string>
     <string name="onboarding_go_to_chats">Перейти к чатам</string>
 
     <!-- Home screen: the chat list. -->
     <!-- Floating button that starts a chat, and the title of the sheet that picks its agent. Keep short. -->
     <string name="main_new_chat">Новый чат</string>
-    <!-- Small lowercase mono status under the app name when Buddy is ready. %1$s = Buddy's local server address (127.0.0.1:8765). -->
-    <string name="main_status_ready">готов · %1$s</string>
+    <string name="main_ready">Готов</string>
     <!-- Small lowercase mono status while setup isn't finished: %1$d steps done out of %2$d. -->
     <string name="main_status_setup">настройка %1$d/%2$d</string>
     <string name="main_setup_title">Завершите настройку, чтобы запускать чаты</string>
@@ -129,9 +131,18 @@
     <string name="main_section_working">В работе</string>
     <!-- Section header, shown in capitals. -->
     <string name="main_section_recent">Недавние</string>
+    <string name="main_section_needs_you">Ждёт вас</string>
+    <string name="main_card_review">Посмотреть</string>
+    <string name="main_card_answer">Ответить</string>
     <string name="main_empty_title">Чатов пока нет</string>
     <!-- "New chat" = the button (main_new_chat). -->
-    <string name="main_empty_text">Нажмите «Новый чат», чтобы начать чат с Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot или Pi. Чтобы удалить чат, нажмите на него и удерживайте.</string>
+    <string name="main_empty_text">Нажмите «Новый чат» и напишите, что нужно сделать, например: спланируй выходные в Лиссабоне.</string>
+    <string name="main_empty_lead">Скажите Buddy своими словами, что вам нужно.</string>
+    <string name="main_empty_try">Попробуйте, например</string>
+    <string name="main_try_calendar">Что у меня завтра в календаре?</string>
+    <string name="main_try_quiet">Включи режим «Не беспокоить» до 8</string>
+    <string name="main_try_build">Сделай небольшое приложение для расчёта чаевых</string>
+    <string name="main_try_plan">Спланируй выходные в Лиссабоне</string>
     <!-- Status of a chat with a running task, until the agent reports what it's doing. Small lowercase mono text. -->
     <string name="main_chat_working">работает…</string>
     <string name="main_chat_waiting">ждёт вас…</string>
@@ -205,6 +216,7 @@
     <!-- Chat panel opened from the bubble: header buttons (read by TalkBack) and titles. -->
     <!-- Closes the chat panel. -->
     <string name="common_close">Закрыть</string>
+    <string name="common_more_about">Подробнее: %1$s</string>
 
     <!-- A chat with no messages yet. %1$s: the agent's name (Claude Code, Codex or OpenCode); "me" is Buddy. -->
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
@@ -271,25 +283,26 @@
 
     <string name="chat_options">Настройки чата</string>
     <string name="chat_keep_awake">Не выключать экран, пока работает</string>
-    <string name="chat_keep_awake_bg_info">Для долгих задач: экран остаётся включённым, пока этот чат работает, а уведомление сообщит, как всё прошло. На этом телефоне скрытый экран засыпает вместе с экраном телефона, поэтому экран остаётся включённым и при заблокированном телефоне, до 30 минут.</string>
+    <string name="chat_keep_awake_line">Для долгих задач; уведомление скажет, чем всё закончилось</string>
+    <string name="chat_keep_awake_bg_info">Для долгих задач: экран остаётся включённым, пока этот чат работает, а уведомление сообщит, как всё прошло. На этом телефоне скрытый экран засыпает вместе с экраном телефона, поэтому Buddy включает экран и при заблокированном телефоне, когда он нужен чату. Телефон остаётся заблокированным, а экран включённым до 30 минут.</string>
     <string name="chat_allowed">Разрешено без вопросов</string>
     <string name="chat_approvals">Подтверждения</string>
-    <string name="chat_approvals_ask">Спрашивать</string>
+    <string name="chat_approvals_ask">По приложениям</string>
     <string name="chat_approvals_routine">Рутинное разрешено</string>
     <string name="chat_approvals_strict">Всегда спрашивать</string>
     <string name="chat_approvals_apps">Приложения в этом чате</string>
-    <string name="chat_approvals_short">Как этот чат спрашивает, прежде чем агент что-то сделает · новые чаты начинают со «Спрашивать»</string>
+    <string name="chat_approvals_short">Как этот чат спрашивает, прежде чем агент что-то сделает · новые чаты начинают с «По приложениям»</string>
     <string name="chat_approvals_goes">Делает сразу</string>
     <string name="chat_approvals_asks">Сначала спрашивает вас</string>
     <string name="chat_approvals_apps_short">Действует во всех чатах</string>
     <string name="chat_approvals_ask_sum">Для каждого приложения действует его настройка в разделе «%1$s».</string>
     <string name="chat_approvals_ask_trust">Приложения в режиме «%1$s»: любой шаг</string>
-    <string name="chat_approvals_ask_hard">Приложения в режиме «%1$s»: кнопки из ваших правил («Отправить», «Оплатить», «Удалить»…)</string>
-    <string name="chat_approvals_ask_smart">Приложения в режиме «%1$s»: те же кнопки и нажатия, которые отметит проверяющий</string>
+    <string name="chat_approvals_first">Приложения в режиме «%1$s»: «Отправить», «Оплатить», «Удалить» и кнопки из ваших правил</string>
+    <string name="chat_approvals_smart">Приложения в режиме «%1$s»: то же самое и нажатия, которые второй ИИ сочтёт рискованными</string>
     <string name="chat_approvals_routine_sum">Рутинные шаги выполняются в любом приложении без карточки. Каждый отмечается в чате.</string>
     <string-array name="chat_approvals_routine_goes">
         <item>Отправка сообщения</item>
-        <item>Шаги, о которых спросил бы проверяющий</item>
+        <item>Шаги, о которых спросил бы второй ИИ</item>
     </string-array>
     <string-array name="chat_approvals_routine_asks">
         <item>Оплата</item>
@@ -333,17 +346,17 @@
     <string name="schedule_set">Задать расписание</string>
     <string name="schedule_set_info">Сам отправляет сообщение в этот чат в заданное время, например каждый день в 14:00.</string>
     <string name="schedule_info">В заданное время Buddy отправляет это сообщение в чат, как будто вы его набрали, с агентом и настройками этого чата. Карточки подтверждения по-прежнему ждут вас. Если ему нужен экран, когда телефон заблокирован, он попросит разблокировать.</string>
+    <string name="schedule_short">Buddy отправляет это сообщение в этот чат за вас. Карточки подтверждения по-прежнему ждут вас.</string>
     <string name="schedule_time">Время</string>
     <string name="schedule_add_time">Добавить время</string>
     <string name="schedule_remove_time">Удалить %1$s</string>
     <string name="schedule_days">Дни</string>
     <string name="schedule_daily">Каждый день</string>
     <string name="schedule_weekdays">По будням</string>
-    <string name="schedule_pick_days">Выбрать дни</string>
     <string name="schedule_message">Сообщение</string>
     <string name="schedule_message_hint">Что отправить, например: Открой приложение и отметься за сегодня</string>
     <string name="schedule_wake">Будить телефон для этой задачи</string>
-    <string name="schedule_wake_info">Когда нужен экран, он включается (а экран блокировки без PIN-кода, графического ключа или отпечатка открывается). Пока задача идёт, экран видно всем рядом.</string>
+    <string name="schedule_wake_info">Когда нужен экран, он включается (а экран блокировки без PIN-кода, графического ключа или отпечатка открывается, если чат не работает в фоне). Пока задача идёт, экран видно всем рядом.</string>
     <string name="schedule_inexact">Точные будильники для Buddy выключены, поэтому он может начать на несколько минут позже.</string>
     <string name="schedule_allow_exact">Разрешить точные будильники</string>
     <string name="schedule_save">Сохранить</string>
@@ -360,8 +373,10 @@
     <string name="schedule_skipped_title">Задача по расписанию пропущена: %1$s</string>
     <string name="schedule_stopped_title">Задача по расписанию остановлена: %1$s</string>
     <string name="schedule_skip_running">Этот чат ещё выполнял предыдущую задачу.</string>
-    <string name="schedule_skip_busy">Buddy был занят целый час (другая задача, пауза или нет интернета).</string>
+    <string name="schedule_skip_offline">Целый час не было интернета.</string>
+    <string name="schedule_skip_day">Её не удалось запустить целые сутки.</string>
     <string name="schedule_skip_screen">Телефон оставался заблокированным целый час.</string>
+    <string name="schedule_skip_turn">Другому чату целый час был нужен экран.</string>
     <string name="schedule_marker">По расписанию</string>
 
     <!-- Chat screen: the strip shown while the agent works -->
@@ -371,12 +386,19 @@
     <string name="chat_working">Работает…</string>
     <string name="chat_waiting_model">Ждёт ответа %1$s · %2$s</string>
     <string name="chat_cant_reach">Нет связи с %1$s</string>
+    <string name="chat_cant_reach_vpn">Нет связи с %1$s: VPN выключен</string>
 
     <!-- Chat screen: composer and empty chat -->
     <!-- Read by TalkBack for the paperclip button. -->
     <string name="chat_attach_description">Прикрепить фото или файл</string>
     <!-- Hint in the message box. %1$s = agent name (Claude Code, Codex, OpenCode). -->
     <string name="chat_input_hint">Спросите %1$s…</string>
+    <plurals name="chat_input_hint_team">
+        <item quantity="one">Спросите %d участника…</item>
+        <item quantity="few">Спросите %d участников…</item>
+        <item quantity="many">Спросите %d участников…</item>
+        <item quantity="other">Спросите %d участника…</item>
+    </plurals>
     <!-- Hint in the message box while the agent works: what you type now reaches it at its next step. -->
     <string name="chat_input_hint_running">Добавьте указание, пока агент работает…</string>
     <!-- Read by TalkBack for the mic button. Verb: starts voice input. -->
@@ -405,6 +427,8 @@
     <string name="chat_agent_help_busy">Ещё работает: ваш выбор вступит в силу, когда этот запуск завершится. Новый агент получает разговор до этого момента как текст, без шагов и файлов, которые держал в уме прежний агент.</string>
     <!-- Hint of the box for typing any model id. %1$s = an example model id (not translated). -->
     <string name="chat_model_other_hint">другая… например, %1$s</string>
+    <string name="chat_model_other">Другая модель</string>
+    <string name="chat_model_other_sub">Введите её название</string>
     <!-- Button, verb: use the model typed in the box. Keep short. -->
     <string name="chat_model_use">Выбрать</string>
     <string name="chat_model_search">Поиск моделей</string>
@@ -439,8 +463,11 @@
     <!-- Approval card above the composer, when the agent asks for an OK or asks a question -->
     <!-- Small label in capitals at the top of the card. -->
     <string name="chat_card_question">ВОПРОС</string>
+    <string name="chat_card_question_title">Вопрос</string>
     <!-- Small label in capitals at the top of the card. -->
     <string name="chat_card_needs_ok">НУЖНО ПОДТВЕРЖДЕНИЕ</string>
+    <string name="chat_card_ok_title">Нужно ваше согласие</string>
+    <string name="screen_card_covered">Поверх этого экрана открыто окно другого приложения. Закройте его и нажмите ещё раз.</string>
     <!-- Buttons, verbs. Deny, Change and Approve sit three in a row: keep short. -->
     <string name="chat_deny">Отклонить</string>
     <!-- Verb: ask the agent to change what it wants to do. -->
@@ -457,6 +484,7 @@
     <!-- Attachments -->
     <!-- Title of the sheet behind the paperclip button. Verb. -->
     <string name="chat_attach">Прикрепить</string>
+    <string name="chat_mic_language">Язык микрофона</string>
     <string name="chat_attach_camera">Сделать фото</string>
     <string name="chat_attach_camera_sub">Открыть камеру</string>
     <string name="chat_attach_photos">Фото</string>
@@ -490,6 +518,7 @@
     <string name="chat_edit">Изменить</string>
     <string name="chat_take_back">Забрать</string>
     <string name="chat_take_back_late">Поздно: %1$s уже получил это</string>
+    <string name="chat_send_now">Отправить сейчас</string>
     <string name="chat_fork">Ответвить отсюда</string>
     <string name="chat_fork_title">%1$s · ответвление</string>
     <string name="chat_forked_from">Ответвлено от «%1$s»</string>
@@ -501,9 +530,10 @@
     <string name="chat_edit_info">Агент ответит заново с этого места, начав с чистого листа с чатом до этого сообщения. Всё после него уйдёт из этого чата; чат в прежнем виде останется в архиве.</string>
     <string name="chat_edit_send">Отправить</string>
     <string name="chat_edited">изменено</string>
-    <string name="setup_voice_pause">Прекращать слушать после паузы</string>
+    <string name="setup_voice_pause">Останавливается после паузы</string>
     <string name="setup_voice_auto">Авто</string>
-    <string name="setup_voice_pause_info">Buddy останавливается и отправляет, когда услышанные слова не меняются столько времени, даже если рядом музыка или шум. Авто: решает голосовой движок, а он ждёт тишины. Микрофон рядом с полем ввода не останавливается на паузе: он записывает, пока вы его не остановите.</string>
+    <string name="setup_voice_pause_off">Выкл.</string>
+    <string name="setup_voice_pause_info">Buddy останавливается и отправляет, когда услышанные слова не меняются столько времени, даже если рядом музыка или шум. Авто: голосовой движок сам решает, когда вы закончили. Выкл.: Buddy слушает, пока вы не нажмёте. Микрофон рядом с полем ввода не останавливается на паузе: он записывает, пока вы его не остановите.</string>
     <string name="setup_voice_max">Самая длинная запись</string>
     <string name="setup_voice_no_limit">Без ограничения</string>
     <string name="chat_copy_whole_reply">Копировать весь ответ</string>
@@ -512,12 +542,6 @@
     <string name="chat_formula">Формула: %1$s</string>
     <string name="chat_formula_error">Не удалось показать формулу: %1$s</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
-    <plurals name="chat_tool_calls">
-        <item quantity="one">%1$d вызов инструмента</item>
-        <item quantity="few">%1$d вызова инструментов</item>
-        <item quantity="many">%1$d вызовов инструментов</item>
-        <item quantity="other">%1$d вызова инструментов</item>
-    </plurals>
 
     <!-- Notes Buddy posts into a chat, and the chat's status line -->
     <!-- After "Continue in Buddy" on an earlier session. %1$s = agent name. -->
@@ -530,7 +554,7 @@
     <string name="hub_still_waiting">Всё ещё ждём ответа модели…</string>
     <string name="hub_still_reading_local">Всё ещё читает… Модели на вашем компьютере может понадобиться несколько минут, особенно для первого ответа.</string>
     <!-- "the top of the chat" = the model chip under the chat title. -->
-    <string name="hub_no_answer">Модель не ответила. Возможно, она перегружена: попробуйте ещё раз или выберите другую модель вверху чата.</string>
+    <string name="hub_model_silent">Модель не ответила. Возможно, она перегружена: попробуйте ещё раз или выберите для этого чата другую модель.</string>
     <string name="hub_helper_gone">Этот запуск прервался: помощник, который запускает агента в Linux Buddy, остановился. Отправьте сообщение ещё раз.</string>
     <string name="hub_helper_killed">Android завершил процессы агента. Некоторые телефоны останавливают фоновые процессы приложения, когда их много, например при нескольких субагентах. Чтобы они работали: Настройки → Система → Для разработчиков → Отключить ограничения дочерних процессов.</string>
     <!-- Status after the user taps Stop. -->
@@ -539,7 +563,7 @@
     <string name="hub_stopped">Остановлено.</string>
     <string name="hub_interrupted">Android закрыл Buddy, пока агент работал, поэтому он остановился.</string>
     <string name="hub_resume_message">Продолжи с того места, где остановился</string>
-    <string name="chat_interrupted">Android закрыл Buddy, пока %1$s работал над этим. «Продолжить» проверит, что уже сделано, и продолжит с этого места.</string>
+    <string name="chat_interrupted_note">Android закрыл Buddy, пока %1$s работал над этим. Он может проверить, что уже сделано, и продолжить с этого места.</string>
     <string name="chat_interrupted_continue">Продолжить</string>
     <string name="chat_interrupted_dismiss">Скрыть</string>
     <!-- The agent ended with an error and gave no message. %1$s = agent name. -->
@@ -622,6 +646,7 @@
     <string name="schedules_resume">Продолжить</string>
     <string name="schedules_reminder">Напоминание</string>
     <string name="schedule_quiet">Сообщать, только если есть новости</string>
+    <string name="schedule_quiet_line">О проблеме вы узнаете всегда</string>
     <string name="schedule_quiet_info">Если запуск не находит ничего нового, он завершается без уведомления. Ответ всё равно остаётся в чате, а о проблеме вы всегда получите уведомление.</string>
     <string name="schedule_reminder_title">Напоминание</string>
     <string name="schedule_reminder_line">Напоминание: %1$s</string>
@@ -663,6 +688,8 @@
     <string name="transcript_loading">Загрузка…</string>
     <!-- Button: continue this earlier session as a Buddy chat. -->
     <string name="transcript_continue">Продолжить в Buddy</string>
+    <string name="transcript_open_title">Ещё открыт в ChatGPT?</string>
+    <string name="transcript_open_text">Сеанс Codex включён, поэтому этот разговор может быть ещё открыт в приложении ChatGPT. Если продолжить его и здесь, писать в него будут оба приложения, и сообщения могут перемешаться.</string>
     <string name="transcript_empty">В этом сеансе нет читаемых сообщений.</string>
     <!-- Above the messages. %1$d = how many of the session's last messages are shown. -->
     <plurals name="transcript_last_messages">
@@ -816,6 +843,7 @@
 
     <!-- Sign-in screen: fold-out box for pasting Claude's sign-in code by hand. -->
     <string name="signin_paste_instead">Вставить код вручную</string>
+    <string name="signin_paste_then">Затем вставьте код сюда</string>
     <!-- "Copy Code" is the button on Claude's sign-in web page; use the label that page shows in your language. -->
     <string name="signin_paste_help">Если Buddy не вернётся сам, нажмите «Copy Code» на странице Claude и вставьте код сюда.</string>
     <string name="signin_paste_help_agy">Если Buddy не вернётся сам, нажмите «Copy to Clipboard» на странице Antigravity и вставьте код сюда.</string>
@@ -848,7 +876,8 @@
     <!-- %1$s = connected providers, comma-separated (e.g. "anthropic, openai"). -->
     <string name="signin_opencode_connected">Подключено: %1$s. Бесплатные модели OpenCode тоже остаются доступны.</string>
     <!-- %1$s = the command "opencode auth login", %2$s = the command "opencode auth logout" (both stay as they are). -->
-    <string name="signin_opencode_connect_note">При подключении провайдера откроется терминал Buddy с командой %1$s: выберите провайдера и следуйте инструкциям. Чтобы потом удалить провайдера, выполните там %2$s.</string>
+    <string name="signin_opencode_connect_short">Другие провайдеры подключаются в терминале Buddy.</string>
+    <string name="signin_opencode_remove">Чтобы удалить провайдера, выполните там %1$s.</string>
     <!-- Button. -->
     <string name="signin_connect_provider">Подключить провайдера</string>
     <!-- Installed version. %1$s = agent name, %2$s = version number (e.g. "Claude Code 2.1.40."). -->
@@ -898,7 +927,6 @@
     <string name="account_updated_from">Обновлено до версии %1$s (была %2$s).</string>
     <!-- %1$s = the OpenCode version that is still installed. -->
     <string name="account_update_opencode2_failed">Не удалось обновить до OpenCode 2, у вас по-прежнему %1$s. Попробуйте ещё раз через Wi-Fi.</string>
-    <string name="account_update_failed">Ошибка обновления: %1$s</string>
 
     <!-- Model and effort pickers of a chat, and the chat's chip ("agent · model · effort").
          Model names (Opus 5.5, GPT-6.1-Sol…) stay as they are. -->
@@ -964,7 +992,11 @@
 
     <!-- Settings screen: header. -->
     <string name="setup_settings_title">Настройки</string>
-    <string name="setup_settings_subtitle">Buddy запускает Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot или Pi прямо в приложении — по вашей подписке (или на бесплатных моделях OpenCode и бесплатном тарифе Antigravity).</string>
+    <string name="settings_group_agents">Агенты</string>
+    <string name="settings_group_how">Как работает Buddy</string>
+    <string name="settings_servers_on">Серверов: %1$d</string>
+    <string name="settings_rules_on">Включено правил: %1$d</string>
+    <string name="setup_settings_subtitle">Агенты, голос, безопасность и вид Buddy.</string>
     <string name="settings_agents">Агенты и модели</string>
     <string name="settings_agents_sub">Что используют новые чаты, что подключено, добавить подписку, ключ или модель, GitHub, сервер загрузки</string>
     <string name="settings_bubble">Пузырь и чат</string>
@@ -1061,7 +1093,7 @@
     <string name="setup_mirror_custom_alpine">Адрес зеркала Alpine</string>
     <string name="setup_mirror_custom_alpine_hint">Адрес, прямо под которым лежат папки v3.24 и edge. Список зеркал Alpine: mirrors.alpinelinux.org.</string>
     <string name="setup_mirror_custom_npm">Реестр npm (необязательно)</string>
-    <string name="setup_mirror_custom_bad">Введите адреса, начинающиеся с https:// (или http://)</string>
+    <string name="setup_mirror_custom_bad">Введите адреса, начинающиеся с https:// (адрес Alpine может начинаться и с http://)</string>
     <string name="setup_wallpaper_colour">Из ваших обоев</string>
     <string name="setup_custom_accent_title">Свой акцентный цвет</string>
     <string name="setup_custom_accent_hint">Любой цвет в виде HEX-кода, например #4F8BFF.</string>
@@ -1069,12 +1101,10 @@
     <string name="setup_apply">Применить</string>
 
     <!-- Settings screen: Agent. -->
-    <!-- Which AI agent answers new chats. -->
-    <string name="setup_default_brain">Агент по умолчанию</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">В новых чатах будет отвечать %1$s. Агента для отдельного чата можно выбрать кнопкой «Новый чат».</string>
     <string name="new_chat_default_agent">Сразу брать агента по умолчанию</string>
-    <string name="new_chat_default_agent_info">Если включено, кнопка «Новый чат» сразу открывает чат с агентом по умолчанию. Если выключено, она предлагает выбрать агента.</string>
+    <string name="new_chat_default_agent_info">«Новый чат» начинается с этим агентом, без вопросов.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Сначала настройте %1$s.</string>
     <string name="setup_agent_not_installed">не установлен</string>
@@ -1086,30 +1116,46 @@
     <string name="setup_phone_tools_info">Инструменты телефона в Buddy — это обычный MCP-сервер на этом телефоне. Выполните эту команду один раз в терминале на телефоне (например, в Termux), и этот агент получит инструменты телефона во всех сеансах, даже без пузырька.</string>
     <!-- Button. -->
     <string name="setup_copy_command">Копировать команду</string>
+    <string name="setup_new_key">Новый ключ</string>
+    <string name="setup_new_key_ask">Создать новый ключ?</string>
+    <string name="setup_new_key_info">Старый ключ сразу перестанет работать. Агентам, настроенным вне Buddy, понадобится новая команда. Чаты и подключённые компьютеры продолжат работать как раньше.</string>
+    <string name="setup_show_command">Показать команду</string>
     <string name="setup_command_copied">Скопировано. Вставьте команду в терминал.</string>
     <string name="setup_tailnet">Инструменты телефона через Tailscale</string>
+    <string name="setup_tailnet_short">Агенты на ваших компьютерах получают эти инструменты телефона. Карточки и вопросы по-прежнему приходят вам на телефон.</string>
     <string name="setup_tailnet_info">Агенты на ваших компьютерах получают эти инструменты телефона через Tailscale, если он включён на обоих. У каждого добавленного компьютера свой ключ, «Удалить» его отзывает. Карточки и вопросы по-прежнему приходят вам на телефон. Включите выше «Работать в фоне», чтобы они не занимали ваш экран.</string>
     <string name="setup_tailnet_address">Этот телефон в Tailscale: %1$s</string>
     <string name="setup_tailnet_no_address">Tailscale на этом телефоне не подключён, поэтому компьютеры сейчас до него не достанут.</string>
     <string name="setup_tailnet_computer">Компьютер %1$d</string>
     <string name="setup_tailnet_pair_info">На компьютере с включённым Tailscale выполните это в терминале. Телефон попросит вас подтвердить, и Claude Code на компьютере получит инструменты телефона со своим ключом.</string>
+    <string name="setup_tailnet_others">Другие приложения</string>
+    <string name="setup_tailnet_others_info">Другое приложение MCP с Node.js 18 или новее: его команда и его окружение.</string>
+    <string name="setup_tailnet_remove_text">Он потеряет инструменты телефона. Чтобы пользоваться им снова, подключите его заново с этого компьютера.</string>
     <string name="tools_card_pair">Связать компьютер «%1$s» (Tailscale %2$s)? Он получит инструменты телефона Buddy со своим ключом, который можно удалить в настройках.</string>
 
     <!-- Settings screen: Voice. -->
     <string name="setup_voice">Голос</string>
+    <string name="voice_you_speak">Когда говорите вы</string>
+    <string name="voice_buddy_speaks">Когда говорит Buddy</string>
+    <string name="voice_power">Кнопка питания</string>
+    <string name="voice_input_phone_short">Текст появляется, пока вы говорите</string>
+    <string name="voice_input_parakeet_short">Работает на этом телефоне</string>
+    <string name="voice_output_phone_short">На языке ответа</string>
+    <string name="voice_chatgpt_voice">Голос ChatGPT</string>
     <string name="setup_assist">Когда Buddy — ассистент телефона</string>
     <string name="setup_assist_info">Выберите Buddy в Настройках Android → Приложения → Приложения по умолчанию → Цифровой помощник. Долгое нажатие кнопки питания запустит Buddy: «Говорить» отправляет один запрос, «Живой голос» начинает разговор голосом (нужен вход в Codex, иначе «Говорить»).</string>
     <string name="setup_assist_unlocked">Только когда телефон разблокирован</string>
     <string name="setup_assist_unlocked_info">Долгое нажатие кнопки питания ничего не делает на экране блокировки и в режиме ожидания, как и голосовая кнопка гарнитуры или автомобиля. Выключите этот параметр, чтобы пользоваться ими на заблокированном телефоне.</string>
-    <string name="setup_voice_input">Голосовой ввод</string>
+    <string name="setup_assist_unlocked_short">На экране блокировки и в режиме ожидания ничего не запускается</string>
+    <string name="setup_voice_input">Распознавание речи</string>
     <!-- Option next to Claude and ChatGPT: the phone's own speech engine. Keep short. -->
     <string name="setup_voice_phone">Телефон</string>
     <string name="setup_voice_input_claude">Диктовка Claude Code по вашей подписке Claude: очень точная. Поддерживает английский, французский, немецкий, испанский, итальянский, португальский, нидерландский, турецкий, русский, японский и другие языки, но не арабский: для арабского Buddy использует распознавание речи телефона. Текст появляется, когда вы делаете паузу.</string>
     <string name="setup_voice_input_chatgpt">Голос ChatGPT через Codex, по вашей подписке ChatGPT. Понимает любой язык, даже если в одном предложении их несколько. Используются только ваши слова: голосовые ответы ChatGPT отключены, и он ничего не может запускать.</string>
     <string name="setup_voice_input_phone">Распознавание речи на вашем телефоне (на большинстве телефонов — Google). Текст появляется прямо во время речи; телефон сам определяет, на каком из ваших языков вы говорите.</string>
-    <string name="setup_voice_input_parakeet">Речевая модель Parakeet от NVIDIA, работающая на этом телефоне: бесплатно, и сказанное вами никогда не покидает телефон. Очень точно распознаёт английский и ещё 24 европейских языка и сама определяет язык. Не подходит для арабского, турецкого и японского: для них Buddy использует распознавание речи телефона. Текст появляется, когда вы перестаёте говорить.</string>
+    <string name="setup_voice_input_parakeet">Речевая модель Parakeet от NVIDIA, работающая на этом телефоне: бесплатно, и сказанное вами никогда не покидает телефон. Очень точно распознаёт английский и ещё 24 европейских языка и сама определяет язык. Для других языков, например арабского, турецкого или японского, Buddy использует распознавание речи телефона. Текст появляется, когда вы перестаёте говорить.</string>
     <string name="parakeet_low_memory">На этом телефоне %1$s памяти. Parakeet занимает около 1,2 ГБ, пока он загружен: с открытия чата или пузырька и до 5 минут после последнего использования. Поэтому Android может его закрыть.</string>
-    <string name="parakeet_source">Речевая модель NVIDIA (CC BY 4.0) с Hugging Face. Работает с sherpa-onnx %1$s (Apache-2.0) и ONNX Runtime (MIT) из релиза sherpa-onnx на GitHub. Buddy проверяет каждую загрузку по контрольной сумме.</string>
+    <string name="parakeet_source">От NVIDIA (CC BY 4.0), с Hugging Face. Buddy проверяет загрузку перед использованием.</string>
     <string name="setup_voice_output">Озвучивание ответов</string>
     <string name="setup_voice_output_chatgpt">Ответы читаются естественным голосом ChatGPT (по вашей подписке ChatGPT, через Codex). Это расходует лимит голосового режима ChatGPT; если он недоступен, ответы читает голос телефона.</string>
     <string name="setup_voice_output_phone">Голоса синтеза речи вашего телефона — на языке ответа.</string>
@@ -1130,18 +1176,21 @@
     <string name="voice_elevenlabs_voice">Голос ElevenLabs</string>
     <string name="voice_elevenlabs_pick">Выбрать голос</string>
     <string name="voice_elevenlabs_sign_out">Выйти из ElevenLabs</string>
+    <string name="voice_elevenlabs_sign_out_title">Выйти из ElevenLabs?</string>
     <string name="voice_elevenlabs_sign_out_info">Buddy забудет ключ. Сам ключ остаётся в вашем аккаунте ElevenLabs, пока вы не удалите его там.</string>
     <string name="voice_elevenlabs_failed">ElevenLabs не смог это прочитать: %1$s</string>
     <string name="voice_server_set_up">Настроить свой сервер</string>
-    <string name="voice_server_info">Адрес сервера, включая /v1. Модель и голос — это названия, которые использует ваш сервер.</string>
-    <string name="voice_server_model">Модель (tts-1)</string>
-    <string name="voice_server_voice">Голос (alloy)</string>
+    <string name="voice_server_info">Адрес заканчивается на /v1. Туда отправляются ответы, которые читаются вслух. Модель и голос — это названия, которые использует ваш сервер.</string>
+    <string name="voice_server_address">Адрес</string>
+    <string name="voice_server_remove_title">Удалить ваш речевой сервер?</string>
     <string name="voice_server_save">Сохранить и прослушать</string>
     <string name="voice_server_failed">Ваш сервер речи не смог это прочитать: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Hello! Привет, я Buddy. Вот так звучит мой голос.</string>
-    <string name="setup_languages">Языки</string>
-    <string name="setup_languages_hint">Нажмите, чтобы выбрать языки, на которых вы говорите. Чтобы сделать язык основным, нажмите на него и удерживайте. В чате нажмите на код языка рядом с микрофоном, чтобы сменить язык.</string>
+    <string name="setup_languages">Ваши языки</string>
+    <string name="setup_languages_default">Язык по умолчанию</string>
+    <string name="setup_languages_pick">Выберите языки, на которых вы говорите.</string>
+    <string name="setup_languages_tip">В чате нажмите на код языка рядом с микрофоном, чтобы сменить язык.</string>
     <!-- Sheet title. %1$s = agent name (Claude Code or Codex). -->
     <string name="setup_sign_in_first">Сначала войдите в %1$s</string>
     <!-- %1$s = Claude Code. -->
@@ -1167,8 +1216,10 @@
     <string name="setup_remote_open">Открыть в приложении Claude</string>
     <string name="setup_remote_open_failed">Не удалось открыть.</string>
     <string name="setup_codex_session">Сеанс Codex</string>
+    <string name="setup_codex_session_short">Пользуйтесь Codex с инструментами телефона из приложения ChatGPT, здесь или на компьютере.</string>
     <string name="setup_codex_session_info">Codex с инструментами телефона внутри Buddy. Пользуйтесь им из приложения ChatGPT (раздел Codex) на этом телефоне или на компьютере. Песочница Codex здесь не работает, поэтому с разрешениями по умолчанию он спрашивает перед каждой командой.</string>
     <string name="setup_codex_active">работает · «localhost» в ChatGPT</string>
+    <string name="setup_codex_ready">готов на телефоне · нет подключения к ChatGPT</string>
     <string name="setup_codex_pair">Подключить устройство</string>
     <string name="setup_ssh">SSH из Termux</string>
     <string name="setup_ssh_info">Пользуйтесь встроенным Linux из Termux по SSH. Подключиться могут только приложения на этом телефоне и только с ключом.</string>
@@ -1196,21 +1247,28 @@
 
     <string name="setup_read_aloud">Читать ответы вслух</string>
     <!-- "Voice" = the Settings section of that name (setup_voice). -->
-    <string name="setup_read_aloud_info">Buddy читает ответы агентов вслух — тем голосом, который вы выбрали в разделе «Голос».</string>
+    <string name="setup_read_aloud_info">Ответы во всех чатах голосом, выбранным ниже</string>
     <string name="setup_pause_media">Ставить медиа на паузу при чтении вслух</string>
     <string name="setup_pause_media_info">Музыка или видео ставятся на паузу, пока Buddy читает ответ, и затем продолжаются. Buddy возобновляет только то, что приостановил сам, и не делает этого, если вы за это время изменили воспроизведение. Нужны настройка «Читать ответы вслух» и доступ к уведомлениям.</string>
     <string name="setup_pause_listening">Пауза медиа во время прослушивания</string>
+    <string name="voice_pause_short">Потом продолжится. Нужен доступ к уведомлениям</string>
     <string name="setup_pause_listening_info">Музыка или видео ставятся на паузу, пока Buddy слушает вас, чтобы он слышал ваш голос, а не видео, и потом продолжают играть. Если включено и «Ставить медиа на паузу при чтении вслух», пауза длится, пока ответ не будет прочитан. Buddy возобновляет только то, что сам остановил, и не делает этого, если вы за это время меняли воспроизведение. Нужен доступ к уведомлениям.</string>
     <!-- Name of the App permissions screen. -->
     <string name="setup_app_permissions">Разрешения для приложений</string>
     <!-- "Trust" and "Hard" are names of approval modes on the App permissions screen: use the same words. Send, Pay, Delete are example buttons in other apps. -->
-    <string name="setup_app_permissions_info">Выберите режим для каждого приложения: «Доверие» позволяет агенту работать там без запросов, а «Строгий» означает, что Buddy сам спросит вас перед «Отправить», «Оплатить», «Удалить»…</string>
+    <string name="setup_app_permissions_info">Выберите режим для каждого приложения: «Доверие» позволяет агенту работать там без запросов, а «Сначала спросить» означает, что Buddy сам спросит вас перед «Отправить», «Оплатить», «Удалить»…</string>
+    <string name="setup_app_permissions_short">Какими приложениями агент может пользоваться сам, а где спрашивает</string>
+    <string name="safety_apps">В ваших приложениях</string>
+    <string name="safety_testing">Для тестирования</string>
+    <string name="safety_rules_on">Включено: %1$d</string>
     <!-- Settings switch: whether new chats start with Linux tools (chat_linux_tools); each chat can change it. -->
     <string name="setup_dev_mode">Инструменты Linux в новых чатах</string>
     <string name="setup_dev_mode_info">С инструментами Linux агент может выполнять команды, устанавливать пакеты и изменять файлы в ~/.buddy/work, чтобы собирать приложения. Новые чаты получают это значение; в каждом чате его можно изменить под названием чата.</string>
+    <string name="setup_dev_mode_short">Лучше не включать: включайте в тех чатах, где они нужны</string>
     <string name="setup_agents_tap">Разрешить агентам нажимать на экранах Buddy</string>
     <!-- "App permissions" is the name of a screen in Buddy. -->
     <string name="setup_agents_tap_info">Для тестирования Buddy с агентом (например, Claude Code в Termux с инструментами телефона). Тогда агенты могут пользоваться списком чатов, чатом и этим экраном настроек. Всё, что определяет, что им разрешено, остаётся за вами: пузырёк, карточки подтверждения, инструменты Linux, параметры чата и расписания, а также экраны разрешений приложений, ключей, правил, навыков, фонового режима и резервной копии.</string>
+    <string name="setup_agents_tap_short">Одобрения, разрешения и ключи остаются за вами</string>
     <!-- Warning shown while Linux tools in new chats (setup_dev_mode) is on. -->
     <string name="setup_dev_mode_warning">Лучше оставить это выключенным и включать инструменты Linux только в тех чатах, где они нужны. Когда они включены, вредоносное сообщение или веб-страница на экране могут попытаться обманом заставить агента выполнить команды. Отправка, публикация, покупки и удаление по-прежнему защищены карточками подтверждения.</string>
 
@@ -1285,26 +1343,26 @@
 
     <!-- Sessions screen: every agent session running on the phone, and recent history. -->
     <string name="monitor_title">Сеансы</string>
-    <string name="monitor_subtitle">Все сеансы Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot и Pi на этом телефоне.</string>
+    <string name="monitor_subtitle">Чем агенты заняты на этом телефоне.</string>
     <string name="monitor_terminal_running">Оболочка запущена · нажмите, чтобы вернуться</string>
-    <string name="monitor_terminal_idle">Оболочка во встроенном Linux</string>
+    <string name="monitor_terminal_info">Вводите команды во встроенном Linux сами</string>
     <string name="monitor_running_now">Сейчас работают</string>
+    <string name="monitor_working_now">Сейчас в работе</string>
     <!-- Next to "Running now": the list refreshes every 3 seconds. Lowercase, monospace, keep short. -->
     <string name="monitor_refresh">обновление 3 с</string>
     <string name="monitor_checking">Проверка…</string>
-    <string name="monitor_recent">Недавние</string>
+    <string name="monitor_earlier">Ранее</string>
     <string name="monitor_loading">Загрузка…</string>
     <string name="monitor_nothing_running">Ничего не запущено.</string>
     <!-- Title of a running session whose Buddy chat was deleted. -->
     <string name="monitor_deleted_chat">Удалённый чат Buddy</string>
     <string name="monitor_background_session">Фоновый сеанс</string>
     <string name="monitor_terminal_session">Сеанс в терминале</string>
-    <!-- Small lowercase tag on a running session: where it runs. Keep very short. -->
-    <string name="monitor_tag_background">в фоне</string>
-    <!-- Small lowercase tag on a running session: where it runs. Keep very short. -->
-    <string name="monitor_tag_terminal">терминал</string>
     <!-- Monospace details line. %1$s = command name (claude-code, codex, opencode), %2$d = process id, %3$s = working folder. -->
     <string name="monitor_proc_meta">%1$s · pid %2$d · %3$s</string>
+    <string name="monitor_in_buddy">%1$s · в Buddy</string>
+    <string name="monitor_in_terminal">%1$s · в терминале</string>
+    <string name="monitor_in_background">%1$s · в фоне</string>
     <string name="monitor_background_hint">Работает в фоновом сервисе Claude Code — например, чат, который вы продолжаете в приложении Claude.</string>
     <!-- Button. -->
     <string name="monitor_open_chat">Открыть чат</string>
@@ -1333,13 +1391,16 @@
          Trust = the agent works on its own in this app, without asking. -->
     <string name="perms_mode_trust">Доверие</string>
     <!-- Approval mode name (see perms_mode_trust), keep it short. Hard = the button rules decide: risky buttons need the user's OK. -->
-    <string name="perms_mode_hard">Строгий</string>
+    <string name="perms_mode_hard">Сначала спросить</string>
     <!-- Approval mode name (see perms_mode_trust), keep it short. Smart = the button rules, then a reviewer AI checks every other tap. -->
     <string name="perms_mode_smart">Умный</string>
     <!-- Explains the three modes, one per line. Trust, Hard and Smart are the mode names above; Send, Pay, Delete are example button labels. -->
-    <string name="perms_modes_intro">«Доверие»: агент действует здесь сам, без запросов на подтверждение.\n«Строгий»: решают ваши правила для кнопок. «Отправить», «Оплатить», «Удалить»… требуют вашего подтверждения на карточке.\n«Умный»: сначала правила, затем отдельный ИИ-проверяющий сверяет все остальные нажатия с вашим запросом.\nАгент никогда не может нажимать на пузырёк, карточки и настройки самого Buddy.</string>
+    <string name="perms_modes_intro">«Доверие»: агент действует здесь сам, без запросов на подтверждение.\n«Сначала спросить»: решают ваши правила для кнопок. «Отправить», «Оплатить», «Удалить»… требуют вашего подтверждения на карточке.\n«Умный»: сначала правила, затем второй ИИ сверяет все остальные нажатия с вашим запросом.\nАгент никогда не может нажимать на пузырёк, карточки и настройки самого Buddy.</string>
+    <string name="perms_mode_trust_short">Работает самостоятельно</string>
+    <string name="perms_mode_hard_short">Отправку, оплату, удаление и подобное одобряете вы</string>
+    <string name="perms_mode_smart_short">То же, а второй ИИ проверяет остальные нажатия</string>
     <!-- Section title: which AI reviews the taps in apps set to Smart. -->
-    <string name="perms_smart_reviewer">Проверяющий для режима «Умный»</string>
+    <string name="perms_smart_reviewer">Второй ИИ для режима «Умный»</string>
     <!-- Reviewer choice in a segmented control, next to “Claude Code” and “Codex”: the same agent as the chat. Keep it short. -->
     <string name="perms_reviewer_same">Как в чате</string>
     <!-- Toast when the user picks a reviewer that isn't signed in. %1$s = Claude Code or Codex. -->
@@ -1362,9 +1423,19 @@
     <string name="perms_all_apps">Все приложения</string>
     <!-- Link under “All apps”: puts every app back on the mode Buddy suggests for it. -->
     <string name="perms_reset_suggested">Сбросить до рекомендуемых</string>
+    <string name="perms_set_all">Задать всем</string>
+    <string name="perms_set_all_title">Перевести все приложения в режим «%1$s»?</string>
+    <string name="perms_set_all_text">Ваш собственный выбор будет заменён.</string>
+    <string name="perms_set_all_trust">Агенты будут работать во всех приложениях без вопросов, включая банки и сообщения.</string>
+    <string name="perms_set_all_trust_chats">Чаты в режиме «%1$s» всё равно спрашивают.</string>
+    <string name="perms_reset">Сбросить</string>
+    <string name="perms_reset_title">Сбросить все приложения?</string>
+    <string name="perms_reset_text">Ваш собственный выбор будет заменён предложениями Buddy.</string>
+    <string name="perms_suggested">Предложено Buddy</string>
 
     <!-- Button rules screen: buttons that always or never need the user's OK. Hard and Smart are approval mode names (perms_mode_*). -->
-    <string name="perms_rules_intro">Для приложений в режиме «Строгий» или «Умный». Правило, выбранное из подсказок, действует для этого приложения, а введённый текст — для всех приложений. Нажмите на правило, чтобы удалить его.</string>
+    <string name="perms_rules_intro">Для приложений в режиме «Сначала спросить» или «Умный». Правило, выбранное из подсказок, действует для этого приложения, а введённый текст — для всех приложений.</string>
+    <string name="perms_rule_remove_title">Удалить это правило?</string>
     <!-- Switch title: Buddy's own list of risky button words. -->
     <string name="perms_builtin_title">Встроенные рискованные слова</string>
     <!-- Switch description. The words are examples from the built-in list, which only covers the languages named here:
@@ -1383,7 +1454,7 @@
     <!-- Section title: buttons the agent tapped lately, to put them on a list with one tap. -->
     <string name="perms_seen_title">Недавно замеченные кнопки</string>
     <!-- Shown while no buttons were seen yet. Hard and Smart are approval mode names. -->
-    <string name="perms_seen_empty">Здесь появятся кнопки, которые агент нажимает в приложениях с режимом «Строгий» или «Умный».</string>
+    <string name="perms_seen_empty">Здесь появятся кнопки, которые агент нажимает в приложениях с режимом «Сначала спросить» или «Умный».</string>
 
     <!-- Button rules and modes, as App permissions shows them. -->
     <!-- A button rule that applies in every app, on a chip and in the suggestions. %1$s = the button's label, e.g. Send. -->
@@ -1410,6 +1481,8 @@
     <string name="tools_card_tap_this">Нажать «сюда»</string>
     <!-- For a button without a label: “this” stands for the button. %1$s = the app's name. -->
     <string name="tools_card_tap_this_in">Нажать «сюда» в %1$s</string>
+    <string name="tools_card_blind">Buddy не может прочитать этот экран и не знает, что сделает это нажатие.</string>
+    <string name="tools_card_blind_app">Buddy не может прочитать этот экран и не знает, что сделает нажатие. Ваше согласие действует для всех нажатий там в течение 10 минут.</string>
     <!-- The agent typed text and wants to press the keyboard's Enter key to send it. -->
     <string name="tools_card_enter">Нажать Enter, чтобы отправить</string>
     <!-- Same, %1$s = the app's name. -->
@@ -1431,7 +1504,7 @@
 
     <!-- Smart reviewer: its reason when it fails, shown on the approval card after “Claude says ask you:”, so it starts lowercase.
          %1$s = the technical reason (reviewer_no_answer, reviewer_timed_out, or an error in English). -->
-    <string name="reviewer_failed">проверяющий не смог ответить (%1$s)</string>
+    <string name="reviewer_failed">второй ИИ не смог ответить (%1$s)</string>
     <!-- In the parentheses of reviewer_failed: the reviewer's reply had no decision in it. -->
     <string name="reviewer_no_answer">нет ответа</string>
     <!-- In the parentheses of reviewer_failed: the reviewer took too long. -->
@@ -1495,14 +1568,18 @@
 
     <!-- Notification rules -->
     <string name="card_countdown">Одобрится автоматически через %1$d сек · Нажмите, чтобы остановить</string>
+    <string name="card_countdown_left">Одобрится автоматически через %1$d сек</string>
+    <string name="card_wait">Ждать меня</string>
     <string name="card_note_auto_approved">✓ Одобрено по таймеру: %1$s</string>
     <string name="card_note_rule_approved">✓ Одобрено вашим правилом, без запроса: %1$s</string>
     <string name="card_note_countdown_stopped">Таймер остановлен: ждём вашего подтверждения</string>
     <string name="hub_tool_reply_notification">Ответ на уведомление: %1$s</string>
     <string name="setup_rules">Правила для уведомлений</string>
     <string name="setup_rules_info">Пусть агент действует, когда приходит уведомление: ответит на сообщение, добавит доставку в календарь…</string>
+    <string name="setup_rules_short">Что делать, когда приходит уведомление</string>
     <string name="setup_notice_reply">Ответ из уведомлений</string>
     <string name="setup_notice_reply_info">В уведомлении об ответе или вопросе из чата появляется кнопка «Ответить». Она работает и на сопряжённых часах, и когда телефон заблокирован. Пока это включено, писать в Buddy может и любое приложение с доступом к уведомлениям.</string>
+    <string name="setup_notice_reply_short">И с часов тоже. Приложения, читающие уведомления, тогда смогут писать в Buddy</string>
     <string name="tools_card_reply">Ответить: %1$s · %2$s\n«%3$s»</string>
     <string name="tools_card_clipboard">Разрешить агенту прочитать то, что вы скопировали последним?</string>
     <string name="tools_card_location">Передать агенту местоположение этого телефона?</string>
@@ -1510,7 +1587,7 @@
     <!-- A step that only the user's tap can start: while Buddy isn't in front, Android lets it open no screen by itself.
          A card in the chat with this label (all caps), and a notification titled core_continue. The text of both is one
          of the lines below: what the tap does. -->
-    <string name="tools_handoff_label">НАЖМИТЕ, ЧТОБЫ ПРОДОЛЖИТЬ</string>
+    <string name="chat_card_step_title">Нажмите, чтобы продолжить</string>
     <!-- Two buttons side by side on that card and on its notification: keep them short. -->
     <string name="tools_handoff_continue">Продолжить</string>
     <string name="tools_handoff_cancel">Отмена</string>
@@ -1565,6 +1642,7 @@
     <string name="rules_activity_clear">Очистить</string>
     <string name="rules_log_replied">Отправлен ответ: «%1$s»</string>
     <string name="rules_log_done_empty">Готово, без ответа.</string>
+    <string name="rules_log_incognito">О чате инкогнито здесь больше ничего не хранится.</string>
     <string name="rules_log_limit">Пропущено: слишком много запусков за последний час.</string>
     <string name="rules_log_held">Ожидание: слишком много запусков за последний час. Новые сообщения будут обработаны вместе за один запуск в %1$s.</string>
     <string name="rules_limit">Лимит в час</string>
@@ -1596,6 +1674,9 @@
     <string name="waiting_note_sent">✓ Отправлено из «Ждёт вас»: %1$s</string>
     <string name="rules_log_error">Не запущено: %1$s</string>
     <string name="rules_log_not_signed_in">не выполнен вход в %1$s</string>
+    <!-- On the approval card of a notification rule's reply, under the reply: the rule names people, and this one is new to it.
+         %1$s = the name shown with the message. -->
+    <string name="rules_card_first">Первое сообщение от %1$s, которое обрабатывает это правило. Проверьте, что это тот самый человек: такое же имя может быть у кого-то другого.</string>
     <string name="rules_new">Новое правило</string>
     <string name="rules_edit">Изменить правило</string>
     <string name="rules_app">Когда приходит уведомление от</string>
@@ -1619,7 +1700,7 @@
     <string name="rules_approval_countdown">Таймер</string>
     <string name="rules_approval_now">Не спрашивать</string>
     <string name="rules_approval_ask_info">Карточки подтверждения ждут вашего решения, как в любом чате.</string>
-    <string name="rules_approval_countdown_info">Когда таймер дойдёт до нуля, карточка одобрится автоматически, если вы не остановите его нажатием. Это работает только для отправки сообщений и только после того, как второй ИИ сверит сообщение с вашим правилом. Оплата, покупки, удаление и открытие ссылок всегда ждут вашего подтверждения.</string>
+    <string name="rules_approval_countdown_info">Когда таймер дойдёт до нуля, карточка одобрится автоматически, если вы не нажмёте «Ждать меня». Это работает только для отправки сообщений и только после того, как второй ИИ сверит сообщение с вашим правилом. Оплата, покупки, удаление и открытие ссылок всегда ждут вашего подтверждения.</string>
     <string name="rules_approval_now_info">Сообщения отправляются сразу, без карточки, после того как второй ИИ сверит их с вашим правилом. Если он возражает, карточка ждёт вас. Оплата, покупки, удаление и открытие ссылок всегда ждут вашего подтверждения.</string>
     <string name="rules_checker">Второй ИИ: %1$s. Нажмите, чтобы изменить его в разделе «Разрешения для приложений».</string>
     <string name="rules_model_default">Модель по умолчанию самого агента</string>
@@ -1698,9 +1779,11 @@
     <string name="hub_tool_cancel_scheduled">Отменяет запланированное сообщение</string>
     <string name="later_title">Сообщение агента на %1$s</string>
     <string name="later_cancel">Отменить сообщение</string>
+    <string name="later_cancel_reminder">Отменить напоминание</string>
     <string name="share_label">Спросить Buddy</string>
     <string name="share_title">Поделиться с Buddy</string>
     <string name="share_new_chat">Новый чат с %1$s</string>
+    <string name="share_new_chat_other">Новый чат с другим агентом</string>
     <string name="usage_five">5 часов %1$d%% · сброс %2$s</string>
     <string name="usage_week">неделя %1$d%% · сброс %2$s</string>
     <string name="usage_five_short">5 ч %1$d%%</string>
@@ -1709,9 +1792,9 @@
     <string name="usage_warn_week">Использовано %1$d%% недельного лимита вашего плана. Сброс %2$s.</string>
     <string name="usage_window_five">5-часовое окно: осталось %1$d%%</string>
     <string name="usage_window_week">Недельное окно: осталось %1$d%%</string>
-    <string name="usage_left_word">осталось</string>
+    <string name="usage_name_five">5-часовое окно</string>
+    <string name="usage_name_week">Недельное окно</string>
     <string name="usage_sheet_sub">Сколько осталось до лимита</string>
-    <string name="usage_sheet_sub_many">Кольцо показывает счётчик, ближайший к лимиту</string>
     <string name="usage_refresh">Проверить снова</string>
     <string name="usage_updated">Проверено %1$s</string>
     <string name="usage_updated_replies">Из последнего ответа, %1$s</string>
@@ -1734,6 +1817,8 @@
     <string name="check_helper_bad">В Linux более старая копия, чем в этой версии Buddy.</string>
     <string name="check_server">Сервер инструментов телефона</string>
     <string name="check_server_bad">Не отвечает на 127.0.0.1:%1$d.</string>
+    <string name="server_port_taken">Другое приложение на этом телефоне занимает порт %1$d, который нужен Buddy. Закройте его или перезагрузите телефон и попробуйте снова.</string>
+    <string name="server_key_changed">Другое приложение занимало порт Buddy, поэтому Buddy создал новый ключ. Агентам, настроенным вне Buddy, снова нужна команда из настроек.</string>
     <string name="check_agent_version">Версия %1$s</string>
     <string name="check_network">Интернет</string>
     <string name="check_network_bad">Не удаётся найти %1$s. Проверьте Wi-Fi или мобильные данные, а также VPN или частный DNS, который может это блокировать.</string>
@@ -1827,10 +1912,21 @@
     <string name="github_sign_out_text">git и GitHub CLI во встроенном Linux потеряют доступ к вашему аккаунту.</string>
     <string name="backup_title">Резервная копия и перенос</string>
     <string name="backup_row">Ваши чаты и настройки в одном файле</string>
+    <string name="backup_last">Последняя копия: %1$s</string>
+    <string name="backup_last_where">%1$s в Downloads/Buddy</string>
+    <string name="backup_has">В копии</string>
+    <string name="backup_has_chats">Чаты, изображения и настройки</string>
+    <string name="backup_has_rules">Правила и навыки</string>
+    <string name="backup_has_agents">Проекты и записи агентов</string>
+    <string name="backup_has_not">Не входит</string>
+    <string name="backup_not_keys">Входы в аккаунты и ключи API: после восстановления войдите снова</string>
+    <string name="backup_not_builds">Папки сборки ваших проектов</string>
     <string name="backup_intro">Сохраняет ваши чаты, настройки, правила, картинки, навыки, проекты агентов и то, что они помнят о каждом разговоре, в один файл в Downloads/Buddy. Восстановите его здесь или на другом телефоне.</string>
     <string name="backup_left_out">Входы в аккаунты и API-ключи в него не входят: после восстановления войдите снова и добавьте ключи. Папки сборки проектов не сохраняются.</string>
     <string name="backup_now">Создать копию</string>
     <string name="backup_restore">Восстановить из копии</string>
+    <string name="backup_restore_short">Заменяет чаты и настройки на этом телефоне</string>
+    <string name="backup_restore_action">Восстановить</string>
     <string name="backup_restore_title">Восстановить эту копию?</string>
     <string name="backup_restore_text">Ваши чаты и настройки на этом телефоне будут заменены данными из копии. После этого Buddy перезапустится.</string>
     <string name="backup_making">Создание копии… (проекты могут занять время)</string>
@@ -1842,6 +1938,7 @@
     <string name="backup_not_one">Этот файл не резервная копия Buddy.</string>
     <string name="chat_incognito">Инкогнито</string>
     <string name="chat_incognito_info">Этот чат удалится при перезапуске Buddy вместе с тем, что агент из него запомнил.</string>
+    <string name="chat_incognito_restoring">Идёт восстановление резервной копии. Включите инкогнито после него.</string>
     <string name="chat_lite">Облегчённый режим</string>
     <string name="api_keys_remove_title">Удалить %1$s?</string>
     <string name="api_keys_remove">Удалить</string>
@@ -1851,6 +1948,8 @@
     <string name="api_keys_saving">Проверка ключа…</string>
     <string name="api_keys_save">Сохранить</string>
     <string name="api_keys_addresses_info">Claude Code использует адрес в стиле Anthropic. Codex — адрес в стиле OpenAI, если у сервиса есть Responses API от OpenAI. OpenCode и Pi — любой. Оставьте адрес пустым, если у сервиса его нет.</string>
+    <string name="api_keys_addresses_short">Впишите адреса, которые даёт сервис. Достаточно одного, другой оставьте пустым. Для Codex нужен ещё Responses API от OpenAI.</string>
+    <string name="api_keys_names_fold">Название и адреса</string>
     <string name="api_keys_check">Проверить сейчас</string>
     <string name="api_keys_check_info">Необязательно: отправляет очень маленький тестовый запрос, на который может уйти совсем немного средств API.</string>
     <string name="api_keys_check_ok">%1$s: работает.</string>
@@ -1861,8 +1960,8 @@
     <string name="setup_step_signin_key_mismatch">Ваши сервисы (%2$s) не работают с %1$s. Они работают с %3$s.</string>
     <string name="setup_step_signin_free">Нет аккаунта? В OpenCode есть бесплатные модели, и вход не нужен.</string>
     <string name="setup_use_agent">Использовать %1$s</string>
-    <string name="api_keys_openai_hint">Адрес в стиле OpenAI</string>
-    <string name="api_keys_anthropic_hint">Адрес в стиле Anthropic</string>
+    <string name="api_keys_openai_hint">Адрес для других агентов (в стиле OpenAI)</string>
+    <string name="api_keys_anthropic_hint">Адрес для Claude Code (в стиле Anthropic)</string>
     <string name="api_keys_key_keep_hint">API-ключ (оставьте пустым, чтобы сохранить)</string>
     <string name="api_keys_key_hint">API-ключ</string>
     <string name="api_keys_name_hint">Название</string>
@@ -1882,13 +1981,13 @@
     <string name="search_messages">Сообщений: %1$d</string>
     <string name="mcp_title">Серверы MCP</string>
     <string name="mcp_row_none">Инструменты с ваших серверов</string>
-    <string name="mcp_intro">Подключите свои серверы MCP, и каждый агент получит их инструменты вместе с инструментами телефона. К серверу обращаются по его адресу, через интернет или вашу собственную сеть. Ключи хранятся на этом телефоне в зашифрованном виде и никогда не попадают к агентам: Buddy добавляет их к каждому вызову.</string>
+    <string name="mcp_intro">Дайте каждому агенту инструменты других сервисов: по адресу их сервера MCP или командой, которую Buddy запускает в своём Linux. Ключ к адресу хранится на этом телефоне в зашифрованном виде и никогда не попадает к агентам: Buddy добавляет его к каждому вызову.</string>
     <string name="mcp_none">Серверов пока нет.</string>
     <string name="mcp_add">Добавить сервер</string>
     <string name="mcp_import">Импортировать список</string>
     <string name="mcp_export">Скопировать список</string>
     <string name="mcp_exported">Скопировано, без ключей.</string>
-    <string name="mcp_note">Эти инструменты работают вне вашего телефона, поэтому карточки подтверждения Buddy на них не распространяются: добавляйте только серверы, которым доверяете. Когда выполняется правило уведомлений, они не используются.</string>
+    <string name="mcp_note">Карточки подтверждения Buddy не распространяются на эти инструменты: добавляйте только серверы, которым доверяете. Когда выполняется правило уведомлений, они не используются.</string>
     <string name="mcp_name_hint">Имя (буквы и цифры)</string>
     <string name="mcp_url_hint">Адрес (https://…/mcp)</string>
     <string name="mcp_key_hint">Ключ или токен (необязательно)</string>
@@ -1900,31 +1999,48 @@
     <string name="mcp_saved">%1$s сохранён · инструментов: %2$d</string>
     <string name="mcp_tools_count">Инструментов: %1$d</string>
     <string name="mcp_remove_text">Его ключ удаляется с этого телефона.</string>
+    <string name="mcp_kind_address">Адрес</string>
+    <string name="mcp_kind_command">Команда</string>
+    <string name="mcp_command_note">Команда выполняется в Linux Buddy с тем же доступом, что и у агентов: к их файлам, их входам в аккаунты и интернету. Карточки подтверждения Buddy не распространяются на её инструменты. Добавляйте только серверы, которым доверяете.</string>
+    <string name="mcp_command_info">Читается слово за словом, без оболочки: кавычки сохраняют пробел, а ~, $ и | ничего особенного не значат.</string>
+    <string name="mcp_env_hint">Значения окружения, по одному KEY=value в строке (необязательно)</string>
+    <string name="mcp_env_info">Ключи указывайте здесь, а не в команде. Они сохраняются в зашифрованном виде, затем скрываются и никогда не копируются со списком. Пока сервер работает, агент с инструментами Linux может их прочитать.</string>
+    <string name="mcp_env_bad">Строка %1$d не имеет вида KEY=value.</string>
+    <string name="mcp_folder_hint">Папка запуска (необязательно)</string>
+    <string name="mcp_command_checking">Запускаем и запрашиваем инструменты. В первый раз загрузка может занять несколько минут…</string>
+    <string name="mcp_need_command">Введите команду.</string>
+    <string name="mcp_command_quote">В команде не закрыта кавычка.</string>
+    <string name="mcp_check_first">Ещё не проверен. Прочитайте команду и нажмите «Проверить и сохранить»: только тогда он запустится.</string>
+    <string name="mcp_not_checked">Ещё не проверен</string>
+    <string name="mcp_running">Работает</string>
+    <string name="mcp_starting">Запускается…</string>
+    <string name="mcp_resting">Запускается при необходимости</string>
+    <string name="mcp_command_remove_text">Он остановится, а его значения окружения будут удалены с этого телефона. То, что он сохранил в Linux Buddy, останется.</string>
     <string name="mcp_need_name">Дайте ему имя.</string>
     <string name="mcp_name_taken">Это имя уже занято.</string>
-    <string name="mcp_import_info">Вставьте список в том виде, в каком его хранят другие приложения («mcpServers»). Серверы с адресом будут добавлены; те, что запускаются как команда на компьютере, будут пропущены.</string>
+    <string name="mcp_import_info">Вставьте список в том виде, в каком его хранят другие приложения («mcpServers»). Серверы с адресом будут добавлены. Те, что запускаются как команда, будут добавлены выключенными: откройте и проверьте каждый, прежде чем он запустится.</string>
     <string name="mcp_imported">Добавлено: %1$d · пропущено: %2$d</string>
     <string name="api_keys_add">Добавить сервис</string>
     <string name="signin_api_keys">Сервисы, сохранённые в Buddy</string>
     <string name="models_context">контекст %1$s</string>
     <string name="models_chip_context">%1$d%% контекста</string>
     <string name="chat_context">Контекст</string>
+    <string name="chat_context_full">Заполнено на %1$d%%</string>
+    <string name="chat_context_tokens">%1$s из %2$s токенов</string>
     <string name="chat_context_used">Использовано %1$s из %2$s токенов (%3$d%%)</string>
     <string name="chat_context_help">Когда он заполняется, %1$s сам сжимает старые сообщения в краткое изложение.</string>
     <string name="chat_context_compact">Сжать сейчас</string>
     <string name="hub_compacting">Сжатие разговора…</string>
     <string name="hub_compacted">Разговор сжат: %1$s → %2$s токенов</string>
     <string name="signin_api_models_none">Сервис не вернул ни одной модели.</string>
-    <string name="setup_step_signin_api_key">Или используйте API-ключ или свой сервер моделей: Настройки → Агенты и модели → Добавить подключение.</string>
-    <string name="setup_step_signin_others">%1$s — ваш мозг по умолчанию, но готовы эти: %2$s. Сделайте один из них основным, и Buddy заработает сразу.</string>
-    <string name="setup_switch_default">Сменить основной</string>
-    <string name="setup_switch_default_title">Мозг по умолчанию</string>
+    <string name="setup_step_signin_api_key">Можно использовать и ключ API: нажмите «Войти».</string>
+    <string name="setup_step_signin_ready">Вместо него готовы: %1$s.</string>
+    <string name="setup_switch_default">Использовать другого агента</string>
     <string name="signin_api_key_on">%1$s работает через сервисы, сохранённые в Buddy: выберите модель в меню моделей чата или модель по умолчанию в разделе Настройки → Агенты и модели.</string>
     <string name="signin_api_key_on_plan">Чаты также могут использовать модели сервисов, сохранённых в Buddy (выберите в меню моделей чата). Голос и другие функции подписки используют вашу подписку.</string>
     <string name="fdroid_download_note">Эти загрузки приходят от их авторов, а не из F-Droid, поэтому F-Droid их не проверял.</string>
     <string name="api_keys_local_info">Для своего сервера (Ollama, LM Studio, llama.cpp): оставьте API-ключ пустым. Если сервер на ПК, укажите его адрес в вашей сети Wi-Fi вместо localhost, например http://192.168.1.20:11434/v1.</string>
     <string name="main_section_pinned">Закреплённые</string>
-    <string name="main_section_archived">Архив (%1$d)</string>
     <string name="main_archived_title">Архив</string>
     <string name="main_archived_open">Архивные чаты</string>
     <string name="main_archived_back">Назад к чатам</string>
@@ -1940,13 +2056,13 @@
     <string name="chat_rename_hint">Пусто: первое сообщение</string>
     <string name="chat_rename_save">Сохранить</string>
     <string name="onphone_title">Модели на этом телефоне</string>
-    <string name="onphone_intro">Скачайте модель, и Buddy запустит её на самом телефоне: ничего не уходит с телефона, и всё работает без интернета. Небольшие модели справляются с простыми просьбами (заряд, таймер, быстро заглянуть в приложение) и ошибаются в длинных задачах. Выберите её в меню моделей чата OpenCode, в разделе «На этом телефоне»; такие чаты используют облегчённый режим.</string>
     <string name="onphone_runs_on">Работает на</string>
     <string name="onphone_dev_auto">Авто</string>
     <string name="onphone_dev_npu">NPU</string>
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">«Авто» берёт самое быстрое из того, что запустится: NPU, затем GPU, затем CPU.</string>
+    <string name="onphone_auto_sub">Берёт самый быстрый из запустившихся</string>
     <string name="onphone_npu_too_big">Возможно, модель слишком велика для NPU: в разделе %1$s выберите для %2$s значение %3$s.</string>
     <string name="onphone_ran_on">В прошлый раз: %s.</string>
     <string name="onphone_runs_on_own">Для Qwen4: «Авто» пробует GPU, затем CPU. Остальные модели на этом телефоне работают на CPU.</string>
@@ -2001,21 +2117,24 @@
     <string name="preload_now">Начать</string>
     <string name="preload_again">Ещё раз</string>
     <string name="preload_problem">Предзагрузка не завершилась: %1$s</string>
-    <string name="preload_auto">Buddy делает это и сам, пока телефон заряжается с выключенным экраном.</string>
+    <string name="preload_auto">Buddy делает это и сам, пока телефон заряжается с выключенным экраном и свободной оперативной памяти достаточно.</string>
     <string name="ready_tokens">%1$s из %2$s токенов</string>
     <string name="ready_takeover">Чат можно начать в любой момент: модель сразу переключится на него.</string>
     <string name="ready_busy">Модель сейчас отвечает в одном из чатов.</string>
-    <string name="onphone_fact_private">Ничего не уходит с телефона</string>
-    <string name="onphone_fact_offline">Работает без интернета</string>
-    <string name="onphone_fact_simple">Лучше всего для коротких простых задач</string>
+    <string name="onphone_lead">Они работают без интернета, и ничего из написанного вами не покидает телефон. Лучше всего для коротких и простых задач.</string>
+    <string name="onphone_start_with">Начните с этой</string>
+    <string name="onphone_others">Другие</string>
+    <string name="onphone_how">Как они работают</string>
     <string name="onphone_pick_hint">Выберите модель в меню моделей чата OpenCode, в разделе «На этом телефоне».</string>
     <string name="onphone_free_space">На телефоне свободно %1$s</string>
+    <string name="onphone_free_short">Свободно: %1$s</string>
     <string name="onphone_qwen_section">Qwen4 на GPU</string>
     <string name="chat_group_working">Во время работы</string>
     <string name="chat_group_may">Что может агент</string>
     <string name="chat_group_model">Модель</string>
     <string name="chat_group_chat">Этот чат</string>
     <string name="chat_only_this">Только этот чат</string>
+    <string name="chat_value_off">Выкл.</string>
     <string name="chat_keep_awake_short">Телефон не засыпает во время долгих задач, а уведомление скажет, чем всё закончилось. При блокировке экран всё равно выключится.</string>
     <string name="chat_lite_short">Для начала дюжина инструментов телефона, остальные по мере надобности. Пока включено, инструментов Linux нет.</string>
     <string name="chat_lite_short_fixed">Один короткий список инструментов телефона. С инструментами Linux — ещё команды и файлы.</string>
@@ -2034,6 +2153,7 @@
     <string name="onphone_work_title">Модель на этом телефоне</string>
     <string name="onphone_models">Модели</string>
     <string name="onphone_download">Скачать</string>
+    <string name="onphone_get">Загрузить</string>
     <string name="onphone_delete">Удалить</string>
     <string name="onphone_cancel">Отмена</string>
     <string name="onphone_size_license">%1$s · %2$s</string>
@@ -2049,10 +2169,10 @@
     <string name="onphone_delete_text">Модель будет удалена с телефона. Её можно скачать снова в любой момент.</string>
     <string name="onphone_source">Движок — официальная сборка llama.cpp для Android (%s) с GitHub; модели загружаются с Hugging Face. Buddy проверяет каждую загрузку по контрольной сумме.</string>
     <string name="onphone_service">На этом телефоне</string>
-    <string name="onphone_note_gemma_e2b">От Google. Быстрая на NPU Snapdragon: для простых просьб в один шаг.</string>
-    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, обученная управлять телефоном с помощью инструментов Lite в Buddy: для задач в ваших приложениях.</string>
-    <string name="onphone_note_gemma_e4b">От Google. Больше и примерно вдвое медленнее E2B. Нужно много свободной памяти.</string>
-    <string name="onphone_note_qwen_2b">От Alibaba. Самая маленькая загрузка и самые быстрые ответы.</string>
+    <string name="onphone_note_gemma_e2b">Быстрая на NPU Snapdragon: для простых просьб в один шаг.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Обучена работать с телефоном: для задач в ваших приложениях.</string>
+    <string name="onphone_note_gemma_e4b">Больше и примерно вдвое медленнее E2B. Нужно много свободной памяти.</string>
+    <string name="onphone_note_qwen_2b">Самая маленькая загрузка и самые быстрые ответы.</string>
     <string name="onphone_free_title">Освободить память</string>
     <string name="onphone_free_now">Свободно %1$s из %2$s. Закрывает приложения, которые простаивают в фоне: память нужна модели и записи экрана.</string>
     <string name="onphone_free_button">Освободить</string>
@@ -2061,8 +2181,8 @@
     <string name="onphone_untested_title">Попробовать %1$s на этом телефоне?</string>
     <string name="onphone_untested_chip">Пока проверено только на телефонах со Snapdragon 8 Gen 3. На чипе этого телефона модель может не запуститься или работать медленно. Если попробуете, расскажите нам на GitHub, как всё прошло.</string>
     <string name="onphone_untested_memory">Пока проверено только на телефонах с 16 ГБ памяти. Если памяти меньше, модель может не запуститься или работать медленно. Если попробуете, расскажите нам на GitHub, как всё прошло.</string>
-    <string name="onphone_note_qwen4">От Alibaba. Намного больше и медленнее остальных, для долгих задач, например создания приложения. Работает на собственном движке Buddy.</string>
-    <string name="onphone_note_qwen_4b">От Alibaba. Больше и примерно вдвое медленнее 2B.</string>
+    <string name="onphone_note_qwen4">Намного больше и медленнее остальных, для долгих задач, например создания приложения. Работает на собственном движке Buddy.</string>
+    <string name="onphone_note_qwen_4b">Больше и примерно вдвое медленнее 2B.</string>
     <string name="hub_still_reading_phone">Всё ещё работает… Модели на этом телефоне нужно немного времени, особенно для первого ответа.</string>
     <string name="onphone_too_hot">Телефон сейчас слишком горячий для запуска модели. Дайте ему остыть несколько минут и попробуйте снова.</string>
     <string name="onphone_think">Думать перед ответом</string>
@@ -2070,6 +2190,7 @@
     <string name="tools_row">Включено: %1$d из %2$d</string>
     <string name="tools_intro">Что агенты могут использовать на вашем телефоне. Выключенный инструмент не предлагается ни одному агенту, а его вызов отклоняется. Изменение действует со следующего сообщения.</string>
     <string name="tools_always_on">Всегда включено: так агенты просят вашего согласия</string>
+    <string name="tools_locked">Всегда вкл.</string>
     <string name="tools_browser_off">Фоновый браузер выключен, поэтому эти инструменты не предлагаются, пока вы не включите его в разделе Настройки → Фоновый браузер.</string>
     <string name="tools_group_screen">Экран</string>
     <string name="tools_group_apps">Приложения, ссылки и файлы</string>
@@ -2189,7 +2310,7 @@
     <!-- 2.4.0: Other devices, Computers over SSH, the running command sheet, set up what's missing, scheduled tasks on events, mute apps on hidden screens. -->
     <string name="web_title">Другие устройства</string>
     <string name="web_row">Ваши чаты и карточки в браузере на компьютере</string>
-    <string name="web_intro">Ваши чаты и карточки подтверждения в браузере на компьютере или другом телефоне. Без аккаунта и без сервера: связь идёт напрямую с этим телефоном через Tailscale. Подключённое устройство может читать ваши чаты, отправлять сообщения и отвечать на карточки, кроме карточек о деньгах (оплата, покупки, финансовые приложения) и о допуске устройств: они остаются на телефоне. Экраном телефона оно пользоваться не может.</string>
+    <string name="web_intro">Пользуйтесь Buddy в браузере на компьютере или другом телефоне. Без аккаунта и без сервера: связь идёт напрямую с этим телефоном через Tailscale.\n\nПодключённое устройство может читать ваши чаты, отправлять сообщения, отвечать на карточки и менять настройки.\n\nТолько на этом телефоне: карточки о деньгах (оплата, покупки, финансовые приложения), допуск устройств и расширение доступа агентов. Касаться экрана телефона подключённое устройство не может никогда.</string>
     <string name="web_switch">Пускать подключённые устройства</string>
     <string name="web_switch_info">Выключено: ни одно устройство не может открыть страницу, подключённое или нет.</string>
     <string name="web_screens_switch">Экраны на сопряжённых устройствах</string>
@@ -2205,6 +2326,7 @@
     <string name="web_remove_title">Удалить «%1$s»?</string>
     <string name="web_remove_text">Оно больше не сможет открыть ваши чаты. Подключиться снова оно сможет только с вашего согласия на телефоне.</string>
     <string name="web_pair_how">Чтобы добавить устройство, откройте на нём этот адрес и нажмите «Pair». Вы подтверждаете его здесь, на карточке с тем же кодом.</string>
+    <string name="web_pair_off">Чтобы добавить устройство, включите «%1$s». Адрес появится здесь.</string>
     <string name="web_card_pair">«%1$s» хочет видеть ваши чаты и отвечать на карточки подтверждения. Тот же код на том экране: %2$s (с %3$s)</string>
     <string name="web_card_computer">Добавить компьютер «%1$s» (%2$s)? Агенты смогут выполнять на нём команды; каждая команда сначала показывается на карточке.</string>
     <string name="web_device_unnamed">Браузер</string>
@@ -2214,6 +2336,47 @@
         <item quantity="many">%d устройств подключено</item>
         <item quantity="other">%d устройства подключено</item>
     </plurals>
+    <string name="watch_title">Часы</string>
+    <string name="watch_intro">Buddy на запястье, по Bluetooth: говорите с агентами, читайте их ответы и отвечайте на их вопросы. Чаты инкогнито там никогда не показываются.</string>
+    <string name="watch_add">Добавить часы</string>
+    <string name="watch_add_wait">Откройте Buddy на часах и выберите этот телефон. Часы должны быть связаны с телефоном по Bluetooth.</string>
+    <string name="watch_add_again">Не получилось. Начните заново на часах.</string>
+    <string name="watch_add_code">На часах тот же код? Тогда одобрите.</string>
+    <string name="watch_add_tap">Теперь нажмите ✓ на часах.</string>
+    <string name="watch_add_failed">Часы не добавлены.</string>
+    <string name="watch_added">Добавлено: %1$s.</string>
+    <string name="watch_need_bluetooth">Для связи с часами Buddy нужны Bluetooth и разрешение «Устройства поблизости».</string>
+    <string name="watch_battery">Android может остановить Buddy, пока телефон спит. Тогда часы не смогут с ним связаться.</string>
+    <string name="watch_locked_switch">Одобрять, когда телефон заблокирован</string>
+    <string name="watch_locked_info">Тогда «да» на этих часах действует без разблокировки телефона, для шагов, которым не нужен экран.</string>
+    <string name="watch_screen_switch">Показывать экран телефона</string>
+    <string name="watch_screen_info">На этих часах, только смотреть. Никогда, пока впереди денежное приложение.</string>
+    <string name="watch_remove_text">Они больше не смогут открывать ваши чаты. Чтобы снова ими пользоваться, добавьте их здесь заново.</string>
+    <string name="watch_unnamed">Часы</string>
+    <string name="watch_why">Часы могут подключиться</string>
+    <string name="watch_locked">Сначала разблокируйте часы.</string>
+    <string name="watch_refused">С часов это сделать нельзя.</string>
+    <string name="watch_no_answer">Buddy не ответил. Попробуйте ещё раз.</string>
+    <string name="watch_too_long">Слишком длинно для отправки.</string>
+    <string name="watch_unsure">Buddy не знает, отправлено ли это. Посмотрите в чате.</string>
+    <string name="watch_not_running">Это уже закончилось.</string>
+    <string name="watch_card_gone">Этот шаг уже не ждёт.</string>
+    <string name="watch_card_other">Другой сеанс</string>
+    <string name="watch_unlock_first">Сначала разблокируйте телефон.</string>
+    <string name="watch_asking">Сначала ответьте на вопрос на телефоне.</string>
+    <string name="watch_not_allowed">На телефоне это не разрешили.</string>
+    <string name="watch_auto">Выбирает бесплатного</string>
+    <string name="watch_stop_first">Сначала остановите чат.</string>
+    <string name="watch_routine_gone">Этого сценария больше нет.</string>
+    <string name="watch_routine_runs">Уже выполняется.</string>
+    <string name="watch_routine_not">Сейчас его нельзя запустить.</string>
+    <string name="watch_rule_gone">Этого правила больше нет.</string>
+    <string name="watch_screen_off">Включите «Показывать экран телефона» для этих часов в Buddy на телефоне, в разделе «Другие устройства».</string>
+    <string name="watch_no_picture">Сейчас нет изображения.</string>
+    <string name="watch_talk_busy">Buddy сейчас слушает другое.</string>
+    <string name="watch_talk_engine">Голосовой движок телефона не слышит часы. Выберите другой в настройках Buddy на телефоне.</string>
+    <string name="watch_talk_failed">Не получилось. Попробуйте ещё раз.</string>
+    <string name="watch_talk_taken">Тем временем использовался микрофон телефона.</string>
     <string name="computers_title">Компьютеры, на которых могут работать агенты</string>
     <string name="computers_intro">Агенты выполняют команды на ваших компьютерах по SSH, как вы сами в терминале. Сначала команды показываются на карточке.</string>
     <string name="computers_mode_each">Спрашивает перед каждой командой</string>
@@ -2258,6 +2421,7 @@
     <string name="cmd_sheet_stop_title">Остановить этот процесс?</string>
     <string name="cmd_sheet_stop_text">Он остановится вместе со всем, что запустил. %1$s продолжит работу и увидит, что команда не удалась.</string>
     <string name="walk_button">Настроить недостающее (%1$d)</string>
+    <string name="setup_missing_permissions">Не хватает разрешений: %1$d</string>
     <string name="walk_step">%1$s (%2$d из %3$d): разрешите, затем вернитесь в Buddy</string>
     <string name="walk_all_set">Всё готово</string>
     <string name="walk_left_title">Ещё не хватает</string>
@@ -2275,7 +2439,7 @@
     <string name="event_unlock">Первая разблокировка за день</string>
     <string name="event_unlock_from">Первая разблокировка после %1$s</string>
     <string name="schedule_at_times">В заданное время</string>
-    <string name="schedule_events">По событиям</string>
+    <string name="schedule_also">А также когда что-то происходит</string>
     <string name="schedule_events_info">Сообщение также отправляется, когда происходит одно из этих событий, но не чаще раза в 10 минут.</string>
     <string name="schedule_wifi_any">Любая сеть</string>
     <string name="schedule_wifi_location">Разрешите доступ к местоположению, чтобы выбрать сеть: Android показывает названия сетей Wi-Fi только приложениям с доступом к местоположению.</string>
@@ -2319,7 +2483,8 @@
     <string name="signin_pi_connected">Подключено: %1$s. Выбирайте модель для каждого чата кнопкой модели вверху чата.</string>
     <string name="signin_pi_connect_title">Подключить провайдера</string>
     <string name="signin_pi_connect_text">У Pi нет своих моделей. Подключите подписку Claude, ChatGPT или GitHub Copilot либо ключ API, и Pi будет работать через них.</string>
-    <string name="signin_pi_connect_note">Войдите здесь в план Claude, ChatGPT или GitHub Copilot. Для другого провайдера или ключа API откроется экран Pi: введите там %1$s. %2$s там удаляет провайдера.</string>
+    <string name="signin_pi_other_note">Для другого провайдера или ключа API откроется экран Pi: введите там %1$s.</string>
+    <string name="signin_pi_remove_note">%1$s там удаляет провайдера.</string>
     <string name="account_tagline_pi">Использует подключённую подписку или ключ API</string>
     <string name="models_default_pi">Модель Pi по умолчанию</string>
     <string name="setup_step_install_pi">Buddy загрузит свой компактный Linux и %1$s (около 80 МБ вместе с Node.js).</string>
@@ -2338,6 +2503,8 @@
     <string name="agents_on">Через %1$s</string>
     <string name="agents_change">Изменить</string>
     <string name="agents_small">Проверки безопасности: %1$s</string>
+    <string name="agents_small_title">Модель для проверок безопасности</string>
+    <string name="agents_small_sub">У чатов остаётся своя модель.</string>
     <string name="agents_small_info_cheap">Более дешёвая модель, запускает %1$s.</string>
     <string name="agents_small_info">Выполняет %1$s.</string>
     <string name="agents_small_names">Claude Code и Codex также дают названия своим новым чатам: один небольшой запрос на чат.</string>
@@ -2345,9 +2512,10 @@
     <string name="agents_small_none">Для проверок безопасности нужен Claude Code или Codex</string>
     <string name="agents_small_none_info">Они проверяют приложения в режиме «Умный». Настройте любой из них.</string>
     <string name="agents_pick_title">Новые чаты используют</string>
-    <string name="agents_pick_set_up">Ещё не настроен: нажмите, чтобы настроить</string>
+    <string name="agents_pick_set_up">Нажмите, чтобы настроить</string>
+    <string name="agents_set_up_another">Настроить другого агента</string>
     <string name="agents_connected">Подключено</string>
-    <string name="agents_none_connected">Пока ничего не подключено.</string>
+    <string name="agents_none_connected">Пока ничего не подключено. Добавьте подписку, за которую уже платите, или начните с бесплатной.</string>
     <string name="agents_claude_plan">Подписка Claude</string>
     <string name="agents_chatgpt_plan">Подписка ChatGPT</string>
     <string name="agents_google">Аккаунт Google</string>
@@ -2367,9 +2535,9 @@
     <string name="agents_see_what">Посмотреть, что изменить</string>
     <string name="agents_add">Добавить подключение</string>
     <string name="agents_installed">Установленные агенты</string>
-    <string name="agents_not_installed">%1$s, не установлен</string>
-    <string name="agents_installed_info">Это собственные программы агентов, работающие внутри Buddy. Поэтому ваши подписки Claude и ChatGPT здесь работают.</string>
-    <string name="agents_installed_hint">Нажмите на агента, чтобы установить его, войти, обновить или удалить.</string>
+    <string name="agents_installed_hint">Нажмите на агента, чтобы обновить его, войти или удалить.</string>
+    <string name="agents_install_first">Установить агента</string>
+    <string name="agents_install_another">Установить ещё</string>
     <string name="agents_more">Ещё</string>
     <string name="agents_github_none">Не подключён</string>
     <plurals name="agents_defaults_set">
@@ -2407,7 +2575,6 @@
     <string name="conn_or_choice_info">Войдите, и OpenRouter создаст для Buddy отдельный ключ: ничего копировать не нужно. Или вставьте ключ, который вы создали на OpenRouter.</string>
     <string name="conn_or_sign_in">Войти через OpenRouter</string>
     <string name="conn_or_paste">Вставить ключ</string>
-    <string name="conn_or_needs_service_title">Служба Buddy выключена</string>
     <string name="conn_or_busy">Получаем ключ от OpenRouter…</string>
     <string name="conn_or_page_done">Можно вернуться в Buddy.</string>
     <string name="conn_or_page_expired">Этот вход истёк или уже использован. Начните заново в Buddy.</string>
@@ -2427,14 +2594,16 @@
     <string name="conn_checking">Проверка…</string>
     <string name="conn_not_checked">Ещё не проверено.</string>
     <string name="conn_check_answers">Модель отвечает</string>
-    <string name="conn_check_tools">Она может вызвать инструмент, значит, может управлять телефоном</string>
-    <string name="conn_check_tools_failed">Она не вызвала инструмент, когда её попросили</string>
+    <string name="conn_check_tools">Она может управлять телефоном</string>
+    <string name="conn_check_tools_failed">Она не может управлять телефоном</string>
+    <string name="conn_try_another">Попробуйте другую модель.</string>
+    <string name="conn_pick_another">Выбрать другую модель</string>
     <string name="conn_no_tools_warning">%1$s ответил, но не смог вызвать инструмент, когда Buddy его проверял. Так он не сможет управлять телефоном.</string>
-    <string name="conn_check_fits">Инструменты и инструкции Buddy (около %1$s токенов) помещаются в её память объёмом %2$s. Собственный промпт агента добавляется сверху.</string>
+    <string name="conn_check_fits">Инструкции Buddy занимают около %1$s из %2$s токенов её памяти. Инструкции агента добавляются сверху.</string>
     <string name="conn_check_fits_not">Одни только инструменты и инструкции Buddy (около %1$s токенов) не помещаются в её память объёмом %2$s.</string>
     <string name="conn_check_no_model">Он не показывает ни одной модели для проверки.</string>
     <string name="conn_check_no_call">Она ответила словами, а не вызвала инструмент.</string>
-    <string name="conn_checked_how">%1$s, запрос как от %2$s, %3$s</string>
+    <string name="conn_checked_how">Проверено с %1$s в %2$s, %3$s</string>
     <string name="conn_check_stale">С тех пор агент или модель изменились: проверьте снова.</string>
     <string name="conn_check_now">Проверить сейчас</string>
     <string name="conn_check_again">Проверить снова</string>
@@ -2486,14 +2655,14 @@
     <string name="conn_fact_opencode_account">Без аккаунта и без входа: они работают, как только установлен OpenCode.</string>
     <string name="conn_fact_opencode_privacy">Некоторые из бесплатных моделей сохраняют то, что вы отправляете, и используют это для улучшения модели. Какие именно, сказано на странице Zen у OpenCode.</string>
     <string name="conn_agy_free">Бесплатная подписка Antigravity</string>
-    <string name="conn_fact_agy_get">Подписка Google за $0, с квотой, которая пополняется каждую неделю. Когда ею пользовался сам Buddy, она перестала работать примерно после 300 запросов и вернулась примерно через неделю. Google устанавливает квоту и может её менять.</string>
+    <string name="conn_fact_agy_get">Бесплатно, с недельной квотой: около 300 запросов при нашем использовании. Google может её изменить.</string>
     <string name="conn_fact_agy_account">Вы входите с аккаунтом Google.</string>
     <string name="conn_fact_agy_privacy">Google использует то, что вы отправляете, для улучшения своих продуктов, и люди в Google могут это читать. Не отправляйте ничего конфиденциального.</string>
     <string name="conn_fact_or_get">Модели, название которых заканчивается на «:free»: 50 запросов в день, 20 в минуту. 1000 в день, когда с аккаунта куплено 10 кредитов.</string>
     <string name="conn_fact_or_account">Вы входите через браузер: копировать ключ не нужно.</string>
     <string name="conn_fact_or_privacy">OpenRouter не хранит ваши промпты, если вы сами этого не включите. Провайдеры бесплатных моделей могут обучать на них модели: ваши настройки конфиденциальности на OpenRouter решают, используются ли такие провайдеры.</string>
     <string name="conn_copilot_free">GitHub Copilot Free</string>
-    <string name="conn_fact_copilot_get">Бесплатная подписка GitHub включает агента командной строки Copilot с запасом AI-кредитов. Модель выбирают за вас.</string>
+    <string name="conn_fact_copilot_get">Бесплатный план GitHub включает агента Copilot, с запасом кредитов ИИ и моделью, выбранной за вас.</string>
     <string name="conn_fact_copilot_who">Только для личных аккаунтов, которые не получают Copilot от организации.</string>
     <string name="conn_fact_copilot_privacy">GitHub может обучать свои модели на том, что вы отправляете. Это отключается настройкой «Allow GitHub to use my data for AI model training» в ваших настройках Copilot на GitHub.</string>
     <string name="conn_gemini_free">Бесплатный уровень Google AI Studio</string>
@@ -2527,7 +2696,7 @@
     <string name="conn_servers_add">Добавить сервер</string>
     <!-- Files (2.4.0): the browser of Buddy's Linux (Projects and a chat's own folders), its rows in Settings and in a chat's options. -->
     <string name="files_title">Файлы</string>
-    <string name="files_row_info">Что лежит в Linux Buddy: загружайте файлы любого размера, открывайте, делитесь ими или удаляйте</string>
+    <string name="files_row_info">Загружайте, открывайте, отправляйте или удаляйте файлы</string>
     <string name="chat_files_row">Проекты и файлы этого чата в Linux Buddy</string>
     <string name="chat_files_row_size">Проекты и файлы этого чата · %1$s отправлено в этот чат</string>
     <string name="files_intro">Что лежит в Linux Buddy, где работают агенты с инструментами Linux. Загрузите для них файл в папку или заберите то, что они сделали.</string>
@@ -2547,15 +2716,19 @@
     <string name="files_project_set">Теперь этот чат работает в папке %1$s</string>
     <string name="files_project_none_set">Этот чат снова работает во всей рабочей папке</string>
     <string name="chat_project">Папка проекта</string>
+    <string name="chat_project_files">Проект и файлы</string>
     <string name="chat_project_none">Вся рабочая папка</string>
     <string name="chat_project_none_info">Общая для всех чатов без папки проекта</string>
     <string name="chat_project_info">Здесь агент этого чата начинает и хранит свою работу. Над одним проектом могут работать несколько чатов.</string>
     <string name="chat_own_folder">Своя папка</string>
     <string name="chat_own_folder_info">Папка только для этого чата. Файлы других чатов ему не мешают.</string>
     <string name="new_chat_works_in">Работает в</string>
+    <string name="new_chat_start_with">Начать с агентом</string>
+    <string name="new_chat_linux_info">Выполнение команд и сборка приложений</string>
     <string name="new_chat_where_title">Где ему работать?</string>
     <string name="new_chat_continue_project">Продолжить проект</string>
     <string name="delete_own_folder">Удалить и его папку</string>
+    <string name="delete_own_folder_info">Файлы, созданные в этом чате, %1$s. Удаляются навсегда.</string>
     <string name="chat_folder_busy">Чат сейчас работает. Смените его папку проекта, когда он закончит.</string>
     <string name="jump_to_end">В конец</string>
     <string name="models_pi_group">Через ваш вход в %1$s</string>
@@ -2574,6 +2747,7 @@
     <string name="files_show_hidden">Показывать скрытые файлы</string>
     <string name="files_show_hidden_info">Файлы и папки, имя которых начинается с точки</string>
     <string name="files_empty">Здесь пока ничего нет.</string>
+    <string name="files_empty_upload">Здесь пока ничего нет. Загрузите файл для агента или попросите его создать файл здесь.</string>
     <plurals name="files_hidden_count">
         <item quantity="one">%1$d скрытый элемент не показан.</item>
         <item quantity="few">%1$d скрытых элемента не показаны.</item>
@@ -2681,8 +2855,6 @@
     <string name="team_apps_none">Без приложений телефона</string>
     <string name="team_apps_none_info">Только фоновый браузер и инструменты Linux.</string>
     <string name="team_q_members_info">Выберите агента и модель для каждого. Нажмите на имя, чтобы изменить его; долго нажмите на участника, чтобы удалить.</string>
-    <string name="team_step">%1$d из %2$d</string>
-    <string name="team_next">Далее</string>
     <string name="team_start">Запустить команду</string>
     <string name="team_cancel">Отмена</string>
     <string name="team_add">Добавить участника</string>
@@ -2693,7 +2865,7 @@
     <string name="team_setup_sent">Команда включена. Спроси меня обо всём, что нужно для её настройки.</string>
     <string name="team_started_go">Команда запущена: продолжай.</string>
     <string name="team_off_title">Выключить команду?</string>
-    <string name="team_off_info">Чаты участников исчезнут вместе с тем, что они запомнили. Созданные ими файлы останутся.</string>
+    <string name="team_off_info">Чаты участников и то, что они запомнили, удаляются. Созданные ими файлы останутся.</string>
     <string name="team_off_yes">Выключить</string>
     <string name="team_busy">Нельзя, пока чат или участник работает.</string>
     <string name="team_send_to">Кому отправить</string>
@@ -2751,18 +2923,16 @@
         <item quantity="other">Раунд команды · %d ответа</item>
     </plurals>
     <string name="team_show_all">Показать всё</string>
-    <string name="team_started_busy">Команда включена. Лидер ещё работал, поэтому получит вопросы со следующим шагом.</string>
     <string name="team_started_busy_agent">Команда включена. Лидер ещё работал, поэтому выбранные для него агент и модель не изменены (смените их вверху, когда он закончит).</string>
     <string name="team_carry_on">%1$s ответил: лидер продолжает.</string>
     <string name="team_tab_screens">Экраны</string>
     <string name="team_save_changes">Сохранить изменения</string>
     <string name="team_change">Изменить</string>
-    <string name="team_change_options">Изменить команду</string>
     <string name="team_note_changed">Команда изменена: %1$s, участники: %2$s</string>
     <string name="team_open_panel">Показать команду</string>
     <string name="signin_opencode_sign_in">Войти через OpenCode</string>
     <string name="signin_opencode_signed_in">Вход в OpenCode выполнен: %1$s</string>
-    <string name="signin_opencode_account_note">Аккаунт OpenCode даёт модели вашего тарифа Go и модели Zen с оплатой с вашего аккаунта. Они появятся в меню моделей. Вместе с ним приходят инструкции, навыки и инструменты вашей организации из OpenCode Console.</string>
+    <string name="signin_opencode_account_note">Аккаунт OpenCode добавляет платные модели. Модели Zen оплачиваются с вашего аккаунта, а вместе с ним приходят инструкции, навыки и инструменты вашей организации.</string>
     <string name="signin_opencode_needs_update">Для входа нужен OpenCode 2.3 или новее. Сначала проверьте обновления.</string>
     <string name="signin_approve_opencode">Убедитесь, что на странице показан код %1$s, и подтвердите. Buddy вернётся сам.</string>
     <string name="signin_remote_opencode">На любом устройстве откройте ссылку ниже, войдите в OpenCode и подтвердите код. Buddy закончит сам.</string>
@@ -2809,22 +2979,26 @@
     </plurals>
     <string name="storage_show_all">Показать все чаты</string>
     <string name="storage_shared">Общее</string>
+    <string name="storage_can_free">Можно освободить</string>
+    <string name="storage_in_use">Используется</string>
     <string name="storage_models">Модели на этом телефоне</string>
     <string name="storage_models_info">Модели, скачанные для чатов и голосового ввода</string>
     <string name="storage_browser">Фоновый браузер</string>
     <string name="storage_browser_info">Входы в аккаунты, история и кеш</string>
     <string name="storage_caches">Кеши загрузок</string>
-    <string name="storage_caches_info">Загрузки npm, pip и Gradle. При необходимости они скачиваются снова.</string>
+    <string name="storage_caches_info">Файлы, которые скачали инструменты агентов. При необходимости они скачиваются снова.</string>
     <string name="storage_tmp">Временные файлы Linux</string>
-    <string name="storage_tmp_info">/tmp во встроенном Linux</string>
+    <string name="storage_tmp_info">Остатки от инструментов агентов</string>
+    <string name="storage_android">Инструменты сборки Android</string>
+    <string name="storage_android_info">Скачаны, чтобы собирать приложения на этом телефоне. При следующей сборке скачаются снова.</string>
     <string name="storage_steps">Снимки шагов</string>
     <string name="storage_steps_info">То, что показывает «Показать шаги», за последние 3 запуска каждого чата</string>
     <string name="storage_backups">Резервные копии</string>
     <plurals name="storage_backups_count">
-        <item quantity="one">%1$d копия в Downloads/Buddy, не учтена выше</item>
-        <item quantity="few">%1$d копии в Downloads/Buddy, не учтены выше</item>
-        <item quantity="many">%1$d копий в Downloads/Buddy, не учтены выше</item>
-        <item quantity="other">%1$d копии в Downloads/Buddy, не учтены выше</item>
+        <item quantity="one">%1$d копия в Downloads/Buddy, не учтена в общей сумме</item>
+        <item quantity="few">%1$d копии в Downloads/Buddy, не учтены в общей сумме</item>
+        <item quantity="many">%1$d копий в Downloads/Buddy, не учтены в общей сумме</item>
+        <item quantity="other">%1$d копии в Downloads/Buddy, не учтены в общей сумме</item>
     </plurals>
     <string name="storage_backups_info">В Downloads/Buddy, сделаны на этом телефоне</string>
     <string name="storage_backup_delete">Удалить эту копию?</string>
@@ -2852,6 +3026,8 @@
     <string name="storage_caches_body">Освободит около %1$s. Агенты и инструменты снова скачают то, что им нужно.</string>
     <string name="storage_tmp_title">Очистить временные файлы Linux?</string>
     <string name="storage_tmp_body">Удаляет то, что в /tmp не менялось за последние сутки, до %1$s.</string>
+    <string name="storage_android_title">Удалить инструменты сборки Android?</string>
+    <string name="storage_android_body">Удаляет то, что сборка приложений скачала в ~/android-sdk: платформу Android 36 (android-36), а также d8.jar и apksigner.jar (build-tools/lib). Ваши собственные файлы в этой папке останутся, как и Java и aapt2. Остальное скачается снова при следующей сборке.</string>
     <string name="storage_steps_title">Удалить снимки шагов?</string>
     <string name="storage_steps_body">«Показать шаги» для этих чатов будет пустым до их следующего запуска. Чат, который сейчас работает, сохранит свои.</string>
     <string name="storage_steps_body_one">«Показать шаги» для этого чата будет пустым до его следующего запуска.</string>
@@ -3116,6 +3292,7 @@
     <string name="work_show">Показать работу</string>
     <string name="work_stop_all">Остановить все</string>
     <string name="work_waiting_you">Ждёт вас</string>
+    <string name="work_team_of">Работают %1$d из %2$d</string>
     <plurals name="work_team_busy">
         <item quantity="one">%d работает</item>
         <item quantity="few">%d работают</item>
@@ -3145,7 +3322,6 @@
     <string name="work_nothing_back">Ничего не вернулось</string>
     <string name="work_details_open">Подробности показаны</string>
     <string name="work_details_closed">Подробности скрыты</string>
-    <string name="work_getting_screen">Получение экрана…</string>
     <string name="work_screen_empty">Фоновый экран был пуст</string>
     <string name="work_no_picture">Нет снимка этого шага</string>
     <string name="work_no_picture_in">%1$s · нет снимка этого шага</string>
@@ -3195,6 +3371,7 @@
     <string name="core_why_remote">Remote Control: %1$s</string>
     <!-- The background browser (browser_section) is being downloaded and installed. -->
     <string name="core_why_browser">Установка фонового браузера</string>
+    <string name="core_why_mcp">Проверка сервера MCP</string>
     <!-- A backup of Buddy is being made, then one is being restored. -->
     <string name="core_why_backup">Создание резервной копии</string>
     <string name="core_why_restore">Восстановление из резервной копии</string>
@@ -3228,8 +3405,7 @@
     <!-- ===== Settings, Storage: the automatic cleanup and its notifications ===== -->
     <!-- Settings, Storage: a switch. Once a day Buddy clears the download caches of its Linux by itself. -->
     <string name="maint_title">Автоматическая очистка</string>
-    <!-- Under maint_title. npm and pip are programs' names. -->
-    <string name="maint_info">Раз в день удаляет то, что скачали npm и pip</string>
+    <string name="maint_info">Раз в день удаляет часть файлов, которые скачали инструменты агентов</string>
     <!-- Under the switch while it is on. %1$s = a size, e.g. 500 MB. npm, pip and Node.js are names. "Compiled files" = what Node.js keeps to start programs faster. -->
     <string name="maint_details">Когда в Buddy ничего не выполняется, загрузки npm и pip удаляются, если вместе занимают больше %1$s, а скомпилированные файлы Node.js — через 7 дней. При необходимости программы скачают или создадут их снова. Время выбирает Android.</string>
     <!-- A switch: a notification when Buddy uses much more storage than before. -->

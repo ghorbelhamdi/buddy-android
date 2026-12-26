@@ -141,31 +141,41 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
 
         String agent = Connections.runsIn(this, p);
         boolean now = !agent.isEmpty() && agent.equals(Prefs.backend(this)) && Connections.uses(this, agent, p);
+        // its model couldn't use the phone: another one is the way on, not every new chat on this one
+        boolean another = !p.off && Connections.noTools(this, p.id) && p.offered().length() > 1;
+        if (another) {
+            Button b = button(this, getString(R.string.conn_pick_another), true);
+            b.setOnClickListener(v -> pickModel(p, agent));
+            body.addView(b, big(22));
+        }
         if (!p.off && !agent.isEmpty()) {
             if (now) {
                 TextView t = text(this, getString(R.string.conn_used_now, Account.nameOf(agent)), 14, OK);
                 t.setGravity(Gravity.CENTER);
-                body.addView(t, gap(22));
+                body.addView(t, gap(another ? 12 : 22));
             } else {
-                Button b = button(this, getString(R.string.conn_use_for_new, Account.nameOf(agent)), true);
+                Button b = button(this, getString(R.string.conn_use_for_new, Account.nameOf(agent)), !Connections.noTools(this, p.id));
                 b.setOnClickListener(v -> useForNew(p, agent));
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52));
-                bp.topMargin = dp(this, 22);
-                body.addView(b, bp);
+                body.addView(b, big(another ? 8 : 22));
             }
         }
         Button rm = button(this, oauth ? getString(R.string.conn_sign_out, p.name) : getString(R.string.conn_remove, p.name), false);
         rm.setTextColor(ERR);
         rm.setBackgroundResource(ripple(this, false));
-        rm.setOnClickListener(v -> confirmSheet(this, getString(R.string.api_keys_remove_title, p.name),
+        // (the title and the button say the same thing: signing out, or removing)
+        rm.setOnClickListener(v -> confirmSheet(this, getString(oauth ? R.string.signin_sign_out_title : R.string.api_keys_remove_title, p.name),
                 getString(oauth ? R.string.conn_sign_out_text : R.string.api_keys_remove_text),
-                oauth ? getString(R.string.conn_sign_out, p.name) : getString(R.string.api_keys_remove), true, () -> {
+                getString(oauth ? R.string.signin_sign_out : R.string.api_keys_remove), true, true, () -> {
                     Connections.remove(this, p.id);
                     finish();
                 }));
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52));
-        rp.topMargin = dp(this, 8);
-        body.addView(rm, rp);
+        body.addView(rm, big(8));
+    }
+
+    private LinearLayout.LayoutParams big(int top) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52));
+        p.topMargin = dp(this, top);
+        return p;
     }
 
     /** {what to show, "ok" / "err" / "muted"}: the service's state in a few words (also the Agents and models row). */
@@ -205,7 +215,7 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
                 boolean ok = t.optBoolean("ok");
                 g.addView(result(ok, getString(ok ? R.string.conn_check_tools : R.string.conn_check_tools_failed),
                         t.optString("said")), full());
-                if (!ok) g.addView(warningText(getString(R.string.conn_no_tools_warning, p.name)), gap(8));
+                if (!ok && p.offered().length() > 1) g.addView(under(getString(R.string.conn_try_another)), gap(4));
             }
             if (f != null) {
                 boolean ok = f.optBoolean("ok");
@@ -218,7 +228,7 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
             String how = getString(R.string.conn_checked_how, r.optString("model"),
                     agent.isEmpty() ? p.name : Account.nameOf(agent),
                     android.text.format.DateUtils.getRelativeTimeSpanString(r.optLong("at")).toString());
-            TextView hw = monoText(this, how, 12, MUTED);
+            TextView hw = text(this, how, 13, MUTED);
             g.addView(hw, gap(10));
             String nowAgent = Connections.runsIn(this, p);
             if (!agent.equals(nowAgent) || !r.optString("model").equals(Connections.chatModel(p, nowAgent))) {
@@ -265,8 +275,9 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
         return r;
     }
 
-    private View warningText(String s) {
-        TextView t = text(this, s, 13, ERR);
+    /** A line under a check, level with its text. */
+    private View under(String s) {
+        TextView t = text(this, s, 14, TEXT2);
         t.setPaddingRelative(dp(this, 32), 0, 0, 0);
         return t;
     }
@@ -377,6 +388,8 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
                 // the agents whose chats use this service use this model now
                 for (String a : Connections.AGENTS) if (Connections.defaultsTo(a, p)) Prefs.setAgentDefault(this, a, Providers.ref(p, mid));
                 ChatHub.get(this).changed();
+                // the last model failed its check: this one is checked, or the red result would stay under it
+                if (Connections.noTools(this, p.id) || Connections.failed(this, p.id)) Connections.check(this, p);
                 render();
             });
             return r;

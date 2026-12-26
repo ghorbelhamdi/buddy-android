@@ -1,5 +1,6 @@
 package app.buddy.assistant;
 
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -19,12 +20,11 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import static app.buddy.assistant.Ui.*;
 
 /**
- * What Buddy lets the agent do, per app (Trust / Hard / Smart), the smart reviewer, and (page "rules") the
+ * What Buddy lets the agent do, per app (Trust / Ask first / Smart), the second AI for Smart, and (page "rules") the
  * button rules: always ask / never ask, with the buttons the agent has tapped as suggestions.
  *
  * The modes and the tapped buttons are about other apps' screens, so they are here only in an app that reaches the
@@ -33,11 +33,29 @@ import static app.buddy.assistant.Ui.*;
  * reviewer: that one works in Buddy Code.
  */
 public class AppPermissionsActivity extends Screen {
-    /** {mode, label} for the per-app segmented controls. */
-    /** An app's modes, for compact (also the chat's Approvals sheet). */
+    /** An app's modes: value and name. */
     static String[][] modes(android.content.Context c) {
         return new String[][]{{"trust", c.getString(R.string.perms_mode_trust)}, {"hard", c.getString(R.string.perms_mode_hard)},
                 {"smart", c.getString(R.string.perms_mode_smart)}};
+    }
+
+    /**
+     * The choice of an app's mode, under its name, here and in the chat's Approvals sheet. Each name gets the room it
+     * needs of the whole width: with a third for each, a longer one (Russian "Ask first") was cut beside two short ones.
+     */
+    static LinearLayout modeBar(android.content.Context c, String app, String mode, Pick l) {
+        String[][] modes = modes(c);
+        LinearLayout bar = snug(segmented(c, modes, mode, false, l));
+        for (int i = 0; i < modes.length; i++) {
+            TextView t = (TextView) bar.getChildAt(i);
+            LinearLayout.LayoutParams p = weight1();
+            p.weight = Math.max(dp(c, 48), t.getPaint().measureText(modes[i][1]) + dp(c, 16));
+            t.setLayoutParams(p);
+            t.setMinHeight(dp(c, 44));
+            t.setContentDescription(app + ": " + modes[i][1]); // (heard on its own, the word doesn't say which app)
+            t.setSelected(modes[i][0].equals(mode));
+        }
+        return bar;
     }
 
     private LinearLayout body;
@@ -70,7 +88,7 @@ public class AppPermissionsActivity extends Screen {
         root.addView(top, full());
         ScrollView sv = new ScrollView(this);
         body = column(this);
-        body.setPaddingRelative(dp(this, 20), dp(this, 4), dp(this, 20), dp(this, 32));
+        body.setPaddingRelative(0, dp(this, 4), 0, dp(this, 32)); // (cards keep 16dp from the sides, texts 20: see inset and gap)
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
@@ -91,65 +109,107 @@ public class AppPermissionsActivity extends Screen {
 
     private void renderApps() {
         body.removeAllViews();
-        if (Edition.FULL || Edition.MCP || Edition.localScreen()) body.addView(text(this, getString(R.string.perms_modes_intro), 13, MUTED), full());
+        boolean apps = Edition.FULL || Edition.MCP || Edition.localScreen(); // (else there is no app's screen to set a mode for)
+        if (apps) body.addView(modesCard(), inset(this));
 
-        if (!Edition.MCP) body.addView(label(getString(R.string.perms_smart_reviewer)), gap(18));
-        // a reviewer that isn't signed in is greyed out
-        java.util.Set<String> noReviewer = new java.util.HashSet<>();
+        LinearLayout more = rowGroup(this, CARD, 16);
+        more.addView(linkRow(this, getString(R.string.perms_button_rules), getString(R.string.perms_rules_summary,
+                Guard.rules(this, "ask").size(), Guard.rules(this, "allow").size()), null,
+                v -> startActivity(new Intent(this, AppPermissionsActivity.class).putExtra("page", "rules"))));
         if (!Edition.MCP) {
-            for (String r : new String[]{"claude", "codex"}) if (!SetupState.signedIn(this, r)) noReviewer.add(r);
-            body.addView(segmented(this, new String[][]{{"same", getString(R.string.perms_reviewer_same)}, {"claude", "Claude Code"}, {"codex", "Codex"}},
-                    Prefs.reviewer(this), false, v -> {
-                        Prefs.setReviewer(this, v);
-                        renderApps();
-                    }, noReviewer, v -> Toast.makeText(this, getString(R.string.perms_reviewer_sign_in, Account.nameOf(v)),
-                            Toast.LENGTH_LONG).show()), gap(8));
-            body.addView(text(this, getString(R.string.perms_reviewer_about), 12, MUTED), gap(6));
-            body.addView(text(this, getString(R.string.perms_reviewer_rules), 12, MUTED), gap(4));
-            // the reviewer's model on each harness that's signed in: quick by default
-            for (final String h : new String[]{"claude", "codex"}) {
-                if (!SetupState.signedIn(this, h)) continue;
-                String m = Prefs.reviewerModel(this, h);
-                LinearLayout r = row(this);
-                r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
-                r.setBackgroundResource(ripple(this, false));
-                r.addView(title(this, getString(R.string.chat_model_title, Account.nameOf(h)), 15), weight1());
-                r.addView(single(monoText(this, m.isEmpty() ? ("claude".equals(h) ? "Haiku" : getString(R.string.models_default))
-                        : Models.label(h, m), 13, MUTED)));
-                r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
-                r.setOnClickListener(v -> modelSheet(this, h, m, getString("claude".equals(h) ? R.string.reviewer_default_claude
-                        : R.string.reviewer_default_codex), false, picked -> {
-                    Prefs.setReviewerModel(this, h, picked);
-                    renderApps();
-                }));
-                body.addView(r, gap(4));
-            }
+            String now = Prefs.reviewer(this);
+            more.addView(linkRow(this, getString(R.string.perms_smart_reviewer), null,
+                    "same".equals(now) ? getString(R.string.perms_reviewer_same) : Account.nameOf(now), v -> reviewerSheet()));
         }
+        LinearLayout.LayoutParams mp = inset(this);
+        mp.topMargin = dp(this, 12);
+        body.addView(more, mp);
+        if (!apps) return;
 
-        LinearLayout rules = row(this);
-        rules.setGravity(Gravity.CENTER_VERTICAL);
-        rules.setPaddingRelative(0, dp(this, 12), 0, dp(this, 12));
-        rules.setBackgroundResource(ripple(this, false));
-        rules.addView(title(this, getString(R.string.perms_button_rules), 15), weight1());
-        rules.addView(text(this, getString(R.string.perms_rules_summary, Guard.rules(this, "ask").size(), Guard.rules(this, "allow").size()), 13, MUTED));
-        rules.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
-        rules.setOnClickListener(v -> startActivity(new Intent(this, AppPermissionsActivity.class).putExtra("page", "rules")));
-        body.addView(rules, gap(8));
-        if (!Edition.FULL && !Edition.MCP && !Edition.localScreen()) return; // (no app's screen to set a mode for)
-
-        body.addView(label(getString(R.string.perms_apps)), gap(12));
         final LinearLayout list = column(this);
         body.addView(list, full());
-        list.addView(spinner(this, 28), gap(16));
+        list.addView(spinner(this, 28), gap(24));
         new Thread(() -> {
-            final List<App> apps = loadApps();
+            final List<App> loaded = loadApps();
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 list.removeAllViews();
-                fillApps(list, apps);
+                fillApps(list, loaded);
             });
         }, "app-permissions").start();
+    }
+
+    /** What the three modes mean, one line each; the (i) opens it in full, with what an agent can never do. */
+    private View modesCard() {
+        LinearLayout c = group(this);
+        c.setOrientation(LinearLayout.HORIZONTAL);
+        c.setPaddingRelative(dp(this, 16), dp(this, 6), 0, dp(this, 14));
+        LinearLayout lines = column(this);
+        String[][] modes = modes(this);
+        int[] says = {R.string.perms_mode_trust_short, R.string.perms_mode_hard_short, R.string.perms_mode_smart_short};
+        // the names in one column, as wide as the widest needs in this language and font size
+        TextView[] names = new TextView[modes.length];
+        int wide = 0;
+        for (int i = 0; i < names.length; i++) {
+            names[i] = title(this, modes[i][1], 14);
+            wide = Math.max(wide, (int) Math.ceil(names[i].getPaint().measureText(modes[i][1])) + 1);
+        }
+        wide = Math.min(wide, getResources().getDisplayMetrics().widthPixels / 3);
+        for (int i = 0; i < names.length; i++) {
+            LinearLayout r = row(this);
+            r.setGravity(Gravity.TOP);
+            r.addView(names[i], new LinearLayout.LayoutParams(wide, LinearLayout.LayoutParams.WRAP_CONTENT));
+            TextView t = text(this, getString(says[i]), 14, TEXT2);
+            t.setPaddingRelative(dp(this, 14), 0, 0, 0);
+            r.addView(t, weight1());
+            LinearLayout.LayoutParams rp = full();
+            rp.topMargin = dp(this, 10);
+            lines.addView(r, rp);
+        }
+        c.addView(lines, weight1());
+        c.addView(infoButton(this, getString(R.string.perms_title), getString(R.string.perms_modes_intro)));
+        return c;
+    }
+
+    /** Which AI checks the taps in apps on Smart (and the replies of notification rules), and its model per agent. */
+    private void reviewerSheet() {
+        LinearLayout c = column(this);
+        sheetTitle(c, getString(R.string.perms_smart_reviewer), null);
+        final Dialog d = bottomSheet(this, protect(c)); // (as the page: only the user picks who checks the agents)
+        // a reviewer that isn't signed in is greyed out
+        java.util.Set<String> noReviewer = new java.util.HashSet<>();
+        for (String r : new String[]{"claude", "codex"}) if (!SetupState.signedIn(this, r)) noReviewer.add(r);
+        c.addView(segmented(this, new String[][]{{"same", getString(R.string.perms_reviewer_same)}, {"claude", "Claude Code"}, {"codex", "Codex"}},
+                Prefs.reviewer(this), false, v -> {
+                    Prefs.setReviewer(this, v);
+                    d.dismiss();
+                    renderApps();
+                }, noReviewer, v -> Toast.makeText(this, getString(R.string.perms_reviewer_sign_in, Account.nameOf(v)),
+                        Toast.LENGTH_LONG).show()), sheetGap(14));
+        c.addView(text(this, getString(R.string.perms_reviewer_about), 13, MUTED), sheetGap(12));
+        c.addView(text(this, getString(R.string.perms_reviewer_rules), 13, MUTED), sheetGap(6));
+        // the reviewer's model on each harness that's signed in: quick by default
+        LinearLayout models = null;
+        for (final String h : new String[]{"claude", "codex"}) {
+            if (!SetupState.signedIn(this, h)) continue;
+            if (models == null) models = sheetGroup(this, c, null, 16);
+            String m = Prefs.reviewerModel(this, h);
+            models.addView(linkRow(this, getString(R.string.chat_model_title, Account.nameOf(h)), null,
+                    m.isEmpty() ? ("claude".equals(h) ? "Haiku" : getString(R.string.models_default)) : Models.label(h, m), v -> {
+                        d.dismiss();
+                        reviewerModelSheet(this, h, m, picked -> {
+                            Prefs.setReviewerModel(this, h, picked);
+                            renderApps();
+                        });
+                    }));
+        }
+        d.show();
+    }
+
+    private LinearLayout.LayoutParams sheetGap(int dpv) {
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(this, dpv);
+        return p;
     }
 
     private List<App> loadApps() {
@@ -172,69 +232,102 @@ public class AppPermissionsActivity extends Screen {
         return out;
     }
 
+    /** The apps the user has set, then those on Buddy's suggestion; in each, the locked-down ones first. */
     private void fillApps(LinearLayout list, List<App> apps) {
-        // all apps at once
-        LinearLayout all = row(this);
-        all.setGravity(Gravity.CENTER_VERTICAL);
-        all.setPaddingRelative(0, dp(this, 6), 0, dp(this, 6));
-        LinearLayout at = column(this);
-        at.addView(title(this, getString(R.string.perms_all_apps), 15));
-        TextView reset = text(this, getString(R.string.perms_reset_suggested), 12, ACCENT_TEXT);
-        reset.setPaddingRelative(0, dp(this, 4), 0, dp(this, 4));
-        reset.setOnClickListener(v -> {
-            for (App a : apps) if (!a.self) Prefs.setAppSafety(this, a.pkg, null);
-            renderApps();
-        });
-        at.addView(reset);
-        all.addView(at, weight1());
-        all.addView(compact(this, modes(this), commonMode(apps), m -> {
-            for (App a : apps) if (!a.self) Prefs.setAppSafety(this, a.pkg, m);
-            renderApps();
-        }));
-        list.addView(all, full());
-        View line = new View(this);
-        line.setBackgroundColor(LINE);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 1));
-        lp.topMargin = lp.bottomMargin = dp(this, 6);
-        list.addView(line, lp);
-
-        // locked-down apps first, then trusted ones
+        List<App> chosen = new ArrayList<>(), suggested = new ArrayList<>();
         for (int pass = 0; pass < 2; pass++) {
-            for (final App a : apps) {
-                String[] mw = Guard.modeWhy(this, a.pkg, a.label);
-                if ("trust".equals(mw[0]) == (pass == 0)) continue;
-                list.addView(appRow(a), full());
+            for (App a : apps) {
+                if ("trust".equals(Guard.modeWhy(this, a.pkg, a.label)[0]) == (pass == 0)) continue;
+                (Prefs.appSafety(this, a.pkg) != null ? chosen : suggested).add(a);
             }
         }
+        View all = textAction(this, getString(R.string.perms_set_all), v -> setAllSheet(apps));
+        if (!chosen.isEmpty()) {
+            list.addView(sectionLabel(this, getString(R.string.perms_apps), all), full());
+            addApps(list, chosen);
+        }
+        if (suggested.isEmpty()) return;
+        String by = getString(R.string.perms_suggested);
+        list.addView(chosen.isEmpty() ? sectionLabel(this, by, all) : sectionLabel(this, by), full());
+        addApps(list, suggested);
+    }
+
+    private void addApps(LinearLayout list, List<App> apps) {
+        LinearLayout g = rowGroup(this, CARD, 16);
+        for (App a : apps) g.addView(appRow(a));
+        list.addView(g, inset(this));
+    }
+
+    /**
+     * Every app at once: a mode for all, or back to what Buddy suggests. Each asks first, as there is no undo and Trust
+     * reaches the bank too. Agents can't touch these sheets, also when they may tap Buddy's screens.
+     */
+    private void setAllSheet(List<App> apps) {
+        LinearLayout c = column(this);
+        sheetTitle(c, getString(R.string.perms_all_apps), null);
+        LinearLayout g = sheetGroup(this, c, null, 16);
+        final Dialog d = bottomSheet(this, protect(c));
+        String common = commonMode(apps);
+        int[] says = {R.string.perms_mode_trust_short, R.string.perms_mode_hard_short, R.string.perms_mode_smart_short};
+        String[][] modes = modes(this);
+        for (int i = 0; i < modes.length; i++) {
+            final String mode = modes[i][0], name = modes[i][1];
+            ListRow r = linkRow(this, name, getString(says[i]), null, v -> {
+                d.dismiss();
+                String text = getString(R.string.perms_set_all_text);
+                if ("trust".equals(mode)) text = getString(R.string.perms_set_all_trust) + " " + (Edition.MCP ? "" // (it has no chats)
+                        : getString(R.string.perms_set_all_trust_chats, getString(R.string.chat_approvals_strict)) + " ") + text;
+                confirmSheet(this, getString(R.string.perms_set_all_title, name), text, getString(R.string.perms_set_all),
+                        "trust".equals(mode), true, () -> setAll(apps, mode));
+            });
+            if (mode.equals(common)) r.addView(icon(this, R.drawable.ms_check, ACCENT_TEXT, 22), 1);
+            g.addView(r);
+        }
+        g.addView(linkRow(this, getString(R.string.perms_reset_suggested), null, null, v -> {
+            d.dismiss();
+            confirmSheet(this, getString(R.string.perms_reset_title), getString(R.string.perms_reset_text),
+                    getString(R.string.perms_reset), true, true, () -> setAll(apps, null));
+        }));
+        d.show();
+    }
+
+    /** mode: null for Buddy's suggestion. Buddy itself is never set with the others. */
+    private void setAll(List<App> apps, String mode) {
+        for (App a : apps) if (!a.self) Prefs.setAppSafety(this, a.pkg, mode);
+        renderApps();
     }
 
     private View appRow(final App a) {
-        final LinearLayout r = row(this);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPaddingRelative(0, dp(this, 6), 0, dp(this, 6));
+        LinearLayout r = column(this);
+        r.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 12));
+        LinearLayout head = row(this);
         ImageView ic = new ImageView(this);
         ic.setImageDrawable(a.icon);
-        r.addView(ic, new LinearLayout.LayoutParams(dp(this, 32), dp(this, 32)));
+        head.addView(ic, new LinearLayout.LayoutParams(dp(this, 36), dp(this, 36)));
         LinearLayout names = column(this);
-        names.addView(single(text(this, a.label, 14, TEXT)));
-        final TextView why = single(text(this, Guard.modeWhy(this, a.pkg, a.label)[1], 11, MUTED));
+        names.setPaddingRelative(dp(this, 12), 0, 0, 0);
+        names.addView(single(title(this, a.label, 15)));
+        final TextView why = text(this, "", 13, MUTED);
+        why.setMaxLines(2);
+        why.setEllipsize(android.text.TextUtils.TruncateAt.END);
         names.addView(why);
-        LinearLayout.LayoutParams np = weight1();
-        np.leftMargin = np.rightMargin = dp(this, 10);
-        r.addView(names, np);
+        head.addView(names, weight1());
+        r.addView(head, full());
         final FrameLayout holder = new FrameLayout(this);
         final Runnable[] paint = new Runnable[1];
         paint[0] = () -> {
             holder.removeAllViews();
             String[] mw = Guard.modeWhy(this, a.pkg, a.label);
             why.setText(mw[1]);
-            holder.addView(compact(this, modes(this), mw[0], m -> {
+            holder.addView(modeBar(this, a.label, mw[0], m -> {
                 Prefs.setAppSafety(this, a.pkg, m);
                 paint[0].run();
             }));
         };
         paint[0].run();
-        r.addView(holder);
+        LinearLayout.LayoutParams hp = full();
+        hp.topMargin = dp(this, 10);
+        r.addView(holder, hp);
         return r;
     }
 
@@ -254,28 +347,42 @@ public class AppPermissionsActivity extends Screen {
 
     private void renderRules() {
         body.removeAllViews();
-        body.addView(text(this, getString(R.string.perms_rules_intro), 13, MUTED), full());
-        body.addView(switchRow(this, getString(R.string.perms_builtin_title), getString(R.string.perms_builtin_sub),
-                Prefs.guardBuiltin(this), on -> Prefs.setGuardBuiltin(this, on)), gap(8));
+        body.addView(text(this, getString(R.string.perms_rules_intro), 14, TEXT2), gap(0));
+        LinearLayout own = rowGroup(this, CARD, 16);
+        own.addView(switchRow(this, getString(R.string.perms_builtin_title), getString(R.string.perms_builtin_sub),
+                Prefs.guardBuiltin(this), on -> Prefs.setGuardBuiltin(this, on)));
+        LinearLayout.LayoutParams op = inset(this);
+        op.topMargin = dp(this, 14);
+        body.addView(own, op);
         List<Guard.Rule> seen = Guard.rules(this, "seen");
         for (String[] l : new String[][]{{"ask", getString(R.string.perms_always_ask)}, {"allow", getString(R.string.perms_never_ask)}}) {
             final String list = l[0];
-            body.addView(label(l[1]), gap(18));
+            body.addView(sectionLabel(this, l[1]), full());
+            LinearLayout group = rowGroup(this, CARD, 16);
+            body.addView(group, inset(this));
             for (final Guard.Rule r : Guard.rules(this, list)) {
-                TextView chip = text(this, r.describe() + "   ✕", 14, TEXT);
-                chip.setPaddingRelative(dp(this, 12), dp(this, 8), dp(this, 12), dp(this, 8));
-                chip.setBackground(rounded(this, CARD2, 10));
-                chip.setOnClickListener(v -> {
-                    List<Guard.Rule> rs = Guard.rules(this, list);
-                    rs.removeIf(x -> x.label.equals(r.label) && java.util.Objects.equals(x.pkg, r.pkg));
-                    Guard.saveRules(this, list, rs);
-                    renderRules();
+                LinearLayout row = row(this);
+                row.setPaddingRelative(dp(this, 16), dp(this, 4), dp(this, 4), dp(this, 4));
+                row.addView(text(this, r.describe(), 15, TEXT), weight1());
+                ImageButton x = iconButton(this, R.drawable.ms_close, getString(R.string.setup_remove) + ": " + r.describe(), MUTED);
+                x.setOnClickListener(v -> {
+                    Runnable remove = () -> {
+                        List<Guard.Rule> rs = Guard.rules(this, list);
+                        rs.removeIf(y -> y.label.equals(r.label) && java.util.Objects.equals(y.pkg, r.pkg));
+                        Guard.saveRules(this, list, rs);
+                        renderRules();
+                    };
+                    // (a button that asked won't any more: that gets a question, the other way round it doesn't)
+                    if ("ask".equals(list)) confirmSheet(this, getString(R.string.perms_rule_remove_title), r.describe(),
+                            getString(R.string.setup_remove), true, true, remove);
+                    else remove.run();
                 });
-                body.addView(chip, gap(4));
+                row.addView(x, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
+                group.addView(row);
             }
             // add: type a button name, with suggestions from the buttons seen before
             LinearLayout add = row(this);
-            add.setGravity(Gravity.CENTER_VERTICAL);
+            add.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
             final AutoCompleteTextView et = new AutoCompleteTextView(this);
             Ui.caret(et);
             et.setHint(R.string.perms_add_hint);
@@ -284,7 +391,8 @@ public class AppPermissionsActivity extends Screen {
             et.setTextSize(14);
             et.setSingleLine(true);
             et.setThreshold(1);
-            et.setBackground(outlined(this, CARD, 10, OUTLINE, 1));
+            et.setBackground(outlined(this, BG, 12, OUTLINE, 1));
+            et.setMinHeight(dp(this, 44));
             et.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
             final List<String> labels = new ArrayList<>();
             final java.util.Map<String, Guard.Rule> bySuggestion = new java.util.HashMap<>();
@@ -309,25 +417,26 @@ public class AppPermissionsActivity extends Screen {
                 Guard.addRule(this, list, r);
                 renderRules();
             });
-            body.addView(add, gap(6));
+            group.addView(add);
         }
         if (!Edition.FULL && !Edition.MCP && !Edition.localScreen()) return; // (only taps in other apps are remembered)
         // buttons the agent tapped lately: one tap to put them on a list
-        body.addView(label(getString(R.string.perms_seen_title)), gap(20));
+        body.addView(sectionLabel(this, getString(R.string.perms_seen_title)), full());
         if (seen.isEmpty()) {
-            body.addView(text(this, getString(R.string.perms_seen_empty), 13, MUTED), gap(4));
+            body.addView(text(this, getString(R.string.perms_seen_empty), 14, TEXT2), gap(0));
             return;
         }
+        LinearLayout tapped = rowGroup(this, CARD, 16);
+        body.addView(tapped, inset(this));
         int n = 0;
         for (final Guard.Rule r : seen) {
             if (n++ >= 40) break;
             String now = Guard.listed(this, "allow", r.label, r.pkg) ? "allow" : Guard.listed(this, "ask", r.label, r.pkg) ? "ask" : "";
             LinearLayout row = row(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPaddingRelative(0, dp(this, 5), 0, dp(this, 5));
+            row.setPaddingRelative(dp(this, 16), dp(this, 6), dp(this, 12), dp(this, 6));
             LinearLayout names = column(this);
-            names.addView(single(text(this, r.label, 14, TEXT)));
-            names.addView(single(text(this, r.app == null || r.app.isEmpty() ? r.pkg : r.app, 11, MUTED)));
+            names.addView(single(text(this, r.label, 15, TEXT)));
+            names.addView(single(text(this, r.app == null || r.app.isEmpty() ? r.pkg : r.app, 13, MUTED)));
             LinearLayout.LayoutParams np = weight1();
             np.setMarginEnd(dp(this, 10));
             row.addView(names, np);
@@ -335,19 +444,16 @@ public class AppPermissionsActivity extends Screen {
                 Guard.addRule(this, m, r);
                 renderRules();
             }));
-            body.addView(row, full());
+            tapped.addView(row);
         }
     }
 
     // ------------------------------------------------------------------ helpers
 
-    private View label(String s) {
-        return title(this, s, 15);
-    }
-
+    /** A text of the page, 20dp from its sides. */
     private LinearLayout.LayoutParams gap(int dpv) {
         LinearLayout.LayoutParams p = full();
-        p.topMargin = dp(this, dpv);
+        p.setMargins(dp(this, 20), dp(this, dpv), dp(this, 20), 0);
         return p;
     }
 }

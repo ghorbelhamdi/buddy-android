@@ -19,7 +19,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">Агент уперше працює в застосунку %1$s. Чи може він працювати там сам, чи має спершу запитати? Це можна змінити пізніше в розділі «%2$s».</string>
     <string name="first_app_trust">%1$s: працює сам</string>
-    <string name="first_app_hard">%1$s: спершу питає</string>
+    <string name="first_app_hard">%1$s: «Надіслати», «Оплатити», «Видалити»… лише з мого дозволу</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Перенесено на ваш екран: цей крок маєте зробити ви. Фоновий режим для цього чату тепер вимкнено.</string>
@@ -58,10 +58,12 @@
     <string name="routines_blanks">Поля: %1$s</string>
     <string name="routines_last_run">Запускався %1$s</string>
     <string name="routines_stopped_at">зупинився на кроці %1$d</string>
+    <string name="routines_stopped_last">Минулого разу зупинилося на кроці %1$d</string>
     <string name="routines_card_waiting">Картка чекає на вашу відповідь: сценарій почнеться, щойно ви відповісте.</string>
     <string name="routines_hidden">Виконувати на прихованому екрані</string>
     <string name="routines_hidden_info">Сценарії, запущені тут, виконуються на окремому екрані, тож ви можете користуватися телефоном. Картки й запитання все одно з’являться у вас.</string>
     <string name="routines_run">Запустити</string>
+    <string name="routines_show_steps">Кроки</string>
     <string name="routines_running">Виконується…</string>
     <string name="routines_delete">Видалити</string>
     <string name="routines_delete_title">Видалити «%1$s»?</string>

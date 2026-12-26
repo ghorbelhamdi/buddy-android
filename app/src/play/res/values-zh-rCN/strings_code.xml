@@ -35,7 +35,8 @@
     <string name="schedule_info">到了设定时间，Buddy 会像你亲自输入一样把这条消息发到对话里，使用这个对话的智能体和选项。批准卡片仍会等你确认。打开其他应用的步骤（例如设置闹钟）需要你点按一下。</string>
     <string name="schedule_message_hint">要发送的内容，例如：看看这个页面，告诉我有什么新内容</string>
     <string name="service_stopped_toast">已停止。</string>
-    <string name="conn_check_tools">它能调用工具，所以能使用 Buddy 的工具</string>
+    <string name="conn_check_tools">它可以使用 Buddy 的工具</string>
+    <string name="conn_check_tools_failed">它无法使用 Buddy 的工具</string>
     <string name="conn_no_tools_warning">%1$s 回答了，但 Buddy 测试时它无法调用工具。这样它可以聊天，但无法使用 Buddy 的工具。</string>
     <string name="settings_voice_sub">语音输入与输出、语言、朗读回复</string>
     <string name="settings_safety_sub">按钮规则、通知规则、Linux 工具、文件</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">它们会检查通知规则替你发送的回复。设置其中任意一个即可。</string>
     <string name="setup_app_permissions">按钮规则和审核 AI</string>
     <string name="setup_app_permissions_info">网页上哪些按钮总是先问你，哪些从不问你，以及由哪个 AI 检查通知规则的回复。</string>
+    <string name="setup_app_permissions_short">网页上哪些按钮需要询问，以及由哪个 AI 检查回复</string>
     <string name="setup_rules_info">收到通知时，让智能体替你处理：回复消息、总结长消息、告诉你重点等。</string>
     <string name="setup_dev_mode_warning">日常使用时最好保持关闭，只在需要的对话中开启 Linux 工具。开启后，恶意消息或网页可能会诱骗智能体运行命令。在网页上发送、发布、购买和删除仍受确认卡片保护。</string>
     <string name="setup_face_note">背景透明的 PNG 或 WebP 效果最好。它会显示在“对话”顶部和“会话”中的回复旁边。</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">通知规则的审核 AI</string>
     <string name="perms_reviewer_about">一个不带工具的临时会话：它会查看规则的指令、通知和回复，然后决定允许还是先问你。由其他智能体运行的规则由 Claude Code（或 Codex）检查。</string>
     <string name="perms_reviewer_rules">在倒计时发送回复之前，或在回复不经询问就发出之前，它会先检查。</string>
-    <string name="perms_rules_intro">适用于后台浏览器中网页上的按钮。规则对所有网页生效。点按规则即可将其移除。</string>
+    <string name="perms_rules_intro">适用于后台浏览器中网页上的按钮。规则对所有网页生效。</string>
     <string name="guard_rule_all_apps">%1$s · 所有网页</string>
     <string name="rules_checker">审核 AI：%1$s。点按即可更改。</string>
     <string name="rules_example_calendar_text">如果是预约或快递，准备好日历活动，由我来保存。</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">引擎是 Buddy 的一部分，模型来自 Hugging Face。Buddy 会用校验和检查每次下载。</string>
     <string name="onphone_runs_on_own">自动会先试 GPU，再试 CPU。</string>
     <string name="onphone_note_qwen4">阿里巴巴出品。体积大、速度慢，适合开发应用等较长的任务。使用 Buddy 自己的引擎运行。</string>
-    <string name="onphone_fact_simple">能完成较长的任务，但速度慢</string>
+    <string name="onphone_lead">无需联网即可运行，你写的内容不会离开手机。能处理较长的任务，但速度较慢。</string>
     <string name="conn_phone_small">Qwen4 比在线模型慢，出错也更多。不过它仍能完成多步骤的任务，例如开发一个小应用。</string>
-    <string name="conn_phone_ram">这部手机有 %1$s 内存。Qwen4 运行时约占用其中的 6 GB，模型的其余部分从存储空间读取。</string>
+    <string name="conn_phone_ram">这部手机有 %1$s 内存。Qwen4 运行时约占用其中的 7 GB，模型的其余部分从存储空间读取。</string>
     <string name="storage_models_info">为对话下载的模型</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">连接</string>
     <string name="screen_app_again">重新连接</string>
     <string name="screen_app_remove">移除配对</string>
+    <string name="screen_app_remove_text">在你重新连接这两个应用之前，智能体无法再使用手机的屏幕。</string>
     <string name="screen_app_on">已连接。智能体可以使用这部手机的屏幕。</string>
     <string name="screen_app_off">已连接，但屏幕访问已关闭。请打开 %1$s 并将其开启。</string>
     <string name="screen_app_silent">%1$s 没有响应。它的屏幕访问可能已关闭。</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">这样，不只是这里的聊天，Termux 和你添加的电脑上的智能体也能通过 %1$s 使用其他应用。</string>
     <string name="tools_group_lent">来自 %1$s</string>
     <string name="chat_approvals_lent">在 %1$s 中更改</string>
-    <string name="screen_card_covered">此屏幕上方有其他应用的窗口。请将其关闭，然后再点按一次。</string>
     <string name="lent_paused_touch">你触碰了屏幕，已暂停。点按“继续”即可接着进行。</string>
     <string name="lent_paused_call">因来电或通话，已暂停。点按“继续”即可接着进行。</string>
     <string name="lent_paused">已暂停：在你点按“继续”之前，手机由你使用。</string>

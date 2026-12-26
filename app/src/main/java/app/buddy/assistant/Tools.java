@@ -88,7 +88,8 @@ final class Tools {
                         + "REQUIRED before sending messages, posting, buying, deleting, or changing settings. "
                         + "Show the exact text or action. Returns APPROVED, DENIED, or CHANGES REQUESTED with "
                         + "what the user wants changed: then make those changes and call confirm again.",
-                props().put("summary", strProp("Exactly what you are about to do, including any text to be sent")),
+                props().put("summary", strProp("Exactly what you are about to do, including any text to be sent. "
+                        + "Name the button or switch as it is on the screen")),
                 "summary"));
         t.put(tool("ask",
                 "Ask the user a question " + card + " and wait for the answer: 2 to 4 answer buttons, and "
@@ -473,6 +474,9 @@ final class Tools {
                 r = text(ToolSwitch.screenOff(svc, name)).put("isError", true);
             } finally {
                 calls(caller0, -1);
+                String turn = TURN.get();
+                TURN.remove();
+                if (turn != null) ScreenTurn.done(turn, android.os.SystemClock.elapsedRealtime());
             }
             failed = notDone(r);
             if (failed) reason = firstText(r);
@@ -484,7 +488,7 @@ final class Tools {
                 if (touched != null) seen.touched = touched;
             }
         } catch (Exception e) {
-            reason = e.getMessage();
+            reason = ToolError.said(e, name);
             throw e;
         } finally {
             final String caller = McpServer.CALLER_CHAT.get();
@@ -579,6 +583,9 @@ final class Tools {
         }
     }
 
+    /** Whose turn at the phone's own screen this thread's call took (ScreenTurn). */
+    private static final ThreadLocal<String> TURN = new ThreadLocal<>();
+
     /** This thread's call was let through to the phone or the browser (not refused, held or capped). */
     static final ThreadLocal<Boolean> WENT = new ThreadLocal<>();
 
@@ -659,18 +666,8 @@ final class Tools {
         // (after the look above, which tells an idle session from a busy one)
         if (OutsideSessions.outside(screenKey())) OutsideSessions.outsideUsed(screenKey());
         // locked or dark, the screen shows nothing to read or tap: say so instead of acting blind
-        if (SCREEN.contains(name) && !background() && Triggers.locked(svc)) {
-            // a scheduled task's run asks the user to unlock and waits a little for them (null: unlocked, go on)
-            String locked = Schedules.awaitUnlock(svc, McpServer.CALLER_CHAT.get(), name);
-            if (locked != null) return text(locked);
-        }
-        if (SCREEN.contains(name) && !background() && Triggers.locked(svc)) {
-            return text(Browser.available(svc) && !ruleRun()
-                    ? "Phone is locked: only notification replies and the background browser work until the user unlocks. "
-                    + "For web pages use the browser_* tools; for anything else, tell the user to unlock the phone."
-                    : "Phone is locked: only notification replies work until the user unlocks. Tell the user to unlock "
-                    + "the phone, or stop here.");
-        }
+        JSONObject locked = lockedNow(name);
+        if (locked != null) return locked;
         // asking the user, posting a note, pointing something out and answering in a notification go on while paused;
         // operating the phone waits
         // a phone command and a computer's don't use the screen: not "Using your phone", and the user's taps don't
@@ -686,11 +683,42 @@ final class Tools {
             if (ToolSwitch.needsScreen(name)) screen();
             if (held != null) return text(held);
         }
+        boolean reads = "read_screen".equals(name) || "screenshot".equals(name);
+        // the phone's own screen, while a scheduled task works beside another chat: one at a time
+        if ((SCREEN.contains(name) || OPENS_ON_SCREEN.contains(name)) && !background() && !Boolean.TRUE.equals(USER_SCREEN.get())) {
+            String key = screenKey();
+            for (int round = 0; ; round++) {
+                String held = Schedules.awaitTurn(svc, key, name);
+                if (held != null) return waited(held);
+                TURN.set(key);
+                held = "point_out".equals(name) ? svc.controlRevoked() : svc.awaitResume(name, true); // (while it waited for the turn)
+                if (held != null) return text(held);
+                if (!screenLocked(name)) break;
+                // the phone locked while it waited: the turn is another chat's meanwhile, and once the user has unlocked it
+                // waits for one again. Once: a phone that locks a second time has the agent call again
+                TURN.remove();
+                ScreenTurn.done(key, android.os.SystemClock.elapsedRealtime());
+                locked = round == 0 ? lockedNow(name) : waited("LOCKED: the phone was locked again while this waited for its "
+                        + "turn at the screen. Nothing was done. Call " + name + " again.");
+                if (locked != null) return locked;
+            }
+            if (SCREEN.contains(name)) screen();
+            if (ScreenTurn.stale(key, reads) && RunControl.ON_SCREEN.contains(name)) {
+                return text("SCREEN CHANGED: another chat used the phone's screen since you last read it, so element ids are "
+                        + "stale and another app may be open. Nothing was done. Call read_screen, then continue the task.");
+            }
+        } else if (screenLocked(name)) { // (the user's screen looked at by a background chat, locked while it waited)
+            locked = lockedNow(name);
+            if (locked != null) return locked;
+            String held = svc.awaitResume(name, true); // (a pause that began while it waited for the unlock)
+            if (held != null) return text(held);
+        }
+        if (reads && !background()) RunControl.screenRead(); // (only now: a read held back above has shown the agent nothing)
         svc.onToolActivity(name, background());
         WENT.set(true);
         String step = activity(name, a);
         if (step != null) svc.showActivity(step, pictureKey());
-        if (PhoneTools.NAMES.contains(name)) return phone.call(name, a, ruleRun());
+        if (PhoneTools.NAMES.contains(name)) return phone.call(name, a, othersRun());
         switch (name) {
             case "list_apps": return text(listApps());
             case "run_on_computer": return text(runOnComputer(a));
@@ -705,10 +733,10 @@ final class Tools {
                 if (front != null && "trust".equals(front.optString("mode"))) { // (never in a rule's run)
                     // no card in an app the user trusts; not counted as approval for a tap in another app
                     return text("APPROVED automatically: the user trusts " + app + ", so work on "
-                            + "your own there without calling confirm. Apps on Hard or Smart still ask the user.");
+                            + "your own there without calling confirm. Apps on Ask first or Smart still ask the user.");
                 }
                 String summary = a.getString("summary");
-                if (!ruleRun() && front != null && Guard.routineText(summary) && Guard.runRule(svc, front.optString("pkg"))) {
+                if (!ruleRun() && front != null && Guard.routineText(SeenText.label(summary)) && Guard.runRule(svc, front.optString("pkg"))) {
                     // the user allowed this app until the run ends: no card for the agent's question. Nothing is kept
                     // as an approval: the action itself is judged when it comes (the tap guard: is it a send, in an app
                     // the rule covers, not a button the user listed as always asking), and noted in the chat then
@@ -718,9 +746,11 @@ final class Tools {
                             + "passwords, security settings), is in another app or the background browser, or is one "
                             + "they set to always ask.");
                 }
-                String answer = Cards.forScreenStep(() -> ask(summary, true, summary, frontPkg()));
-                // covers the next risky tap (after a rule's countdown or its "Don't ask", only a send)
-                if (answer.startsWith("APPROVED")) Guard.approved(a.getString("summary"), BuddyCore.selfApproved(answer));
+                final boolean money = aboutMoney(SeenText.label(summary), SeenText.label(summary), frontPkg());
+                String answer = Cards.forScreenStep(() -> ask(summary, true, money));
+                // covers the next risky tap (after a rule's countdown or its "Don't ask", only a send); a yes from a watch
+                // while the phone is locked covers none
+                if (answer.startsWith("APPROVED") && !answer.equals(BuddyCore.LOCKED_APPROVED)) Guard.approved(summary, BuddyCore.selfApproved(answer), money);
                 return text(answer);
             }
             case "ask": {
@@ -764,6 +794,27 @@ final class Tools {
             default:
                 return provided(name, a);
         }
+    }
+
+    /** Does this step need the phone's own screen, which is locked or dark now? */
+    private boolean screenLocked(String name) {
+        return SCREEN.contains(name) && !background() && Triggers.locked(svc);
+    }
+
+    /**
+     * What the agent is told of a step that needs the phone's screen while that is locked, or null to go on. A scheduled
+     * task's run asks the user to unlock and waits a little for them.
+     */
+    private JSONObject lockedNow(String name) throws Exception {
+        if (!screenLocked(name)) return null;
+        String told = Schedules.awaitUnlock(svc, McpServer.CALLER_CHAT.get(), name);
+        if (told != null) return waited(told);
+        if (!screenLocked(name)) return null;
+        return text(Browser.available(svc) && !othersRun()
+                ? "Phone is locked: only notification replies and the background browser work until the user unlocks. "
+                + "For web pages use the browser_* tools; for anything else, tell the user to unlock the phone."
+                : "Phone is locked: only notification replies work until the user unlocks. Tell the user to unlock "
+                + "the phone, or stop here.");
     }
 
     /**
@@ -813,6 +864,17 @@ final class Tools {
     static final java.util.Set<String> SCHEDULING = new java.util.HashSet<>(java.util.Arrays.asList(
             "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"));
 
+    /** Not steps on a screen, but they open something over the app in front, in a background chat too. */
+    private static final java.util.Set<String> OPENS_ON_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
+            "take_photo", "share", "install_apk"));
+
+    /** The call only waited, and the agent is told to make it again: that is no loop (see countStep). */
+    private static JSONObject waited(String told) throws JSONException {
+        String chat = McpServer.CALLER_CHAT.get();
+        if (chat != null) lastStep.remove(chat);
+        return text(told);
+    }
+
     /** Phone and browser actions, counted per run (see countStep). */
     private static final java.util.Set<String> COUNTED = new java.util.HashSet<>(java.util.Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
@@ -853,6 +915,7 @@ final class Tools {
     static void runStarted(String chat) {
         steps.remove(chat);
         lastStep.remove(chat);
+        ScreenTurn.forget(chat);
         FullFeatures full = Edition.full();
         if (full != null) full.runStarted(chat);
     }
@@ -904,6 +967,11 @@ final class Tools {
     /** The calling chat is a notification rule's run (see Triggers.ruleRun). */
     static boolean ruleRun() {
         return Triggers.ruleRun(McpServer.CALLER_CHAT.get());
+    }
+
+    /** It works over other people's messages: a rule's run, or Check again (see Triggers.othersRun). */
+    static boolean othersRun() {
+        return Triggers.othersRun(McpServer.CALLER_CHAT.get());
     }
 
     static JSONObject text(String s) throws JSONException {
@@ -1039,7 +1107,7 @@ final class Tools {
 
     /** run_on_computer: a command on one of the user's computers, after their OK (see Computers). */
     private String runOnComputer(JSONObject a) throws Exception {
-        if (ruleRun()) return "Not run: a notification rule's run can't use the user's computers.";
+        if (othersRun()) return "Not run: a notification rule's run can't use the user's computers.";
         Computers.Computer m = Computers.find(svc, a.optString("computer"));
         if (m == null) {
             String all = Computers.names(svc);
@@ -1048,7 +1116,7 @@ final class Tools {
         }
         String command = a.optString("command").trim();
         if (command.isEmpty()) return "Say which command to run.";
-        String answer = svc.askConfirm(svc.getString(R.string.tools_card_computer, m.name, command), false); // every one
+        String answer = svc.askConfirm(svc.getString(R.string.tools_card_computer, m.name, SeenText.command(command, Ui.rtl(svc))), false); // every one
         if (!answer.startsWith("APPROVED")) return "Not run. " + answer;
         svc.showActivity(svc.getString(R.string.activity_computer, m.name), pictureKey());
         int timeout = Math.max(5, Math.min(600, a.optInt("timeout_s", 120)));
@@ -1064,13 +1132,7 @@ final class Tools {
             case "scroll": return svc.getString(R.string.activity_scrolling);
             case "swipe": return svc.getString(R.string.activity_swiping);
             case "open_app": {
-                String app = a.optString("app");
-                try { // a package name reads as the app's name
-                    PackageManager pm = svc.getPackageManager();
-                    app = pm.getApplicationLabel(pm.getApplicationInfo(app, 0)).toString();
-                } catch (Exception ignored) {
-                }
-                return svc.getString(R.string.activity_opening, app);
+                return svc.getString(R.string.activity_opening, Triggers.appName(svc, a.optString("app")));
             }
             case "open_url": {
                 String h = Uri.parse(a.optString("url")).getHost();
@@ -1082,13 +1144,22 @@ final class Tools {
 
     /** This thread's tap put a card (or a first-use question) in front of the user: the screen may have moved on. */
     static final ThreadLocal<Boolean> CARD_SHOWN = ThreadLocal.withInitial(() -> false);
+    /** The Smart reviewer looked at this thread's tap, for some seconds: the same, but nothing was shown. */
+    static final ThreadLocal<Boolean> REVIEWED = ThreadLocal.withInitial(() -> false);
 
     /**
      * An approval card. One about money (a money app in front, or paying, buying, ordering in what it's for) is
      * answered on the phone only, never from a paired browser (see WebDevices). pkg: the app in front, or null.
      */
     String ask(String summary, boolean canAuto, String what, String pkg) throws InterruptedException {
-        boolean money = (pkg != null && Guard.moneyApp(svc, pkg)) || WebDevices.money(what) || WebDevices.money(summary);
+        return ask(summary, canAuto, aboutMoney(summary, what, pkg));
+    }
+
+    private boolean aboutMoney(String summary, String what, String pkg) {
+        return (pkg != null && Guard.moneyApp(svc, pkg)) || WebDevices.money(what) || WebDevices.money(summary);
+    }
+
+    private String ask(String summary, boolean canAuto, boolean money) throws InterruptedException {
         return money ? WebDevices.askOnPhone(svc, summary, canAuto) : svc.askConfirm(summary, canAuto);
     }
 
@@ -1105,7 +1176,7 @@ final class Tools {
     private String addRule(JSONObject a) throws Exception {
         String chat = McpServer.CALLER_CHAT.get();
         if (chat == null) return "Only in Buddy's own chats: the rule brings its notifications into the chat it was added from.";
-        if (ruleRun()) return "Not available in a notification rule's run.";
+        if (othersRun()) return "Not available in a notification rule's run.";
         if (Helpers.is(svc, chat)) return "Not for a sub-agent.";
         Sessions.Session ses = ChatHub.get(svc).sessions.find(chat);
         if (ses == null) return "This chat is gone.";

@@ -19,7 +19,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">C\'est la première fois qu\'un agent travaille dans %1$s. Peut-il y travailler seul, ou doit-il d\'abord vous demander ? Vous pourrez changer cela dans %2$s.</string>
     <string name="first_app_trust">%1$s : il travaille seul</string>
-    <string name="first_app_hard">%1$s : il me demande d\'abord</string>
+    <string name="first_app_hard">%1$s : Envoyer, Payer, Supprimer… demandent mon accord</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">Passé sur votre écran : cette étape a besoin de vous. Le mode arrière-plan est maintenant désactivé pour cette discussion.</string>
@@ -58,10 +58,12 @@
     <string name="routines_blanks">Champs : %1$s</string>
     <string name="routines_last_run">Lancée %1$s</string>
     <string name="routines_stopped_at">arrêtée à l’étape %1$d</string>
+    <string name="routines_stopped_last">Arrêtée à l’étape %1$d la dernière fois</string>
     <string name="routines_card_waiting">Une carte attend ta réponse : la routine démarre dès que tu y as répondu.</string>
     <string name="routines_hidden">Exécuter sur l’écran caché</string>
     <string name="routines_hidden_info">Les routines lancées ici tournent sur un écran à part, tu peux donc continuer à utiliser le téléphone. Les cartes et questions s’affichent quand même pour toi.</string>
     <string name="routines_run">Lancer</string>
+    <string name="routines_show_steps">Étapes</string>
     <string name="routines_running">En cours…</string>
     <string name="routines_delete">Supprimer</string>
     <string name="routines_delete_title">Supprimer « %1$s » ?</string>

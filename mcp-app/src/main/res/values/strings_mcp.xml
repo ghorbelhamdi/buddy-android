@@ -68,7 +68,7 @@
     <!-- %1$s = the app's name -->
     <string name="mcp_first_title">First time in %1$s</string>
     <string name="mcp_first_question">How should agents work here?</string>
-    <!-- Under the choice "Hard" (perms_mode_hard) -->
+    <!-- Under the choice "Ask first" (perms_mode_hard) -->
     <string name="mcp_first_hard_info">Asks you before Send, Pay or Delete.</string>
     <!-- Under the choice "Trust" (perms_mode_trust) -->
     <string name="mcp_first_trust_info">Works here without asking.</string>
@@ -148,14 +148,14 @@
     <string name="mcp_by_rule">Allowed by the chat\'s settings</string>
     <!-- How it was approved: by a notification rule the user made (its countdown ran out, or it never asks) -->
     <string name="mcp_by_countdown">Approved by your notification rule</string>
-    <!-- How it was approved: by the reviewer, another AI agent that checks the steps -->
-    <string name="mcp_by_reviewer">Allowed by the reviewer</string>
+    <!-- How it was approved: by the second AI, which checks the steps -->
+    <string name="mcp_by_reviewer">Allowed by the second AI</string>
     <!-- How it was approved, when Buddy Code didn't say more -->
     <string name="mcp_by_other">Approved in Buddy Code</string>
 
     <!-- Heading over what the user lets agents do -->
     <string name="mcp_may">What agents may do</string>
-    <!-- After the counts, as in "Trust: 2 · The others: Hard": the mode every other app has. %1$s = the mode's name -->
+    <!-- After the counts, as in "Trust: 2 · The others: Ask first": the mode every other app has. %1$s = the mode's name -->
     <string name="mcp_others">The others: %1$s</string>
     <!-- Under Tools: none of the phone tools is switched off -->
     <string name="mcp_tools_all">All on</string>
@@ -169,7 +169,7 @@
     <string name="mcp_move_info">App permissions and routines</string>
     <!-- A switch -->
     <string name="mcp_ask_new">Ask about each new app</string>
-    <!-- Under that switch. %1$s = the name of the mode Hard -->
+    <!-- Under that switch. %1$s = the name of the mode Ask first -->
     <string name="mcp_ask_new_info">The first time an agent taps or types in an app, you choose how it may work there. Bank, payment and store apps and Settings stay on %1$s.</string>
     <!-- Under the switch "Let agents tap Buddy's screens" -->
     <string name="mcp_tap_buddy_info">Agents can then use the screens of Buddy Code. Its approval cards, everything that decides what agents may do, and Buddy MCP itself stay yours.</string>
@@ -199,7 +199,7 @@
     <string name="mcp_import_over">For the same apps, buttons and routines, the file replaces what is set here.</string>
     <!-- On that sheet. %1$s = names of routines -->
     <string name="mcp_import_replaces">Replaces your routines: %1$s</string>
-    <!-- On that sheet, above a list like "Messages: Hard → Trust" and "Never ask: Send" -->
+    <!-- On that sheet, above a list like "Messages: Ask first → Trust" and "Never ask: Send" -->
     <string name="mcp_import_looser">With these, agents ask you less often:</string>
     <!-- A button: that list too -->
     <string name="mcp_import_all">Import all</string>

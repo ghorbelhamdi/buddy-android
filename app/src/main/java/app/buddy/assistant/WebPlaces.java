@@ -9,7 +9,6 @@ import android.view.Display;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -90,6 +89,7 @@ final class WebPlaces {
                 String n = in.optString("name").trim();
                 if (!FilePlaces.validName(n)) return "A name can’t be empty, “.” or “..”, or have a slash in it.";
                 File dir = FilePlaces.folder(c, chat, FilePlaces.fromLinux(c, in.optString("path")));
+                if (WebPolicy.agentSetting(FilePlaces.linuxPath(c, new File(dir, n)))) return c.getString(R.string.web_on_phone);
                 dir.mkdirs();
                 Os.mkdir(new File(dir, n).getPath(), 0700);
                 return null;
@@ -100,6 +100,7 @@ final class WebPlaces {
                 String n = in.optString("name").trim();
                 if (!FilePlaces.validName(n)) return "A name can’t be empty, “.” or “..”, or have a slash in it.";
                 File to = new File(real.getParentFile(), n);
+                if (WebPolicy.agentSetting(FilePlaces.linuxPath(c, to))) return c.getString(R.string.web_on_phone);
                 if (FilePlaces.stat(to) != null) return Os.strerror(OsConstants.EEXIST);
                 FilePlaces.Entry e = FilePlaces.stat(real);
                 Os.rename(real.getPath(), to.getPath());
@@ -145,6 +146,7 @@ final class WebPlaces {
             dir = FilePlaces.folder(c, s.id, dir);
         } else {
             dir = FilePlaces.folder(c, s == null ? null : s.id, FilePlaces.fromLinux(c, q.get("dir")));
+            if (WebPolicy.agentSetting(FilePlaces.linuxPath(c, new File(dir, name)))) return err(c.getString(R.string.web_on_phone));
         }
         long free = dir.getUsableSpace();
         if (free - length < 200L * 1024 * 1024) return err("Not enough room on the phone: it has " + android.text.format.Formatter
@@ -156,7 +158,8 @@ final class WebPlaces {
         android.os.PowerManager.WakeLock lock = c.getSystemService(android.os.PowerManager.class)
                 .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "buddy:web-upload");
         lock.acquire(6 * 60 * 60 * 1000L);
-        try (OutputStream out = new FileOutputStream(part)) {
+        try (OutputStream out = java.nio.file.Files.newOutputStream(part.toPath(), java.nio.file.StandardOpenOption.CREATE_NEW,
+                java.nio.file.StandardOpenOption.WRITE)) {
             byte[] buf = new byte[256 * 1024];
             while (got < length) {
                 int n = in.read(buf, 0, (int) Math.min(buf.length, length - got));
@@ -310,7 +313,8 @@ final class WebPlaces {
         return out.put("routines", full == null ? new JSONArray() : full.webRoutines(c));
     }
 
-    private static String prompt(Context c, Sessions.Session s, Schedules.Plan p) {
+    /** What the phone asks before a schedule starts by itself (from here on, or again). */
+    static String prompt(Context c, Sessions.Session s, Schedules.Plan p) {
         return c.getString(R.string.schedule_title) + " · " + s.label() + "\n" + p.summary(c)
                 + (p.events.isEmpty() ? "" : "\n" + c.getString(R.string.schedule_cap) + " · " + p.cap)
                 + (p.wake && Edition.full() != null ? "\n" + c.getString(R.string.schedule_wake_info) : "")
@@ -420,13 +424,18 @@ final class WebPlaces {
 
     /** Keep setup, sign-in and phone-only cards out of live pictures too. */
     static String hiddenWhy(Context c, String which) {
+        return hiddenWhy(c, which, Prefs.webScreens(c));
+    }
+
+    /** allowed: the user's switch for who asks (a watch has one of its own). */
+    static String hiddenWhy(Context c, String which, boolean allowed) {
         ScreenLayer screen = BuddyCore.get().localScreen();
         if (screen == null) {
             String why = SetupState.accessText(c, FullFeatures.ACCESS_PICTURE);
             return why != null ? why : c.getString(R.string.web_on_phone);
         }
         String pkg = "phone".equals(which) ? screen.foregroundPkg() : Hidden.appOn(which);
-        if (pkg == null || pkg.isEmpty() || Ids.ours(pkg) || !Prefs.webScreens(c)
+        if (pkg == null || pkg.isEmpty() || Ids.ours(pkg) || !allowed
                 || WebDevices.privateCard()) return c.getString(R.string.web_on_phone);
         return Guard.moneyApp(c, pkg) ? "A money app is in front: that screen is only shown on the phone." : null;
     }
@@ -443,11 +452,16 @@ final class WebPlaces {
      * waits and tries again on its own.
      */
     static byte[] phone(Context c, int width) {
+        return phone(c, width, Prefs.webScreens(c));
+    }
+
+    /** allowed: as for hiddenWhy. */
+    static byte[] phone(Context c, int width, boolean allowed) {
         ScreenLayer screen = BuddyCore.get().localScreen();
         if (screen == null) return null;
         synchronized (shotLock) {
             String pkg = screen.foregroundPkg();
-            if (pkg == null || hiddenWhy(c, "phone") != null) return null;
+            if (pkg == null || hiddenWhy(c, "phone", allowed) != null) return null;
             if (!pkg.equals(lastPackage)) lastShot = null;
             long now = android.os.SystemClock.elapsedRealtime();
             if (lastShot != null && now - shotAt < 1200 && lastWidth == width) return lastShot;
@@ -461,7 +475,7 @@ final class WebPlaces {
             small.compress(Bitmap.CompressFormat.JPEG, 72, jpg);
             if (small != full) small.recycle(); // (at once, as the screenshot tool does)
             full.recycle();
-            if (!pkg.equals(screen.foregroundPkg()) || hiddenWhy(c, "phone") != null) return null;
+            if (!pkg.equals(screen.foregroundPkg()) || hiddenWhy(c, "phone", allowed) != null) return null;
             lastPackage = pkg;
             lastShot = jpg.toByteArray();
             lastWidth = width;

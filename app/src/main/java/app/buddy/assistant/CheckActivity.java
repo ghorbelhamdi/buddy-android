@@ -33,7 +33,8 @@ import static app.buddy.assistant.Ui.*;
 /**
  * Settings → Check Buddy: tests each part live (off the main thread, each with a short timeout) and says what's wrong
  * in a sentence, with a button that fixes it or opens the right settings. The report (to copy, or to start a GitHub
- * bug report with) holds versions and results only: never chats, screen text or notifications.
+ * bug report with) holds versions and results only, and why the agent's install failed: never chats, screen text or
+ * notifications.
  */
 public class CheckActivity extends Screen {
     private static final String ISSUES = "https://github.com/ghorbelhamdi/buddy-android/issues/new?template=bug_report.yml";
@@ -100,6 +101,7 @@ public class CheckActivity extends Screen {
     protected void onResume() {
         super.onResume();
         paused = false;
+        WatchLink.start(this); // (Nearby devices may just have been allowed, here or in Android's settings)
         run(); // again after a fix in Android's settings
         if (fallback != null) { // the settings Android's question gave way to: the walk goes on after them
             Intent f = fallback;
@@ -320,14 +322,14 @@ public class CheckActivity extends Screen {
         // with Phone control on, runs need its service too, and the server counts as answering only with it, as at
         // 2.9.1, where the service is the fix; without Phone control, the server alone, checked again
         boolean server = access && health(this);
-        r.add(new Result(getString(R.string.check_server), server, server ? null : getString(R.string.check_server_bad, McpServer.PORT),
+        r.add(new Result(getString(R.string.check_server), server, server ? null : McpServer.noPort(this),
                 getString(control ? R.string.check_open_settings : R.string.conn_check_again),
                 control ? this::openAccessibility : this::run));
 
         String agent = Prefs.backend(this);
         Account acc = Account.of(agent);
         boolean installed = SetupState.installed(this, agent), signed = SetupState.signedIn(this, agent);
-        r.add(new Result(acc.name(), signed, !installed ? getString(R.string.setup_agent_not_installed)
+        r.add(new Result(acc.name(), signed, !installed ? getString(R.string.setup_agent_not_installed) + installFailure(agent)
                 : !signed ? getString(R.string.setup_agent_not_signed_in)
                 : acc.version.isEmpty() ? null : getString(R.string.check_agent_version, acc.version),
                 getString(R.string.check_fix), () -> startActivity(new Intent(this, SignInActivity.class).putExtra("agent", agent))));
@@ -352,18 +354,31 @@ public class CheckActivity extends Screen {
         return r;
     }
 
-    /** The phone tools server answers with this install's token. */
+    /** Why its last install failed, where and when, on lines of their own; "" when none did. */
+    private String installFailure(String agent) {
+        String[] f = Prefs.installFailure(this, agent);
+        if (f == null) return "";
+        String when = android.text.format.DateUtils.formatDateTime(this, Long.parseLong(f[2]),
+                android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_TIME);
+        return "\n" + getString(R.string.account_install_failed, f[1]) + "\n(" + (f[0].isEmpty() ? "" : f[0] + " ") + when + ")";
+    }
+
+    /** The phone tools server answers, and it is Buddy's. */
     static boolean health(android.content.Context c) {
+        if (!McpServer.ready(1_000)) return false;
+        String token = McpServer.job("/health");
         try {
             HttpURLConnection con = (HttpURLConnection) new URL("http://127.0.0.1:" + McpServer.PORT + "/health").openConnection();
             con.setConnectTimeout(3000);
             con.setReadTimeout(3000);
-            con.setRequestProperty("Authorization", "Bearer " + Prefs.token(c));
+            con.setRequestProperty("Authorization", "Bearer " + token);
             int code = con.getResponseCode();
             con.disconnect();
             return code == 200;
         } catch (Exception e) {
             return false;
+        } finally {
+            McpServer.endJob(token);
         }
     }
 

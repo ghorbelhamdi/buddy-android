@@ -35,7 +35,8 @@
     <string name="schedule_info">Op de ingestelde tijd stuurt Buddy dit bericht in de chat alsof je het zelf typte, met de agent en opties van deze chat. Goedkeuringskaarten wachten nog steeds op je. Een stap die een andere app opent, zoals een wekker zetten, heeft jouw tik nodig.</string>
     <string name="schedule_message_hint">Wat te sturen, bijv. Bekijk deze pagina en vertel me wat er nieuw is</string>
     <string name="service_stopped_toast">Gestopt.</string>
-    <string name="conn_check_tools">Het kan een tool aanroepen, dus de tools van Buddy gebruiken</string>
+    <string name="conn_check_tools">Het kan Buddy’s tools gebruiken</string>
+    <string name="conn_check_tools_failed">Het kan Buddy’s tools niet gebruiken</string>
     <string name="conn_no_tools_warning">%1$s antwoordde, maar kon geen tool aanroepen toen Buddy het testte. Zo kan het chatten, maar niet de tools van Buddy gebruiken.</string>
     <string name="settings_voice_sub">Spraakinvoer en -uitvoer, talen, antwoorden voorlezen</string>
     <string name="settings_safety_sub">Knopregels, meldingsregels, Linux-tools, bestanden</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">Ze controleren de antwoorden die meldingsregels voor je versturen. Stel een van beide in.</string>
     <string name="setup_app_permissions">Knopregels en tweede AI</string>
     <string name="setup_app_permissions_info">Welke knoppen op webpagina\'s je altijd eerst om toestemming vragen en welke nooit, en welke AI de antwoorden van je meldingsregels controleert.</string>
+    <string name="setup_app_permissions_short">Welke knoppen op webpagina\'s vragen en welke AI antwoorden controleert</string>
     <string name="setup_rules_info">Laat een agent iets doen als er een melding binnenkomt: een bericht beantwoorden, een lang bericht samenvatten, je het belangrijkste vertellen…</string>
     <string name="setup_dev_mode_warning">Laat dit liever uit en zet Linux-tools alleen aan in de chats die ze nodig hebben. Als ze aanstaan, kan een kwaadwillend bericht of een kwaadwillende webpagina proberen de agent te misleiden zodat hij opdrachten uitvoert. Goedkeuringskaarten bewaken nog steeds verzenden, plaatsen, kopen en verwijderen op webpagina\'s.</string>
     <string name="setup_face_note">Een PNG of WebP met een transparante achtergrond werkt het best. Hij staat bovenaan in Chats en naast de antwoorden in Sessies.</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">Tweede AI voor meldingsregels</string>
     <string name="perms_reviewer_about">Een tijdelijke sessie zonder tools: die ziet de instructie van de regel, de melding en het antwoord, en zegt toestaan of jou vragen. Regels die op een andere agent draaien, worden gecontroleerd door Claude Code (of Codex).</string>
     <string name="perms_reviewer_rules">Die controleert een antwoord voordat het aftellen het verzendt of voordat het zonder vragen weggaat.</string>
-    <string name="perms_rules_intro">Voor knoppen op webpagina\'s in de achtergrondbrowser. Een regel geldt op elke pagina. Tik op een regel om hem te verwijderen.</string>
+    <string name="perms_rules_intro">Voor knoppen op webpagina\'s in de achtergrondbrowser. Een regel geldt op elke pagina.</string>
     <string name="guard_rule_all_apps">%1$s · alle webpagina\'s</string>
     <string name="rules_checker">Tweede AI: %1$s. Tik om dit te wijzigen.</string>
     <string name="rules_example_calendar_text">Gaat het om een afspraak of een bezorging, zet dan de agenda-afspraak klaar; ik sla hem op.</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">De engine is onderdeel van Buddy; het model komt van Hugging Face. Buddy controleert elke download met zijn checksum.</string>
     <string name="onphone_runs_on_own">Auto probeert eerst de GPU, dan de CPU.</string>
     <string name="onphone_note_qwen4">Van Alibaba. Groot en traag, voor langere taken zoals een app bouwen. Draait op Buddy\'s eigen engine.</string>
-    <string name="onphone_fact_simple">Kan langere taken aan, maar langzaam</string>
+    <string name="onphone_lead">Het werkt zonder internet, en niets wat je schrijft verlaat de telefoon. Het kan langere taken aan, maar langzaam.</string>
     <string name="conn_phone_small">Qwen4 is trager dan de modellen online en maakt meer fouten. Toch kan het taken met meerdere stappen doen, zoals een kleine app bouwen.</string>
-    <string name="conn_phone_ram">Deze telefoon heeft %1$s geheugen. Qwen4 gebruikt daar ongeveer 6 GB van terwijl het draait, en leest de rest van het model uit de opslag.</string>
+    <string name="conn_phone_ram">Deze telefoon heeft %1$s geheugen. Qwen4 gebruikt daar ongeveer 7 GB van terwijl het draait, en leest de rest van het model uit de opslag.</string>
     <string name="storage_models_info">Gedownloade modellen voor chats</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">Koppelen</string>
     <string name="screen_app_again">Opnieuw koppelen</string>
     <string name="screen_app_remove">Koppeling verwijderen</string>
+    <string name="screen_app_remove_text">Agents kunnen het scherm van de telefoon niet meer gebruiken, tot je de twee apps opnieuw koppelt.</string>
     <string name="screen_app_on">Gekoppeld. Agents kunnen het scherm van deze telefoon gebruiken.</string>
     <string name="screen_app_off">Gekoppeld, maar de schermtoegang staat uit. Open %1$s en zet die aan.</string>
     <string name="screen_app_silent">%1$s antwoordt niet. Misschien staat de schermtoegang daar uit.</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">Agents in Termux en op computers die je hebt toegevoegd, kunnen dan ook andere apps gebruiken via %1$s, niet alleen je chats hier.</string>
     <string name="tools_group_lent">Van %1$s</string>
     <string name="chat_approvals_lent">Wijzigen in %1$s</string>
-    <string name="screen_card_covered">Er ligt een venster van een andere app over dit scherm. Sluit het en tik opnieuw.</string>
     <string name="lent_paused_touch">Gepauzeerd omdat je het scherm aanraakte. Tik op ‘Doorgaan’ om verder te gaan.</string>
     <string name="lent_paused_call">Gepauzeerd vanwege een oproep. Tik op ‘Doorgaan’ om verder te gaan.</string>
     <string name="lent_paused">Gepauzeerd: de telefoon is van jou tot je op ‘Doorgaan’ tikt.</string>

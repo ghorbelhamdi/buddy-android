@@ -162,7 +162,8 @@ final class WebDevices {
         return !phoneOnly.isEmpty() || onMain(() -> hidden(BuddyCore.get().cards())) != Boolean.FALSE;
     }
 
-    private static boolean hidden(Cards b) {
+    /** The same for the card that waits in b now, on the main thread (a watch asks too). */
+    static boolean hidden(Cards b) {
         String text = b.pendingConfirmText();
         if (text == null) return false;
         Sessions.Session cs = b.pendingChat();
@@ -183,8 +184,9 @@ final class WebDevices {
     }
 
     /** Setup questions also stay on the phone, including while queued behind another card. */
-    static String questionOnPhone(BuddyCore svc, String text, List<String> options, boolean handsOn,
+    static String questionOnPhone(BuddyCore svc, String question, List<String> options, boolean handsOn,
                                   java.util.function.Supplier<String> done) throws InterruptedException {
+        final String text = SeenText.of(question); // (as the card has it)
         phoneOnly.merge(text, 1, Integer::sum);
         changed();
         try {
@@ -196,12 +198,8 @@ final class WebDevices {
     }
 
     /** Money: paying, buying, ordering, a transfer (the user chose: those are approved on the phone only). */
-    private static final java.util.regex.Pattern MONEY = java.util.regex.Pattern.compile("(?i)\\b(pay|payment|paypal|buy|"
-            + "purchase|order|checkout|check out|transfer|send money|subscribe|subscription|donate|top up|withdraw|"
-            + "bezahlen|kaufen|bestellen|zahlung|überweisung|payer|acheter|commander|pagar|comprar|pedido|pagare|acquista)\\b");
-
     static boolean money(String text) {
-        return text != null && MONEY.matcher(text).find();
+        return ApprovalWords.money(text);
     }
 
     /**
@@ -468,6 +466,7 @@ final class WebDevices {
                 return json(WebTurns.detail(c, m));
             }
             case "/web/take-back":
+            case "/web/send-now":
             case "/web/next": {
                 if (!"POST".equals(method)) return error(405, "POST");
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
@@ -482,10 +481,11 @@ final class WebDevices {
                     }
                     int i = in.getInt("index");
                     Sessions.Msg m = i < 0 || i >= s.messages.size() ? null : s.messages.get(i);
+                    boolean now = path.endsWith("send-now");
                     if (m == null || !Long.toString(m.madeAt).equals(in.getString("at")) || !m.text.equals(in.getString("text"))
-                            || !hub.notePending(s, m) || !hub.takeBack(s, m))
+                            || !hub.notePending(s, m) || !(now ? hub.sendNow(s, m) : hub.takeBack(s, m)))
                         return new JSONObject().put("error", c.getString(R.string.chat_take_back_late, s.brainName()));
-                    return new JSONObject().put("text", m.text);
+                    return now ? new JSONObject() : new JSONObject().put("text", m.text);
                 });
                 return result == null ? error(409, c.getString(R.string.web_unchanged)) : json(result);
             }
@@ -788,21 +788,23 @@ final class WebDevices {
                     agents.put(new JSONObject().put("id", a.agent).put("name", a.name())
                             .put("version", a.agent.equals(s.backend) ? a.version : ""));
             }
-            String hint = Models.defaultHint(s);
-            for (String[] m : Models.options(s.backend, true)) {
+            NextAgent next = Models.next(s); // (an agent picked while the chat works: the models are that one's)
+            String hint = Models.defaultHint(next);
+            for (String[] m : Models.options(next.agent, true)) {
                 models.put(m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0])
-                        .put("name", m[1]).put("detail", Models.detail(s.backend, m[0], hint)));
+                        .put("name", m[1]).put("detail", Models.detail(next.agent, m[0], hint)));
             }
-            String[][] e = Models.efforts(s);
+            String[][] e = Models.efforts(next);
             if (e != null) for (String[] l : e) efforts.put(new JSONObject().put("id", l[0]).put("name", l[1]));
             JSONObject o = new JSONObject();
-            int pct = Models.contextPercent(s);
+            int pct = next.agent.equals(s.backend) ? Models.contextPercent(s) : -1;
             if (pct >= 0) o.put("percent", pct).put("used", c.getString(R.string.chat_context_used,
                     Models.tokens(s.ctxUsed), Models.tokens(s.ctxWindow), pct))
                     .put("help", c.getString(R.string.chat_context_help, s.brainName()));
             if (Auto.eligible(c, s)) {
-                o.put("auto", s.auto);
-                if (s.auto) {
+                boolean auto = Auto.next(c, s);
+                o.put("auto", auto);
+                if (auto) {
                     List<AutoPlan.Route> routes = Auto.routes(c, s);
                     Map<String, AutoPlan.Mark> marks = Auto.marks(c);
                     JSONArray groups = new JSONArray();
@@ -816,9 +818,9 @@ final class WebDevices {
                 }
             }
             boolean busy = Team.working(ChatHub.get(c), s);
-            return o.put("working", busy).put("picked", busy && !s.nextAgent.isEmpty() ? s.nextAgent : s.backend)
-                    .put("agent", s.backend).put("agents", agents).put("model", s.model).put("models", models)
-                    .put("effort", s.effort).put("efforts", efforts).put("title", s.label()).put("pinned", s.pinned).put("archived", s.archived)
+            return o.put("working", busy).put("picked", next.agent)
+                    .put("agent", s.backend).put("agents", agents).put("model", next.model).put("models", models)
+                    .put("effort", next.effort).put("efforts", efforts).put("title", s.label()).put("pinned", s.pinned).put("archived", s.archived)
                     .put("running", s.running).put("dev", s.dev).put("folder", s.folder)
                     .put("background", s.background).put("canBackground", Prefs.backgroundPaired(c)).put("linux", Linux.installed(c));
         });
@@ -863,75 +865,78 @@ final class WebDevices {
 
     /** One change from the page's pickers: model, effort, agent, title, pinned, archived, Linux tools or background mode. */
     private static JSONObject set(Context c, JSONObject in) throws Exception {
-        String err = onMain(() -> {
-            ChatHub hub = ChatHub.get(c);
-            Sessions.Session s = hub.sessions.find(in.optString("chat"));
-            if (s == null || s.incognito || !s.parent.isEmpty()) return "no such chat";
-            if (in.has("auto")) {
-                if (!Auto.eligible(c, s)) return c.getString(R.string.web_unchanged);
-                if (in.getBoolean("auto") && !Auto.anyReady(c)) return c.getString(R.string.auto_none_set_up);
-                hub.setAuto(s, in.getBoolean("auto"));
-            } else if (in.has("group")) {
-                String g = in.getString("group");
-                List<String> order = Auto.order(c);
-                int i = order.indexOf(g);
-                if (i < 0 || !Auto.applies(c, s)) return c.getString(R.string.web_unchanged);
-                if (in.has("move")) {
-                    int delta = in.getInt("move");
-                    if ((delta != 1 && delta != -1) || i + delta < 0 || i + delta >= order.size())
-                        return c.getString(R.string.web_unchanged);
-                    java.util.Collections.swap(order, i, i + delta);
-                    hub.setAutoOrder(order);
-                } else {
-                    boolean ready = false;
-                    for (AutoPlan.Route r : Auto.routes(c, s)) ready |= r.group.equals(g) && r.ready;
-                    if (!ready) return c.getString(R.string.web_unchanged);
-                    hub.setAutoRoute(s, g, in.getBoolean("on"));
-                }
-            } else if (in.has("agent")) {
-                String a = in.optString("agent");
-                boolean known = a.equals(s.backend);
-                for (Account acc : Account.ALL) known |= acc.agent.equals(a) && SetupState.signedIn(c, a);
-                if (!known) return "that agent isn't signed in on the phone";
-                hub.pickAgent(s, a);
-            } else if (in.has("model")) {
-                String m = in.optString("model");
-                boolean offered = m.isEmpty();
-                for (String[] o : Models.options(s.backend, true)) offered |= m.equals(o[0]);
-                if (!offered) return "that model isn't one this chat's agent has";
-                hub.setModel(s, m);
-            } else if (in.has("effort")) {
-                String e = in.optString("effort");
-                boolean has = e.isEmpty();
-                String[][] levels = Models.efforts(s);
-                if (levels != null) for (String[] l : levels) has |= e.equals(l[0]);
-                if (!has) return "this model doesn't have that effort level";
-                hub.setEffort(s, e);
-            } else if (in.has("title")) {
-                hub.rename(s, ChatHub.clip(in.optString("title"), 120));
-            } else if (in.has("pinned")) {
-                hub.setPinned(s, in.optBoolean("pinned"));
-            } else if (in.has("unread")) { // read on the page (or marked unread again), as opening it in the app does
-                s.unread = in.optBoolean("unread");
-                hub.sessions.save(s);
-                hub.changed();
-            } else if (in.has("dev")) { // (the next message has them, as on the phone)
-                if (in.optBoolean("dev") && !Linux.installed(c)) return "Buddy's Linux isn't installed on the phone";
-                hub.setDev(s, in.optBoolean("dev"));
-            } else if (in.has("background")) {
-                if (in.optBoolean("background") && !Prefs.backgroundPaired(c)) return "background mode isn't set up on the phone";
-                hub.setBackground(s, in.optBoolean("background"));
-            } else if (in.has("archived")) {
-                if (s.running && in.optBoolean("archived")) return "the chat is working: archive it when it's done";
-                hub.setArchived(s, in.optBoolean("archived"));
-            } else return "nothing to change";
-            return "";
-        });
+        String err = onMain(() -> change(c, in));
         return err == null || !err.isEmpty() ? new JSONObject().put("error", err == null ? "Buddy didn't answer" : err) : new JSONObject();
     }
 
+    /** Makes that change, here and from a watch. "" when done, else why not. Main thread. */
+    static String change(Context c, JSONObject in) throws Exception {
+        ChatHub hub = ChatHub.get(c);
+        Sessions.Session s = hub.sessions.find(in.optString("chat"));
+        if (s == null || s.incognito || !s.parent.isEmpty()) return "no such chat";
+        if (in.has("auto")) {
+            if (!Auto.eligible(c, s)) return c.getString(R.string.web_unchanged);
+            if (in.getBoolean("auto") && !Auto.anyReady(c)) return c.getString(R.string.auto_none_set_up);
+            hub.setAuto(s, in.getBoolean("auto"));
+        } else if (in.has("group")) {
+            String g = in.getString("group");
+            List<String> order = Auto.order(c);
+            int i = order.indexOf(g);
+            if (i < 0 || !Auto.applies(c, s)) return c.getString(R.string.web_unchanged);
+            if (in.has("move")) {
+                int delta = in.getInt("move");
+                if ((delta != 1 && delta != -1) || i + delta < 0 || i + delta >= order.size())
+                    return c.getString(R.string.web_unchanged);
+                java.util.Collections.swap(order, i, i + delta);
+                hub.setAutoOrder(order);
+            } else {
+                boolean ready = false;
+                for (AutoPlan.Route r : Auto.routes(c, s)) ready |= r.group.equals(g) && r.ready;
+                if (!ready) return c.getString(R.string.web_unchanged);
+                hub.setAutoRoute(s, g, in.getBoolean("on"));
+            }
+        } else if (in.has("agent")) {
+            String a = in.optString("agent");
+            boolean known = a.equals(s.backend);
+            for (Account acc : Account.ALL) known |= acc.agent.equals(a) && SetupState.signedIn(c, a);
+            if (!known) return "that agent isn't signed in on the phone";
+            hub.pickAgent(s, a);
+        } else if (in.has("model")) {
+            String m = in.optString("model");
+            boolean offered = m.isEmpty();
+            for (String[] o : Models.options(Models.next(s).agent, true)) offered |= m.equals(o[0]);
+            if (!offered) return "that model isn't one this chat's agent has";
+            hub.pickModel(s, m);
+        } else if (in.has("effort")) {
+            String e = in.optString("effort");
+            boolean has = e.isEmpty();
+            String[][] levels = Models.efforts(Models.next(s));
+            if (levels != null) for (String[] l : levels) has |= e.equals(l[0]);
+            if (!has) return "this model doesn't have that effort level";
+            hub.pickEffort(s, e);
+        } else if (in.has("title")) {
+            hub.rename(s, ChatHub.clip(in.optString("title"), 120));
+        } else if (in.has("pinned")) {
+            hub.setPinned(s, in.optBoolean("pinned"));
+        } else if (in.has("unread")) { // read on the page (or marked unread again), as opening it in the app does
+            s.unread = in.optBoolean("unread");
+            hub.sessions.save(s);
+            hub.changed();
+        } else if (in.has("dev")) { // (the next message has them, as on the phone)
+            if (in.optBoolean("dev") && !Linux.installed(c)) return "Buddy's Linux isn't installed on the phone";
+            hub.setDev(s, in.optBoolean("dev"));
+        } else if (in.has("background")) {
+            if (in.optBoolean("background") && !Prefs.backgroundPaired(c)) return "background mode isn't set up on the phone";
+            hub.setBackground(s, in.optBoolean("background"));
+        } else if (in.has("archived")) {
+            if (s.running && in.optBoolean("archived")) return "the chat is working: archive it when it's done";
+            hub.setArchived(s, in.optBoolean("archived"));
+        } else return "nothing to change";
+        return "";
+    }
+
     /** A team's member's chat: its team's chat (the leader's), while the member is in the team; else null. Main thread. */
-    private static Sessions.Session memberParent(Context c, Sessions.Session s) {
+    static Sessions.Session memberParent(Context c, Sessions.Session s) {
         if (s.member.isEmpty()) return null;
         Sessions.Session p = ChatHub.get(c).sessions.find(s.parent);
         return p == null || p.incognito || p.team == null || p.team.byId(s.member) == null ? null : p;
@@ -1015,6 +1020,7 @@ final class WebDevices {
                         .put("text", bubble.pendingConfirmText())
                         .put("remaining", Math.max(0L, timer[0] - android.os.SystemClock.elapsedRealtime()))
                         .put("duration", timer[1])
+                        .put("noSkip", bubble.currentCard() != null && bubble.currentCard().noSkip)
                         .put("options", opts == null ? JSONObject.NULL : new JSONArray(opts)));
             }
             return o;
@@ -1023,7 +1029,7 @@ final class WebDevices {
     }
 
     /** Whether a chat has its approvals line, as on the phone: it's about steps in other apps, so about the phone's screen. */
-    private static boolean asksInApps() {
+    static boolean asksInApps() {
         return Edition.FULL || Edition.screenReady();
     }
 
@@ -1046,7 +1052,7 @@ final class WebDevices {
                 JSONObject o = new JSONObject().put("k", m.kind.name().toLowerCase(java.util.Locale.ROOT))
                         .put("t", m.files.isEmpty() && m.linux.isEmpty() ? m.label() : m.text)
                         .put("i", i).put("stamp", Long.toString(m.madeAt));
-                if (ChatHub.get(c).notePending(s, m)) o.put("pending", Long.toString(m.madeAt));
+                if (ChatHub.get(c).notePending(s, m)) o.put("pending", Long.toString(m.madeAt)).put("now", ChatHub.get(c).canSendNow(s, m));
                 if (m.scheduled) o.put("s", true); // (sent by a schedule: the page folds its long text)
                 if (!m.files.isEmpty()) {
                     JSONArray f = new JSONArray();
@@ -1149,7 +1155,8 @@ final class WebDevices {
             if (d != null) d.shown = true;
             String ask = d != null ? Team.KICKOFF : Team.interview(t); // (the leader proposed it: it goes on with the task)
             // (once the leader is free, as on the phone: it may still be ending the turn that asked for this setup)
-            hub.startTeamWhenFree(s, t, ask, s.backend, s.model == null ? "" : s.model);
+            NextAgent lead = Models.next(s); // (an agent picked while the chat works leads, not the one before it)
+            hub.startTeamWhenFree(s, t, ask, lead.agent, lead.model);
             return "";
         });
         return err == null ? new JSONObject().put("error", "Buddy didn't answer") : err.isEmpty() ? new JSONObject() : new JSONObject().put("error", err);
@@ -1283,7 +1290,7 @@ final class WebDevices {
             R.string.chat_menu_pin, R.string.chat_menu_rename, R.string.chat_menu_unarchive, R.string.chat_menu_unpin,
             R.string.chat_model, R.string.chat_model_search, R.string.chat_model_subtitle, R.string.chat_model_title,
             R.string.chat_options, R.string.chat_own_folder, R.string.chat_quote, R.string.chat_quote_remove,
-            R.string.chat_read_reply, R.string.chat_rename_title, R.string.chat_send, R.string.chat_skip, R.string.chat_stop,
+            R.string.chat_read_reply, R.string.chat_rename_title, R.string.chat_send, R.string.chat_send_now, R.string.chat_skip, R.string.chat_stop,
             R.string.chat_take_back, R.string.chat_team, R.string.chat_type_own_answer, R.string.cmd_sheet_ended,
             R.string.cmd_sheet_no_command, R.string.cmd_sheet_none, R.string.cmd_sheet_output_note,
             R.string.cmd_sheet_proc_line, R.string.cmd_sheet_proc_line_idle, R.string.cmd_sheet_running_for,
@@ -1318,7 +1325,7 @@ final class WebDevices {
             R.string.rules_save, R.string.rules_seconds, R.string.rules_tag_off, R.string.rules_words,
             R.string.rules_words_hint, R.string.schedule_add_time, R.string.schedule_at_times, R.string.schedule_bt_allow,
             R.string.schedule_cap, R.string.schedule_cap_info, R.string.schedule_daily, R.string.schedule_days,
-            R.string.schedule_events, R.string.schedule_events_info, R.string.schedule_inexact, R.string.schedule_info,
+            R.string.schedule_also, R.string.schedule_events_info, R.string.schedule_inexact, R.string.schedule_info,
             R.string.schedule_message, R.string.schedule_message_hint, R.string.schedule_quiet, R.string.schedule_remove,
             R.string.schedule_remove_time, R.string.schedule_save, R.string.schedule_set, R.string.schedule_time,
             R.string.schedule_title, R.string.schedule_unlock_from, R.string.schedule_unlock_from_info,

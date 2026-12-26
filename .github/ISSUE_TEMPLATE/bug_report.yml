@@ -20,8 +20,8 @@ body:
     id: buddy
     attributes:
       label: Buddy version
-      description: Settings → Check for updates shows it, or Android's App info for Buddy.
-      placeholder: 2.1.5 (GitHub)
+      description: Settings → Backup and about shows it, or Android's App info for Buddy.
+      placeholder: 3.0.0 (GitHub)
     validations:
       required: true
   - type: dropdown
@@ -34,6 +34,11 @@ body:
         - OpenCode
         - Antigravity
         - Grok
+        - Copilot
+        - Pi
+        - Mistral Vibe
+        - Muse Code
+        - Hermes
         - Not about an agent
     validations:
       required: true
@@ -41,16 +46,16 @@ body:
     id: model
     attributes:
       label: Model
-      description: The model chip under the chat's title.
+      description: The chip in the chat's message box.
       placeholder: Opus 5.5, Big Pickle, …
   - type: dropdown
     id: mode
     attributes:
       label: Approval mode of the app involved
-      description: Settings → App permissions.
+      description: Settings → Safety and approvals → App permissions.
       options:
         - Trust
-        - Hard
+        - Ask first (Hard in older versions)
         - Smart
         - Don't know / not relevant
   - type: textarea

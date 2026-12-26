@@ -29,7 +29,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -294,6 +297,9 @@ abstract class ScreenService extends AccessibilityService implements ScreenLayer
             return;
         }
         if (type != AccessibilityEvent.TYPE_WINDOWS_CHANGED && type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.getPackageName() != null) {
+            windowPkgs.put(event.getWindowId(), event.getPackageName().toString());
+        }
         onWindowsChanged();
         recheckLock();
         int top = 0, bottom = 0;
@@ -403,6 +409,47 @@ abstract class ScreenService extends AccessibilityService implements ScreenLayer
         } catch (Exception ignored) {
         }
         return null;
+    }
+
+    /**
+     * The same, but while something that is no app has the screen (the bubble's panel): the app under it. Null under the
+     * open notification shade: Android doesn't list a window that others cover whole, but for an accessibility overlay's.
+     */
+    String appUnder() {
+        String front = foregroundPkg();
+        if (front != null) return front;
+        AccessibilityWindowInfo top = null;
+        try {
+            for (AccessibilityWindowInfo w : getWindows())
+                if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && !w.isInPictureInPictureMode()
+                        && (top == null || w.getLayer() > top.getLayer())) top = w;
+        } catch (Exception ignored) {
+        }
+        AccessibilityNodeInfo r = top == null ? null : top.getRoot();
+        return r == null || r.getPackageName() == null ? null : r.getPackageName().toString();
+    }
+
+    /** The apps of the last windows that said something: for one that hides what is in it. */
+    private final Map<Integer, String> windowPkgs = Collections.synchronizedMap(new LinkedHashMap<Integer, String>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Integer, String> oldest) {
+            return size() > 40;
+        }
+    });
+
+    /** The app a window belongs to, as Android said when it opened or changed; null: not known (any thread). */
+    String windowPkg(int window) {
+        return windowPkgs.get(window);
+    }
+
+    /** The number of the app window in use, or -1: another screen of the same app has another one. */
+    int frontWindow() {
+        try {
+            for (AccessibilityWindowInfo w : getWindows())
+                if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && w.isActive()) return w.getId();
+        } catch (Exception ignored) {
+        }
+        return -1;
     }
 
     /**

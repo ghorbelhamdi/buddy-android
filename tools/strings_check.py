@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks an app's strings against its res folders, as tools/editions.list puts them together:
 
-  strings_check.py <app>|all      apps: github, fdroid, play, mcp
-  strings_check.py play --wording
+  strings_check.py <app>|all      apps: github, fdroid, play, mcp, watch, watch-play
+  strings_check.py play|watch|watch-play --wording
 
 - Every R.string, R.plurals and R.array the app's Java names, and every name it looks up with a literal
   getIdentifier("name", "string", ...), has a default (values/) in one of the app's res folders. javac only proves
@@ -19,7 +19,8 @@ With --wording it also reads what Buddy Code says: the English text it ends up w
 string its Java, manifest and res name, and of the tools' names, which are looked up by name. None may name a part only
 the full Buddy has, or say that Buddy does what only its accessibility service can (WORDS). EXCEPTIONS lists the
 strings that do and never show in Buddy Code, each with what keeps it off its screens; one that is no longer needed is
-a problem too.
+a problem too. The watch app goes with either Buddy and can't know which one it is talking to, so none of its texts may
+say those words either.
 
 Prints the problems and PASS or FAIL per app; exits 1 when any app fails, 2 on bad arguments.
 """
@@ -252,18 +253,20 @@ def check_wording(app, entries):
     for key, where in xml_uses(app, entries).items():
         named.setdefault(key, where)
     for key in texts:
-        if BY_NAME.match(key[1]):
+        if app.startswith("watch"):
+            named.setdefault(key, "the watch app's own")
+        elif BY_NAME.match(key[1]):
             named.setdefault(key, "looked up by its name")
-    problems, excused = [], set()
+    problems, excused, exceptions = [], set(), EXCEPTIONS if app == "play" else {}
     for key in sorted(named):
         text = texts.get(key, "")
         said = [w for w in WORDS if w in text.lower()]
-        if said and key[1] in EXCEPTIONS:
+        if said and key[1] in exceptions:
             excused.add(key[1])
         elif said:
             problems.append("%s/%s says %s (%s): %s" % (
                 key[0], key[1], ", ".join("'%s'" % w for w in said), named[key], text))
-    for name in sorted(set(EXCEPTIONS) - excused):
+    for name in sorted(set(exceptions) - excused):
         problems.append("%s is in EXCEPTIONS, but no text of the app needs it: take it out" % name)
     return problems, "wording of %d texts, %d exceptions" % (sum(k in texts for k in named), len(excused))
 
@@ -276,7 +279,7 @@ def main(argv):
         return 2
     wording = "--wording" in argv
     argv = [a for a in argv if a != "--wording"]
-    if len(argv) != 1 or (argv[0] != "all" and argv[0] not in ids) or wording and argv[0] != "play":
+    if len(argv) != 1 or (argv[0] != "all" and argv[0] not in ids) or wording and argv[0] not in ("play", "watch", "watch-play"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     failed = 0

@@ -16,7 +16,7 @@ import org.json.JSONObject;
 
 import static app.buddy.assistant.Ui.*;
 
-/** Read the last messages of a Claude Code / Codex session that isn't a Buddy chat, and optionally continue it. */
+/** Read the last messages of an agent's session that isn't a Buddy chat, and optionally continue it. */
 public class TranscriptActivity extends Screen implements ChatHub.MonitorListener {
     private ChatHub hub;
     private LinearLayout messages;
@@ -47,7 +47,7 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
         LinearLayout titles = column(this);
         titles.setPaddingRelative(dp(this, 4), 0, 0, 0);
         titles.addView(single(title(this, title, 16)));
-        titles.addView(single(monoText(this, Account.cliOf(agent)
+        titles.addView(single(text(this, Account.nameOf(agent)
                 + (cwd != null && !cwd.isEmpty() ? " · " + cwd : ""), 12, MUTED)));
         top.addView(titles, weight1());
         root.addView(top, full());
@@ -73,10 +73,12 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
             ct.setPaddingRelative(dp(this, 8), 0, 0, 0);
             cont.addView(ct);
             cont.setOnClickListener(v -> {
-                Sessions.Session s = hub.adopt(agent, id, title);
-                hub.select(s);
-                startActivity(new Intent(this, ChatActivity.class).putExtra("id", s.id));
-                finish();
+                // the Codex session's server may still have it open for ChatGPT, and only ChatGPT knows (#114). (Buddy's
+                // own chats never come here: the Sessions tab opens those)
+                if ("codex".equals(agent) && CodexRemote.running())
+                    confirmSheet(this, getString(R.string.transcript_open_title), getString(R.string.transcript_open_text),
+                            getString(R.string.chat_interrupted_continue), false, this::goOn);
+                else goOn();
             });
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 52));
             cp.setMargins(dp(this, 16), dp(this, 8), dp(this, 16), dp(this, 12));
@@ -87,6 +89,14 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(frame);
+    }
+
+    /** The session goes on as a Buddy chat. */
+    private void goOn() {
+        Sessions.Session s = hub.adopt(agent, id, title);
+        hub.select(s);
+        startActivity(new Intent(this, ChatActivity.class).putExtra("id", s.id));
+        finish();
     }
 
     private TextView note(String s) {

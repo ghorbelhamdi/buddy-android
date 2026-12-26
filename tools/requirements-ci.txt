@@ -1,0 +1,3 @@
+# What CI installs with pip (.github/workflows/build.yml), each by its version and the hash of its one file.
+apksigcopier==1.1.1 --hash=sha256:0834bb7d6f3607bb0994cf8cd2e26b8f0c9d481e13b75872e0fa9cec052e519b
+click==8.5.1 --hash=sha256:8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37

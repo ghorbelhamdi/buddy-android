@@ -15,9 +15,9 @@ import android.os.PowerManager;
 /**
  * Reads an agent's system prompt again with the on-phone engine after a Buddy update (the saved state of an older
  * engine can't be used), while the phone charges with its screen off: the next on-phone chat starts from it instead of
- * reading thousands of tokens first. A notification shows how far it is; a chat started meanwhile takes over. Checked
- * a minute after the screen goes off or the charger is connected, then every two minutes while charging; each decision
- * goes to engine-warmup.log in the onphone folder.
+ * reading thousands of tokens first. Not while memory is short: Android would close other apps for it. A notification
+ * shows how far it is; a chat started meanwhile takes over. Checked a minute after the screen goes off or the charger is
+ * connected, then every two minutes while charging; each decision goes to engine-warmup.log in the onphone folder.
  */
 final class WarmUp {
     private static final String CHANNEL = "onphone_prepare";
@@ -68,8 +68,8 @@ final class WarmUp {
         // at the last percent for good, and the engine's last status line read as a preload still going
         try {
             app.getSystemService(NotificationManager.class).cancel(NOTE);
-            java.io.File status = new java.io.File(Linux.root(app), "root/.buddy/onphone/" + BuddyEngine.STATUS);
-            if (status.isFile()) Linux.write(status, "idle");
+            String status = OnPhone.DIR + "/" + BuddyEngine.STATUS;
+            if (LinuxPath.text(Linux.root(app), status, 1) != null) LinuxPath.write(Linux.root(app), status, "idle", 0600);
         } catch (Exception ignored) {
         }
         OnPhone.warmUpLog(app, "watching (Buddy started)");
@@ -147,6 +147,8 @@ final class WarmUp {
                 String why = asked ? (OnPhone.warmable(c) ? null : "Qwen4 isn't set up for it") : OnPhone.warmUpWhyNot(c, t != null && t.dev);
                 if (why == null && !asked && failures >= 2) why = "failed twice since Buddy started";
                 if (why == null && OnPhone.busy()) why = "the engine is busy with a chat";
+                // (looked at again every two minutes; a message or the button starts the model whatever is free)
+                if (why == null && !asked && !OnPhone.roomToWarm(c)) why = "too little free memory (" + (OnPhone.freeMemory(c) >> 30) + " GB)";
                 if (why != null) {
                     skip(c, why);
                     if (asked) problem = why;

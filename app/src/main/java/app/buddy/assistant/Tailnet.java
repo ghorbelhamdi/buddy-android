@@ -73,18 +73,24 @@ final class Tailnet {
         new java.security.SecureRandom().nextBytes(b);
         StringBuilder t = new StringBuilder("tn-");
         for (byte x : b) t.append(String.format("%02x", x));
+        // (the id has letters and digits only: OutsideSlot reads it out of a session's key up to the next '-')
         Device d = new Device(Long.toString(System.currentTimeMillis(), 36), name, t.toString(), System.currentTimeMillis());
         List<Device> ds = devices(c);
-        ds.removeIf(o -> o.name.equals(name)); // the same computer paired again: its old key stops working
+        List<Device> old = new ArrayList<>(); // the same computer paired again: its old key stops working
+        for (Device o : ds) if (o.name.equals(name)) old.add(o);
+        ds.removeAll(old);
         ds.add(d);
         save(c, ds);
+        for (Device o : old) OutsideSessions.unpair(o.id); // (and what its sessions still do ends, as in remove)
         return d;
     }
 
+    /** Its token stops working, and what its sessions still do on the phone ends. */
     static void remove(Context c, String id) {
         List<Device> ds = devices(c);
         ds.removeIf(d -> d.id.equals(id));
         save(c, ds);
+        OutsideSessions.unpair(id);
     }
 
     /** One pairing at a time: a second computer asking meanwhile is turned away. */

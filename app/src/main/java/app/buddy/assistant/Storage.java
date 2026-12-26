@@ -47,6 +47,17 @@ final class Storage {
      */
     static final String[] CACHES = {"root/.npm/_cacache", "root/.cache/pip", "root/.gradle/caches", "root/.gradle/wrapper/dists"};
 
+    /** The Android build tools' folder (linux/android-app/setup-toolchain.sh), also a place for the user's own SDK files. */
+    private static final String ANDROID = "root/android-sdk";
+    /**
+     * What that script puts there: d8, apksigner and what its zip of the platform holds. android.jar first: a build
+     * looks for that one, and says to run the script again when it's gone.
+     */
+    private static final String[] ANDROID_TOOLS = {"android-36/android.jar", "build-tools/lib/d8.jar", "build-tools/lib/apksigner.jar",
+            "android-36/android-stubs-src.jar", "android-36/build.prop", "android-36/core-for-system-modules.jar",
+            "android-36/data", "android-36/framework.aidl", "android-36/optional", "android-36/sdk.properties",
+            "android-36/skins", "android-36/source.properties", "android-36/templates", "android-36/uiautomator.jar"};
+
     // ------------------------------------------------------------------ what Buddy knows of a chat (main thread)
 
     /** One chat, as read on the main thread: the measuring never touches Sessions. */
@@ -170,13 +181,15 @@ final class Storage {
         m.put("steps", new File[]{new File(files, "steps")});
         if (!Linux.installed(c)) return m;
         File r = Linux.root(c);
-        m.put("models", new File[]{new File(r, "root/.buddy/onphone"), new File(c.getNoBackupFilesDir(), "parakeet")});
+        m.put("models", new File[]{new File(r, "root/.buddy/onphone"), OnPhone.engineDir(c), new File(c.getNoBackupFilesDir(), "parakeet")});
         m.put("browser", new File[]{new File(r, "root/.buddy/browser")});
         File[] caches = new File[CACHES.length];
         for (int i = 0; i < CACHES.length; i++) caches[i] = new File(r, CACHES[i]);
         m.put("caches", caches);
         m.put("tmp", new File[]{new File(r, "tmp")});
         m.put("projects", new File[]{new File(r, "root/.buddy/work")});
+        File android = new File(r, ANDROID);
+        if (FilePlaces.stat(android) != null) m.put("android", new File[]{android});
         for (String[] a : AGENT_DIRS) {
             if (!SetupState.installed(c, a[0])) continue;
             File[] l = new File[a.length - 1];
@@ -481,8 +494,7 @@ final class Storage {
      * Only /tmp waits for it (a Remote Control session stays up as long as its switch is on).
      */
     static boolean remoteBusy() {
-        return RemoteSession.running() || CodexRemote.state == CodexRemote.State.STARTING
-                || CodexRemote.state == CodexRemote.State.ACTIVE || ClaudeDictation.running();
+        return RemoteSession.running() || CodexRemote.running() || ClaudeDictation.running();
     }
 
     /**
@@ -530,10 +542,53 @@ final class Storage {
         File r = Linux.root(c);
         StringBuilder left = new StringBuilder();
         for (String rel : CACHES) {
-            File f = new File(r, rel);
-            Linux.deleteTree(f);
-            if (f.exists() || FilePlaces.stat(f) != null) left.append(left.length() == 0 ? "" : ", ").append('/').append(rel);
+            boolean gone = false;
+            try {
+                int slash = rel.lastIndexOf('/');
+                File f = new File(LinuxPath.file(r, LinuxPath.followed(r, rel.substring(0, slash))), rel.substring(slash + 1));
+                Linux.deleteTree(f);
+                gone = FilePlaces.stat(f) == null;
+            } catch (java.io.IOException ignored) {
+            }
+            if (!gone) left.append(left.length() == 0 ? "" : ", ").append('/').append(rel);
         }
+        return left.length() == 0 ? null : left.toString();
+    }
+
+    /** What the setup of the Android build tools put there and is still there: never through a link, which leads elsewhere. */
+    private static List<File> androidFiles(Context c) {
+        List<File> l = new ArrayList<>();
+        File sdk = new File(Linux.root(c), ANDROID);
+        for (String rel : ANDROID_TOOLS) {
+            File f = new File(sdk, rel);
+            boolean real = FilePlaces.stat(f) != null;
+            for (File d = f.getParentFile(); real && !d.equals(sdk.getParentFile()); d = d.getParentFile()) {
+                FilePlaces.Entry e = FilePlaces.stat(d);
+                real = e != null && e.dir;
+            }
+            if (real) l.add(f);
+        }
+        return l;
+    }
+
+    static boolean hasAndroidTools(Context c) {
+        return Linux.installed(c) && !androidFiles(c).isEmpty();
+    }
+
+    /**
+     * Removes the Android build tools; the user's own files beside them stay, and so do Java and aapt2, which are Alpine's
+     * packages. The next app build downloads them again. Null, or what is left.
+     */
+    static String clearAndroid(Context c) {
+        for (File f : androidFiles(c)) Linux.deleteTree(f);
+        File sdk = new File(Linux.root(c), ANDROID);
+        // (the folders the script made go only when nothing is in them any more: delete() takes no other)
+        for (File d : new File[]{new File(sdk, "build-tools/lib"), new File(sdk, "build-tools"), new File(sdk, "android-36"), sdk}) {
+            FilePlaces.Entry e = FilePlaces.stat(d);
+            if (e != null && e.dir) d.delete();
+        }
+        StringBuilder left = new StringBuilder();
+        for (File f : androidFiles(c)) left.append(left.length() == 0 ? "" : ", ").append(f.getName());
         return left.length() == 0 ? null : left.toString();
     }
 

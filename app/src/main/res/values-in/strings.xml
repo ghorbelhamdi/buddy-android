@@ -5,44 +5,45 @@
     <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
 
     <!-- First-run setup guide: top bar and buttons shared by several steps. -->
-    <!-- Button at the top right of every step. Keep short. -->
-    <string name="onboarding_skip_setup">Lewati penyiapan</string>
     <string name="onboarding_skip_title">Lewati panduan penyiapan?</string>
     <!-- "Settings" = Buddy's own Settings tab. -->
     <string name="onboarding_skip_text">Anda dapat menyelesaikan penyiapan kapan saja di Setelan. Chat tidak akan berjalan sebelum penyiapan selesai.</string>
     <!-- Verb. Confirm button of the "Skip the setup guide?" sheet. -->
     <string name="onboarding_skip_action">Lewati</string>
+    <string name="onboarding_skip_setup">Lewati penyiapan</string>
     <!-- Progress at the top of the guide, small lowercase mono text. %1$d = this step, %2$d = number of steps. -->
     <string name="onboarding_progress">langkah %1$d dari %2$d</string>
     <!-- Button: go to the next step. -->
     <string name="onboarding_continue">Lanjutkan</string>
+    <string name="onboarding_continue_with">Lanjutkan dengan %1$s</string>
     <!-- Title of the expandable help section at the bottom of a step. -->
     <string name="onboarding_stuck">Ada kendala?</string>
 
     <!-- Guide, welcome screen. -->
     <string name="onboarding_welcome_title">Kenali Buddy</string>
-    <string name="onboarding_welcome_text">Balon chat yang bisa mengoperasikan ponsel untuk Anda.</string>
+    <string name="onboarding_welcome_text">Agen yang mengoperasikan ponsel untuk Anda.</string>
     <string name="onboarding_welcome_ask_title">Minta dengan bahasa sehari-hari</string>
     <!-- Two example requests a user could type. Translate them naturally and use your language's quotation marks. -->
-    <string name="onboarding_welcome_ask_text">“Balas Sari, bilang saya terlambat”, “tambahkan susu ke keranjang saya”.</string>
-    <string name="onboarding_welcome_plan_title">Paket Anda sendiri, tanpa kunci API</string>
-    <string name="onboarding_welcome_plan_text">Menjalankan Claude Code dengan langganan Claude Anda. Codex dengan paket ChatGPT, Antigravity dengan akun Google, Grok dengan akun Google atau X, Copilot dengan akun GitHub, Pi dengan paket atau kunci API yang Anda hubungkan, dan model gratis OpenCode juga bisa.</string>
+    <string name="onboarding_welcome_ask_text">“Balas Sari, bilang saya terlambat”</string>
+    <string name="onboarding_welcome_plan_title">Pakai paket yang sudah Anda punya</string>
+    <string name="onboarding_welcome_plan_text">Claude, ChatGPT, Google, dan lainnya, atau mulai gratis</string>
     <string name="onboarding_welcome_control_title">Anda tetap memegang kendali</string>
-    <string name="onboarding_welcome_control_text">Mengirim, memposting, membeli, dan menghapus selalu meminta izin Anda dulu.</string>
+    <string name="onboarding_welcome_control_text">Buddy bertanya sebelum mengirim, memposting, membeli, atau menghapus</string>
     <!-- Small lowercase mono line under the list. -->
-    <string name="onboarding_welcome_time">penyiapan butuh sekitar 5 menit</string>
+    <string name="onboarding_welcome_time">Butuh sekitar 5 menit</string>
     <string name="onboarding_get_started">Mulai</string>
 
     <!-- Guide, step: choose the agent. Agent names next to each option stay in English. -->
-    <string name="onboarding_brain_title">Pilih agen Anda</string>
+    <string name="onboarding_plan_title">Paket apa yang Anda punya?</string>
     <!-- "Settings" = Buddy's own Settings tab. -->
-    <string name="onboarding_brain_text">Agen inilah yang menjawab chat Anda. Anda dapat menambahkan agen lain nanti di Setelan.</string>
-    <string name="onboarding_brain_claude">Menggunakan langganan Claude Anda (Pro atau Max).</string>
-    <string name="onboarding_brain_codex">Menggunakan paket ChatGPT Anda.</string>
-    <string name="onboarding_brain_opencode">Tanpa perlu akun. Hubungkan penyedia Anda sendiri nanti.</string>
+    <string name="onboarding_plan_text">Pilih satu untuk memulai. Yang lain bisa ditambahkan nanti.</string>
+    <string name="onboarding_plan_claude">Claude Pro atau Max</string>
+    <string name="onboarding_plan_opencode">Tidak ada: mulai gratis, tanpa akun</string>
     <string name="onboarding_brain_local_title">Model lokal</string>
     <string name="onboarding_brain_local">Ollama, LM Studio, atau llama.cpp di komputer Anda sendiri. Tidak ada yang dikirim ke perusahaan AI. Berjalan lewat OpenCode.</string>
     <string name="onboarding_local_server_title">Server model Anda</string>
+    <string name="onboarding_add_server_title">Tambahkan server model Anda</string>
+    <string name="onboarding_add_server_text">OpenCode sudah siap. Sekarang tambahkan alamat model di komputer Anda.</string>
     <string name="onboarding_local_server_none">Belum ditambahkan</string>
     <string name="onboarding_local_server_added">%1$s ditambahkan</string>
     <string name="onboarding_local_server_text">Jalankan Ollama, LM Studio, atau llama.cpp di komputer Anda, lalu tambahkan alamatnya di sini. Tidak perlu kunci. Pilih model yang andal menangani pemanggilan alat: model kecil (4–8B) hanya sanggup permintaan sederhana.</string>
@@ -51,6 +52,7 @@
     <string name="onboarding_brain_grok">Menggunakan akun Grok Anda (login dengan Google atau X).</string>
     <!-- The option that installs both Claude Code and Codex. -->
     <string name="onboarding_brain_both">Instal keduanya; pilih per chat. Claude Code tetap menjadi default.</string>
+    <string name="onboarding_more_agents">Agen lainnya</string>
     <!-- Small lowercase tag next to "Claude Code". Keep very short. -->
     <string name="onboarding_recommended">disarankan</string>
 
@@ -113,13 +115,13 @@
 
     <!-- Guide, last step: try a first task. -->
     <string name="onboarding_try_title">Semua siap</string>
+    <string name="onboarding_try_next">Di halaman berikutnya, ketuk Chat baru untuk memulai dengan %1$s.</string>
     <string name="onboarding_go_to_chats">Buka chat saya</string>
 
     <!-- Home screen: the chat list. -->
     <!-- Floating button that starts a chat, and the title of the sheet that picks its agent. Keep short. -->
     <string name="main_new_chat">Chat baru</string>
-    <!-- Small lowercase mono status under the app name when Buddy is ready. %1$s = Buddy's local server address (127.0.0.1:8765). -->
-    <string name="main_status_ready">siap · %1$s</string>
+    <string name="main_ready">Siap</string>
     <!-- Small lowercase mono status while setup isn't finished: %1$d steps done out of %2$d. -->
     <string name="main_status_setup">penyiapan %1$d/%2$d</string>
     <string name="main_setup_title">Selesaikan penyiapan untuk menjalankan chat</string>
@@ -129,9 +131,18 @@
     <string name="main_section_working">Berjalan</string>
     <!-- Section header, shown in capitals. -->
     <string name="main_section_recent">Terbaru</string>
+    <string name="main_section_needs_you">Butuh kamu</string>
+    <string name="main_card_review">Tinjau</string>
+    <string name="main_card_answer">Jawab</string>
     <string name="main_empty_title">Belum ada chat</string>
     <!-- "New chat" = the button (main_new_chat). -->
-    <string name="main_empty_text">Ketuk Chat baru untuk memulai chat dengan Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, atau Pi. Tekan lama chat untuk menghapusnya.</string>
+    <string name="main_empty_text">Ketuk Chat baru dan katakan apa yang ingin dikerjakan, misalnya: rencanakan akhir pekan di Lisbon.</string>
+    <string name="main_empty_lead">Beri tahu Buddy apa yang kamu perlukan, dengan kata-katamu sendiri.</string>
+    <string name="main_empty_try">Coba salah satu</string>
+    <string name="main_try_calendar">Apa saja di kalenderku besok?</string>
+    <string name="main_try_quiet">Aktifkan Jangan Ganggu sampai jam 8</string>
+    <string name="main_try_build">Buatkan aplikasi kecil untuk menghitung tip</string>
+    <string name="main_try_plan">Rencanakan akhir pekan di Lisbon</string>
     <!-- Status of a chat with a running task, until the agent reports what it's doing. Small lowercase mono text. -->
     <string name="main_chat_working">bekerja…</string>
     <string name="main_chat_waiting">menunggumu…</string>
@@ -196,6 +207,7 @@
     <!-- Chat panel opened from the bubble: header buttons (read by TalkBack) and titles. -->
     <!-- Closes the chat panel. -->
     <string name="common_close">Tutup</string>
+    <string name="common_more_about">Selengkapnya: %1$s</string>
 
     <!-- A chat with no messages yet. %1$s: the agent's name (Claude Code, Codex or OpenCode); "me" is Buddy. -->
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
@@ -262,25 +274,26 @@
 
     <string name="chat_options">Opsi chat</string>
     <string name="chat_keep_awake">Biarkan layar menyala selama bekerja</string>
-    <string name="chat_keep_awake_bg_info">Untuk tugas panjang: layar tetap menyala selama chat ini bekerja, dan sebuah notifikasi memberi tahu hasilnya. Di ponsel ini layar tersembunyi tidur bersama layar ponsel, jadi layar juga tetap menyala saat ponsel terkunci, hingga 30 menit.</string>
+    <string name="chat_keep_awake_line">Untuk tugas panjang; notifikasi memberi tahu hasilnya</string>
+    <string name="chat_keep_awake_bg_info">Untuk tugas panjang: layar tetap menyala selama chat ini bekerja, dan sebuah notifikasi memberi tahu hasilnya. Di ponsel ini layar tersembunyi tidur bersama layar ponsel, jadi Buddy juga menyalakan layar saat chat ini memerlukannya ketika ponsel terkunci. Ponsel tetap terkunci, dan layar tetap menyala hingga 30 menit.</string>
     <string name="chat_allowed">Diizinkan tanpa bertanya</string>
     <string name="chat_approvals">Persetujuan</string>
-    <string name="chat_approvals_ask">Tanya</string>
+    <string name="chat_approvals_ask">Per aplikasi</string>
     <string name="chat_approvals_routine">Rutin diizinkan</string>
     <string name="chat_approvals_strict">Selalu tanya</string>
     <string name="chat_approvals_apps">Aplikasi di chat ini</string>
-    <string name="chat_approvals_short">Cara chat ini bertanya sebelum agennya bertindak · chat baru dimulai dengan Tanya</string>
+    <string name="chat_approvals_short">Cara chat ini bertanya sebelum agennya bertindak · chat baru dimulai dengan “Per aplikasi”</string>
     <string name="chat_approvals_goes">Langsung berjalan</string>
     <string name="chat_approvals_asks">Bertanya dulu kepada Anda</string>
     <string name="chat_approvals_apps_short">Berlaku di semua chat</string>
     <string name="chat_approvals_ask_sum">Tiap aplikasi mengikuti setelannya di %1$s.</string>
     <string name="chat_approvals_ask_trust">Aplikasi mode %1$s: semua langkah</string>
-    <string name="chat_approvals_ask_hard">Aplikasi mode %1$s: tombol yang disebut aturan Anda (Kirim, Bayar, Hapus…)</string>
-    <string name="chat_approvals_ask_smart">Aplikasi mode %1$s: tombol itu, dan ketukan yang ditandai peninjau</string>
+    <string name="chat_approvals_first">Aplikasi mode %1$s: Kirim, Bayar, Hapus, dan tombol yang disebut aturan Anda</string>
+    <string name="chat_approvals_smart">Aplikasi mode %1$s: sama, ditambah ketukan yang dinilai berisiko oleh AI kedua</string>
     <string name="chat_approvals_routine_sum">Langkah rutin langsung berjalan di semua aplikasi, tanpa kartu. Setiap langkah dicatat di chat.</string>
     <string-array name="chat_approvals_routine_goes">
         <item>Mengirim pesan</item>
-        <item>Langkah yang akan ditanyakan peninjau</item>
+        <item>Langkah yang akan ditanyakan AI kedua</item>
     </string-array>
     <string-array name="chat_approvals_routine_asks">
         <item>Membayar</item>
@@ -324,17 +337,17 @@
     <string name="schedule_set">Atur jadwal</string>
     <string name="schedule_set_info">Kirim pesan ke chat ini secara otomatis pada waktu tertentu, mis. setiap hari pukul 14:00.</string>
     <string name="schedule_info">Pada waktu yang diatur, Buddy mengirim pesan ini ke chat seolah Anda yang mengetiknya, dengan agen dan opsi chat ini. Kartu persetujuan tetap menunggu Anda. Jika perlu layar saat ponsel terkunci, Buddy meminta Anda membukanya.</string>
+    <string name="schedule_short">Buddy mengirim pesan ini di chat ini untuk Anda. Kartu persetujuan tetap menunggu Anda.</string>
     <string name="schedule_time">Waktu</string>
     <string name="schedule_add_time">Tambahkan waktu</string>
     <string name="schedule_remove_time">Hapus %1$s</string>
     <string name="schedule_days">Hari</string>
     <string name="schedule_daily">Setiap hari</string>
     <string name="schedule_weekdays">Hari kerja</string>
-    <string name="schedule_pick_days">Pilih hari</string>
     <string name="schedule_message">Pesan</string>
     <string name="schedule_message_hint">Apa yang dikirim, mis. Buka aplikasinya dan lakukan check-in hari ini</string>
     <string name="schedule_wake">Bangunkan ponsel untuk tugas ini</string>
-    <string name="schedule_wake_info">Saat perlu layar, layar menyala (dan layar kunci tanpa PIN, pola, atau sidik jari terbuka). Selama berjalan, siapa pun di dekat Anda bisa melihat layar.</string>
+    <string name="schedule_wake_info">Saat perlu layar, layar menyala (dan layar kunci tanpa PIN, pola, atau sidik jari terbuka, kecuali jika chat bekerja di latar belakang). Selama berjalan, siapa pun di dekat Anda bisa melihat layar.</string>
     <string name="schedule_inexact">Alarm tepat waktu nonaktif untuk Buddy, jadi bisa mulai beberapa menit terlambat.</string>
     <string name="schedule_allow_exact">Izinkan alarm tepat waktu</string>
     <string name="schedule_save">Simpan</string>
@@ -351,8 +364,10 @@
     <string name="schedule_skipped_title">Tugas terjadwal dilewati: %1$s</string>
     <string name="schedule_stopped_title">Tugas terjadwal dihentikan: %1$s</string>
     <string name="schedule_skip_running">Chat ini masih mengerjakan tugas sebelumnya.</string>
-    <string name="schedule_skip_busy">Buddy sibuk selama satu jam (tugas lain, jeda, atau tanpa internet).</string>
+    <string name="schedule_skip_offline">Tidak ada internet selama satu jam.</string>
+    <string name="schedule_skip_day">Tugas ini tidak bisa dimulai selama sehari penuh.</string>
     <string name="schedule_skip_screen">Ponsel tetap terkunci selama satu jam.</string>
+    <string name="schedule_skip_turn">Chat lain memerlukan layar selama satu jam.</string>
     <string name="schedule_marker">Terjadwal</string>
 
     <!-- Chat screen: the strip shown while the agent works -->
@@ -362,12 +377,16 @@
     <string name="chat_working">Sedang bekerja…</string>
     <string name="chat_waiting_model">Menunggu jawaban %1$s · %2$s</string>
     <string name="chat_cant_reach">Tidak dapat menghubungi %1$s</string>
+    <string name="chat_cant_reach_vpn">Tidak dapat menghubungi %1$s: VPN mati</string>
 
     <!-- Chat screen: composer and empty chat -->
     <!-- Read by TalkBack for the paperclip button. -->
     <string name="chat_attach_description">Lampirkan foto atau file</string>
     <!-- Hint in the message box. %1$s = agent name (Claude Code, Codex, OpenCode). -->
     <string name="chat_input_hint">Minta %1$s…</string>
+    <plurals name="chat_input_hint_team">
+        <item quantity="other">Minta %d anggota…</item>
+    </plurals>
     <!-- Hint in the message box while the agent works: what you type now reaches it at its next step. -->
     <string name="chat_input_hint_running">Beri arahan selagi agen bekerja…</string>
     <!-- Read by TalkBack for the mic button. Verb: starts voice input. -->
@@ -396,6 +415,8 @@
     <string name="chat_agent_help_busy">Masih bekerja: pilihan Anda berlaku setelah proses ini selesai. Agen baru menerima percakapan sejauh ini sebagai teks, bukan langkah dan file yang diingat agen sebelumnya.</string>
     <!-- Hint of the box for typing any model id. %1$s = an example model id (not translated). -->
     <string name="chat_model_other_hint">lainnya… mis. %1$s</string>
+    <string name="chat_model_other">Model lain</string>
+    <string name="chat_model_other_sub">Ketik namanya</string>
     <!-- Button, verb: use the model typed in the box. Keep short. -->
     <string name="chat_model_use">Gunakan</string>
     <string name="chat_model_search">Cari model</string>
@@ -430,8 +451,11 @@
     <!-- Approval card above the composer, when the agent asks for an OK or asks a question -->
     <!-- Small label in capitals at the top of the card. -->
     <string name="chat_card_question">PERTANYAAN</string>
+    <string name="chat_card_question_title">Pertanyaan</string>
     <!-- Small label in capitals at the top of the card. -->
     <string name="chat_card_needs_ok">PERLU PERSETUJUAN</string>
+    <string name="chat_card_ok_title">Perlu persetujuan Anda</string>
+    <string name="screen_card_covered">Ada jendela aplikasi lain di atas layar ini. Tutup jendela itu, lalu ketuk lagi.</string>
     <!-- Buttons, verbs. Deny, Change and Approve sit three in a row: keep short. -->
     <string name="chat_deny">Tolak</string>
     <!-- Verb: ask the agent to change what it wants to do. -->
@@ -448,6 +472,7 @@
     <!-- Attachments -->
     <!-- Title of the sheet behind the paperclip button. Verb. -->
     <string name="chat_attach">Lampirkan</string>
+    <string name="chat_mic_language">Bahasa mikrofon</string>
     <string name="chat_attach_camera">Ambil foto</string>
     <string name="chat_attach_camera_sub">Gunakan kamera</string>
     <string name="chat_attach_photos">Foto</string>
@@ -478,6 +503,7 @@
     <string name="chat_edit">Edit</string>
     <string name="chat_take_back">Tarik kembali</string>
     <string name="chat_take_back_late">Terlambat: %1$s sudah menerimanya</string>
+    <string name="chat_send_now">Kirim sekarang</string>
     <string name="chat_fork">Cabangkan dari sini</string>
     <string name="chat_fork_title">%1$s · cabang</string>
     <string name="chat_forked_from">Dicabangkan dari “%1$s”</string>
@@ -489,9 +515,10 @@
     <string name="chat_edit_info">Agen menjawab lagi dari sini, mulai baru dengan chat sebelum pesan ini. Semua setelahnya dihapus dari chat ini; chat seperti semula disimpan di Arsip.</string>
     <string name="chat_edit_send">Kirim</string>
     <string name="chat_edited">diedit</string>
-    <string name="setup_voice_pause">Berhenti mendengarkan setelah jeda</string>
+    <string name="setup_voice_pause">Berhenti setelah jeda</string>
     <string name="setup_voice_auto">Otomatis</string>
-    <string name="setup_voice_pause_info">Buddy berhenti dan mengirim saat kata-kata yang didengarnya tidak berubah selama itu, meski ada musik atau lalu lintas di sekitar. Otomatis: mesin suara yang memutuskan, dan ia menunggu sunyi. Mikrofon di samping kotak teks tidak berhenti saat jeda: ia merekam sampai Anda menghentikannya.</string>
+    <string name="setup_voice_pause_off">Nonaktif</string>
+    <string name="setup_voice_pause_info">Buddy berhenti dan mengirim saat kata-kata yang didengarnya tidak berubah selama itu, meski ada musik atau lalu lintas di sekitar. Otomatis: mesin suara yang memutuskan kapan Anda selesai. Nonaktif: Buddy mendengarkan sampai Anda mengetuk. Mikrofon di samping kotak teks tidak berhenti saat jeda: ia merekam sampai Anda menghentikannya.</string>
     <string name="setup_voice_max">Rekaman terpanjang</string>
     <string name="setup_voice_no_limit">Tanpa batas</string>
     <string name="chat_copy_whole_reply">Salin seluruh balasan</string>
@@ -500,9 +527,6 @@
     <string name="chat_formula">Rumus: %1$s</string>
     <string name="chat_formula_error">Rumus ini tidak bisa ditampilkan: %1$s</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
-    <plurals name="chat_tool_calls">
-        <item quantity="other">%1$d panggilan alat</item>
-    </plurals>
 
     <!-- Notes Buddy posts into a chat, and the chat's status line -->
     <!-- After "Continue in Buddy" on an earlier session. %1$s = agent name. -->
@@ -515,7 +539,7 @@
     <string name="hub_still_waiting">Masih menunggu jawaban model…</string>
     <string name="hub_still_reading_local">Masih membaca… Model di komputermu sendiri bisa butuh beberapa menit, terutama untuk jawaban pertama.</string>
     <!-- "the top of the chat" = the model chip under the chat title. -->
-    <string name="hub_no_answer">Model tidak menjawab. Mungkin sedang sibuk: coba lagi, atau pilih model lain di bagian atas chat.</string>
+    <string name="hub_model_silent">Model tidak menjawab. Mungkin sedang sibuk: coba lagi, atau pilih model lain untuk chat ini.</string>
     <string name="hub_helper_gone">Proses ini terputus: helper yang menjalankan agen di Linux Buddy berhenti. Kirim lagi pesan Anda.</string>
     <string name="hub_helper_killed">Android menghentikan proses agen. Beberapa ponsel menghentikan proses latar belakang aplikasi saat jumlahnya banyak, misalnya dengan beberapa sub-agen. Agar tetap berjalan: Setelan → Sistem → Opsi developer → Nonaktifkan pembatasan proses turunan.</string>
     <!-- Status after the user taps Stop. -->
@@ -524,7 +548,7 @@
     <string name="hub_stopped">Dihentikan.</string>
     <string name="hub_interrupted">Android menutup Buddy saat agen bekerja, jadi agen berhenti.</string>
     <string name="hub_resume_message">Lanjutkan dari tempat kamu berhenti</string>
-    <string name="chat_interrupted">Android menutup Buddy saat %1$s mengerjakan ini. Lanjutkan memeriksa yang sudah selesai dan melanjutkan dari sana.</string>
+    <string name="chat_interrupted_note">Android menutup Buddy saat %1$s mengerjakan ini. Agen bisa memeriksa yang sudah selesai dan melanjutkan dari sana.</string>
     <string name="chat_interrupted_continue">Lanjutkan</string>
     <string name="chat_interrupted_dismiss">Tutup</string>
     <!-- The agent ended with an error and gave no message. %1$s = agent name. -->
@@ -604,6 +628,7 @@
     <string name="schedules_resume">Lanjutkan</string>
     <string name="schedules_reminder">Pengingat</string>
     <string name="schedule_quiet">Beri tahu hanya jika ada kabar baru</string>
+    <string name="schedule_quiet_line">Jika ada masalah, Anda selalu diberi tahu</string>
     <string name="schedule_quiet_info">Jika tugas yang berjalan tidak menemukan hal baru, tugas itu selesai tanpa notifikasi. Balasannya tetap ada di chat, dan jika ada masalah Anda selalu diberi tahu.</string>
     <string name="schedule_reminder_title">Pengingat</string>
     <string name="schedule_reminder_line">Pengingat: %1$s</string>
@@ -645,6 +670,8 @@
     <string name="transcript_loading">Memuat…</string>
     <!-- Button: continue this earlier session as a Buddy chat. -->
     <string name="transcript_continue">Lanjutkan di Buddy</string>
+    <string name="transcript_open_title">Masih terbuka di ChatGPT?</string>
+    <string name="transcript_open_text">Sesi Codex aktif, jadi percakapan ini mungkin masih terbuka di aplikasi ChatGPT. Jika dilanjutkan di sini juga, keduanya akan menulis ke dalamnya dan pesannya bisa tercampur.</string>
     <string name="transcript_empty">Tidak ada pesan yang dapat dibaca di sesi ini.</string>
     <!-- Above the messages. %1$d = how many of the session's last messages are shown. -->
     <plurals name="transcript_last_messages">
@@ -795,6 +822,7 @@
 
     <!-- Sign-in screen: fold-out box for pasting Claude's sign-in code by hand. -->
     <string name="signin_paste_instead">Tempel kode secara manual</string>
+    <string name="signin_paste_then">Lalu tempel kodenya di sini</string>
     <!-- "Copy Code" is the button on Claude's sign-in web page; use the label that page shows in your language. -->
     <string name="signin_paste_help">Jika Buddy tidak kembali dengan sendirinya: ketuk Copy Code di halaman Claude, lalu tempel di sini.</string>
     <string name="signin_paste_help_agy">Jika Buddy tidak kembali dengan sendirinya: ketuk “Copy to Clipboard” di halaman Antigravity, lalu tempel kodenya di sini.</string>
@@ -827,7 +855,8 @@
     <!-- %1$s = connected providers, comma-separated (e.g. "anthropic, openai"). -->
     <string name="signin_opencode_connected">Terhubung: %1$s. Model gratis OpenCode juga tetap tersedia.</string>
     <!-- %1$s = the command "opencode auth login", %2$s = the command "opencode auth logout" (both stay as they are). -->
-    <string name="signin_opencode_connect_note">Menghubungkan penyedia akan membuka terminal Buddy dengan %1$s: pilih penyedia dan ikuti langkah-langkahnya. Untuk menghapusnya nanti, jalankan %2$s di sana.</string>
+    <string name="signin_opencode_connect_short">Penyedia lain dihubungkan di terminal Buddy.</string>
+    <string name="signin_opencode_remove">Untuk menghapusnya, jalankan %1$s di sana.</string>
     <!-- Button. -->
     <string name="signin_connect_provider">Hubungkan penyedia</string>
     <!-- Installed version. %1$s = agent name, %2$s = version number (e.g. "Claude Code 2.1.40."). -->
@@ -877,7 +906,6 @@
     <string name="account_updated_from">Diupdate ke %1$s (sebelumnya %2$s).</string>
     <!-- %1$s = the OpenCode version that is still installed. -->
     <string name="account_update_opencode2_failed">Tidak dapat mengupdate ke OpenCode 2; Anda masih memakai %1$s. Coba lagi dengan Wi-Fi.</string>
-    <string name="account_update_failed">Update gagal: %1$s</string>
 
     <!-- Model and effort pickers of a chat, and the chat's chip ("agent · model · effort").
          Model names (Opus 5.5, GPT-6.1-Sol…) stay as they are. -->
@@ -940,7 +968,11 @@
 
     <!-- Settings screen: header. -->
     <string name="setup_settings_title">Setelan</string>
-    <string name="setup_settings_subtitle">Buddy menjalankan Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, atau Pi di dalam aplikasi, dengan langganan Anda sendiri (atau model gratis OpenCode dan paket gratis Antigravity).</string>
+    <string name="settings_group_agents">Agen</string>
+    <string name="settings_group_how">Cara kerja Buddy</string>
+    <string name="settings_servers_on">Server: %1$d</string>
+    <string name="settings_rules_on">Aturan aktif: %1$d</string>
+    <string name="setup_settings_subtitle">Agen, suara, keamanan, dan tampilan Buddy.</string>
     <string name="settings_agents">Agen dan model</string>
     <string name="settings_agents_sub">Yang dipakai chat baru, yang terhubung, menambah paket, kunci, atau model, GitHub, server unduhan</string>
     <string name="settings_bubble">Gelembung dan chat</string>
@@ -1037,7 +1069,7 @@
     <string name="setup_mirror_custom_alpine">Alamat mirror Alpine</string>
     <string name="setup_mirror_custom_alpine_hint">Alamat yang langsung berisi folder v3.24 dan edge. Alpine mencantumkan mirror-nya di mirrors.alpinelinux.org.</string>
     <string name="setup_mirror_custom_npm">Registry npm (opsional)</string>
-    <string name="setup_mirror_custom_bad">Masukkan alamat yang diawali https:// (atau http://)</string>
+    <string name="setup_mirror_custom_bad">Masukkan alamat yang diawali https:// (alamat Alpine juga boleh diawali http://)</string>
     <string name="setup_wallpaper_colour">Dari wallpaper Anda</string>
     <string name="setup_custom_accent_title">Aksen kustom</string>
     <string name="setup_custom_accent_hint">Warna apa pun dalam kode hex, seperti #4F8BFF.</string>
@@ -1045,12 +1077,10 @@
     <string name="setup_apply">Terapkan</string>
 
     <!-- Settings screen: Agent. -->
-    <!-- Which AI agent answers new chats. -->
-    <string name="setup_default_brain">Agen default</string>
     <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
     <string name="setup_default_brain_set">Chat baru akan menggunakan %1$s. Anda dapat memilih per chat dengan tombol Chat baru.</string>
     <string name="new_chat_default_agent">Otomatis pakai agen default</string>
-    <string name="new_chat_default_agent_info">Jika aktif, Chat baru langsung memulai chat dengan agen default. Jika nonaktif, pilihan agen ditampilkan dulu.</string>
+    <string name="new_chat_default_agent_info">Chat baru dimulai dengan agen ini, tanpa bertanya.</string>
     <!-- Toast. %1$s = agent name. -->
     <string name="setup_set_up_first">Siapkan %1$s terlebih dahulu.</string>
     <string name="setup_agent_not_installed">belum terinstal</string>
@@ -1062,30 +1092,46 @@
     <string name="setup_phone_tools_info">Alat ponsel Buddy adalah server MCP biasa di ponsel ini. Jalankan perintah ini sekali di terminal ponsel (misalnya Termux), dan agen tersebut akan mendapatkan alat ponsel di setiap sesi, bahkan tanpa balon.</string>
     <!-- Button. -->
     <string name="setup_copy_command">Salin perintah</string>
+    <string name="setup_new_key">Kunci baru</string>
+    <string name="setup_new_key_ask">Buat kunci baru?</string>
+    <string name="setup_new_key_info">Kunci lama langsung berhenti berfungsi. Agen yang Anda siapkan di luar Buddy perlu perintah baru. Chat dan komputer yang tersanding tetap berjalan seperti biasa.</string>
+    <string name="setup_show_command">Tampilkan perintah</string>
     <string name="setup_command_copied">Disalin. Tempel di terminal Anda.</string>
     <string name="setup_tailnet">Alat ponsel di Tailscale</string>
+    <string name="setup_tailnet_short">Agen di komputer Anda mendapat alat ponsel ini. Kartu dan pertanyaan tetap datang kepada Anda di ponsel.</string>
     <string name="setup_tailnet_info">Agen di komputer Anda sendiri mendapat alat ponsel ini lewat Tailscale, dengan Tailscale aktif di keduanya. Setiap komputer yang ditambahkan punya kunci sendiri, yang dicabut lewat Hapus. Kartu dan pertanyaan tetap datang kepada Anda di ponsel. Aktifkan Bekerja di latar belakang di atas, agar mereka tidak memakai layar Anda.</string>
     <string name="setup_tailnet_address">Ponsel ini di Tailscale: %1$s</string>
     <string name="setup_tailnet_no_address">Tailscale tidak terhubung di ponsel ini, jadi komputer tidak bisa menjangkaunya sekarang.</string>
     <string name="setup_tailnet_computer">Komputer %1$d</string>
     <string name="setup_tailnet_pair_info">Di komputer, dengan Tailscale aktif, jalankan ini di terminal. Ponsel ini lalu meminta persetujuan Anda, dan Claude Code di komputer mendapat alat ponsel dengan kuncinya sendiri.</string>
+    <string name="setup_tailnet_others">Aplikasi lain</string>
+    <string name="setup_tailnet_others_info">Aplikasi MCP lain, dengan Node.js 18 atau lebih baru: perintah dan environment-nya.</string>
+    <string name="setup_tailnet_remove_text">Komputer itu kehilangan alat ponsel. Untuk memakainya lagi, pasangkan lagi dari komputer itu.</string>
     <string name="tools_card_pair">Pasangkan komputer “%1$s” (Tailscale %2$s)? Komputer ini mendapat alat ponsel Buddy dengan kuncinya sendiri, yang bisa Anda hapus di Setelan.</string>
 
     <!-- Settings screen: Voice. -->
     <string name="setup_voice">Suara</string>
+    <string name="voice_you_speak">Saat Anda bicara</string>
+    <string name="voice_buddy_speaks">Saat Buddy bicara</string>
+    <string name="voice_power">Tombol daya</string>
+    <string name="voice_input_phone_short">Teks muncul saat Anda bicara</string>
+    <string name="voice_input_parakeet_short">Berjalan di ponsel ini</string>
+    <string name="voice_output_phone_short">Dalam bahasa balasannya</string>
+    <string name="voice_chatgpt_voice">Suara ChatGPT</string>
     <string name="setup_assist">Saat Buddy jadi asisten ponsel</string>
     <string name="setup_assist_info">Pilih Buddy di Setelan Android → Aplikasi → Aplikasi default → Aplikasi asisten digital. Menekan lama tombol daya lalu memulai Buddy: Bicara mengirim satu permintaan, Suara langsung memulai percakapan lisan (perlu Codex masuk; jika tidak, jadi Bicara).</string>
     <string name="setup_assist_unlocked">Hanya saat ponsel tidak terkunci</string>
     <string name="setup_assist_unlocked_info">Menekan lama tombol daya tidak melakukan apa pun di layar kunci atau saat siaga, begitu pula tombol suara headset atau mobil. Matikan ini untuk memakainya saat ponsel terkunci.</string>
-    <string name="setup_voice_input">Input suara</string>
+    <string name="setup_assist_unlocked_short">Tidak ada yang dimulai di layar kunci atau saat siaga</string>
+    <string name="setup_voice_input">Pengenalan ucapan</string>
     <!-- Option next to Claude and ChatGPT: the phone's own speech engine. Keep short. -->
     <string name="setup_voice_phone">Ponsel</string>
     <string name="setup_voice_input_claude">Dikte Claude Code dengan paket Claude Anda: sangat akurat. Mendukung bahasa Inggris, Prancis, Jerman, Spanyol, Italia, Portugis, Belanda, Turki, Rusia, Jepang, dan lainnya, tetapi tidak untuk bahasa Arab: untuk bahasa Arab, Buddy menggunakan pengenalan ucapan ponsel. Kata-kata muncul saat Anda berhenti sejenak.</string>
     <string name="setup_voice_input_chatgpt">Suara ChatGPT melalui Codex, dengan paket ChatGPT Anda. Memahami bahasa apa pun, bahkan yang dicampur dalam satu kalimat. Hanya ucapan Anda yang digunakan: balasan suara ChatGPT dibisukan dan ChatGPT tidak dapat menjalankan apa pun.</string>
     <string name="setup_voice_input_phone">Pengenalan ucapan ponsel Anda (Google di sebagian besar ponsel). Teks muncul langsung saat Anda berbicara; mendeteksi bahasa mana yang sedang Anda gunakan.</string>
-    <string name="setup_voice_input_parakeet">Model ucapan Parakeet dari NVIDIA, berjalan di ponsel ini: gratis, dan apa yang Anda ucapkan tidak pernah keluar dari ponsel. Sangat akurat dalam bahasa Inggris dan 24 bahasa Eropa lainnya, dan bisa membedakannya sendiri. Tidak untuk bahasa Arab, Turki, atau Jepang: untuk bahasa itu, Buddy menggunakan pengenalan ucapan ponsel. Kata-kata muncul saat Anda berhenti berbicara.</string>
+    <string name="setup_voice_input_parakeet">Model ucapan Parakeet dari NVIDIA, berjalan di ponsel ini: gratis, dan apa yang Anda ucapkan tidak pernah keluar dari ponsel. Sangat akurat dalam bahasa Inggris dan 24 bahasa Eropa lainnya, dan bisa membedakannya sendiri. Untuk bahasa lain, seperti Arab, Turki, atau Jepang, Buddy menggunakan pengenalan ucapan ponsel. Kata-kata muncul saat Anda berhenti berbicara.</string>
     <string name="parakeet_low_memory">Ponsel ini punya memori %1$s. Parakeet memakai sekitar 1,2 GB darinya selama dimuat: sejak chat atau balon dibuka sampai 5 menit setelah terakhir dipakai. Jadi Android mungkin menutupnya.</string>
-    <string name="parakeet_source">Model ucapan dari NVIDIA (CC BY 4.0), dari Hugging Face. Berjalan dengan sherpa-onnx %1$s (Apache-2.0) dan ONNX Runtime (MIT), dari rilis sherpa-onnx di GitHub. Buddy memeriksa setiap unduhan dengan checksum-nya.</string>
+    <string name="parakeet_source">Dari NVIDIA (CC BY 4.0), lewat Hugging Face. Buddy memeriksa hasil download sebelum memakainya.</string>
     <string name="setup_voice_output">Output suara</string>
     <string name="setup_voice_output_chatgpt">Balasan dibacakan dengan suara alami ChatGPT (paket ChatGPT Anda, melalui Codex). Ini dihitung dalam penggunaan suara ChatGPT Anda; jika tidak tersedia, suara ponsel yang akan membacakan.</string>
     <string name="setup_voice_output_phone">Suara text-to-speech ponsel Anda, dalam bahasa balasan.</string>
@@ -1106,18 +1152,21 @@
     <string name="voice_elevenlabs_voice">Suara ElevenLabs</string>
     <string name="voice_elevenlabs_pick">Pilih suara</string>
     <string name="voice_elevenlabs_sign_out">Keluar dari ElevenLabs</string>
+    <string name="voice_elevenlabs_sign_out_title">Logout dari ElevenLabs?</string>
     <string name="voice_elevenlabs_sign_out_info">Buddy melupakan kunci. Kunci itu tetap ada di akun ElevenLabs Anda sampai Anda menghapusnya di sana.</string>
     <string name="voice_elevenlabs_failed">ElevenLabs tidak bisa membacakan ini: %1$s</string>
     <string name="voice_server_set_up">Siapkan server Anda</string>
-    <string name="voice_server_info">Alamat server, sampai /v1. Model dan suara adalah nama yang dipakai server Anda.</string>
-    <string name="voice_server_model">Model (tts-1)</string>
-    <string name="voice_server_voice">Suara (alloy)</string>
+    <string name="voice_server_info">Alamat diakhiri dengan /v1. Balasan yang dibacakan dikirim ke sana. Model dan suara adalah nama yang dipakai server Anda.</string>
+    <string name="voice_server_address">Alamat</string>
+    <string name="voice_server_remove_title">Hapus server suara Anda?</string>
     <string name="voice_server_save">Simpan dan dengarkan</string>
     <string name="voice_server_failed">Server suara Anda tidak bisa membacakan ini: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
     <string name="setup_voice_sample">Bonjour ! Halo, saya Buddy. Beginilah suara saya.</string>
-    <string name="setup_languages">Bahasa</string>
-    <string name="setup_languages_hint">Ketuk untuk memilih bahasa yang Anda gunakan. Tekan lama salah satunya untuk menjadikannya default. Di chat, ketuk kode bahasa di samping mikrofon untuk mengganti bahasa.</string>
+    <string name="setup_languages">Bahasa Anda</string>
+    <string name="setup_languages_default">Bahasa default</string>
+    <string name="setup_languages_pick">Pilih bahasa yang Anda gunakan.</string>
+    <string name="setup_languages_tip">Di chat, ketuk kode bahasa di samping mikrofon untuk mengganti.</string>
     <!-- Sheet title. %1$s = agent name (Claude Code or Codex). -->
     <string name="setup_sign_in_first">Login ke %1$s terlebih dahulu</string>
     <!-- %1$s = Claude Code. -->
@@ -1143,8 +1192,10 @@
     <string name="setup_remote_open">Buka di aplikasi Claude</string>
     <string name="setup_remote_open_failed">Tidak dapat membukanya.</string>
     <string name="setup_codex_session">Sesi Codex</string>
+    <string name="setup_codex_session_short">Pakai Codex dengan alat ponsel dari aplikasi ChatGPT, di sini atau di komputer.</string>
     <string name="setup_codex_session_info">Codex dengan alat ponsel, berjalan di dalam Buddy. Gunakan dari aplikasi ChatGPT (Codex) di ponsel ini atau di komputer. Sandbox Codex tidak bisa berjalan di sini, jadi dengan izin default Codex bertanya sebelum setiap perintah.</string>
     <string name="setup_codex_active">berjalan · “localhost” di ChatGPT</string>
+    <string name="setup_codex_ready">siap di ponsel · tidak terhubung ke ChatGPT</string>
     <string name="setup_codex_pair">Sambungkan perangkat</string>
     <string name="setup_ssh">SSH dari Termux</string>
     <string name="setup_ssh_info">Gunakan Linux Buddy dari Termux, lewat SSH. Hanya aplikasi di ponsel ini yang bisa terhubung, dan hanya dengan kunci.</string>
@@ -1166,21 +1217,28 @@
 
     <string name="setup_read_aloud">Bacakan balasan</string>
     <!-- "Voice" = the Settings section of that name (setup_voice). -->
-    <string name="setup_read_aloud_info">Buddy membacakan balasan agen dengan suara yang Anda pilih di bagian Suara.</string>
+    <string name="setup_read_aloud_info">Balasan di semua chat, dengan suara yang dipilih di bawah</string>
     <string name="setup_pause_media">Jeda media saat membacakan</string>
     <string name="setup_pause_media_info">Musik atau video yang sedang diputar dijeda saat Buddy membacakan balasan, lalu dilanjutkan setelahnya. Buddy hanya melanjutkan yang dijedanya sendiri, dan tidak jika Anda mengubah pemutaran sementara itu. Memerlukan “Bacakan balasan” dan akses notifikasi.</string>
     <string name="setup_pause_listening">Jeda media saat mendengarkan</string>
+    <string name="voice_pause_short">Setelahnya berlanjut lagi. Perlu akses notifikasi</string>
     <string name="setup_pause_listening_info">Musik atau video yang diputar dijeda saat Buddy mendengarkan Anda, agar yang terdengar suara Anda dan bukan videonya, lalu diputar lagi setelahnya. Jika “Jeda media saat membacakan” juga aktif, media tetap dijeda sampai balasan selesai dibacakan. Buddy hanya memutar lagi yang dijedanya, dan tidak jika Anda mengubah pemutaran sementara itu. Memerlukan akses notifikasi.</string>
     <!-- Name of the App permissions screen. -->
     <string name="setup_app_permissions">Izin aplikasi</string>
     <!-- "Trust" and "Hard" are names of approval modes on the App permissions screen: use the same words. Send, Pay, Delete are example buttons in other apps. -->
-    <string name="setup_app_permissions_info">Pilih per aplikasi: Percaya membiarkan agen bekerja di sana tanpa pop-up; Ketat berarti Buddy sendiri yang bertanya kepada Anda sebelum Kirim, Bayar, Hapus…</string>
+    <string name="setup_app_permissions_info">Pilih per aplikasi: “Percaya” membiarkan agen bekerja di sana tanpa pop-up; “Tanya dulu” berarti Buddy sendiri yang bertanya kepada Anda sebelum Kirim, Bayar, Hapus…</string>
+    <string name="setup_app_permissions_short">Aplikasi mana yang boleh dipakai agen sendiri, dan di mana ia bertanya</string>
+    <string name="safety_apps">Di aplikasi Anda</string>
+    <string name="safety_testing">Untuk pengujian</string>
+    <string name="safety_rules_on">%1$d aktif</string>
     <!-- Settings switch: whether new chats start with Linux tools (chat_linux_tools); each chat can change it. -->
     <string name="setup_dev_mode">Alat Linux di chat baru</string>
     <string name="setup_dev_mode_info">Dengan alat Linux, agen dapat menjalankan perintah, menginstal paket, dan mengedit file di ~/.buddy/work, sehingga bisa membuat aplikasi. Chat baru dimulai dengan setelan ini; setiap chat bisa mengubahnya di bawah judulnya.</string>
+    <string name="setup_dev_mode_short">Sebaiknya nonaktif: aktifkan di chat yang membutuhkannya</string>
     <string name="setup_agents_tap">Izinkan agen mengetuk layar Buddy</string>
     <!-- "App permissions" is the name of a screen in Buddy. -->
     <string name="setup_agents_tap_info">Untuk menguji Buddy dengan agen (misalnya Claude Code di Termux dengan alat ponsel). Agen kemudian dapat memakai daftar chat, sebuah chat, dan layar Setelan ini. Semua yang menentukan apa yang boleh mereka lakukan tetap milik Anda: gelembung, kartu persetujuan, alat Linux, opsi chat dan jadwal, serta layar izin aplikasi, kunci, aturan, skill, mode latar belakang, dan cadangan.</string>
+    <string name="setup_agents_tap_short">Persetujuan, izin, dan kunci tetap di tangan Anda</string>
     <!-- Warning shown while Linux tools in new chats (setup_dev_mode) is on. -->
     <string name="setup_dev_mode_warning">Sebaiknya biarkan nonaktif dan aktifkan alat Linux hanya di chat yang membutuhkannya. Saat aktif, pesan atau halaman web berbahaya di layar bisa mencoba menipu agen agar menjalankan perintah. Kartu persetujuan tetap menjaga pengiriman, posting, pembelian, dan penghapusan.</string>
 
@@ -1252,26 +1310,26 @@
 
     <!-- Sessions screen: every agent session running on the phone, and recent history. -->
     <string name="monitor_title">Sesi</string>
-    <string name="monitor_subtitle">Semua sesi Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, dan Pi di ponsel ini.</string>
+    <string name="monitor_subtitle">Yang sedang dikerjakan agen di ponsel ini.</string>
     <string name="monitor_terminal_running">Shell sedang berjalan · ketuk untuk kembali</string>
-    <string name="monitor_terminal_idle">Shell di Linux Buddy</string>
+    <string name="monitor_terminal_info">Ketik sendiri perintah di Linux Buddy</string>
     <string name="monitor_running_now">Sedang berjalan</string>
+    <string name="monitor_working_now">Sedang bekerja</string>
     <!-- Next to "Running now": the list refreshes every 3 seconds. Lowercase, monospace, keep short. -->
     <string name="monitor_refresh">tiap 3 dtk</string>
     <string name="monitor_checking">Memeriksa…</string>
-    <string name="monitor_recent">Terbaru</string>
+    <string name="monitor_earlier">Sebelumnya</string>
     <string name="monitor_loading">Memuat…</string>
     <string name="monitor_nothing_running">Tidak ada yang berjalan.</string>
     <!-- Title of a running session whose Buddy chat was deleted. -->
     <string name="monitor_deleted_chat">Chat Buddy yang dihapus</string>
     <string name="monitor_background_session">Sesi latar belakang</string>
     <string name="monitor_terminal_session">Sesi terminal</string>
-    <!-- Small lowercase tag on a running session: where it runs. Keep very short. -->
-    <string name="monitor_tag_background">latar belakang</string>
-    <!-- Small lowercase tag on a running session: where it runs. Keep very short. -->
-    <string name="monitor_tag_terminal">terminal</string>
     <!-- Monospace details line. %1$s = command name (claude-code, codex, opencode), %2$d = process id, %3$s = working folder. -->
     <string name="monitor_proc_meta">%1$s · pid %2$d · %3$s</string>
+    <string name="monitor_in_buddy">%1$s · di Buddy</string>
+    <string name="monitor_in_terminal">%1$s · di terminal</string>
+    <string name="monitor_in_background">%1$s · di latar belakang</string>
     <string name="monitor_background_hint">Berjalan di layanan latar belakang Claude Code, misalnya chat yang Anda lanjutkan dari aplikasi Claude.</string>
     <!-- Button. -->
     <string name="monitor_open_chat">Buka chat</string>
@@ -1300,13 +1358,16 @@
          Trust = the agent works on its own in this app, without asking. -->
     <string name="perms_mode_trust">Percaya</string>
     <!-- Approval mode name (see perms_mode_trust), keep it short. Hard = the button rules decide: risky buttons need the user's OK. -->
-    <string name="perms_mode_hard">Ketat</string>
+    <string name="perms_mode_hard">Tanya dulu</string>
     <!-- Approval mode name (see perms_mode_trust), keep it short. Smart = the button rules, then a reviewer AI checks every other tap. -->
     <string name="perms_mode_smart">Pintar</string>
     <!-- Explains the three modes, one per line. Trust, Hard and Smart are the mode names above; Send, Pay, Delete are example button labels. -->
-    <string name="perms_modes_intro">Percaya: agen bekerja sendiri di sini, tanpa pop-up persetujuan.\nKetat: aturan tombol Anda yang menentukan. Kirim, Bayar, Hapus… memerlukan persetujuan Anda di kartu.\nPintar: aturan dulu, lalu AI peninjau terpisah memeriksa setiap ketukan lainnya berdasarkan permintaan Anda.\nAgen tidak pernah bisa mengetuk balon, kartu, atau setelan milik Buddy.</string>
+    <string name="perms_modes_intro">Percaya: agen bekerja sendiri di sini, tanpa pop-up persetujuan.\nTanya dulu: aturan tombol Anda yang menentukan. Kirim, Bayar, Hapus… memerlukan persetujuan Anda di kartu.\nPintar: aturan dulu, lalu AI kedua memeriksa setiap ketukan lainnya berdasarkan permintaan Anda.\nAgen tidak pernah bisa mengetuk balon, kartu, atau setelan milik Buddy.</string>
+    <string name="perms_mode_trust_short">Bekerja sendiri</string>
+    <string name="perms_mode_hard_short">Anda menyetujui Kirim, Bayar, Hapus, dan sejenisnya</string>
+    <string name="perms_mode_smart_short">Sama, dan AI kedua memeriksa ketukan lain</string>
     <!-- Section title: which AI reviews the taps in apps set to Smart. -->
-    <string name="perms_smart_reviewer">Peninjau Pintar</string>
+    <string name="perms_smart_reviewer">AI kedua untuk mode Pintar</string>
     <!-- Reviewer choice in a segmented control, next to “Claude Code” and “Codex”: the same agent as the chat. Keep it short. -->
     <string name="perms_reviewer_same">Ikuti chat</string>
     <!-- Toast when the user picks a reviewer that isn't signed in. %1$s = Claude Code or Codex. -->
@@ -1329,9 +1390,19 @@
     <string name="perms_all_apps">Semua aplikasi</string>
     <!-- Link under “All apps”: puts every app back on the mode Buddy suggests for it. -->
     <string name="perms_reset_suggested">Kembalikan ke saran</string>
+    <string name="perms_set_all">Atur semua</string>
+    <string name="perms_set_all_title">Atur semua aplikasi ke “%1$s”?</string>
+    <string name="perms_set_all_text">Pilihan Anda sendiri akan diganti.</string>
+    <string name="perms_set_all_trust">Agen lalu bekerja di semua aplikasi tanpa bertanya, termasuk perbankan dan pesan.</string>
+    <string name="perms_set_all_trust_chats">Chat dengan “%1$s” tetap bertanya.</string>
+    <string name="perms_reset">Reset</string>
+    <string name="perms_reset_title">Reset semua aplikasi?</string>
+    <string name="perms_reset_text">Pilihan Anda sendiri diganti dengan saran Buddy.</string>
+    <string name="perms_suggested">Disarankan Buddy</string>
 
     <!-- Button rules screen: buttons that always or never need the user's OK. Hard and Smart are approval mode names (perms_mode_*). -->
-    <string name="perms_rules_intro">Untuk aplikasi dengan mode Ketat atau Pintar. Aturan yang dipilih dari saran berlaku untuk aplikasi tersebut; teks yang diketik berlaku untuk semua aplikasi. Ketuk aturan untuk menghapusnya.</string>
+    <string name="perms_rules_intro">Untuk aplikasi dengan mode “Tanya dulu” atau “Pintar”. Aturan yang dipilih dari saran berlaku untuk aplikasi tersebut; teks yang diketik berlaku untuk semua aplikasi.</string>
+    <string name="perms_rule_remove_title">Hapus aturan ini?</string>
     <!-- Switch title: Buddy's own list of risky button words. -->
     <string name="perms_builtin_title">Kata berisiko bawaan</string>
     <!-- Switch description. The words are examples from the built-in list, which only covers the languages named here:
@@ -1350,7 +1421,7 @@
     <!-- Section title: buttons the agent tapped lately, to put them on a list with one tap. -->
     <string name="perms_seen_title">Tombol yang baru-baru ini terlihat</string>
     <!-- Shown while no buttons were seen yet. Hard and Smart are approval mode names. -->
-    <string name="perms_seen_empty">Tombol yang diketuk agen di aplikasi Ketat dan Pintar akan muncul di sini.</string>
+    <string name="perms_seen_empty">Tombol yang diketuk agen di aplikasi “Tanya dulu” dan “Pintar” akan muncul di sini.</string>
 
     <!-- Button rules and modes, as App permissions shows them. -->
     <!-- A button rule that applies in every app, on a chip and in the suggestions. %1$s = the button's label, e.g. Send. -->
@@ -1377,6 +1448,8 @@
     <string name="tools_card_tap_this">Ketuk “ini”</string>
     <!-- For a button without a label: “this” stands for the button. %1$s = the app's name. -->
     <string name="tools_card_tap_this_in">Ketuk “ini” di %1$s</string>
+    <string name="tools_card_blind">Buddy tidak bisa membaca layar ini, jadi tidak tahu apa akibat ketukan ini.</string>
+    <string name="tools_card_blind_app">Buddy tidak bisa membaca layar ini, jadi tidak tahu apa akibat sebuah ketukan. Persetujuan Anda berlaku untuk semua ketukan di sana selama 10 menit.</string>
     <!-- The agent typed text and wants to press the keyboard's Enter key to send it. -->
     <string name="tools_card_enter">Tekan Enter untuk mengirim</string>
     <!-- Same, %1$s = the app's name. -->
@@ -1390,7 +1463,7 @@
     <!-- Quotation marks around text on the card (a draft message, a reason). Use your language's quotation marks. -->
     <string name="tools_card_quote">“%1$s”</string>
     <!-- In an app set to Smart, when neither Claude Code nor Codex is signed in to review the tap. -->
-    <string name="tools_card_no_reviewer">Tidak ada peninjau yang login, jadi Buddy bertanya kepada Anda.</string>
+    <string name="tools_card_no_reviewer">AI kedua belum login, jadi Buddy bertanya kepada Anda.</string>
     <!-- The smart reviewer's answer. %1$s = Claude or Codex; %2$s = its short reason, in the reviewer's own words. -->
     <string name="tools_card_reviewer_block">%1$s tidak menyarankannya: %2$s</string>
     <!-- The smart reviewer's answer. %1$s = Claude or Codex; %2$s = its short reason, in the reviewer's own words. -->
@@ -1398,7 +1471,7 @@
 
     <!-- Smart reviewer: its reason when it fails, shown on the approval card after “Claude says ask you:”, so it starts lowercase.
          %1$s = the technical reason (reviewer_no_answer, reviewer_timed_out, or an error in English). -->
-    <string name="reviewer_failed">peninjau tidak dapat menjawab (%1$s)</string>
+    <string name="reviewer_failed">AI kedua tidak dapat menjawab (%1$s)</string>
     <!-- In the parentheses of reviewer_failed: the reviewer's reply had no decision in it. -->
     <string name="reviewer_no_answer">tidak ada jawaban</string>
     <!-- In the parentheses of reviewer_failed: the reviewer took too long. -->
@@ -1462,14 +1535,18 @@
 
     <!-- Notification rules -->
     <string name="card_countdown">Disetujui otomatis dalam %1$d dtk · Ketuk untuk menghentikan</string>
+    <string name="card_countdown_left">Disetujui otomatis dalam %1$d dtk</string>
+    <string name="card_wait">Tunggu saya</string>
     <string name="card_note_auto_approved">✓ Disetujui setelah hitung mundur: %1$s</string>
     <string name="card_note_rule_approved">✓ Disetujui oleh aturan Anda, tanpa bertanya: %1$s</string>
     <string name="card_note_countdown_stopped">Hitung mundur dihentikan: menunggu persetujuan Anda</string>
     <string name="hub_tool_reply_notification">Membalas: %1$s</string>
     <string name="setup_rules">Aturan notifikasi</string>
     <string name="setup_rules_info">Biarkan agen bertindak saat notifikasi masuk: membalas pesan, memasukkan jadwal pengiriman paket ke kalender Anda…</string>
+    <string name="setup_rules_short">Yang dilakukan saat notifikasi masuk</string>
     <string name="setup_notice_reply">Balas dari notifikasi</string>
     <string name="setup_notice_reply_info">Notifikasi jawaban atau pertanyaan dari chat mendapat tombol Balas. Ini juga berfungsi dari jam tangan yang tersambung dan saat ponsel terkunci. Selama ini aktif, aplikasi apa pun yang punya akses notifikasi juga bisa menulis ke Buddy.</string>
+    <string name="setup_notice_reply_short">Juga dari jam tangan. Aplikasi yang membaca notifikasi jadi bisa menulis ke Buddy</string>
     <string name="tools_card_reply">Balas %1$s di %2$s:\n“%3$s”</string>
     <string name="tools_card_clipboard">Izinkan agen membaca yang terakhir kamu salin?</string>
     <string name="tools_card_location">Bagikan lokasi ponsel ini ke agen?</string>
@@ -1477,7 +1554,7 @@
     <!-- A step that only the user's tap can start: while Buddy isn't in front, Android lets it open no screen by itself.
          A card in the chat with this label (all caps), and a notification titled core_continue. The text of both is one
          of the lines below: what the tap does. -->
-    <string name="tools_handoff_label">KETUK UNTUK MELANJUTKAN</string>
+    <string name="chat_card_step_title">Ketuk untuk melanjutkan</string>
     <!-- Two buttons side by side on that card and on its notification: keep them short. -->
     <string name="tools_handoff_continue">Lanjutkan</string>
     <string name="tools_handoff_cancel">Batal</string>
@@ -1532,6 +1609,7 @@
     <string name="rules_activity_clear">Hapus</string>
     <string name="rules_log_replied">Balasan terkirim: “%1$s”</string>
     <string name="rules_log_done_empty">Selesai, tanpa balasan.</string>
+    <string name="rules_log_incognito">Tidak ada hal lain dari chat penyamaran yang disimpan di sini.</string>
     <string name="rules_log_limit">Dilewati: terlalu banyak dalam satu jam terakhir.</string>
     <string name="rules_log_held">Menunggu: terlalu banyak dalam satu jam terakhir. Pesan baru akan diproses bersama dalam satu kali jalan pada %1$s.</string>
     <string name="rules_limit">Batas per jam</string>
@@ -1563,6 +1641,9 @@
     <string name="waiting_note_sent">✓ Dikirim dari “Menunggu Anda”: %1$s</string>
     <string name="rules_log_error">Tidak dijalankan: %1$s</string>
     <string name="rules_log_not_signed_in">%1$s belum login</string>
+    <!-- On the approval card of a notification rule's reply, under the reply: the rule names people, and this one is new to it.
+         %1$s = the name shown with the message. -->
+    <string name="rules_card_first">Pesan pertama dari %1$s yang ditangani aturan ini. Pastikan itu benar orangnya: orang lain bisa memakai nama yang sama.</string>
     <string name="rules_new">Aturan baru</string>
     <string name="rules_edit">Edit aturan</string>
     <string name="rules_app">Saat notifikasi datang dari</string>
@@ -1586,7 +1667,7 @@
     <string name="rules_approval_countdown">Hitung mundur</string>
     <string name="rules_approval_now">Jangan tanya</string>
     <string name="rules_approval_ask_info">Kartu persetujuan menunggu Anda, seperti di chat biasa.</string>
-    <string name="rules_approval_countdown_info">Saat hitung mundur selesai, kartu disetujui otomatis kecuali Anda mengetuk untuk menghentikannya. Ini hanya berlaku untuk mengirim pesan, setelah AI terpisah memeriksa kesesuaiannya dengan aturan Anda. Membayar, membeli, menghapus, dan membuka link selalu menunggu persetujuan Anda.</string>
+    <string name="rules_approval_countdown_info">Saat hitung mundur selesai, kartu disetujui otomatis kecuali Anda mengetuk “Tunggu saya”. Ini hanya berlaku untuk mengirim pesan, setelah AI terpisah memeriksa kesesuaiannya dengan aturan Anda. Membayar, membeli, menghapus, dan membuka link selalu menunggu persetujuan Anda.</string>
     <string name="rules_approval_now_info">Pesan langsung dikirim, tanpa kartu, setelah AI kedua memeriksanya terhadap aturan Anda. Jika AI itu keberatan, kartu menunggu Anda. Membayar, membeli, menghapus, dan membuka tautan selalu menunggu Anda.</string>
     <string name="rules_checker">AI peninjau: %1$s. Ketuk untuk mengubahnya di Izin aplikasi.</string>
     <string name="rules_model_default">Default bawaan agen</string>
@@ -1666,9 +1747,11 @@
     <string name="hub_tool_cancel_scheduled">Membatalkan pesan terjadwal</string>
     <string name="later_title">Pesan agen untuk %1$s</string>
     <string name="later_cancel">Batalkan pesan</string>
+    <string name="later_cancel_reminder">Batalkan pengingat</string>
     <string name="share_label">Tanya Buddy</string>
     <string name="share_title">Bagikan ke Buddy</string>
     <string name="share_new_chat">Chat baru dengan %1$s</string>
+    <string name="share_new_chat_other">Chat baru dengan agen lain</string>
     <string name="usage_five">5 jam %1$d%% · reset %2$s</string>
     <string name="usage_week">mingguan %1$d%% · reset %2$s</string>
     <string name="usage_five_short">5 jam %1$d%%</string>
@@ -1677,9 +1760,9 @@
     <string name="usage_warn_week">Kamu sudah memakai %1$d%% batas mingguan paketmu. Batas direset %2$s.</string>
     <string name="usage_window_five">Jendela 5 jam: sisa %1$d%%</string>
     <string name="usage_window_week">Jendela mingguan: sisa %1$d%%</string>
-    <string name="usage_left_word">sisa</string>
+    <string name="usage_name_five">Jendela 5 jam</string>
+    <string name="usage_name_week">Jendela mingguan</string>
     <string name="usage_sheet_sub">Sisa sebelum batasnya</string>
-    <string name="usage_sheet_sub_many">Lingkaran menunjukkan hitungan yang paling dekat dengan batasnya</string>
     <string name="usage_refresh">Periksa lagi</string>
     <string name="usage_updated">Diperiksa %1$s</string>
     <string name="usage_updated_replies">Dari balasan terakhirnya, %1$s</string>
@@ -1702,6 +1785,8 @@
     <string name="check_helper_bad">Linux punya salinan yang lebih lama dari versi Buddy ini.</string>
     <string name="check_server">Server alat ponsel</string>
     <string name="check_server_bad">Tidak menjawab di 127.0.0.1:%1$d.</string>
+    <string name="server_port_taken">Aplikasi lain di ponsel ini memakai port %1$d yang dibutuhkan Buddy. Tutup aplikasi itu atau mulai ulang ponsel, lalu coba lagi.</string>
+    <string name="server_key_changed">Aplikasi lain memakai port Buddy, jadi Buddy membuat kunci baru. Agen yang Anda siapkan di luar Buddy perlu perintah dari Setelan lagi.</string>
     <string name="check_agent_version">Versi %1$s</string>
     <string name="check_network">Internet</string>
     <string name="check_network_bad">Tidak dapat menemukan %1$s. Periksa Wi-Fi atau data seluler, atau VPN maupun DNS pribadi yang memblokirnya.</string>
@@ -1792,10 +1877,21 @@
     <string name="github_sign_out_text">git dan GitHub CLI di Linux Buddy kehilangan akses ke akunmu.</string>
     <string name="backup_title">Cadangkan dan pindahkan</string>
     <string name="backup_row">Chat dan setelanmu dalam satu file</string>
+    <string name="backup_last">Cadangan terakhir: %1$s</string>
+    <string name="backup_last_where">%1$s di Downloads/Buddy</string>
+    <string name="backup_has">Ada di cadangan</string>
+    <string name="backup_has_chats">Chat, gambar, dan setelan</string>
+    <string name="backup_has_rules">Aturan dan skill</string>
+    <string name="backup_has_agents">Proyek dan catatan agen</string>
+    <string name="backup_has_not">Tidak termasuk</string>
+    <string name="backup_not_keys">Login dan kunci API: login lagi setelah memulihkan</string>
+    <string name="backup_not_builds">Folder build proyek Anda</string>
     <string name="backup_intro">Menyimpan chat, setelan, aturan, gambar, skill, proyek para agen, dan apa yang mereka simpan dari tiap percakapan ke satu file di Downloads/Buddy. Pulihkan di sini atau di ponsel lain.</string>
     <string name="backup_left_out">Login dan kunci API tidak ikut: setelah memulihkan, login lagi dan tambahkan kuncimu. Proyek tidak menyertakan folder build-nya.</string>
     <string name="backup_now">Cadangkan sekarang</string>
     <string name="backup_restore">Pulihkan dari cadangan</string>
+    <string name="backup_restore_short">Mengganti chat dan setelan di ponsel ini</string>
+    <string name="backup_restore_action">Pulihkan</string>
     <string name="backup_restore_title">Pulihkan cadangan ini?</string>
     <string name="backup_restore_text">Chat dan setelanmu di ponsel ini diganti dengan isi cadangan. Buddy dimulai ulang setelah selesai.</string>
     <string name="backup_making">Mencadangkan… (proyek bisa agak lama)</string>
@@ -1807,6 +1903,7 @@
     <string name="backup_not_one">File itu bukan cadangan Buddy.</string>
     <string name="chat_incognito">Penyamaran</string>
     <string name="chat_incognito_info">Chat ini dihapus saat Buddy dimulai ulang, bersama apa yang disimpan agennya dari chat ini.</string>
+    <string name="chat_incognito_restoring">Cadangan sedang dipulihkan. Aktifkan mode penyamaran setelah itu.</string>
     <string name="chat_lite">Mode ringan</string>
     <string name="api_keys_remove_title">Hapus %1$s?</string>
     <string name="api_keys_remove">Hapus</string>
@@ -1816,6 +1913,8 @@
     <string name="api_keys_saving">Memeriksa kunci…</string>
     <string name="api_keys_save">Simpan</string>
     <string name="api_keys_addresses_info">Claude Code memakai alamat gaya Anthropic. Codex memakai alamat gaya OpenAI, jika layanan punya Responses API OpenAI. OpenCode dan Pi memakai salah satunya. Kosongkan alamat jika layanan tidak memilikinya.</string>
+    <string name="api_keys_addresses_short">Isi alamat yang diberikan layanan. Satu saja cukup; kosongkan yang lain. Codex juga memerlukan Responses API OpenAI di sana.</string>
+    <string name="api_keys_names_fold">Nama dan alamat</string>
     <string name="api_keys_check">Periksa sekarang</string>
     <string name="api_keys_check_info">Opsional: mengirim permintaan tes sangat kecil, yang mungkin memakai sedikit sekali kredit API.</string>
     <string name="api_keys_check_ok">%1$s: berfungsi.</string>
@@ -1826,8 +1925,8 @@
     <string name="setup_step_signin_key_mismatch">Layanan Anda (%2$s) tidak berfungsi dengan %1$s. Layanan itu berfungsi dengan %3$s.</string>
     <string name="setup_step_signin_free">Tidak punya akun? OpenCode punya model gratis dan tidak perlu masuk.</string>
     <string name="setup_use_agent">Pakai %1$s</string>
-    <string name="api_keys_openai_hint">Alamat gaya OpenAI</string>
-    <string name="api_keys_anthropic_hint">Alamat gaya Anthropic</string>
+    <string name="api_keys_openai_hint">Alamat untuk agen lainnya (gaya OpenAI)</string>
+    <string name="api_keys_anthropic_hint">Alamat untuk Claude Code (gaya Anthropic)</string>
     <string name="api_keys_key_keep_hint">Kunci API (kosongkan untuk mempertahankan)</string>
     <string name="api_keys_key_hint">Kunci API</string>
     <string name="api_keys_name_hint">Nama</string>
@@ -1847,13 +1946,13 @@
     <string name="search_messages">Pesan: %1$d</string>
     <string name="mcp_title">Server MCP</string>
     <string name="mcp_row_none">Alat dari server Anda sendiri</string>
-    <string name="mcp_intro">Hubungkan server MCP Anda sendiri, dan setiap agen mendapat alat-alatnya di samping alat ponsel. Server dijangkau lewat alamatnya, melalui internet atau jaringan Anda sendiri. Kunci disimpan terenkripsi di ponsel ini dan tidak pernah sampai ke agen: Buddy menambahkannya ke setiap panggilan.</string>
+    <string name="mcp_intro">Beri setiap agen alat dari layanan lain: lewat alamat server MCP-nya, atau lewat perintah yang dijalankan Buddy di Linux-nya. Kunci untuk sebuah alamat tetap terenkripsi di ponsel ini dan tidak pernah sampai ke agen: Buddy menambahkannya ke setiap panggilan.</string>
     <string name="mcp_none">Belum ada server.</string>
     <string name="mcp_add">Tambah server</string>
     <string name="mcp_import">Impor daftar</string>
     <string name="mcp_export">Salin daftar</string>
     <string name="mcp_exported">Disalin, tanpa kunci.</string>
-    <string name="mcp_note">Alat-alat ini berjalan di luar ponsel Anda, jadi kartu persetujuan Buddy tidak mencakupnya: tambahkan hanya server yang Anda percayai. Alat ini tidak dipakai saat aturan notifikasi berjalan.</string>
+    <string name="mcp_note">Kartu persetujuan Buddy tidak mencakup alat-alat ini: tambahkan hanya server yang Anda percayai. Alat ini tidak dipakai saat aturan notifikasi berjalan.</string>
     <string name="mcp_name_hint">Nama (huruf dan angka)</string>
     <string name="mcp_url_hint">Alamat (https://…/mcp)</string>
     <string name="mcp_key_hint">Kunci atau token (opsional)</string>
@@ -1865,31 +1964,48 @@
     <string name="mcp_saved">%1$s disimpan · alat: %2$d</string>
     <string name="mcp_tools_count">Alat: %1$d</string>
     <string name="mcp_remove_text">Kuncinya dihapus dari ponsel ini.</string>
+    <string name="mcp_kind_address">Alamat</string>
+    <string name="mcp_kind_command">Perintah</string>
+    <string name="mcp_command_note">Perintah ini berjalan di Linux Buddy dengan akses yang sama seperti agen di sana: file mereka, login mereka, dan internet. Kartu persetujuan Buddy tidak mencakup alatnya. Tambahkan hanya server yang Anda percayai.</string>
+    <string name="mcp_command_info">Dibaca kata demi kata, tanpa shell: tanda kutip mempertahankan spasi, dan ~, $, atau | tidak berarti khusus.</string>
+    <string name="mcp_env_hint">Nilai lingkungan, satu KEY=value per baris (opsional)</string>
+    <string name="mcp_env_info">Taruh kunci di sini, bukan di perintah. Kunci disimpan terenkripsi, lalu disembunyikan, dan tidak pernah disalin bersama daftar. Selama server berjalan, agen dengan alat Linux bisa membacanya.</string>
+    <string name="mcp_env_bad">Baris %1$d bukan KEY=value.</string>
+    <string name="mcp_folder_hint">Folder awal (opsional)</string>
+    <string name="mcp_command_checking">Memulai server dan menanyakan alatnya. Pertama kali, unduhannya bisa memakan beberapa menit…</string>
+    <string name="mcp_need_command">Masukkan perintahnya.</string>
+    <string name="mcp_command_quote">Ada tanda kutip yang belum ditutup di perintah.</string>
+    <string name="mcp_check_first">Belum diperiksa. Baca perintahnya, lalu ketuk “Periksa dan simpan”: baru setelah itu server berjalan.</string>
+    <string name="mcp_not_checked">Belum diperiksa</string>
+    <string name="mcp_running">Berjalan</string>
+    <string name="mcp_starting">Memulai…</string>
+    <string name="mcp_resting">Dimulai saat diperlukan</string>
+    <string name="mcp_command_remove_text">Server berhenti, dan nilai lingkungannya dihapus dari ponsel ini. Yang disimpannya di Linux Buddy tetap ada.</string>
     <string name="mcp_need_name">Beri nama.</string>
     <string name="mcp_name_taken">Nama itu sudah dipakai.</string>
-    <string name="mcp_import_info">Tempel daftar seperti yang disimpan aplikasi lain (“mcpServers”). Server yang punya alamat ditambahkan; yang berjalan sebagai perintah di komputer dilewati.</string>
+    <string name="mcp_import_info">Tempel daftar seperti yang disimpan aplikasi lain (“mcpServers”). Server yang punya alamat ditambahkan. Yang berjalan sebagai perintah ditambahkan dalam keadaan nonaktif: buka dan periksa masing-masing sebelum dijalankan.</string>
     <string name="mcp_imported">Ditambahkan: %1$d · dilewati: %2$d</string>
     <string name="api_keys_add">Tambah layanan</string>
     <string name="signin_api_keys">Layanan yang tersimpan di Buddy</string>
     <string name="models_context">konteks %1$s</string>
     <string name="models_chip_context">%1$d%% konteks</string>
     <string name="chat_context">Konteks</string>
+    <string name="chat_context_full">Terisi %1$d%%</string>
+    <string name="chat_context_tokens">%1$s dari %2$s token</string>
     <string name="chat_context_used">%1$s dari %2$s token terpakai (%3$d%%)</string>
     <string name="chat_context_help">Saat penuh, %1$s merangkum pesan lama sendiri untuk memberi ruang.</string>
     <string name="chat_context_compact">Ringkas sekarang</string>
     <string name="hub_compacting">Meringkas percakapan…</string>
     <string name="hub_compacted">Percakapan diringkas: %1$s → %2$s token</string>
     <string name="signin_api_models_none">Layanan tidak menampilkan model apa pun.</string>
-    <string name="setup_step_signin_api_key">Atau gunakan kunci API atau server model milikmu sendiri: Setelan → Agen dan model → Tambah koneksi.</string>
-    <string name="setup_step_signin_others">%1$s adalah otak default-mu, tapi yang ini sudah siap: %2$s. Jadikan salah satunya default dan Buddy langsung bisa dipakai.</string>
-    <string name="setup_switch_default">Ganti default</string>
-    <string name="setup_switch_default_title">Otak default</string>
+    <string name="setup_step_signin_api_key">Anda juga bisa memakai kunci API: ketuk Login.</string>
+    <string name="setup_step_signin_ready">Siap dipakai sebagai gantinya: %1$s.</string>
+    <string name="setup_switch_default">Pakai agen lain</string>
     <string name="signin_api_key_on">%1$s berjalan dengan layanan yang tersimpan di Buddy: pilih model di menu model chat, atau default-nya di Setelan → Agen dan model.</string>
     <string name="signin_api_key_on_plan">Chat juga bisa memakai model dari layanan yang tersimpan di Buddy (pilih di menu model chat). Suara dan fitur paket lainnya memakai paketmu.</string>
     <string name="fdroid_download_note">Unduhan ini berasal dari pembuatnya, bukan dari F-Droid, jadi F-Droid belum memeriksanya.</string>
     <string name="api_keys_local_info">Untuk server Anda sendiri (Ollama, LM Studio, llama.cpp): kosongkan kunci API. Di PC, ganti localhost dengan alamatnya di Wi-Fi Anda, misalnya http://192.168.1.20:11434/v1.</string>
     <string name="main_section_pinned">Disematkan</string>
-    <string name="main_section_archived">Diarsipkan (%1$d)</string>
     <string name="main_archived_title">Diarsipkan</string>
     <string name="main_archived_open">Chat yang diarsipkan</string>
     <string name="main_archived_back">Kembali ke chat</string>
@@ -1905,13 +2021,13 @@
     <string name="chat_rename_hint">Kosong: pesan pertamanya</string>
     <string name="chat_rename_save">Simpan</string>
     <string name="onphone_title">Model di ponsel ini</string>
-    <string name="onphone_intro">Unduh model dan Buddy menjalankannya di ponsel itu sendiri: tidak ada yang keluar dari ponsel, dan berfungsi tanpa internet. Model kecil bisa menangani permintaan sederhana (baterai, timer, melihat sekilas sebuah aplikasi) dan keliru di tugas yang lebih panjang. Pilih di menu model chat OpenCode, di bagian \"Di ponsel ini\"; chat tersebut memakai mode ringan.</string>
     <string name="onphone_runs_on">Berjalan di</string>
     <string name="onphone_dev_auto">Otomatis</string>
     <string name="onphone_dev_npu">NPU</string>
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">Otomatis memilih yang tercepat yang bisa jalan: NPU, lalu GPU, lalu CPU.</string>
+    <string name="onphone_auto_sub">Memakai yang tercepat yang bisa mulai</string>
     <string name="onphone_npu_too_big">Model mungkin terlalu besar untuk NPU: di %1$s, atur %2$s ke %3$s.</string>
     <string name="onphone_ran_on">Terakhir kali: %s.</string>
     <string name="onphone_runs_on_own">Untuk Qwen4: Otomatis mencoba GPU, lalu CPU. Model lain berjalan di CPU di ponsel ini.</string>
@@ -1966,21 +2082,24 @@
     <string name="preload_now">Pramuat</string>
     <string name="preload_again">Ulangi</string>
     <string name="preload_problem">Pramuat tidak selesai: %1$s</string>
-    <string name="preload_auto">Buddy juga melakukan pramuat sendiri saat ponsel diisi daya dengan layar mati.</string>
+    <string name="preload_auto">Buddy juga melakukan pramuat sendiri saat ponsel diisi daya dengan layar mati dan memori kosong cukup.</string>
     <string name="ready_tokens">%1$s dari %2$s token</string>
     <string name="ready_takeover">Anda bisa memulai chat kapan saja: chat itu didahulukan.</string>
     <string name="ready_busy">Model sedang menjawab sebuah chat.</string>
-    <string name="onphone_fact_private">Tidak ada yang keluar dari ponsel</string>
-    <string name="onphone_fact_offline">Berfungsi tanpa internet</string>
-    <string name="onphone_fact_simple">Paling cocok untuk tugas singkat dan sederhana</string>
+    <string name="onphone_lead">Model ini berjalan tanpa internet, dan tidak ada tulisan Anda yang keluar dari ponsel. Paling cocok untuk tugas singkat dan sederhana.</string>
+    <string name="onphone_start_with">Mulai dengan yang ini</string>
+    <string name="onphone_others">Lainnya</string>
+    <string name="onphone_how">Cara menjalankannya</string>
     <string name="onphone_pick_hint">Pilih di menu model chat OpenCode, di bagian “Di ponsel ini”.</string>
     <string name="onphone_free_space">%1$s kosong di ponsel</string>
+    <string name="onphone_free_short">%1$s kosong</string>
     <string name="onphone_qwen_section">Qwen4 di GPU</string>
     <string name="chat_group_working">Selama bekerja</string>
     <string name="chat_group_may">Yang boleh dilakukan agen</string>
     <string name="chat_group_model">Model</string>
     <string name="chat_group_chat">Chat ini</string>
     <string name="chat_only_this">Hanya chat ini</string>
+    <string name="chat_value_off">Nonaktif</string>
     <string name="chat_keep_awake_short">Ponsel tetap terjaga untuk tugas panjang; notifikasi memberi tahu hasilnya. Mengunci ponsel tetap mematikan layar.</string>
     <string name="chat_lite_short">Selusin alat ponsel di awal, ditambah saat perlu. Tanpa alat Linux selama aktif.</string>
     <string name="chat_lite_short_fixed">Satu daftar pendek alat ponsel. Jika alat Linux aktif, termasuk perintah dan file.</string>
@@ -1999,6 +2118,7 @@
     <string name="onphone_work_title">Model di ponsel ini</string>
     <string name="onphone_models">Model</string>
     <string name="onphone_download">Unduh</string>
+    <string name="onphone_get">Dapatkan</string>
     <string name="onphone_delete">Hapus</string>
     <string name="onphone_cancel">Batal</string>
     <string name="onphone_size_license">%1$s · %2$s</string>
@@ -2014,10 +2134,10 @@
     <string name="onphone_delete_text">Model dihapus dari ponsel. Kamu bisa mengunduhnya lagi kapan saja.</string>
     <string name="onphone_source">Mesinnya adalah build Android resmi llama.cpp (%s) dari GitHub; modelnya dari Hugging Face. Buddy memeriksa setiap unduhan dengan checksum-nya.</string>
     <string name="onphone_service">Di ponsel ini</string>
-    <string name="onphone_note_gemma_e2b">Dari Google. Cepat di NPU Snapdragon: untuk permintaan sederhana satu langkah.</string>
-    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, dilatih memakai ponsel dengan alat Lite Buddy: untuk tugas di aplikasi Anda.</string>
-    <string name="onphone_note_gemma_e4b">Dari Google. Lebih besar dan kira-kira setengah kecepatan E2B. Butuh banyak memori kosong.</string>
-    <string name="onphone_note_qwen_2b">Dari Alibaba. Unduhan terkecil dan paling cepat menjawab.</string>
+    <string name="onphone_note_gemma_e2b">Cepat di NPU Snapdragon: untuk permintaan sederhana satu langkah.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Dilatih untuk memakai ponsel Anda: untuk tugas di aplikasi Anda.</string>
+    <string name="onphone_note_gemma_e4b">Lebih besar dan kira-kira setengah kecepatan E2B. Butuh banyak memori kosong.</string>
+    <string name="onphone_note_qwen_2b">Unduhan terkecil dan paling cepat menjawab.</string>
     <string name="onphone_free_title">Kosongkan memori</string>
     <string name="onphone_free_now">%1$s kosong dari %2$s. Menutup aplikasi yang diam di latar belakang, agar ada ruang untuk model dan perekam layar.</string>
     <string name="onphone_free_button">Kosongkan</string>
@@ -2026,8 +2146,8 @@
     <string name="onphone_untested_title">Coba %1$s di ponsel ini?</string>
     <string name="onphone_untested_chip">Sejauh ini baru dicoba di ponsel Snapdragon 8 Gen 3. Dengan chip ponsel ini, model mungkin tidak bisa dimulai atau berjalan lambat. Jika Anda mencobanya, ceritakan hasilnya kepada kami di GitHub.</string>
     <string name="onphone_untested_memory">Sejauh ini baru dicoba di ponsel dengan memori 16 GB. Dengan memori lebih kecil, model mungkin tidak bisa dimulai atau berjalan lambat. Jika Anda mencobanya, ceritakan hasilnya kepada kami di GitHub.</string>
-    <string name="onphone_note_qwen4">Dari Alibaba. Jauh lebih besar dan lebih lambat daripada yang lain, untuk tugas panjang seperti membuat aplikasi. Berjalan di mesin buatan Buddy sendiri.</string>
-    <string name="onphone_note_qwen_4b">Dari Alibaba. Lebih besar dan kira-kira setengah kecepatan 2B.</string>
+    <string name="onphone_note_qwen4">Jauh lebih besar dan lebih lambat daripada yang lain, untuk tugas panjang seperti membuat aplikasi. Berjalan di mesin buatan Buddy sendiri.</string>
+    <string name="onphone_note_qwen_4b">Lebih besar dan kira-kira setengah kecepatan 2B.</string>
     <string name="hub_still_reading_phone">Masih bekerja… Model di ponsel ini butuh waktu sebentar, terutama untuk jawaban pertama.</string>
     <string name="onphone_too_hot">Ponsel terlalu panas untuk menjalankan model sekarang. Biarkan dingin beberapa menit, lalu coba lagi.</string>
     <string name="onphone_think">Berpikir sebelum menjawab</string>
@@ -2035,6 +2155,7 @@
     <string name="tools_row">%1$d dari %2$d aktif</string>
     <string name="tools_intro">Yang bisa digunakan agen di ponsel Anda. Alat yang nonaktif tidak ditawarkan ke agen mana pun, dan panggilan ke alat itu ditolak. Perubahan berlaku mulai pesan berikutnya.</string>
     <string name="tools_always_on">Selalu aktif: agen meminta persetujuan Anda dengan alat ini</string>
+    <string name="tools_locked">Selalu aktif</string>
     <string name="tools_browser_off">Browser latar belakang nonaktif, jadi alat ini tidak ditawarkan sampai Anda mengaktifkannya di Setelan → Browser latar belakang.</string>
     <string name="tools_group_screen">Layar</string>
     <string name="tools_group_apps">Aplikasi, link, dan file</string>
@@ -2151,7 +2272,7 @@
     <!-- 2.4.0: Other devices, Computers over SSH, the running command sheet, set up what's missing, scheduled tasks on events, mute apps on hidden screens. -->
     <string name="web_title">Perangkat lain</string>
     <string name="web_row">Chat dan kartu Anda di browser komputer Anda</string>
-    <string name="web_intro">Chat dan kartu persetujuan Anda di browser komputer Anda atau ponsel lain. Tanpa akun dan tanpa server: langsung ke ponsel ini lewat Tailscale. Perangkat yang dipasangkan bisa membaca chat Anda, mengirim pesan, dan menjawab kartu, tapi tidak kartu tentang uang (membayar, membeli, aplikasi keuangan) atau tentang mengizinkan perangkat masuk: kartu itu tetap di ponsel. Perangkat itu tidak bisa memakai layar ponsel.</string>
+    <string name="web_intro">Pakai Buddy di browser komputer Anda atau ponsel lain. Tanpa akun dan tanpa server: langsung ke ponsel ini lewat Tailscale.\n\nPerangkat yang dipasangkan bisa membaca chat Anda, mengirim pesan, menjawab kartu, dan mengubah setelan.\n\nHanya di ponsel ini: kartu tentang uang (membayar, membeli, aplikasi keuangan), mengizinkan perangkat masuk, dan memberi agen akses lebih. Perangkat yang dipasangkan tidak pernah bisa menyentuh layar ponsel.</string>
     <string name="web_switch">Izinkan perangkat yang dipasangkan masuk</string>
     <string name="web_switch_info">Nonaktif: tidak ada perangkat yang bisa membuka halaman, dipasangkan atau tidak.</string>
     <string name="web_screens_switch">Layar di perangkat tersambung</string>
@@ -2167,12 +2288,54 @@
     <string name="web_remove_title">Hapus “%1$s”?</string>
     <string name="web_remove_text">Perangkat ini tidak bisa lagi membuka chat Anda. Perangkat ini hanya bisa dipasangkan lagi dengan persetujuan Anda di ponsel.</string>
     <string name="web_pair_how">Untuk menambah perangkat, buka alamat itu di perangkat tersebut lalu ketuk “Pair”. Anda menyetujuinya di sini, di kartu yang menampilkan kode yang sama.</string>
+    <string name="web_pair_off">Untuk menambah perangkat, aktifkan “%1$s”. Alamatnya lalu muncul di sini.</string>
     <string name="web_card_pair">“%1$s” ingin melihat chat Anda dan menjawab kartu persetujuan. Kode yang sama di layar itu: %2$s (dari %3$s)</string>
     <string name="web_card_computer">Tambahkan komputer “%1$s” (%2$s)? Agen lalu dapat menjalankan perintah di sana; setiap perintah tetap muncul di kartu dulu.</string>
     <string name="web_device_unnamed">Sebuah browser</string>
     <plurals name="web_row_paired">
         <item quantity="other">%d perangkat dipasangkan</item>
     </plurals>
+    <string name="watch_title">Jam tangan</string>
+    <string name="watch_intro">Buddy di pergelangan tangan Anda, lewat Bluetooth: bicara dengan agen Anda, baca jawabannya, dan jawab pertanyaannya. Chat penyamaran tidak pernah muncul di sana.</string>
+    <string name="watch_add">Tambah jam tangan</string>
+    <string name="watch_add_wait">Buka Buddy di jam tangan dan pilih ponsel ini. Jam tangan harus sudah dipasangkan dengan ponsel lewat Bluetooth.</string>
+    <string name="watch_add_again">Percobaan itu tidak berhasil. Mulai lagi di jam tangan.</string>
+    <string name="watch_add_code">Apakah jam tangan menampilkan kode yang sama? Kalau ya, setujui.</string>
+    <string name="watch_add_tap">Sekarang ketuk ✓ di jam tangan.</string>
+    <string name="watch_add_failed">Tidak ada jam tangan yang ditambahkan.</string>
+    <string name="watch_added">%1$s ditambahkan.</string>
+    <string name="watch_need_bluetooth">Buddy memerlukan Bluetooth dan izin Perangkat di sekitar untuk menjangkau jam tangan.</string>
+    <string name="watch_battery">Android bisa menghentikan Buddy saat ponsel tidur. Jam tangan lalu tidak bisa menjangkaunya.</string>
+    <string name="watch_locked_switch">Setujui saat ponsel terkunci</string>
+    <string name="watch_locked_info">Persetujuan di jam tangan ini lalu berlaku tanpa membuka kunci ponsel, untuk langkah yang tidak memerlukan layar.</string>
+    <string name="watch_screen_switch">Tampilkan layar ponsel</string>
+    <string name="watch_screen_info">Di jam tangan ini, hanya untuk dilihat. Tidak pernah saat aplikasi keuangan ada di depan.</string>
+    <string name="watch_remove_text">Jam tangan ini tidak bisa lagi membuka chat Anda. Untuk memakainya lagi, tambahkan lagi di sini.</string>
+    <string name="watch_unnamed">Jam tangan</string>
+    <string name="watch_why">Jam tangan Anda bisa terhubung</string>
+    <string name="watch_locked">Buka kunci jam tangan dulu.</string>
+    <string name="watch_refused">Ini tidak bisa dilakukan dari jam tangan.</string>
+    <string name="watch_no_answer">Buddy tidak menjawab. Coba lagi.</string>
+    <string name="watch_too_long">Itu terlalu panjang untuk dikirim.</string>
+    <string name="watch_unsure">Buddy tidak tahu apakah ini terkirim. Lihat di chat.</string>
+    <string name="watch_not_running">Itu sudah selesai.</string>
+    <string name="watch_card_gone">Langkah itu sudah tidak menunggu.</string>
+    <string name="watch_card_other">Sesi lain</string>
+    <string name="watch_unlock_first">Buka kunci ponsel dulu.</string>
+    <string name="watch_asking">Jawab dulu pertanyaan di ponsel.</string>
+    <string name="watch_not_allowed">Itu tidak diizinkan di ponsel.</string>
+    <string name="watch_auto">Memilih yang gratis</string>
+    <string name="watch_stop_first">Hentikan chat dulu.</string>
+    <string name="watch_routine_gone">Rutinitas itu sudah tidak ada.</string>
+    <string name="watch_routine_runs">Itu sudah berjalan.</string>
+    <string name="watch_routine_not">Itu tidak bisa dimulai sekarang.</string>
+    <string name="watch_rule_gone">Aturan itu sudah tidak ada.</string>
+    <string name="watch_screen_off">Aktifkan “Tampilkan layar ponsel” untuk jam tangan ini di Buddy di ponsel, di Perangkat lain.</string>
+    <string name="watch_no_picture">Sekarang tidak ada gambar.</string>
+    <string name="watch_talk_busy">Buddy sedang mendengarkan hal lain.</string>
+    <string name="watch_talk_engine">Mesin suara ponsel tidak bisa mendengar jam tangan. Pilih mesin lain di setelan Buddy di ponsel.</string>
+    <string name="watch_talk_failed">Itu tidak berhasil. Coba lagi.</string>
+    <string name="watch_talk_taken">Sementara itu, mikrofon ponsel dipakai.</string>
     <string name="computers_title">Komputer tempat agen bisa bekerja</string>
     <string name="computers_intro">Agen menjalankan perintah di komputer Anda sendiri lewat SSH, seperti yang Anda lakukan di terminal. Perintahnya tampil di kartu lebih dulu.</string>
     <string name="computers_mode_each">Bertanya sebelum setiap perintah</string>
@@ -2217,6 +2380,7 @@
     <string name="cmd_sheet_stop_title">Hentikan proses ini?</string>
     <string name="cmd_sheet_stop_text">Proses ini berhenti bersama semua yang dimulainya. %1$s tetap bekerja dan melihatnya gagal.</string>
     <string name="walk_button">Siapkan yang belum ada (%1$d)</string>
+    <string name="setup_missing_permissions">Izin yang masih kurang: %1$d</string>
     <string name="walk_step">%1$s (%2$d dari %3$d): izinkan, lalu kembali ke Buddy</string>
     <string name="walk_all_set">Semua siap</string>
     <string name="walk_left_title">Masih belum ada</string>
@@ -2234,7 +2398,7 @@
     <string name="event_unlock">Buka kunci pertama hari ini</string>
     <string name="event_unlock_from">Buka kunci pertama setelah %1$s</string>
     <string name="schedule_at_times">Pada waktu tertentu</string>
-    <string name="schedule_events">Saat ada peristiwa</string>
+    <string name="schedule_also">Juga saat sesuatu terjadi</string>
     <string name="schedule_events_info">Pesan juga dikirim saat salah satu ini terjadi, dengan jarak minimal 10 menit.</string>
     <string name="schedule_wifi_any">Jaringan apa saja</string>
     <string name="schedule_wifi_location">Izinkan lokasi untuk memilih jaringan: Android hanya menampilkan nama Wi-Fi ke aplikasi yang punya akses lokasi.</string>
@@ -2278,7 +2442,8 @@
     <string name="signin_pi_connected">Terhubung: %1$s. Pilih model per chat lewat tombol model di bagian atas chat.</string>
     <string name="signin_pi_connect_title">Hubungkan penyedia</string>
     <string name="signin_pi_connect_text">Pi tidak punya model sendiri. Hubungkan paket Claude, ChatGPT, atau GitHub Copilot Anda, atau kunci API, dan Pi akan memakainya.</string>
-    <string name="signin_pi_connect_note">Masuk di sini dengan paket Claude, ChatGPT, atau GitHub Copilot Anda. Untuk penyedia lain atau kunci API, layar Pi terbuka: ketik %1$s di sana. %2$s di sana menghapus satu.</string>
+    <string name="signin_pi_other_note">Untuk penyedia lain atau kunci API, layar Pi terbuka: ketik %1$s di sana.</string>
+    <string name="signin_pi_remove_note">%1$s di sana menghapus satu.</string>
     <string name="account_tagline_pi">Menggunakan paket atau kunci API yang Anda hubungkan</string>
     <string name="models_default_pi">Model default Pi</string>
     <string name="setup_step_install_pi">Buddy mendownload Linux kecil miliknya sendiri dan %1$s (sekitar 80 MB dengan Node.js).</string>
@@ -2297,6 +2462,8 @@
     <string name="agents_on">Lewat %1$s</string>
     <string name="agents_change">Ubah</string>
     <string name="agents_small">Pemeriksaan keamanan memakai %1$s</string>
+    <string name="agents_small_title">Model untuk pemeriksaan keamanan</string>
+    <string name="agents_small_sub">Chat tetap memakai modelnya sendiri.</string>
     <string name="agents_small_info_cheap">Model yang lebih murah, dijalankan oleh %1$s.</string>
     <string name="agents_small_info">Dijalankan oleh %1$s.</string>
     <string name="agents_small_names">Claude Code dan Codex juga menamai chat baru mereka sendiri, dengan satu permintaan kecil per chat.</string>
@@ -2304,9 +2471,10 @@
     <string name="agents_small_none">Pemeriksaan keamanan butuh Claude Code atau Codex</string>
     <string name="agents_small_none_info">Merekalah yang memeriksa aplikasi yang disetel ke Pintar. Siapkan salah satunya.</string>
     <string name="agents_pick_title">Chat baru memakai</string>
-    <string name="agents_pick_set_up">Belum disiapkan: ketuk untuk menyiapkan</string>
+    <string name="agents_pick_set_up">Ketuk untuk menyiapkan</string>
+    <string name="agents_set_up_another">Siapkan agen lain</string>
     <string name="agents_connected">Terhubung</string>
-    <string name="agents_none_connected">Belum ada yang terhubung.</string>
+    <string name="agents_none_connected">Belum ada yang terhubung. Tambahkan paket yang sudah Anda bayar, atau mulai dengan yang gratis.</string>
     <string name="agents_claude_plan">Paket Claude</string>
     <string name="agents_chatgpt_plan">Paket ChatGPT</string>
     <string name="agents_google">Akun Google</string>
@@ -2326,9 +2494,9 @@
     <string name="agents_see_what">Lihat yang perlu diubah</string>
     <string name="agents_add">Tambah koneksi</string>
     <string name="agents_installed">Agen terpasang</string>
-    <string name="agents_not_installed">%1$s, belum terpasang</string>
-    <string name="agents_installed_info">Ini program milik agen itu sendiri, yang berjalan di dalam Buddy. Itulah sebabnya paket Claude dan ChatGPT Anda bisa dipakai di sini.</string>
-    <string name="agents_installed_hint">Ketuk agen untuk menginstal, login, memperbarui, atau menghapusnya.</string>
+    <string name="agents_installed_hint">Ketuk salah satu untuk memperbarui, masuk, atau menghapusnya.</string>
+    <string name="agents_install_first">Pasang agen</string>
+    <string name="agents_install_another">Pasang yang lain</string>
     <string name="agents_more">Lainnya</string>
     <string name="agents_github_none">Tidak terhubung</string>
     <plurals name="agents_defaults_set">
@@ -2363,7 +2531,6 @@
     <string name="conn_or_choice_info">Masuk, dan OpenRouter membuatkan kunci khusus untuk Buddy: tidak ada yang perlu disalin. Atau tempel kunci yang Anda buat di OpenRouter.</string>
     <string name="conn_or_sign_in">Masuk dengan OpenRouter</string>
     <string name="conn_or_paste">Tempel kunci</string>
-    <string name="conn_or_needs_service_title">Layanan Buddy nonaktif</string>
     <string name="conn_or_busy">Mengambil kunci dari OpenRouter…</string>
     <string name="conn_or_page_done">Anda bisa kembali ke Buddy.</string>
     <string name="conn_or_page_expired">Proses masuk ini sudah kedaluwarsa atau sudah dipakai. Mulai lagi di Buddy.</string>
@@ -2383,14 +2550,16 @@
     <string name="conn_checking">Memeriksa…</string>
     <string name="conn_not_checked">Belum diperiksa.</string>
     <string name="conn_check_answers">Model menjawab</string>
-    <string name="conn_check_tools">Bisa memanggil alat, jadi bisa memakai ponsel</string>
-    <string name="conn_check_tools_failed">Tidak memanggil alat saat diminta</string>
+    <string name="conn_check_tools">Bisa memakai ponsel</string>
+    <string name="conn_check_tools_failed">Tidak bisa memakai ponsel</string>
+    <string name="conn_try_another">Coba model lain.</string>
+    <string name="conn_pick_another">Pilih model lain</string>
     <string name="conn_no_tools_warning">%1$s menjawab, tetapi tidak bisa memanggil alat saat diuji Buddy. Dengan begini ia tidak bisa memakai ponsel.</string>
-    <string name="conn_check_fits">Alat dan instruksi Buddy (sekitar %1$s token) muat di memorinya yang %2$s. Prompt milik agen sendiri ditambahkan di atasnya.</string>
+    <string name="conn_check_fits">Instruksi Buddy memakai sekitar %1$s dari %2$s token memorinya. Instruksi agen sendiri ditambahkan di atasnya.</string>
     <string name="conn_check_fits_not">Alat dan instruksi Buddy saja (sekitar %1$s token) sudah tidak muat di memorinya yang %2$s.</string>
     <string name="conn_check_no_model">Tidak ada model yang tercantum untuk diperiksa.</string>
     <string name="conn_check_no_call">Menjawab dengan kata-kata alih-alih memanggil alat.</string>
-    <string name="conn_checked_how">%1$s, ditanya seperti cara %2$s, %3$s</string>
+    <string name="conn_checked_how">Diuji dengan %1$s di %2$s, %3$s</string>
     <string name="conn_check_stale">Agen atau modelnya sudah berubah sejak itu: periksa lagi.</string>
     <string name="conn_check_now">Periksa sekarang</string>
     <string name="conn_check_again">Periksa lagi</string>
@@ -2442,14 +2611,14 @@
     <string name="conn_fact_opencode_account">Tanpa akun dan tanpa masuk: langsung berfungsi begitu OpenCode terpasang.</string>
     <string name="conn_fact_opencode_privacy">Beberapa model gratis menyimpan apa yang Anda kirim dan memakainya untuk menyempurnakan model. Halaman Zen OpenCode menyebutkan yang mana.</string>
     <string name="conn_agy_free">Paket gratis Antigravity</string>
-    <string name="conn_fact_agy_get">Paket $0 dari Google, dengan kuota yang terisi lagi setiap minggu. Dalam pemakaian Buddy sendiri, paket ini berhenti setelah sekitar 300 permintaan dan kembali sekitar seminggu kemudian. Google menetapkan kuotanya dan dapat mengubahnya.</string>
+    <string name="conn_fact_agy_get">Gratis, dengan kuota mingguan: sekitar 300 permintaan dalam pemakaian kami. Google dapat mengubahnya.</string>
     <string name="conn_fact_agy_account">Anda masuk dengan akun Google.</string>
     <string name="conn_fact_agy_privacy">Google memakai apa yang Anda kirim untuk menyempurnakan produknya, dan orang di Google dapat membacanya. Jangan kirim apa pun yang rahasia.</string>
     <string name="conn_fact_or_get">Model yang namanya berakhiran “:free”: 50 permintaan sehari, 20 semenit. 1000 sehari setelah akun membeli 10 kredit.</string>
     <string name="conn_fact_or_account">Anda masuk dari browser: tidak ada kunci yang perlu disalin.</string>
     <string name="conn_fact_or_privacy">OpenRouter tidak menyimpan prompt Anda kecuali Anda sendiri mengaktifkannya. Penyedia model gratis dapat melatih model dengan prompt itu: setelan privasi Anda di OpenRouter menentukan apakah penyedia tersebut dipakai.</string>
     <string name="conn_copilot_free">GitHub Copilot Free</string>
-    <string name="conn_fact_copilot_get">Paket gratis GitHub mencakup agen baris perintah Copilot, dengan jatah kredit AI. Modelnya dipilihkan untuk Anda.</string>
+    <string name="conn_fact_copilot_get">Paket gratis GitHub mencakup agen Copilot, dengan jatah kredit AI dan model yang dipilihkan untuk Anda.</string>
     <string name="conn_fact_copilot_who">Hanya untuk akun pribadi yang tidak mendapat Copilot dari organisasi.</string>
     <string name="conn_fact_copilot_privacy">GitHub dapat melatih modelnya dengan apa yang Anda kirim. Hal itu dimatikan lewat “Allow GitHub to use my data for AI model training” di setelan Copilot Anda di GitHub.</string>
     <string name="conn_gemini_free">Tingkat gratis Google AI Studio</string>
@@ -2483,7 +2652,7 @@
     <string name="conn_servers_add">Tambah server</string>
     <!-- Files (2.4.0): the browser of Buddy's Linux (Projects and a chat's own folders), its rows in Settings and in a chat's options. -->
     <string name="files_title">File</string>
-    <string name="files_row_info">Isi Linux Buddy: upload file berukuran berapa pun, buka, bagikan, atau hapus</string>
+    <string name="files_row_info">Upload, buka, bagikan, atau hapus file</string>
     <string name="chat_files_row">Proyek dan file chat ini di Linux Buddy</string>
     <string name="chat_files_row_size">Proyek dan file chat ini · %1$s dikirim ke chat ini</string>
     <string name="files_intro">Isi Linux Buddy, tempat agen dengan alat Linux bekerja. Upload file ke sebuah folder untuk mereka, atau ambil hasil buatan mereka.</string>
@@ -2503,15 +2672,19 @@
     <string name="files_project_set">Chat ini sekarang bekerja di %1$s</string>
     <string name="files_project_none_set">Chat ini kembali bekerja di seluruh ruang kerja</string>
     <string name="chat_project">Folder proyek</string>
+    <string name="chat_project_files">Proyek dan file</string>
     <string name="chat_project_none">Seluruh ruang kerja</string>
     <string name="chat_project_none_info">Dipakai bersama oleh semua chat tanpa folder proyek</string>
     <string name="chat_project_info">Tempat agen chat ini mulai dan menyimpan pekerjaannya. Beberapa chat bisa mengerjakan proyek yang sama.</string>
     <string name="chat_own_folder">Foldernya sendiri</string>
     <string name="chat_own_folder_info">Folder khusus untuk chat ini. File chat lain tidak tercampur dengannya.</string>
     <string name="new_chat_works_in">Bekerja di</string>
+    <string name="new_chat_start_with">Mulai dengan</string>
+    <string name="new_chat_linux_info">Menjalankan perintah dan membuat aplikasi</string>
     <string name="new_chat_where_title">Di mana ia bekerja?</string>
     <string name="new_chat_continue_project">Lanjutkan proyek</string>
     <string name="delete_own_folder">Hapus juga foldernya</string>
+    <string name="delete_own_folder_info">File yang dibuat di chat ini, %1$s. Dihapus permanen.</string>
     <string name="chat_folder_busy">Chat sedang bekerja. Ubah folder proyeknya setelah selesai.</string>
     <string name="jump_to_end">Ke bagian akhir</string>
     <string name="models_pi_group">Melalui login %1$s Anda</string>
@@ -2530,6 +2703,7 @@
     <string name="files_show_hidden">Tampilkan file tersembunyi</string>
     <string name="files_show_hidden_info">File dan folder yang namanya diawali titik</string>
     <string name="files_empty">Belum ada apa-apa di sini.</string>
+    <string name="files_empty_upload">Belum ada apa-apa di sini. Upload file untuk agen, atau minta agen membuatnya di sini.</string>
     <plurals name="files_hidden_count">
         <item quantity="other">%1$d item tersembunyi tidak ditampilkan.</item>
     </plurals>
@@ -2619,8 +2793,6 @@
     <string name="team_apps_none">Tanpa aplikasi ponsel</string>
     <string name="team_apps_none_info">Hanya browser latar belakang dan alat Linux.</string>
     <string name="team_q_members_info">Pilih agen dan model untuk tiap anggota. Ketuk nama untuk mengubahnya, tekan lama anggota untuk menghapusnya.</string>
-    <string name="team_step">%1$d dari %2$d</string>
-    <string name="team_next">Berikutnya</string>
     <string name="team_start">Mulai tim</string>
     <string name="team_cancel">Batal</string>
     <string name="team_add">Tambahkan anggota</string>
@@ -2631,7 +2803,7 @@
     <string name="team_setup_sent">Tim sudah aktif. Tanyakan kepada saya apa yang kamu perlukan untuk menyiapkannya.</string>
     <string name="team_started_go">Tim sudah aktif: lanjutkan.</string>
     <string name="team_off_title">Nonaktifkan tim?</string>
-    <string name="team_off_info">Chat para anggota hilang, beserta apa yang mereka ingat. File yang mereka buat tetap ada.</string>
+    <string name="team_off_info">Chat para anggota dan apa yang mereka ingat dihapus. File yang mereka buat tetap ada.</string>
     <string name="team_off_yes">Nonaktifkan</string>
     <string name="team_busy">Tidak bisa saat chat atau anggota sedang bekerja.</string>
     <string name="team_send_to">Kirim ke</string>
@@ -2686,18 +2858,16 @@
         <item quantity="other">Putaran tim · %d jawaban</item>
     </plurals>
     <string name="team_show_all">Tampilkan semua</string>
-    <string name="team_started_busy">Tim aktif. Pemimpin masih bekerja, jadi ia mendapat pertanyaan lanjutannya pada langkah berikutnya.</string>
     <string name="team_started_busy_agent">Tim aktif. Pemimpin masih bekerja, jadi agen dan model yang Anda pilih untuknya tidak diubah (ubah di atas setelah selesai).</string>
     <string name="team_carry_on">%1$s menjawab: pemimpin melanjutkan.</string>
     <string name="team_tab_screens">Layar</string>
     <string name="team_save_changes">Simpan perubahan</string>
     <string name="team_change">Ubah</string>
-    <string name="team_change_options">Ubah tim</string>
     <string name="team_note_changed">Tim diubah: %1$s dengan %2$s</string>
     <string name="team_open_panel">Tampilkan tim</string>
     <string name="signin_opencode_sign_in">Masuk dengan OpenCode</string>
     <string name="signin_opencode_signed_in">Masuk ke OpenCode: %1$s</string>
-    <string name="signin_opencode_account_note">Akun OpenCode kamu membawa model paket Go dan model Zen yang ditagihkan ke akunmu. Model itu masuk ke menu model. Instruksi, skill, dan alat organisasimu di OpenCode Console ikut terbawa.</string>
+    <string name="signin_opencode_account_note">Akun OpenCode menambahkan model berbayarnya. Model Zen ditagihkan ke akun Anda, dan instruksi, skill, serta alat organisasi Anda ikut serta.</string>
     <string name="signin_opencode_needs_update">Masuk butuh OpenCode 2.3 atau lebih baru. Periksa pembaruan dulu.</string>
     <string name="signin_approve_opencode">Pastikan halaman menampilkan %1$s, lalu setujui. Buddy kembali sendiri.</string>
     <string name="signin_remote_opencode">Di perangkat mana pun, buka tautan di bawah, masuk ke OpenCode, dan setujui kodenya. Buddy menyelesaikannya sendiri.</string>
@@ -2741,19 +2911,23 @@
     </plurals>
     <string name="storage_show_all">Tampilkan semua chat</string>
     <string name="storage_shared">Bersama</string>
+    <string name="storage_can_free">Bisa dikosongkan</string>
+    <string name="storage_in_use">Sedang dipakai</string>
     <string name="storage_models">Model di ponsel ini</string>
     <string name="storage_models_info">Model yang didownload untuk chat dan input suara</string>
     <string name="storage_browser">Browser latar belakang</string>
     <string name="storage_browser_info">Login, riwayat, dan cache</string>
     <string name="storage_caches">Cache download</string>
-    <string name="storage_caches_info">Download npm, pip, dan Gradle. Akan didownload lagi saat diperlukan.</string>
+    <string name="storage_caches_info">File yang didownload alat para agen. Akan didownload lagi saat diperlukan.</string>
     <string name="storage_tmp">File sementara Linux</string>
-    <string name="storage_tmp_info">/tmp di Linux Buddy</string>
+    <string name="storage_tmp_info">Sisa dari alat para agen</string>
+    <string name="storage_android">Alat build Android</string>
+    <string name="storage_android_info">Didownload untuk membuat aplikasi di ponsel ini. Akan didownload lagi saat membuat aplikasi berikutnya.</string>
     <string name="storage_steps">Gambar langkah</string>
     <string name="storage_steps_info">Yang ditampilkan Lihat langkah, untuk 3 proses terakhir tiap chat</string>
     <string name="storage_backups">Cadangan</string>
     <plurals name="storage_backups_count">
-        <item quantity="other">%1$d cadangan di Downloads/Buddy, tidak dihitung di atas</item>
+        <item quantity="other">%1$d cadangan di Downloads/Buddy, tidak dihitung dalam total</item>
     </plurals>
     <string name="storage_backups_info">Di Downloads/Buddy, dibuat di ponsel ini</string>
     <string name="storage_backup_delete">Hapus cadangan ini?</string>
@@ -2781,6 +2955,8 @@
     <string name="storage_caches_body">Mengosongkan sekitar %1$s. Agen dan alat akan mendownload lagi yang mereka perlukan.</string>
     <string name="storage_tmp_title">Kosongkan file sementara Linux?</string>
     <string name="storage_tmp_body">Menghapus yang tidak berubah di /tmp selama sehari terakhir, hingga %1$s.</string>
+    <string name="storage_android_title">Hapus alat build Android?</string>
+    <string name="storage_android_body">Menghapus yang didownload ke ~/android-sdk untuk membuat aplikasi: platform Android 36 (android-36), serta d8.jar dan apksigner.jar (build-tools/lib). File Anda sendiri di sana tetap ada, begitu juga Java dan aapt2. Sisanya didownload lagi saat membuat aplikasi berikutnya.</string>
     <string name="storage_steps_title">Hapus gambar langkah?</string>
     <string name="storage_steps_body">Lihat langkah untuk chat ini kosong sampai proses berikutnya. Chat yang sedang bekerja menyimpan miliknya.</string>
     <string name="storage_steps_body_one">Lihat langkah untuk chat ini kosong sampai proses berikutnya.</string>
@@ -3030,6 +3206,7 @@
     <string name="work_show">Tampilkan pekerjaan</string>
     <string name="work_stop_all">Hentikan semua</string>
     <string name="work_waiting_you">Menunggu Anda</string>
+    <string name="work_team_of">%1$d dari %2$d bekerja</string>
     <plurals name="work_team_busy">
         <item quantity="other">%d bekerja</item>
     </plurals>
@@ -3050,7 +3227,6 @@
     <string name="work_nothing_back">Tidak ada hasil</string>
     <string name="work_details_open">Detail ditampilkan</string>
     <string name="work_details_closed">Detail disembunyikan</string>
-    <string name="work_getting_screen">Mengambil layar…</string>
     <string name="work_screen_empty">Layar latar belakang kosong</string>
     <string name="work_no_picture">Tidak ada gambar langkah ini</string>
     <string name="work_no_picture_in">%1$s · tidak ada gambar langkah ini</string>
@@ -3097,6 +3273,7 @@
     <string name="core_why_remote">Remote Control: %1$s</string>
     <!-- The background browser (browser_section) is being downloaded and installed. -->
     <string name="core_why_browser">Menginstal browser latar belakang</string>
+    <string name="core_why_mcp">Memeriksa server MCP</string>
     <!-- A backup of Buddy is being made, then one is being restored. -->
     <string name="core_why_backup">Membuat cadangan</string>
     <string name="core_why_restore">Memulihkan cadangan</string>
@@ -3130,8 +3307,7 @@
     <!-- ===== Settings, Storage: the automatic cleanup and its notifications ===== -->
     <!-- Settings, Storage: a switch. Once a day Buddy clears the download caches of its Linux by itself. -->
     <string name="maint_title">Pembersihan otomatis</string>
-    <!-- Under maint_title. npm and pip are programs' names. -->
-    <string name="maint_info">Sekali sehari, mengosongkan download npm dan pip</string>
+    <string name="maint_info">Sekali sehari, menghapus sebagian file yang didownload alat para agen</string>
     <!-- Under the switch while it is on. %1$s = a size, e.g. 500 MB. npm, pip and Node.js are names. "Compiled files" = what Node.js keeps to start programs faster. -->
     <string name="maint_details">Saat tidak ada yang berjalan di Buddy, download npm dan pip dikosongkan jika totalnya lebih dari %1$s, dan file hasil kompilasi Node.js dihapus setelah 7 hari. Program akan mendownload atau membuatnya lagi saat diperlukan. Android yang memilih waktunya.</string>
     <!-- A switch: a notification when Buddy uses much more storage than before. -->

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "chevron_right" (Apache-2.0). viewBox="0 -960 960 960" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960" android:autoMirrored="true">
+    <group android:translateY="960">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M504,-480L348,-636Q337,-647,337,-664Q337,-681,348,-692Q359,-703,376,-703Q393,-703,404,-692L588,-508Q594,-502,596.5,-495Q599,-488,599,-480Q599,-472,596.5,-465Q594,-458,588,-452L404,-268Q393,-257,376,-257Q359,-257,348,-268Q337,-279,337,-296Q337,-313,348,-324L504,-480Z" />
+    </group>
+</vector>

@@ -18,6 +18,12 @@
     return n && s.length > n ? s.slice(0, n - 1) + '…' : s;
   }
 
+  // A name as it is seen, as SeenText.label does it: without what has no width or turns the letters round
+  function seen(s) {
+    return s.replace(/[\u00ad\u034f\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]/g, '')
+      .replace(/([\u0000-\u024f])[\u200c\u200d]+(?=[\u0000-\u024f]|$)/g, '$1');
+  }
+
   function shown(el) {
     var s = getComputedStyle(el);
     if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse') return false;
@@ -119,7 +125,7 @@
     if (!l && el.tagName === 'INPUT' && el.type === 'image') l = el.alt;
     if ((!l || /^[×✕✖⨯]$/.test(clean(l))) && !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) l = hint(el) || (l ? 'close' : '');
     if (!l) l = el.getAttribute('name') || el.id || '';
-    return clean(l, 80);
+    return clean(seen(l), 80);
   }
 
   function refOf(el) {
@@ -171,6 +177,13 @@
       : /cvv|cvc|csc|card|cc.?num|expir|iban|routing|sort code|carte|tarjeta/i.test(m[0]) ? 'payment' : 'one-time code';
   };
 
+  // What a field says of itself, for SecretField.kind, which knows more words and languages than SENSITIVE
+  function says(el) {
+    return {multiline: el.tagName === 'TEXTAREA' || el.isContentEditable === true, autocomplete: el.getAttribute('autocomplete') || '',
+      ids: [el.id || '', el.getAttribute('name') || ''], labels: [el.getAttribute('aria-label') || '', el.getAttribute('placeholder') || '',
+        el.getAttribute('title') || '', el.labels && el.labels.length ? el.labels[0].innerText : '', labelled(el)]};
+  }
+
   function describe(el, r) {
     var ref = refOf(el), out = '[' + ref + '] ' + r, l = label(el);
     if (l) out += ' "' + l.replace(/"/g, "'") + '"';
@@ -201,6 +214,11 @@
       B.off = true;
     }
     return out;
+  }
+
+  function frameHost(n) {
+    var src = n.getAttribute('src') || '';
+    try { return src ? new URL(src, location.href).host : ''; } catch (e) { return ''; }
   }
 
   // The whole page as lines of text, items as [ref] role "label"
@@ -234,9 +252,7 @@
       if (!shown(n)) return;
       var t = n.tagName;
       if (t === 'IFRAME') {
-        var src = n.getAttribute('src') || '';
-        var host = '';
-        try { host = src ? new URL(src, location.href).host : ''; } catch (e) {}
+        var host = frameHost(n);
         if (host && host !== location.host) {
           flush();
           lines.push('(embedded frame from ' + host + ': Buddy can\'t read or use it; the user can, in the live view)');
@@ -246,8 +262,8 @@
       var r = role(n);
       if (r) {
         cur += ' ' + describe(n, r) + ' ';
-        // a link or button that wraps a whole card: its label says enough (one with links or buttons inside is walked on)
-        if (r !== 'button' && r !== 'link' || !n.querySelector('a[href],button,input,select,textarea')) {
+        // a link or button that wraps a whole card: its label says enough (one with links, buttons or a frame inside is walked on)
+        if (r !== 'button' && r !== 'link' || !n.querySelector('a[href],button,input,select,textarea,iframe')) {
           if (images) { // a card's photos are inside its link, which isn't walked below (walked, its images list themselves)
             var imgs = n.tagName === 'IMG' ? [n] : n.querySelectorAll('img'); // (a picture that is itself the button)
             for (var k = 0; k < imgs.length && k < 3; k++) { var u = imgSrc(imgs[k]); if (u) cur += ' (image src: ' + u + ') '; }
@@ -313,6 +329,72 @@
     return false;
   }
 
+  function submitter(el, form) {
+    return el.tagName === 'BUTTON' ? (el.type || 'submit').toLowerCase() === 'submit' && !!form
+      : el.tagName === 'INPUT' && /^(submit|image)$/i.test(el.type);
+  }
+
+  // What pressing a button does, for WebRisk: what it says and the form it sends. No el: Enter in a form without a button
+  function pressing(el, form) {
+    var pay = false;
+    if (form) {
+      var fs = form.querySelectorAll('input,select');
+      for (var i = 0; i < fs.length; i++) if (B.sensitive(fs[i]) === 'payment') pay = true;
+    }
+    return {
+      label: el ? label(el) : '',
+      ids: el ? clean([el.id, el.getAttribute('name'), el.getAttribute('data-testid'), el.className && el.className.baseVal === undefined ? el.className : ''].join(' '), 200) : '',
+      title: el ? clean(seen(el.getAttribute('title') || el.getAttribute('aria-label') || el.value || ''), 60) : '',
+      submits: el ? submitter(el, form) : true, payForm: pay,
+      form: form ? clean((form.getAttribute('action') || '') + ' ' + (form.id || '') + ' ' + (form.getAttribute('name') || ''), 200) : ''
+    };
+  }
+
+  // The button that Enter in one of a form's fields presses, or null
+  function enters(form) {
+    var btn = null;
+    // its buttons, then those elsewhere on the page that name it (form="…")
+    var bs = Array.prototype.slice.call(form.querySelectorAll('button,input[type=submit],input[type=image],[role=button]'))
+      .concat(Array.prototype.filter.call(document.querySelectorAll('button[form],input[form]'), function (b) { return b.form === form; }));
+    // the first that submits; a form without any may have one the page draws itself
+    for (var i = 0; i < bs.length; i++) {
+      if (submitter(bs[i], form) && (bs[i].form || form) === form) return bs[i];
+      if (!btn && bs[i].tagName !== 'BUTTON') btn = bs[i];
+    }
+    return btn;
+  }
+
+  // which page this is, for telling whether it is still the one an approval was asked on
+  function place() {
+    return location.origin + location.pathname;
+  }
+
+  // the element that has the focus, inside web components too
+  function focused() {
+    var a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return a;
+  }
+
+  // all that is written in a text field; '' for anything else
+  function written(a) {
+    if (!a || a === document.body) return '';
+    return clean(a.isContentEditable ? a.innerText : /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(submit|button|reset|image|file|checkbox|radio)$/i.test(a.type)
+      && !B.sensitive(a) ? a.value : '', 1e6);
+  }
+
+  // the text of the message box a button sends: the one with the focus, the last one typed in, or the only one in its form
+  function message(form) {
+    var a = focused();
+    if (a && (a.isContentEditable || a.tagName === 'TEXTAREA') && written(a)) return written(a);
+    var last = B.last;
+    if (last && last.isConnected !== false && shown(last) && written(last) && (!form || !last.closest('form') || within(last, form))) return written(last);
+    var all = form ? Array.prototype.filter.call(form.querySelectorAll('textarea,[contenteditable]'), function (e) {
+      return (e.tagName === 'TEXTAREA' || e.isContentEditable) && shown(e) && written(e);
+    }) : [];
+    return all.length === 1 ? written(all[0]) : '';
+  }
+
   B.target = function (ref) {
     var el = B.find(ref);
     if (!el) return {missing: true};
@@ -327,31 +409,22 @@
       if (!inner || inner === hit) break;
       hit = inner;
     }
-    if (hit && hit !== el && !within(hit, el) && !within(el, hit)) {
+    if (hit && hit !== el && /^(IFRAME|FRAME|OBJECT|EMBED)$/i.test(hit.tagName)) {
+      // also one inside the item: the tap would be the frame's, which the item's name says nothing about
+      covered = 'an embedded frame' + (frameHost(hit) ? ' from ' + frameHost(hit) : '') + ", which Buddy can't use (the user can, in the live view)";
+    } else if (hit && hit !== el && !within(hit, el) && !within(el, hit)) {
       var h = hit;
       while (h && !role(h)) h = h.parentElement;
       covered = h ? describe(h, role(h)) : clean(hit.innerText || hit.tagName, 60);
     }
-    var form = el.form || el.closest('form');
-    var submits = el.tagName === 'BUTTON' ? (el.type || 'submit').toLowerCase() === 'submit' && !!form
-      : el.tagName === 'INPUT' && /^(submit|image)$/i.test(el.type);
-    var pay = false;
-    if (form) {
-      var fs = form.querySelectorAll('input,select');
-      for (var i = 0; i < fs.length; i++) if (B.sensitive(fs[i]) === 'payment') pay = true;
-    }
+    var form = el.form || el.closest('form'), p = pressing(el, form), a = focused();
     return {
-      x: x, y: y, w: r.width, h: r.height, covered: covered, label: label(el), role: role(el) || el.tagName.toLowerCase(),
-      ids: clean([el.id, el.getAttribute('name'), el.getAttribute('data-testid'), el.className && el.className.baseVal === undefined ? el.className : ''].join(' '), 200),
-      title: clean(el.getAttribute('title') || el.getAttribute('aria-label') || el.value || '', 60),
-      submits: submits, payForm: pay, form: form ? clean((form.getAttribute('action') || '') + ' ' + (form.id || '') + ' ' + (form.getAttribute('name') || ''), 200) : '',
+      page: place(), x: x, y: y, w: r.width, h: r.height, covered: covered, label: p.label, role: role(el) || el.tagName.toLowerCase(),
+      ids: p.ids, title: p.title, submits: p.submits, payForm: p.payForm, form: p.form,
       href: el.getAttribute('href') || '',
       off: disabled(el), disabled: disabled(el) || el.getAttribute('aria-busy') === 'true',
       // what's typed in the field that has the focus (a comment about to be posted), for the approval card
-      draft: (function (a) {
-        if (!a || a === document.body || a === el) return '';
-        return clean(a.isContentEditable ? a.innerText : /^(INPUT|TEXTAREA)$/.test(a.tagName) && !B.sensitive(a) ? a.value : '', 300);
-      })(document.activeElement)
+      draft: a === el ? '' : written(a), message: message(form)
     };
   };
 
@@ -365,6 +438,7 @@
       if (el && e.composedPath().indexOf(el) >= 0) B.clickHit = true;
     };
     window.addEventListener('click', B.clickWatch, true);
+    return !!el;
   };
 
   // An item the page drew again (a new element, without its number): the one shown with the same role and label
@@ -393,12 +467,20 @@
     return B.clickHit;
   };
 
+  // The field Enter is about to be pressed in: all its text, whether it still has the focus, and what Enter presses
+  B.typed = function (ref) {
+    var a = focused(), el = B.find(ref) || a;
+    if (!el || el === document.body) return {missing: true, page: place()};
+    var form = el.form || el.closest('form');
+    return {page: place(), label: label(el), text: written(el), focused: !!a && (a === el || within(a, el)), button: form ? pressing(enters(form), form) : null};
+  };
+
   // Ready an item for typing: focused, its text selected (to be replaced) or the cursor at its end
   B.focus = function (ref, append) {
     var el = B.find(ref);
     if (!el) return {missing: true};
     var r = role(el);
-    if (r === 'select') return {select: true};
+    if (r === 'select') return {select: true, says: says(el), label: label(el)};
     // a text box can carry another role (Google's search box is a textarea with role=combobox)
     var editable = el.tagName === 'TEXTAREA' || el.isContentEditable
       || (el.tagName === 'INPUT' && !/^(checkbox|radio|submit|button|file|range|image|reset|hidden)$/i.test(el.type));
@@ -409,6 +491,7 @@
     if (kind) return {sensitive: kind, label: label(el)};
     el.scrollIntoView({block: 'center', behavior: 'instant'});
     el.focus();
+    B.last = el.isContentEditable || el.tagName === 'TEXTAREA' ? el : B.last;
     if (el.isContentEditable) {
       var range = document.createRange();
       range.selectNodeContents(el);
@@ -421,19 +504,11 @@
     } else {
       try { el.select(); } catch (e) {}
     }
-    var form = el.form || el.closest('form'), btn = null;
-    if (form) {
-      var bs = form.querySelectorAll('button,input[type=submit],input[type=image],[role=button]');
-      for (var i = 0; i < bs.length; i++) {
-        var b = bs[i];
-        if (b.tagName === 'BUTTON' && (b.type || 'submit').toLowerCase() !== 'submit') continue;
-        btn = label(b);
-        break;
-      }
-    }
+    var form = el.form || el.closest('form');
     var search = r === 'searchbox' || el.getAttribute('role') === 'searchbox' || /search|query|^q$|suche|recherche|buscar/i.test((el.name || '') + ' ' + (el.id || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('placeholder') || ''))
       || !!(form && /search/i.test(form.getAttribute('role') || form.getAttribute('action') || ''));
-    return {ok: true, label: label(el), multiline: el.tagName === 'TEXTAREA' || el.isContentEditable, search: search, submitLabel: btn};
+    return {ok: true, says: says(el), label: label(el), multiline: el.tagName === 'TEXTAREA' || el.isContentEditable, search: search,
+      button: form ? pressing(enters(form), form) : null};
   };
 
   // Pick an option of a select by its text or value

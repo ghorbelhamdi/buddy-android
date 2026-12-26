@@ -165,7 +165,7 @@ final class InlineCards extends Cards {
         // page, goes to the shade without popping up again. A locked phone alerts, as the bubble's cards did.
         if (!Triggers.locked(core) && (shown.seen || pageInFront())) quiet = true;
         int seconds = end == 0 ? 0 : (int) Math.max(1, (end - SystemClock.elapsedRealtime() + 999) / 1000);
-        // a question with a step to do first (marks on a page) isn't answered from the shade: no answer buttons
+        // a question with a step to do first (marks on a page) isn't answered from the shade: no buttons
         Triggers.inlineApproval(core, shown, chat == null ? null : chat.id, seconds,
                 shown.options == null, shown.open ? shown.options : null, quiet);
     }

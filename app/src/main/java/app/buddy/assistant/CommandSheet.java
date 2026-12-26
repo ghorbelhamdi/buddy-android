@@ -426,7 +426,7 @@ final class CommandSheet {
             x.setOnClickListener(v -> confirmSheet(a, a.getString(R.string.cmd_sheet_stop_title),
                     a.getString(R.string.cmd_sheet_stop_text, ses.brainName()), a.getString(R.string.cmd_sheet_stop_one),
                     true, () -> kill(p.pid)));
-            r.addView(x, new LinearLayout.LayoutParams(dp(a, 40), dp(a, 40)));
+            r.addView(x, new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
         }
         return r;
     }
@@ -447,7 +447,9 @@ final class CommandSheet {
     }
 
     private TextView label(int res, Object... args) {
-        return sectionLabel(a, a.getString(res, args));
+        TextView t = sectionLabel(a, a.getString(res, args));
+        t.setPaddingRelative(0, dp(a, 16), 0, dp(a, 4)); // (in line with the sheet's own text)
+        return t;
     }
 
     private LinearLayout.LayoutParams gap(int top) {

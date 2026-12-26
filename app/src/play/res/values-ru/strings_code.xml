@@ -35,7 +35,8 @@
     <string name="schedule_info">В заданное время Buddy отправляет это сообщение в чат, как будто вы его набрали, с агентом и настройками этого чата. Карточки подтверждения по-прежнему ждут вас. Шаг, который открывает другое приложение, например чтобы поставить будильник, ждёт вашего нажатия.</string>
     <string name="schedule_message_hint">Что отправить, например: Посмотри эту страницу и скажи, что нового</string>
     <string name="service_stopped_toast">Остановлено.</string>
-    <string name="conn_check_tools">Она может вызвать инструмент, значит, может использовать инструменты Buddy</string>
+    <string name="conn_check_tools">Она может использовать инструменты Buddy</string>
+    <string name="conn_check_tools_failed">Она не может использовать инструменты Buddy</string>
     <string name="conn_no_tools_warning">%1$s ответил, но не смог вызвать инструмент, когда Buddy его проверял. Так он может общаться в чате, но не может использовать инструменты Buddy.</string>
     <string name="settings_voice_sub">Голосовой ввод и вывод, языки, чтение ответов вслух</string>
     <string name="settings_safety_sub">Правила для кнопок, правила уведомлений, инструменты Linux, файлы</string>
@@ -44,6 +45,7 @@
     <string name="agents_small_none_info">Они проверяют ответы, которые правила для уведомлений отправляют за вас. Настройте любой из них.</string>
     <string name="setup_app_permissions">Правила для кнопок и второй ИИ</string>
     <string name="setup_app_permissions_info">Какие кнопки на веб-страницах всегда сначала спрашивают вас, а какие никогда, и какой ИИ проверяет ответы ваших правил для уведомлений.</string>
+    <string name="setup_app_permissions_short">Какие кнопки на веб-страницах спрашивают и какой ИИ проверяет ответы</string>
     <string name="setup_rules_info">Пусть агент действует, когда приходит уведомление: ответит на сообщение, перескажет длинное, скажет вам главное…</string>
     <string name="setup_dev_mode_warning">Лучше оставить это выключенным и включать инструменты Linux только в тех чатах, где они нужны. Когда они включены, вредоносное сообщение или веб-страница могут попытаться обманом заставить агента выполнить команды. Отправка, публикация, покупки и удаление на веб-страницах по-прежнему защищены карточками подтверждения.</string>
     <string name="setup_face_note">Лучше всего подойдёт PNG или WebP с прозрачным фоном. Он появится вверху экрана «Чаты» и рядом с ответами в «Сеансах».</string>
@@ -57,7 +59,7 @@
     <string name="perms_smart_reviewer">Второй ИИ для правил уведомлений</string>
     <string name="perms_reviewer_about">Временный сеанс без инструментов: он видит инструкцию правила, уведомление и ответ и решает, разрешить или спросить вас. Правила, которые выполняет другой агент, проверяет Claude Code (или Codex).</string>
     <string name="perms_reviewer_rules">Он проверяет ответ, прежде чем его отправит таймер или он уйдёт без вопроса.</string>
-    <string name="perms_rules_intro">Для кнопок на веб-страницах в фоновом браузере. Правило действует на каждой странице. Нажмите на правило, чтобы удалить его.</string>
+    <string name="perms_rules_intro">Для кнопок на веб-страницах в фоновом браузере. Правило действует на каждой странице.</string>
     <string name="guard_rule_all_apps">%1$s · все веб-страницы</string>
     <string name="rules_checker">Второй ИИ: %1$s. Нажмите, чтобы изменить его.</string>
     <string name="rules_example_calendar_text">Если это встреча или доставка, подготовь событие в календаре, а я его сохраню.</string>
@@ -67,9 +69,9 @@
     <string name="onphone_source">Движок — часть Buddy; модель загружается с Hugging Face. Buddy проверяет каждую загрузку по контрольной сумме.</string>
     <string name="onphone_runs_on_own">«Авто» пробует GPU, затем CPU.</string>
     <string name="onphone_note_qwen4">От Alibaba. Большая и медленная, для долгих задач, например создания приложения. Работает на собственном движке Buddy.</string>
-    <string name="onphone_fact_simple">Справляется с долгими задачами, но медленно</string>
+    <string name="onphone_lead">Она работает без интернета, и ничего из написанного вами не покидает телефон. Справляется с более длинными задачами, но медленно.</string>
     <string name="conn_phone_small">Qwen4 медленнее онлайн-моделей и чаще ошибается. Но и задачи из нескольких шагов ей по силам, например создать небольшое приложение.</string>
-    <string name="conn_phone_ram">В этом телефоне %1$s памяти. Во время работы Qwen4 занимает около 6 ГБ, а остальную часть модели читает из хранилища.</string>
+    <string name="conn_phone_ram">В этом телефоне %1$s памяти. Во время работы Qwen4 занимает около 7 ГБ, а остальную часть модели читает из хранилища.</string>
     <string name="storage_models_info">Модели, скачанные для чатов</string>
 
     <!-- ===== Report under a reply (ReportSheet) ===== -->
@@ -92,6 +94,7 @@
     <string name="screen_app_connect">Подключить</string>
     <string name="screen_app_again">Подключить снова</string>
     <string name="screen_app_remove">Удалить сопряжение</string>
+    <string name="screen_app_remove_text">Агенты не смогут пользоваться экраном телефона, пока вы снова не соедините два приложения.</string>
     <string name="screen_app_on">Подключено. Агенты могут пользоваться экраном этого телефона.</string>
     <string name="screen_app_off">Подключено, но доступ к экрану выключен. Откройте %1$s и включите его.</string>
     <string name="screen_app_silent">%1$s не отвечает. Возможно, доступ к экрану там выключен.</string>
@@ -105,7 +108,6 @@
     <string name="screen_app_outside_info">Тогда не только ваши чаты здесь, но и агенты в Termux и на добавленных вами компьютерах смогут пользоваться другими приложениями через %1$s.</string>
     <string name="tools_group_lent">Из %1$s</string>
     <string name="chat_approvals_lent">Изменить в %1$s</string>
-    <string name="screen_card_covered">Поверх этого экрана открыто окно другого приложения. Закройте его и нажмите ещё раз.</string>
     <string name="lent_paused_touch">Пауза: вы коснулись экрана. Нажмите «Продолжить», чтобы работа пошла дальше.</string>
     <string name="lent_paused_call">Пауза из-за звонка. Нажмите «Продолжить», чтобы работа пошла дальше.</string>
     <string name="lent_paused">Пауза: телефон ваш, пока вы не нажмёте «Продолжить».</string>

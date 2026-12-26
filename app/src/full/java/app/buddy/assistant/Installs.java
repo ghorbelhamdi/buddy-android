@@ -179,7 +179,7 @@ final class Installs {
         String chat = call.chat;
         if (!ChatHub.get(svc).devFor(chat)) {
             return chat != null ? "Installing apps needs Linux tools in this chat. Ask the user to turn them on in the "
-                    + "chat's header (the Linux tools chip under its title), wait until they say it's done, then call "
+                    + "chat's header (the Linux button under its title), wait until they say it's done, then call "
                     + "install_apk again."
                     : "Installing apps needs Linux tools. Ask the user to turn on 'Linux tools in new chats' in Buddy's "
                     + "Settings (it also covers sessions outside Buddy's chats, like this one), wait until they say it's "
@@ -240,7 +240,7 @@ final class Installs {
 
     /** Installs go through background mode's helper, with Buddy's card in place of Android's dialog (the user's switch). */
     private boolean quietInstalls() {
-        return !call.rule && Prefs.quietInstall(svc) && Background.setUp(svc) && Background.alive(svc);
+        return !call.others && Prefs.quietInstall(svc) && Background.setUp(svc) && Background.alive(svc);
     }
 
     /**
@@ -335,7 +335,7 @@ final class Installs {
         String head = "Installed: Buddy " + BuildInfo.VERSION + ". Latest release: " + r.version + ".";
         if (!r.newer()) return head + " Buddy is up to date.";
         if (!install) {
-            return head + " An update is available. What's new:\n" + r.notes + "\n\nAsk the user if they want it now; "
+            return head + " An update is available. What's new:\n" + r.brief() + "\n\nAsk the user if they want it now; "
                     + "if yes, call update_buddy with install=true.";
         }
         svc.showStatus(svc.getString(R.string.tools_status_downloading, r.version));

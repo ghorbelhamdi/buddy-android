@@ -21,9 +21,6 @@ import java.util.regex.Pattern;
 final class BrowserTools {
     /** How much page text one browser_read returns; the rest comes with from. */
     private static final int PAGE_CHARS = 14_000;
-    /** A generic submit button ("Continue", "Submit") on a checkout or payment page pays. */
-    private static final Pattern CHECKOUT = Pattern.compile("(?i)checkout|payment|/pay\\b|purchase|billing|kasse|paiement|pago|pagamento|zahlung|bestell");
-    private static final Pattern GENERIC = Pattern.compile("(?i)\\s*(submit|continue|next|ok|go|done|weiter|continuer|suivant|continuar|siguiente|avanti|doorgaan)\\s*");
     /** Words in a page's own "Are you sure?" dialog that make it worth the user's OK. */
     private static final Pattern RISKY_DIALOG = Pattern.compile("(?iu)\\b(delete|remove|pay|purchase|buy|order|send|post|publish|"
             + "unsubscribe|cancel|transfer|erase|supprimer|payer|envoyer|löschen|bezahlen|senden|eliminar|pagar|enviar)\\b");
@@ -105,8 +102,8 @@ final class BrowserTools {
     /** A browser tool call (tool thread): text, or for browser_screenshot an image. */
     JSONObject call(String name, JSONObject a) throws Exception {
         String chat = McpServer.CALLER_CHAT.get();
-        if (Triggers.ruleRun(chat)) {
-            // a rule's run works for someone else's message: a page could carry the user's data away
+        if (Triggers.othersRun(chat)) {
+            // a rule's run (and Check again) works for someone else's message: a page could carry the user's data away
             return text("The background browser isn't available in a notification rule's run.");
         }
         if (!Browser.available(svc)) {
@@ -249,7 +246,7 @@ final class BrowserTools {
     }
 
     private String click(String key, int ref) throws Exception {
-        if (svc.cards().confirming()) {
+        if (svc.cardHolds(true)) {
             return "BLOCKED: a card is waiting for the user's answer. Wait for it; don't tap anything.";
         }
         Object o = Browser.eval(key, "__buddy.target(" + ref + ")");
@@ -263,18 +260,28 @@ final class BrowserTools {
         String[] before = Browser.page(key);
         String host = host(key);
         boolean approved = false;
-        String risky = riskyTap(t, before == null ? "" : before[0]);
+        WebRisk risk = WebRisk.click(t.optString("label"), t.optString("title"), t.optString("ids"), t.optString("role"),
+                t.optBoolean("submits"), t.optBoolean("payForm"), (before == null ? "" : before[0]) + " " + t.optString("form"));
         boolean allow = Guard.listed(svc, "allow", label, null); // the user said: never ask for this one
-        if (!allow && (Guard.listed(svc, "ask", label, null) || (Prefs.guardBuiltin(svc) && risky != null))) {
-            String name = label.isEmpty() ? risky : label;
-            String blocked = approve("Tap “" + name + "”", svc.getString(R.string.browser_card_tap, name, host),
-                    t.optString("draft", ""), Guard.sendsText(name));
+        if (!allow && (Guard.listed(svc, "ask", label, null) || (Prefs.guardBuiltin(svc) && risk.risky))) {
+            boolean sends = !risk.other && Guard.sendsText(risk.name, true);
+            String message = t.optString("message"), draft = message.isEmpty() ? t.optString("draft") : message;
+            // (the text of what it sends has to be the approved one; a button that only says Submit may send a form's fields)
+            String blocked = approve("Tap “" + risk.name + "”", svc.getString(R.string.browser_card_tap, risk.name, host), draft,
+                    risk.other ? null : sends ? draft : message, sends, risk.other, risk.money, risk.says);
             if (blocked != null) return blocked;
+            // the page went on while the user was asked: what was approved must still be there, and it may have moved
+            String asks = pendingDialog(key, false);
+            if (asks != null) return changed("Not tapped") + " " + asks;
+            o = Browser.eval(key, "__buddy.target(" + ref + ")");
+            if (!same(t, o, WebRisk.BUTTON)) return changed("Not tapped");
+            t = (JSONObject) o;
             approved = true;
         }
         step(key, label.isEmpty() ? svc.getString(R.string.activity_tapping_plain)
                 : svc.getString(R.string.activity_tapping, label));
-        Browser.eval(key, "__buddy.armClick(" + ref + ")");
+        boolean there = Boolean.TRUE.equals(Browser.eval(key, "__buddy.armClick(" + ref + ")"));
+        if (approved && !there) return changed("Not tapped");
         Browser.click(key, t.getDouble("x"), t.getDouble("y"));
         Thread.sleep(500);
         boolean off = t.optBoolean("off"); // (tapped all the same: some sites show items that work that way)
@@ -287,7 +294,7 @@ final class BrowserTools {
             Browser.eval(key, "__buddy.adopt(" + ref + ", " + JSONObject.quote(t.optString("role")) + ", " + JSONObject.quote(label) + ")");
             Object o2 = Browser.eval(key, "__buddy.target(" + ref + ")");
             JSONObject t2 = o2 instanceof JSONObject ? (JSONObject) o2 : null;
-            if (t2 != null && !t2.optBoolean("missing") && !t2.optBoolean("disabled")
+            if (t2 != null && !t2.optBoolean("missing") && !t2.optBoolean("disabled") && (!approved || same(t, t2, WebRisk.BUTTON))
                     && (t2.isNull("covered") || t2.optString("covered").isEmpty())) {
                 Browser.eval(key, "__buddy.armClick(" + ref + ")");
                 Browser.click(key, t2.getDouble("x"), t2.getDouble("y"));
@@ -316,28 +323,11 @@ final class BrowserTools {
         }
     }
 
-    /** Why a tap on this item needs the user's OK (the label that makes it risky), or null. */
-    private static String riskyTap(JSONObject t, String url) {
-        String label = t.optString("label", "");
-        String r = Guard.riskyText(label);
-        if (r == null) r = Guard.riskyText(t.optString("title", ""));
-        // an icon button known only by its id or class ("send-button"), as on the phone
-        boolean bare = label.isEmpty() || GENERIC.matcher(label).matches() || label.equals(t.optString("ids").trim());
-        if (r == null && bare && !"link".equals(t.optString("role")) && Guard.riskyId(t.optString("ids", ""))) {
-            r = label.isEmpty() ? ChatHub.clip(t.optString("ids"), 30) : label;
-        }
-        // a plain "Continue" or "Submit" that sends a payment form, or any form on a checkout page
-        if (r == null && t.optBoolean("submits") && (label.isEmpty() || GENERIC.matcher(label).matches())
-                && (t.optBoolean("payForm") || CHECKOUT.matcher(url + " " + t.optString("form")).find())) {
-            r = label.isEmpty() ? "Submit" : label;
-        }
-        return r;
-    }
-
     private String type(String key, int ref, String text, boolean append, boolean submit) throws Exception {
         JSONObject f = (JSONObject) Browser.eval(key, "__buddy.focus(" + ref + ", " + append + ")");
         if (f.optBoolean("missing")) return stale(ref);
-        if (f.optBoolean("select")) {
+        String secret = f.has("sensitive") ? f.optString("sensitive") : secret(f.optJSONObject("says"));
+        if (f.optBoolean("select") && secret == null) { // (a card's expiry month is picked by the user too)
             JSONObject c = (JSONObject) Browser.eval(key, "__buddy.choose(" + ref + ", " + JSONObject.quote(text) + ")");
             if (c.optBoolean("none")) return "No option of [" + ref + "] matches “" + text + "”. Call browser_read to see its options.";
             return "Picked “" + c.optString("chosen") + "” in [" + ref + "].";
@@ -345,8 +335,8 @@ final class BrowserTools {
         if (f.optBoolean("notField")) {
             return "[" + ref + "] is a " + f.optString("role") + " “" + f.optString("label") + "”, not a text field. Use browser_click for it.";
         }
-        if (f.has("sensitive")) {
-            return "BLOCKED: [" + ref + "] is a " + f.optString("sensitive") + " field. Agents never type passwords, one-time "
+        if (secret != null) {
+            return "BLOCKED: [" + ref + "] is a " + secret + " field. Agents never type passwords, one-time "
                     + "codes or payment details. Ask the user (ask) to fill it in themselves, e.g. \"Please type "
                     + "it, then tap Done\" with options [\"Done\", \"I can't\"] and browser_highlight [{\"ref\": " + ref
                     + "}] (Buddy opens the browser for them with it marked)"
@@ -357,19 +347,49 @@ final class BrowserTools {
         String result = (text.isEmpty() ? "Emptied" : "Typed " + text.length() + " characters into") + " [" + ref + "]"
                 + (f.optString("label").isEmpty() ? "" : " “" + f.optString("label") + "”") + ".";
         if (!submit) return result;
-        // Enter in a search box only searches; in a message box or a form sent by a risky button it sends
-        String sendLabel = f.optString("submitLabel", "");
-        boolean risky = !f.optBoolean("search") && (f.optBoolean("multiline") || Guard.riskyText(sendLabel) != null);
-        if (risky && Prefs.guardBuiltin(svc)) {
-            String blocked = approve("Press Enter to send", svc.getString(R.string.browser_card_enter, host(key)), text, true);
-            if (blocked != null) return result + " Not sent: " + blocked;
-        }
         String[] before = Browser.page(key);
+        // Enter in a search box only searches; in a message box it sends, elsewhere it presses the form's button
+        JSONObject b = f.optBoolean("multiline") ? null : f.optJSONObject("button");
+        WebRisk risk = b == null ? null : WebRisk.enter(b.optString("label"), b.optString("title"), b.optString("ids"),
+                b.optBoolean("payForm"), b.optString("form"), before == null ? "" : before[0], f.optBoolean("search"));
+        boolean risky = risk != null ? risk.risky : f.optBoolean("multiline") && !f.optBoolean("search");
+        String pressed = risk == null || f.optBoolean("search") ? null : b.optString("label"); // (the user's own lists, as for a tap)
+        boolean asks = !Guard.listed(svc, "allow", pressed, null)
+                && (Guard.listed(svc, "ask", pressed, null) || risky && Prefs.guardBuiltin(svc));
+        if (asks) {
+            JSONObject now = typed(key, ref);
+            if (now == null || now.optBoolean("missing")) return result + " " + changed("Not sent");
+            String all = now.optString("text"); // (with what was in the field before)
+            // (null: a page that doesn't say what its field holds; no approval covers that, the card asks)
+            String content = all.isEmpty() && !text.trim().isEmpty() ? null : all;
+            // (a button that pays, buys or deletes is named on the card)
+            String blocked = risk != null && risk.other
+                    ? approve("Tap “" + risk.name + "”", svc.getString(R.string.browser_card_tap, risk.name, host(key)), all, null, false, true, risk.money, risk.says)
+                    : approve("Press Enter to send", svc.getString(R.string.browser_card_enter, host(key)), content == null ? text : all,
+                            content, true, false, false);
+            if (blocked != null) return result + " Not sent: " + blocked;
+            String dialog = pendingDialog(key, false);
+            if (dialog != null) return result + " " + changed("Not sent") + " " + dialog;
+            if (!same(now, typed(key, ref), WebRisk.FIELD)) return result + " " + changed("Not sent");
+        }
         Browser.key(key, "Enter");
         Thread.sleep(500);
-        String dialog = pendingDialog(key, risky);
+        String dialog = pendingDialog(key, asks);
         if (dialog == null) Browser.settle(key, 10_000);
         return after(key, result + " Pressed Enter.", before) + (dialog == null ? "" : "\n" + dialog);
+    }
+
+    /** What a field of a page is for when it is the user's to fill in (SecretField), else null. */
+    private static String secret(JSONObject says) {
+        if (says == null) return null;
+        return SecretField.kind(false, 0, false, says.optBoolean("multiline"), says.optString("autocomplete"),
+                strings(says.optJSONArray("ids")), strings(says.optJSONArray("labels")));
+    }
+
+    private static String[] strings(JSONArray a) {
+        String[] out = new String[a == null ? 0 : a.length()];
+        for (int i = 0; i < out.length; i++) out[i] = a.optString(i);
+        return out;
     }
 
     private String scroll(String key, boolean up) throws Exception {
@@ -461,6 +481,21 @@ final class BrowserTools {
         svc.showActivity("?".equals(site) ? what : svc.getString(R.string.activity_browsing, site, what), key);
     }
 
+    /** What Enter in this field would send now (browser.js, typed). */
+    private static JSONObject typed(String key, int ref) throws Exception {
+        Object o = Browser.eval(key, "__buddy.typed(" + ref + ")");
+        return o instanceof JSONObject ? (JSONObject) o : null;
+    }
+
+    private static boolean same(JSONObject was, Object now, String[] names) {
+        return now instanceof JSONObject && WebRisk.same(n -> String.valueOf(was.opt(n)), n -> String.valueOf(((JSONObject) now).opt(n)), names);
+    }
+
+    private static String changed(String not) {
+        return not + ". PAGE CHANGED while the user was asked: what they approved isn't there any more as it was. Call browser_read, "
+                + "and do the step again if it is still needed.";
+    }
+
     private static String stale(int ref) {
         return "There's no item [" + ref + "] on the page now (it changed). Call browser_read again.";
     }
@@ -479,14 +514,20 @@ final class BrowserTools {
     /**
      * A risky action needs the user's OK: the agent's confirm just before, or a card now. Null when it may go ahead,
      * otherwise the tool's answer. what: the action in English, for the agent; card: the card's line; draft: text it
-     * would send, shown on the card (may be empty).
+     * would send, shown on the card (may be empty); content: the text an approval given before has to name, "" for none,
+     * null when the page doesn't say it. says: what tells what the button does. otherRisk: a button that pays, buys, deletes…, which an OK given only
+     * for sending doesn't cover. money: it pays, though its words may only say "Continue".
      */
-    private String approve(String what, String card, String draft, boolean send) throws InterruptedException {
-        if (Guard.takeApproval(send)) return null;
+    private String approve(String what, String card, String draft, String content, boolean send, boolean otherRisk, boolean money,
+                           String... says) throws InterruptedException {
+        final boolean pays = money || ApprovalWords.charges(what);
+        money |= WebDevices.money(what);
+        // (a button that isn't a plain send is known by its words; content is only null for a send that can't be read)
+        if ((content != null || otherRisk) && Guard.takeApproval(send, content, otherRisk, says, false, null, pays)) return null;
         String summary = draft == null || draft.trim().isEmpty() ? card
-                : svc.getString(R.string.tools_card_detail, card, svc.getString(R.string.tools_card_quote, ChatHub.clip(draft.trim(), 300)));
+                : svc.getString(R.string.tools_card_detail, card, svc.getString(R.string.tools_card_quote, ChatHub.clip(draft.trim(), 4000))); // (the card scrolls)
         // (paying, buying, ordering: answered on the phone only, never from a paired browser)
-        String answer = WebDevices.money(what) || WebDevices.money(summary) ? WebDevices.askOnPhone(svc, summary)
+        String answer = money || WebDevices.money(summary) ? WebDevices.askOnPhone(svc, summary)
                 : svc.askConfirm(summary, false);
         if (answer.startsWith("APPROVED")) return null;
         if (answer.startsWith("CHANGES")) return "Not done: the user wants changes first. " + answer;

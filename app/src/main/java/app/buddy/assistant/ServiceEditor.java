@@ -6,6 +6,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -39,20 +40,40 @@ final class ServiceEditor {
         boolean adding = p == null;
         LinearLayout c = column(a);
         c.addView(title(a, adding ? a.getString(R.string.api_keys_add) : p.name, 18));
-        EditText name = field(a, a.getString(R.string.api_keys_name_hint), false);
+        EditText name = field(a, "", false);
         EditText key = field(a, "", true);
-        EditText anthropic = field(a, a.getString(R.string.api_keys_anthropic_hint), false);
-        EditText openai = field(a, a.getString(R.string.api_keys_openai_hint), false);
+        EditText anthropic = field(a, "https://…", false);
+        EditText openai = field(a, "https://…", false);
+        TextView keyLabel = label(a, "", key);
         // for a server of your own: no key, and a PC's address instead of localhost
         TextView localInfo = text(a, a.getString(R.string.api_keys_local_info), 13, MUTED);
         // the one real difference between a service online and a server of your own: there the key is optional, and
-        // the field and the note under the addresses say so, following the addresses as they're typed
+        // its label and the note under the addresses say so, following the addresses as they're typed
         Runnable local = () -> {
             boolean own = localOnly(anthropic.getText().toString().trim(), openai.getText().toString().trim());
-            key.setHint(a.getString(own ? R.string.api_keys_key_optional_hint : adding ? R.string.api_keys_key_hint
+            keyLabel.setText(a.getString(own ? R.string.api_keys_key_optional_hint : adding ? R.string.api_keys_key_hint
                     : R.string.api_keys_key_keep_hint));
             localInfo.setVisibility(own ? View.VISIBLE : View.GONE);
         };
+        // A known service has filled in its name and addresses: they fold away under one row, and only the key is left
+        // to do. Open for any other service, and once an address isn't the known one any more.
+        LinearLayout rest = column(a);
+        LinearLayout fold = row(a);
+        fold.setMinimumHeight(dp(a, 44));
+        fold.setBackgroundResource(ripple(a, false));
+        TextView foldName = title(a, a.getString(R.string.api_keys_names_fold), 14);
+        foldName.setTextColor(ACCENT_TEXT);
+        fold.addView(foldName, weight1());
+        ImageView arrow = icon(a, R.drawable.ms_expand_more, ACCENT_TEXT, 22);
+        fold.addView(arrow);
+        java.util.function.BooleanSupplier known = () -> known(anthropic.getText().toString().trim(), openai.getText().toString().trim());
+        java.util.function.Consumer<Boolean> open = on -> { // (on: open it, whatever it was)
+            boolean k = known.getAsBoolean(), show = on || !k;
+            fold.setVisibility(k ? View.VISIBLE : View.GONE);
+            rest.setVisibility(show ? View.VISIBLE : View.GONE);
+            arrow.setImageResource(show ? R.drawable.ms_expand_less : R.drawable.ms_expand_more);
+        };
+        fold.setOnClickListener(v -> open.accept(rest.getVisibility() != View.VISIBLE));
         android.text.TextWatcher typed = new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int x, int y, int n) {
             }
@@ -80,11 +101,12 @@ final class ServiceEditor {
                 pm.setOnMenuItemClickListener(it -> {
                     String picked = String.valueOf(it.getTitle());
                     chosen.setText(picked);
-                    String[] known = null;
-                    for (String[] pr : Providers.PRESETS) if (pr[0].equals(picked)) known = pr;
-                    name.setText(known == null ? "" : known[0]);
-                    anthropic.setText(known == null ? "" : known[1]);
-                    openai.setText(known == null ? "" : known[2]);
+                    String[] pre = null;
+                    for (String[] pr : Providers.PRESETS) if (pr[0].equals(picked)) pre = pr;
+                    name.setText(pre == null ? "" : pre[0]);
+                    anthropic.setText(pre == null ? "" : pre[1]);
+                    openai.setText(pre == null ? "" : pre[2]);
+                    open.accept(false);
                     return true;
                 });
                 pm.show();
@@ -104,14 +126,24 @@ final class ServiceEditor {
             openai.setText(p.openai);
         }
         local.run();
+        open.accept(false);
         anthropic.addTextChangedListener(typed);
         openai.addTextChangedListener(typed);
-        c.addView(name, gap(a, 12));
-        c.addView(key, gap(a, 8));
-        c.addView(anthropic, gap(a, 8));
-        c.addView(openai, gap(a, 8));
-        c.addView(text(a, a.getString(R.string.api_keys_addresses_info), 13, MUTED), gap(a, 6));
-        c.addView(localInfo, gap(a, 6));
+        c.addView(keyLabel, gap(a, 14));
+        c.addView(key, gap(a, 6));
+        c.addView(fold, gap(a, 8));
+        rest.addView(label(a, a.getString(R.string.api_keys_name_hint), name), gap(a, 6));
+        rest.addView(name, gap(a, 6));
+        rest.addView(label(a, a.getString(R.string.api_keys_anthropic_hint), anthropic), gap(a, 14));
+        rest.addView(anthropic, gap(a, 6));
+        rest.addView(label(a, a.getString(R.string.api_keys_openai_hint), openai), gap(a, 14));
+        rest.addView(openai, gap(a, 6));
+        LinearLayout about = row(a); // (who uses which of them: behind the (i))
+        about.addView(text(a, a.getString(R.string.api_keys_addresses_short), 13, MUTED), weight1());
+        about.addView(infoButton(a, a.getString(R.string.api_keys_names_fold), a.getString(R.string.api_keys_addresses_info)));
+        rest.addView(about, gap(a, 6));
+        rest.addView(localInfo, gap(a, 6));
+        c.addView(rest, full());
         TextView status = text(a, "", 13, MUTED);
         status.setVisibility(View.GONE);
         c.addView(status, gap(a, 8));
@@ -135,10 +167,12 @@ final class ServiceEditor {
                 return;
             }
             if (an.isEmpty() && oa.isEmpty()) {
+                open.accept(true);
                 Toast.makeText(a, R.string.api_keys_need_address, Toast.LENGTH_SHORT).show();
                 return;
             }
             if (!addressOk(an) || !addressOk(oa)) {
+                open.accept(true);
                 Toast.makeText(a, R.string.signin_api_base_bad, Toast.LENGTH_LONG).show();
                 return;
             }
@@ -147,18 +181,22 @@ final class ServiceEditor {
             status.setText(R.string.api_keys_saving);
             new Thread(() -> {
                 String report, better = "";
+                boolean ok = false;
                 try {
                     String[] r = Providers.check(useKey, an, oa);
                     report = r[0];
                     better = r[1];
+                    ok = r[2].isEmpty();
                 } catch (Exception e) {
                     report = a.getString(R.string.api_keys_failed, e.getMessage());
                 }
                 final String said = report, use = better;
+                final boolean fine = ok;
                 a.runOnUiThread(() -> {
                     checkNow.setEnabled(true);
                     status.setText(said);
                     if (!use.isEmpty()) openai.setText(use); // it answered with /v1 added: saved if the user saves
+                    if (!fine || !use.isEmpty()) open.accept(true); // (it is about an address: not a hidden one)
                 });
             }, "service-check").start();
         });
@@ -173,10 +211,12 @@ final class ServiceEditor {
                 return;
             }
             if (an.isEmpty() && oa.isEmpty()) {
+                open.accept(true);
                 Toast.makeText(a, R.string.api_keys_need_address, Toast.LENGTH_SHORT).show();
                 return;
             }
             if (!addressOk(an) || !addressOk(oa)) {
+                open.accept(true);
                 Toast.makeText(a, R.string.signin_api_base_bad, Toast.LENGTH_LONG).show();
                 return;
             }
@@ -205,6 +245,7 @@ final class ServiceEditor {
                     if (m == null) { // the service's own words
                         save.setEnabled(true);
                         status.setText(a.getString(R.string.api_keys_failed, error));
+                        open.accept(true); // (the key or an address: both in sight)
                         return;
                     }
                     Providers.P q = adding ? new Providers.P(Providers.newId(fn)) : p;
@@ -312,12 +353,26 @@ final class ServiceEditor {
         return !(an + oa).isEmpty() && (an.isEmpty() || Providers.isLocal(an)) && (oa.isEmpty() || Providers.isLocal(oa));
     }
 
+    /** Are these the addresses of a service Buddy knows, online? (Not a server of the user's own: its address is theirs.) */
+    static boolean known(String an, String oa) {
+        for (String[] pr : Providers.PRESETS) if (pr[1].equals(an) && pr[2].equals(oa)) return !localOnly(an, oa);
+        return false;
+    }
+
     /** "https://api.example.com/v1" → "Example". */
     private static String hostName(String url) {
         String h = android.net.Uri.parse(url).getHost();
         if (h == null) return "API";
         h = h.replaceFirst("^api\\.", "").replaceFirst("\\..*$", "");
         return h.isEmpty() ? "API" : h.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + h.substring(1);
+    }
+
+    /** What a field is for, over it: a hint is gone once the field is filled. */
+    private static TextView label(Activity a, String s, EditText of) {
+        TextView t = text(a, s, 13, MUTED);
+        of.setId(View.generateViewId());
+        t.setLabelFor(of.getId());
+        return t;
     }
 
     private static EditText field(Activity a, String hint, boolean secret) {

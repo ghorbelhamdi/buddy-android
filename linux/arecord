@@ -11,7 +11,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-tok=$(cat /root/.buddy/mic-token 2>/dev/null) || { echo "arecord: Buddy's microphone is off (open Buddy's Terminal)" >&2; exit 1; }
+sock=${BUDDY_MIC_SOCKET:-/root/.buddy/mic.sock}
+[ -S "$sock" ] || { echo "arecord: Buddy's microphone is off (open Buddy's Terminal)" >&2; exit 1; }
 # nc keeps reading after the request line; Claude Code stops recording by ending this process
-# (on the microphone port the app passes: each Buddy app has its own, and the default is the full Buddy's)
-{ echo "$tok $rate $ch"; exec sleep 2147483647; } | exec nc 127.0.0.1 "${BUDDY_MIC_PORT:-8766}"
+# (busybox's own nc, which takes a socket's path; the 1 is the port it wants to be told all the same)
+{ echo "$rate $ch"; exec sleep 2147483647; } | exec busybox nc "local:$sock" 1

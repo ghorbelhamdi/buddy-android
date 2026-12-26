@@ -1,12 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Compiles apps the way build.sh does (resources, manifest, Java), without dexing or signing, and checks them:
-#   tools/check.sh <app>|all                    apps: tools/editions.list (github, fdroid, play, mcp)
+# Compiles apps the way build.sh does (resources, manifest, Java), without signing them, and checks them:
+#   tools/check.sh <app>|all                    apps: tools/editions.list (github, fdroid, play, mcp, watch,
+#                                               watch-play)
 #   tools/check.sh <app> --simulate-split
 # For each app it says PASS or FAIL: FAIL when the app doesn't compile, tools/strings_check.py finds a problem (in play,
-# Buddy Code, also a text that names a part it doesn't have), or play or mcp breaks a rule of
-# tools/guard.py, or tools/full-tools.txt no longer lists the tools only the full Buddy declares. The guard only counts
-# what it finds in the other apps. It also fails when a class of the screen layer, or one of Buddy MCP's own, names
-# Buddy's core (tools/boundary.sh).
+# Buddy Code, and in the watch app also a text that names a part Buddy Code doesn't have), or play, mcp or a watch app breaks a
+# rule of tools/guard.py, or the watch app calls what its oldest Android doesn't have (tools/api_check.py), or
+# tools/full-tools.txt no longer lists the tools only the full Buddy declares. The guard only counts what it finds in the
+# other apps. It also fails when a class of the screen layer, or one of Buddy MCP's own, names Buddy's core
+# (tools/boundary.sh).
 #
 # --simulate-split compiles the app without the files tools/move-list.txt takes out of app/src/main (for play: main
 # minus those files, plus play) and prints how many javac errors that leaves, in total and per file: the core code
@@ -121,7 +123,8 @@ for app in $APPS; do
   fi
   ok=1
   wording=()
-  if [[ $app == play ]]; then wording=(--wording); fi # (what Buddy Code says about itself is checked too)
+  # (what Buddy Code says about itself is checked too, and what the watch says of either Buddy)
+  if [[ $app == play || $app == watch* ]]; then wording=(--wording); fi
   strings=$(python3 tools/strings_check.py "$app" "${wording[@]}" 2>&1) || ok=0
   # the native libraries build.sh would pack: all of them but those it leaves out of the app
   dirs=() but=() libs=()
@@ -132,10 +135,19 @@ for app in $APPS; do
     mapfile -t libs < <(find -L "${dirs[@]}" -name '*.so' "${but[@]}" | LC_ALL=C sort)
   fi
   mode=(--warn)
-  if [[ $app == play || $app == mcp ]]; then mode=(); fi
+  if [[ $app == play || $app == mcp || $app == watch* ]]; then mode=(); fi
   guard=$(python3 tools/guard.py "$app" "$out/base.apk" "$out/classes" "${libs[@]}" "${mode[@]}" --summary 2>&1) || ok=0
+  # d8 replaces some of the newer calls javac leaves in, so this is about the dex, as in the app
+  api=
+  if [[ $app == watch* ]]; then
+    mkdir -p "$out/dex"
+    api=$(d8 --release --min-api "$(min_sdk "$app")" --lib "$SDK_JAR" --output "$out/dex" \
+      $(find "$out/classes" -name '*.class') 2>&1 && python3 tools/api_check.py "$app" "$out/dex" 2>&1) || ok=0
+    api+=$(python3 tools/plain_paths.py watch-app/src/*/res/drawable/*.xml 2>&1 | sed '1s/^/\n/'; exit "${PIPESTATUS[0]}") || ok=0
+  fi
   if (( ok )); then echo "PASS $app"; else echo "FAIL $app"; failed=1; fi
   printf '%s\n' "$strings" | sed 's/^/  /'
-  printf '%s\n' "$guard" | grep -v '^guard [a-z]*: [^ ]*/' | sed 's/^/  /'
+  printf '%s\n' "$guard" | grep -v '^guard [a-z-]*: [^ ]*/' | sed 's/^/  /'
+  if [[ -n $api ]]; then printf '%s\n' "$api" | sed 's/^/  /'; fi
 done
 exit $failed

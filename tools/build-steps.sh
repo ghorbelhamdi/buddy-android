@@ -26,6 +26,21 @@ min_sdk() {
   editions min-sdk "$1"
 }
 
+# code_of <app>: its version code, which Gradle makes in the same way
+code_of() {
+  local add
+  add=$(editions code-add "$1") || return 1
+  echo $((VERSION_CODE + add))
+}
+
+# can_debug <app>: may BUDDY_DEBUG=1 build it? Only the apps that have something of their own for testing.
+can_debug() {
+  if [[ $1 != mcp && $1 != watch && $1 != watch-play ]]; then
+    echo "BUDDY_DEBUG: only the mcp, watch and watch-play builds can be made debuggable" >&2
+    return 1
+  fi
+}
+
 # leave_out <app>: the names of the native libraries that stay out of the app, separated by spaces, or nothing. Buddy
 # Code runs no downloaded native models while play's Edition.DOWNLOADED_NATIVE is false (a missing field counts as
 # false), so the libraries only those models use stay out of it, as in the Gradle build (app/build.gradle.kts).
@@ -39,9 +54,10 @@ leave_out() {
 # steps_resources <app> <out>: compiles every res folder, builds the manifest, stages the picked assets and links
 # them into <out>/base.apk, with R.java in <out>/gen
 steps_resources() {
-  local app=$1 out=$2 id i min
+  local app=$1 out=$2 id i min code
   id=$(editions id "$app") || return 1
   min=$(min_sdk "$app") || return 1
+  code=$(code_of "$app") || return 1
   mkdir -p "$out/res" "$out/gen"
 
   local base=() overlay=()
@@ -73,13 +89,11 @@ steps_resources() {
   paths assets "$app" || return 1
   for i in "${PATHS[@]}"; do assets+=(-A "$i"); done
 
-  # BUDDY_DEBUG=1: an APK for testing, which Android lets a debugger into and which has Buddy MCP's "Try it"
+  # BUDDY_DEBUG=1: an APK for testing, which Android lets a debugger into and which has Buddy MCP's "Try it", or the
+  # watch app's phone to try it with
   local debug=()
   if [[ ${BUDDY_DEBUG:-} == 1 ]]; then
-    if [[ $app != mcp ]]; then
-      echo "BUDDY_DEBUG: only the mcp build can be made debuggable" >&2
-      return 1
-    fi
+    can_debug "$app" || return 1
     debug=(--debug-mode)
   fi
 
@@ -87,15 +101,21 @@ steps_resources() {
   # --rename-manifest-package, which leaves an activity-alias's targetActivity relative
   aapt2 link "${debug[@]}" -I "$SDK_JAR" --manifest "$out/AndroidManifest.xml" --custom-package "$NAMESPACE" \
     --min-sdk-version "$min" --target-sdk-version "$TARGET_SDK" \
-    --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
+    --version-code "$code" --version-name "$VERSION_NAME" \
     "${overlay[@]}" "${assets[@]}" --java "$out/gen" -o "$out/base.apk" "${base[@]}"
 }
 
-# steps_java <app> <out>: compiles the app's Java folders and <out>/gen into <out>/classes
+# steps_java <app> <out>: compiles the app's Java folders and <out>/gen into <out>/classes; with BUDDY_DEBUG=1 also the
+# folders that only a build for testing has
 steps_java() {
-  local app=$1 out=$2
+  local app=$1 out=$2 folders
   paths java "$app" || return 1
+  folders=("${PATHS[@]}")
+  if [[ ${BUDDY_DEBUG:-} == 1 ]]; then
+    paths java-debug "$app" || return 1
+    folders+=("${PATHS[@]}")
+  fi
   mkdir -p "$out/classes"
-  find "${PATHS[@]}" "$out/gen" -name '*.java' | LC_ALL=C sort >"$out/sources.txt"
+  find "${folders[@]}" "$out/gen" -name '*.java' | LC_ALL=C sort >"$out/sources.txt"
   javac --release 8 -classpath "$SDK_JAR" -Xlint:-options -encoding UTF-8 -d "$out/classes" @"$out/sources.txt"
 }

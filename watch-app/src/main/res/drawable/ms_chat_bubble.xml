@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Rounded "chat_bubble" (Apache-2.0). viewBox="0 -960 960 960" -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M240,-240L148,-148Q129,-129,104.5,-139.5Q80,-150,80,-177L80,-800Q80,-833,103.5,-856.5Q127,-880,160,-880L800,-880Q833,-880,856.5,-856.5Q880,-833,880,-800L880,-320Q880,-287,856.5,-263.5Q833,-240,800,-240L240,-240ZM206,-320L800,-320L800,-800L160,-800L160,-275L206,-320ZM160,-320L160,-800L160,-320Z" />
+    </group>
+</vector>

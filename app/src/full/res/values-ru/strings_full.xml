@@ -36,7 +36,7 @@
     <string name="onboarding_safety_auto_title">Действовать самостоятельно</string>
     <string name="onboarding_safety_auto_text">Без запросов: агент просто делает то, что вы попросили, например включает камеру или свет.</string>
     <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
-    <string name="onboarding_safety_note">Это можно изменить для каждого приложения в любое время: «Настройки» → Безопасность и подтверждения → «Разрешения для приложений». Выберите для приложения режим «Доверие», чтобы агент работал там без запросов, или «Строгий», чтобы Buddy сам спрашивал вас.</string>
+    <string name="onboarding_safety_note">Это можно изменить для каждого приложения в любое время: «Настройки» → Безопасность и подтверждения → «Разрешения для приложений». Выберите для приложения режим «Доверие», чтобы агент работал там без запросов, или «Сначала спросить», чтобы Buddy сам спрашивал вас.</string>
     <!-- "Settings" = Android's Settings app. -->
     <string name="onboarding_try_text">Попробуйте первую задачу. Buddy откроет «Настройки» и прочитает их за вас.</string>
     <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
@@ -103,8 +103,7 @@
     <string name="bubble_pill_hold_hint">удерживайте пузырёк, чтобы остановить и не только</string>
     <!-- %1$s: the current status text. -->
     <string name="bubble_pill_status_hold_hint">%1$s · удерживайте пузырёк, чтобы остановить и не только</string>
-    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide
-         (about 12 characters); longer labels are cut off. -->
+    <!-- Hold menu: the actions in a column out of the bubble while it is held, each with its name beside it. Keep them short. -->
     <string name="menu_stop_task">Остановить</string>
     <string name="menu_pause">Пауза</string>
     <!-- Dictate an extra instruction for the agent while it works. -->
@@ -194,7 +193,6 @@
     <string name="steps_none">В этом чате пока нет шагов.</string>
     <string name="steps_run">%1$s · %2$s · шагов: %3$d · %4$s</string>
     <string name="steps_run_live">%1$s · пока шагов: %2$d</string>
-    <string name="steps_context">контекст %1$s</string>
     <string name="steps_no_actions">В этом запуске не было действий на телефоне.</string>
     <string name="steps_earlier">Ранние шаги не показаны: %1$d.</string>
     <string name="steps_done">завершён</string>
@@ -219,8 +217,10 @@
     <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
     <string name="setup_step_name_a11y">Включите сервис специальных возможностей</string>
     <string name="setup_outside_background">Работать в фоне</string>
+    <string name="setup_outside_background_short">Агенты в ваших собственных сеансах работают на скрытом экране, а вы продолжаете пользоваться телефоном. Нужен фоновый режим.</string>
     <string name="setup_outside_background_info">Агенты в ваших собственных сеансах работают на скрытом экране, как чат в фоновом режиме: вы продолжаете пользоваться телефоном, а они работают и при заблокированном. Карточки и вопросы по-прежнему приходят вам. Шаг, где нужны ваши глаза, например вход в аккаунт, выводит приложение на ваш экран. Нужен настроенный фоновый режим.</string>
-    <string name="setup_live_agent">Живой голос использует</string>
+    <string name="setup_live_agent">Агент для живого голоса</string>
+    <string name="setup_assist_opens">Кнопка ассистента открывает</string>
     <string name="setup_live_agent_default">По умолчанию</string>
     <string name="setup_live_agent_info">Живой голос, запущенный удержанием пузыря или кнопки питания, открывает новый чат с этим агентом. «По умолчанию» — ваш агент по умолчанию (сейчас %1$s).</string>
     <string name="setup_live_continue">Продолжать последний чат</string>
@@ -228,6 +228,7 @@
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Управление телефоном</string>
     <string name="phone_control_info">Разрешить агентам читать содержимое экрана, нажимать и вводить текст, а также показывать плавающий значок. Чат и вложения работают и при отключённой функции.</string>
+    <string name="phone_control_short">Агенты могут читать, нажимать и печатать за вас</string>
     <string name="chat_only">Продолжить только с чатом</string>
     <string name="phone_control_off">Управление телефоном отключено в настройках Buddy.</string>
     <string name="setup_chat_bubble">Пузырёк чата</string>
@@ -247,6 +248,10 @@
     <string name="setup_tap_panel_info">Открывает плавающий чат поверх текущего приложения. Удерживайте пузырёк, чтобы открыть другие действия.</string>
     <!-- Explains the "Full app" choice. -->
     <string name="setup_tap_app_info">Открывает чат во весь экран в Buddy. Удерживайте пузырёк, чтобы открыть другие действия.</string>
+    <string name="settings_bubble_panel">Нажатие открывает чат</string>
+    <string name="settings_bubble_talk">Нажатие включает микрофон</string>
+    <string name="settings_bubble_app">Нажатие открывает Buddy на весь экран</string>
+    <string name="settings_bubble_off">Пузырь выключен</string>
     <!-- Setting: the size of the floating chat panel. Title above two short choices. -->
     <string name="setup_panel_size">Размер панели чата</string>
     <!-- Choice: the panel fills the screen. Keep it short. -->
@@ -258,6 +263,7 @@
     <string name="setup_tap_to_talk_info">Одно нажатие включает микрофон: скажите, что нужно, и сообщение отправится, когда вы сделаете паузу. Удерживайте пузырёк, чтобы открыть чат и не только.</string>
     <string name="setup_voice_cards">Отвечать на карточки голосом</string>
     <string name="setup_voice_cards_info">После того как карточка прочитана вслух, Buddy слушает: скажите «одобрить» или «отклонить» либо нужный вариант. Требуется «Читать ответы вслух». Не работает на заблокированном телефоне. Ответить может любой, кто находится рядом.</string>
+    <string name="setup_voice_cards_short">Ответить сможет любой, кто рядом и слышит</string>
     <string name="voice_card_approval">Buddy нужно ваше подтверждение. %1$s</string>
     <string name="voice_card_question">Buddy спрашивает: %1$s Варианты: %2$s</string>
     <string name="voice_card_hint">Скажите одобрить или отклонить.</string>
@@ -269,7 +275,8 @@
     <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
     <string name="setup_check_updates_info">У вас Buddy %1$s. Или попросите любого агента: «обновись».</string>
     <string name="setup_ask_new_apps">Спрашивать о каждом новом приложении</string>
-    <string name="setup_ask_new_apps_info">Когда агент впервые работает в приложении, которое вы не настроили в разделе «%1$s», Buddy спрашивает, может ли он работать там сам или должен сначала спросить, и запоминает ответ для этого приложения. Только в чатах в режиме «Спрашивать» и никогда для банковских и платёжных приложений, Настроек и магазинов приложений: они спрашивают всегда.</string>
+    <string name="setup_ask_new_apps_info">Когда агент впервые работает в приложении, которое вы не настроили в разделе «%1$s», Buddy спрашивает, может ли он работать там сам или должен сначала спросить, и запоминает ответ для этого приложения. Только в чатах в режиме «По приложениям» и никогда для банковских и платёжных приложений, Настроек и магазинов приложений: они спрашивают всегда.</string>
+    <string name="setup_ask_new_apps_short">Один раз для каждого приложения. Банки, Настройки и магазины приложений спрашивают всегда</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <!-- Android's installer is open. Install is the installer's button: use the label Android shows in your language. -->
@@ -304,6 +311,18 @@
     <string name="background_using_screen">Buddy ненадолго использует экран…</string>
     <string name="background_ready">Готово</string>
     <string name="background_ready_info">Включается для каждого чата отдельно: Настройки чата → Работать в фоне.</string>
+    <string name="background_ready_short">Агенты могут работать на экране, который вы не видите.</string>
+    <string name="settings_background_ready">Фоновый режим готов</string>
+    <string name="settings_background_asleep">Фоновый режим не запущен</string>
+    <string name="background_mute_short">Они молчат, пока ими пользуется агент</string>
+    <string name="background_keep">Чтобы он работал</string>
+    <string name="background_restart_short">Один раз нужен Wi-Fi</string>
+    <string name="debug_lock_short">Buddy включает её снова, когда Android её отключает</string>
+    <string name="background_fixed_short">Открывает порт, доступный другим в вашей сети, но войти можно только с ключом Buddy</string>
+    <string name="background_shell_short">Прочитанное сообщение или страница может попытаться их обмануть</string>
+    <string name="background_shell_ask_short">Если выключить, между обманутым агентом и вашим телефоном ничего не стоит</string>
+    <string name="background_install_short">Тогда спрашивает только карточка Buddy</string>
+    <string name="background_about">Как это работает и что безопасно</string>
     <string name="background_paired">Подключено</string>
     <string name="background_asleep">Вспомогательная программа не запущена. Она запустится с первой фоновой задачей или прямо сейчас. После перезагрузки телефона нажмите «Запустить сейчас»: Buddy сам включит для этого отладку по Wi-Fi (телефон должен быть подключён к Wi-Fi).</string>
     <string name="background_start_now">Запустить сейчас</string>
@@ -311,14 +330,16 @@
     <string name="background_needs_linux">Фоновому режиму нужен встроенный Linux. Сначала установите агента.</string>
     <string name="background_needs_service">Сначала включите сервис специальных возможностей Buddy.</string>
     <string name="background_no_dialog">Buddy не успел увидеть окно подключения. Попробуйте ещё раз.</string>
-    <string name="background_remove">Удалить</string>
+    <string name="background_remove">Удалить фоновый режим</string>
+    <string name="background_remove_title">Удалить фоновый режим?</string>
     <string name="background_remove_text">Buddy забудет подключение и остановит вспомогательную программу. Чаты снова будут работать на настоящем экране.</string>
     <string name="background_default">Новые чаты работают в фоне</string>
     <string name="background_default_info">У каждого чата по-прежнему есть свой переключатель в настройках чата.</string>
-    <string name="background_restart">Запускать снова после перезагрузки</string>
+    <string name="background_restart">После перезагрузки</string>
     <string name="background_restart_info">После перезагрузки телефона Buddy сам включит отладку по Wi-Fi и запустит вспомогательную программу, как только телефон будет разблокирован. После перезагрузки нужен Wi-Fi, причём сеть, в которой отладка по Wi-Fi разрешена всегда. Если не получилось, нажмите «Запустить сейчас».</string>
     <string name="background_restart_cant">Этот телефон не позволяет Buddy самому включать отладку по Wi-Fi, поэтому здесь это не сработает: после перезагрузки нажмите «Запустить сейчас».</string>
     <string name="chat_bg_connected">Подключено</string>
+    <string name="chat_bg_pill">Скрыто</string>
     <string name="chat_bg_disconnected">Не подключено</string>
     <string name="chat_bg_not_set_up">Не настроено</string>
     <string name="chat_bg_checking">Проверка…</string>
@@ -346,6 +367,8 @@
     <string name="hub_tool_phone_shell">Команда на телефоне: %1$s</string>
     <string name="chat_background_short">Агент работает на отдельном экране, а вы пользуетесь телефоном.</string>
     <string name="chat_shell_ask_short">Карточка подтверждения сначала показывает каждую команду телефона. Если выключить, между обманутым агентом и вашим телефоном ничего не останется.</string>
+    <string name="schedule_wake_line">Пока идёт работа, экран видят все, кто рядом</string>
+    <string name="chat_shell_ask_line">Если выключить, обманутый агент может выполнить команду</string>
     <string name="tool_install_apk">Установить приложение</string>
     <string name="tool_install_apk_info">Открывает установщик Android для приложения, собранного агентом; «Установить» нажимаете вы</string>
     <string name="tool_wait_for_install">Ожидание установки</string>
@@ -365,7 +388,7 @@
     <string name="tool_sms_list_info">Недавние SMS; нужен фоновый режим</string>
     <string name="hub_tool_call_log">Читает журнал звонков</string>
     <string name="hub_tool_sms_list">Читает SMS</string>
-    <string name="background_older">Помощник из версии до обновления ещё работает, поэтому фоновые чаты могут работать. Чтобы запустить новый, Buddy один раз нужна отладка по Wi-Fi: нажмите «Запустить сейчас».</string>
+    <string name="background_older">Помощник из версии до обновления ещё работает. Чтобы запустить новый, Buddy один раз нужна отладка по Wi-Fi: нажмите «Запустить сейчас».</string>
     <string name="routines_row">Задачи, сохранённые, чтобы повторять их за секунды</string>
     <plurals name="routines_row_saved">
         <item quantity="one">%d сценарий</item>
@@ -378,7 +401,7 @@
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Не выключать отладку по Wi-Fi</string>
     <string name="debug_lock_info">Если телефон её выключит, Buddy включит её снова (в сети Wi-Fi), чтобы помощник всегда мог запуститься.</string>
-    <string name="background_fixed">Запускать снова без Wi-Fi</string>
+    <string name="background_fixed">Без Wi-Fi</string>
     <string name="background_fixed_info">Некоторые телефоны останавливают вспомогательную программу, когда подключают или отключают кабель, а для нового запуска обычно нужен Wi-Fi. Если это включено, отладка телефона до его перезагрузки принимает подключения и на постоянном порту, и Buddy может запустить программу где угодно. Другие устройства в той же сети могут обратиться к этому порту, но для входа им нужен ключ Buddy. Если телефон спросит, разрешить ли отладку незнакомому устройству, откажите.</string>
     <string name="background_fixed_on">Порт открыт до перезагрузки телефона. До этого отладка по Wi-Fi может быть выключена. После перезагрузки вспомогательной программе один раз нужен Wi-Fi.</string>
     <string name="background_fixed_later">Заработает, когда вспомогательная программа в следующий раз запустится по Wi-Fi.</string>
@@ -400,7 +423,8 @@
     <string name="takeover_give_back">Вернуть</string>
     <string name="takeover_more_time">Ещё время</string>
     <string name="takeover_stop">Остановить здесь</string>
-    <string name="takeover_reminder">%1$s ждёт уже минуту, пока у вас его экран. Напишите ему что-нибудь (он получит экран обратно вместе с этим) или:</string>
+    <string name="takeover_reminder">%1$s ждёт свой экран. Если напишешь сообщение, экран вернётся вместе с ним.</string>
+    <string name="wake_unlock">Разблокировать</string>
     <string name="takeover_note_back">Его экран был у вас %1$s, и вы его вернули</string>
     <string name="takeover_note_stopped">Вы остановили его в его приложении</string>
     <string name="takeover_failed">Не удалось вернуть приложение: %1$s</string>

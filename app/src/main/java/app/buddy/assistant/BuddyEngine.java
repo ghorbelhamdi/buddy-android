@@ -26,6 +26,17 @@ final class BuddyEngine {
     /** Live progress the engine rewrites after every step (see OnPhone.workLine), in the on-phone folder. */
     static final String STATUS = "engine-status";
 
+    /**
+     * The free memory a start nobody asked for needs (WarmUp), in bytes: the expert cache of 3 GiB, about 2.4 GiB beside
+     * it, and 1 GiB that stays for the other apps, which Android would close otherwise.
+     */
+    static final long ROOM = (3072L + 2458 + 1024) << 20;
+
+    /** free: as Android reports it (0: it doesn't say). */
+    static boolean hasRoom(long free) {
+        return free <= 0 || free >= ROOM;
+    }
+
     static boolean hasOverlay(File models) {
         return new File(models, OVERLAY).isFile();
     }
@@ -62,12 +73,12 @@ final class BuddyEngine {
         boolean adaptive = "adaptive".equals(target);
         boolean npu = adaptive || "npu".equals(target);
         if ("layers".equals(target)) {
-            // every layer on the GPU (Vulkan), routed experts from the 2-bit overlay through a 3 GiB cache (5 left too little memory for other apps, such as a screen recorder), MTP drafts
+            // every layer on the GPU (Vulkan), routed experts from the 2-bit overlay through a cache of 3 GiB, up to 4 when the memory is free (5 left too little for other apps, such as a screen recorder), MTP drafts
             File overlay = new File(first.getParentFile(), OVERLAY);
             if (!overlay.isFile()) throw new IllegalArgumentException("Missing expert overlay.");
             List<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/linker64",
                     new File(nativeDir, BINARY).getAbsolutePath(), "--gguf-dot", "--mtp", "--thermal",
-                    "--cache-mib", "3072", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
+                    "--cache-mib", "3072", "--cache-max-mib", "4096", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
                     first.getAbsolutePath(), second.getAbsolutePath(), "serve", Integer.toString(port), ID));
             ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(nativeDir);
             pb.environment().put("LD_LIBRARY_PATH", nativeDir.getAbsolutePath() + ":/system/lib64:/vendor/lib64");

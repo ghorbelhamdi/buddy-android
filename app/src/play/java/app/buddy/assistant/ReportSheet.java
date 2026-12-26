@@ -117,9 +117,9 @@ final class ReportSheet {
         if (!offered()) return;
         android.widget.ImageButton b = iconButton(a, R.drawable.ms_flag, a.getString(R.string.report_title), MUTED);
         b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        b.setPadding(dp(a, 9), dp(a, 9), dp(a, 9), dp(a, 9)); // (as the row's other buttons, Ui.replyAction)
+        b.setPadding(dp(a, 14), dp(a, 14), dp(a, 14), dp(a, 14)); // (as the row's other buttons, Ui.replyAction)
         b.setOnClickListener(v -> show(a, s, m, text));
-        row.addView(b, new LinearLayout.LayoutParams(dp(a, 34), dp(a, 34)));
+        row.addView(b, new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
     }
 
     /** The user's message this reply answers; null when there is none, or when it is a notification a rule passed on. */

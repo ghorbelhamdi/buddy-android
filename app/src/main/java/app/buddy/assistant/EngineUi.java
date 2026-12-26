@@ -334,6 +334,8 @@ final class EngineUi {
         /** The chat it was last painted for, and whether it showed that run's progress (it stays through the steps). */
         private String chat;
         private boolean shown;
+        /** What the engine did when it was last painted live, or null: the running line says it beside a live picture. */
+        Status status;
         /** As it was last folded (see fold): null before. */
         private Boolean foldedDrawn;
 
@@ -420,12 +422,21 @@ final class EngineUi {
             }
             rest.addView(tiles, gap(c, 10));
 
-            note = text(c, "", 12, AMBER);
+            note = text(c, "", 12, WARN);
             rest.addView(note, gap(c, 8));
+        }
+
+        /** What stands left of the title: a share or a time in its ring, or the speed on its own. */
+        private void lead(CharSequence what, boolean ringed) {
+            ring.setVisibility(ringed ? View.VISIBLE : View.GONE);
+            rf.setVisibility(ringed || !Boolean.TRUE.equals(foldedDrawn) ? View.VISIBLE : View.GONE); // (folded, only the ring is left of it)
+            lead.setSingleLine(ringed);
+            lead.setText(what);
         }
 
         void fold(boolean on) {
             foldedDrawn = on;
+            rf.setVisibility(on && ring.getVisibility() != View.VISIBLE ? View.GONE : View.VISIBLE);
             int edge = dp(c, on ? 2 : 12);
             view.setPaddingRelative(dp(c, 12), edge, dp(c, 12), edge);
             LinearLayout.LayoutParams size = (LinearLayout.LayoutParams) rf.getLayoutParams();
@@ -476,10 +487,11 @@ final class EngineUi {
             // were taller than the screen, and the question's buttons were below its edge until the picture was closed)
             boolean kept = !live && shown && p != null && !asking;
             waiting(kept);
-            if (live) update(p);
-            shown = live || kept || (asking && shown);
+            // (before update, which asks whether it is folded: a card made while the model writes hasn't been folded yet)
             boolean folded = folded(ses.id);
             if (foldedDrawn == null || foldedDrawn != folded) fold(folded); // (folded or opened in the other place)
+            if (live) update(p);
+            shown = live || kept || (asking && shown);
             // Between requests the slim working line already says what is happening and has Stop.
             view.setVisibility(live || kept && !folded ? View.VISIBLE : View.GONE);
             return live;
@@ -510,13 +522,13 @@ final class EngineUi {
                 under.setText(R.string.engine_loading_info);
                 under.setVisibility(View.VISIBLE);
                 ring.set(0, 0);
-                lead.setText(Rules.Rule.duration(c, Math.max(1, soFar)));
+                lead(Rules.Rule.duration(c, Math.max(1, soFar)), true);
             } else if (reading) {
                 int total = Math.max(1, p.total), reused = Math.min(p.reused, p.done), read = p.done - reused;
                 title.setText(R.string.engine_title_reading);
                 under.setVisibility(View.GONE);
                 ring.set((float) reused / total, (float) read / total);
-                lead.setText((int) Math.floor(100.0 * p.done / total) + "%");
+                lead((int) Math.floor(100.0 * p.done / total) + "%", true);
                 bar.set(new float[]{(float) reused / total, (float) read / total, (float) (total - p.done) / total},
                         new int[]{Theme.withAlpha(ACCENT, 0x73), ACCENT, CARD2});
                 legendText[0].setText(c.getString(R.string.engine_saved, whole(reused)));
@@ -533,12 +545,22 @@ final class EngineUi {
                 title.setText(R.string.engine_title_writing);
                 under.setText(c.getString(R.string.engine_tokens_in, whole(p.done), Rules.Rule.duration(c, Math.max(1, soFar))));
                 under.setVisibility(View.VISIBLE);
-                ring.set(0, 1);
-                lead.setText(num(p.tps, 1));
+                // (a speed has no end to reach: a ring around it would say nothing)
+                android.text.SpannableString s = new android.text.SpannableString(num(p.tps, 1) + "\n" + c.getString(R.string.engine_unit_tps));
+                int cut = s.toString().indexOf('\n');
+                s.setSpan(new android.text.style.RelativeSizeSpan(1.3f), 0, cut, 0);
+                s.setSpan(new android.text.style.RelativeSizeSpan(0.85f), cut, s.length(), 0);
+                s.setSpan(new android.text.style.ForegroundColorSpan(MUTED), cut, s.length(), 0);
+                lead(s, false);
                 wide.set(p.speeds);
                 boolean known = p.prompt > 0;
                 speed.view.setVisibility(known ? View.VISIBLE : View.GONE);
-                if (known) {
+                if (known && p.context > 0) { // how much of the model's window the request and its answer take
+                    float full = Math.min(1f, (float) (p.prompt + p.done) / p.context);
+                    speed.label.setText(R.string.chat_context);
+                    speed.value.setText(c.getString(R.string.chat_context_full, Math.round(100 * full)));
+                    reusedBar.set(new float[]{full, 1 - full}, new int[]{full >= 0.8f ? WARN : ACCENT, Theme.blend(TEXT, CARD2, 0.12f)});
+                } else if (known) {
                     float part = Math.min(1f, (float) p.reused / p.prompt);
                     speed.label.setText(R.string.engine_reused_label);
                     speed.value.setText(valueUnit(c, String.valueOf(Math.round(100 * part)), "%"));
@@ -554,11 +576,11 @@ final class EngineUi {
                     heat.set(p.skin, p.limit);
                 }
             }
-            Status status = new Status(c, p);
+            status = new Status(c, p);
             boolean warm = status.warm;
             String n = status.note;
             summary.setText(status.line);
-            summary.setTextColor(warm || p.cooling ? AMBER : TEXT);
+            summary.setTextColor(warm || p.cooling ? WARN : TEXT);
             summary.setContentDescription(summary.getText() + (reading ? ", " + lead.getText() : "") + (n.isEmpty() ? "" : ", " + n));
             note.setText(n);
             note.setVisibility(n.isEmpty() || view.getAlpha() < 1f ? View.GONE : View.VISIBLE);
@@ -861,7 +883,7 @@ final class EngineUi {
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 10));
             bp.topMargin = dp(c, 12);
             view.addView(bar, bp);
-            facts = text(c, "", 13, TEXT2); // tokens read of all · speed · time left (or that it pauses to cool)
+            facts = text(c, "", 13, TEXT2); // time left (or that it pauses to cool) · tokens read of all · speed
             view.addView(facts, gap(c, 10));
             Button stop = protect(button(c, c.getString(R.string.chat_stop), false));
             stop.setTextColor(ERR);
@@ -898,12 +920,13 @@ final class EngineUi {
                     float part = (float) p.done / p.total;
                     pct.setText(valueUnit(c, String.valueOf((int) Math.floor(100 * part)), "%"));
                     bar.set(new float[]{part, 1 - part}, new int[]{ACCENT, track});
+                    // (how long it takes first; the tokens and the speed after it show that it goes on)
                     String f = c.getString(R.string.ready_tokens, whole(p.done), whole(p.total));
-                    if (p.cooling) f += " · " + c.getString(R.string.heat_state_pause);
+                    if (p.cooling) f = c.getString(R.string.heat_state_pause) + " · " + f;
                     else if (p.tps > 0) {
                         f += " · " + num(p.tps, 1) + " " + c.getString(R.string.engine_unit_tps);
                         int left = (int) Math.round((p.total - p.done) / p.tps);
-                        if (left > 0) f += " · " + c.getString(R.string.engine_time_left_short, Rules.Rule.duration(c, left));
+                        if (left > 0) f = c.getString(R.string.engine_time_left_short, Rules.Rule.duration(c, left)) + " · " + f;
                     }
                     facts.setText(f);
                 } else {

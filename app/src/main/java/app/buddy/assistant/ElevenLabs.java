@@ -8,7 +8,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -73,7 +72,7 @@ final class ElevenLabs implements CloudSpeech.Source {
 
     static void cancelSignIn() {
         Process p = signing;
-        if (p != null) p.destroyForcibly();
+        if (p != null) Linux.stop(p);
     }
 
     /** ElevenLabs' tool signs in and makes a key; its approval page opens on the user's screen. Not the main thread. */
@@ -156,7 +155,7 @@ final class ElevenLabs implements CloudSpeech.Source {
 
     private static String signInNow(Context c) {
         clipboardUntil = System.currentTimeMillis() + 20 * 60_000;
-        File host = new File(Linux.root(c), DIR.substring(1) + "/run/key.env");
+        String host = DIR + "/run/key.env";
         String out;
         try {
             // the tool itself (its binary for this phone's processor), once; then its sign-in, with the link printed
@@ -209,15 +208,16 @@ final class ElevenLabs implements CloudSpeech.Source {
         }
         String key = null;
         try {
-            if (host.isFile()) {
-                for (String l : new String(java.nio.file.Files.readAllBytes(host.toPath()), StandardCharsets.UTF_8).split("\n")) {
+            String env = LinuxPath.text(Linux.root(c), host, 1 << 16);
+            if (env != null) {
+                for (String l : env.split("\n")) {
                     l = l.trim();
                     if (l.startsWith("ELEVENLABS_API_KEY=")) key = l.substring(19).trim().replaceAll("^[\"']|[\"']$", "");
                 }
             }
         } catch (Exception ignored) {
         } finally {
-            host.delete(); // (the key lives in Buddy's encrypted store only)
+            LinuxPath.delete(Linux.root(c), host); // (the key lives in Buddy's encrypted store only)
         }
         if (key == null || key.isEmpty()) {
             if (signedIn(c)) return null; // (taken from the clipboard meanwhile)

@@ -17,7 +17,7 @@
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
     <string name="first_app_question">هذه أول مرة يعمل فيها وكيل في %1$s. هل يعمل هناك بمفرده أم يسألك أولًا؟ يمكنك تغيير ذلك لاحقًا في «%2$s».</string>
     <string name="first_app_trust">%1$s: يعمل بمفرده</string>
-    <string name="first_app_hard">%1$s: يسألني أولًا</string>
+    <string name="first_app_hard">%1$s: يحتاج الإرسال والدفع والحذف إلى موافقتي</string>
 
     <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
     <string name="background_brought">تم النقل إلى شاشتك: هذه الخطوة تحتاج إليك. وضع الخلفية متوقف الآن لهذه المحادثة.</string>
@@ -56,10 +56,12 @@
     <string name="routines_blanks">الفراغات: %1$s</string>
     <string name="routines_last_run">آخر تشغيل %1$s</string>
     <string name="routines_stopped_at">توقف عند الخطوة %1$d</string>
+    <string name="routines_stopped_last">توقف عند الخطوة %1$d في المرة الأخيرة</string>
     <string name="routines_card_waiting">هناك بطاقة تنتظر ردك: يبدأ الإجراء بمجرد أن ترد عليها.</string>
     <string name="routines_hidden">التشغيل على الشاشة المخفية</string>
     <string name="routines_hidden_info">تعمل الإجراءات التي تبدؤها من هنا على شاشة خاصة بها، فتواصل استخدام الهاتف. وتظل البطاقات والأسئلة تظهر لك.</string>
     <string name="routines_run">تشغيل</string>
+    <string name="routines_show_steps">الخطوات</string>
     <string name="routines_running">قيد التشغيل…</string>
     <string name="routines_delete">حذف</string>
     <string name="routines_delete_title">حذف «%1$s»؟</string>

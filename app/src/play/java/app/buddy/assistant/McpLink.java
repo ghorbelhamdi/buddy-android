@@ -226,7 +226,7 @@ final class McpLink {
 
     // ------------------------------------------------------------------ the record
 
-    // the names of the settings: Backup.OWN has them too, so that no backup takes them along
+    // the names of the settings: BackupKeys.OWN has them too, so that no backup takes them along
     private static final String PKG = "tool_provider", CERT = "tool_provider_cert", LABEL = "tool_provider_label";
 
     private static SharedPreferences prefs(Context c) {

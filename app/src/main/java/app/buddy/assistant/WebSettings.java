@@ -129,11 +129,10 @@ final class WebSettings {
         if ("mirror".equals(section)) {
             JSONObject form = new JSONObject(value);
             String alpine = Mirrors.address(form.getString("alpine"));
-            String registry = form.getString("npm").trim();
-            String npm = registry.isEmpty() ? "" : Mirrors.address(registry);
+            String npm = Mirrors.npm(form.getString("npm"));
             if (alpine == null || npm == null || !WebDevices.confirm(c, device, key, c.getString(R.string.setup_mirror)
                     + "\n" + alpine + "\n" + npm)) return failed(c);
-            Prefs.setMirrorCustom(c, alpine, npm.isEmpty() ? "" : npm + "/");
+            Prefs.setMirrorCustom(c, alpine, npm);
             Prefs.setMirror(c, Mirrors.CUSTOM);
             Mirrors.apply(c);
             return new JSONObject().put("ok", true);
@@ -628,6 +627,7 @@ final class WebSettings {
         out.add(new String[]{"elevenlabs", "ElevenLabs"});
         // (once its address is set, which is done on the phone; the choice and its card say which server it is)
         if (SpeechServer.ready(c)) out.add(new String[]{"server", SpeechServer.label(c)});
+        heading(R.string.voice_you_speak);
         choice("input", t(R.string.setup_voice_input), t(res("setup_voice_input_" + Prefs.voiceEngine(c))), Prefs.voiceEngine(c), in.toArray(new String[0][]), v -> {
             if ("parakeet".equals(Prefs.voiceEngine(c)) && !"parakeet".equals(v)) Parakeet.stopLater();
             Prefs.setVoiceEngine(c, v);
@@ -644,7 +644,7 @@ final class WebSettings {
             } else if (Linux.installed(c) && OnPhonePanel.busy == null) {
                 long need = Math.max(0, Parakeet.size() - Parakeet.progress(c));
                 action("download", t(R.string.onphone_metered_text, "Parakeet", Formatter.formatShortFileSize(c, need)),
-                        t(R.string.parakeet_source, Parakeet.SHERPA), R.string.onphone_download, v -> {
+                        t(R.string.parakeet_source), R.string.onphone_download, v -> {
                             if (Linux.root(c).getUsableSpace() < need + Parakeet.copyRoom(c) + 500L * 1024 * 1024)
                                 throw new IllegalStateException();
                             SetupActivity.beginParakeet(c);
@@ -653,16 +653,29 @@ final class WebSettings {
         }
         choice("pause", t(R.string.setup_voice_pause), t(R.string.setup_voice_pause_info), String.valueOf(Prefs.voicePauseMs(c)),
                 new String[][]{{"0", t(R.string.setup_voice_auto)}, {"1000", t(R.string.rules_seconds, 1)},
-                        {"2000", t(R.string.rules_seconds, 2)}, {"3000", t(R.string.rules_seconds, 3)}},
+                        {"2000", t(R.string.rules_seconds, 2)}, {"3000", t(R.string.rules_seconds, 3)},
+                        {"-1", t(R.string.setup_voice_pause_off)}},
                 v -> Prefs.setVoicePauseMs(c, Long.parseLong(v)));
         choice("max", t(R.string.setup_voice_max), "", String.valueOf(Prefs.voiceMaxMs(c)),
                 new String[][]{{"0", t(R.string.setup_voice_no_limit)}, {"60000", t(R.string.rules_minutes, 1)},
                         {"120000", t(R.string.rules_minutes, 2)}, {"300000", t(R.string.rules_minutes, 5)}},
                 v -> Prefs.setVoiceMaxMs(c, Long.parseLong(v)));
+        link(R.string.setup_languages, 0, "languages");
+        toggle("listen", R.string.setup_pause_listening, R.string.setup_pause_listening_info,
+                Prefs.pauseMediaForListening(c), on -> Prefs.setPauseMediaForListening(c, on));
+        heading(R.string.voice_buddy_speaks);
+        toggle("speak", R.string.setup_read_aloud, R.string.setup_read_aloud_info, Prefs.speakReplies(c), on -> {
+            Prefs.setSpeakReplies(c, on);
+            if (!on) Voice.stopSpeaking();
+        }, Prefs.voiceCards(c) || !"phone".equals(Prefs.speechEngine(c)) ? "true" : "");
+        // (the card names the service the replies go to)
+        if (!"phone".equals(Prefs.speechEngine(c))) changes.get("speak").detail = t(R.string.setup_voice) + " · "
+                + ("chatgpt".equals(Prefs.speechEngine(c)) ? "ChatGPT"
+                : "server".equals(Prefs.speechEngine(c)) ? SpeechServer.label(c) : "ElevenLabs");
         // Another speech service gets what Buddy reads aloud (replies, cards): the phone agrees to it.
         ArrayList<String> outside = new ArrayList<>();
         for (String[] o : out) if (!"phone".equals(o[0]) && !o[0].equals(Prefs.speechEngine(c))) outside.add(o[0]);
-        choice("output", t(R.string.setup_voice_output), t(res("setup_voice_output_" + Prefs.speechEngine(c))), Prefs.speechEngine(c), out.toArray(new String[0][]),
+        choice("output", t(R.string.setup_voice), t(res("setup_voice_output_" + Prefs.speechEngine(c))), Prefs.speechEngine(c), out.toArray(new String[0][]),
                 v -> Prefs.setSpeechEngine(c, v), outside.toArray(new String[0]));
         changes.get("output").state = Prefs.speechServer(c); // (its address, changed on the phone while the card waits)
         if ("phone".equals(Prefs.speechEngine(c))) {
@@ -678,42 +691,33 @@ final class WebSettings {
                 .put("credential", "voice:elevenlabs");
         if (eleven) link(R.string.voice_elevenlabs_voice, R.string.voice_elevenlabs_pick, "eleven");
         else phone(t(R.string.voice_elevenlabs_sign_in), t(R.string.voice_elevenlabs_not_signed_in));
-        action("sample", t(R.string.setup_voice_output), t(R.string.setup_voice_sample), R.string.chat_read_reply, v -> {
+        action("sample", t(R.string.setup_voice), t(R.string.setup_voice_sample), R.string.chat_read_reply, v -> {
             Voice.stopSpeaking();
             Voice.speak(c, t(R.string.setup_voice_sample));
         }, false);
         if (eleven) action("signout", "ElevenLabs", t(R.string.voice_elevenlabs_sign_out_info), R.string.voice_elevenlabs_sign_out,
                 v -> ElevenLabs.signOut(c), false);
-        link(R.string.setup_languages, 0, "languages");
-        full("assist");
-        if (Edition.FULL) toggle("unlock", R.string.setup_assist_unlocked, R.string.setup_assist_unlocked_info, Prefs.assistUnlockedOnly(c),
-                on -> Prefs.setAssistUnlockedOnly(c, on), "false");
-        full("voice");
-        toggle("listen", R.string.setup_pause_listening, R.string.setup_pause_listening_info,
-                Prefs.pauseMediaForListening(c), on -> Prefs.setPauseMediaForListening(c, on));
-        toggle("speak", R.string.setup_read_aloud, R.string.setup_read_aloud_info, Prefs.speakReplies(c), on -> {
-            Prefs.setSpeakReplies(c, on);
-            if (!on) Voice.stopSpeaking();
-        }, Prefs.voiceCards(c) || !"phone".equals(Prefs.speechEngine(c)) ? "true" : "");
-        // (the card names the service the replies go to)
-        if (!"phone".equals(Prefs.speechEngine(c))) changes.get("speak").detail = t(R.string.setup_voice_output) + " · "
-                + ("chatgpt".equals(Prefs.speechEngine(c)) ? "ChatGPT"
-                : "server".equals(Prefs.speechEngine(c)) ? SpeechServer.label(c) : "ElevenLabs");
         if (Prefs.speakReplies(c)) {
             toggle("media", R.string.setup_pause_media, R.string.setup_pause_media_info, Prefs.pauseMediaForSpeech(c),
                     on -> Prefs.setPauseMediaForSpeech(c, on));
             full("voice cards");
         }
+        heading(R.string.voice_power);
+        full("assist");
+        if (!Edition.FULL) row(t(R.string.setup_assist), t(R.string.setup_assist_info)); // (as on the phone)
+        else toggle("unlock", R.string.setup_assist_unlocked, R.string.setup_assist_unlocked_info, Prefs.assistUnlockedOnly(c),
+                on -> Prefs.setAssistUnlockedOnly(c, on), "false");
+        full("voice");
     }
 
     private void languages() throws Exception {
         ArrayList<String> chosen = new ArrayList<>(java.util.Arrays.asList(Prefs.voiceLangs(c).split(",")));
-        choice("default", t(R.string.models_default), "", Prefs.voiceLang(c), Voice.LANGUAGES, v -> {
+        choice("default", t(R.string.models_default), "", Prefs.voiceLang(c), Voice.languages(c), v -> {
             if (!chosen.contains(v)) chosen.add(v);
             Prefs.setVoiceLangs(c, android.text.TextUtils.join(",", chosen));
             Prefs.setVoiceLang(c, v);
         });
-        for (String[] l : Voice.LANGUAGES) toggle(l[0], l[1], "", chosen.contains(l[0]), on -> {
+        for (String[] l : Voice.languages(c)) toggle(l[0], l[1], "", chosen.contains(l[0]), on -> {
             if (on) chosen.add(l[0]);
             else if (chosen.size() > 1) chosen.remove(l[0]);
             Prefs.setVoiceLangs(c, android.text.TextUtils.join(",", chosen));
@@ -722,15 +726,18 @@ final class WebSettings {
     }
 
     private void safety() throws Exception {
+        if (Edition.FULL) heading(R.string.safety_apps);
+        link(R.string.setup_app_permissions, R.string.setup_app_permissions_info, "permissions");
+        full("new apps");
+        heading(R.string.walk_notify);
         link(R.string.setup_rules, R.string.setup_rules_info, "rules");
         toggle("reply", R.string.setup_notice_reply, R.string.setup_notice_reply_info, Prefs.noticeReply(c),
                 on -> Prefs.setNoticeReply(c, on), "true");
-        link(R.string.setup_app_permissions, R.string.setup_app_permissions_info, "permissions");
-        full("new apps");
+        heading(R.string.check_linux);
         toggle("dev", R.string.setup_dev_mode, R.string.setup_dev_mode_info, Prefs.devMode(c), on -> Prefs.setDevMode(c, on), "true");
+        if (Prefs.devMode(c)) row(t(R.string.chat_linux_tools), t(R.string.setup_dev_mode_warning));
         if (Linux.installed(c)) link(R.string.files_title, R.string.files_row_info, "files");
         full("agents tap");
-        if (Prefs.devMode(c)) row(t(R.string.chat_linux_tools), t(R.string.setup_dev_mode_warning));
     }
 
     private static Map<String,String> apps(Context c, boolean self) {
@@ -853,8 +860,9 @@ final class WebSettings {
         for (int i = 0; i < Math.min(20, log.size()); i++) {
             JSONObject e = log.get(i);
             // The reply and raw failure text can contain private notification data.
-            String line = RulesActivity.logLine(c, e.optString("kind"), "…");
-            row(e.optString("app") + " · " + line, android.text.format.DateUtils.formatSameDayTime(e.optLong("at"), System.currentTimeMillis(),
+            String line = Triggers.secret(e) ? t(R.string.chat_incognito) + " · " + RulesActivity.secretLine(c, e.optString("kind"))
+                    : e.optString("app") + " · " + RulesActivity.logLine(c, e.optString("kind"), "…");
+            row(line, android.text.format.DateUtils.formatSameDayTime(e.optLong("at"), System.currentTimeMillis(),
                     java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).toString());
         }
     }
@@ -941,7 +949,8 @@ final class WebSettings {
         if (Prefs.browser(c)) phone(t(R.string.browser_section), t(Browser.state == Browser.State.READY ? R.string.browser_state_running
                 : Browser.state == Browser.State.INSTALLING ? R.string.browser_state_installing
                 : Browser.state == Browser.State.STARTING ? R.string.browser_state_starting
-                : Browser.installed(c) ? R.string.browser_state_idle : R.string.browser_state_not_installed));
+                : Browser.installed(c) ? R.string.browser_state_idle : R.string.browser_state_not_installed)
+                + (Browser.version(c).isEmpty() ? "" : " · Chromium " + Browser.version(c)));
         if (Prefs.browser(c)) action("wipe", t(R.string.browser_wipe_title), t(R.string.browser_wipe_body),
                 R.string.browser_wipe_action, v -> new Thread(() -> Browser.wipe(c)).start(), true);
         heading(R.string.schedules_title);
@@ -1152,6 +1161,16 @@ final class WebSettings {
         row(t(R.string.mcp_title), t(R.string.mcp_intro));
         row(t(R.string.mcp_add), t(R.string.mcp_note)).put("form", "server").put("id", "");
         for (McpServers.S s : new ArrayList<>(McpServers.all())) {
+            if (s.command != null) { // a command is written, changed and first checked on the phone alone
+                if (s.checked) {
+                    toggle("on." + s.id, s.id, t(R.string.mcp_tools_count, s.tools.length()) + "\n" + t(R.string.mcp_use_info),
+                            s.on, on -> McpServers.setOn(c, s, on), "true");
+                    changes.get("on." + s.id).detail = McpStdio.line(s.command); // (what the card lets run)
+                }
+                phone(t(R.string.mcp_kind_command) + " · " + s.id, s.checked ? "" : t(R.string.mcp_not_checked));
+                action("remove." + s.id, s.id, t(R.string.mcp_command_remove_text), R.string.setup_remove, v -> McpServers.remove(c, s.id), false);
+                continue;
+            }
             boolean saved = Secrets.has(c, McpServers.secretName(s.id));
             toggle("on." + s.id, s.id, t(R.string.mcp_tools_count, s.tools.length()) + "\n" + t(R.string.mcp_use_info),
                     s.on, on -> McpServers.setOn(c, s, on), "true");
@@ -1178,7 +1197,7 @@ final class WebSettings {
         } else {
             boolean create = id.isEmpty();
             McpServers.S s = create ? new McpServers.S(McpServers.slug(name)) : McpServers.find(id);
-            if (s == null || create && !McpServers.free(s.id)) return failed(c);
+            if (s == null || s.command != null || create && !McpServers.free(s.id)) return failed(c);
             if (create) s.url = form.getString("url").trim();
             String url = s.url, token = form.getString("token").trim();
             java.net.URI uri = new java.net.URI(url);
@@ -1262,7 +1281,7 @@ final class WebSettings {
         if (!Edition.ON_DEMAND_SERVICE || SetupState.needed(c, SetupState.BATTERY)) result(R.string.check_battery, SetupState.batteryOk(c), t(R.string.check_battery_bad));
         // (as in Check Buddy: with Phone control on, the server counts only with its service, as at 2.9.1)
         result(R.string.check_server, (!Prefs.accessWanted(c) || BuddyCore.get().localScreen() != null) && CheckActivity.health(c),
-                t(R.string.check_server_bad, McpServer.PORT));
+                McpServer.noPort(c));
         if (Linux.installed(c)) {
             long start = System.currentTimeMillis();
             boolean ok = false;
@@ -1376,7 +1395,7 @@ final class WebSettings {
                 boolean models = "models".equals(key);
                 row(t(models ? R.string.storage_models : R.string.files_projects), size).put("page", models ? "models" : "files");
             } else if (key.startsWith("agent:")) row(Account.nameOf(key.substring(6)), size);
-            else if ("browser".equals(key)) phone(t(R.string.storage_browser), size);
+            else if ("browser".equals(key) || "android".equals(key)) phone(t(res("storage_" + key)), size);
             else {
                 boolean steps = "steps".equals(key), tmp = "tmp".equals(key);
                 String title = t(res("storage_" + key));
