@@ -33,7 +33,7 @@ nav{margin-bottom:24px;font-size:15px}
 <main>
 <nav><a href="guide.html">Buddy Code guide</a> · <span>Privacy policy</span></nav>
 <h1 id="buddy-code-privacy-policy">Buddy Code privacy policy</h1>
-<p><em>Last updated: 23 December 2026</em></p>
+<p><em>Last updated: 26 December 2026</em></p>
 <p>Buddy Code is an open-source Android app (Apache 2.0) by Hamdi Ghorbel, on Google Play as <code>app.buddy.code</code>. In the app it is called Buddy. It runs AI agents of your choice in chats on your phone. This policy says what data it handles, where that data goes and why. The source code is public at <a href="https://github.com/ghorbelhamdi/buddy-android">https://github.com/ghorbelhamdi/buddy-android</a>, so every statement here can be checked.</p>
 <h2 id="in-short">In short</h2>
 <ul>
@@ -118,7 +118,7 @@ nav{margin-bottom:24px;font-size:15px}
 <li><strong>Your own MCP servers and computers:</strong> if you add any, agents send them what the task needs.
 </li></ul>
 <h2 id="voice">Voice</h2>
-<p>The microphone is used only after you tap the mic, start live voice, or open Buddy with the assistant gesture, a headset's button or <strong>Talk</strong>.</p>
+<p>The microphone is used only after you tap the mic, start live voice, or open Buddy with the assistant gesture, a headset's button or <strong>Talk</strong>. When you talk on a watch you added, the sound comes from the watch's own microphone. Only if the phone's speech recognizer can't take that sound, it may open the phone's microphone instead: Buddy ends that after about two seconds, and after the second time no longer uses it for a watch.</p>
 <ul>
 <li><strong>Voice input</strong> goes to the engine you pick in Settings: your phone's speech recognizer (often Google's, under its own policy), Claude's dictation (Anthropic) or ChatGPT's (OpenAI).
 </li>
@@ -147,6 +147,10 @@ nav{margin-bottom:24px;font-size:15px}
 <ul>
 <li><strong>Other devices</strong> shows your chats in a browser on a device you pair. The data goes from your phone to that device over Tailscale, a private network you set up yourself (<a href="https://tailscale.com/privacy-policy">https://tailscale.com/privacy-policy</a>), not through us.
 </li>
+<li><strong>A watch</strong> you add gets your chats (never incognito ones) and Buddy's questions, and sends what you write or say there. The sound from its microphone goes to your phone, and there to the engine you picked (see Voice). All of this goes directly between the two over Bluetooth, encrypted. The phone keeps the watch's name, its Bluetooth address, when it was last in touch and a key for it until you remove it.
+</li>
+<li><strong>The app on the watch</strong>, a small one of its own, has no internet permission: Bluetooth to your phone is its only connection. On the watch it keeps the key, your phone's name and Bluetooth address, and its own settings, and none of your chats. The microphone there is used only while the watch shows that it listens. What you type goes through the watch's own keyboard, and <strong>Read aloud</strong> uses the watch's own voice; those aren't part of Buddy. <strong>Remove</strong> on the phone shuts the watch out at once, and <strong>Forget this phone</strong> on the watch deletes the key there.
+</li>
 <li><strong>Phone tools on Tailscale</strong> and <strong>phone tools in your own sessions</strong> let agents on your computers, or in a terminal app on this phone, use the tools above. Each needs a key that Buddy makes. What they read goes to those agents' AI services.
 </li>
 <li><strong>Remote Control</strong> connects a session in Buddy with your Claude app (through Anthropic) or the ChatGPT app (through OpenAI).
@@ -164,23 +168,25 @@ nav{margin-bottom:24px;font-size:15px}
 <p>Every permission of Buddy Code, what it is for, and what happens without it:</p>
 <div class="table"><table><tr><th>Permission</th><th>What it is for</th></tr>
 <tr><td><code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code></td><td>Reaching the services above; waiting while the phone is offline</td></tr>
-<tr><td><code>HIDE_OVERLAY_WINDOWS</code></td><td>Keeping other apps' windows off the small card on which you approve a step</td></tr>
+<tr><td><code>HIDE_OVERLAY_WINDOWS</code></td><td>Keeping other apps' windows off Buddy Code's screens and the small card on which you approve a step</td></tr>
 <tr><td><code>ACCESS_WIFI_STATE</code></td><td>Offering the Wi-Fi network you are on when you set a scheduled message to start there</td></tr>
 <tr><td><code>POST_NOTIFICATIONS</code></td><td>Approvals, finished tasks and work in progress. Without it, you see them only in the app</td></tr>
 <tr><td><code>VIBRATE</code></td><td>A short buzz with an approval card or a reply</td></tr>
 <tr><td><code>RECORD_AUDIO</code>, <code>MODIFY_AUDIO_SETTINGS</code></td><td>Voice input and live voice. Without them, you type</td></tr>
 <tr><td><code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_SPECIAL_USE</code></td><td>Finishing the work you started (a task, an install, a download) while you use other apps, with a notification that says so</td></tr>
+<tr><td><code>FOREGROUND_SERVICE_CONNECTED_DEVICE</code></td><td>Staying in reach of a watch you added, with a notification that says so</td></tr>
 <tr><td><code>FOREGROUND_SERVICE_MICROPHONE</code></td><td>Keeping a live voice call going while you use another app</td></tr>
-<tr><td><code>WAKE_LOCK</code></td><td>Finishing a rule's or a scheduled message's work with the screen off</td></tr>
-<tr><td><code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code></td><td>Asking Android not to hold back rules and scheduled messages. Without it, they may run late</td></tr>
+<tr><td><code>WAKE_LOCK</code></td><td>Finishing a rule's or a scheduled message's work, or a task you started on a watch, with the screen off, and answering a watch you added</td></tr>
+<tr><td><code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code></td><td>Asking Android not to hold back rules and scheduled messages, nor a watch. Without it, they may run late, and the watch may not reach Buddy</td></tr>
 <tr><td><code>SCHEDULE_EXACT_ALARM</code>, <code>RECEIVE_BOOT_COMPLETED</code></td><td>Scheduled messages at their time, also after a restart. Without exact alarms, they come a few minutes late</td></tr>
 <tr><td><code>SET_ALARM</code></td><td>Setting an alarm or a timer in your clock app when you ask for one</td></tr>
 <tr><td><code>READ_CALENDAR</code></td><td>Reading your calendar, as above. Without it, agents can't</td></tr>
 <tr><td><code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_FINE_LOCATION</code></td><td>Your location, as above, never in the background. Without them, agents can't get it</td></tr>
-<tr><td><code>BLUETOOTH_CONNECT</code>, <code>BLUETOOTH</code> (Android 11 and older)</td><td>Starting a scheduled message when a Bluetooth device you pick connects</td></tr>
+<tr><td><code>BLUETOOTH_CONNECT</code>, <code>BLUETOOTH</code> (Android 11 and older)</td><td>Starting a scheduled message when a Bluetooth device you pick connects; reaching a watch you added</td></tr>
 <tr><td>Notification access</td><td>Notification rules, the notifications tool and what is playing, as above</td></tr>
 <tr><td>Seeing installed apps</td><td>Naming apps in rules and for agents. Buddy Code sees only apps that have an icon to open them, and an app that lends the screen</td></tr>
 </table></div>
+<p>The app on the watch has five of its own: <code>BLUETOOTH_CONNECT</code> and <code>BLUETOOTH</code> (Android 11 and older) to reach your phone, <code>RECORD_AUDIO</code> to talk (without it, you type), <code>MODIFY_AUDIO_SETTINGS</code> to switch on the microphone on watches that keep it off, and <code>VIBRATE</code> for a question or an answer.</p>
 <h2 id="children">Children</h2>
 <p>Buddy Code is for adults. It isn't directed at children, and we don't knowingly get data from them.</p>
 <h2 id="changes-and-contact">Changes and contact</h2>
