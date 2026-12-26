@@ -16,8 +16,8 @@ final class OutsideSessions {
      * The hidden screen of sessions outside Buddy (an agent in Termux, or on a PC over Tailscale): they have no chat,
      * so they share this one (a paired computer's have one of their own, or one each by name: OutsideSlot), when the
      * user switched it on (Prefs.outsideBackground). It closes after OUTSIDE_IDLE_MS without a call. A step for the
-     * user's own eyes brings its app to the real screen, and the session then works there until it has been idle that
-     * long.
+     * user's own eyes brings its app to the real screen, and the session then works there until it calls
+     * return_to_background or has been idle that long.
      */
     static final String OUTSIDE = "outside";
     /** The hidden screen of routines started from Settings → Routines (an outside screen: no chat of their own). */
@@ -61,6 +61,28 @@ final class OutsideSessions {
     /** An outside session made a call: its hidden screen (or its turn on the real one) lasts a while longer. */
     static void outsideUsed(String key) {
         outsideUsed.put(key, System.currentTimeMillis());
+    }
+
+    /**
+     * Hands the real screen back to background immediately, clearing real-screen activity unless a sibling call is
+     * still in flight. Returns false if the session wasn't on the real screen or had already timed out.
+     */
+    static boolean returnToBackground(String key) {
+        if (!outside(key)) return false;
+        long now = System.currentTimeMillis();
+        boolean[] returned = {false};
+        boolean[] clearTurn = {false};
+        outsideUsed.compute(key, (k, at) -> {
+            java.util.concurrent.atomic.AtomicInteger b = outsideBusy.get(k);
+            boolean other = b != null && b.get() > 1;
+            boolean expired = !other && (at == null || now - at > OUTSIDE_IDLE_MS);
+            if (!outsideOnScreen.remove(k) || expired) return at;
+            returned[0] = true;
+            clearTurn[0] = !other;
+            return other ? at : null;
+        });
+        if (clearTurn[0]) ScreenTurn.forget(key);
+        return returned[0];
     }
 
     /** An outside session counts as working (the Sessions tab, the "working" notification) this long after its last call. */

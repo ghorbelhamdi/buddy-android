@@ -655,6 +655,15 @@ public class BuddyService extends ScreenService {
         return false;
     }
 
+    /** An outside session handed the real screen back: drop the chip if nothing else is using it (main thread). */
+    void releaseOutsideScreen() {
+        if (OutsideSessions.outsideWorkingOnRealScreen()) return;
+        for (Sessions.Session s : ChatHub.get(this).sessions.all) {
+            if (s.running && !Background.on(this, s.id)) return;
+        }
+        endControl();
+    }
+
     /** Agents waiting for the user to confirm an install (wait_for_install, update_buddy): touches are theirs. */
     volatile int installWaits;
 

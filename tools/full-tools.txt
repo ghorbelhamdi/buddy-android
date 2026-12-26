@@ -12,6 +12,7 @@ phone_shell
 point_out
 press
 read_screen
+return_to_background
 routine
 screenshot
 scroll

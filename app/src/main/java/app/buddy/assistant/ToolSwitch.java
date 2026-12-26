@@ -24,7 +24,7 @@ final class ToolSwitch {
     // replies go through Android's notification API without touching the screen. The tools that open another
     // app's screen (the camera, the clock, the share sheet) work without it too: the user's tap opens it (Foreground).
     private static final Set<String> NEEDS_SCREEN = new HashSet<>(Arrays.asList(
-            "phone_shell", "install_apk", "update_buddy", "wait_for_install"));
+            "phone_shell", "install_apk", "update_buddy", "wait_for_install", "return_to_background"));
 
     static boolean needsScreen(String tool) {
         return Tools.SCREEN.contains(tool) || NEEDS_SCREEN.contains(tool);
