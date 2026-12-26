@@ -2078,6 +2078,29 @@
     <string name="mcp_name_taken">That name is taken.</string>
     <string name="mcp_import_info">Paste a list as other apps keep it (“mcpServers”). Servers with an address are added; ones that run as a command on a computer are skipped.</string>
     <string name="mcp_imported">Added: %1$d · skipped: %2$d</string>
+    <string name="mcp_catalog_remote" translatable="false">Free MCPs · No key (instant)</string>
+    <string name="mcp_catalog_remote_info" translatable="false">Public Streamable HTTP servers that work right away with no API key or sign-in.</string>
+    <string name="mcp_catalog_local" translatable="false">Free MCPs · No key (local Linux)</string>
+    <string name="mcp_catalog_local_info" translatable="false">Run inside Buddy\'s Linux through supergateway on 127.0.0.1—no API keys needed.</string>
+    <string name="mcp_catalog_connectors" translatable="false">Connectors (free account or token)</string>
+    <string name="mcp_catalog_connectors_info" translatable="false">Private services require your own free token or Google OAuth sign-in.</string>
+    <string name="mcp_catalog_add" translatable="false">Add</string>
+    <string name="mcp_catalog_copy_cmd" translatable="false">Copy command</string>
+    <string name="mcp_catalog_cmd_copied" translatable="false">Command copied.</string>
+    <string name="mcp_catalog_open_editor" translatable="false">Edit or add manually</string>
+    <string name="mcp_catalog_save_offline" translatable="false">Save ready for later</string>
+    <string name="mcp_connect_failed" translatable="false">Couldn\'t connect to MCP server: %1$s</string>
+    <string name="mcp_local_start_add" translatable="false">Start &amp; add</string>
+    <string name="mcp_local_starting" translatable="false">Starting local MCP server in Buddy\'s Linux…</string>
+    <string name="mcp_local_running" translatable="false">Running</string>
+    <string name="mcp_local_stop" translatable="false">Stop</string>
+    <string name="mcp_local_need_linux" translatable="false">Buddy\'s Linux shell isn\'t installed yet. Install an agent in Setup first to run local MCP servers.</string>
+    <string name="mcp_oauth_signin" translatable="false">Sign in in browser</string>
+    <string name="mcp_oauth_waiting" translatable="false">Opening browser to authorize… return to Buddy when done.</string>
+    <string name="mcp_oauth_client_id_hint" translatable="false">OAuth Client ID (optional)</string>
+    <string name="mcp_oauth_ok" translatable="false">Authorized and connected %1$s · tools: %2$d</string>
+    <string name="skills_catalog_title" translatable="false">Curated skills</string>
+    <string name="skills_catalog_info" translatable="false">Free SKILL.md packs bundled with Buddy. Tap Add or Remove anytime.</string>
     <string name="api_keys_defaults">Default model</string>
     <string name="api_keys_defaults_info">What a chat uses when its model is Default. Its own default runs on the agent\'s plan.</string>
     <string name="api_keys_own_default">Its own default</string>

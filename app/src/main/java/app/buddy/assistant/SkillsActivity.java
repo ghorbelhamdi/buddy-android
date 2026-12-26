@@ -61,12 +61,12 @@ public class SkillsActivity extends Screen {
     private void render() {
         body.removeAllViews();
         body.addView(text(this, getString(R.string.skills_intro), 13, MUTED), full());
-        if (!Linux.installed(this)) {
-            body.addView(text(this, getString(R.string.skills_need_linux), 15, TEXT), gap(18));
-            return;
+        boolean linuxReady = Linux.installed(this);
+        if (!linuxReady) {
+            body.addView(text(this, getString(R.string.skills_need_linux), 13, ERR), gap(12));
         }
         List<Skills.Skill> all = Skills.all(this);
-        if (all.isEmpty()) body.addView(text(this, getString(R.string.skills_none), 15, TEXT), gap(18));
+        if (all.isEmpty()) body.addView(text(this, getString(R.string.skills_none), 15, TEXT), gap(14));
         for (int i = 0; i < all.size(); i++) body.addView(skillRow(all.get(i)), gap(i == 0 ? 14 : 4));
         LinearLayout btns = row(this);
         Button imp = button(this, getString(R.string.skills_import), all.isEmpty());
@@ -80,11 +80,56 @@ public class SkillsActivity extends Screen {
         btns.addView(write, wp);
         body.addView(btns, gap(14));
         body.addView(text(this, getString(R.string.skills_how), 13, MUTED), gap(12));
+        body.addView(title(this, getString(R.string.skills_catalog_title), 15), gap(24));
+        body.addView(text(this, getString(R.string.skills_catalog_info), 13, MUTED), gap(4));
+        for (int i = 0; i < SkillCatalog.ALL.size(); i++) {
+            body.addView(catalogRow(SkillCatalog.ALL.get(i)), gap(i == 0 ? 10 : 6));
+        }
+        if (!linuxReady) return;
         List<Skills.Skill> claude = Skills.claudeOnly(this);
         if (claude.isEmpty()) return;
         body.addView(title(this, getString(R.string.skills_claude_only), 15), gap(24));
         body.addView(text(this, getString(R.string.skills_claude_info), 13, MUTED), gap(4)); // (Backup takes ~/.agents/skills)
         for (int i = 0; i < claude.size(); i++) body.addView(skillRow(claude.get(i)), gap(i == 0 ? 10 : 4));
+    }
+
+    private LinearLayout catalogRow(SkillCatalog.Entry e) {
+        boolean added = SkillCatalog.isAdded(this, e.slug);
+        LinearLayout r = row(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 10), dp(this, 12));
+        r.setBackground(outlined(this, CARD, 16, OUTLINE, 1));
+        LinearLayout t = column(this);
+        t.addView(single(monoText(this, "/" + e.slug + " · " + e.category, 13, TEXT)));
+        TextView d = text(this, e.summary, 12, MUTED);
+        d.setMaxLines(2);
+        d.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.addView(d);
+        r.addView(t, weight1());
+        Button action = button(this, getString(added ? R.string.api_keys_remove : R.string.mcp_catalog_add), !added);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 36));
+        bp.setMarginStart(dp(this, 10));
+        action.setPaddingRelative(dp(this, 14), 0, dp(this, 14), 0);
+        action.setTextSize(12);
+        action.setOnClickListener(v -> {
+            if (added) {
+                confirmSheet(this, getString(R.string.skills_delete_title, e.slug),
+                        getString(R.string.skills_delete_text), getString(R.string.skills_delete), true, () -> {
+                            SkillCatalog.remove(this, e.slug);
+                            render();
+                        });
+            } else {
+                try {
+                    SkillCatalog.add(this, e);
+                    Toast.makeText(this, getString(R.string.skills_added, e.slug), Toast.LENGTH_SHORT).show();
+                    render();
+                } catch (Exception ex) {
+                    Toast.makeText(this, ex.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+        r.addView(action, bp);
+        return r;
     }
 
     private LinearLayout skillRow(Skills.Skill s) {
