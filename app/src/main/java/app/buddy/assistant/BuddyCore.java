@@ -95,6 +95,14 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         }, 8000);
     }
 
+    synchronized void ensureServer() {
+        if (server != null && server.isAlive()) return;
+        if (server != null) server.stop();
+        McpServer.load(this);
+        server = new McpServer(Prefs.token(this), this);
+        server.start();
+    }
+
     /** The agents' newest versions, for a dot on a chat's agent chip: AgentUpdates.maybeCheck asks at most once a day. */
     private final Runnable agentUpdateCheck = new Runnable() {
         @Override

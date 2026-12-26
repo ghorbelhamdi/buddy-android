@@ -235,6 +235,15 @@ final class McpServer {
         this.token = token;
         this.handler = handler;
     }
+    
+
+    boolean isAlive() {
+        ServerSocket ss = socket;
+        return running && ss != null && !ss.isClosed();
+    }
+
+    
+
 
     void start() {
         running = true;
