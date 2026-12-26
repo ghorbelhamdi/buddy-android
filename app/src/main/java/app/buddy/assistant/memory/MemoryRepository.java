@@ -61,9 +61,17 @@ public final class MemoryRepository {
         return database.isFts5Enabled();
     }
 
+    public boolean isFtsIndexed() {
+        return database.isFtsIndexed();
+    }
+
+    public MemoryDatabase.FtsMode ftsMode() {
+        return database.ftsMode();
+    }
+
     public long insert(MemoryItem item) {
         SQLiteDatabase db = database.getWritableDatabase();
-        long id = db.insertOrThrow("memories", null, toValues(item, false));
+        long id = db.insertOrThrow("memories", null, toValues(item));
         item.id = id;
         return id;
     }
@@ -75,7 +83,7 @@ public final class MemoryRepository {
         SQLiteDatabase db = database.getWritableDatabase();
         db.beginTransaction();
         try {
-            long newId = db.insertOrThrow("memories", null, toValues(newItem, false));
+            long newId = db.insertOrThrow("memories", null, toValues(newItem));
             newItem.id = newId;
             if (oldIds != null && !oldIds.isEmpty()) {
                 ContentValues cv = new ContentValues(3);
@@ -97,7 +105,7 @@ public final class MemoryRepository {
 
     public void update(MemoryItem item) {
         SQLiteDatabase db = database.getWritableDatabase();
-        db.update("memories", toValues(item, false), "id = ?", new String[]{String.valueOf(item.id)});
+        db.update("memories", toValues(item), "id = ?", new String[]{String.valueOf(item.id)});
     }
 
     public void reinforce(long id, long now, double importanceBoost) {
@@ -255,7 +263,11 @@ public final class MemoryRepository {
         if (ftsQuery == null || ftsQuery.isEmpty() || scope == null || scope.incognito) {
             return Collections.emptyList();
         }
-        if (!database.isFts5Enabled()) return Collections.emptyList();
+        MemoryDatabase.FtsMode mode = database.ftsMode();
+        if (mode == MemoryDatabase.FtsMode.FTS4) {
+            return searchFts4(ftsQuery, scope, now, limit);
+        }
+        if (mode != MemoryDatabase.FtsMode.FTS5) return Collections.emptyList();
 
         SQLiteDatabase db = database.getReadableDatabase();
         List<String> args = new ArrayList<>();
@@ -286,6 +298,94 @@ public final class MemoryRepository {
             Log.w(TAG, "FTS5 query failed for: " + ftsQuery, e);
             return Collections.emptyList();
         }
+    }
+
+    /**
+     * Indexed FTS4 search using {@code matchinfo(memories_fts4, 'pcx')} to approximate
+     * column-weighted BM25 (lower/more negative score is better, matching FTS5 convention).
+     */
+    public List<SearchHit> searchFts4(String ftsQuery, MemoryScope scope, long now, int limit) {
+        if (ftsQuery == null || ftsQuery.isEmpty() || scope == null || scope.incognito) {
+            return Collections.emptyList();
+        }
+        int safeLimit = Math.max(1, limit);
+        int candidateLimit = Math.max(safeLimit * 4, 96);
+        SQLiteDatabase db = database.getReadableDatabase();
+        List<String> args = new ArrayList<>();
+        args.add(ftsQuery);
+        args.add(String.valueOf(now));
+
+        StringBuilder where = new StringBuilder();
+        where.append("memories_fts4 MATCH ? AND m.status = 'active' ")
+                .append("AND (m.expires_at IS NULL OR m.expires_at > ?) ");
+        appendRetrievalScopeFilter(where, args, scope);
+        args.add(String.valueOf(candidateLimit));
+
+        String sql = "SELECT " + COLUMNS + ", matchinfo(memories_fts4, 'pcx') AS mi "
+                + "FROM memories_fts4 "
+                + "JOIN memories m ON m.id = memories_fts4.docid "
+                + "WHERE " + where
+                + " LIMIT ?";
+
+        try (Cursor c = db.rawQuery(sql, args.toArray(new String[0]))) {
+            List<SearchHit> hits = new ArrayList<>(c.getCount());
+            int miIdx = c.getColumnIndex("mi");
+            while (c.moveToNext()) {
+                byte[] mi = miIdx >= 0 && !c.isNull(miIdx) ? c.getBlob(miIdx) : null;
+                double negBm25 = computeFts4NegativeBm25(mi);
+                hits.add(new SearchHit(readItem(c), negBm25, 0));
+            }
+            hits.sort(java.util.Comparator.comparingDouble(h -> h.bm25));
+            if (hits.size() > safeLimit) {
+                return new ArrayList<>(hits.subList(0, safeLimit));
+            }
+            return hits;
+        } catch (SQLiteException e) {
+            Log.w(TAG, "FTS4 query failed for: " + ftsQuery, e);
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * Computes a negative column-weighted score (lower is better) from SQLite FTS4
+     * {@code matchinfo(table, 'pcx')} binary output. Avoids the expensive {@code 'a'}/{@code 'l'}
+     * full-corpus stats scan of {@code 'pcnalx'} so scoped queries stay fast on mobile SQLite.
+     * Column weights match FTS5: content=1.0, memory_key=2.5, tags=1.8, summary=1.4.
+     */
+    private static double computeFts4NegativeBm25(byte[] blob) {
+        if (blob == null || blob.length < 8 || (blob.length & 3) != 0) return 0.0;
+        final double[] weights = {1.0, 2.5, 1.8, 1.4};
+        final double k1 = 1.2;
+
+        int numInts = blob.length / 4;
+        int phrases = readLeInt(blob, 0);
+        int cols = readLeInt(blob, 4);
+        if (phrases <= 0 || cols <= 0) return 0.0;
+        int xOffset = 2;
+        int expectedInts = xOffset + 3 * phrases * cols;
+        if (numInts < expectedInts) return 0.0;
+
+        double score = 0.0;
+        for (int p = 0; p < phrases; p++) {
+            for (int col = 0; col < cols; col++) {
+                int base = (xOffset + (p * cols + col) * 3) * 4;
+                int hitsThisRow = readLeInt(blob, base);
+                if (hitsThisRow <= 0) continue;
+                int docsWithHit = Math.max(1, readLeInt(blob, base + 8));
+                double tf = (hitsThisRow * (k1 + 1.0)) / (hitsThisRow + k1);
+                double idf = 1.0 / Math.log(1.0 + docsWithHit + Math.E);
+                double w = col < weights.length ? weights[col] : 1.0;
+                score += w * idf * tf;
+            }
+        }
+        return -score;
+    }
+
+    private static int readLeInt(byte[] buf, int offset) {
+        return (buf[offset] & 0xFF)
+                | ((buf[offset + 1] & 0xFF) << 8)
+                | ((buf[offset + 2] & 0xFF) << 16)
+                | ((buf[offset + 3] & 0xFF) << 24);
     }
 
     /**
@@ -546,9 +646,8 @@ public final class MemoryRepository {
         where.append(")");
     }
 
-    private static ContentValues toValues(MemoryItem item, boolean includeId) {
+    private static ContentValues toValues(MemoryItem item) {
         ContentValues cv = new ContentValues(25);
-        if (includeId && item.id > 0) cv.put("id", item.id);
         cv.put("uuid", item.uuid);
         cv.put("category", item.category.dbValue());
         putNullable(cv, "project_id", item.projectId);

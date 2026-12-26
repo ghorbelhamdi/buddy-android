@@ -24,8 +24,10 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -62,7 +64,6 @@ public class MemoryActivity extends Screen {
     private Filter activeFilter = Filter.ALL;
     private String searchQuery = "";
     private int loadGen;
-    private int activeCount;
     private int pendingCount;
     private List<MemoryItem> shown = new ArrayList<>();
 
@@ -268,12 +269,13 @@ public class MemoryActivity extends Screen {
                     filtered.add(item);
                 }
             }
+            final String engineLabel = mm.ftsMode().displayLabel();
             runOnUiThread(() -> {
                 if (myGen != loadGen || isFinishing() || isDestroyed()) return;
-                activeCount = act;
                 pendingCount = pend;
                 shown = filtered;
-                summaryText.setText(getString(R.string.memory_count_summary, activeCount, pendingCount));
+                summaryText.setText(getString(R.string.memory_count_summary_engine,
+                        act, pendingCount, engineLabel));
                 renderChips();
                 renderList();
             });
@@ -305,9 +307,71 @@ public class MemoryActivity extends Screen {
         }
         emptyText.setVisibility(View.GONE);
         clearButton.setVisibility(View.VISIBLE);
-        for (MemoryItem item : shown) {
-            listBox.addView(memoryCard(item), cardParams());
+
+        if (activeFilter == Filter.PROJECT || activeFilter == Filter.AGENT) {
+            final boolean isProject = activeFilter == Filter.PROJECT;
+            Map<String, List<MemoryItem>> groups = new LinkedHashMap<>();
+            for (MemoryItem item : shown) {
+                String key = isProject ? item.projectId : item.agentId;
+                if (key == null) key = "";
+                List<MemoryItem> bucket = groups.get(key);
+                if (bucket == null) {
+                    bucket = new ArrayList<>();
+                    groups.put(key, bucket);
+                }
+                bucket.add(item);
+            }
+            for (Map.Entry<String, List<MemoryItem>> entry : groups.entrySet()) {
+                listBox.addView(scopeSectionHeader(isProject, entry.getKey(), entry.getValue()), gapTop(12));
+                for (MemoryItem item : entry.getValue()) {
+                    listBox.addView(memoryCard(item), cardParams());
+                }
+            }
+        } else {
+            for (MemoryItem item : shown) {
+                listBox.addView(memoryCard(item), cardParams());
+            }
         }
+    }
+
+    private View scopeSectionHeader(final boolean isProject,
+                                    final String scopeKey,
+                                    final List<MemoryItem> items) {
+        LinearLayout header = row(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 4), dp(this, 2));
+
+        String label = scopeKey.isEmpty() ? categoryLabel(isProject ? Category.PROJECT : Category.AGENT) : scopeKey;
+        TextView titleView = monoText(this, label + " (" + items.size() + ")", 12, ACCENT_TEXT);
+        header.addView(titleView, weight1());
+
+        if (!scopeKey.isEmpty()) {
+            TextView clearScope = text(this,
+                    getString(isProject ? R.string.memory_clear_project : R.string.memory_clear_agent),
+                    12, ERR);
+            clearScope.setTypeface(sans(this, 600));
+            clearScope.setPaddingRelative(dp(this, 8), dp(this, 4), dp(this, 8), dp(this, 4));
+            clearScope.setOnClickListener(v -> confirmSheet(
+                    this,
+                    getString(R.string.memory_clear_scope_title, scopeKey),
+                    getString(R.string.memory_clear_scope_body, items.size(), scopeKey),
+                    getString(R.string.memory_clear),
+                    true,
+                    true,
+                    () -> runDb(() -> {
+                        MemoryManager mm = MemoryManager.get(getApplicationContext());
+                        if (isProject) {
+                            mm.clearScope(Category.PROJECT, scopeKey, null);
+                        } else {
+                            for (MemoryItem it : items) {
+                                mm.clearScope(Category.AGENT, it.projectId, scopeKey);
+                            }
+                        }
+                    })
+            ));
+            header.addView(clearScope, wrap());
+        }
+        return header;
     }
 
     private LinearLayout.LayoutParams cardParams() {

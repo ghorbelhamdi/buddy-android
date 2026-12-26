@@ -6,13 +6,15 @@ import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ThreadFactory;
+import java.util.regex.Pattern;
 
 import app.buddy.assistant.memory.MemoryExtractor.Action;
 import app.buddy.assistant.memory.MemoryExtractor.Candidate;
@@ -40,13 +42,35 @@ public final class MemoryManager {
     public static final int MIN_CONTENT_LEN = 8;
     public static final int MAX_CONTENT_LEN = 600;
     public static final double JACCARD_MERGE_THRESHOLD = 0.85;
+    public static final double JACCARD_CONFLICT_THRESHOLD = 0.55;
     public static final double QUARANTINE_MIN_CONFIDENCE = 0.55;
     public static final double ACTIVE_MIN_CONFIDENCE = 0.65;
 
     private static final long ONE_DAY_MS = 24L * 60L * 60L * 1000L;
     private static final long PURGE_GRACE_MS = 30L * ONE_DAY_MS;
     private static final int DEDUP_SCAN_LIMIT = 100;
+    private static final int CONSOLIDATE_SCAN_LIMIT = 500;
     private static final String TAG = "MemoryManager";
+
+    private static final Pattern CHANGE_CUE_PATTERN = Pattern.compile(
+            "(?i)\\b(moved\\s+(?:from\\b.*\\bto|to)|switched\\s+(?:from\\b.*\\bto|to)|"
+                    + "changed\\s+(?:from\\b.*\\bto|to)|updated\\s+to|no\\s+longer|"
+                    + "now\\s+(?:uses?|prefers?|lives?|works?)|replaced\\s+(?:with|by)|"
+                    + "stopped\\s+using|instead\\s+of)\\b"
+    );
+
+    private static final Pattern LOCATION_CUE_PATTERN = Pattern.compile(
+            "(?i)\\b(lives?\\s+in|living\\s+in|based\\s+in|located\\s+in|moved\\s+(?:from\\b.*\\bto|to)|home\\s+city\\s+is)\\b"
+    );
+    private static final Pattern TIMEZONE_CUE_PATTERN = Pattern.compile(
+            "(?i)\\b(time\\s*zone|utc[+-]\\d+|gmt[+-]\\d+)\\b"
+    );
+    private static final Pattern THEME_CUE_PATTERN = Pattern.compile(
+            "(?i)\\b(dark\\s+(?:mode|theme)|light\\s+(?:mode|theme)|ui\\s+theme|color\\s+theme)\\b"
+    );
+    private static final Pattern LANGUAGE_CUE_PATTERN = Pattern.compile(
+            "(?i)\\b(preferred\\s+language|prefers?\\s+to\\s+speak|reply\\s+in\\s+[a-z]+|respond\\s+in\\s+[a-z]+)\\b"
+    );
 
     private static volatile MemoryManager instance;
 
@@ -106,18 +130,19 @@ public final class MemoryManager {
         this.database = db;
         this.repository = new MemoryRepository(db);
         this.retriever = new MemoryRetriever(repository);
-        this.worker = Executors.newSingleThreadExecutor(new ThreadFactory() {
-            @Override
-            public Thread newThread(Runnable r) {
-                Thread t = new Thread(r, "memory-worker");
-                t.setDaemon(true);
-                return t;
-            }
+        this.worker = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "memory-worker");
+            t.setDaemon(true);
+            return t;
         });
     }
 
     public MemoryDatabase database() {
         return database;
+    }
+
+    public MemoryDatabase.FtsMode ftsMode() {
+        return database.ftsMode();
     }
 
     public MemoryRepository repository() {
@@ -173,7 +198,10 @@ public final class MemoryManager {
             targetStatus = Status.ACTIVE;
         }
 
-        String memoryKey = MemoryModels.normalizeNullable(draft.memoryKey);
+        String memoryKey = MemoryExtractor.normalizeCanonicalKey(draft.memoryKey);
+        if (memoryKey == null) {
+            memoryKey = inferCanonicalKey(category, content);
+        }
         String tags = MemoryModels.normalizeNullable(draft.tags);
         String summary = MemoryModels.normalizeNullable(draft.summary);
         String normalized = MemoryModels.normalizeContent(content);
@@ -211,7 +239,7 @@ public final class MemoryManager {
                 }
             }
 
-            // 3. Near-duplicate token Jaccard check (>= 0.85) within the same active scope.
+            // 3. Near-duplicate token Jaccard check (>= 0.85) & change-cue conflict check.
             if (targetStatus == Status.ACTIVE) {
                 Set<String> newTokens = MemoryModels.tokenize(content, true);
                 if (!newTokens.isEmpty()) {
@@ -236,6 +264,36 @@ public final class MemoryManager {
                         MemoryItem refreshed = repository.getById(bestMatch.id);
                         return new SaveResult(SaveOutcome.MERGED, refreshed, null,
                                 "jaccard similarity " + bestSim);
+                    }
+
+                    // 3b. Pre-save change-cue conflict detection when no canonical key matched.
+                    if (memoryKey == null && hasChangeCue(content)) {
+                        MemoryItem conflict = null;
+                        double bestConflictSim = 0.0;
+                        for (MemoryItem c : candidates) {
+                            double sim = MemoryModels.jaccard(newTokens, MemoryModels.tokenize(c.content, true));
+                            if (sim >= JACCARD_CONFLICT_THRESHOLD && sim > bestConflictSim) {
+                                bestConflictSim = sim;
+                                conflict = c;
+                            }
+                        }
+                        if (conflict != null) {
+                            boolean highConfidenceReplace = trust == SourceTrust.MANUAL
+                                    || (trust == SourceTrust.USER_DIRECT && confidence >= 0.85)
+                                    || trust.rank() > conflict.sourceTrust.rank();
+                            if (highConfidenceReplace) {
+                                MemoryItem next = buildItem(draft, category, projectId, agentId, null,
+                                        tags, content, contentHash, summary, trust, Status.ACTIVE,
+                                        importance, confidence, now);
+                                repository.insertSuperseding(next, Collections.singletonList(conflict.id), now);
+                                return new SaveResult(SaveOutcome.SUPERSEDED, next, conflict.id,
+                                        "change-cue conflict (jaccard " + bestConflictSim + ")");
+                            } else {
+                                targetStatus = Status.PENDING_REVIEW;
+                                String note = "[Conflict with #" + conflict.id + "]";
+                                summary = summary != null ? note + " " + summary : note;
+                            }
+                        }
                     }
                 }
             }
@@ -262,14 +320,11 @@ public final class MemoryManager {
             final List<Long> ids = new ArrayList<>(results.size());
             for (ScoredMemory s : results) ids.add(s.item.id);
             final long accessTime = now;
-            worker.execute(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        repository.touchAccessed(ids, accessTime);
-                    } catch (Exception e) {
-                        Log.w(TAG, "Failed to update last_accessed_at", e);
-                    }
+            worker.execute(() -> {
+                try {
+                    repository.touchAccessed(ids, accessTime);
+                } catch (Exception e) {
+                    Log.w(TAG, "Failed to update last_accessed_at", e);
                 }
             });
         }
@@ -572,7 +627,7 @@ public final class MemoryManager {
                     category,
                     projectId,
                     agentId,
-                    MemoryModels.normalizeNullable(draft.memoryKey),
+                    MemoryExtractor.normalizeCanonicalKey(draft.memoryKey),
                     MemoryModels.normalizeNullable(draft.tags),
                     content,
                     contentHash,
@@ -603,9 +658,112 @@ public final class MemoryManager {
     public int runRetentionSweepNow(long now) {
         synchronized (writeLock) {
             int affected = repository.sweepExpired(now, now - PURGE_GRACE_MS);
+            affected += consolidateDuplicates(now);
             repository.setMeta(MemoryDatabase.META_LAST_RETENTION_SWEEP, String.valueOf(now));
             return affected;
         }
+    }
+
+    /**
+     * Merges near-duplicate active memories (Jaccard &gt;= {@link #JACCARD_MERGE_THRESHOLD}) within
+     * each exact scope, keeping the stronger survivor and marking duplicates {@code superseded}.
+     */
+    public int consolidateDuplicates(long now) {
+        synchronized (writeLock) {
+            List<MemoryItem> active = repository.list(null, null, null, Status.ACTIVE, CONSOLIDATE_SCAN_LIMIT);
+            if (active.size() < 2) return 0;
+
+            Map<String, List<MemoryItem>> byScope = new HashMap<>();
+            for (MemoryItem item : active) {
+                String scopeKey = item.category.dbValue()
+                        + "\u0000" + (item.projectId != null ? item.projectId : "")
+                        + "\u0000" + (item.agentId != null ? item.agentId : "");
+                List<MemoryItem> group = byScope.get(scopeKey);
+                if (group == null) {
+                    group = new ArrayList<>();
+                    byScope.put(scopeKey, group);
+                }
+                group.add(item);
+            }
+
+            int mergedCount = 0;
+            for (List<MemoryItem> group : byScope.values()) {
+                if (group.size() < 2) continue;
+                List<Set<String>> tokenSets = new ArrayList<>(group.size());
+                for (MemoryItem item : group) {
+                    tokenSets.add(MemoryModels.tokenize(item.content, true));
+                }
+                boolean[] consumed = new boolean[group.size()];
+                for (int i = 0; i < group.size(); i++) {
+                    if (consumed[i]) continue;
+                    Set<String> tA = tokenSets.get(i);
+                    if (tA.isEmpty()) continue;
+                    MemoryItem survivor = group.get(i);
+                    for (int j = i + 1; j < group.size(); j++) {
+                        if (consumed[j]) continue;
+                        Set<String> tB = tokenSets.get(j);
+                        if (tB.isEmpty()) continue;
+                        if (MemoryModels.jaccard(tA, tB) < JACCARD_MERGE_THRESHOLD) continue;
+
+                        MemoryItem other = group.get(j);
+                        boolean otherWins = isStrongerSurvivor(other, survivor);
+                        MemoryItem keep = otherWins ? other : survivor;
+                        MemoryItem drop = otherWins ? survivor : other;
+
+                        String mergedTags = mergeTags(keep.tags, drop.tags);
+                        String mergedSummary = keep.summary != null ? keep.summary : drop.summary;
+                        double mergedImp = Math.max(keep.importance, drop.importance);
+                        double mergedConf = Math.max(keep.confidence, drop.confidence);
+                        repository.mergeInto(keep.id, keep.content, keep.contentHash,
+                                mergedTags, mergedSummary, mergedImp, mergedConf, now);
+                        keep.tags = mergedTags;
+                        keep.summary = mergedSummary;
+                        keep.importance = mergedImp;
+                        keep.confidence = mergedConf;
+                        keep.updatedAt = now;
+
+                        drop.status = Status.SUPERSEDED;
+                        drop.supersededBy = keep.id;
+                        drop.updatedAt = now;
+                        repository.update(drop);
+
+                        consumed[j] = true;
+                        survivor = keep;
+                        if (otherWins) {
+                            tA = tB;
+                        }
+                        mergedCount++;
+                    }
+                }
+            }
+            return mergedCount;
+        }
+    }
+
+    private static boolean isStrongerSurvivor(MemoryItem a, MemoryItem b) {
+        if (a.pinned != b.pinned) return a.pinned;
+        if (a.sourceTrust.rank() != b.sourceTrust.rank()) {
+            return a.sourceTrust.rank() > b.sourceTrust.rank();
+        }
+        if (a.confirmCount != b.confirmCount) return a.confirmCount > b.confirmCount;
+        return a.lastConfirmedAt > b.lastConfirmedAt;
+    }
+
+    private static boolean hasChangeCue(String content) {
+        return content != null && CHANGE_CUE_PATTERN.matcher(content).find();
+    }
+
+    /**
+     * Infers a canonical single-value {@code memory_key} for high-signal personal facts when the
+     * caller/LLM omits one (e.g. "User lives in Istanbul" / "User moved to Berlin" -&gt; "location").
+     */
+    static String inferCanonicalKey(Category category, String content) {
+        if (category != Category.PERSONAL || content == null || content.isEmpty()) return null;
+        if (LOCATION_CUE_PATTERN.matcher(content).find()) return "location";
+        if (TIMEZONE_CUE_PATTERN.matcher(content).find()) return "timezone";
+        if (THEME_CUE_PATTERN.matcher(content).find()) return "ui_theme";
+        if (LANGUAGE_CUE_PATTERN.matcher(content).find()) return "preferred_language";
+        return null;
     }
 
     public boolean checkpointForBackup() {

@@ -4,7 +4,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -61,13 +60,14 @@ public final class MemoryRetriever {
         List<ScoredMemory> rankedMatches = Collections.emptyList();
         if (!tokens.isEmpty()) {
             List<SearchHit> hits;
-            if (repository.isFts5Enabled()) {
+            boolean useFts = repository.isFtsIndexed();
+            if (useFts) {
                 String ftsQuery = buildFtsQuery(tokens);
                 hits = repository.searchFts(ftsQuery, scope, now, CANDIDATE_LIMIT);
             } else {
                 hits = repository.searchLike(expandForLike(tokens), scope, now, CANDIDATE_LIMIT);
             }
-            rankedMatches = scoreHits(hits, tokens.size(), repository.isFts5Enabled(), now);
+            rankedMatches = scoreHits(hits, tokens.size(), useFts, now);
         }
 
         // Reserve up to MAX_PINNED_SLOTS for pinned/core memories in scope.
@@ -102,12 +102,9 @@ public final class MemoryRetriever {
         }
 
         // Sort final selection cleanly: pinned floor first (by score), then matches (by score).
-        Collections.sort(selected, new Comparator<ScoredMemory>() {
-            @Override
-            public int compare(ScoredMemory a, ScoredMemory b) {
-                if (a.pinnedFloor != b.pinnedFloor) return a.pinnedFloor ? -1 : 1;
-                return Double.compare(b.score, a.score);
-            }
+        selected.sort((a, b) -> {
+            if (a.pinnedFloor != b.pinnedFloor) return a.pinnedFloor ? -1 : 1;
+            return Double.compare(b.score, a.score);
         });
         return selected;
     }
@@ -225,14 +222,11 @@ public final class MemoryRetriever {
                                                 long now) {
         if (hits == null || hits.isEmpty()) return Collections.emptyList();
 
-        double minBm25 = 0.0;
-        double maxBm25 = 0.0;
+        double maxAbsBm25 = 0.0;
         if (fromFts5) {
-            minBm25 = hits.get(0).bm25;
-            maxBm25 = hits.get(0).bm25;
             for (SearchHit hit : hits) {
-                if (hit.bm25 < minBm25) minBm25 = hit.bm25;
-                if (hit.bm25 > maxBm25) maxBm25 = hit.bm25;
+                double abs = Math.max(0.0, -hit.bm25);
+                if (abs > maxAbsBm25) maxAbsBm25 = abs;
             }
         }
 
@@ -240,12 +234,14 @@ public final class MemoryRetriever {
         for (SearchHit hit : hits) {
             double lexicalNorm;
             if (fromFts5) {
-                // In SQLite FTS5, lower (more negative) BM25 is better.
-                double span = maxBm25 - minBm25;
-                if (span < 1e-6) {
+                // In SQLite FTS5/FTS4, lower (more negative) BM25 is better.
+                // Scale matched hits into [0.25, 1.0] relative to the best hit so a valid match
+                // is never crushed to 0.0 by min-max scaling and dropped below MIN_RELEVANCE_SCORE.
+                if (maxAbsBm25 < 1e-6) {
                     lexicalNorm = 1.0;
                 } else {
-                    lexicalNorm = MemoryModels.clamp01((maxBm25 - hit.bm25) / span);
+                    double abs = Math.max(0.0, -hit.bm25);
+                    lexicalNorm = MemoryModels.clamp01(0.25 + 0.75 * (abs / maxAbsBm25));
                 }
             } else {
                 int denom = Math.max(1, Math.min(queryTokenCount, 8));
@@ -261,12 +257,7 @@ public final class MemoryRetriever {
             scored.add(new ScoredMemory(m, composite, lexicalNorm, false));
         }
 
-        Collections.sort(scored, new Comparator<ScoredMemory>() {
-            @Override
-            public int compare(ScoredMemory a, ScoredMemory b) {
-                return Double.compare(b.score, a.score);
-            }
-        });
+        scored.sort((a, b) -> Double.compare(b.score, a.score));
         return scored;
     }
 

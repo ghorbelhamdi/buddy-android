@@ -3629,6 +3629,11 @@
     <string name="memory_saved">Memory saved</string>
     <string name="memory_updated">Memory updated</string>
     <string name="memory_count_summary">%1$d active · %2$d pending review</string>
+    <string name="memory_count_summary_engine">%1$d active · %2$d pending review · %3$s</string>
+    <string name="memory_clear_project">Clear project</string>
+    <string name="memory_clear_agent">Clear agent</string>
+    <string name="memory_clear_scope_title">Clear %1$s?</string>
+    <string name="memory_clear_scope_body">Permanently delete %1$d memories in %2$s?</string>
     <string name="memory_export_import">Export or import</string>
     <string name="memory_export_json">Export as JSON</string>
     <string name="memory_export_markdown">Export as Markdown</string>

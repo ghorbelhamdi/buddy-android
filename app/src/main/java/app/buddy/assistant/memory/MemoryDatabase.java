@@ -19,13 +19,49 @@ public final class MemoryDatabase extends SQLiteOpenHelper {
     public static final String DB_NAME = "memory.db";
     public static final int DB_VERSION = 1;
 
+    /** Active full-text search backend persisted in {@code memory_meta}. */
+    public enum FtsMode {
+        FTS5("fts5", "FTS5"),
+        FTS4("fts4", "FTS4"),
+        LIKE("like", "LIKE");
+
+        private final String dbValue;
+        private final String displayLabel;
+
+        FtsMode(String dbValue, String displayLabel) {
+            this.dbValue = dbValue;
+            this.displayLabel = displayLabel;
+        }
+
+        public String dbValue() {
+            return dbValue;
+        }
+
+        public String displayLabel() {
+            return displayLabel;
+        }
+
+        public static FtsMode fromDb(String value) {
+            if (value == null) return LIKE;
+            switch (value.trim().toLowerCase(java.util.Locale.ROOT)) {
+                case "fts5":
+                    return FTS5;
+                case "fts4":
+                    return FTS4;
+                default:
+                    return LIKE;
+            }
+        }
+    }
+
     static final String META_SCHEMA_VERSION = "schema_version";
     static final String META_FTS5_ENABLED = "fts5_enabled";
+    static final String META_FTS_MODE = "fts_mode";
     static final String META_LAST_RETENTION_SWEEP = "last_retention_sweep_at";
 
     private static final String TAG = "MemoryDatabase";
 
-    private volatile boolean fts5Enabled = false;
+    private volatile FtsMode ftsMode = FtsMode.LIKE;
 
     public MemoryDatabase(Context context) {
         super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
@@ -108,24 +144,43 @@ public final class MemoryDatabase extends SQLiteOpenHelper {
 
         createIndexes(db);
 
-        boolean ftsOk = tryCreateFts5(db);
-        this.fts5Enabled = ftsOk;
+        FtsMode mode = probeAndCreateFts(db, false);
+        this.ftsMode = mode;
 
         long now = System.currentTimeMillis();
         putMetaInternal(db, META_SCHEMA_VERSION, String.valueOf(DB_VERSION), now);
-        putMetaInternal(db, META_FTS5_ENABLED, ftsOk ? "1" : "0", now);
+        putMetaInternal(db, META_FTS_MODE, mode.dbValue(), now);
+        putMetaInternal(db, META_FTS5_ENABLED, mode == FtsMode.FTS5 ? "1" : "0", now);
     }
 
     @Override
     public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
-        String flag = getMetaInternal(db, META_FTS5_ENABLED);
-        if (flag != null) {
-            this.fts5Enabled = "1".equals(flag);
+        String modeStr = getMetaInternal(db, META_FTS_MODE);
+        if (modeStr != null) {
+            FtsMode stored = FtsMode.fromDb(modeStr);
+            if (stored == FtsMode.LIKE && !db.isReadOnly()) {
+                // Re-probe on writable open only if previously downgraded to LIKE so devices with FTS4 upgrade cleanly.
+                FtsMode probed = probeAndCreateFts(db, true);
+                this.ftsMode = probed;
+                if (probed != FtsMode.LIKE) {
+                    long now = System.currentTimeMillis();
+                    putMetaInternal(db, META_FTS_MODE, probed.dbValue(), now);
+                    putMetaInternal(db, META_FTS5_ENABLED, probed == FtsMode.FTS5 ? "1" : "0", now);
+                }
+            } else {
+                this.ftsMode = stored;
+            }
         } else if (!db.isReadOnly()) {
-            boolean ftsOk = tryCreateFts5(db);
-            this.fts5Enabled = ftsOk;
-            putMetaInternal(db, META_FTS5_ENABLED, ftsOk ? "1" : "0", System.currentTimeMillis());
+            // Upgrade path from databases created before META_FTS_MODE existed.
+            FtsMode probed = probeAndCreateFts(db, true);
+            this.ftsMode = probed;
+            long now = System.currentTimeMillis();
+            putMetaInternal(db, META_FTS_MODE, probed.dbValue(), now);
+            putMetaInternal(db, META_FTS5_ENABLED, probed == FtsMode.FTS5 ? "1" : "0", now);
+        } else {
+            String flag = getMetaInternal(db, META_FTS5_ENABLED);
+            this.ftsMode = "1".equals(flag) ? FtsMode.FTS5 : FtsMode.LIKE;
         }
     }
 
@@ -135,7 +190,12 @@ public final class MemoryDatabase extends SQLiteOpenHelper {
         try {
             // Forward-only migrations preserve user data (never DROP TABLE).
             // Future versions add `if (oldVersion < N) { ... }` blocks here.
-            putMetaInternal(db, META_SCHEMA_VERSION, String.valueOf(newVersion), System.currentTimeMillis());
+            FtsMode mode = probeAndCreateFts(db, true);
+            this.ftsMode = mode;
+            long now = System.currentTimeMillis();
+            putMetaInternal(db, META_FTS_MODE, mode.dbValue(), now);
+            putMetaInternal(db, META_FTS5_ENABLED, mode == FtsMode.FTS5 ? "1" : "0", now);
+            putMetaInternal(db, META_SCHEMA_VERSION, String.valueOf(newVersion), now);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -168,7 +228,18 @@ public final class MemoryDatabase extends SQLiteOpenHelper {
         );
     }
 
-    private boolean tryCreateFts5(SQLiteDatabase db) {
+    private FtsMode probeAndCreateFts(SQLiteDatabase db, boolean rebuildIfCreated) {
+        if (tryCreateFts5(db, rebuildIfCreated)) {
+            return FtsMode.FTS5;
+        }
+        if (tryCreateFts4(db, rebuildIfCreated)) {
+            return FtsMode.FTS4;
+        }
+        Log.w(TAG, "Neither FTS5 nor FTS4 available; falling back to LIKE search");
+        return FtsMode.LIKE;
+    }
+
+    private boolean tryCreateFts5(SQLiteDatabase db, boolean rebuild) {
         try {
             db.execSQL(
                     "CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5("
@@ -177,6 +248,11 @@ public final class MemoryDatabase extends SQLiteOpenHelper {
                             + "tokenize='unicode61 remove_diacritics 2'"
                             + ")"
             );
+            // Probe bm25() availability on this SQLite runtime before trusting FTS5.
+            try (Cursor c = db.rawQuery(
+                    "SELECT rowid, bm25(memories_fts) FROM memories_fts LIMIT 0", null)) {
+                c.moveToFirst();
+            }
             db.execSQL(
                     "CREATE TRIGGER IF NOT EXISTS memories_ai AFTER INSERT ON memories BEGIN "
                             + "INSERT INTO memories_fts(rowid, content, memory_key, tags, summary) "
@@ -197,15 +273,92 @@ public final class MemoryDatabase extends SQLiteOpenHelper {
                             + "VALUES (new.id, new.content, new.memory_key, new.tags, new.summary); "
                             + "END"
             );
+            if (rebuild) {
+                db.execSQL("INSERT INTO memories_fts(memories_fts) VALUES('rebuild')");
+            }
             return true;
         } catch (SQLiteException e) {
-            Log.w(TAG, "FTS5 unavailable; falling back to LIKE search", e);
+            Log.w(TAG, "FTS5 unavailable; trying FTS4 fallback", e);
             return false;
         }
     }
 
+    private boolean tryCreateFts4(SQLiteDatabase db, boolean rebuild) {
+        try {
+            try {
+                db.execSQL(
+                        "CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts4 USING fts4("
+                                + "content='memories', "
+                                + "content, memory_key, tags, summary, "
+                                + "tokenize=unicode61"
+                                + ")"
+                );
+            } catch (SQLiteException tokEx) {
+                // Older SQLite builds may lack unicode61 tokenizer on FTS4; retry with default simple tokenizer.
+                Log.w(TAG, "FTS4 unicode61 unavailable; retrying default tokenizer", tokEx);
+                db.execSQL(
+                        "CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts4 USING fts4("
+                                + "content='memories', "
+                                + "content, memory_key, tags, summary"
+                                + ")"
+                );
+            }
+            // Verify external-content FTS4 table and matchinfo() work on this device.
+            try (Cursor c = db.rawQuery(
+                    "SELECT docid, matchinfo(memories_fts4, 'pcx') FROM memories_fts4 LIMIT 0", null)) {
+                c.moveToFirst();
+            }
+            db.execSQL(
+                    "CREATE TRIGGER IF NOT EXISTS memories_fts4_bu "
+                            + "BEFORE UPDATE OF content, memory_key, tags, summary ON memories BEGIN "
+                            + "DELETE FROM memories_fts4 WHERE docid = old.id; "
+                            + "END"
+            );
+            db.execSQL(
+                    "CREATE TRIGGER IF NOT EXISTS memories_fts4_bd "
+                            + "BEFORE DELETE ON memories BEGIN "
+                            + "DELETE FROM memories_fts4 WHERE docid = old.id; "
+                            + "END"
+            );
+            db.execSQL(
+                    "CREATE TRIGGER IF NOT EXISTS memories_fts4_au "
+                            + "AFTER UPDATE OF content, memory_key, tags, summary ON memories BEGIN "
+                            + "INSERT INTO memories_fts4(docid, content, memory_key, tags, summary) "
+                            + "VALUES (new.id, new.content, new.memory_key, new.tags, new.summary); "
+                            + "END"
+            );
+            db.execSQL(
+                    "CREATE TRIGGER IF NOT EXISTS memories_fts4_ai "
+                            + "AFTER INSERT ON memories BEGIN "
+                            + "INSERT INTO memories_fts4(docid, content, memory_key, tags, summary) "
+                            + "VALUES (new.id, new.content, new.memory_key, new.tags, new.summary); "
+                            + "END"
+            );
+            if (rebuild) {
+                db.execSQL("INSERT INTO memories_fts4(memories_fts4) VALUES('rebuild')");
+            }
+            return true;
+        } catch (SQLiteException e) {
+            Log.w(TAG, "FTS4 unavailable; falling back to LIKE search", e);
+            return false;
+        }
+    }
+
+    public FtsMode ftsMode() {
+        return ftsMode;
+    }
+
     public boolean isFts5Enabled() {
-        return fts5Enabled;
+        return ftsMode == FtsMode.FTS5;
+    }
+
+    public boolean isFtsIndexed() {
+        return ftsMode == FtsMode.FTS5 || ftsMode == FtsMode.FTS4;
+    }
+
+    /** Package-private hook for testing FTS fallback modes deterministically. */
+    void setFtsModeForTest(FtsMode mode) {
+        this.ftsMode = mode != null ? mode : FtsMode.LIKE;
     }
 
     /**
