@@ -19,7 +19,7 @@ import java.util.Set;
  */
 final class SideloadTools implements ToolProvider {
     private static final Set<String> NAMES = new HashSet<>(Arrays.asList(
-            "phone_shell", "install_apk", "update_buddy", "wait_for_install", "call_log", "sms_list"));
+            "phone_shell", "install_apk", "update_buddy", "wait_for_install", "call_log", "sms_list", "return_to_background"));
 
     @Override
     public void list(JSONArray into) throws JSONException {
@@ -78,6 +78,14 @@ final class SideloadTools implements ToolProvider {
                         .put("address", Tools.strProp("Optional: only from or to a number or sender containing this"))
                         .put("since", Tools.strProp("Optional: only since then, \"2026-11-02\" or \"2026-11-02 14:30\""))
                         .put("unread_only", Tools.boolProp("Only the ones not read yet")))));
+        // Only for sessions outside Buddy: Buddy's own chats have a switch in Chat options.
+        if (OutsideSessions.outsideCaller() != null && Prefs.outsideBackground(BuddyCore.get())) {
+            into.put(withMeta(Tools.tool("return_to_background",
+                    "Go back to your hidden background screen after Buddy moved you to the user's real screen "
+                            + "(after ask with highlight, point_out, or Bring to my screen). Call this once the "
+                            + "user's step on screen is done, instead of waiting 10 minutes.",
+                    Tools.props())));
+        }
     }
 
     /** The schema with what Buddy itself goes by (see ToolProvider.list); the agents don't get that part. */
@@ -107,6 +115,9 @@ final class SideloadTools implements ToolProvider {
             case "sms_list":
                 m.put("group", "info").put("lite", "info").put("needsHelper", true);
                 m.put("label", BuddyApp.str(R.string.tool_sms_list)).put("info", BuddyApp.str(R.string.tool_sms_list_info));
+                break;
+            case "return_to_background":
+                m.put("needsHelper", true);
                 break;
             default:
         }
@@ -144,6 +155,8 @@ final class SideloadTools implements ToolProvider {
             case "wait_for_install":
                 if (call.rule) return Tools.text("Not available in a notification rule's run. Tell the user what's needed instead.");
                 return Tools.text(new Installs(svc, call).run(tool, a));
+            case "return_to_background":
+                return Tools.text(returnToBackground(svc, call));
             default: throw new IllegalArgumentException("Unknown tool " + tool);
         }
     }
@@ -173,6 +186,34 @@ final class SideloadTools implements ToolProvider {
         if (s != null && "ask".equals(s.shellAsk)) return true;
         if (s != null && "never".equals(s.shellAsk)) return false;
         return Prefs.phoneShellAsk(svc);
+    }
+
+    /** return_to_background: an external MCP session that moved to the real screen hands it back to background. */
+    private static String returnToBackground(BuddyCore svc, ScreenCall call) {
+        String key = call.key;
+        if (!OutsideSessions.outside(key)) {
+            return "Only for sessions outside Buddy (Termux, or a paired computer over Tailscale). "
+                    + "A Buddy chat's background mode is switched by the user in Chat options.";
+        }
+        if (!Background.setUp(svc)) {
+            OutsideSessions.outsideOnScreen.remove(key);
+            return "Background mode isn't set up on this phone (Settings → Background mode), so this session "
+                    + "stays on the user's real screen.";
+        }
+        if (!OutsideSessions.ROUTINES.equals(key) && !Prefs.outsideBackground(svc)) {
+            OutsideSessions.outsideOnScreen.remove(key);
+            return "Work in the background for outside sessions is off (Buddy's Settings → Tools and connections → "
+                    + "Phone tools in your own sessions), so this session stays on the user's real screen.";
+        }
+        if (!OutsideSessions.returnToBackground(key)) {
+            return "Already in background mode: your screen calls already use your hidden background screen.";
+        }
+        svc.runOnMain(() -> {
+            BuddyService s = BuddyService.get();
+            if (s != null) s.releaseOutsideScreen();
+        });
+        return "Returned to background mode: your next screen calls use your hidden screen again "
+                + "(it starts empty: use open_app or open_url, then read_screen).";
     }
 
     /** phone_shell (issue #22): a command line on the phone itself, through background mode's helper. */

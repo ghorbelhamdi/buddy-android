@@ -260,7 +260,7 @@ final class Tools {
     private static final String[] ORDER = {
             "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "list_apps", "open_url",
             "screenshot", "wait", "wait_for", "do_steps", "run_on_computer", "routine", "collect", "find", "confirm", "ask",
-            "point_out", "notify", "reply_notification", "team", "team_start", "team_change", "schedule_message",
+            "point_out", "return_to_background", "notify", "reply_notification", "team", "team_start", "team_change", "schedule_message",
             "add_notification_rule", "list_scheduled", "cancel_scheduled", "phone_shell", "install_apk", "update_buddy",
             "wait_for_install",
             "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "device_status",
@@ -645,6 +645,20 @@ final class Tools {
         if ("team".equals(name)) return text(Team.tool(svc, McpServer.CALLER_CHAT.get(), a));
         if ("team_change".equals(name)) return text(Team.change(svc, McpServer.CALLER_CHAT.get(), a));
         if ("team_start".equals(name)) return text(Team.start(svc, McpServer.CALLER_CHAT.get(), a));
+        // returning an external session to its hidden screen doesn't touch the real screen or refresh real-screen activity;
+        // still honor a real-screen pause when this session is currently working on the real screen
+        if ("return_to_background".equals(name)) {
+            if (OutsideSessions.outsideOnScreen.contains(screenKey()) && !OutsideSessions.idle(screenKey(), 1)) {
+                String held = svc.awaitResume(name, true);
+                screen();
+                if (held != null) return text(held);
+                String revokedAfter = svc.controlRevoked();
+                if (revokedAfter != null) return text(revokedAfter);
+                String stoppedAfter = stoppedNow();
+                if (stoppedAfter != null) return text(stoppedAfter);
+            }
+            return provided(name, a);
+        }
         if (name.startsWith("browser_")) { // the background browser: it doesn't need the phone's screen
             svc.onToolActivity(name, false);
             WENT.set(true);

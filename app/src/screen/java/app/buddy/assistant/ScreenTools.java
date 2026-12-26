@@ -611,8 +611,8 @@ final class ScreenTools implements ToolProvider {
             }
             return "You were working on a hidden screen the user can't see, and " + why + ". So Buddy moved "
                     + (app == null ? "your app" : app) + " to the user's real screen: from now on you work there, "
-                    + "until you've made no call for 10 minutes. Element ids changed: call read_screen, then do this "
-                    + "step again.";
+                    + "until you call return_to_background or have made no call for 10 minutes. Element ids changed: "
+                    + "call read_screen, then do this step again.";
         }
         String app;
         try {
