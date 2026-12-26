@@ -584,6 +584,11 @@ abstract class ScreenService extends AccessibilityService implements ScreenLayer
         return control != null && control.active();
     }
 
+    /** Ends the control chip and its touch watch without marking a Stop (main thread). */
+    void endControl() {
+        if (control != null) control.end();
+    }
+
     /**
      * The app's windows and the marks let a gesture through, and stay out of a picture, while on (tool thread: it waits
      * for that).
