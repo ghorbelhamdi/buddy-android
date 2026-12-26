@@ -1,0 +1,422 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts only the full Buddy shows (app/src/full), from app/src/main/res/values-zh-rTW/strings.xml. -->
+<resources>
+    <string name="service_label">Buddy 助手</string>
+    <string name="service_description">顯示 Buddy 聊天氣泡，並讓在本機 Buddy 中執行的、你所選的代理程式（Claude Code、Codex、OpenCode、Antigravity、Grok、Copilot 或 Pi）替你讀取螢幕、點按、輸入和滾動。除了代理程式自身傳送給其 AI 服務（Anthropic、OpenAI、Google、xAI、GitHub 或你所用 OpenCode 或 Pi 模型的提供商）的內容外，任何資料都不會離開手機。</string>
+
+    <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
+    <string name="onboarding_access_privacy_local">使用本地模型時，代理程式在螢幕上讀到的內容只會傳送到你自己的伺服器，不會傳送給 AI 公司。傳送、釋出、購買和刪除之前始終會先徵求你的同意。</string>
+    <!-- Guide, step: turn on Buddy's accessibility service. -->
+    <string name="onboarding_access_title">讓 Buddy 能看、能點</string>
+    <string name="onboarding_access_done">無障礙服務已開啟。</string>
+    <string name="onboarding_access_text">Buddy 的無障礙服務用於顯示氣泡，並且只在你讓它做事時，才允許代理程式讀取螢幕、點按和輸入。</string>
+    <!-- %1$s = the agent's name (Claude Code or Codex); %2$s = the company it sends to (Anthropic or OpenAI). -->
+    <string name="onboarding_access_privacy">除了 %1$s 為回覆你而傳送給 %2$s 的內容外，任何資料都不會離開手機。傳送、釋出、購買和刪除之前，總會先請你確認。</string>
+    <!-- Same as onboarding_access_privacy, when both Claude Code and Codex are set up. -->
+    <string name="onboarding_access_privacy_both">除了 Claude Code 和 Codex 為回覆你而傳送給 Anthropic 和 OpenAI 的內容外，任何資料都不會離開手機。傳送、釋出、購買和刪除之前，總會先請你確認。</string>
+    <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
+    <string name="onboarding_access_privacy_opencode">除了 %1$s 為回覆你而傳送給所選模型提供商的內容外，任何資料都不會離開手機。傳送、釋出、購買和刪除之前，總會先請你確認。</string>
+    <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
+    <string name="onboarding_access_list_hint">在列表中：已下載的應用程式 → Buddy 助手 → 開啟。</string>
+    <string name="onboarding_access_open">開啟無障礙設定</string>
+    <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
+    <string name="onboarding_access_greyed_title">開關呈灰色？</string>
+    <!-- "App info" = the button below (onboarding_app_info). "Allow restricted settings" = Android's own menu item; ⋮ = the three-dot menu. -->
+    <string name="onboarding_access_greyed_text">對於透過檔案安裝的應用程式，Android 會阻止此操作。請點按下方的「應用程式資訊」，然後點按右上角的 ⋮ →「允許受限制的設定」，再重試。</string>
+    <!-- Numbered steps, one per line. Same names as in onboarding_access_greyed_text. -->
+    <string name="onboarding_access_restricted_steps">1. 點按下方的「應用程式資訊」。\n2. 點按右上角的 ⋮ →「允許受限制的設定」。\n3. 返回這裡，再次開啟無障礙設定。</string>
+    <!-- Button: opens Android's App info page for Buddy. Use Android's name for that page. -->
+    <string name="onboarding_app_info">應用程式資訊</string>
+    <!-- Guide, step: how much the agent asks before acting. -->
+    <string name="onboarding_safety_title">操作前要先問你嗎？</string>
+    <!-- Ends with a colon: the two options follow. -->
+    <string name="onboarding_safety_text">在通訊、社交、購物、付款和銀行類應用程式中，Buddy 傳送、釋出、購買或刪除之前總是需要你確認。對於其他應用程式：</string>
+    <string name="onboarding_safety_ask_title">先問我</string>
+    <string name="onboarding_safety_ask_text">代理程式在執行有風險的操作（例如更改設定）前會先問你。更安全，但彈出視窗更多。</string>
+    <string name="onboarding_safety_auto_title">自主操作</string>
+    <string name="onboarding_safety_auto_text">沒有彈出視窗：代理程式會直接完成你的要求，比如開啟攝像頭或開燈。</string>
+    <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
+    <string name="onboarding_safety_note">你可以隨時按應用程式更改：設定 → 安全與批准 → 應用程式權限。將應用程式設為「信任」，代理程式就能在其中直接操作、不彈出視窗；設為「嚴格」，則由 Buddy 親自詢問你。</string>
+    <!-- "Settings" = Android's Settings app. -->
+    <string name="onboarding_try_text">試試第一個任務吧。Buddy 會開啟「設定」並替你讀取內容。</string>
+    <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
+    <string name="onboarding_try_prompt">開啟設定，告訴我手機的 Android 版本</string>
+    <!-- onboarding_try_prompt in quotation marks (%1$s). Use your language's quotation marks. -->
+    <string name="onboarding_try_prompt_quoted">「%1$s」</string>
+    <!-- ✕ = the close target that appears while dragging the bubble. -->
+    <string name="onboarding_try_tip">提示：氣泡會懸浮在其他應用程式上方。將它拖到 ✕ 上即可隱藏。</string>
+    <string name="onboarding_try_now">立即試試</string>
+    <string name="main_setup_next_accessibility">下一步：開啟 Buddy 的無障礙服務</string>
+    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <string name="notice_channel_name">隱藏的氣泡</string>
+    <string name="notice_hidden_title">Buddy 已隱藏</string>
+    <string name="notice_hidden_text">點按即可重新顯示氣泡。</string>
+    <!-- Notification button: opens Buddy's chat list. Keep short. -->
+    <string name="notice_open_chats">開啟對話</string>
+    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <string name="update_channel_name">Buddy 更新</string>
+    <!-- Notification and sheet title. %1$s = the new version number, e.g. 2.1.14. -->
+    <string name="update_available_title">Buddy %1$s 現已推出</string>
+    <!-- %1$s = the installed version number. -->
+    <string name="update_notification_text">當前版本為 %1$s。點按即可檢視新功能並更新，你的對話會保留。</string>
+    <!-- Verb: download and install the new version. Notification button and sheet button (half width). Keep short. -->
+    <string name="update_action">更新</string>
+    <!-- Notification button: stop update notifications. Keep short. -->
+    <string name="update_mute">不再通知</string>
+    <!-- "Settings" = Buddy's own Settings tab (its Update notices switch). -->
+    <string name="update_muted">不會再傳送更新通知。可在「設定」中重新開啟。</string>
+    <string name="update_checking">正在檢查更新…</string>
+    <string name="update_check_failed">無法連線到 GitHub，請稍後再試。</string>
+    <!-- %1$s = the installed version number. -->
+    <string name="update_up_to_date">Buddy %1$s 已是最新版本。</string>
+    <!-- Under the sheet title. %1$s = the installed version number. -->
+    <string name="update_sheet_text">當前版本為 %1$s。更新後，你的對話、設定和登入狀態都會保留。</string>
+    <!-- Sheet button (half width): close without updating. -->
+    <string name="update_later">稍後</string>
+    <!-- On the Update button while the new version downloads. -->
+    <string name="update_downloading">正在下載…</string>
+    <!-- "Update" = the button (update_action). -->
+    <string name="update_needs_permission">請允許 Buddy 安裝應用程式，然後再次點按「更新」。</string>
+    <!-- Why an update failed (%1$s of update_failed_manual). buddy.apk is a file name. -->
+    <string name="update_error_no_apk">此版本尚未提供 buddy.apk。</string>
+    <!-- %1$s = the system's technical error message (usually English). -->
+    <string name="update_error_download">下載失敗（%1$s）。</string>
+    <string name="update_error_not_newer">下載的檔案不是更新版本的 Buddy，因此沒有開啟。</string>
+    <!-- Message after a failed update. %1$s = what went wrong (an update_error_ sentence); %2$s = the web address of the latest release; %3$s = the web address of the update instructions. Obtainium is an app name. -->
+    <string name="update_failed_manual">%1$s你也可以從 %2$s 獲取（buddy.apk），或使用 Obtainium 自動更新（參見 %3$s）。</string>
+
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <!-- Floating bubble, read by TalkBack. -->
+    <string name="bubble_face_description">Buddy。點按可開啟，長按可檢視操作</string>
+    <!-- TalkBack action on the bubble, read as "Double-tap and hold to show actions". Lowercase. -->
+    <string name="bubble_show_actions">顯示操作</string>
+    <!-- Status pill beside the bubble: at most two lines, about 250dp wide; longer text is cut off with "…".
+         "hold" = long-press the bubble, which opens the hold menu. -->
+    <string name="bubble_pill_waiting_answer">等待你的回答</string>
+    <string name="bubble_pill_waiting_approval">等待你批准</string>
+    <string name="bubble_pill_paused">已暫停 · 點按此處繼續</string>
+    <string name="bubble_pill_hands_on">%1$s · 點按此處回答</string>
+    <!-- %1$s: what the agent is doing right now (its own status text). -->
+    <string name="bubble_using_phone_status">正在操作你的手機 · %1$s</string>
+    <!-- Shown until the user has opened the hold menu once; this one when there is no status text, otherwise the
+         next string. "Stop" is the hold menu's Stop task action. -->
+    <string name="bubble_pill_hold_hint">長按氣泡可停止任務等</string>
+    <!-- %1$s: the current status text. -->
+    <string name="bubble_pill_status_hold_hint">%1$s · 長按氣泡可停止任務等</string>
+    <!-- Hold menu: actions fanned out around the bubble while it is held. Very little room: one line, 72dp wide
+         (about 12 characters); longer labels are cut off. -->
+    <string name="menu_stop_task">停止任務</string>
+    <string name="menu_pause">暫停</string>
+    <!-- Dictate an extra instruction for the agent while it works. -->
+    <string name="menu_add_instruction">補充指令</string>
+    <string name="menu_end_live">結束即時語音</string>
+    <!-- Stops Buddy reading a reply aloud. -->
+    <string name="menu_stop_voice">停止朗讀</string>
+    <!-- Verb: starts voice input to the agent. A hold-menu label (keep under ~12 characters) and the chat panel's
+         mic button (read by TalkBack). -->
+    <string name="bubble_talk">說話</string>
+    <!-- Hold-menu preview: the first few times a task starts, three actions peek out of the bubble for a moment.
+         Short forms of Stop task, Add instruction and Stop voice; keep them very short. -->
+    <string name="menu_peek_stop">停止</string>
+    <!-- Verb. -->
+    <string name="menu_peek_add">補充</string>
+    <!-- Noun: Buddy's spoken voice (the action silences it). -->
+    <string name="menu_peek_voice">朗讀</string>
+    <!-- Badge under the preview: long-press the bubble; "me" is the bubble. -->
+    <string name="menu_peek_hint">長按我</string>
+    <!-- Toasts from the bubble. "hold" = long-press. -->
+    <string name="bubble_tip_stop_voice">提示：長按氣泡可停止朗讀</string>
+    <string name="bubble_tip_hold_menu">提示：長按氣泡可暫停、停止或補充指令</string>
+    <string name="bubble_stopping">正在停止…</string>
+    <string name="bubble_nothing_running">Buddy 的對話中沒有正在執行的任務。</string>
+    <string name="bubble_nothing_running_chat">此對話中沒有正在執行的任務。</string>
+    <string name="bubble_allow_mic_tap_mic">請在 Buddy 中允許使用麥克風，然後再次點按麥克風。</string>
+    <string name="bubble_allow_mic_tap_bubble">請在 Buddy 中允許使用麥克風，然後再次點按氣泡。</string>
+    <!-- A message was copied to the clipboard. -->
+    <string name="bubble_copied">已複製</string>
+    <!-- Voice input, shown in the status pill beside the bubble. -->
+    <string name="bubble_listening">正在聆聽…</string>
+    <string name="bubble_listening_tap_done">正在聆聽…說完請點按氣泡</string>
+    <!-- The words heard so far. %1$s: the words. Use your language's quotation marks. -->
+    <string name="bubble_heard">「%1$s」</string>
+    <!-- Starts a new chat: the + button, and the title of the agent picker it opens. -->
+    <string name="bubble_new_chat">新對話</string>
+    <string name="bubble_open_in_app">在應用程式中開啟</string>
+    <!-- Closes the chat panel. -->
+    <string name="bubble_close">關閉</string>
+    <!-- Panel title while the list of chats shows. -->
+    <string name="bubble_chats_title">對話</string>
+    <!-- Panel title while picking this chat's model and effort (how hard the agent thinks). -->
+    <string name="bubble_model_effort_title">模型與思考強度</string>
+    <!-- Composer at the bottom of the chat panel. -->
+    <string name="bubble_attach">新增照片或檔案</string>
+    <!-- Verb: pastes copied text into the field. -->
+    <string name="bubble_paste">貼上</string>
+    <!-- Verb: sends the message (read by TalkBack). -->
+    <string name="bubble_send">傳送</string>
+    <!-- Asked in the chat's row after a long press, next to Cancel and Delete buttons. -->
+    <string name="bubble_delete_chat">刪除此對話？</string>
+    <!-- Button: deletes the chat. -->
+    <string name="bubble_delete">刪除</string>
+    <!-- Small tag next to the agent that new chats use by default. Lowercase. -->
+    <string name="bubble_agent_default">預設</string>
+    <string name="bubble_agent_not_signed_in">未登入 · 點按進行設定</string>
+    <string name="bubble_agent_not_installed">未安裝 · 點按進行設定</string>
+    <!-- Model and effort picker for the current chat. -->
+    <string name="bubble_model_note">僅對此對話生效。對話會繼續，下一條訊息將使用新的選擇。</string>
+    <!-- Section heading, shown in capitals: how hard the agent thinks. -->
+    <string name="bubble_effort">思考強度</string>
+    <!-- "Auto" is the name of the first effort choice below it; "Higher" = the higher effort levels; "plan" = the
+         user's subscription plan. -->
+    <string name="bubble_effort_note">「自動」由代理程式自行決定。強度越高，思考越久，消耗的方案額度也越多。</string>
+    <!-- Section heading, shown in capitals: the AI model. -->
+    <string name="bubble_model">模型</string>
+    <!-- Small all-caps label at the top of an approval card. -->
+    <string name="card_label_approval">需要你確認</string>
+    <!-- Small all-caps label at the top of a question card. -->
+    <string name="card_label_question">問題</string>
+    <string name="monitor_outside_hidden">在它自己的隱藏螢幕上 · 上一步 %1$s</string>
+    <string name="monitor_outside_screen">在你的螢幕上 · 上一步 %1$s</string>
+    <string name="monitor_outside_bring">移到我的螢幕</string>
+    <string name="card_label_queue">%1$s · 第 1 個，共 %2$d 個</string>
+    <!-- Verb: the user says what the agent should change instead of approving. -->
+    <string name="card_change">修改</string>
+    <!-- Hint in the text field after tapping Change. -->
+    <string name="card_change_hint">需要修改什麼？</string>
+    <!-- Hint in the text field when typing an answer to a question. -->
+    <string name="card_answer_hint">你的回答…</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <string name="hub_accessibility_dead">Buddy 的無障礙服務雖已開啟，但沒有執行：Android 停止了 Buddy，且沒有重新啟動該服務，所以代理程式無法操作手機。請在 Android「設定」 → 無障礙 中關閉再重新開啟 Buddy。為避免再次發生：如果手機的應用程式設定裡有自啟動選項，請允許 Buddy 自啟動；麥克風和位置權限請選「僅在使用該應用程式時允許」，而不是「僅限這次」。有些手機還會在鎖定畫面或電量低時關閉應用程式：請在最近任務中鎖定 Buddy，或在手機的電池或安全設定中把它從清理中排除。</string>
+    <string name="hub_accessibility_off">Buddy 的無障礙服務已關閉，所以代理程式無法操作手機。請在 Android「設定」 → 無障礙 中開啟 Buddy。</string>
+    <string name="steps_title">步驟</string>
+    <string name="steps_intro">代理程式在這個對話最近 3 次執行中在手機上做了什麼，以及每一步之後的螢幕畫面。只儲存在這臺手機上，刪除對話時一併刪除。點按圖片可放大檢視。</string>
+    <string name="steps_none">這個對話還沒有步驟。</string>
+    <string name="steps_run">%1$s · %2$s · %3$d 步 · %4$s</string>
+    <string name="steps_run_live">%1$s · 目前 %2$d 步</string>
+    <string name="steps_context">上下文 %1$s</string>
+    <string name="steps_no_actions">這次執行沒有在手機上執行操作。</string>
+    <string name="steps_earlier">未顯示之前的 %1$d 個步驟。</string>
+    <string name="steps_done">已完成</string>
+    <string name="steps_failed">失敗</string>
+    <string name="steps_stopped">已停止</string>
+    <string name="hub_tool_update_download">正在下載 Buddy 更新</string>
+    <string name="hub_tool_update_check">正在檢查 Buddy 更新</string>
+    <!-- Accessibility disclosure, shown before Android's accessibility settings open (required by Google Play) -->
+    <string name="ui_a11y_title">Buddy 如何使用無障礙功能</string>
+    <string name="ui_a11y_what">Buddy 使用 Android 的無障礙服務在其他應用程式中完成你的要求：它會讀取螢幕上的內容，並替你點按、輸入和滾動。它還會顯示懸浮氣泡。</string>
+    <string name="ui_a11y_data">任務執行期間，螢幕內容（可能包含訊息、姓名或地址等個人資訊）會被髮送到你所選代理程式的 AI 服務（Claude Code 對應 Anthropic，Codex 對應 OpenAI，Antigravity 對應 Google，Grok 對應 xAI，Copilot 對應 GitHub，OpenCode 和 Pi 則對應你所用模型的提供商），僅用於執行你的請求。</string>
+    <string name="ui_a11y_no_servers">Buddy 沒有自己的伺服器。它不會收集、出售或分享這些資料，也不會將其用於廣告。</string>
+    <string name="ui_a11y_asks">在執行任何傳送、釋出、購買或刪除操作之前，Buddy 都會先請你確認。你可以隨時在 Android 的無障礙設定中關閉此服務。</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="setup_step_a11y_title">開啟 Buddy 無障礙服務</string>
+    <string name="setup_step_a11y_body">用於顯示氣泡，並讓 Buddy 替你讀取螢幕、點按和輸入。</string>
+    <!-- Second paragraph of the accessibility step on Android 13+. "Restricted setting", "App info" and "Allow restricted settings" are Android's own labels: use the wording Android uses in your language. ⋮ is the three-dot menu icon. -->
+    <string name="setup_step_a11y_restricted">開關呈灰色（「受限制的設定」）？對於透過檔案安裝的應用程式，Android 會阻止此操作。請點按「應用程式資訊」，然後點按右上角的 ⋮ →「允許受限制的設定」，再重試。</string>
+    <!-- Button: opens Android's accessibility settings. -->
+    <string name="setup_open_settings">開啟設定</string>
+    <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
+    <string name="setup_step_name_a11y">開啟無障礙服務</string>
+    <string name="setup_outside_background">在背景工作</string>
+    <string name="setup_outside_background_info">你自己會話中的代理程式在隱藏螢幕上工作，就像背景模式的聊天：你可以繼續使用手機，鎖定畫面時它們也會繼續。卡片和問題仍會發給你。需要你親自檢視的步驟（例如登入）會把相應應用程式移到你的螢幕上。需要先設定背景模式。</string>
+    <string name="setup_live_agent">即時語音使用</string>
+    <string name="setup_live_agent_default">預設</string>
+    <string name="setup_live_agent_info">長按氣泡或電源鍵開始的即時語音會用這個代理開啟新對話。預設即你的預設代理（當前為 %1$s）。</string>
+    <string name="setup_live_continue">繼續上一個對話</string>
+    <string name="setup_live_continue_info">開啟：即時語音繼續你與該代理的最近一個對話。關閉：每次新增對話。</string>
+    <!-- Settings screen: Experience. -->
+    <string name="phone_control">手機控制</string>
+    <string name="phone_control_info">允許代理程式讀取螢幕、點按和輸入文字，並顯示懸浮氣泡。關閉後仍可聊天和收發附件。</string>
+    <string name="chat_only">僅使用聊天功能繼續</string>
+    <string name="phone_control_off">Buddy 設定中的手機控制已關閉。</string>
+    <string name="setup_chat_bubble">聊天氣泡</string>
+    <!-- ✕ is the close target that appears while dragging the bubble. -->
+    <string name="setup_chat_bubble_info">懸浮在其他應用程式上方。將它拖到 ✕ 上即可隱藏；當代理程式需要你確認時，確認卡片仍會彈出。</string>
+    <string name="setup_bubble_hide_in_app">開啟 Buddy 時隱藏</string>
+    <string name="setup_bubble_hide_in_app_info">Buddy 自己的介面上方不顯示氣泡。有確認卡片或問題時，它仍會在那裡出現；離開 Buddy 後它會回來。</string>
+    <!-- Setting: what a tap on the floating bubble does. Title above three short choices. -->
+    <string name="setup_tap_action">點按氣泡時</string>
+    <!-- Choice: a tap opens the floating chat panel. Keep it short (it shares a row with two more). -->
+    <string name="setup_tap_panel">對話面板</string>
+    <!-- Choice: a tap starts the microphone. Keep it short. -->
+    <string name="setup_tap_talk">說話</string>
+    <!-- Choice: a tap opens the chat full screen in the app. Keep it short. -->
+    <string name="setup_tap_app">開啟應用程式</string>
+    <!-- Explains the "Chat panel" choice. -->
+    <string name="setup_tap_panel_info">在當前應用程式上方開啟懸浮對話。長按氣泡可進行更多操作。</string>
+    <!-- Explains the "Full app" choice. -->
+    <string name="setup_tap_app_info">在 Buddy 中全屏開啟對話。長按氣泡可進行更多操作。</string>
+    <!-- Setting: the size of the floating chat panel. Title above two short choices. -->
+    <string name="setup_panel_size">對話面板大小</string>
+    <!-- Choice: the panel fills the screen. Keep it short. -->
+    <string name="setup_panel_full">全屏</string>
+    <!-- Choice: a smaller panel. Keep it short. -->
+    <string name="setup_panel_compact">緊湊</string>
+    <string name="setup_panel_size_info">「全屏」會鋪滿整個螢幕。「緊湊」更小，並會避開螢幕邊緣，因此側邊手勢仍可正常使用。</string>
+    <!-- Explains the "Talk" choice of setup_tap_action. -->
+    <string name="setup_tap_to_talk_info">點按一下即可開啟麥克風：說出你的需求，停頓時就會傳送。長按氣泡可開啟對話及更多操作。</string>
+    <string name="setup_voice_cards">用語音回答卡片</string>
+    <string name="setup_voice_cards_info">朗讀卡片後，Buddy 會聆聽：說「批准」或「拒絕」，或者說出你要的選項。需要開啟「朗讀回覆」。手機鎖定時不可用。聽得到的人都可以回答。</string>
+    <string name="voice_card_approval">Buddy 需要你的確認。%1$s</string>
+    <string name="voice_card_question">Buddy 問：%1$s 選項：%2$s</string>
+    <string name="voice_card_hint">請說批准或拒絕。</string>
+    <string name="voice_card_yes">批准,同意,是,好,好的,可以,ok</string>
+    <string name="voice_card_no">拒絕,不,不要,不行,停,取消</string>
+    <string name="setup_update_notices">更新通知</string>
+    <string name="setup_update_notices_info">Buddy 每天檢查一次 GitHub，有新版本時會通知你。</string>
+    <string name="setup_check_updates">檢查更新</string>
+    <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
+    <string name="setup_check_updates_info">當前為 Buddy %1$s。你也可以對任一代理程式說：「更新你自己」。</string>
+    <string name="setup_ask_new_apps">每個新應用程式都詢問</string>
+    <string name="setup_ask_new_apps_info">代理程式第一次在你未在「%1$s」中設定的應用程式裡操作時，Buddy 會詢問它可以自行操作還是先問你，併為該應用程式記住你的回答。僅限「詢問」模式的聊天，且不適用於始終詢問的銀行和付款應用程式、設定和應用程式商店。</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <!-- Android's installer is open. Install is the installer's button: use the label Android shows in your language. -->
+    <string name="tools_status_tap_install">點按「安裝」，然後確認</string>
+    <!-- Android's installer is open. Update is the installer's button: use the label Android shows in your language. -->
+    <string name="tools_status_tap_update">點按「更新」，然後確認</string>
+    <!-- An app the agent opened the installer for is now installed (adjective). -->
+    <string name="tools_status_installed">已安裝</string>
+    <!-- Downloading Buddy's update. %1$s = version number, e.g. 2.1.13 -->
+    <string name="tools_status_downloading">正在下載 Buddy %1$s…</string>
+    <!-- Notification rules -->
+    <string name="card_label_countdown">即將自動批准</string>
+    <string name="rules_log_no_service">Buddy 的無障礙服務已關閉</string>
+    <string name="bubble_browser_thumb">背景瀏覽器的即時畫面。點按即可全屏開啟。</string>
+    <string name="bubble_browser_thumb_hide">隱藏</string>
+    <string name="check_a11y">無障礙服務</string>
+    <string name="check_a11y_bad">未執行，所以 Buddy 無法檢視或操作螢幕。請在無障礙設定中開啟 Buddy。</string>
+    <!-- Background mode -->
+    <string name="background_title">背景模式</string>
+    <string name="background_row">代理程式在自己的螢幕上工作，你照常使用手機</string>
+    <string name="background_intro">在背景模式下，代理程式在一塊你看不到的獨立螢幕上工作。你的螢幕、鍵盤和返回鍵仍歸你使用，手機鎖定後它也會繼續工作。</string>
+    <string name="background_how">Android 只允許透過「無線偵錯」建立這樣的螢幕，所以 Buddy 會在這支手機上與它配對一次。不需要電腦。</string>
+    <string name="background_step1">1. 點按「開始設定」。Buddy 會開啟「開發者選項」，並替你找到「無線偵錯」。</string>
+    <string name="background_step2">2. 它會開啟「無線偵錯」（需已連線 Wi-Fi），並開啟「使用配對碼配對裝置」。</string>
+    <string name="background_step3">3. 它會讀取配對碼、完成配對，然後帶你回到這裡。如果它在哪一步停住了，你自己完成那一步，Buddy 會接著做。</string>
+    <string name="background_setup">開始設定</string>
+    <string name="background_open_options">開啟開發者選項</string>
+    <string name="background_installing">正在為 Buddy 的 Linux 獲取 adb…</string>
+    <string name="background_waiting">正在等待「無線偵錯」中的「使用配對碼配對裝置」…</string>
+    <string name="background_pairing">正在配對…</string>
+    <string name="background_starting">正在啟動助手程式…</string>
+    <string name="background_using_screen">Buddy 正在短暫使用螢幕…</string>
+    <string name="background_ready">就緒</string>
+    <string name="background_ready_info">可按對話開啟：對話選項 → 在背景工作。</string>
+    <string name="background_paired">已配對</string>
+    <string name="background_asleep">助手程式沒有在執行。它會隨第一個背景任務啟動，也可以現在啟動。手機重新啟動後，請點按「立即啟動」：Buddy 會為此開啟「無線偵錯」（需已連線 Wi-Fi）。</string>
+    <string name="background_start_now">立即啟動</string>
+    <string name="background_failed">沒有成功：%1$s</string>
+    <string name="background_needs_linux">背景模式需要 Buddy 的 Linux。請先安裝一個代理程式。</string>
+    <string name="background_needs_service">請先開啟 Buddy 的無障礙服務。</string>
+    <string name="background_no_dialog">Buddy 沒能及時看到配對對話方塊。請重試。</string>
+    <string name="background_remove">移除</string>
+    <string name="background_remove_text">Buddy 會忘記這次配對並停止助手程式。對話將重新在真實螢幕上工作。</string>
+    <string name="background_default">新對話在背景工作</string>
+    <string name="background_default_info">每個對話在「對話選項」中仍有自己的開關。</string>
+    <string name="background_restart">重新啟動後重新啟動</string>
+    <string name="background_restart_info">手機重新啟動後，一旦手機解鎖，Buddy 會自行開啟「無線偵錯」並啟動助手程式。重新啟動後需要連線 Wi-Fi，並且是始終允許無線偵錯的網路。如果沒有成功，請點按「立即啟動」。</string>
+    <string name="background_restart_cant">這支手機不允許 Buddy 自行開啟「無線偵錯」，所以此功能在這裡無法使用：重新啟動後請點按「立即啟動」。</string>
+    <string name="chat_bg_connected">已連線</string>
+    <string name="chat_bg_disconnected">未連線</string>
+    <string name="chat_bg_not_set_up">未設定</string>
+    <string name="chat_bg_checking">正在檢查…</string>
+    <string name="chat_bg_pair_again">重新配對</string>
+    <string name="chat_bg_more">更多設定</string>
+    <string name="chat_bg_connected_info">背景聊天中的代理可以在自己的螢幕上工作。</string>
+    <string name="chat_bg_needs_control">需要手機控制</string>
+    <string name="chat_bg_needs_control_info">代理程式透過「手機控制」讀取和點按隱藏的螢幕，而它現在沒有執行。請在 Buddy 的設定中開啟，背景模式就能恢復使用。</string>
+    <string name="chat_bg_setup_info">讓代理在自己的螢幕上操作你的應用程式，同時你照常使用手機。設定大約需要一分鐘，並且需要 Wi-Fi。</string>
+    <string name="background_security">「無線偵錯」允許已配對的裝置控制這支手機。Buddy 只配對它自己，而且就在這支手機上；它的助手程式也只在本機監聽。</string>
+    <string name="chat_background_info">代理程式使用自己的螢幕，你可以繼續使用手機。需要你來做的步驟（例如登入）會出現在你的螢幕上。</string>
+    <string name="background_preview">背景螢幕</string>
+    <string name="background_show">顯示到我的螢幕</string>
+    <string name="background_usb_note">Buddy 還會開啟「USB 除錯」。有了它，即使 Wi-Fi 斷開、Android 關閉了「無線偵錯」，助手程式也能繼續執行。請保持開啟。</string>
+    <string name="background_shell">手機命令</string>
+    <string name="background_shell_switch">允許代理程式在手機上執行命令</string>
+    <string name="background_shell_info">在開啟了 Linux 工具的對話中，代理程式可以像「adb shell」那樣直接在手機上執行命令：安裝和啟動應用程式、更改設定、讀取日誌和檔案。它讀到的訊息或網頁可能會誘騙它執行命令。</string>
+    <string name="background_shell_ask">每條命令前先詢問</string>
+    <string name="background_shell_ask_info">確認卡片會先顯示這條命令。沒有它，被誘騙的代理程式和你的手機之間就毫無阻擋：一條命令甚至可以點按確認卡片。</string>
+    <string name="background_install">不經 Android 對話方塊安裝應用程式</string>
+    <string name="background_install_info">來自 Buddy 的 Linux 的應用程式,在你於 Buddy 自己的卡片上同意後,由助手安裝。Android 的安裝程式不會開啟,所以那張卡片是唯一的確認。Buddy 自身的更新在你點按「更新」後也以同樣方式安裝。需要助手正在執行。</string>
+    <string name="tools_card_install">不經 Android 自己的對話方塊,在這支手機上安裝?\n\n%1$s</string>
+    <string name="tools_card_shell">在手機上執行：\n%1$s</string>
+    <string name="activity_shell">正在執行手機命令</string>
+    <string name="hub_tool_phone_shell">手機命令：%1$s</string>
+    <string name="chat_background_short">代理程式使用自己的螢幕，你可以繼續使用手機。</string>
+    <string name="chat_shell_ask_short">每條手機命令都會先顯示在批准卡片上。關閉後，如果代理程式被欺騙，你的手機就沒有任何防護。</string>
+    <string name="tool_install_apk">安裝應用程式</string>
+    <string name="tool_install_apk_info">為代理程式建置的應用程式開啟 Android 安裝程式，由你點按「安裝」</string>
+    <string name="tool_wait_for_install">等待安裝</string>
+    <string name="tool_wait_for_install_info">等到你安裝或更新完應用程式</string>
+    <string name="tool_update_buddy">更新 Buddy</string>
+    <string name="tool_update_buddy_info">檢查是否有新版 Buddy 並開啟更新</string>
+    <string name="tool_phone_shell">手機命令</string>
+    <string name="tool_phone_shell_info">在手機上執行命令；還需要開啟背景模式中的「手機命令」開關</string>
+    <string name="setup_face_anim">動畫</string>
+    <string name="setup_face_anim_once">解鎖時</string>
+    <string name="setup_face_anim_loop">始終</string>
+    <string name="setup_face_anim_off">關閉</string>
+    <string name="setup_face_anim_note">每次解鎖手機時播放一次、一直播放或不播放。一直播放更耗電。</string>
+    <string name="tool_call_log">讀取通話記錄</string>
+    <string name="tool_call_log_info">最近的通話：對方、時間、時長；需要背景模式</string>
+    <string name="tool_sms_list">讀取簡訊</string>
+    <string name="tool_sms_list_info">最近的簡訊；需要背景模式</string>
+    <string name="hub_tool_call_log">正在讀取通話記錄</string>
+    <string name="hub_tool_sms_list">正在讀取簡訊</string>
+    <string name="background_older">更新前的助手仍在執行，因此背景對話可能仍可使用。要啟動新的助手，Buddy 需要一次無線偵錯：點按「立即啟動」。</string>
+    <string name="routines_row">儲存下來、幾秒內可重做的任務</string>
+    <plurals name="routines_row_saved">
+        <item quantity="other">%d 個例行任務</item>
+    </plurals>
+    <string name="background_mute">將隱藏螢幕上的應用程式靜音</string>
+    <string name="background_mute_info">在隱藏螢幕上處於前景的應用程式不會發出聲音（例如自動開始播放的影片），除非它也在你的螢幕上。應用程式離開隱藏螢幕後，Buddy 會恢復它的聲音，而且從不改動你自己靜音的應用程式。需要助手正在執行。</string>
+    <!-- Keep Wireless debugging on (DebugLock). -->
+    <string name="debug_lock">保持無線偵錯開啟</string>
+    <string name="debug_lock_info">手機關閉它時，Buddy 會（在 Wi-Fi 下）重新開啟，讓助手隨時能再次啟動。</string>
+    <string name="background_fixed">沒有 Wi-Fi 時也能重新啟動</string>
+    <string name="background_fixed_info">有些手機在插拔資料線時會停止助手程式，而重新啟動它通常需要 Wi-Fi。開啟後，在手機重新啟動之前，手機的除錯功能還會在一個固定埠上接受連線，這樣 Buddy 在任何地方都能啟動助手程式。同一網路中的其他裝置可以存取這個埠，但需要 Buddy 的金鑰才能進入。如果手機詢問是否允許陌生裝置進行除錯，請拒絕。</string>
+    <string name="background_fixed_on">埠在手機重新啟動前保持開放。在此之前，無線偵錯可以保持關閉。重新啟動後，助手程式需要連線一次 Wi-Fi。</string>
+    <string name="background_fixed_later">助手程式下次在 Wi-Fi 下啟動時生效。</string>
+    <string name="debug_lock_channel">無線偵錯</string>
+    <string name="debug_lock_off_title">無線偵錯已關閉</string>
+    <string name="debug_lock_off_text">手機關閉了它，Buddy 無法重新開啟。背景模式會暫停，直到它重新開啟：點按即可啟動。</string>
+    <string name="onboarding_pi_provider">你為其連線的提供商</string>
+    <string name="debug_lock_ask_title">允許在此 Wi-Fi 上使用無線偵錯</string>
+    <string name="debug_lock_ask_text">手機在這個 Wi-Fi 接入點上又把它關了（Mesh 網路有多個接入點）。點按這裡並開啟無線偵錯：手機隨後會詢問。勾選「始終允許在此網路上使用」，然後點按「允許」。</string>
+    <string name="debug_lock_settings_text">在它開啟之前，背景模式無法再次啟動。如果手機詢問，請勾選「始終允許在此網路上」，然後點按允許。</string>
+    <string name="debug_lock_turn_on">開啟</string>
+    <string name="debug_lock_by_hand">請在這裡開啟無線偵錯，然後回到 Buddy。</string>
+    <string name="background_type_code">Buddy 還沒有拿到配對碼。如果「使用配對碼配對裝置」已開啟，請保持開啟，並在這裡輸入 6 位配對碼。</string>
+    <string name="background_no_code">還沒有開啟</string>
+    <string name="takeover_nothing">它的隱藏螢幕上沒有開啟任何內容。</string>
+    <string name="takeover_bar_title">你正在使用 %1$s 的螢幕</string>
+    <string name="takeover_bar_paused">%1$s 已暫停,正在等你</string>
+    <string name="takeover_keep">留在這裡</string>
+    <string name="takeover_give_back">還給它</string>
+    <string name="takeover_more_time">再給點時間</string>
+    <string name="takeover_stop">在這裡停止</string>
+    <string name="takeover_reminder">你拿著它的螢幕時,%1$s 已經等了一分鐘。給它寫點什麼(會隨螢幕一起交還),或者:</string>
+    <string name="takeover_note_back">你用了它的螢幕 %1$s 並已交還</string>
+    <string name="takeover_note_stopped">你讓它在這個應用程式裡停止了</string>
+    <string name="takeover_failed">無法把應用程式移回:%1$s</string>
+    <string name="team_tab_members">成員</string>
+    <string name="team_screens_none">目前沒有成員有螢幕。</string>
+    <string name="team_filter_all">全部 %1$d</string>
+    <string name="team_filter_working">工作中 %1$d</string>
+    <string name="team_filter_needs">需要你 %1$d</string>
+    <string name="team_needs_you">需要你</string>
+    <string name="team_screen_live">即時</string>
+    <string name="team_screen_done">完成</string>
+    <string name="team_screen_yours">在你的螢幕上</string>
+    <string name="team_screen_on_yours">它的應用在你的螢幕上:它會等你交還。</string>
+    <string name="team_without_screen">沒有螢幕</string>
+    <string name="team_watch_hint">點按一個螢幕即可觀看。觀看不會打擾代理程式。</string>
+    <string name="team_watch_only">你只是在觀看。你的觸控不會到達這個螢幕。</string>
+    <string name="team_take_over">接管</string>
+    <string name="team_open_its_chat">開啟它的聊天</string>
+    <string name="team_watch_of">觀看 %1$s 的螢幕</string>
+    <string name="team_next_screen">下一個螢幕</string>
+    <string name="team_previous_screen">上一個螢幕</string>
+</resources>
