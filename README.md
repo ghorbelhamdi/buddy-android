@@ -56,7 +56,7 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 | **Background browser** | Web pages in a browser inside Buddy, without taking over your screen, even while the phone is locked. Watch and use it live in the chat; it marks what you need to do (sign in, a captcha) and never types your passwords. |
 | **Routines** | "Save that as a routine": the steps of a task the agent did, run again in seconds from Settings, with blanks for what changes (a name, a time). Same checks and cards as the agent. |
 | **On your computer** | Your chats, cards, files and the phone's screens in a browser on your computer, straight from the phone over Tailscale: no account, no server. Agents can also run commands on your computer over SSH, each one approved first. |
-| **On your watch** | Talk to Buddy from a Wear OS watch, follow a chat, stop it and answer its questions, over Bluetooth to your own phone. Get [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk), which works with Buddy and Buddy Code: [how to set it up](docs/WATCH.md). |
+| **On your watch** | Talk to Buddy from a Wear OS watch, follow a chat, stop it and answer its questions, over Bluetooth to your own phone. Get [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk); with Buddy Code, the watch app is also on Google Play, in a closed test: [how to set it up](docs/WATCH.md). |
 | **Files** | Browse Buddy's Linux, upload files of any size from the phone or your computer, and take out what agents made. Give a chat a project folder to work in. |
 | **Builds apps** | Turn on Linux tools in a chat and "make me a calculator app" builds a real APK on the phone; the GitHub version also installs it for you. |
 | **Phone tools anywhere** | The same tools as a local MCP server for your own Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi sessions, or over stdio with [mcp-bridge](mcp-bridge) for clients that start servers as commands. |
@@ -108,7 +108,10 @@ Buddy is a normal Android app with an accessibility service, the kind of permiss
 
 **Buddy Watch** (optional, for a Wear OS watch)
 
-Install [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk) on the watch from a computer, then connect it on the phone under **Other devices → Add a watch**: [step by step](docs/WATCH.md).
+- **With Buddy:** install [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk) on the watch from a computer.
+- **With Buddy Code:** [join the test](docs/WATCH.md#with-buddy-code-google-play), then install Buddy Code on the watch from Google Play.
+
+Then connect it on the phone under **Other devices → Add a watch**: [step by step](docs/WATCH.md).
 
 **Accounts:** a Claude, ChatGPT or Google account for those agents (Grok: a Google or X account; Copilot: a GitHub account; Pi: any plan or API key it supports). OpenCode's free models need no account.
 
@@ -123,7 +126,7 @@ Install [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases
 | **Buddy** | The full app, described on this page | Yes | GitHub, F-Droid | 11+ |
 | **Buddy Code** | The same agents in chats, with Linux tools, a background browser, voice and schedules, and no accessibility service: [guide](docs/GUIDE-CODE.md) | Only together with Buddy MCP | Google Play, in testing: [join the group](https://groups.google.com/g/buddy-code-testers), then [become a tester](https://play.google.com/apps/testing/app.buddy.code) | 11+ |
 | **Buddy MCP** | A small app that lends Buddy Code the phone's screen: [guide](docs/MCP-PAIRING.md) | Yes, for Buddy Code | [buddy-mcp.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-mcp.apk) | 13+ |
-| **Buddy Watch** | Talk to Buddy from your watch and answer its questions: [guide](docs/WATCH.md) | No | [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk) | Wear OS, 6+ |
+| **Buddy Watch** | Talk to Buddy from your watch and answer its questions: [guide](docs/WATCH.md) | No | [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk); for Buddy Code also Google Play, in testing | Wear OS, 6+ |
 
 If you use Buddy, you don't need Buddy Code or Buddy MCP.
 
