@@ -68,6 +68,12 @@ public class SkillsActivity extends Screen {
         List<Skills.Skill> all = Skills.all(this);
         if (all.isEmpty()) body.addView(text(this, getString(R.string.skills_none), 15, TEXT), gap(14));
         for (int i = 0; i < all.size(); i++) body.addView(skillRow(all.get(i)), gap(i == 0 ? 14 : 4));
+        Button buildBuddy = button(this, getString(R.string.skills_build_with_buddy), true);
+        buildBuddy.setOnClickListener(v -> buildWithBuddy());
+        LinearLayout.LayoutParams bbp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 48));
+        bbp.topMargin = dp(this, 14);
+        body.addView(buildBuddy, bbp);
+
         LinearLayout btns = row(this);
         Button imp = button(this, getString(R.string.skills_import), all.isEmpty());
         imp.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -78,7 +84,7 @@ public class SkillsActivity extends Screen {
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, dp(this, 48), 1);
         wp.setMarginStart(dp(this, 8));
         btns.addView(write, wp);
-        body.addView(btns, gap(14));
+        body.addView(btns, gap(8));
         body.addView(text(this, getString(R.string.skills_how), 13, MUTED), gap(12));
         body.addView(title(this, getString(R.string.skills_catalog_title), 15), gap(24));
         body.addView(text(this, getString(R.string.skills_catalog_info), 13, MUTED), gap(4));
@@ -240,6 +246,26 @@ public class SkillsActivity extends Screen {
             }
         });
         d.show();
+    }
+
+    private void buildWithBuddy() {
+        if (!Linux.installed(this)) {
+            Toast.makeText(this, R.string.skills_need_linux, Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            SkillCatalog.Entry creator = SkillCatalog.ALL.get(0);
+            if (!SkillCatalog.isAdded(this, creator.slug)) {
+                SkillCatalog.add(this, creator);
+            }
+        } catch (Exception ignored) {
+        }
+        ChatHub hub = ChatHub.get(this);
+        Sessions.Session s = hub.create(null);
+        hub.sendFromUser(s, getString(R.string.skills_build_prompt), null, null, null);
+        Intent i = new Intent(this, ChatActivity.class)
+                .putExtra("id", s.id);
+        startActivity(i);
     }
 
     @Override

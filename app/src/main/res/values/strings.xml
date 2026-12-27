@@ -2140,6 +2140,8 @@
     <string name="skills_none">No skills yet.</string>
     <string name="skills_import">Import</string>
     <string name="skills_write">Write one</string>
+    <string name="skills_build_with_buddy" xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">Build skill with Buddy</string>
+    <string name="skills_build_prompt" xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">I want to create a new custom skill for Buddy. Please ask me what I want this skill to do, guide me through designing it using the skill-creator format, and help me create and save the skill file to ~/.agents/skills/.</string>
     <string name="skills_how">Import takes a .zip or .skill file (as Claude exports skills) or a SKILL.md. In a chat with Linux tools, you can also ask the agent to write a skill.</string>
     <string name="skills_delete">Delete</string>
     <string name="skills_delete_title">Delete /%1$s?</string>

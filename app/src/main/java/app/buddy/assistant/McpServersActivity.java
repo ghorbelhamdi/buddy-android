@@ -85,7 +85,6 @@ public class McpServersActivity extends Screen {
             body.addView(out, tall(8));
         }
         addCatalogSection(R.string.mcp_catalog_remote, R.string.mcp_catalog_remote_info, McpCatalog.REMOTE_FREE);
-        addCatalogSection(R.string.mcp_catalog_local, R.string.mcp_catalog_local_info, McpCatalog.LOCAL_FREE);
         addCatalogSection(R.string.mcp_catalog_connectors, R.string.mcp_catalog_connectors_info, McpCatalog.CONNECTORS);
         body.addView(text(this, getString(R.string.mcp_note), 12, MUTED), gap(18));
     }
@@ -163,31 +162,16 @@ public class McpServersActivity extends Screen {
         }
         final Dialog d = bottomSheet(this, protect(c));
         boolean added = McpServers.find(e.id) != null;
-        boolean running = McpLocalRunner.isRunning(e.id);
         final TextView status = text(this, "", 13, MUTED);
         status.setVisibility(View.GONE);
         c.addView(status, gap(8));
 
         if (added) {
-            if (running) {
-                Button stop = button(this, getString(R.string.mcp_local_stop), false);
-                c.addView(stop, tall(10));
-                stop.setOnClickListener(v -> {
-                    McpLocalRunner.stop(e.id);
-                    d.dismiss();
-                    render();
-                });
-            } else if (e.command != null && !e.command.isEmpty()) {
-                Button startBtn = button(this, getString(R.string.mcp_local_start_add), true);
-                c.addView(startBtn, tall(10));
-                startBtn.setOnClickListener(v -> runLocalStart(e, startBtn, status, d));
-            }
             Button remove = button(this, getString(R.string.api_keys_remove), false);
             c.addView(remove, tall(8));
             remove.setOnClickListener(v -> confirmSheet(this, getString(R.string.api_keys_remove_title, e.id),
                     getString(R.string.mcp_remove_text), getString(R.string.api_keys_remove), true, () -> {
                         d.dismiss();
-                        McpLocalRunner.stop(e.id);
                         McpServers.remove(this, e.id);
                         render();
                     }));
@@ -241,19 +225,6 @@ public class McpServersActivity extends Screen {
                 d.dismiss();
                 editor(null, e.id, e.url);
             });
-        } else if (e.kind == McpCatalog.Kind.LOCAL_FREE) {
-            Button startBtn = button(this, getString(R.string.mcp_local_start_add), true);
-            c.addView(startBtn, tall(10));
-            startBtn.setOnClickListener(v -> runLocalStart(e, startBtn, status, d));
-            Button saveOffline = button(this, getString(R.string.mcp_catalog_save_offline), false);
-            c.addView(saveOffline, tall(8));
-            saveOffline.setOnClickListener(v -> savePlaceholder(e, d));
-            Button open = button(this, getString(R.string.mcp_catalog_open_editor), false);
-            c.addView(open, tall(8));
-            open.setOnClickListener(v -> {
-                d.dismiss();
-                editor(null, e.id, e.url);
-            });
         } else {
             final EditText clientId = field(getString(R.string.mcp_oauth_client_id_hint), false);
             c.addView(clientId, gap(8));
@@ -290,53 +261,6 @@ public class McpServersActivity extends Screen {
             saveOffline.setOnClickListener(v -> savePlaceholder(e, d));
         }
         d.show();
-    }
-
-    private void runLocalStart(McpCatalog.Entry e, Button btn, TextView status, Dialog d) {
-        if (!Linux.installed(this)) {
-            status.setVisibility(View.VISIBLE);
-            status.setTextColor(ERR);
-            status.setText(R.string.mcp_local_need_linux);
-            return;
-        }
-        btn.setEnabled(false);
-        status.setVisibility(View.VISIBLE);
-        status.setTextColor(MUTED);
-        status.setText(R.string.mcp_local_starting);
-        new Thread(() -> {
-            JSONArray found = null;
-            String err = null;
-            try {
-                found = McpLocalRunner.startAndDiscover(this, e.id, e.command, e.url);
-            } catch (Exception ex) {
-                err = ex.getMessage() == null ? ex.toString() : ex.getMessage();
-            }
-            final JSONArray list = found;
-            final String error = err;
-            runOnUiThread(() -> {
-                btn.setEnabled(true);
-                if (list == null) {
-                    status.setTextColor(ERR);
-                    status.setText(getString(R.string.mcp_connect_failed, error));
-                    return;
-                }
-                McpServers.S q = McpServers.find(e.id);
-                if (q == null) q = new McpServers.S(e.id);
-                q.url = e.url;
-                q.on = true;
-                q.tools = list;
-                try {
-                    McpServers.save(this, q, null);
-                } catch (Exception ex) {
-                    status.setTextColor(ERR);
-                    status.setText(getString(R.string.mcp_connect_failed, ex.getMessage()));
-                    return;
-                }
-                d.dismiss();
-                render();
-                Toast.makeText(this, getString(R.string.mcp_saved, e.id, list.length()), Toast.LENGTH_LONG).show();
-            });
-        }, "mcp-local-start").start();
     }
 
     private void runOAuth(String id, String url, String clientId, Button btn, TextView status, Dialog d) {

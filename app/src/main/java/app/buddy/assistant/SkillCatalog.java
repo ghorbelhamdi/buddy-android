@@ -33,24 +33,16 @@ final class SkillCatalog {
     }
 
     static final List<Entry> ALL = Arrays.asList(
-            new Entry("skill-creator", "Skills editor & creator", "Meta",
-                    "Design, write, edit, and validate custom SKILL.md folders with clear triggers."),
-            new Entry("frontend-design", "Frontend designer", "Design",
-                    "Distinctive typography, color contrast, responsive layouts, and accessible UI."),
-            new Entry("software-engineering", "Software engineering", "Code",
-                    "File-boundary planning, systematic debugging, focused tests, and code review."),
-            new Entry("youtube-creator", "YouTube creator", "Creator",
-                    "Public transcript research, high-retention hooks, SEO titles, chapters, and thumbnails."),
-            new Entry("video-production", "Video production", "Media",
-                    "Local FFmpeg trimming, silence removal, captions, loudness, and Remotion exports."),
+            new Entry("android-app", "Android app builder", "Code",
+                    "Create, build, install and update a small Android app (APK) directly on this phone."),
             new Entry("client-acquisition", "Client acquisition", "Business",
                     "ICP definition, peer-like cold emails, follow-up cadences, and clean proposals."),
+            new Entry("frontend-design", "Frontend designer", "Design",
+                    "Distinctive typography, color contrast, responsive layouts, and accessible UI."),
             new Entry("humanizer", "Humanizer", "Writing",
                     "Removes robotic AI phrasing, clichés, and filler while keeping exact meaning."),
-            new Entry("folder-structure", "Folder structure", "Organization",
-                    "Shallow purpose-first directory layouts, _inbox convention, and safe cleanup."),
-            new Entry("documents", "Documents (PDF & Office)", "Editing",
-                    "Convert, read, and create PDF, DOCX, XLSX, PPTX, and Markdown files locally.")
+            new Entry("software-engineering", "Software engineering", "Code",
+                    "File-boundary planning, systematic debugging, focused tests, and code review.")
     );
 
     private SkillCatalog() {
@@ -63,6 +55,10 @@ final class SkillCatalog {
     }
 
     /** Copies the bundled SKILL.md into /root/.agents/skills/<slug>/SKILL.md. */
+    static void canAdd(Context c, Entry e) throws Exception {
+        add(c, e);
+    }
+
     static void add(Context c, Entry e) throws Exception {
         String md;
         try (InputStream in = c.getAssets().open(e.assetPath())) {

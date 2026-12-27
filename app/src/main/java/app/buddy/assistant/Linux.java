@@ -109,6 +109,9 @@ final class Linux {
         // the phone's own fonts, for every script and emoji: the background browser shows pages in any language
         // without a big font download (Alpine's Chromium only brings a Latin one)
         if (new File("/system/fonts").isDirectory()) a.addAll(Arrays.asList("-b", "/system/fonts:/usr/share/fonts/android"));
+        // bind phone internal and external storage into proot when available
+        if (new File("/sdcard").exists()) a.addAll(Arrays.asList("-b", "/sdcard:/sdcard"));
+        if (new File("/storage").exists()) a.addAll(Arrays.asList("-b", "/storage:/storage"));
         a.addAll(Arrays.asList("/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8", "TERM=xterm-256color", "COLORTERM=truecolor",
                 "PATH=/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
                 // this app's own ports, for buddy-run, codex-remote and arecord: every Buddy app on the phone listens
