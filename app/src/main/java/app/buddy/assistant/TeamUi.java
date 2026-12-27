@@ -812,6 +812,8 @@ final class TeamUi {
         String label = names.size() == 1 ? c.getString(R.string.team_to, names.get(0)) : c.getString(R.string.team_to_n, names.size());
         TextView n = single(title(c, label, 13));
         n.setPaddingRelative(dp(c, 6), 0, dp(c, 2), 0);
+        // the chip stays within 130dp (what its dots and arrow leave the name), so Send keeps its place in the row
+        n.setMaxWidth(dp(c, 100 - (12 + 11 * (Math.min(shown, 3) - 1))));
         chip.addView(n);
         chip.addView(icon(c, R.drawable.ms_expand_more, MUTED, 16));
         chip.setContentDescription(c.getString(R.string.team_to_desc, android.text.TextUtils.join(", ", names)));

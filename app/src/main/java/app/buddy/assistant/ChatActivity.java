@@ -564,7 +564,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         live = iconButton(this, R.drawable.ms_graphic_eq, getString(R.string.live_option), MUTED);
         live.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
         live.setOnClickListener(v -> startLive());
-        live.setVisibility(roomy() && CodexLive.available(this, ses) ? View.VISIBLE : View.GONE);
+        live.setVisibility(liveShows() ? View.VISIBLE : View.GONE);
         bar.addView(live);
         // The language the mic listens for, beside it (a tap: the language sheet), with two or more;
         // holding the mic records now (ManualMic)
@@ -958,8 +958,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         Voice.prepare(this); // so the mic is quick
         Account.HERMES.warm(this, ses.backend); // (it takes a while to start)
         CodexLive.addUi(liveUi);
-        boolean canLive = CodexLive.available(this, ses);
-        if (canLive && roomy() && !Prefs.liveHintShown(this)) { // once: the first chat opened with live voice
+        if (liveShows() && !Prefs.liveHintShown(this)) { // once: the first chat opened with its button there
             Prefs.setLiveHintShown(this);
             liveHint.setVisibility(View.VISIBLE);
             liveHint.postDelayed(() -> liveHint.setVisibility(View.GONE), 10_000);
@@ -1149,8 +1148,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private Boolean sendHas;
 
     private void paintSend() {
-        boolean has = (input.getText().toString().trim().length() > 0 || !pending.isEmpty() || !pendingLinux.isEmpty())
-                && !manualMic.active(); // Recording, no Send by the mic (it would move under the thumb)
+        boolean has = hasDraft() && !manualMic.active(); // Recording, no Send by the mic (it would move under the thumb)
         if (sendHas == null || sendHas != has) {
             sendHas = has;
             send.setBackground(oval(has ? ACCENT : CARD2));
@@ -1162,6 +1160,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (!manualMic.active()) {
             mic.setVisibility(View.VISIBLE);
             langChip.setVisibility(roomy() && Prefs.voiceLangs(this).split(",").length > 1 ? View.VISIBLE : View.GONE);
+            live.setVisibility(liveShows() ? View.VISIBLE : View.GONE);
         }
         paintMic();
     }
@@ -1177,9 +1176,19 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     private Boolean micQuiet;
 
+    /** Something typed or attached: what Send beside the mic is there for. */
+    private boolean hasDraft() {
+        return input.getText().toString().trim().length() > 0 || !pending.isEmpty() || !pendingLinux.isEmpty();
+    }
+
+    /** The live button, where live voice works; in a chat with a team it gives its place to Send while there is a draft. */
+    private boolean liveShows() {
+        return CodexLive.available(this, ses) && (roomy() || !hasDraft());
+    }
+
     /**
-     * Live voice and the mic's language have room beside the mic. Not in a chat with a team, where who the message goes
-     * to stands first in the row: there they are in the attach sheet.
+     * The mic's language has room beside the mic. Not in a chat with a team, where who the message goes to stands first
+     * in the row: there it is in the attach sheet, and so is live voice (its button makes way for Send, see liveShows).
      */
     private boolean roomy() {
         return ses.team == null || !ses.parent.isEmpty();
@@ -3704,7 +3713,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             }
             ManualMic.composerHeld(on && held, modelChipView, toChip, attachButton, langChip);
             // Codex's live button: gone at once while the mic records (no fading, no row moving), back once sent or deleted
-            if (live != null) ManualMic.hideAtOnce(live, on, roomy() && CodexLive.available(ChatActivity.this, ses));
+            if (live != null) ManualMic.hideAtOnce(live, on, liveShows());
             ManualMic.squash(input, on && held);
             voiceBar.hold(on && held);
             ManualMic.place(voiceBar, pill, composerRow, on, held);
@@ -4155,7 +4164,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         Sessions.Session busy = WorkLine.busyMember(hub, ses);
         input.setHint(hint());
         if (!manualMic.active()) { // (not while the mic records; and turning a team on or off takes or gives them room)
-            live.setVisibility(roomy() && CodexLive.available(this, ses) ? View.VISIBLE : View.GONE);
+            live.setVisibility(liveShows() ? View.VISIBLE : View.GONE);
             paintSend();
         }
         paintSkip(busy);
