@@ -203,6 +203,15 @@ final class Sessions {
         boolean background;
         /** Lite mode (see Lite): null = automatic (on for a model on this phone), else the user's pick. */
         Boolean lite;
+        /** Whiteboard Mode: the agent produces and renders whiteboard explainer videos with browser research. */
+        boolean whiteboard;
+        /** Whiteboard settings: aspect ratio, voice character, ambient music, marker sfx. */
+        String wbAspect = "16:9";
+        String wbVoice = "andrew";
+        boolean wbMusic = true;
+        boolean wbSfx = true;
+        /** Editor Mode: the agent produces and edits videos using the Video Editing Studio workflow and FFmpeg. */
+        boolean editor;
         /** The tool groups its agent loaded with more_tools in lite mode (kept: a resumed run's history names them). */
         final java.util.Set<String> liteGroups = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
         /** Chat options → Tools: this chat's own on or off for a tool; the rest follow Settings (see ToolSwitch). */
@@ -743,6 +752,12 @@ final class Sessions {
                 .put("next_agent", s.nextAgent).put("next_model", s.nextModel == null ? JSONObject.NULL : s.nextModel)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
+        o.put("whiteboard", s.whiteboard);
+        o.put("editor", s.editor);
+        o.put("wb_aspect", s.wbAspect);
+        o.put("wb_voice", s.wbVoice);
+        o.put("wb_music", s.wbMusic);
+        o.put("wb_sfx", s.wbSfx);
         if (s.team != null) o.put("team", s.team.json());
         if (s.lastTeam != null) o.put("last_team", s.lastTeam.json());
         synchronized (s.apps) {
@@ -805,6 +820,12 @@ final class Sessions {
         s.madeFolder = FilePlaces.isOwnPath(o.optString("made_folder")) ? o.optString("made_folder") : s.ownFolder ? s.folder : "";
         s.background = o.optBoolean("background");
         if (o.has("lite")) s.lite = o.optBoolean("lite");
+        s.whiteboard = o.optBoolean("whiteboard");
+        s.editor = o.optBoolean("editor");
+        s.wbAspect = o.optString("wb_aspect", "16:9");
+        s.wbVoice = o.optString("wb_voice", "andrew");
+        s.wbMusic = o.optBoolean("wb_music", true);
+        s.wbSfx = o.optBoolean("wb_sfx", true);
         JSONObject tl = o.optJSONObject("tools");
         if (tl != null) for (java.util.Iterator<String> k = tl.keys(); k.hasNext(); ) {
             String n = k.next();

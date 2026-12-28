@@ -277,6 +277,12 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             case "appearance":
                 appearanceSection();
                 break;
+            case "whiteboard":
+                whiteboardStudioSection();
+                break;
+            case "editor":
+                editorStudioSection();
+                break;
             default: // "about"
                 aboutSection();
                 footer();
@@ -294,6 +300,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 {"background", R.drawable.ms_layers, R.string.settings_background, R.string.settings_background_sub},
                 {"tools", R.drawable.ms_terminal, R.string.settings_tools, R.string.settings_tools_sub},
                 {"appearance", R.drawable.ms_image, R.string.setup_appearance, R.string.settings_appearance_sub},
+                {"whiteboard", R.drawable.ms_edit, R.string.chat_whiteboard, R.string.chat_whiteboard_info},
+                {"editor", R.drawable.ms_photo_camera, R.string.chat_editor, R.string.chat_editor_info},
                 {"about", R.drawable.ms_backup, R.string.settings_about, R.string.settings_about_sub},
         }));
         if (Edition.full() == null) out.removeIf(p -> "bubble".equals(p[0]));
@@ -477,6 +485,210 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         }
         setupCard(control ? steps : java.util.Arrays.copyOfRange(steps, 1, steps.length));
 
+    }
+
+    private void whiteboardStudioSection() {
+        LinearLayout s = card();
+        s.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 16));
+        s.addView(fieldLabel("Whiteboard Studio TTS Provider", null));
+        s.addView(text(this, "Choose your text-to-speech provider for whiteboard explainer videos.", 13, MUTED), topGap(4));
+
+        boolean elevenConfigured = ElevenLabs.signedIn(this);
+        String provider = Prefs.globalWbProvider(this);
+
+        s.addView(segmented(this, new String[][]{
+                {"local", "Local / Free TTS"},
+                {"elevenlabs", elevenConfigured ? "ElevenLabs (Pro)" : "ElevenLabs (Not Configured 🔑)"}
+        }, provider, false, v -> {
+            Prefs.setGlobalWbProvider(this, v);
+            render();
+        }), topGap(8));
+
+        s.addView(fieldLabel("Voice Characters", null), topGap(18));
+        s.addView(text(this, "Tap the larger speaker icon to test and listen to each voice character.", 13, MUTED), topGap(4));
+
+        if ("elevenlabs".equals(provider) && !elevenConfigured) {
+            LinearLayout errRow = row(this);
+            errRow.setPaddingRelative(dp(this, 12), dp(this, 12), dp(this, 12), dp(this, 12));
+            errRow.setBackground(rounded(this, ERR_SOFT, 12));
+            errRow.addView(icon(this, R.drawable.ms_key, ERR, 20));
+            TextView et = text(this, "ElevenLabs is not signed in. Tap here to set up your API key.", 13, ERR);
+            et.setPaddingRelative(dp(this, 8), 0, 0, 0);
+            errRow.addView(et, weight1());
+            errRow.setOnClickListener(v -> {
+                page = "voice";
+                render();
+            });
+            s.addView(errRow, topGap(8));
+        } else {
+            if ("elevenlabs".equals(provider) && (elevenVoices == null || elevenVoices.isEmpty())) {
+                final android.content.Context app = getApplicationContext();
+                new Thread(() -> {
+                    try {
+                        elevenVoices = ElevenLabs.voices(app);
+                        runOnUiThread(this::render);
+                    } catch (Exception ignored) {}
+                }, "eleven-load").start();
+            }
+
+            String[][] chars = "elevenlabs".equals(provider) && elevenVoices != null && !elevenVoices.isEmpty()
+                    ? elevenVoices.toArray(new String[0][0])
+                    : "elevenlabs".equals(provider)
+                    ? new String[][]{{"eleven_default", "Loading ElevenLabs Voices..."}}
+                    : new String[][]{
+                    {"andrew", "Andrew (US Male - Natural)"},
+                    {"aria", "Aria (US Female - Smooth)"},
+                    {"jenny", "Jenny (US Female - Energetic)"},
+                    {"christopher", "Christopher (US Male - Deep Narrator)"},
+                    {"guy", "Guy (US Male - Warm Storyteller)"},
+                    {"eric", "Eric (US Male - Conversational)"},
+                    {"michelle", "Michelle (US Female - Business)"},
+                    {"sonia", "Sonia (UK Female - British)"},
+                    {"ryan", "Ryan (UK Male - British)"},
+                    {"davis", "Davis (US Male - Deep Trailer)"},
+                    {"ana", "Ana (US Female - Playful)"}
+            };
+
+            for (String[] ch : chars) {
+                final String id = ch[0];
+                final String name = ch[1];
+                boolean selected = id.equals(Prefs.globalWbVoice(this));
+                LinearLayout row = row(this);
+                row.setPaddingRelative(dp(this, 10), dp(this, 10), dp(this, 10), dp(this, 10));
+                row.setBackgroundResource(ripple(this, false));
+
+                ImageView speaker = icon(this, R.drawable.ms_volume_up, ACCENT, 26);
+                speaker.setPadding(dp(this, 4), dp(this, 4), dp(this, 10), dp(this, 4));
+                speaker.setOnClickListener(v -> {
+                    Voice.stopSpeaking();
+                    if ("elevenlabs".equals(provider)) {
+                        Prefs.setElevenVoice(this, id, name);
+                        Voice.speak(this, "Hello! This is an ElevenLabs voice sample using " + name);
+                    } else {
+                        Voice.speakCharacter(this, id, "Hello! I am " + name + ", your video narrator.");
+                    }
+                });
+                row.addView(speaker);
+
+                TextView tv = text(this, name, 14, selected ? ACCENT : TEXT);
+                tv.setTypeface(sans(this, selected ? 600 : 400));
+                row.addView(tv, weight1());
+
+                if (selected) {
+                    row.addView(icon(this, R.drawable.ms_check, ACCENT, 18));
+                }
+
+                row.setOnClickListener(v -> {
+                    Prefs.setGlobalWbVoice(this, id);
+                    if ("elevenlabs".equals(provider)) Prefs.setElevenVoice(this, id, name);
+                    render();
+                });
+                s.addView(row, topGap(4));
+            }
+        }
+        list.addView(s, full());
+    }
+
+    private void editorStudioSection() {
+        LinearLayout s = card();
+        s.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 16));
+        s.addView(fieldLabel("Video Editor Studio TTS Provider", null));
+        s.addView(text(this, "Choose your text-to-speech provider for video editor studio projects.", 13, MUTED), topGap(4));
+
+        boolean elevenConfigured = ElevenLabs.signedIn(this);
+        String provider = Prefs.globalEdProvider(this);
+
+        s.addView(segmented(this, new String[][]{
+                {"local", "Local / Free TTS"},
+                {"elevenlabs", elevenConfigured ? "ElevenLabs (Pro)" : "ElevenLabs (Not Configured 🔑)"}
+        }, provider, false, v -> {
+            Prefs.setGlobalEdProvider(this, v);
+            render();
+        }), topGap(8));
+
+        s.addView(fieldLabel("Voice Characters", null), topGap(18));
+        s.addView(text(this, "Tap the larger speaker icon to test and listen to each voice character.", 13, MUTED), topGap(4));
+
+        if ("elevenlabs".equals(provider) && !elevenConfigured) {
+            LinearLayout errRow = row(this);
+            errRow.setPaddingRelative(dp(this, 12), dp(this, 12), dp(this, 12), dp(this, 12));
+            errRow.setBackground(rounded(this, ERR_SOFT, 12));
+            errRow.addView(icon(this, R.drawable.ms_key, ERR, 20));
+            TextView et = text(this, "ElevenLabs is not signed in. Tap here to set up your API key.", 13, ERR);
+            et.setPaddingRelative(dp(this, 8), 0, 0, 0);
+            errRow.addView(et, weight1());
+            errRow.setOnClickListener(v -> {
+                page = "voice";
+                render();
+            });
+            s.addView(errRow, topGap(8));
+        } else {
+            if ("elevenlabs".equals(provider) && (elevenVoices == null || elevenVoices.isEmpty())) {
+                final android.content.Context app = getApplicationContext();
+                new Thread(() -> {
+                    try {
+                        elevenVoices = ElevenLabs.voices(app);
+                        runOnUiThread(this::render);
+                    } catch (Exception ignored) {}
+                }, "eleven-load").start();
+            }
+
+            String[][] chars = "elevenlabs".equals(provider) && elevenVoices != null && !elevenVoices.isEmpty()
+                    ? elevenVoices.toArray(new String[0][0])
+                    : "elevenlabs".equals(provider)
+                    ? new String[][]{{"eleven_default", "Loading ElevenLabs Voices..."}}
+                    : new String[][]{
+                    {"andrew", "Andrew (US Male - Natural)"},
+                    {"aria", "Aria (US Female - Smooth)"},
+                    {"jenny", "Jenny (US Female - Energetic)"},
+                    {"christopher", "Christopher (US Male - Deep Narrator)"},
+                    {"guy", "Guy (US Male - Warm Storyteller)"},
+                    {"eric", "Eric (US Male - Conversational)"},
+                    {"michelle", "Michelle (US Female - Business)"},
+                    {"sonia", "Sonia (UK Female - British)"},
+                    {"ryan", "Ryan (UK Male - British)"},
+                    {"davis", "Davis (US Male - Deep Trailer)"},
+                    {"ana", "Ana (US Female - Playful)"}
+            };
+
+            for (String[] ch : chars) {
+                final String id = ch[0];
+                final String name = ch[1];
+                boolean selected = id.equals(Prefs.globalEdVoice(this));
+                LinearLayout row = row(this);
+                row.setPaddingRelative(dp(this, 10), dp(this, 10), dp(this, 10), dp(this, 10));
+                row.setBackgroundResource(ripple(this, false));
+
+                ImageView speaker = icon(this, R.drawable.ms_volume_up, ACCENT, 26);
+                speaker.setPadding(dp(this, 4), dp(this, 4), dp(this, 10), dp(this, 4));
+                speaker.setOnClickListener(v -> {
+                    Voice.stopSpeaking();
+                    if ("elevenlabs".equals(provider)) {
+                        Prefs.setElevenVoice(this, id, name);
+                        Voice.speak(this, "Hello! This is an ElevenLabs voice sample using " + name);
+                    } else {
+                        Voice.speakCharacter(this, id, "Hello! I am " + name + ", your video narrator.");
+                    }
+                });
+                row.addView(speaker);
+
+                TextView tv = text(this, name, 14, selected ? ACCENT : TEXT);
+                tv.setTypeface(sans(this, selected ? 600 : 400));
+                row.addView(tv, weight1());
+
+                if (selected) {
+                    row.addView(icon(this, R.drawable.ms_check, ACCENT, 18));
+                }
+
+                row.setOnClickListener(v -> {
+                    Prefs.setGlobalEdVoice(this, id);
+                    if ("elevenlabs".equals(provider)) Prefs.setElevenVoice(this, id, name);
+                    render();
+                });
+                s.addView(row, topGap(4));
+            }
+        }
+        list.addView(s, full());
     }
 
     /** Appearance: light or dark, the accent, the surface, Buddy's look, the agent's thinking in full or folded. */

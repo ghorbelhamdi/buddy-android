@@ -73,6 +73,7 @@ public final class MemoryRepository {
         SQLiteDatabase db = database.getWritableDatabase();
         long id = db.insertOrThrow("memories", null, toValues(item));
         item.id = id;
+        saveVector(id, item.content + (item.summary != null ? " " + item.summary : ""));
         return id;
     }
 
@@ -85,6 +86,7 @@ public final class MemoryRepository {
         try {
             long newId = db.insertOrThrow("memories", null, toValues(newItem));
             newItem.id = newId;
+            saveVector(newId, newItem.content + (newItem.summary != null ? " " + newItem.summary : ""));
             if (oldIds != null && !oldIds.isEmpty()) {
                 ContentValues cv = new ContentValues(3);
                 cv.put("status", Status.SUPERSEDED.dbValue());
@@ -106,6 +108,7 @@ public final class MemoryRepository {
     public void update(MemoryItem item) {
         SQLiteDatabase db = database.getWritableDatabase();
         db.update("memories", toValues(item), "id = ?", new String[]{String.valueOf(item.id)});
+        saveVector(item.id, item.content + (item.summary != null ? " " + item.summary : ""));
     }
 
     public void reinforce(long id, long now, double importanceBoost) {
@@ -148,6 +151,31 @@ public final class MemoryRepository {
         } finally {
             db.endTransaction();
         }
+        saveVector(id, content + (summary != null ? " " + summary : ""));
+    }
+
+    public void saveVector(long memoryId, String content) {
+        try {
+            float[] vec = MemoryEmbedding.embed(content);
+            SQLiteDatabase db = database.getWritableDatabase();
+            ContentValues cv = new ContentValues(2);
+            cv.put("memory_id", memoryId);
+            cv.put("embedding", MemoryEmbedding.serialize(vec));
+            db.insertWithOnConflict("memory_vectors", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+        } catch (Exception ignored) {}
+    }
+
+    public java.util.Map<Long, float[]> fetchAllVectors() {
+        SQLiteDatabase db = database.getReadableDatabase();
+        java.util.Map<Long, float[]> map = new java.util.HashMap<>();
+        try (Cursor c = db.rawQuery("SELECT memory_id, embedding FROM memory_vectors", null)) {
+            while (c.moveToNext()) {
+                long id = c.getLong(0);
+                float[] vec = MemoryEmbedding.deserialize(c.getString(1));
+                map.put(id, vec);
+            }
+        } catch (Exception ignored) {}
+        return map;
     }
 
     public void setStatus(long id, Status status, long now) {

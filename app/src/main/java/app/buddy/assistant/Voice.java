@@ -11,7 +11,9 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 
+import java.io.File;
 import java.util.ArrayList;
+import java.util.List;
 
 /** Speech in (Android's recognizer) and speech out (text-to-speech) for chats. Main thread only. */
 final class Voice {
@@ -608,6 +610,116 @@ final class Voice {
     }
 
     // ------------------------------------------------------------- speaking
+
+    static void speakCharacter(Context c, String characterId, String text) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            final Context app = c.getApplicationContext();
+            ends.post(() -> speakCharacter(app, characterId, text));
+            return;
+        }
+        if (listening()) return;
+        lastSaid = text;
+        final Context app = c.getApplicationContext();
+        String key = characterId == null ? "" : characterId.toLowerCase(java.util.Locale.ROOT);
+        String edgeVoice = resolveEdgeVoice(key);
+
+        new Thread(() -> {
+            try {
+                String safeVoice = edgeVoice.replaceAll("[^A-Za-z0-9_-]", "");
+                String safeText = text.replace("'", "'\\''");
+                String cmd = "python3 -c \"import subprocess; subprocess.run(['edge-tts', '--voice', '" + safeVoice + "', '--text', '" + safeText + "', '--write-media', '/tmp/preview.mp3'], check=True)\" && ffmpeg -y -i /tmp/preview.mp3 -ar 24000 -ac 1 /tmp/preview.wav >/dev/null 2>&1";
+                String res = Linux.exec(app, cmd, 15);
+                if (res != null && res.contains("[exit 0]")) {
+                    File wav = new File(Linux.root(app), "root/tmp/preview.wav");
+                    if (!wav.isFile()) wav = new File(Linux.root(app), "tmp/preview.wav");
+                    if (wav.isFile() && wav.length() > 44) {
+                        playWavFile(app, wav);
+                        return;
+                    }
+                }
+            } catch (Exception ignored) {}
+
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> speakAndroidSystemVoice(app, key, text));
+        }, "char-speak").start();
+    }
+
+    private static String resolveEdgeVoice(String key) {
+        switch (key) {
+            case "aria": return "en-US-AriaNeural";
+            case "jenny": return "en-US-JennyNeural";
+            case "christopher": return "en-US-ChristopherNeural";
+            case "guy": return "en-US-GuyNeural";
+            case "eric": return "en-US-EricNeural";
+            case "michelle": return "en-US-MichelleNeural";
+            case "sonia": return "en-GB-SoniaNeural";
+            case "ryan": return "en-GB-RyanNeural";
+            case "davis": return "en-US-DavisNeural";
+            case "ana": return "en-US-AnaNeural";
+            case "andrew":
+            default: return "en-US-AndrewNeural";
+        }
+    }
+
+    private static void speakAndroidSystemVoice(Context app, String key, String text) {
+        String wanted = wantedEngine(app);
+        if (tts != null && !java.util.Objects.equals(boundEngine, wanted)) {
+            try { tts.shutdown(); } catch (Exception ignored) {}
+            tts = null;
+            ttsReady = false;
+        }
+        Runnable doSpeak = () -> {
+            if (tts == null || !ttsReady) return;
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                    java.util.Set<android.speech.tts.Voice> voices = tts.getVoices();
+                    if (voices != null && !voices.isEmpty()) {
+                        List<android.speech.tts.Voice> list = new ArrayList<>(voices);
+                        boolean wantFemale = key.contains("aria") || key.contains("jenny") || key.contains("michelle") || key.contains("sonia") || key.contains("ana");
+                        boolean wantUk = key.contains("sonia") || key.contains("ryan");
+                        android.speech.tts.Voice picked = null;
+                        for (android.speech.tts.Voice v : list) {
+                            if (v.getName() == null || v.getLocale() == null) continue;
+                            String name = v.getName().toLowerCase(java.util.Locale.ROOT);
+                            boolean isFemale = name.contains("female") || name.contains("#female") || name.contains("-f-");
+                            boolean isMale = name.contains("male") || name.contains("#male") || name.contains("-m-");
+                            boolean isUk = v.getLocale().getCountry().equalsIgnoreCase("GB") || v.getLocale().getLanguage().equalsIgnoreCase("en_GB");
+                            if (wantUk && !isUk) continue;
+                            if ((wantFemale && isFemale) || (!wantFemale && isMale)) {
+                                picked = v;
+                                break;
+                            }
+                        }
+                        if (picked != null) {
+                            tts.setVoice(picked);
+                        } else if (!list.isEmpty()) {
+                            int idx = Math.abs(key.hashCode()) % list.size();
+                            tts.setVoice(list.get(idx));
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, new Bundle(), "buddy-char-" + System.nanoTime());
+        };
+
+        if (tts == null) {
+            boundEngine = wanted;
+            tts = wanted == null
+                    ? new TextToSpeech(app, status -> { ttsReady = status == TextToSpeech.SUCCESS; doSpeak.run(); })
+                    : new TextToSpeech(app, status -> { ttsReady = status == TextToSpeech.SUCCESS; doSpeak.run(); }, wanted);
+        } else {
+            doSpeak.run();
+        }
+    }
+
+    private static void playWavFile(Context app, File wav) {
+        try {
+            android.media.MediaPlayer mp = new android.media.MediaPlayer();
+            mp.setDataSource(wav.getAbsolutePath());
+            mp.prepare();
+            mp.start();
+            mp.setOnCompletionListener(android.media.MediaPlayer::release);
+        } catch (Exception ignored) {}
+    }
 
     static void speak(Context c, String text) {
         if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {

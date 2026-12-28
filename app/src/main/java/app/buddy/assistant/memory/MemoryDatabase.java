@@ -142,6 +142,13 @@ public final class MemoryDatabase extends SQLiteOpenHelper {
                         + ")"
         );
 
+        db.execSQL(
+                "CREATE TABLE memory_vectors ("
+                        + "memory_id INTEGER PRIMARY KEY REFERENCES memories(id) ON DELETE CASCADE,"
+                        + "embedding TEXT NOT NULL"
+                        + ")"
+        );
+
         createIndexes(db);
 
         FtsMode mode = probeAndCreateFts(db, false);

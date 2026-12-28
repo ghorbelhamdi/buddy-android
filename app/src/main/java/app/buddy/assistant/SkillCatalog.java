@@ -42,7 +42,11 @@ final class SkillCatalog {
             new Entry("humanizer", "Humanizer", "Writing",
                     "Removes robotic AI phrasing, clichés, and filler while keeping exact meaning."),
             new Entry("software-engineering", "Software engineering", "Code",
-                    "File-boundary planning, systematic debugging, focused tests, and code review.")
+                    "File-boundary planning, systematic debugging, focused tests, and code review."),
+            new Entry("video-editing-studio", "Video editing studio", "Video",
+                    "Professional AI-driven video editing studio for YouTube long-form videos and Shorts with FFmpeg."),
+            new Entry("whiteboard-explainer", "Whiteboard explainer", "Video",
+                    "Discuss a topic, research via browser, and render VideoScribe-style whiteboard MP4s.")
     );
 
     private SkillCatalog() {

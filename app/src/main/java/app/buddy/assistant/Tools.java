@@ -292,7 +292,7 @@ final class Tools {
             "take_photo", "notifications", "media", "calendar_events", "add_calendar_event", "location", "call_log",
             "sms_list",
             "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_screenshot",
-            "browser_back", "browser_tabs", "memory_search", "memory_save", "memory_forget"};
+            "browser_back", "browser_tabs", "memory_search", "memory_save", "memory_forget", "render_whiteboard"};
 
     /** Who has tools on top of the core's own in this app: the full Buddy's (Sideload), and the screen's layer. */
     private static List<ToolProvider> providers() {

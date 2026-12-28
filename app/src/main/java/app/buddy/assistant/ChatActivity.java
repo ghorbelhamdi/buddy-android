@@ -140,6 +140,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private boolean usageRan;
     /** The Linux tools chip beside the model chip. */
     private LinearLayout linux;
+    private LinearLayout whiteboardChip;
+    private LinearLayout editorChip;
     private LinearLayout agentChip;
     /** The agent chip's parts: its name, its ▾, and the ring it shows while its agent updates (see paintAgentChip). */
     private TextView agentName;
@@ -269,6 +271,22 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         linux = protect(linuxChip(this)); // agents never switch it, even when they may tap Buddy's screens
         linux.setOnClickListener(v -> switchLinuxTools());
         chips.addView(linux, wrap()); // (the model chip sits in the message box, by the buttons)
+        whiteboardChip = protect(whiteboardChip(this));
+        whiteboardChip.setVisibility(ses.whiteboard ? View.VISIBLE : View.GONE);
+        whiteboardChip.setOnClickListener(v -> {
+            ses.whiteboard = !ses.whiteboard;
+            hub.setWhiteboard(ses, ses.whiteboard);
+            refresh();
+        });
+        chips.addView(whiteboardChip, wrap());
+        editorChip = protect(editorChip(this));
+        editorChip.setVisibility(ses.editor ? View.VISIBLE : View.GONE);
+        editorChip.setOnClickListener(v -> {
+            ses.editor = !ses.editor;
+            hub.setEditor(ses, ses.editor);
+            refresh();
+        });
+        chips.addView(editorChip, wrap());
         FullFeatures full = Edition.full();
         extras = full == null ? null : full.chatExtras(this, hub, ses);
         if (extras != null) extras.chip(chips);
@@ -2639,7 +2657,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         allowedBox.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
         if (Edition.FULL || Edition.screenReady()) c.addView(allowedBox, full());
         LinearLayout gModel = sheetGroup(this, c, getString(R.string.chat_group_model));
-        LinearLayout gChat = sheetGroup(this, c, getString(R.string.chat_group_chat));
+        LinearLayout gChat = expandableSheetGroup(this, c, getString(R.string.chat_group_chat), true);
 
         // (a background chat on a phone whose hidden screen sleeps with its own: there the screen is held locked too)
         addToGroup(this, gWork, iconSwitchRow(this, R.drawable.ms_smartphone, work, getString(R.string.chat_keep_awake),
@@ -2701,6 +2719,28 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                     Lite.on(ses), on -> hub.setLite(ses, on));
             addToGroup(this, gModel, lt, 62);
         }
+        addToGroup(this, gChat, iconSwitchRow(this, R.drawable.ms_edit, chat, getString(R.string.chat_whiteboard),
+                getString(R.string.chat_whiteboard_info), ses.whiteboard,
+                on -> hub.setWhiteboard(ses, on)), 62);
+        if (ses.whiteboard) {
+            LinearLayout wbRow = row(this);
+            wbRow.setPaddingRelative(dp(this, 14), dp(this, 12), dp(this, 14), dp(this, 12));
+            wbRow.setBackgroundResource(ripple(this, false));
+            wbRow.addView(tintTile(this, R.drawable.ms_edit, OK));
+            LinearLayout wbt = column(this);
+            wbt.addView(title(this, getString(R.string.chat_whiteboard), 15), full());
+            wbt.addView(text(this, "Configure in Settings → Whiteboard Studio", 12, MUTED), full());
+            wbRow.addView(wbt, weight1());
+            wbRow.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+            wbRow.setOnClickListener(v -> {
+                if (sheet[0] != null) sheet[0].dismiss();
+                startActivity(new android.content.Intent(this, SetupActivity.class).putExtra("page", "whiteboard"));
+            });
+            addToGroup(this, gChat, wbRow, 62);
+        }
+        addToGroup(this, gChat, iconSwitchRow(this, R.drawable.ms_edit, chat, getString(R.string.chat_editor),
+                getString(R.string.chat_editor_info), ses.editor,
+                on -> hub.setEditor(ses, on)), 62);
         if (ses.parent.isEmpty()) { // a team: this chat's agent leads other agents (see Team); turning it on asks how
             final Team team = ses.team;
             String about = team == null ? getString(R.string.chat_team_info) : getString(Team.structureName(team.structure)) + " · "
@@ -4035,6 +4075,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         }
         usageRan = ses.running;
         if (linux != null) paintLinuxChip(this, linux, ses.dev);
+        if (whiteboardChip != null) whiteboardChip.setVisibility(ses.whiteboard ? View.VISIBLE : View.GONE);
+        if (editorChip != null) editorChip.setVisibility(ses.editor ? View.VISIBLE : View.GONE);
         if (approvals != null) {
             // (the choice is about steps in other apps: without a way to their screens there is nothing to choose)
             approvals.setVisibility((Edition.FULL || Edition.screenReady()) && hub.approvalsEditable(ses) ? View.VISIBLE : View.GONE);

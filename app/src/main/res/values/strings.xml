@@ -2201,6 +2201,10 @@
     <string name="chat_linux_files_keep">Keep files sent to Linux tools after the chat</string>
     <string name="chat_linux_files_keep_info">When the chat is deleted, they move to ~/.buddy/work/incoming instead of going with it</string>
     <string name="chat_lite">Lite mode</string>
+    <string name="chat_whiteboard">Whiteboard Mode</string>
+    <string name="chat_whiteboard_info">Discuss and research, then create and render a whiteboard explainer video</string>
+    <string name="chat_editor" translatable="false">Editor Mode</string>
+    <string name="chat_editor_info" translatable="false">Professional AI video editing studio with FFmpeg and browser sourcing</string>
     <string name="models_context">%1$s context</string>
     <string name="models_chip_context">%1$d%% context</string>
     <string name="chat_context">Context</string>

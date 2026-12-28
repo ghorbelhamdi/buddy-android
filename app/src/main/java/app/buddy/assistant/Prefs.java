@@ -1256,6 +1256,21 @@ final class Prefs {
         sp(c).edit().putString("speech_engine", e).apply();
     }
 
+    static String globalWbAspect(Context c) { return sp(c).getString("global_wb_aspect", "16:9"); }
+    static void setGlobalWbAspect(Context c, String v) { sp(c).edit().putString("global_wb_aspect", v).apply(); }
+    static String globalWbProvider(Context c) { return sp(c).getString("global_wb_provider", "local"); }
+    static void setGlobalWbProvider(Context c, String v) { sp(c).edit().putString("global_wb_provider", v).apply(); }
+    static String globalWbVoice(Context c) { return sp(c).getString("global_wb_voice", "andrew"); }
+    static void setGlobalWbVoice(Context c, String v) { sp(c).edit().putString("global_wb_voice", v).apply(); }
+    static boolean globalWbMusic(Context c) { return sp(c).getBoolean("global_wb_music", true); }
+    static void setGlobalWbMusic(Context c, boolean v) { sp(c).edit().putBoolean("global_wb_music", v).apply(); }
+    static boolean globalWbSfx(Context c) { return sp(c).getBoolean("global_wb_sfx", true); }
+    static void setGlobalWbSfx(Context c, boolean v) { sp(c).edit().putBoolean("global_wb_sfx", v).apply(); }
+    static String globalEdProvider(Context c) { return sp(c).getString("global_ed_provider", "local"); }
+    static void setGlobalEdProvider(Context c, String v) { sp(c).edit().putString("global_ed_provider", v).apply(); }
+    static String globalEdVoice(Context c) { return sp(c).getString("global_ed_voice", "andrew"); }
+    static void setGlobalEdVoice(Context c, String v) { sp(c).edit().putString("global_ed_voice", v).apply(); }
+
     /** The user's speech server, as SpeechServer writes it ("": none). Its key isn't here: that is in Secrets. */
     static String speechServer(Context c) {
         return sp(c).getString("speech_server", "");

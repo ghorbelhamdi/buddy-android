@@ -273,4 +273,50 @@ final class Skills {
                 + "/SKILL.md; other files it mentions are next to it):\n\n" + body + "\n\n---\n\n"
                 + (rest.isEmpty() ? "Go ahead." : "User message: " + rest);
     }
+
+    /** The bundled workflow injected by a chat's Whiteboard Mode, independent of the Skills settings switch. */
+    static String whiteboardModePrompt(Context c) {
+        try (InputStream in = c.getAssets().open("skills/whiteboard-explainer/SKILL.md")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            String md = new String(out.toByteArray(), StandardCharsets.UTF_8);
+            String body = SkillText.frontMatter(md)[2];
+            return "[WHITEBOARD MODE]\n"
+                    + "Follow the Whiteboard Explainer workflow for this and every follow-up in this chat. "
+                    + "Discuss and ask for the topic, audience/tone, 16:9 or 9:16 format, scene outline, voice persona, and storage location (Internal Movies, SD Card, External storage, or custom folder using the `ask` tool) before rendering. "
+                    + "AVAILABLE VOICE PERSONAS FOR NARRATION: andrew (US Male Natural), aria (US Female Smooth), jenny (US Female Energetic), christopher (US Male Deep Narrator), guy (US Male Warm Storyteller), eric (US Male Conversational), michelle (US Female Business), sonia (UK Female British), ryan (UK Male British), davis (US Male Deep Trailer), ana (US Female Playful), or elevenlabs (ElevenLabs Pro). Use the `ask` tool to offer voice persona choices or select the ideal persona for the video's niche. "
+                    + "LONG-FORM STRATEGY (10+ min videos): For videos longer than 10 minutes, break the script into logical acts/chapters (3-5 minutes each). Render each chapter individually as part_1.mp4, part_2.mp4, etc., using render_whiteboard, verifying `success: true` for each part. Then use Editor Mode / FFmpeg concat to stitch them into a seamless master video. "
+                    + "Use Buddy's browser tools for research; never scan or use local/internal-storage assets unless the user explicitly asks. "
+                    + "Keep the agent focused on browser_*, ask, render_whiteboard, and share. "
+                    + "Use render_whiteboard only after script review. Verify in the tool result that `success: true` and the file is saved successfully before confirming to the user.\n\n"
+                    + body;
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
+    /** The bundled workflow injected by a chat's Editor Mode (Video Editing Studio), independent of the Skills settings switch. */
+    static String editorModePrompt(Context c) {
+        try (InputStream in = c.getAssets().open("skills/video-editing-studio/SKILL.md")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            String md = new String(out.toByteArray(), StandardCharsets.UTF_8);
+            String body = SkillText.frontMatter(md)[2];
+            return "[EDITOR MODE]\n"
+                    + "Follow the Video Editing Studio workflow for this and every follow-up in this chat. "
+                    + "Discuss and ask for the video format (9:16 Shorts vs 16:9 Long), export quality (1080p vs 720p), voice persona, B-roll, visual effects, and storage location (Internal, SD card, External storage, or custom folder using the `ask` tool) before rendering. "
+                    + "AVAILABLE VOICE PERSONAS FOR NARRATION: andrew (US Male Natural), aria (US Female Smooth), jenny (US Female Energetic), christopher (US Male Deep Narrator), guy (US Male Warm Storyteller), eric (US Male Conversational), michelle (US Female Business), sonia (UK Female British), ryan (UK Male British), davis (US Male Deep Trailer), ana (US Female Playful), or elevenlabs (ElevenLabs Pro). "
+                    + "LONG-FORM STRATEGY (10+ min videos): For long videos, process and render in chapter parts, then use FFmpeg lossless concat (`-f concat -safe 0 -i inputs.txt -c copy master.mp4`) in shell to combine them. "
+                    + "Use Buddy's browser tools for research and resource gathering; never scan local storage unless explicitly asked. "
+                    + "Keep the agent focused on browser_*, ask, shell, and share. "
+                    + "Use hardware-accelerated FFmpeg commands in shell. Verify that the output video file exists and was saved successfully before confirming to the user.\n\n"
+                    + body;
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
 }

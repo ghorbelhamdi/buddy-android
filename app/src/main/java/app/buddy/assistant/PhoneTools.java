@@ -41,10 +41,10 @@ import org.json.JSONObject;
 final class PhoneTools {
     static final java.util.Set<String> NAMES = new java.util.HashSet<>(java.util.Arrays.asList(
             "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "device_status",
-            "take_photo", "location", "notifications", "media", "calendar_events", "add_calendar_event"));
+            "take_photo", "location", "notifications", "media", "calendar_events", "add_calendar_event", "render_whiteboard"));
     /** Not in a notification rule's run: they read the user's things or send something out. */
     private static final java.util.Set<String> NOT_IN_RULES = new java.util.HashSet<>(java.util.Arrays.asList(
-            "clipboard_read", "share", "save_to_downloads", "take_photo", "location", "notifications", "calendar_events"));
+            "clipboard_read", "share", "save_to_downloads", "take_photo", "location", "notifications", "calendar_events", "render_whiteboard"));
 
     private final BuddyCore svc;
 
@@ -107,6 +107,14 @@ final class PhoneTools {
                 "title", "start"));
         t.put(Tools.tool("location", "The phone's current location: latitude, longitude, accuracy and the address "
                 + "when known. Buddy asks the user first, every time.", Tools.props()));
+        t.put(Tools.tool("render_whiteboard",
+                "Render a hardware-accelerated whiteboard explainer MP4 video from a storyboard JSON with "
+                        + "stroke-by-stroke SVG/shape drawing, pen-tip hand tracking, camera pan/zoom, and synced TTS narration.",
+                Tools.props()
+                        .put("storyboard", Tools.strProp("Storyboard JSON string with width, height, fps, subtitles, and scenes[] (narration, camera, elements[])"))
+                        .put("output_name", Tools.strProp("Optional output filename (e.g. \"explainer.mp4\")"))
+                        .put("save_to_movies", Tools.boolProp("Optional: save a copy to public Movies/Buddy/ (default true)")),
+                "storyboard"));
     }
 
     JSONObject call(String name, JSONObject a, boolean ruleRun) throws Exception {
@@ -135,6 +143,7 @@ final class PhoneTools {
             case "media": return text(media(a.getString("action"), a.optInt("volume", -1)));
             case "calendar_events": return text(calendarEvents(a.optString("from"), a.optInt("days", 1)));
             case "add_calendar_event": return text(addCalendarEvent(a));
+            case "render_whiteboard": return text(renderWhiteboard(a));
             default: throw new IllegalArgumentException("Unknown tool " + name);
         }
     }
@@ -767,5 +776,95 @@ final class PhoneTools {
         }
         b.append(String.format(Locale.ROOT, "\nMap: https://maps.google.com/?q=%.6f,%.6f", l.getLatitude(), l.getLongitude()));
         return b.toString();
+    }
+
+    private String renderWhiteboard(JSONObject a) throws Exception {
+        Object rawSb = a.opt("storyboard");
+        if (rawSb == null) return "Missing required parameter: storyboard";
+        JSONObject storyboard = rawSb instanceof JSONObject
+                ? (JSONObject) rawSb
+                : new JSONObject(String.valueOf(rawSb));
+
+        String rawName = a.optString("output_name", "").trim();
+        String safeName = rawName.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (safeName.isEmpty()) {
+            safeName = "whiteboard_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".mp4";
+        }
+        if (!safeName.endsWith(".mp4")) safeName += ".mp4";
+
+        boolean saveToMovies = a.optBoolean("save_to_movies", true);
+        File scratchDir = new File(svc.getCacheDir(), "wb_" + System.currentTimeMillis());
+        if (!scratchDir.mkdirs() && !scratchDir.isDirectory()) {
+            return "Could not create temporary scratch directory.";
+        }
+
+        String rawDir = a.optString("output_dir", "").trim();
+        File outDir;
+        if (!rawDir.isEmpty()) {
+            outDir = new File(rawDir);
+        } else {
+            outDir = new File(Linux.root(svc), "root/whiteboard");
+        }
+        if (!outDir.mkdirs() && !outDir.isDirectory()) {
+            outDir = svc.getFilesDir();
+        }
+        File outMp4 = new File(outDir, safeName);
+
+        try {
+            File m4a = new File(scratchDir, "narration.m4a");
+            File audioTrack = WhiteboardAudio.prepareAudio(svc, storyboard, scratchDir, m4a);
+            WhiteboardRenderer.RenderResult res = WhiteboardRenderer.render(svc, storyboard, outMp4, audioTrack);
+
+            boolean savedSuccessfully = res.outputFile != null && res.outputFile.exists() && res.outputFile.length() > 0;
+            JSONObject result = new JSONObject()
+                    .put("status", savedSuccessfully ? "ok" : "error")
+                    .put("success", savedSuccessfully)
+                    .put("linuxPath", "/root/whiteboard/" + safeName)
+                    .put("filePath", savedSuccessfully ? res.outputFile.getAbsolutePath() : "")
+                    .put("width", res.width)
+                    .put("height", res.height)
+                    .put("durationMs", res.durationMs)
+                    .put("sizeBytes", savedSuccessfully ? res.outputFile.length() : 0);
+
+            if (saveToMovies) {
+                String moviesUri = saveVideoToMovies(res.outputFile, safeName);
+                if (moviesUri != null) result.put("moviesUri", moviesUri);
+            }
+            return result.toString();
+        } finally {
+            File[] children = scratchDir.listFiles();
+            if (children != null) {
+                for (File f : children) f.delete();
+            }
+            scratchDir.delete();
+        }
+    }
+
+    private String saveVideoToMovies(File mp4, String displayName) {
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put(MediaStore.Video.Media.DISPLAY_NAME, displayName);
+            cv.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+            cv.put(MediaStore.Video.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_MOVIES + "/Buddy");
+            cv.put(MediaStore.Video.Media.IS_PENDING, 1);
+
+            Uri uri = svc.getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
+            if (uri == null) return null;
+
+            try (InputStream in = new FileInputStream(mp4);
+                 OutputStream out = svc.getContentResolver().openOutputStream(uri)) {
+                if (out == null) return null;
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            }
+
+            cv.clear();
+            cv.put(MediaStore.Video.Media.IS_PENDING, 0);
+            svc.getContentResolver().update(uri, cv, null, null);
+            return uri.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

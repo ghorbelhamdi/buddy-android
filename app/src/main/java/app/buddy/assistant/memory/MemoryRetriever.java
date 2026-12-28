@@ -67,7 +67,9 @@ public final class MemoryRetriever {
             } else {
                 hits = repository.searchLike(expandForLike(tokens), scope, now, CANDIDATE_LIMIT);
             }
-            rankedMatches = scoreHits(hits, tokens.size(), useFts, now);
+            float[] queryEmb = MemoryEmbedding.embed(query);
+            java.util.Map<Long, float[]> vectors = repository.fetchAllVectors();
+            rankedMatches = scoreHits(hits, tokens.size(), useFts, now, queryEmb, vectors);
         }
 
         // Reserve up to MAX_PINNED_SLOTS for pinned/core memories in scope.
@@ -219,7 +221,9 @@ public final class MemoryRetriever {
     private static List<ScoredMemory> scoreHits(List<SearchHit> hits,
                                                 int queryTokenCount,
                                                 boolean fromFts5,
-                                                long now) {
+                                                long now,
+                                                float[] queryEmb,
+                                                java.util.Map<Long, float[]> vectors) {
         if (hits == null || hits.isEmpty()) return Collections.emptyList();
 
         double maxAbsBm25 = 0.0;
@@ -249,10 +253,14 @@ public final class MemoryRetriever {
             }
 
             MemoryItem m = hit.item;
-            double composite = 0.55 * lexicalNorm
-                    + 0.20 * MemoryModels.clamp01(m.importance)
-                    + 0.15 * recencyDecay(m.lastConfirmedAt, now)
-                    + 0.10 * confirmBoost(m.confirmCount);
+            float[] itemEmb = vectors != null ? vectors.get(m.id) : null;
+            double semanticSim = itemEmb != null ? MemoryEmbedding.cosineSimilarity(queryEmb, itemEmb) : 0.5;
+
+            double composite = 0.35 * lexicalNorm
+                    + 0.35 * semanticSim
+                    + 0.15 * MemoryModels.clamp01(m.importance)
+                    + 0.10 * recencyDecay(m.lastConfirmedAt, now)
+                    + 0.05 * confirmBoost(m.confirmCount);
 
             scored.add(new ScoredMemory(m, composite, lexicalNorm, false));
         }

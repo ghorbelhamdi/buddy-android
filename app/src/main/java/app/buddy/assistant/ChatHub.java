@@ -923,6 +923,7 @@ final class ChatHub {
         Providers.P service = Providers.of(ses.model); // the chat's own pick: said, not quietly swapped for another model
         if (!auto && service != null && service.off) return app.getString(R.string.hub_service_off, service.name);
         String forAgent = prompt != null ? prompt : text.isEmpty() && hasFiles ? "Have a look at what I attached." : text;
+        forAgent = withModes(ses, forAgent);
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)
             endWait(ses); // (a new message ends a wait: it goes now, or waits anew)
             ses.autoTried.clear();
@@ -1620,6 +1621,7 @@ final class ChatHub {
     /** Starts the chat's agent on Auto's text, as a message does, without a bubble of the user's. Null when it went. */
     private String autoLaunch(final Sessions.Session ses, String forAgent, boolean fresh, boolean hold) {
         if (AgentUpdates.updating(ses.backend)) return AgentUpdates.wait(app, ses.backend);
+        forAgent = withModes(ses, forAgent);
         final int[] run = {-1};
         try {
             Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
@@ -2029,6 +2031,43 @@ final class ChatHub {
         ses.lite = on;
         sessions.save(ses);
         changed();
+    }
+
+    /** Whiteboard Mode for a chat: persist it and add the workflow to this chat's next agent run. */
+    void setWhiteboard(Sessions.Session ses, boolean on) {
+        ses.whiteboard = on;
+        sessions.save(ses);
+        changed();
+    }
+
+    /** Editor Mode for a chat: persist it and add the workflow to this chat's next agent run. */
+    void setEditor(Sessions.Session ses, boolean on) {
+        ses.editor = on;
+        sessions.save(ses);
+        changed();
+    }
+
+    private String withWhiteboard(Sessions.Session ses, String forAgent) {
+        if (!ses.whiteboard) return forAgent;
+        String whiteboard = Skills.whiteboardModePrompt(app);
+        return whiteboard.isEmpty()
+                ? forAgent
+                : whiteboard + "\n\n---\n\nUser request:\n" + forAgent;
+    }
+
+    private String withEditor(Sessions.Session ses, String forAgent) {
+        if (!ses.editor) return forAgent;
+        String editor = Skills.editorModePrompt(app);
+        return editor.isEmpty()
+                ? forAgent
+                : editor + "\n\n---\n\nUser request:\n" + forAgent;
+    }
+
+    private String withModes(Sessions.Session ses, String forAgent) {
+        String res = forAgent;
+        res = withWhiteboard(ses, res);
+        res = withEditor(ses, res);
+        return res;
     }
 
     /** Can this chat's missing start be looked up? Claude Code and Codex keep a record Buddy can read. */
@@ -2938,10 +2977,11 @@ final class ChatHub {
             earlier = liteHistory(ses, msgs.size(), notes);
         }
         try {
+            String notePrompt = (team ? Team.brief(ses.team, ses) + earlier + Team.digest(ses, heardNow) : earlier)
+                    + "(Added while you were working; if it asks something, answer it:) " + text;
             Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, devArg(ses),
-                    (team ? Team.brief(ses.team, ses) + earlier + Team.digest(ses, heardNow) : earlier)
-                            + "(Added while you were working; if it asks something, answer it:) " + text, model(ses), "", ses.effort,
+                    withModes(ses, notePrompt), model(ses), "", ses.effort,
                     "", Lite.on(ses) ? "lite" : "", ses.folder, ses.incognito ? "incognito" : ""); // (in its project folder, as its other runs)
         } catch (Exception e) {
             heardNow.clear();

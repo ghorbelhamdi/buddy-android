@@ -494,6 +494,30 @@ final class Ui {
         chip.setSelected(on); // for TalkBack: on reads as selected
     }
 
+    /** The green badge chip for Whiteboard Mode beside a chat's model/Linux chips when active. */
+    static LinearLayout whiteboardChip(Context c) {
+        LinearLayout l = row(c);
+        l.setPaddingRelative(dp(c, 6), dp(c, 3), dp(c, 8), dp(c, 3));
+        l.addView(icon(c, R.drawable.ms_edit, OK, 14));
+        TextView t = single(monoText(c, c.getString(R.string.chat_whiteboard), 12, OK));
+        t.setPaddingRelative(dp(c, 4), 0, 0, 0);
+        l.addView(t);
+        l.setBackground(rounded(c, Theme.withAlpha(OK, 0x24), 14));
+        return l;
+    }
+
+    /** The badge chip for Editor Mode beside a chat's model/Linux chips when active. */
+    static LinearLayout editorChip(Context c) {
+        LinearLayout l = row(c);
+        l.setPaddingRelative(dp(c, 6), dp(c, 3), dp(c, 8), dp(c, 3));
+        l.addView(icon(c, R.drawable.ms_edit, ACCENT_TEXT, 14));
+        TextView t = single(monoText(c, c.getString(R.string.chat_editor), 12, ACCENT_TEXT));
+        t.setPaddingRelative(dp(c, 4), 0, 0, 0);
+        l.addView(t);
+        l.setBackground(rounded(c, ACCENT_SOFT, 14));
+        return l;
+    }
+
     /**
      * The line under a chat's header that says how the chat asks before its agent's actions (see Session.approvals),
      * and opens the choice: a shield, "Approvals · Ask", a chevron. Paint it with paintApprovals.
@@ -705,6 +729,37 @@ final class Ui {
         g.setBackground(rounded(c, BG, 18)); // (BG, not CARD2: a switch that is off is CARD2)
         g.setClipToOutline(true);
         into.addView(g, full());
+        return g;
+    }
+
+    /** An expandable/collapsible group of rows inside a sheet under a title bar with chevron. */
+    static LinearLayout expandableSheetGroup(Context c, LinearLayout into, String label, boolean defaultExpanded) {
+        LinearLayout header = row(c);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPaddingRelative(dp(c, 4), dp(c, 14), dp(c, 4), dp(c, 8));
+        header.setBackgroundResource(ripple(c, false));
+
+        TextView t = text(c, label, 12, MUTED);
+        t.setTypeface(sans(c, 600));
+        header.addView(t, weight1());
+
+        ImageView chevron = icon(c, defaultExpanded ? R.drawable.ms_expand_less : R.drawable.ms_expand_more, MUTED, 16);
+        header.addView(chevron);
+
+        into.addView(header, full());
+
+        LinearLayout g = column(c);
+        g.setBackground(rounded(c, BG, 18));
+        g.setClipToOutline(true);
+        g.setVisibility(defaultExpanded ? View.VISIBLE : View.GONE);
+        into.addView(g, full());
+
+        header.setOnClickListener(v -> {
+            boolean open = g.getVisibility() == View.VISIBLE;
+            g.setVisibility(open ? View.GONE : View.VISIBLE);
+            chevron.setImageResource(open ? R.drawable.ms_expand_more : R.drawable.ms_expand_less);
+        });
+
         return g;
     }
 
