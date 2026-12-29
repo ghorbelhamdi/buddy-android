@@ -448,4 +448,49 @@
     <string name="team_watch_of">Xem màn hình của %1$s</string>
     <string name="team_next_screen">Màn hình tiếp</string>
     <string name="team_previous_screen">Màn hình trước</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Dự án</string>
+    <string name="projects_shortcut">Dự án</string>
+    <string name="projects_menu">Dự án</string>
+    <string name="projects_none">Không có</string>
+    <string name="projects_new_title">Dự án mới</string>
+    <string name="projects_create_action">Tạo</string>
+    <string name="projects_name_hint">Tên dự án</string>
+    <string name="projects_name_required">Nhập tên dự án</string>
+    <string name="projects_rename_title">Đổi tên dự án</string>
+    <string name="projects_delete_title">Xóa dự án?</string>
+    <string name="projects_delete_message">Gỡ “%1$s” khỏi Dự án? Các cuộc trò chuyện và lịch sử của chúng không bị xóa — chúng vẫn nằm trong danh sách Trò chuyện.</string>
+    <string name="projects_deleted_toast">Đã xóa dự án. Các cuộc trò chuyện của dự án vẫn nằm trong Trò chuyện.</string>
+    <string name="projects_empty_title">Nhóm các cuộc trò chuyện liên quan</string>
+    <string name="projects_empty_text">Tạo dự án cho một chủ đề, khách hàng hoặc ý tưởng. Các cuộc trò chuyện bạn không thêm vẫn nằm trong Trò chuyện, và xóa dự án không bao giờ xóa các cuộc trò chuyện của nó.</string>
+    <string name="projects_policy_note">Các cuộc trò chuyện cũng vẫn nằm trong danh sách và tìm kiếm. Cuộc trò chuyện đã ghim và lưu trữ cũng được bao gồm (mục lưu trữ nằm dưới Đã lưu trữ); cuộc trò chuyện ẩn danh và hỗ trợ thì không bao giờ. Hướng dẫn và tệp chia sẻ theo dự án được dự kiến bổ sung sau.</string>
+    <string name="projects_loading">Đang tải dự án…</string>
+    <string name="projects_error_title">Không thể tải dự án</string>
+    <string name="projects_error_text">Đã xảy ra lỗi khi đọc dự án của bạn. Các cuộc trò chuyện của bạn không bị ảnh hưởng.</string>
+    <string name="projects_error_save">Không thể lưu thay đổi của dự án. Hãy thử lại.</string>
+    <string name="projects_corrupt_notice">Dữ liệu dự án không đọc được đã được tách riêng. Các cuộc trò chuyện của bạn không bị ảnh hưởng.</string>
+    <string name="projects_filter_hint">Lọc dự án</string>
+    <string name="projects_no_match">Không có dự án nào khớp với “%1$s”</string>
+    <string name="projects_clear_filter">Xóa bộ lọc</string>
+    <string name="projects_updated_line">Đã cập nhật: %1$s</string>
+    <string name="projects_project_options">Tùy chọn dự án</string>
+    <string name="projects_gone">Dự án này không còn tồn tại</string>
+    <string name="projects_no_chats_title">Chưa có cuộc trò chuyện nào ở đây</string>
+    <string name="projects_no_chats_text">Thêm các cuộc trò chuyện chưa nằm trong dự án khác, hoặc bắt đầu cuộc trò chuyện mới trong dự án này. Cuộc trò chuyện vẫn giữ lịch sử và cũng nằm trong Trò chuyện.</string>
+    <string name="projects_chat_options">Tùy chọn cho %1$s</string>
+    <string name="projects_move_to">Chuyển sang dự án khác…</string>
+    <string name="projects_remove_from">Gỡ khỏi dự án</string>
+    <string name="projects_removed_toast">Đã gỡ khỏi dự án (cuộc trò chuyện vẫn nằm trong Trò chuyện)</string>
+    <string name="projects_add_chats">Thêm cuộc trò chuyện</string>
+    <string name="projects_add_sub">Chỉ hiển thị các cuộc trò chuyện chưa thuộc dự án nào. Để chuyển giữa các dự án, hãy dùng menu của cuộc trò chuyện. Thêm vào không bao giờ xóa khỏi danh sách Trò chuyện.</string>
+    <string name="projects_search_chats_hint">Tìm cuộc trò chuyện để thêm</string>
+    <string name="projects_add_selected">Thêm (%1$d)</string>
+    <string name="projects_none_to_add">Hiện không có cuộc trò chuyện nào chưa thuộc dự án để thêm.</string>
+    <string name="projects_no_chat_match">Không có cuộc trò chuyện nào khớp với tìm kiếm của bạn.</string>
+    <string name="projects_new_chat">Cuộc trò chuyện mới trong dự án</string>
+    <string name="projects_added_toast">Đã thêm vào %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="other">%1$d cuộc trò chuyện</item>
+    </plurals>
 </resources>

@@ -501,4 +501,50 @@
     <string name="team_watch_of">Watch %1$s’s screen</string>
     <string name="team_next_screen">Next screen</string>
     <string name="team_previous_screen">Previous screen</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Projects</string>
+    <string name="projects_shortcut">Projects</string>
+    <string name="projects_menu">Project</string>
+    <string name="projects_none">None</string>
+    <string name="projects_new_title">New project</string>
+    <string name="projects_create_action">Create</string>
+    <string name="projects_name_hint">Project name</string>
+    <string name="projects_name_required">Enter a project name</string>
+    <string name="projects_rename_title">Rename project</string>
+    <string name="projects_delete_title">Delete project?</string>
+    <string name="projects_delete_message">Remove “%1$s” from Projects? Its chats and their history aren\'t deleted — they stay in your Chats list.</string>
+    <string name="projects_deleted_toast">Project deleted. Its chats are still in Chats.</string>
+    <string name="projects_empty_title">Group related chats together</string>
+    <string name="projects_empty_text">Create a project for a topic, client, or idea. Chats you don\'t add stay in Chats, and deleting a project never deletes its chats.</string>
+    <string name="projects_policy_note">Chats also stay in Chats and search. Pinned and archived chats belong here too (archived ones under Archived); incognito and helper chats never do. Instructions and shared files per project are planned for later.</string>
+    <string name="projects_loading">Loading projects…</string>
+    <string name="projects_error_title">Couldn\'t load projects</string>
+    <string name="projects_error_text">Something went wrong reading your projects. Your chats aren\'t affected.</string>
+    <string name="projects_error_save">Couldn\'t save that project change. Try again.</string>
+    <string name="projects_corrupt_notice">Unreadable project data was set aside. Your chats are unaffected.</string>
+    <string name="projects_filter_hint">Filter projects</string>
+    <string name="projects_no_match">No projects match “%1$s”</string>
+    <string name="projects_clear_filter">Clear filter</string>
+    <string name="projects_updated_line">Updated: %1$s</string>
+    <string name="projects_project_options">Project options</string>
+    <string name="projects_gone">This project no longer exists</string>
+    <string name="projects_no_chats_title">No chats here yet</string>
+    <string name="projects_no_chats_text">Add chats that aren\'t in another project, or start a new chat in this project. Chats keep their history and stay in Chats too.</string>
+    <string name="projects_chat_options">Options for %1$s</string>
+    <string name="projects_move_to">Move to another project…</string>
+    <string name="projects_remove_from">Remove from project</string>
+    <string name="projects_removed_toast">Removed from project (chat kept in Chats)</string>
+    <string name="projects_add_chats">Add chats</string>
+    <string name="projects_add_sub">Only unassigned chats are listed. Move chats between projects from their chat menu. Adding a chat never removes it from Chats.</string>
+    <string name="projects_search_chats_hint">Search chats to add</string>
+    <string name="projects_add_selected">Add (%1$d)</string>
+    <string name="projects_none_to_add">No unassigned chats to add right now.</string>
+    <string name="projects_no_chat_match">No chats match your search.</string>
+    <string name="projects_new_chat">New chat in project</string>
+    <string name="projects_added_toast">Added to %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d chat</item>
+        <item quantity="other">%1$d chats</item>
+    </plurals>
 </resources>

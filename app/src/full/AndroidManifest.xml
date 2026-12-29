@@ -57,6 +57,11 @@
             android:name=".StepsActivity"
             android:exported="false" />
 
+        <!-- Conversation-organisation Projects (groups of chat ids, never Linux folders) -->
+        <activity
+            android:name=".ProjectsActivity"
+            android:exported="false" />
+
         <!-- Settings → Experience → Background mode: pairing with Wireless debugging, the helper's state -->
         <activity
             android:name=".BackgroundActivity"

@@ -368,4 +368,49 @@
     <string name="team_watch_of">%1$s의 화면 보기</string>
     <string name="team_next_screen">다음 화면</string>
     <string name="team_previous_screen">이전 화면</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">프로젝트</string>
+    <string name="projects_shortcut">프로젝트</string>
+    <string name="projects_menu">프로젝트</string>
+    <string name="projects_none">없음</string>
+    <string name="projects_new_title">새 프로젝트</string>
+    <string name="projects_create_action">만들기</string>
+    <string name="projects_name_hint">프로젝트 이름</string>
+    <string name="projects_name_required">프로젝트 이름을 입력하세요</string>
+    <string name="projects_rename_title">프로젝트 이름 변경</string>
+    <string name="projects_delete_title">프로젝트를 삭제하시겠습니까?</string>
+    <string name="projects_delete_message">“%1$s”을(를) 프로젝트에서 삭제할까요? 채팅과 기록은 삭제되지 않고 채팅 목록에 그대로 남습니다.</string>
+    <string name="projects_deleted_toast">프로젝트를 삭제했습니다. 채팅은 채팅 목록에 그대로 남아 있습니다.</string>
+    <string name="projects_empty_title">관련 채팅을 그룹으로 정리하세요</string>
+    <string name="projects_empty_text">주제, 고객, 아이디어별로 프로젝트를 만드세요. 추가하지 않은 채팅은 채팅 목록에 그대로 남으며, 프로젝트를 삭제해도 채팅은 절대 삭제되지 않습니다.</string>
+    <string name="projects_policy_note">채팅은 기본 채팅 목록과 검색에도 그대로 남습니다. 고정 및 보관된 채팅도 포함되며(보관된 채팅은 보관됨 아래 표시) 시크릿·보조 채팅은 포함되지 않습니다. 프로젝트별 지침과 공유 파일은 추후 추가될 예정입니다.</string>
+    <string name="projects_loading">프로젝트 불러오는 중…</string>
+    <string name="projects_error_title">프로젝트를 불러올 수 없음</string>
+    <string name="projects_error_text">프로젝트를 읽는 중 문제가 발생했습니다. 채팅에는 영향을 주지 않습니다.</string>
+    <string name="projects_error_save">프로젝트 변경 사항을 저장할 수 없습니다. 다시 시도하세요.</string>
+    <string name="projects_corrupt_notice">읽을 수 없는 프로젝트 데이터는 따로 보관했습니다. 채팅에는 영향을 주지 않습니다.</string>
+    <string name="projects_filter_hint">프로젝트 필터링</string>
+    <string name="projects_no_match">“%1$s”와 일치하는 프로젝트가 없습니다</string>
+    <string name="projects_clear_filter">필터 지우기</string>
+    <string name="projects_updated_line">업데이트: %1$s</string>
+    <string name="projects_project_options">프로젝트 옵션</string>
+    <string name="projects_gone">이 프로젝트는 더 이상 존재하지 않습니다</string>
+    <string name="projects_no_chats_title">아직 채팅이 없습니다</string>
+    <string name="projects_no_chats_text">다른 프로젝트에 없는 채팅을 추가하거나 이 프로젝트에서 새 채팅을 시작하세요. 채팅은 기록을 유지하며 채팅 목록에도 그대로 남습니다.</string>
+    <string name="projects_chat_options">%1$s 옵션</string>
+    <string name="projects_move_to">다른 프로젝트로 이동…</string>
+    <string name="projects_remove_from">프로젝트에서 제거</string>
+    <string name="projects_removed_toast">프로젝트에서 제거했습니다 (채팅은 목록에 유지됨)</string>
+    <string name="projects_add_chats">채팅 추가</string>
+    <string name="projects_add_sub">프로젝트에 속하지 않은 채팅만 표시됩니다. 프로젝트 간 이동은 채팅 메뉴를 이용하세요. 추가해도 채팅 목록에서 사라지지 않습니다.</string>
+    <string name="projects_search_chats_hint">추가할 채팅 검색</string>
+    <string name="projects_add_selected">추가 (%1$d)</string>
+    <string name="projects_none_to_add">지금 추가할 수 있는 미지정 채팅이 없습니다.</string>
+    <string name="projects_no_chat_match">검색과 일치하는 채팅이 없습니다.</string>
+    <string name="projects_new_chat">프로젝트에서 새 채팅</string>
+    <string name="projects_added_toast">%1$s에 추가됨</string>
+    <plurals name="projects_chat_count">
+        <item quantity="other">채팅 %1$d개</item>
+    </plurals>
 </resources>

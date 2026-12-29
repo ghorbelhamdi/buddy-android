@@ -333,6 +333,13 @@ final class Backup {
                 z.write(bytes);
                 z.closeEntry();
             }
+            // conversation-organisation Projects: only memberships of chats this backup saves (never incognito ones)
+            byte[] projectsJson = ChatProjects.forBackup(new File(c.getFilesDir(), ChatProjects.FILE_NAME), plan.saved);
+            if (projectsJson != null) {
+                z.putNextEntry(new ZipEntry("files/" + ChatProjects.FILE_NAME));
+                z.write(projectsJson);
+                z.closeEntry();
+            }
             for (String n : shown) {
                 // (one a private fork shows too is this chat's still: it goes in, or the restored chat lacks it)
                 if (n.contains("/") || n.contains("..")) continue;
@@ -538,6 +545,8 @@ final class Backup {
         java.util.Map<String, File> settings = new java.util.LinkedHashMap<>();
         java.util.Map<String, Object> buddy = null;
         boolean swapped = false, placed = false, frozen = false;
+        final File projectsFile = new File(c.getFilesDir(), ChatProjects.FILE_NAME);
+        byte[] prevProjects = null, nextProjects = null;
         try {
             File fresh = swap.begin();
             File[] cs = new File(staging, "files/chats").listFiles();
@@ -576,9 +585,21 @@ final class Backup {
                 noIncognito(c); // (none can have come: looked at once more before a chat is touched)
                 return sessions.freeze();
             });
+            // Projects of the backup's chats only (dangling or unrestored chat memberships dropped; a backup made
+            // before Projects clears this phone's memberships so none point at replaced chats). Put back on failure.
+            java.util.Set<String> restoredIds = new java.util.HashSet<>();
+            File[] freshFiles = fresh.listFiles();
+            for (File ff : freshFiles != null ? freshFiles : new File[0])
+                if (ff.isFile() && ff.getName().endsWith(".json")) restoredIds.add(ff.getName().substring(0, ff.getName().length() - 5));
+            File stagedProjects = new File(staging, "files/" + ChatProjects.FILE_NAME);
+            nextProjects = ChatProjects.sanitisedForRestore(
+                    stagedProjects.isFile() ? java.nio.file.Files.readAllBytes(stagedProjects.toPath()) : null, restoredIds);
+            prevProjects = projectsFile.isFile() ? java.nio.file.Files.readAllBytes(projectsFile.toPath()) : null;
             if (!sessions.flush()) throw new Exception(c.getString(R.string.hub_something_wrong)); // (a save under way ends first)
             swap.swap();
             swapped = true;
+            if (nextProjects != null) ChatProjects.writeAtomic(projectsFile, nextProjects);
+            else projectsFile.delete();
             if (buddy != null) { // Buddy's settings: the backup's, except what stays this phone's (see merge)
                 android.content.SharedPreferences sp = c.getSharedPreferences("buddy", Context.MODE_PRIVATE);
                 java.util.Map<String, Object> merged = merge(c, buddy, sp.getAll());
@@ -596,6 +617,11 @@ final class Backup {
         } finally {
             if (!placed) {
                 swap.undo(swapped);
+                try {
+                    if (prevProjects != null) ChatProjects.writeAtomic(projectsFile, prevProjects);
+                    else projectsFile.delete();
+                } catch (Exception ignored) {
+                }
                 for (File f : settings.values()) f.delete();
                 if (frozen) new android.os.Handler(android.os.Looper.getMainLooper()).post(sessions::thaw);
             }

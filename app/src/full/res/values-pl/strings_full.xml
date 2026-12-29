@@ -371,4 +371,52 @@
     <string name="team_watch_of">Oglądaj ekran %1$s</string>
     <string name="team_next_screen">Następny ekran</string>
     <string name="team_previous_screen">Poprzedni ekran</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Projekty</string>
+    <string name="projects_shortcut">Projekty</string>
+    <string name="projects_menu">Projekt</string>
+    <string name="projects_none">Brak</string>
+    <string name="projects_new_title">Nowy projekt</string>
+    <string name="projects_create_action">Utwórz</string>
+    <string name="projects_name_hint">Nazwa projektu</string>
+    <string name="projects_name_required">Wpisz nazwę projektu</string>
+    <string name="projects_rename_title">Zmień nazwę projektu</string>
+    <string name="projects_delete_title">Usunąć projekt?</string>
+    <string name="projects_delete_message">Usunąć „%1$s” z projektów? Czaty i ich historia nie zostaną usunięte — pozostaną na liście czatów.</string>
+    <string name="projects_deleted_toast">Projekt usunięty. Jego czaty są nadal w Czatach.</string>
+    <string name="projects_empty_title">Grupuj powiązane czaty</string>
+    <string name="projects_empty_text">Utwórz projekt dla tematu, klienta lub pomysłu. Czaty, których nie dodasz, zostają w Czatach, a usunięcie projektu nigdy nie usuwa jego czatów.</string>
+    <string name="projects_policy_note">Czaty zostają również na liście czatów i w wyszukiwaniu. Czaty przypięte i zarchiwizowane są uwzględnione (zarchiwizowane w sekcji Zarchiwizowane); czaty incognito i pomocnicze nigdy. Instrukcje i wspólne pliki projektu są planowane na później.</string>
+    <string name="projects_loading">Ładowanie projektów…</string>
+    <string name="projects_error_title">Nie udało się załadować projektów</string>
+    <string name="projects_error_text">Coś poszło nie tak podczas odczytu projektów. Twoje czaty nie są dotknięte.</string>
+    <string name="projects_error_save">Nie udało się zapisać zmiany projektu. Spróbuj ponownie.</string>
+    <string name="projects_corrupt_notice">Nieczytelne dane projektów zostały odłożone na bok. Twoje czaty nie są dotknięte.</string>
+    <string name="projects_filter_hint">Filtruj projekty</string>
+    <string name="projects_no_match">Żaden projekt nie pasuje do „%1$s”</string>
+    <string name="projects_clear_filter">Wyczyść filtr</string>
+    <string name="projects_updated_line">Aktualizacja: %1$s</string>
+    <string name="projects_project_options">Opcje projektu</string>
+    <string name="projects_gone">Ten projekt już nie istnieje</string>
+    <string name="projects_no_chats_title">Brak tu jeszcze czatów</string>
+    <string name="projects_no_chats_text">Dodaj czaty spoza innych projektów albo zacznij nowy czat w tym projekcie. Czaty zachowują historię i pozostają również na liście czatów.</string>
+    <string name="projects_chat_options">Opcje dla %1$s</string>
+    <string name="projects_move_to">Przenieś do innego projektu…</string>
+    <string name="projects_remove_from">Usuń z projektu</string>
+    <string name="projects_removed_toast">Usunięto z projektu (czat zostaje w Czatach)</string>
+    <string name="projects_add_chats">Dodaj czaty</string>
+    <string name="projects_add_sub">Wyświetlane są tylko czaty bez projektu. Aby przenieść między projektami, użyj menu czatu. Dodanie nigdy nie usuwa czatu z Czatów.</string>
+    <string name="projects_search_chats_hint">Szukaj czatów do dodania</string>
+    <string name="projects_add_selected">Dodaj (%1$d)</string>
+    <string name="projects_none_to_add">Obecnie brak czatów bez projektu do dodania.</string>
+    <string name="projects_no_chat_match">Żadne czaty nie pasują do wyszukiwania.</string>
+    <string name="projects_new_chat">Nowy czat w projekcie</string>
+    <string name="projects_added_toast">Dodano do %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d rozmowa</item>
+        <item quantity="few">%1$d rozmowy</item>
+        <item quantity="many">%1$d rozmów</item>
+        <item quantity="other">%1$d rozmowy</item>
+    </plurals>
 </resources>

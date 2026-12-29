@@ -368,4 +368,49 @@
     <string name="team_watch_of">%1$s の画面を見る</string>
     <string name="team_next_screen">次の画面</string>
     <string name="team_previous_screen">前の画面</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">プロジェクト</string>
+    <string name="projects_shortcut">プロジェクト</string>
+    <string name="projects_menu">プロジェクト</string>
+    <string name="projects_none">なし</string>
+    <string name="projects_new_title">新しいプロジェクト</string>
+    <string name="projects_create_action">作成</string>
+    <string name="projects_name_hint">プロジェクト名</string>
+    <string name="projects_name_required">プロジェクト名を入力してください</string>
+    <string name="projects_rename_title">プロジェクト名を変更</string>
+    <string name="projects_delete_title">プロジェクトを削除しますか？</string>
+    <string name="projects_delete_message">「%1$s」をプロジェクトから削除しますか？チャットとその履歴は削除されず、チャット一覧に残ります。</string>
+    <string name="projects_deleted_toast">プロジェクトを削除しました。チャットはチャット一覧に残っています。</string>
+    <string name="projects_empty_title">関連するチャットをまとめる</string>
+    <string name="projects_empty_text">トピック、取引先、アイデアごとにプロジェクトを作成できます。追加しなかったチャットはチャット一覧に残り、プロジェクトを削除してもチャット自体は削除されません。</string>
+    <string name="projects_policy_note">チャットは通常のチャット一覧と検索にも残ります。ピン留め・保存済み（アーカイブ）のチャットもここに表示され（アーカイブは「アーカイブ済み」にまとめられます）、シークレットや補助チャットは対象外です。プロジェクトごとの指示と共有ファイルは将来の機能として検討されています。</string>
+    <string name="projects_loading">プロジェクトを読み込み中…</string>
+    <string name="projects_error_title">プロジェクトを読み込めませんでした</string>
+    <string name="projects_error_text">プロジェクトの読み込み中にエラーが発生しました。チャットには影響しません。</string>
+    <string name="projects_error_save">プロジェクトの変更を保存できませんでした。もう一度お試しください。</string>
+    <string name="projects_corrupt_notice">読み取れないプロジェクトデータは別に保存されました。チャットには影響しません。</string>
+    <string name="projects_filter_hint">プロジェクトを絞り込む</string>
+    <string name="projects_no_match">「%1$s」に一致するプロジェクトはありません</string>
+    <string name="projects_clear_filter">絞り込みを解除</string>
+    <string name="projects_updated_line">更新: %1$s</string>
+    <string name="projects_project_options">プロジェクトのオプション</string>
+    <string name="projects_gone">このプロジェクトは存在しません</string>
+    <string name="projects_no_chats_title">まだチャットがありません</string>
+    <string name="projects_no_chats_text">別のプロジェクトに入っていないチャットを追加するか、このプロジェクトで新しいチャットを始めましょう。チャットの履歴は保持され、チャット一覧にも残ります。</string>
+    <string name="projects_chat_options">%1$s のオプション</string>
+    <string name="projects_move_to">別のプロジェクトに移動…</string>
+    <string name="projects_remove_from">プロジェクトから外す</string>
+    <string name="projects_removed_toast">プロジェクトから外しました（チャットは一覧に残ります）</string>
+    <string name="projects_add_chats">チャットを追加</string>
+    <string name="projects_add_sub">プロジェクトに未所属のチャットのみ表示されます。プロジェクト間の移動にはチャットのメニューをご利用ください。追加してもチャット一覧からは消えません。</string>
+    <string name="projects_search_chats_hint">追加するチャットを検索</string>
+    <string name="projects_add_selected">追加 (%1$d)</string>
+    <string name="projects_none_to_add">現在追加できる未所属のチャットはありません。</string>
+    <string name="projects_no_chat_match">検索に一致するチャットはありません。</string>
+    <string name="projects_new_chat">プロジェクト内で新しいチャット</string>
+    <string name="projects_added_toast">%1$s に追加しました</string>
+    <plurals name="projects_chat_count">
+        <item quantity="other">%1$d 件のチャット</item>
+    </plurals>
 </resources>
