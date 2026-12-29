@@ -12,6 +12,73 @@ import android.os.Looper;
  */
 public class BuddyService extends ScreenService {
     private Bubble bubble;
+    private int bubbleDisplay = android.view.Display.DEFAULT_DISPLAY;
+    private int requestedBubbleDisplay = android.view.Display.DEFAULT_DISPLAY;
+    private final Runnable moveBubble = this::applyBubbleDisplay;
+
+    @Override
+    public boolean externalDisplayAllowed(int id) {
+        android.view.Display d = ExternalScreen.get(this, id);
+        return id != android.view.Display.DEFAULT_DISPLAY && d != null
+                && (d.getFlags() & android.view.Display.FLAG_PRIVATE) == 0 && !Background.ownsDisplay(id);
+    }
+
+    @Override
+    public void externalDisplayOpened(int id) {
+        if (!externalDisplayAllowed(id)) return;
+        requestedBubbleDisplay = id;
+        main.removeCallbacks(moveBubble);
+        main.post(moveBubble);
+    }
+
+    private void applyBubbleDisplay() {
+        if (bubble == null || bubbleDisplay == requestedBubbleDisplay) return;
+        int target = requestedBubbleDisplay;
+        android.view.Display display = target == android.view.Display.DEFAULT_DISPLAY ? null : ExternalScreen.get(this, target);
+        if (target != android.view.Display.DEFAULT_DISPLAY && !externalDisplayAllowed(target)) return;
+        if (!bubble.canRehost()) {
+            main.postDelayed(moveBubble, 800);
+            return;
+        }
+        Bubble next = null;
+        try {
+            Context window = this;
+            if (display != null) {
+                int type = android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
+                window = android.os.Build.VERSION.SDK_INT >= 31 ? createWindowContext(display, type, null)
+                        : createDisplayContext(display).createWindowContext(type, null);
+            }
+            next = new Bubble(this, window, target);
+            next.show();
+        } catch (RuntimeException unsupported) {
+            if (next != null) try { next.remove(); } catch (RuntimeException ignored) { }
+            android.util.Log.w("Buddy", "Could not move original bubble to external display", unsupported);
+            return;
+        }
+        Bubble old = bubble;
+        bubble = next;
+        bubbleDisplay = target;
+        old.remove();
+        onLock(keyguardLocked());
+    }
+
+    private final android.hardware.display.DisplayManager.DisplayListener externalListener =
+            new android.hardware.display.DisplayManager.DisplayListener() {
+                @Override public void onDisplayAdded(int id) { }
+                @Override public void onDisplayRemoved(int id) {
+                    ExternalScreen.detached(id);
+                    if (id != bubbleDisplay && id != requestedBubbleDisplay) return;
+                    requestedBubbleDisplay = android.view.Display.DEFAULT_DISPLAY;
+                    main.removeCallbacks(moveBubble);
+                    main.post(moveBubble);
+                }
+                @Override public void onDisplayChanged(int id) {
+                    if (id == bubbleDisplay && id != android.view.Display.DEFAULT_DISPLAY && bubble != null) {
+                        onLock(keyguardLocked());
+                        bubble.onRotated();
+                    }
+                }
+            };
 
     /** The connected service, as what the full Buddy has. */
     static BuddyService get() {
@@ -39,6 +106,7 @@ public class BuddyService extends ScreenService {
     @Override
     void connected() {
         bubble.show();
+        getSystemService(android.hardware.display.DisplayManager.class).registerDisplayListener(externalListener, main);
         bubble.setLocked(keyguardLocked());
         // Restoring a pending card can expand the panel. It must already know whether the phone is locked.
         BuddyCore.get().connected(this);
@@ -55,18 +123,19 @@ public class BuddyService extends ScreenService {
     /** Hides the bubble on the lock screen. */
     @Override
     void onLock(boolean locked) {
-        bubble.setLocked(locked);
+        bubble.setLocked(bubbleDisplay == android.view.Display.DEFAULT_DISPLAY ? locked : ExternalScreen.blocked(this, bubbleDisplay) != null);
     }
 
     @Override
     void onUnlocked(boolean byUser) {
         if (byUser) Background.afterRestart(this); // (it waits for the phone to be unlocked)
-        bubble.setLocked(false);
+        onLock(false);
         bubble.replayFace(); // an animated picture plays once each time the phone is unlocked (issue #68)
     }
 
     @Override
     void onScreenOff() {
+        if (bubbleDisplay != android.view.Display.DEFAULT_DISPLAY && ExternalScreen.blocked(this, bubbleDisplay) == null) return;
         bubble.screenOff();
         bubble.noticeWaitingCard(); // a card that was on screen when it went dark: its notification now
     }
@@ -78,7 +147,7 @@ public class BuddyService extends ScreenService {
 
     @Override
     void onKeyboard(int top, int bottom) {
-        bubble.onKeyboardTop(top, bottom);
+        if (bubbleDisplay == android.view.Display.DEFAULT_DISPLAY) bubble.onKeyboardTop(top, bottom);
     }
 
     /**
@@ -87,7 +156,7 @@ public class BuddyService extends ScreenService {
      */
     @Override
     void onAppInFront(String pkg) {
-        if (isLauncher(pkg)) bubble.onLauncherShown();
+        if (bubbleDisplay == android.view.Display.DEFAULT_DISPLAY && isLauncher(pkg)) bubble.onLauncherShown();
     }
 
     private java.util.Set<String> launchers;
@@ -366,7 +435,9 @@ public class BuddyService extends ScreenService {
 
     @Override
     public void onDestroy() {
+        main.removeCallbacks(moveBubble);
         try {
+            getSystemService(android.hardware.display.DisplayManager.class).unregisterDisplayListener(externalListener);
             Background.stopWifiWait(this);
             DebugLock.stop(this);
         } catch (Exception ignored) {

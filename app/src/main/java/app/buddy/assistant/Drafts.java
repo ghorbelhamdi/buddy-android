@@ -86,6 +86,8 @@ final class Drafts {
     }
 
     /** The box answers a card now, and not in the chat that asks: the shown chat's words are put away till giveBack. */
+    boolean hasParked() { return !away.isEmpty() || lent != null; }
+
     boolean lent() {
         return lent != null;
     }

@@ -95,6 +95,11 @@ final class ScreenTools implements ToolProvider {
     private void goOn(ScreenCall c) {
         String stopped = host.stopped(c);
         if (stopped != null) throw new Halted(stopped);
+        if (Tools.external()) {
+            if (ExternalScreen.id(c.chat) != Tools.display()) throw new Halted("The external display disconnected.");
+            String reason = ExternalScreen.blocked(ctx, Tools.display());
+            if (reason != null) throw new Halted(reason);
+        }
     }
 
     /** The service, for something that acts on the screen: asked right before each gesture, key, click and typing. */
@@ -419,6 +424,18 @@ final class ScreenTools implements ToolProvider {
 
     /** ScreenLayer.route: sets the display the call works on, before the core's checks for a locked and a paused phone. */
     String route(String tool, JSONObject a, ScreenCall c) throws InterruptedException {
+        int target = Edition.FULL ? ExternalScreen.id(c.chat) : Display.DEFAULT_DISPLAY;
+        if (target != Display.DEFAULT_DISPLAY) {
+            if (c.key != null || c.rule || c.scheduled || c.helper || c.others || hiddenFor(c))
+                return "Only an interactive local chat can use its external display.";
+            if ("press".equals(tool) || "point_out".equals(tool) || "routine".equals(tool) || "do_steps".equals(tool))
+                return "This tool cannot target an external display. Use screen elements instead.";
+            if ("user".equals(a.optString("screen"))) return "This chat is pinned to the external display.";
+            String blocked = ExternalScreen.blocked(ctx, target);
+            if (blocked != null) return blocked;
+            Tools.EXTERNAL_DISPLAY.set(target);
+            return null;
+        }
         if ("ask".equals(tool)) { // (with a highlight)
             return hiddenFor(c) && hiddenDisplay(c) != Display.DEFAULT_DISPLAY
                     ? toScreen(c, "the user has to do this step on the app themselves") : null;
@@ -575,7 +592,18 @@ final class ScreenTools implements ToolProvider {
     }
 
     /** The windows this call reads and touches: the real screen's, or those on the chat's display. */
+    private DisplayMetrics metrics() {
+        if (!Tools.external()) return ctx.getResources().getDisplayMetrics();
+        Display d = ExternalScreen.get(ctx, Tools.display());
+        if (d == null) throw new Halted("The external display disconnected.");
+        DisplayMetrics m = new DisplayMetrics();
+        d.getRealMetrics(m);
+        return m;
+    }
+
     List<AccessibilityWindowInfo> windows() {
+        if (Tools.external() && ExternalScreen.blocked(ctx, Tools.display()) != null)
+            throw new Halted("The external display is no longer available.");
         int d = Tools.display();
         if (d == Display.DEFAULT_DISPLAY) return screen().getWindows();
         List<AccessibilityWindowInfo> l = screen().getWindowsOnAllDisplays().get(d);
@@ -634,7 +662,7 @@ final class ScreenTools implements ToolProvider {
     // ---------------------------------------------------------- read_screen
 
     private String readScreen(ScreenCall c) {
-        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        DisplayMetrics dm = metrics();
         StringBuilder sb = new StringBuilder();
         sb.append("Screen ").append(dm.widthPixels).append('x').append(dm.heightPixels).append(" px\n");
         if (Tools.background()) sb.append("This is " + (c.key != null ? "your" : "the chat's") + " background screen: the user doesn't see it and keeps using their "
@@ -1431,7 +1459,7 @@ final class ScreenTools implements ToolProvider {
      * of the screen, and the next one at least twice as far), else null.
      */
     private AccessibilityNodeInfo nearest(List<AccessibilityNodeInfo> found, int[] at) {
-        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        DisplayMetrics dm = metrics();
         double near = Math.hypot(dm.widthPixels, dm.heightPixels) / 10, best = Double.MAX_VALUE, second = Double.MAX_VALUE;
         AccessibilityNodeInfo pick = null;
         Rect r = new Rect();
@@ -1577,14 +1605,14 @@ final class ScreenTools implements ToolProvider {
     private boolean aimedAt(AccessibilityNodeInfo n, int x, int y) {
         Rect r = new Rect();
         n.getBoundsInScreen(r);
-        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        DisplayMetrics dm = metrics();
         if ((long) r.width() * r.height() > (long) dm.widthPixels * dm.heightPixels / 6) return false;
         int slackX = Math.max(dp(24), r.width() / 4), slackY = Math.max(dp(24), r.height() / 4);
         return Math.abs(x - r.centerX()) <= slackX && Math.abs(y - r.centerY()) <= slackY;
     }
 
     private int dp(int v) {
-        return Math.round(v * ctx.getResources().getDisplayMetrics().density);
+        return Math.round(v * metrics().density);
     }
 
     private void putFront(ScreenCall c, JSONObject st) throws JSONException {
@@ -2000,7 +2028,7 @@ final class ScreenTools implements ToolProvider {
      * hides its content). Leaves out the bubble (an overlay) and the system bars, whose clock and network speed always move.
      */
     private String screenPrint() {
-        DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        DisplayMetrics dm = metrics();
         StringBuilder b = new StringBuilder();
         Rect r = new Rect();
         for (AccessibilityWindowInfo w : windows()) {
@@ -2041,6 +2069,8 @@ final class ScreenTools implements ToolProvider {
     String frontPkg(ScreenCall c) {
         ScreenService s = ScreenService.get();
         if (s == null) return null;
+        int external = Edition.FULL ? ExternalScreen.id(c.chat) : Display.DEFAULT_DISPLAY;
+        if (external != Display.DEFAULT_DISPLAY) return ExternalScreen.blocked(ctx, external) == null ? s.appOn(external) : null;
         return ownDisplay(c) ? host.displays().appOn(c.screenKey()) : s.foregroundPkg();
     }
 
@@ -2054,7 +2084,7 @@ final class ScreenTools implements ToolProvider {
     }
 
     String frontName(ScreenCall c) {
-        if (!ownDisplay(c)) return screen().foregroundAppName();
+        if (!ownDisplay(c) && !(Edition.FULL && ExternalScreen.id(c.chat) != Display.DEFAULT_DISPLAY)) return screen().foregroundAppName();
         String pkg = frontPkg(c);
         if (pkg == null) return null;
         try {
@@ -2244,7 +2274,7 @@ final class ScreenTools implements ToolProvider {
     private boolean tookNothing(AccessibilityNodeInfo target, String held, boolean read) {
         Rect r = new Rect();
         target.getBoundsInScreen(r);
-        float dp = ctx.getResources().getDisplayMetrics().density;
+        float dp = metrics().density;
         return PasteAgain.may(held, PasteAgain.holds(read, target.isShowingHintText(), target.getText()), r.width() / dp, r.height() / dp);
     }
 
@@ -2330,7 +2360,7 @@ final class ScreenTools implements ToolProvider {
         if (key != null && safety.keyboard(c, x2, y2) != null) return key;
         AccessibilityNodeInfo hit = ScreenGuard.nodeAt(windows(), x1, y1);
         if (hit == null) {
-            if (!StrokePress.blind(x1, y1, x2, y2, ctx.getResources().getDisplayMetrics().density)) return null;
+            if (!StrokePress.blind(x1, y1, x2, y2, metrics().density)) return null;
             hit = safety.hitAt(c, x1, y1);
         }
         if (hit != null && !safety.presses(hit, x1, y1, x2, y2, ms)) return null;
@@ -2360,7 +2390,7 @@ final class ScreenTools implements ToolProvider {
             n = scroller(n);
             n.getBoundsInScreen(r);
         } else {
-            DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+            DisplayMetrics dm = metrics();
             r.set(0, (int) (dm.heightPixels * 0.15), dm.widthPixels, (int) (dm.heightPixels * 0.85));
             Rect k = new Rect(); // (above the open keyboard, which has nothing to scroll)
             for (AccessibilityWindowInfo w : windows()) {
@@ -2451,7 +2481,7 @@ final class ScreenTools implements ToolProvider {
         try {
             final CountDownLatch done = new CountDownLatch(1);
             final boolean[] ok = {false};
-            GestureDescription g = new GestureDescription.Builder()
+            GestureDescription g = new GestureDescription.Builder().setDisplayId(Tools.display())
                     .addStroke(new GestureDescription.StrokeDescription(path, 0, durationMs)).build();
             if (screen().paused()) return false; // the user took the phone since this call began
             touching(c).autoPauser().ownGesture(durationMs); // Buddy's own touch: not the user taking the phone
@@ -2537,6 +2567,7 @@ final class ScreenTools implements ToolProvider {
         String best = top.get(0)[0];
         String bestLabel = top.get(0)[1];
         // Buddy's own screens hold the safety settings: only the user opens them (unless they let agents in)
+        if (Tools.external() && Ids.ours(best)) return "Only the user opens Buddy on the external display.";
         if (Ids.ours(best) && !Prefs.agentsTapBuddy(ctx)) {
             // (but back to the chat it answers in, on the user's own screen: "bring me back". ScreenGuard still keeps it
             // from everything there)
@@ -2577,6 +2608,11 @@ final class ScreenTools implements ToolProvider {
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         ScreenService s = touching(c);
+        if (Tools.external()) {
+            if (!startExternal(s, launch)) { host.releaseApp(c, best); return "Android refused to open the app on the external display."; }
+            Thread.sleep(1500);
+            return "Requested " + bestLabel + " on the external display. Call read_screen to confirm.";
+        }
         String before = s.foregroundPkg();
         int window = s.frontWindow();
         s.startActivity(launch, usersScreen());
@@ -2603,6 +2639,14 @@ final class ScreenTools implements ToolProvider {
      * Starts an app on the screen the user looks at. Without it Android brings an app that is already open on another
      * display forward there, such as the hidden screen of another Buddy's background mode, and nothing shows here.
      */
+    private boolean startExternal(ScreenService s, Intent i) {
+        int id = Tools.display();
+        android.app.ActivityManager am = ctx.getSystemService(android.app.ActivityManager.class);
+        if (ExternalScreen.blocked(ctx, id) != null || am == null || !am.isActivityStartAllowedOnDisplay(ctx, id, i)) return false;
+        try { s.startActivity(i, android.app.ActivityOptions.makeBasic().setLaunchDisplayId(id).toBundle()); return true; }
+        catch (RuntimeException refused) { return false; }
+    }
+
     private static android.os.Bundle usersScreen() {
         return android.app.ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle();
     }
@@ -2624,7 +2668,9 @@ final class ScreenTools implements ToolProvider {
             Thread.sleep(1500);
             return "Opened " + url + " on " + (c.key != null ? "your" : "this chat's") + " background screen. Call read_screen to see it.";
         }
-        touching(c).startActivity(i, usersScreen());
+        if (Tools.external()) {
+            if (!startExternal(touching(c), i)) return "Android refused this link on the external display.";
+        } else touching(c).startActivity(i, usersScreen());
         Thread.sleep(1500);
         return "Opened " + url + ". Call read_screen to see it.";
     }
@@ -2637,22 +2683,23 @@ final class ScreenTools implements ToolProvider {
             return picture(full);
         }
         try {
-            return screenshotOnce();
+            return screenshotOnce(c);
         } catch (IllegalStateException e) { // too soon after "View steps" took its own: once more, a second later
             if (!String.valueOf(e.getMessage()).startsWith("Screenshots are rate-limited")) throw e;
             Thread.sleep(1100);
-            return screenshotOnce();
+            return screenshotOnce(c);
         }
     }
 
-    private JSONObject screenshotOnce() throws Exception {
+    private JSONObject screenshotOnce(ScreenCall c) throws Exception {
         screen().setBubblePassThrough(true);
         Thread.sleep(150);
         final CountDownLatch done = new CountDownLatch(1);
         final AtomicReference<Bitmap> shot = new AtomicReference<>();
         final AtomicReference<String> error = new AtomicReference<>();
         try {
-            screen().takeScreenshot(Display.DEFAULT_DISPLAY, ctx.getMainExecutor(), new AccessibilityService.TakeScreenshotCallback() {
+            goOn(c);
+            screen().takeScreenshot(Tools.display(), ctx.getMainExecutor(), new AccessibilityService.TakeScreenshotCallback() {
                 @Override
                 public void onSuccess(AccessibilityService.ScreenshotResult r) {
                     try {
@@ -2681,6 +2728,9 @@ final class ScreenTools implements ToolProvider {
         }
         Bitmap full = shot.get();
         if (full == null) throw new IllegalStateException(error.get() != null ? error.get() : "Screenshot timed out.");
+        if (Tools.external()) {
+            try { goOn(c); } catch (Halted stopped) { full.recycle(); throw stopped; }
+        }
         return picture(full);
     }
 
