@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit;
  */
 public class PhoneToolActivity extends Activity {
     static final String CLIPBOARD = "clipboard", PHOTO = "photo", LOCATION_PERMISSION = "location permission",
-            LOCATION = "location", CALENDAR_PERMISSION = "calendar", START = "start";
+            LOCATION = "location", CALENDAR_PERMISSION = "calendar", START = "start", PICK = "pick";
     private static final int REQ = 7;
     /** Copying a file for the share sheet or finding the location shows what goes on only when it takes longer. */
     private static final long BUSY_MS = 400;
@@ -114,6 +114,11 @@ public class PhoneToolActivity extends Activity {
         return run(c, job, what, chat, timeoutSeconds);
     }
 
+    /** The folder or file the user picks in Android's own picker (a Uri), else false or null. */
+    static Object pick(Context c, Intent picker, String what, String chat, int timeoutSeconds) throws Exception {
+        return run(c, new Job(PICK, picker, null), what, chat, timeoutSeconds);
+    }
+
     private static Object run(Context c, Job job, String what, String chat, int timeoutSeconds) throws Exception {
         try {
             String not = Foreground.launch(c, job, what, chat);
@@ -142,7 +147,7 @@ public class PhoneToolActivity extends Activity {
 
     /** Its answer comes back from another screen: the camera, or Android's question. */
     private static boolean asks(String kind) {
-        return PHOTO.equals(kind) || CALENDAR_PERMISSION.equals(kind) || LOCATION_PERMISSION.equals(kind);
+        return PHOTO.equals(kind) || PICK.equals(kind) || CALENDAR_PERMISSION.equals(kind) || LOCATION_PERMISSION.equals(kind);
     }
 
     @Override
@@ -172,6 +177,12 @@ public class PhoneToolActivity extends Activity {
             cam.setClipData(ClipData.newRawUri("photo", FilesProvider.captureUri(id)));
             try {
                 startActivityForResult(cam, REQ);
+            } catch (Exception e) {
+                done(false);
+            }
+        } else if (PICK.equals(kind)) {
+            try {
+                startActivityForResult(job.start, REQ);
             } catch (Exception e) {
                 done(false);
             }
@@ -294,6 +305,10 @@ public class PhoneToolActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
         super.onActivityResult(req, result, data);
+        if (PICK.equals(kind())) {
+            done(result == RESULT_OK && data != null && data.getData() != null ? data.getData() : Boolean.FALSE);
+            return;
+        }
         File shot = FilesProvider.captureFile(this, String.valueOf(getIntent().getIdentifier()));
         if (result == RESULT_OK && job != null && !job.tap.over()) {
             done(shot);

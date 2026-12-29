@@ -24,12 +24,26 @@ Unless the user has already provided a complete scene-by-scene script and format
 - **Keep Text Crisp & Concise:** Short bullet phrases (3–6 words per line) with `fontSize: 44`–`64` so they read cleanly on phone screens.
 - **Audio-First Pacing:** Write natural, conversational `narration` for every scene. `render_whiteboard` automatically synthesizes TTS and locks each scene's duration to the spoken audio.
 
-## 4. Free Voice, Music & SFX Options
+## 4. Length and Colour (Required)
+- When the user asks for a duration, set `"targetSeconds"` and write about **2.5 narration words per second** (60 s = about 150 words, in 6–8 scenes). Show new visuals in every scene.
+- Icons get a soft colour disc behind them. Set `fillColor` to choose it, and use a matching darker `strokeColor` (e.g. `#1565C0` on `#90CAF9`).
+- Decorate each scene: a `highlight` behind the title, and 1–3 small accent icons (`sparkles`, `star`, `check`, `arrow-right`) around the main object.
+
+## 4a. Tools
+- `whiteboard_find_icon` before using an unsure icon name.
+- `whiteboard_preview` to check scenes before `render_whiteboard`; fix overlaps, then render.
+- `render_whiteboard` asks the user where to save. If the result has `savedTo` or `saveError`, report it.
+- `whiteboard_import` only when updating marker sound or music. Your custom `hand.png` is used by default when `"showHand": true` (leave `"hand"` omitted or empty).
+
+## 4b. Free Voice, Music & SFX Options
+- `theme`: `"classic"`, `"chalkboard"` or `"marker"`; a theme replaces `backgroundColor`.
+- `hand`: Omit or leave empty to use your custom `hand.png`, or set to `"none"` to hide it. `sfxVolume`: 0 to 2 (0 is silent). `ambientMusic` defaults to `false`.
+- A scene without `camera` starts on a clean board.
 All audio is 100% free (no paid subscriptions):
 - `voice`: Neural voice via `edge-tts` if installed in Buddy's Linux (e.g., `"en-US-AndrewNeural"`, `"en-US-AriaNeural"`, `"en-GB-SoniaNeural"`), automatically falling back to offline Android `TextToSpeech` (or set `"voice": "android"` to force offline TTS).
 - `speechRate`: Optional float (`0.6` to `1.6`, default `1.0`).
-- `markerSfx`: Boolean (default `true`) — adds subtle marker-on-paper sound during drawing strokes.
-- `ambientMusic`: Boolean (default `true`) — adds a gentle voice-ducked ambient music bed.
+- `markerSfx`: Boolean (default `true`) — plays recorded marker strokes while drawing, if the app has them.
+- `ambientMusic`: Boolean (default `false`) — plays the bundled music loop, ducked under the voice, if the app has one.
 
 ## 5. Calling `render_whiteboard`
 Pass a JSON string to `render_whiteboard`:
@@ -44,7 +58,7 @@ Pass a JSON string to `render_whiteboard`:
   "subtitles": true,
   "voice": "en-US-AndrewNeural",
   "markerSfx": true,
-  "ambientMusic": true,
+  "ambientMusic": false,
   "scenes": [
     {
       "narration": "Ever wondered how HTTPS keeps your data safe on public Wi-Fi?",
@@ -99,4 +113,15 @@ Pass a JSON string to `render_whiteboard`:
   ]
 }
 ```
-Supported element types: `"path"` (SVG `d` attribute + `x`, `y`, `scale`), `"rect"` (`x, y, w, h, rx`), `"circle"` (`cx, cy, r`), `"line"` (`x1, y1, x2, y2`), `"highlight"` (`x, y, w, h, fillColor`), and `"text"` (`text, x, y, maxWidth, fontSize, align`).
+
+## 6. Strict JSON Schema & Self-Healing Error Recovery Rules
+1. **Strict Element Types**: Use `"rect"`, `"circle"`, `"line"`, `"text"`, `"highlight"`, `"path"`, or `"icon"`. Do NOT use `"rectangle"`, `"box"`, or `"ellipse"`.
+   - **Real objects MUST use icons**: `{"type":"icon","name":"laptop","x":760,"y":320,"size":400}` (`x`,`y` = top-left). Names are Lucide/Tabler names such as `laptop`, `smartphone`, `user`, `house`, `car`, `banknote`, `lightbulb`. Boxes are only for diagrams and frames.
+   - For an unknown icon the error lists similar names. Never replace a missing object with a box; tell the user which name is missing.
+2. **Strict Property Names & Formats**:
+   - Position & Size: Use `"x"`, `"y"`, `"w"`, `"h"`.
+   - Circle Radius: Use `"r"`.
+   - Text & Font: Use `"text"`, `"fontSize"`.
+   - Hex Colors: Always use 6-digit hex strings like `"#1A1A1A"`, `"#FFD700"`, `"#90CAF9"`. Do NOT use plain color names like `"gold"` or `"yellow"`.
+3. **Resolution Limits**: Max width `1920`, max height `1080` (or `1080x1920` for Shorts).
+4. **Self-Healing Error Remediation Loop**: If `render_whiteboard` returns `status: "error"` or `success: false`, you MUST read the `error` message string, compare your generated storyboard JSON against the schema rules above, fix the malformed keys/values, and automatically re-call `render_whiteboard` with the corrected JSON, at most 3 times. Then report the error to the user.

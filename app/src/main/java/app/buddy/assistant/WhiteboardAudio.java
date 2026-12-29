@@ -41,9 +41,10 @@ final class WhiteboardAudio {
     static File prepareAudio(Context ctx, JSONObject storyboard, File scratchDir, File outM4a) throws Exception {
         JSONArray scenes = storyboard.optJSONArray("scenes");
         if (scenes == null || scenes.length() == 0) return null;
+        WhiteboardRenderer.check(ctx, storyboard);
 
         boolean markerSfx = storyboard.optBoolean("markerSfx", true);
-        boolean ambientMusic = storyboard.optBoolean("ambientMusic", true);
+        boolean ambientMusic = storyboard.optBoolean("ambientMusic", false);
         String defaultVoice = storyboard.optString("voice", Prefs.globalWbVoice(ctx)).trim();
         float defaultRate = (float) storyboard.optDouble("speechRate", 1.0);
         float defaultPitch = (float) storyboard.optDouble("speechPitch", 0.0); // 0 = use preset pitch
@@ -119,13 +120,31 @@ final class WhiteboardAudio {
                 long panMs = s.has("camera") && s.optJSONObject("camera") != null
                         ? Math.max(0L, s.optJSONObject("camera").optLong("panMs", 500L))
                         : 500L;
-                long maxElEnd = estimateElementsEndMs(s, panMs);
+                // Stretch drawing so visuals don't finish long before the voice.
+                long endNow = WhiteboardRenderer.elementsEndMs(s, panMs);
+                JSONArray els = s.optJSONArray("elements");
+                boolean timed = false;
+                for (int j = 0; els != null && j < els.length(); j++) {
+                    JSONObject e = els.optJSONObject(j);
+                    if (e != null && (e.has("delayMs") || e.has("delay_ms"))) timed = true;
+                }
+                if (!timed && els != null && ttsDurMs > endNow && endNow > panMs) {
+                    double factor = Math.min(3.0, (double) (ttsDurMs - panMs) / (endNow - panMs));
+                    for (int j = 0; j < els.length(); j++) {
+                        JSONObject e = els.optJSONObject(j);
+                        if (e != null) e.put("drawMs", (long) (e.optLong("drawMs", e.optLong("draw_ms", 1200L)) * factor));
+                    }
+                }
+                long maxElEnd = WhiteboardRenderer.elementsEndMs(s, panMs);
                 long existingDur = s.optLong("durationMs", 0L);
                 long finalDur = Math.max(1500L, Math.max(existingDur, Math.max(ttsDurMs + 550L, maxElEnd + 400L)));
                 s.put("durationMs", finalDur);
+                s.put("voiceMs", ttsDurMs);
 
-                if (markerSfx && maxElEnd > panMs) {
-                    drawWindowsMs.add(new long[]{cursorMs + panMs, cursorMs + maxElEnd});
+                if (markerSfx) {
+                    for (long[] w : WhiteboardRenderer.strokeWindows(s, panMs)) {
+                        drawWindowsMs.add(new long[]{cursorMs + w[0], cursorMs + w[1]});
+                    }
                 }
 
                 wavFiles.add(wav);
@@ -160,29 +179,39 @@ final class WhiteboardAudio {
         for (long d : sceneDurationsMs) totalMs += d;
         if (totalMs <= 0L) return null;
 
-        byte[] timelinePcm = buildMixedTimelinePcm(
-                wavFiles, sceneStartsMs, drawWindowsMs, totalMs, sampleRate, channels, markerSfx, ambientMusic);
-        encodePcmToAac(timelinePcm, sampleRate, channels, outM4a);
-        return outM4a.isFile() ? outM4a : null;
-    }
-
-    private static long estimateElementsEndMs(JSONObject scene, long panMs) {
-        JSONArray els = scene.optJSONArray("elements");
-        if (els == null) return panMs;
-        long cursor = panMs;
-        long maxEnd = panMs;
-        for (int j = 0; j < els.length(); j++) {
-            JSONObject eo = els.optJSONObject(j);
-            if (eo == null) continue;
-            long drawMs = Math.max(100L, eo.optLong("drawMs", 1200L));
-            long fillMs = eo.has("fillColor") && !eo.isNull("fillColor")
-                    ? Math.max(0L, eo.optLong("fillFadeMs", 300L)) : 0L;
-            long start = eo.has("delayMs") ? Math.max(0L, eo.optLong("delayMs")) : cursor;
-            long end = start + drawMs + fillMs;
-            cursor = end + 120L;
-            if (end > maxEnd) maxEnd = end;
+        // If the voice came out shorter than asked, share the missing time between scenes.
+        long extra = storyboard.optInt("targetSeconds", 0) * 1000L - totalMs;
+        if (extra > 0) {
+            int n = sceneStartsMs.size();
+            for (long[] w : drawWindowsMs) {
+                int k = 0;
+                while (k + 1 < n && sceneStartsMs.get(k + 1) <= w[0]) k++;
+                w[0] += extra * k / n;
+                w[1] += extra * k / n;
+            }
+            for (int k = 0; k < n; k++) {
+                long add = extra * (k + 1) / n - extra * k / n;
+                sceneStartsMs.set(k, sceneStartsMs.get(k) + extra * k / n);
+                sceneDurationsMs.set(k, sceneDurationsMs.get(k) + add);
+                JSONObject s = scenes.optJSONObject(k);
+                if (s != null) s.put("durationMs", sceneDurationsMs.get(k));
+            }
+            totalMs += extra;
         }
-        return maxEnd;
+
+        java.util.Collections.sort(drawWindowsMs, (a, b) -> Long.compare(a[0], b[0]));
+        List<float[]> strokes = new ArrayList<>();
+        String[] names = WhiteboardAssets.list(ctx, "whiteboard/sfx");
+        for (int i = 0; markerSfx && names != null && i < names.length; i++) {
+            float[] pcm = loadAsset(ctx, "whiteboard/sfx/" + names[i], sampleRate);
+            if (pcm != null && pcm.length > 0) strokes.add(pcm);
+        }
+        float[] loop = ambientMusic ? loadAsset(ctx, "whiteboard/music/loop.wav", sampleRate) : null;
+        float sfxVolume = (float) Math.max(0, Math.min(2, storyboard.optDouble("sfxVolume", 1.0)));
+
+        // Mixed and encoded block by block (mono), so memory stays flat for long videos.
+        mixAndEncode(wavFiles, sceneStartsMs, drawWindowsMs, totalMs, sampleRate, strokes, sfxVolume, loop, outM4a);
+        return outM4a.isFile() ? outM4a : null;
     }
 
     private static boolean hasEdgeTts(Context ctx) {
@@ -212,9 +241,11 @@ final class WhiteboardAudio {
             // Pass text safely via base64 so quotes/newlines never break shell escaping
             String b64 = android.util.Base64.encodeToString(
                     text.getBytes(java.nio.charset.StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
-            String fullCmd = "echo '" + b64 + "' | base64 -d | " + cmd
+            String fullCmd = "echo '" + b64 + "' | base64 -d > /tmp/wb_tts.txt"
+                    + " && edge-tts --voice " + safeVoice + " --file /tmp/wb_tts.txt --write-media /tmp/wb_tts.mp3"
+                    + " && ffmpeg -y -loglevel error -i /tmp/wb_tts.mp3 -ar 24000 -ac 1 /tmp/wb_tts.wav"
                     + " && cat /tmp/wb_tts.wav > '" + outWav.getAbsolutePath().replace("'", "'\\''") + "'"
-                    + " && rm -f /tmp/wb_tts.mp3 /tmp/wb_tts.wav";
+                    + " && rm -f /tmp/wb_tts.txt /tmp/wb_tts.mp3 /tmp/wb_tts.wav";
             String res = Linux.exec(ctx, fullCmd, 35);
             tmpTxt.delete();
             tmpMp3.delete();
@@ -419,174 +450,124 @@ final class WhiteboardAudio {
         }
     }
 
-    private static byte[] readWavPcm(File wavFile) {
-        try (FileInputStream in = new FileInputStream(wavFile)) {
-            byte[] hdr = new byte[44];
-            if (in.read(hdr) < 44) return new byte[0];
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            return out.toByteArray();
-        } catch (Exception e) {
-            return new byte[0];
-        }
-    }
 
-    private static byte[] buildMixedTimelinePcm(
-            List<File> wavFiles, List<Long> startsMs, List<long[]> drawWindowsMs,
-            long totalMs, int sampleRate, int channels, boolean markerSfx, boolean ambientMusic) {
 
-        int totalSamples = (int) ((totalMs * sampleRate) / 1000L);
-        float[] mix = new float[totalSamples * channels];
-        boolean[] voiceActive = new boolean[totalSamples];
-
-        // 1. Place narration clips
-        for (int i = 0; i < wavFiles.size(); i++) {
-            File w = wavFiles.get(i);
-            if (w == null || !w.isFile()) continue;
-            byte[] pcm = readWavPcm(w);
-            int sampleOffset = (int) ((startsMs.get(i) * sampleRate) / 1000L);
-            int numSamples = Math.min(pcm.length / (2 * channels), totalSamples - sampleOffset);
-            ByteBuffer bb = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN);
-            for (int s = 0; s < numSamples; s++) {
-                float peak = 0f;
-                for (int c = 0; c < channels; c++) {
-                    short val = bb.getShort();
-                    float f = val / 32768f;
-                    mix[(sampleOffset + s) * channels + c] += f;
-                    peak = Math.max(peak, Math.abs(f));
-                }
-                if (peak > 0.015f) voiceActive[sampleOffset + s] = true;
-            }
-        }
-
-        // 2. Mix subtle procedural marker-scribble SFX during drawing windows
-        if (markerSfx && !drawWindowsMs.isEmpty()) {
-            Random rnd = new Random(1337L);
-            float lp = 0f;
-            for (long[] win : drawWindowsMs) {
-                int s0 = Math.max(0, (int) ((win[0] * sampleRate) / 1000L));
-                int s1 = Math.min(totalSamples, (int) ((win[1] * sampleRate) / 1000L));
-                for (int s = s0; s < s1; s++) {
-                    float tSec = (float) s / sampleRate;
-                    // Soft rhythmic stroke envelope (~6 Hz pen strokes)
-                    float env = 0.5f + 0.5f * (float) Math.sin(2.0 * Math.PI * 6.5 * tSec);
-                    float white = (rnd.nextFloat() * 2f - 1f);
-                    lp = lp * 0.82f + white * 0.18f;
-                    float sfx = lp * env * 0.045f;
-                    for (int c = 0; c < channels; c++) {
-                        mix[s * channels + c] += sfx;
-                    }
-                }
-            }
-        }
-
-        // 3. Mix gentle ambient pad with automatic voiceover ducking
-        if (ambientMusic) {
-            double[] freqs = {261.63, 329.63, 392.00, 493.88}; // Cmaj7 warm pad
-            float duckGain = 0.08f;
-            for (int s = 0; s < totalSamples; s++) {
-                float targetGain = voiceActive[s] ? 0.032f : 0.085f;
-                duckGain = duckGain * 0.999f + targetGain * 0.001f;
-                double t = (double) s / sampleRate;
-                double pad = 0.0;
-                for (double f : freqs) {
-                    pad += Math.sin(2.0 * Math.PI * f * t);
-                }
-                // Gentle fade-in (0.8s) and fade-out (1.2s)
-                float edge = 1f;
-                if (t < 0.8) edge = (float) (t / 0.8);
-                double rem = (totalSamples - s) / (double) sampleRate;
-                if (rem < 1.2) edge = Math.min(edge, (float) (rem / 1.2));
-
-                float sample = (float) (pad * 0.25) * duckGain * Math.max(0f, edge);
-                for (int c = 0; c < channels; c++) {
-                    mix[s * channels + c] += sample;
-                }
-            }
-        }
-
-        // 4. Soft limiter & convert back to 16-bit PCM
-        byte[] out = new byte[totalSamples * channels * 2];
-        ByteBuffer outBb = ByteBuffer.wrap(out).order(ByteOrder.LITTLE_ENDIAN);
-        for (float v : mix) {
-            float clamped = Math.max(-0.98f, Math.min(0.98f, v));
-            outBb.putShort((short) (clamped * 32767f));
-        }
-        return out;
-    }
-
-    private static void encodePcmToAac(byte[] pcm, int sampleRate, int channels, File outM4a) throws Exception {
-        if (outM4a.exists()) outM4a.delete();
-        MediaFormat format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, sampleRate, channels);
+    private static void mixAndEncode(List<File> wavs, List<Long> startsMs, List<long[]> windows, long totalMs,
+            int rate, List<float[]> strokes, float sfxVolume, float[] loop, File out) throws Exception {
+        long total = totalMs * rate / 1000L, done = 0L;
+        MediaFormat format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, rate, 1);
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
         format.setInteger(MediaFormat.KEY_BIT_RATE, 96_000);
         format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
-
         MediaCodec codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
         codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
         codec.start();
-
-        MediaMuxer muxer = new MediaMuxer(outM4a.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-        int audioTrack = -1;
-        boolean muxerStarted = false;
+        MediaMuxer muxer = new MediaMuxer(out.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-
-        int bytesPerSample = 2 * channels;
-        int offset = 0;
-        long totalSamples = 0L;
+        Random rnd = new Random(1337L);
+        float[] clip = null; // only the current scene's narration is in memory
+        long clipStart = 0L;
+        int next = 0, win = 0, track = -1;
+        float duck = 0.08f;
         boolean inputDone = false;
-
         try {
             while (true) {
-                if (!inputDone) {
-                    int inIdx = codec.dequeueInputBuffer(5_000);
-                    if (inIdx >= 0) {
-                        ByteBuffer inBuf = codec.getInputBuffer(inIdx);
-                        if (inBuf != null) {
-                            inBuf.clear();
-                            if (offset >= pcm.length) {
-                                codec.queueInputBuffer(inIdx, 0, 0,
-                                        (totalSamples * 1_000_000L) / sampleRate, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                                inputDone = true;
-                            } else {
-                                int chunk = Math.min(inBuf.remaining(), pcm.length - offset);
-                                chunk = (chunk / bytesPerSample) * bytesPerSample;
-                                inBuf.put(pcm, offset, chunk);
-                                long ptsUs = (totalSamples * 1_000_000L) / sampleRate;
-                                codec.queueInputBuffer(inIdx, 0, chunk, ptsUs, 0);
-                                offset += chunk;
-                                totalSamples += chunk / bytesPerSample;
-                            }
+                int in = inputDone ? -1 : codec.dequeueInputBuffer(5_000);
+                if (in >= 0) {
+                    ByteBuffer b = codec.getInputBuffer(in);
+                    b.clear();
+                    b.order(ByteOrder.LITTLE_ENDIAN);
+                    long pts = done * 1_000_000L / rate;
+                    int n = (int) Math.min(b.remaining() / 2, total - done);
+                    for (int i = 0; i < n; i++, done++) {
+                        while (next < wavs.size() && done >= startsMs.get(next) * rate / 1000L) {
+                            clipStart = startsMs.get(next) * rate / 1000L;
+                            clip = loadClip(wavs.get(next++), rate);
                         }
+                        double t = (double) done / rate;
+                        long at = done - clipStart;
+                        float v = clip != null && at < clip.length ? clip[(int) at] : 0f;
+                        boolean voice = Math.abs(v) > 0.015f;
+                        while (win < windows.size() && done >= windows.get(win)[1] * rate / 1000L) win++;
+                        if (!strokes.isEmpty() && win < windows.size() && done >= windows.get(win)[0] * rate / 1000L) {
+                            long from = windows.get(win)[0] * rate / 1000L, to = windows.get(win)[1] * rate / 1000L;
+                            float[] stroke = strokes.get(win % strokes.size());
+                            float fade = Math.min(1f, Math.min(done - from, to - done) / (0.03f * rate));
+                            v += stroke[(int) ((done - from) % stroke.length)] * fade * 0.25f * sfxVolume;
+                        }
+                        if (loop != null && loop.length > 0) {
+                            duck = duck * 0.999f + (voice ? 0.06f : 0.17f) * 0.001f;
+                            double edge = Math.min(1.0, Math.min(t / 0.8, (total - done) / (1.2 * rate)));
+                            v += (float) (loop[(int) (done % loop.length)] * duck * edge);
+                        }
+                        b.putShort((short) (Math.max(-0.98f, Math.min(0.98f, v)) * 32767f));
                     }
+                    inputDone = n == 0;
+                    codec.queueInputBuffer(in, 0, n * 2, pts, inputDone ? MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
                 }
-
-                int outIdx = codec.dequeueOutputBuffer(info, 5_000);
-                if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    if (!muxerStarted) {
-                        audioTrack = muxer.addTrack(codec.getOutputFormat());
-                        muxer.start();
-                        muxerStarted = true;
+                int o = codec.dequeueOutputBuffer(info, 5_000);
+                if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    track = muxer.addTrack(codec.getOutputFormat());
+                    muxer.start();
+                } else if (o >= 0) {
+                    if ((info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0 && info.size > 0 && track >= 0) {
+                        muxer.writeSampleData(track, codec.getOutputBuffer(o), info);
                     }
-                } else if (outIdx >= 0) {
-                    ByteBuffer outBuf = codec.getOutputBuffer(outIdx);
-                    if (outBuf != null && (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0
-                            && info.size > 0 && muxerStarted) {
-                        outBuf.position(info.offset);
-                        outBuf.limit(info.offset + info.size);
-                        muxer.writeSampleData(audioTrack, outBuf, info);
-                    }
-                    codec.releaseOutputBuffer(outIdx, false);
+                    codec.releaseOutputBuffer(o, false);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
                 }
             }
         } finally {
             try { codec.stop(); } catch (Exception ignored) {}
             try { codec.release(); } catch (Exception ignored) {}
-            try { if (muxerStarted) muxer.stop(); } catch (Exception ignored) {}
+            try { if (track >= 0) muxer.stop(); } catch (Exception ignored) {}
             try { muxer.release(); } catch (Exception ignored) {}
         }
     }
+
+    private static float[] loadAsset(Context ctx, String path, int rate) {
+        try (java.io.InputStream in = WhiteboardAssets.open(ctx, path)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return decodeWav(out.toByteArray(), rate);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** A WAV's first channel at the wanted rate; finds the chunks, as ffmpeg's header isn't always 44 bytes. */
+    private static float[] loadClip(File f, int rate) throws Exception {
+        if (f == null || !f.isFile()) return null;
+        byte[] all = new byte[(int) f.length()];
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new FileInputStream(f))) {
+            in.readFully(all);
+        }
+        return decodeWav(all, rate);
+    }
+
+    private static float[] decodeWav(byte[] all, int rate) {
+        ByteBuffer bb = ByteBuffer.wrap(all).order(ByteOrder.LITTLE_ENDIAN);
+        int ch = 1, src = rate;
+        for (int p = 12; p + 8 <= all.length; ) {
+            int id = bb.getInt(p), size = bb.getInt(p + 4), rest = all.length - p - 8;
+            if (id == 0x20746d66 && rest >= 16) { // "fmt "
+                ch = Math.max(1, bb.getShort(p + 10));
+                src = Math.max(1, bb.getInt(p + 12));
+            } else if (id == 0x61746164) { // "data"
+                int frames = (size < 0 || size > rest ? rest : size) / (2 * ch);
+                float[] pcm = new float[(int) ((long) frames * rate / src)];
+                for (int i = 0; i < pcm.length; i++) {
+                    pcm[i] = bb.getShort(p + 8 + (int) ((long) i * src / rate) * 2 * ch) / 32768f;
+                }
+                return pcm;
+            }
+            if (size < 0 || size > rest) break;
+            p += 8 + size + (size & 1);
+        }
+        return null;
+    }
+
+
 }

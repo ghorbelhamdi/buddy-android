@@ -38,7 +38,7 @@ final class SvgPathParser {
             if (isCommand(ch)) {
                 cmd = ch;
                 pos++;
-            } else if (cmd == 0) {
+            } else if (cmd == 0 || cmd == 'Z' || cmd == 'z') { // Z takes no numbers: stop, don't loop
                 break;
             } else {
                 // Implicit repeat: after M/m, subsequent coordinate pairs are L/l
