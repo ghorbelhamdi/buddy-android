@@ -3027,4 +3027,12 @@
     <string name="maint_gap">De laatste controle is te lang geleden om te zeggen hoe snel Buddy groeit.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Laatste controle</string>
+    <string name="router_task">Laatste taak</string>
+    <string name="router_chat">Deze chat</string>
+    <string name="router_today">Sleutel vandaag</string>
+    <string name="router_month">Sleutel deze maand</string>
+    <string name="router_balance">Accounttegoed</string>
+    <string name="router_limit">Resterende sleutellimiet</string>
+    <string name="router_overview">OpenRouter-verbruik en tegoed</string>
+    <string name="router_missing">%1$d ontbreken</string>
 </resources>

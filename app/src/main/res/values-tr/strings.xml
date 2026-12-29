@@ -3029,4 +3029,12 @@
     <string name="maint_gap">Son kontrol çok eski, Buddy\'nin ne kadar hızlı büyüdüğü söylenemiyor.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Son kontrol</string>
+    <string name="router_task">Son görev</string>
+    <string name="router_chat">Bu sohbet</string>
+    <string name="router_today">Anahtar bugün</string>
+    <string name="router_month">Anahtar bu ay</string>
+    <string name="router_balance">Hesap bakiyesi</string>
+    <string name="router_limit">Kalan anahtar limiti</string>
+    <string name="router_overview">OpenRouter kullanımı ve bakiye</string>
+    <string name="router_missing">%1$d eksik</string>
 </resources>

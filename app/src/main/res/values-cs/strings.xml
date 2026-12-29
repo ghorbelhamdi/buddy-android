@@ -2837,4 +2837,12 @@
     <string name="maint_gap">Poslední kontrola byla příliš dávno, takže nejde říct, jak rychle Buddy roste.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Poslední kontrola</string>
+    <string name="router_missing">chybí %1$d</string>
+    <string name="router_task">Poslední úkol</string>
+    <string name="router_chat">Tento chat</string>
+    <string name="router_today">Klíč dnes</string>
+    <string name="router_month">Klíč tento měsíc</string>
+    <string name="router_balance">Kredit účtu</string>
+    <string name="router_limit">Zbývá z limitu klíče</string>
+    <string name="router_overview">Spotřeba a kredit OpenRouteru</string>
 </resources>

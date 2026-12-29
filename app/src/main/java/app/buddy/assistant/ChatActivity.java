@@ -4124,8 +4124,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         String usageKey = ChatUsage.key(ses);
         int used = ChatUsage.peak(this, usageKey);
         usage.set(used);
-        usage.setContentDescription(used < 0 ? null : ChatUsage.summary(this, usageKey));
-        usage.setVisibility(used < 0 ? View.GONE : View.VISIBLE);
+        usage.setContentDescription(used < 0 ? getString(R.string.router_overview) : ChatUsage.summary(this, usageKey));
+        usage.setVisibility(used < 0 && !RouterCosts.available() ? View.GONE : View.VISIBLE);
         // asked-for numbers (Copilot, Antigravity, OpenRouter): read again when the chat opens and after each run
         if (ChatUsage.asked(usageKey) && (usageAsked == null || !usageKey.equals(usageAsked) || (usageRan && !ses.running))) {
             usageAsked = usageKey;

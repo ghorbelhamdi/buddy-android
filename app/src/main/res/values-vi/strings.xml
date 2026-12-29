@@ -3473,4 +3473,12 @@
     <string name="maint_gap">Lần kiểm tra trước đã quá lâu nên không biết Buddy tăng nhanh đến đâu.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Lần kiểm tra gần nhất</string>
+    <string name="router_task">Tác vụ gần nhất</string>
+    <string name="router_chat">Cuộc trò chuyện này</string>
+    <string name="router_today">Khóa hôm nay</string>
+    <string name="router_month">Khóa tháng này</string>
+    <string name="router_balance">Số dư tài khoản</string>
+    <string name="router_limit">Hạn mức khóa còn lại</string>
+    <string name="router_overview">Mức sử dụng và số dư OpenRouter</string>
+    <string name="router_missing">Thiếu %1$d</string>
 </resources>

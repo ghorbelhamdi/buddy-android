@@ -88,9 +88,15 @@ final class ChatUsage {
      */
     static void sheet(Activity a, Sessions.Session s) {
         final String key = key(s);
-        if (key == null) return;
+        LinearLayout content = column(a);
         LinearLayout box = column(a);
-        Dialog d = bottomSheet(a, box);
+        content.addView(box, full());
+        boolean router = RouterCosts.append(a, content, s);
+        Dialog d = bottomSheet(a, content);
+        if (key == null || (router && peak(a,key)<0)) {
+            if (router) d.show();
+            return;
+        }
         Runnable[] fill = new Runnable[1];
         fill[0] = () -> {
             if (!d.isShowing() || a.isFinishing() || a.isDestroyed()) return;

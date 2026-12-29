@@ -3154,4 +3154,12 @@
     <string name="maint_gap">مضى وقت طويل على آخر فحص، فلا يمكن معرفة سرعة نمو Buddy.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">آخر فحص</string>
+    <string name="router_task">آخر مهمة</string>
+    <string name="router_chat">هذه المحادثة</string>
+    <string name="router_today">استهلاك المفتاح اليوم</string>
+    <string name="router_month">استهلاك المفتاح هذا الشهر</string>
+    <string name="router_balance">رصيد الحساب</string>
+    <string name="router_limit">المتبقي من حد المفتاح</string>
+    <string name="router_overview">استخدام OpenRouter والرصيد</string>
+    <string name="router_missing">الناقص %1$d</string>
 </resources>

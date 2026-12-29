@@ -2868,4 +2868,12 @@
     <string name="maint_gap">अघिल्लो जाँच धेरै अघि भएकाले Buddy कति छिटो बढ्दै छ भन्न सकिँदैन।</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">अघिल्लो जाँच</string>
+    <string name="router_task">पछिल्लो कार्य</string>
+    <string name="router_chat">यो च्याट</string>
+    <string name="router_today">आजको कुञ्जी खर्च</string>
+    <string name="router_month">यो महिनाको कुञ्जी खर्च</string>
+    <string name="router_balance">खाताको मौज्दात</string>
+    <string name="router_limit">कुञ्जीको बाँकी सीमा</string>
+    <string name="router_overview">OpenRouter को खर्च र मौज्दात</string>
+    <string name="router_missing">%1$d उपलब्ध छैन</string>
 </resources>

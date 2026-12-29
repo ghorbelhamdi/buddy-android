@@ -539,7 +539,11 @@ final class Relay {
         out.write(h.toString().getBytes(StandardCharsets.UTF_8));
         out.flush();
         // as it arrives: replies stream token by token
-        try (InputStream in = code >= 400 ? con.getErrorStream() : con.getInputStream()) {
+        RouterCosts.Meter meter = code >= 200 && code < 300 && Connections.isOpenRouter(p)
+                && method.equals("POST") && rest.matches(".*/(completions|responses|messages)([?].*)?")
+                ? new RouterCosts.Meter(c, p.id, McpServer.CALLER_CHAT.get()) : null;
+        try (InputStream raw = code >= 400 ? con.getErrorStream() : con.getInputStream();
+             InputStream in = meter == null || raw == null ? raw : meter.observe(raw)) {
             if (in != null && code >= 400) { // an error may quote the key back, and the agent must never see it
                 String plain = hideKey(read(in), key), hinted = overflowHint(code, plain);
                 if (OnPhone.ID.equals(p.id) && OnPhone.own() && plain.contains(EngineTurn.INTERRUPTED)) hinted = plain = engineError(OnPhone.interrupted(c));
@@ -592,6 +596,7 @@ final class Relay {
             }
         } finally {
             con.disconnect();
+            if (meter != null) meter.finish();
         }
         out.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
         out.flush();
