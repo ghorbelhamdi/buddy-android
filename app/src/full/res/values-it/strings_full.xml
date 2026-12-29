@@ -434,4 +434,51 @@
     <string name="team_watch_of">Guarda lo schermo di %1$s</string>
     <string name="team_next_screen">Schermo successivo</string>
     <string name="team_previous_screen">Schermo precedente</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Progetti</string>
+    <string name="projects_shortcut">Progetti</string>
+    <string name="projects_menu">Progetto</string>
+    <string name="projects_none">Nessuno</string>
+    <string name="projects_new_title">Nuovo progetto</string>
+    <string name="projects_create_action">Crea</string>
+    <string name="projects_name_hint">Nome del progetto</string>
+    <string name="projects_name_required">Inserisci un nome per il progetto</string>
+    <string name="projects_rename_title">Rinomina progetto</string>
+    <string name="projects_delete_title">Eliminare il progetto?</string>
+    <string name="projects_delete_message">Rimuovere “%1$s” dai progetti? Le sue chat e la loro cronologia non vengono eliminate: restano nell\'elenco Chat.</string>
+    <string name="projects_deleted_toast">Progetto eliminato. Le sue chat restano in Chat.</string>
+    <string name="projects_empty_title">Raggruppa le chat correlate</string>
+    <string name="projects_empty_text">Crea un progetto per un argomento, un cliente o un\'idea. Le chat che non aggiungi restano in Chat e l\'eliminazione di un progetto non elimina mai le sue chat.</string>
+    <string name="projects_policy_note">Le chat restano anche nell\'elenco Chat e nella ricerca. Le chat fissate e archiviate sono incluse (quelle archiviate sotto Archiviate); quelle in incognito e ausiliarie mai. Istruzioni e file condivisi per progetto sono previsti in seguito.</string>
+    <string name="projects_loading">Caricamento progetti…</string>
+    <string name="projects_error_title">Impossibile caricare i progetti</string>
+    <string name="projects_error_text">Si è verificato un errore nella lettura dei progetti. Le tue chat non sono interessate.</string>
+    <string name="projects_error_save">Impossibile salvare la modifica al progetto. Riprova.</string>
+    <string name="projects_corrupt_notice">I dati dei progetti illeggibili sono stati messi da parte. Le tue chat non sono interessate.</string>
+    <string name="projects_filter_hint">Filtra progetti</string>
+    <string name="projects_no_match">Nessun progetto corrisponde a “%1$s”</string>
+    <string name="projects_clear_filter">Cancella filtro</string>
+    <string name="projects_updated_line">Aggiornato: %1$s</string>
+    <string name="projects_project_options">Opzioni progetto</string>
+    <string name="projects_gone">Questo progetto non esiste più</string>
+    <string name="projects_no_chats_title">Nessuna chat qui per ora</string>
+    <string name="projects_no_chats_text">Aggiungi chat che non sono in un altro progetto o avvia una nuova chat in questo progetto. Le chat conservano la loro cronologia e restano anche in Chat.</string>
+    <string name="projects_chat_options">Opzioni per %1$s</string>
+    <string name="projects_move_to">Sposta in un altro progetto…</string>
+    <string name="projects_remove_from">Rimuovi dal progetto</string>
+    <string name="projects_removed_toast">Rimosso dal progetto (la chat resta in Chat)</string>
+    <string name="projects_add_chats">Aggiungi chat</string>
+    <string name="projects_add_sub">Sono elencate solo le chat senza progetto. Per spostarle tra progetti usa il menu della chat. Aggiungere non rimuove mai una chat da Chat.</string>
+    <string name="projects_search_chats_hint">Cerca chat da aggiungere</string>
+    <string name="projects_add_selected">Aggiungi (%1$d)</string>
+    <string name="projects_none_to_add">Nessuna chat senza progetto da aggiungere al momento.</string>
+    <string name="projects_no_chat_match">Nessuna chat corrisponde alla tua ricerca.</string>
+    <string name="projects_new_chat">Nuova chat nel progetto</string>
+    <string name="projects_added_toast">Aggiunto a %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d chat</item>
+        <item quantity="many">%1$d chat</item>
+        <item quantity="other">%1$d chat</item>
+    </plurals>
 </resources>

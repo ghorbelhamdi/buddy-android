@@ -32,6 +32,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         super.onNewIntent(intent);
         updateFromNotice(intent);
         if (intent.getBooleanExtra("newChat", false) && list != null) list.post(this::newChat);
+        consumeProjectNewChat(intent);
         reopenLeftChat(intent);
     }
 
@@ -114,6 +115,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         setContentView(root);
         // New chat from the home screen: same as the button, so the user's choice (#141) applies too
         if (state == null && getIntent().getBooleanExtra("newChat", false)) list.post(this::newChat);
+        if (state == null) consumeProjectNewChat(getIntent());
     }
 
     /** The chat list is in front: it lists the cards waiting, so the bubble needn't bring them up (issue #73). */
@@ -311,7 +313,22 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         search.setOnClickListener(v -> go(SearchActivity.class));
         top.addView(search, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
         list.addView(top, full());
-        list.addView(largeTitle(this, getString(showArchived ? R.string.main_archived_title : R.string.ui_nav_chats)), full());
+        TextView bigTitle = largeTitle(this, getString(showArchived ? R.string.main_archived_title : R.string.ui_nav_chats));
+        if (!showArchived && Edition.full() != null) {
+            // Chats keeps largeTitle and ellipsizes; the compact Projects control sits at the end of the same row.
+            LinearLayout heading = row(this);
+            heading.setGravity(Gravity.CENTER_VERTICAL);
+            heading.setPaddingRelative(0, 0, dp(this, 12), 0);
+            single(bigTitle);
+            bigTitle.setPaddingRelative(dp(this, 20), dp(this, 12), dp(this, 6), dp(this, 4));
+            heading.addView(bigTitle, weight1());
+            View pj = Edition.full().projectsShortcut(this);
+            if (pj != null) heading.addView(pj, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 48)));
+            list.addView(heading, full());
+        } else {
+            list.addView(bigTitle, full());
+        }
         if (showArchived) { // only the archived chats, newest first
             if (!archived.isEmpty()) list.addView(chatGroup(archived), inset(this));
             return;
@@ -534,6 +551,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             d[0].dismiss();
             StorageActivity.chatSheet(this, ses, null);
         }), full());
+        if (Edition.full() != null) Edition.full().projectMenuRow(this, ses, c, d);
         c.addView(menuRow(getString(R.string.main_delete_action), ERR, () -> {
             d[0].dismiss();
             StorageActivity.deleteChatSheet(this, ses, null);
@@ -665,13 +683,45 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
 
     /** draft: what the new chat's message box starts with (null: empty). */
     private void newChat(String draft) {
+        newChat(draft, null);
+    }
+
+    /**
+     * A new conversation in a project (Projects screen): uses the exact newChat flow above and only tags the new
+     * chat's id into the project's memberships. Never sets the chat's Linux folder or any working directory.
+     */
+    private void consumeProjectNewChat(android.content.Intent in) {
+        if (in == null || list == null) return;
+        String projectNew = in.getStringExtra("projectNewChat");
+        if (projectNew == null) return;
+        in.removeExtra("projectNewChat"); // one chat per tap, also across a later recreate
+        list.post(() -> newChatForProject(projectNew));
+    }
+
+    private void newChatForProject(String projectId) {
+        newChat(null, made -> {
+            if (Edition.full() != null) Edition.full().assignToProject(projectId, made.id);
+        });
+    }
+
+    private void newChat(String draft, java.util.function.Consumer<Sessions.Session> onCreated) {
         String only = SetupState.onlyReady(this);
-        if (only != null) open(hub.create(only, true, Prefs.devMode(this)), draft);
-        else if (Prefs.newChatDefaultAgent(this) && SetupState.signedIn(this, Prefs.backend(this))) open(hub.create(Prefs.backend(this), true, Prefs.devMode(this)), draft);
-        else newChatSheet(draft);
+        if (only != null) {
+            Sessions.Session made = hub.create(only, true, Prefs.devMode(this));
+            if (onCreated != null) onCreated.accept(made);
+            open(made, draft);
+        } else if (Prefs.newChatDefaultAgent(this) && SetupState.signedIn(this, Prefs.backend(this))) {
+            Sessions.Session made = hub.create(Prefs.backend(this), true, Prefs.devMode(this));
+            if (onCreated != null) onCreated.accept(made);
+            open(made, draft);
+        } else newChatSheet(draft, onCreated);
     }
 
     private void newChatSheet(final String draft) {
+        newChatSheet(draft, null);
+    }
+
+    private void newChatSheet(final String draft, final java.util.function.Consumer<Sessions.Session> onCreated) {
         LinearLayout c = column(this);
         sheetTitle(c, getString(R.string.main_new_chat), null);
         final Dialog[] d = new Dialog[1];
@@ -694,6 +744,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
                         Sessions.Session made = hub.create(autoAgent, true, dev[0]);
                         hub.setAuto(made, true);
                         if (where[0] != null) hub.setFolder(made, where[0]);
+                        if (onCreated != null) onCreated.accept(made);
                         open(made, draft);
                     }));
         // the ones that can start a chat, the default first; the others behind one row, or all shown when none can
@@ -707,6 +758,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
                     d[0].dismiss();
                     Sessions.Session made = hub.create(acc.agent, true, dev[0]);
                     if (where[0] != null) hub.setFolder(made, where[0]);
+                    if (onCreated != null) onCreated.accept(made);
                     open(made, draft);
                 }));
         final Runnable showOthers = () -> {

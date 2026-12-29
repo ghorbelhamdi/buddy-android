@@ -368,4 +368,50 @@
     <string name="team_watch_of">%1$s की स्क्रीन देखें</string>
     <string name="team_next_screen">अगली स्क्रीन</string>
     <string name="team_previous_screen">पिछली स्क्रीन</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">प्रोजेक्ट</string>
+    <string name="projects_shortcut">प्रोजेक्ट</string>
+    <string name="projects_menu">प्रोजेक्ट</string>
+    <string name="projects_none">कोई नहीं</string>
+    <string name="projects_new_title">नया प्रोजेक्ट</string>
+    <string name="projects_create_action">बनाएँ</string>
+    <string name="projects_name_hint">प्रोजेक्ट का नाम</string>
+    <string name="projects_name_required">प्रोजेक्ट का नाम दर्ज करें</string>
+    <string name="projects_rename_title">प्रोजेक्ट का नाम बदलें</string>
+    <string name="projects_delete_title">प्रोजेक्ट हटाएँ?</string>
+    <string name="projects_delete_message">“%1$s” को प्रोजेक्ट से हटाएँ? इसकी चैट और उनका इतिहास नहीं हटेगा — वे आपकी चैट सूची में बने रहेंगे।</string>
+    <string name="projects_deleted_toast">प्रोजेक्ट हटा दिया गया। इसकी चैटें अब भी चैट सूची में हैं।</string>
+    <string name="projects_empty_title">संबंधित चैट को एक साथ समूहित करें</string>
+    <string name="projects_empty_text">किसी विषय, ग्राहक या विचार के लिए प्रोजेक्ट बनाएँ। जो चैट आप नहीं जोड़ते वे चैट सूची में रहती हैं, और प्रोजेक्ट हटाने से उसकी चैट कभी नहीं हटतीं।</string>
+    <string name="projects_policy_note">चैट आपकी चैट सूची और खोज में भी बनी रहती हैं। पिन की गई और संग्रहीत चैट भी यहाँ शामिल हैं (संग्रहीत «संग्रहीत» के अंतर्गत); गुप्त और सहायक चैट कभी नहीं। प्रोजेक्ट निर्देश और साझा फ़ाइलें बाद में जोड़ने की योजना है।</string>
+    <string name="projects_loading">प्रोजेक्ट लोड हो रहे हैं…</string>
+    <string name="projects_error_title">प्रोजेक्ट लोड नहीं हो सके</string>
+    <string name="projects_error_text">आपके प्रोजेक्ट पढ़ते समय कुछ गलत हुआ। आपकी चैट पर इसका कोई असर नहीं है।</string>
+    <string name="projects_error_save">प्रोजेक्ट में किया गया बदलाव सहेजा नहीं जा सका। फिर प्रयास करें।</string>
+    <string name="projects_corrupt_notice">पढ़े न जा सकने वाले प्रोजेक्ट डेटा को अलग रख दिया गया है। आपकी चैट प्रभावित नहीं हैं।</string>
+    <string name="projects_filter_hint">प्रोजेक्ट फ़िल्टर करें</string>
+    <string name="projects_no_match">“%1$s” से मेल खाता कोई प्रोजेक्ट नहीं</string>
+    <string name="projects_clear_filter">फ़िल्टर साफ़ करें</string>
+    <string name="projects_updated_line">अपडेट: %1$s</string>
+    <string name="projects_project_options">प्रोजेक्ट विकल्प</string>
+    <string name="projects_gone">यह प्रोजेक्ट अब मौजूद नहीं है</string>
+    <string name="projects_no_chats_title">यहाँ अभी कोई चैट नहीं है</string>
+    <string name="projects_no_chats_text">ऐसी चैट जोड़ें जो किसी अन्य प्रोजेक्ट में नहीं हैं, या इस प्रोजेक्ट में नई चैट शुरू करें। चैट का इतिहास बना रहता है और वे चैट सूची में भी रहती हैं।</string>
+    <string name="projects_chat_options">%1$s के विकल्प</string>
+    <string name="projects_move_to">दूसरे प्रोजेक्ट में ले जाएँ…</string>
+    <string name="projects_remove_from">प्रोजेक्ट से हटाएँ</string>
+    <string name="projects_removed_toast">प्रोजेक्ट से हटाया गया (चैट सूची में बनी रही)</string>
+    <string name="projects_add_chats">चैट जोड़ें</string>
+    <string name="projects_add_sub">यहाँ केवल बिना प्रोजेक्ट वाली चैट दिखती हैं। प्रोजेक्ट बदलने के लिए चैट का मेनू उपयोग करें। जोड़ने से चैट सूची से कभी नहीं हटती।</string>
+    <string name="projects_search_chats_hint">जोड़ने के लिए चैट खोजें</string>
+    <string name="projects_add_selected">जोड़ें (%1$d)</string>
+    <string name="projects_none_to_add">अभी जोड़ने के लिए कोई बिना प्रोजेक्ट वाली चैट नहीं है।</string>
+    <string name="projects_no_chat_match">आपकी खोज से कोई चैट मेल नहीं खाती।</string>
+    <string name="projects_new_chat">प्रोजेक्ट में नई चैट</string>
+    <string name="projects_added_toast">%1$s में जोड़ा गया</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d चैट</item>
+        <item quantity="other">%1$d चैट</item>
+    </plurals>
 </resources>

@@ -350,4 +350,50 @@
     <string name="team_watch_of">%1$s को स्क्रिन हेर्नुहोस्</string>
     <string name="team_next_screen">अर्को स्क्रिन</string>
     <string name="team_previous_screen">अघिल्लो स्क्रिन</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">परियोजनाहरू</string>
+    <string name="projects_shortcut">परियोजनाहरू</string>
+    <string name="projects_menu">परियोजना</string>
+    <string name="projects_none">कुनै पनि होइन</string>
+    <string name="projects_new_title">नयाँ परियोजना</string>
+    <string name="projects_create_action">सिर्जना गर्नुहोस्</string>
+    <string name="projects_name_hint">परियोजनाको नाम</string>
+    <string name="projects_name_required">परियोजनाको नाम प्रविष्ट गर्नुहोस्</string>
+    <string name="projects_rename_title">परियोजनाको नाम परिवर्तन</string>
+    <string name="projects_delete_title">परियोजना मेटाउने?</string>
+    <string name="projects_delete_message">“%1$s” लाई परियोजनाबाट हटाउने? यसका कुराकानी र तिनको इतिहास मेटिँदैन — ती तपाईंको कुराकानी सूचीमा नै रहन्छन्।</string>
+    <string name="projects_deleted_toast">परियोजना मेटाइयो। यसका कुराकानी अझै कुराकानी सूचीमा छन्।</string>
+    <string name="projects_empty_title">सम्बन्धित कुराकानीहरूलाई एकै ठाउँमा समूह बनाउनुहोस्</string>
+    <string name="projects_empty_text">कुनै विषय, ग्राहक वा विचारका लागि परियोजना बनाउनुहोस्। तपाईंले थप्न नछानेका कुराकानी कुराकानी सूचीमै रहन्छन्, र परियोजना मेटाउँदा यसका कुराकानी कहिल्यै मेटिँदैनन्।</string>
+    <string name="projects_policy_note">कुराकानी तपाईंको सामान्य सूची र खोजीमा पनि रहन्छन्। पिन गरिएका र सङ्ग्रहित कुराकानी पनि समावेश छन् (सङ्ग्रहित «सङ्ग्रहित» मुनि); गोप्य र सहायक कुराकानी कहिल्यै होइनन्। परियोजनाका निर्देशन र साझा फाइलहरू पछाडि थप्ने योजना छ।</string>
+    <string name="projects_loading">परियोजनाहरू लोड हुँदैछ…</string>
+    <string name="projects_error_title">परियोजनाहरू लोड गर्न सकिएन</string>
+    <string name="projects_error_text">परियोजना पढ्दा समस्या भयो। तपाईंका कुराकानीमा असर पर्दैन।</string>
+    <string name="projects_error_save">परियोजनाको परिवर्तन बचत गर्न सकिएन। फेरि प्रयास गर्नुहोस्।</string>
+    <string name="projects_corrupt_notice">नपढिँने परियोजना डेटा अलग राखियो। तपाईंका कुराकानीमा असर पर्दैन।</string>
+    <string name="projects_filter_hint">परियोजना फिल्टर गर्नुहोस्</string>
+    <string name="projects_no_match">“%1$s” सँग मिल्ने परियोजना छैन</string>
+    <string name="projects_clear_filter">फिल्टर हटाउनुहोस्</string>
+    <string name="projects_updated_line">अद्यावधिक: %1$s</string>
+    <string name="projects_project_options">परियोजना विकल्पहरू</string>
+    <string name="projects_gone">यो परियोजना अब छैन</string>
+    <string name="projects_no_chats_title">यहाँ अहिलेसम्म कुनै कुराकानी छैन</string>
+    <string name="projects_no_chats_text">अन्य परियोजनामा नभएका कुराकानी थप्नुहोस्, वा यस परियोजनामा नयाँ कुराकानी सुरु गर्नुहोस्। कुराकानीको इतिहास सुरक्षित रहन्छ र ती कुराकानी सूचीमा पनि रहन्छन्।</string>
+    <string name="projects_chat_options">%1$s का विकल्पहरू</string>
+    <string name="projects_move_to">अन्य परियोजनामा सार्नुहोस्…</string>
+    <string name="projects_remove_from">परियोजनाबाट हटाउनुहोस्</string>
+    <string name="projects_removed_toast">परियोजनाबाट हटाइयो (कुराकानी सूचीमा सुरक्षित छ)</string>
+    <string name="projects_add_chats">कुराकानी थप्नुहोस्</string>
+    <string name="projects_add_sub">यहाँ परियोजनामा नभएका कुराकानी मात्र देखिन्छन्। परियोजनाबीच सार्न कुराकानीको मेनू प्रयोग गर्नुहोस्। थप्दा कुराकानी सूचीबाट कहिल्यै हट्दैन।</string>
+    <string name="projects_search_chats_hint">थप्ने कुराकानी खोज्नुहोस्</string>
+    <string name="projects_add_selected">थप्नुहोस् (%1$d)</string>
+    <string name="projects_none_to_add">अहिले थप्ने परियोजनामा नभएका कुराकानी छैनन्।</string>
+    <string name="projects_no_chat_match">तपाईंको खोजीसँग मिल्ने कुराकानी छैन।</string>
+    <string name="projects_new_chat">परियोजनामा नयाँ कुराकानी</string>
+    <string name="projects_added_toast">%1$s मा थपियो</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d कुराकानी</item>
+        <item quantity="other">%1$d कुराकानीहरू</item>
+    </plurals>
 </resources>

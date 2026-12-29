@@ -443,4 +443,49 @@
     <string name="team_watch_of">Tonton layar %1$s</string>
     <string name="team_next_screen">Layar berikutnya</string>
     <string name="team_previous_screen">Layar sebelumnya</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Proyek</string>
+    <string name="projects_shortcut">Proyek</string>
+    <string name="projects_menu">Proyek</string>
+    <string name="projects_none">Tidak ada</string>
+    <string name="projects_new_title">Proyek baru</string>
+    <string name="projects_create_action">Buat</string>
+    <string name="projects_name_hint">Nama proyek</string>
+    <string name="projects_name_required">Masukkan nama proyek</string>
+    <string name="projects_rename_title">Ubah nama proyek</string>
+    <string name="projects_delete_title">Hapus proyek?</string>
+    <string name="projects_delete_message">Hapus “%1$s” dari Proyek? Chat dan riwayatnya tidak dihapus — tetap ada di daftar Chat Anda.</string>
+    <string name="projects_deleted_toast">Proyek dihapus. Chat-chatnya tetap ada di daftar Chat.</string>
+    <string name="projects_empty_title">Kelompokkan chat yang berkaitan</string>
+    <string name="projects_empty_text">Buat proyek untuk topik, klien, atau ide. Chat yang tidak Anda tambahkan tetap di Chat, dan menghapus proyek tidak pernah menghapus chat-nya.</string>
+    <string name="projects_policy_note">Chat juga tetap ada di daftar Chat dan pencarian. Chat yang disematkan dan diarsipkan turut disertakan (yang diarsipkan di bawah Diarsipkan); chat penyamaran dan pembantu tidak pernah. Instruksi dan file bersama per proyek direncanakan menyusul.</string>
+    <string name="projects_loading">Memuat proyek…</string>
+    <string name="projects_error_title">Proyek tidak dapat dimuat</string>
+    <string name="projects_error_text">Terjadi kesalahan saat membaca proyek Anda. Chat Anda tidak terpengaruh.</string>
+    <string name="projects_error_save">Perubahan proyek tidak dapat disimpan. Coba lagi.</string>
+    <string name="projects_corrupt_notice">Data proyek yang tidak dapat dibaca telah disingkirkan. Chat Anda tidak terpengaruh.</string>
+    <string name="projects_filter_hint">Filter proyek</string>
+    <string name="projects_no_match">Tidak ada proyek yang cocok dengan “%1$s”</string>
+    <string name="projects_clear_filter">Hapus filter</string>
+    <string name="projects_updated_line">Diperbarui: %1$s</string>
+    <string name="projects_project_options">Opsi proyek</string>
+    <string name="projects_gone">Proyek ini sudah tidak ada</string>
+    <string name="projects_no_chats_title">Belum ada chat di sini</string>
+    <string name="projects_no_chats_text">Tambahkan chat yang tidak ada di proyek lain, atau mulai chat baru di proyek ini. Chat tetap menyimpan riwayatnya dan juga tetap ada di daftar Chat.</string>
+    <string name="projects_chat_options">Opsi untuk %1$s</string>
+    <string name="projects_move_to">Pindahkan ke proyek lain…</string>
+    <string name="projects_remove_from">Hapus dari proyek</string>
+    <string name="projects_removed_toast">Dihapus dari proyek (chat tetap di daftar Chat)</string>
+    <string name="projects_add_chats">Tambah chat</string>
+    <string name="projects_add_sub">Hanya chat yang belum tergabung dalam proyek yang ditampilkan. Untuk memindahkan antar proyek, gunakan menu chat. Menambahkan tidak pernah menghapus chat dari daftar Chat.</string>
+    <string name="projects_search_chats_hint">Cari chat untuk ditambahkan</string>
+    <string name="projects_add_selected">Tambah (%1$d)</string>
+    <string name="projects_none_to_add">Saat ini tidak ada chat tanpa proyek untuk ditambahkan.</string>
+    <string name="projects_no_chat_match">Tidak ada chat yang cocok dengan pencarian Anda.</string>
+    <string name="projects_new_chat">Chat baru di proyek</string>
+    <string name="projects_added_toast">Ditambahkan ke %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="other">%1$d chat</item>
+    </plurals>
 </resources>

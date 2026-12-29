@@ -369,4 +369,50 @@
     <string name="team_watch_of">Bildschirm von %1$s ansehen</string>
     <string name="team_next_screen">Nächster Bildschirm</string>
     <string name="team_previous_screen">Vorheriger Bildschirm</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Projekte</string>
+    <string name="projects_shortcut">Projekte</string>
+    <string name="projects_menu">Projekt</string>
+    <string name="projects_none">Keins</string>
+    <string name="projects_new_title">Neues Projekt</string>
+    <string name="projects_create_action">Erstellen</string>
+    <string name="projects_name_hint">Projektname</string>
+    <string name="projects_name_required">Projektname eingeben</string>
+    <string name="projects_rename_title">Projekt umbenennen</string>
+    <string name="projects_delete_title">Projekt löschen?</string>
+    <string name="projects_delete_message">„%1$s“ aus Projekten entfernen? Seine Chats und ihr Verlauf werden nicht gelöscht — sie bleiben in deiner Chatliste.</string>
+    <string name="projects_deleted_toast">Projekt gelöscht. Seine Chats sind weiterhin in deiner Chatliste.</string>
+    <string name="projects_empty_title">Verwandte Chats zusammenfassen</string>
+    <string name="projects_empty_text">Erstelle ein Projekt für ein Thema, einen Kunden oder eine Idee. Nicht hinzugefügte Chats bleiben in der Chatliste, und das Löschen eines Projekts löscht nie seine Chats.</string>
+    <string name="projects_policy_note">Alle Chats bleiben auch in der Chatliste und Suche. Angepinnte und archivierte Chats sind hier dabei (archivierte unter Archiviert); Inkognito- und Hilfschats nie. Projektanweisungen und gemeinsame Dateien sind für später geplant.</string>
+    <string name="projects_loading">Projekte werden geladen…</string>
+    <string name="projects_error_title">Projekte konnten nicht geladen werden</string>
+    <string name="projects_error_text">Beim Lesen der Projekte ist ein Fehler aufgetreten. Deine Chats sind davon nicht betroffen.</string>
+    <string name="projects_error_save">Projektänderung konnte nicht gespeichert werden. Versuch es erneut.</string>
+    <string name="projects_corrupt_notice">Unlesbare Projektdaten wurden beiseitegelegt. Deine Chats sind nicht betroffen.</string>
+    <string name="projects_filter_hint">Projekte filtern</string>
+    <string name="projects_no_match">Keine Projekte passen zu „%1$s“</string>
+    <string name="projects_clear_filter">Filter zurücksetzen</string>
+    <string name="projects_updated_line">Aktualisiert: %1$s</string>
+    <string name="projects_project_options">Projektoptionen</string>
+    <string name="projects_gone">Dieses Projekt existiert nicht mehr</string>
+    <string name="projects_no_chats_title">Noch keine Chats hier</string>
+    <string name="projects_no_chats_text">Füge Chats hinzu, die in keinem anderen Projekt sind, oder starte hier einen neuen Chat. Chats behalten ihren Verlauf und bleiben auch in deiner Chatliste.</string>
+    <string name="projects_chat_options">Optionen für %1$s</string>
+    <string name="projects_move_to">In ein anderes Projekt verschieben…</string>
+    <string name="projects_remove_from">Aus Projekt entfernen</string>
+    <string name="projects_removed_toast">Aus Projekt entfernt (Chat bleibt in der Chatliste)</string>
+    <string name="projects_add_chats">Chats hinzufügen</string>
+    <string name="projects_add_sub">Es werden nur nicht zugeordnete Chats angezeigt. Zum Verschieben zwischen Projekten nutze das Chat-Menü. Hinzufügen entfernt einen Chat nie aus der Chatliste.</string>
+    <string name="projects_search_chats_hint">Chats zum Hinzufügen suchen</string>
+    <string name="projects_add_selected">Hinzufügen (%1$d)</string>
+    <string name="projects_none_to_add">Derzeit keine unzugeordneten Chats zum Hinzufügen.</string>
+    <string name="projects_no_chat_match">Keine Chats entsprechen deiner Suche.</string>
+    <string name="projects_new_chat">Neuer Chat im Projekt</string>
+    <string name="projects_added_toast">Zu %1$s hinzugefügt</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d Chat</item>
+        <item quantity="other">%1$d Chats</item>
+    </plurals>
 </resources>

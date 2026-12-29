@@ -446,4 +446,52 @@
     <string name="team_watch_of">Дивитися екран %1$s</string>
     <string name="team_next_screen">Наступний екран</string>
     <string name="team_previous_screen">Попередній екран</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Проєкти</string>
+    <string name="projects_shortcut">Проєкти</string>
+    <string name="projects_menu">Проєкт</string>
+    <string name="projects_none">Немає</string>
+    <string name="projects_new_title">Новий проєкт</string>
+    <string name="projects_create_action">Створити</string>
+    <string name="projects_name_hint">Назва проєкту</string>
+    <string name="projects_name_required">Введіть назву проєкту</string>
+    <string name="projects_rename_title">Перейменувати проєкт</string>
+    <string name="projects_delete_title">Видалити проєкт?</string>
+    <string name="projects_delete_message">Прибрати «%1$s» з проєктів? Його чати та їхня історія не видаляються — вони залишаться у вашому списку чатів.</string>
+    <string name="projects_deleted_toast">Проєкт видалено. Його чати залишаються у списку чатів.</string>
+    <string name="projects_empty_title">Групуйте пов’язані чати</string>
+    <string name="projects_empty_text">Створіть проєкт для теми, клієнта чи ідеї. Чати, які ви не додасте, залишаються в списку чатів, а видалення проєкту ніколи не видаляє його чати.</string>
+    <string name="projects_policy_note">Чати також залишаються у вашому списку чатів і пошуку. Закріплені та архівовані чати також включені (архівовані — під «Архівовані»); чати інкогніто й допоміжні — ніколи. Інструкції та спільні файли проєкту заплановані на майбутнє.</string>
+    <string name="projects_loading">Завантаження проєктів…</string>
+    <string name="projects_error_title">Не вдалося завантажити проєкти</string>
+    <string name="projects_error_text">Щось пішло не так під час читання проєктів. Ваші чати не зачеплені.</string>
+    <string name="projects_error_save">Не вдалося зберегти зміну проєкту. Спробуйте ще раз.</string>
+    <string name="projects_corrupt_notice">Нечитабельні дані проєктів відкладено окремо. Ваші чати не зачеплені.</string>
+    <string name="projects_filter_hint">Фільтрувати проєкти</string>
+    <string name="projects_no_match">Немає проєктів, що відповідають «%1$s»</string>
+    <string name="projects_clear_filter">Очистити фільтр</string>
+    <string name="projects_updated_line">Оновлено: %1$s</string>
+    <string name="projects_project_options">Параметри проєкту</string>
+    <string name="projects_gone">Цей проєкт більше не існує</string>
+    <string name="projects_no_chats_title">Тут поки немає чатів</string>
+    <string name="projects_no_chats_text">Додайте чати, яких немає в інших проєктах, або почніть новий чат у цьому проєкті. Чати зберігають історію та також залишаються у списку чатів.</string>
+    <string name="projects_chat_options">Параметри для %1$s</string>
+    <string name="projects_move_to">Перемістити до іншого проєкту…</string>
+    <string name="projects_remove_from">Прибрати з проєкту</string>
+    <string name="projects_removed_toast">Прибрано з проєкту (чат залишається у списку чатів)</string>
+    <string name="projects_add_chats">Додати чати</string>
+    <string name="projects_add_sub">Показані лише чати без проєкту. Щоб перенести між проєктами, скористайтеся меню чату. Додавання ніколи не прибирає чат зі списку чатів.</string>
+    <string name="projects_search_chats_hint">Пошук чатів для додавання</string>
+    <string name="projects_add_selected">Додати (%1$d)</string>
+    <string name="projects_none_to_add">Зараз немає чатів без проєкту для додавання.</string>
+    <string name="projects_no_chat_match">Жоден чат не відповідає вашому запиту.</string>
+    <string name="projects_new_chat">Новий чат у проєкті</string>
+    <string name="projects_added_toast">Додано до %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d чат</item>
+        <item quantity="few">%1$d чати</item>
+        <item quantity="many">%1$d чатів</item>
+        <item quantity="other">%1$d чату</item>
+    </plurals>
 </resources>

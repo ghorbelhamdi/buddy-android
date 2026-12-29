@@ -434,4 +434,51 @@
     <string name="team_watch_of">Regarder l’écran de %1$s</string>
     <string name="team_next_screen">Écran suivant</string>
     <string name="team_previous_screen">Écran précédent</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Projets</string>
+    <string name="projects_shortcut">Projets</string>
+    <string name="projects_menu">Projet</string>
+    <string name="projects_none">Aucun</string>
+    <string name="projects_new_title">Nouveau projet</string>
+    <string name="projects_create_action">Créer</string>
+    <string name="projects_name_hint">Nom du projet</string>
+    <string name="projects_name_required">Saisissez un nom de projet</string>
+    <string name="projects_rename_title">Renommer le projet</string>
+    <string name="projects_delete_title">Supprimer le projet ?</string>
+    <string name="projects_delete_message">Retirer « %1$s » des projets ? Ses discussions et leur historique ne sont pas supprimés : elles restent dans votre liste de discussions.</string>
+    <string name="projects_deleted_toast">Projet supprimé. Ses discussions restent dans votre liste de discussions.</string>
+    <string name="projects_empty_title">Regroupez vos discussions par sujet</string>
+    <string name="projects_empty_text">Créez un projet pour un sujet, un client ou une idée. Les discussions non ajoutées restent dans votre liste, et supprimer un projet n’efface jamais ses discussions.</string>
+    <string name="projects_policy_note">Les discussions restent aussi dans votre liste et la recherche. Les discussions épinglées et archivées sont incluses (les archivées sous Archivées) ; jamais les discussions privées ou de sous-agents. Instructions et fichiers partagés par projet sont prévus plus tard.</string>
+    <string name="projects_loading">Chargement des projets…</string>
+    <string name="projects_error_title">Impossible de charger les projets</string>
+    <string name="projects_error_text">Une erreur s’est produite lors de la lecture des projets. Vos discussions ne sont pas touchées.</string>
+    <string name="projects_error_save">Impossible d’enregistrer la modification du projet. Réessayez.</string>
+    <string name="projects_corrupt_notice">Les données de projets illisibles ont été mises de côté. Vos discussions ne sont pas touchées.</string>
+    <string name="projects_filter_hint">Filtrer les projets</string>
+    <string name="projects_no_match">Aucun projet ne correspond à « %1$s »</string>
+    <string name="projects_clear_filter">Effacer le filtre</string>
+    <string name="projects_updated_line">Mis à jour : %1$s</string>
+    <string name="projects_project_options">Options du projet</string>
+    <string name="projects_gone">Ce projet n’existe plus</string>
+    <string name="projects_no_chats_title">Aucune discussion ici pour l’instant</string>
+    <string name="projects_no_chats_text">Ajoutez des discussions qui ne sont dans aucun projet ou lancez-en une nouvelle ici. Elles gardent leur historique et restent aussi dans votre liste.</string>
+    <string name="projects_chat_options">Options pour %1$s</string>
+    <string name="projects_move_to">Déplacer vers un autre projet…</string>
+    <string name="projects_remove_from">Retirer du projet</string>
+    <string name="projects_removed_toast">Retiré du projet (la discussion reste dans votre liste)</string>
+    <string name="projects_add_chats">Ajouter des discussions</string>
+    <string name="projects_add_sub">Seules les discussions sans projet sont listées. Pour les déplacer entre projets, utilisez leur menu. Ajouter ne retire jamais une discussion de votre liste.</string>
+    <string name="projects_search_chats_hint">Rechercher des discussions à ajouter</string>
+    <string name="projects_add_selected">Ajouter (%1$d)</string>
+    <string name="projects_none_to_add">Aucune discussion sans projet à ajouter pour le moment.</string>
+    <string name="projects_no_chat_match">Aucune discussion ne correspond à votre recherche.</string>
+    <string name="projects_new_chat">Nouvelle discussion dans le projet</string>
+    <string name="projects_added_toast">Ajouté à %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d discussion</item>
+        <item quantity="many">%1$d discussions</item>
+        <item quantity="other">%1$d discussions</item>
+    </plurals>
 </resources>

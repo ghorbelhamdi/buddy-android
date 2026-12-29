@@ -369,4 +369,50 @@
     <string name="team_watch_of">%1$s ekranını izle</string>
     <string name="team_next_screen">Sonraki ekran</string>
     <string name="team_previous_screen">Önceki ekran</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Projeler</string>
+    <string name="projects_shortcut">Projeler</string>
+    <string name="projects_menu">Proje</string>
+    <string name="projects_none">Yok</string>
+    <string name="projects_new_title">Yeni proje</string>
+    <string name="projects_create_action">Oluştur</string>
+    <string name="projects_name_hint">Proje adı</string>
+    <string name="projects_name_required">Bir proje adı girin</string>
+    <string name="projects_rename_title">Projeyi yeniden adlandır</string>
+    <string name="projects_delete_title">Proje silinsin mi?</string>
+    <string name="projects_delete_message">“%1$s” Projeler’den kaldırılsın mı? Sohbetleri ve geçmişi silinmez — Sohbetler listenizde kalır.</string>
+    <string name="projects_deleted_toast">Proje silindi. Sohbetleri Sohbetler listesinde duruyor.</string>
+    <string name="projects_empty_title">İlgili sohbetleri gruplayın</string>
+    <string name="projects_empty_text">Bir konu, müşteri veya fikir için proje oluşturun. Eklemediğiniz sohbetler Sohbetler listesinde kalır; bir projeyi silmek sohbetlerini asla silmez.</string>
+    <string name="projects_policy_note">Sohbetler ayrıca Sohbetler listenizde ve aramada da kalır. Sabitlenen ve arşivlenen sohbetler de dahildir (arşivlenenler Arşivlenenler altında); gizli ve yardımcı sohbetler asla dahil değildir. Proje talimatları ve ortak dosyalar daha sonra planlanmaktadır.</string>
+    <string name="projects_loading">Projeler yükleniyor…</string>
+    <string name="projects_error_title">Projeler yüklenemedi</string>
+    <string name="projects_error_text">Projeler okunurken bir şeyler ters gitti. Sohbetleriniz etkilenmez.</string>
+    <string name="projects_error_save">Proje değişikliği kaydedilemedi. Tekrar deneyin.</string>
+    <string name="projects_corrupt_notice">Okunamayan proje verileri ayrı bir yere kaydedildi. Sohbetleriniz etkilenmez.</string>
+    <string name="projects_filter_hint">Projeleri filtrele</string>
+    <string name="projects_no_match">“%1$s” ile eşleşen proje yok</string>
+    <string name="projects_clear_filter">Filtreyi temizle</string>
+    <string name="projects_updated_line">Güncellendi: %1$s</string>
+    <string name="projects_project_options">Proje seçenekleri</string>
+    <string name="projects_gone">Bu proje artık mevcut değil</string>
+    <string name="projects_no_chats_title">Burada henüz sohbet yok</string>
+    <string name="projects_no_chats_text">Başka bir projede olmayan sohbetleri ekleyin veya bu projede yeni bir sohbet başlatın. Sohbetler geçmişlerini korur ve Sohbetler listesinde de kalır.</string>
+    <string name="projects_chat_options">%1$s seçenekleri</string>
+    <string name="projects_move_to">Başka bir projeye taşı…</string>
+    <string name="projects_remove_from">Projeden çıkar</string>
+    <string name="projects_removed_toast">Projeden çıkarıldı (sohbet Sohbetler listesinde kalır)</string>
+    <string name="projects_add_chats">Sohbet ekle</string>
+    <string name="projects_add_sub">Yalnızca projesiz sohbetler listelenir. Projeler arasında taşımak için sohbet menüsünü kullanın. Eklemek sohbeti Sohbetler listesinden asla çıkarmaz.</string>
+    <string name="projects_search_chats_hint">Eklenecek sohbet ara</string>
+    <string name="projects_add_selected">Ekle (%1$d)</string>
+    <string name="projects_none_to_add">Şu anda eklenecek projesiz sohbet yok.</string>
+    <string name="projects_no_chat_match">Aramanızla eşleşen sohbet yok.</string>
+    <string name="projects_new_chat">Projede yeni sohbet</string>
+    <string name="projects_added_toast">%1$s projesine eklendi</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d sohbet</item>
+        <item quantity="other">%1$d sohbet</item>
+    </plurals>
 </resources>

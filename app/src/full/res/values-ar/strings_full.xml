@@ -372,4 +372,54 @@
     <string name="team_watch_of">شاهد شاشة %1$s</string>
     <string name="team_next_screen">الشاشة التالية</string>
     <string name="team_previous_screen">الشاشة السابقة</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">المشاريع</string>
+    <string name="projects_shortcut">المشاريع</string>
+    <string name="projects_menu">المشروع</string>
+    <string name="projects_none">بلا</string>
+    <string name="projects_new_title">مشروع جديد</string>
+    <string name="projects_create_action">إنشاء</string>
+    <string name="projects_name_hint">اسم المشروع</string>
+    <string name="projects_name_required">أدخل اسم المشروع</string>
+    <string name="projects_rename_title">إعادة تسمية المشروع</string>
+    <string name="projects_delete_title">حذف المشروع؟</string>
+    <string name="projects_delete_message">إزالة «%1$s» من المشاريع؟ لن تُحذف محادثاته وسجلّها، بل تبقى في قائمة محادثاتك.</string>
+    <string name="projects_deleted_toast">تم حذف المشروع. محادثاته ما زالت في قائمة محادثاتك.</string>
+    <string name="projects_empty_title">جمّع المحادثات المرتبطة ببعضها</string>
+    <string name="projects_empty_text">أنشئ مشروعًا لموضوع أو عميل أو فكرة. المحادثات التي لا تضيفها تبقى في قائمة محادثاتك، وحذف المشروع لا يحذف محادثاته أبدًا.</string>
+    <string name="projects_policy_note">تبقى المحادثات أيضًا في قائمة محادثاتك وفي البحث. المحادثات المثبّتة والمؤرشفة مشمولة هنا أيضًا (المؤرشفة تحت «مؤرشفة»)، أما محادثات التخفي والمساعدة فلا تُدرج. التعليمات والملفات المشتركة لكل مشروع مخطط لها لاحقًا.</string>
+    <string name="projects_loading">جارٍ تحميل المشاريع…</string>
+    <string name="projects_error_title">تعذّر تحميل المشاريع</string>
+    <string name="projects_error_text">حدث خطأ أثناء قراءة مشاريعك. محادثاتك لم تتأثر.</string>
+    <string name="projects_error_save">تعذّر حفظ تغيير المشروع. حاول مرة أخرى.</string>
+    <string name="projects_corrupt_notice">تم فصل بيانات المشاريع التي تعذّرت قراءتها جانبًا. محادثاتك لم تتأثر.</string>
+    <string name="projects_filter_hint">تصفية المشاريع</string>
+    <string name="projects_no_match">لا توجد مشاريع تطابق «%1$s»</string>
+    <string name="projects_clear_filter">مسح التصفية</string>
+    <string name="projects_updated_line">آخر تحديث: %1$s</string>
+    <string name="projects_project_options">خيارات المشروع</string>
+    <string name="projects_gone">هذا المشروع لم يعد موجودًا</string>
+    <string name="projects_no_chats_title">لا توجد محادثات هنا بعد</string>
+    <string name="projects_no_chats_text">أضف محادثات غير موجودة في مشروع آخر، أو ابدأ محادثة جديدة في هذا المشروع. تحتفظ المحادثات بسجلّها وتبقى أيضًا في قائمة محادثاتك.</string>
+    <string name="projects_chat_options">خيارات %1$s</string>
+    <string name="projects_move_to">نقل إلى مشروع آخر…</string>
+    <string name="projects_remove_from">إزالة من المشروع</string>
+    <string name="projects_removed_toast">تمت الإزالة من المشروع (المحادثة ما زالت في قائمة محادثاتك)</string>
+    <string name="projects_add_chats">إضافة محادثات</string>
+    <string name="projects_add_sub">تظهر هنا المحادثات غير المضافة إلى مشروع فقط. لنقل محادثة بين المشاريع استخدم قائمتها. الإضافة لا تزيل المحادثة أبدًا من قائمة محادثاتك.</string>
+    <string name="projects_search_chats_hint">البحث عن محادثات لإضافتها</string>
+    <string name="projects_add_selected">إضافة (%1$d)</string>
+    <string name="projects_none_to_add">لا توجد محادثات بدون مشروع لإضافتها حاليًا.</string>
+    <string name="projects_no_chat_match">لا توجد محادثات مطابقة لبحثك.</string>
+    <string name="projects_new_chat">محادثة جديدة في المشروع</string>
+    <string name="projects_added_toast">تمت الإضافة إلى %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="zero">%1$d محادثة</item>
+        <item quantity="one">%1$d محادثة</item>
+        <item quantity="two">%1$d محادثتان</item>
+        <item quantity="few">%1$d محادثات</item>
+        <item quantity="many">%1$d محادثة</item>
+        <item quantity="other">%1$d محادثة</item>
+    </plurals>
 </resources>

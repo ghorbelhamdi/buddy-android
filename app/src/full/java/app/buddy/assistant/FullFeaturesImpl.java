@@ -143,6 +143,22 @@ final class FullFeaturesImpl implements FullFeatures {
     @Override
     public void chatDeleted(String chat) {
         Routines.forget(chat);
+        ProjectsUi.chatDeleted(BuddyApp.context(), chat);
+    }
+
+    @Override
+    public android.view.View projectsShortcut(Activity a) {
+        return ProjectsUi.shortcut(a);
+    }
+
+    @Override
+    public void projectMenuRow(Activity a, Sessions.Session ses, LinearLayout into, android.app.Dialog[] sheet) {
+        ProjectsUi.projectMenuRow(a, ses, into, sheet);
+    }
+
+    @Override
+    public void assignToProject(String projectId, String chatId) {
+        ProjectsUi.assignInBackground(BuddyApp.context(), projectId, chatId);
     }
 
     /** WakeActivity. Buddy's accessibility service lets it start an activity from the background. */

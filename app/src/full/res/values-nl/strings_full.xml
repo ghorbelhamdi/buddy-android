@@ -369,4 +369,50 @@
     <string name="team_watch_of">Het scherm van %1$s bekijken</string>
     <string name="team_next_screen">Volgend scherm</string>
     <string name="team_previous_screen">Vorig scherm</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Projecten</string>
+    <string name="projects_shortcut">Projecten</string>
+    <string name="projects_menu">Project</string>
+    <string name="projects_none">Geen</string>
+    <string name="projects_new_title">Nieuw project</string>
+    <string name="projects_create_action">Maken</string>
+    <string name="projects_name_hint">Projectnaam</string>
+    <string name="projects_name_required">Voer een projectnaam in</string>
+    <string name="projects_rename_title">Project hernoemen</string>
+    <string name="projects_delete_title">Project verwijderen?</string>
+    <string name="projects_delete_message">“%1$s” uit Projecten verwijderen? De chats en hun geschiedenis worden niet gewist — ze blijven in je Chatlijst.</string>
+    <string name="projects_deleted_toast">Project verwijderd. De chats staan nog steeds in Chats.</string>
+    <string name="projects_empty_title">Gerelateerde chats groeperen</string>
+    <string name="projects_empty_text">Maak een project voor een onderwerp, klant of idee. Chats die je niet toevoegt, blijven in Chats, en het verwijderen van een project wist nooit de chats zelf.</string>
+    <string name="projects_policy_note">Chats blijven ook in je chatlijst en zoeken. Vastgemaakte en gearchiveerde chats doen mee (gearchiveerde onder Gearchiveerd); incognito- en hulpchats nooit. Projectinstructies en gedeelde bestanden zijn voor later gepland.</string>
+    <string name="projects_loading">Projecten laden…</string>
+    <string name="projects_error_title">Projecten konden niet worden geladen</string>
+    <string name="projects_error_text">Er ging iets mis bij het lezen van je projecten. Je chats worden niet beïnvloed.</string>
+    <string name="projects_error_save">Projectwijziging kon niet worden opgeslagen. Probeer het opnieuw.</string>
+    <string name="projects_corrupt_notice">Onleesbare projectgegevens zijn apart bewaard. Je chats worden niet beïnvloed.</string>
+    <string name="projects_filter_hint">Projecten filteren</string>
+    <string name="projects_no_match">Geen projecten komen overeen met “%1$s”</string>
+    <string name="projects_clear_filter">Filter wissen</string>
+    <string name="projects_updated_line">Bijgewerkt: %1$s</string>
+    <string name="projects_project_options">Projectopties</string>
+    <string name="projects_gone">Dit project bestaat niet meer</string>
+    <string name="projects_no_chats_title">Nog geen chats hier</string>
+    <string name="projects_no_chats_text">Voeg chats toe die niet in een ander project zitten, of start een nieuwe chat in dit project. Chats behouden hun geschiedenis en blijven ook in Chats staan.</string>
+    <string name="projects_chat_options">Opties voor %1$s</string>
+    <string name="projects_move_to">Verplaatsen naar ander project…</string>
+    <string name="projects_remove_from">Verwijderen uit project</string>
+    <string name="projects_removed_toast">Uit project verwijderd (chat blijft in Chats)</string>
+    <string name="projects_add_chats">Chats toevoegen</string>
+    <string name="projects_add_sub">Alleen chats zonder project worden getoond. Verplaatsen tussen projecten doe je via het chatmenu. Toevoegen haalt een chat nooit weg uit Chats.</string>
+    <string name="projects_search_chats_hint">Zoek chats om toe te voegen</string>
+    <string name="projects_add_selected">Toevoegen (%1$d)</string>
+    <string name="projects_none_to_add">Momenteel geen chats zonder project om toe te voegen.</string>
+    <string name="projects_no_chat_match">Geen chats komen overeen met je zoekopdracht.</string>
+    <string name="projects_new_chat">Nieuwe chat in project</string>
+    <string name="projects_added_toast">Toegevoegd aan %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d chat</item>
+        <item quantity="other">%1$d chats</item>
+    </plurals>
 </resources>

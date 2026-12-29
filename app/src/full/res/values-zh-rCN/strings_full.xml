@@ -443,4 +443,49 @@
     <string name="team_watch_of">观看 %1$s 的屏幕</string>
     <string name="team_next_screen">下一个屏幕</string>
     <string name="team_previous_screen">上一个屏幕</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">项目</string>
+    <string name="projects_shortcut">项目</string>
+    <string name="projects_menu">项目</string>
+    <string name="projects_none">无</string>
+    <string name="projects_new_title">新建项目</string>
+    <string name="projects_create_action">创建</string>
+    <string name="projects_name_hint">项目名称</string>
+    <string name="projects_name_required">请输入项目名称</string>
+    <string name="projects_rename_title">重命名项目</string>
+    <string name="projects_delete_title">删除项目？</string>
+    <string name="projects_delete_message">将“%1$s”从项目中移除？其中的对话和聊天记录不会被删除，仍保留在你的对话列表中。</string>
+    <string name="projects_deleted_toast">项目已删除。其中的对话仍保留在对话列表中。</string>
+    <string name="projects_empty_title">将相关对话归类整理</string>
+    <string name="projects_empty_text">为主题、客户或想法创建项目。未加入项目的对话仍保留在对话列表中，删除项目也绝不会删除其中的对话。</string>
+    <string name="projects_policy_note">对话同时保留在对话列表和搜索中。置顶和已归档的对话也会包含在内（已归档的归入“已归档”下）；隐身和辅助对话绝不纳入。项目级指令和共享文件计划在后续版本提供。</string>
+    <string name="projects_loading">正在加载项目…</string>
+    <string name="projects_error_title">无法加载项目</string>
+    <string name="projects_error_text">读取项目时出错。你的对话不受影响。</string>
+    <string name="projects_error_save">无法保存项目更改。请重试。</string>
+    <string name="projects_corrupt_notice">无法读取的项目数据已单独备份。你的对话不受影响。</string>
+    <string name="projects_filter_hint">筛选项目</string>
+    <string name="projects_no_match">没有与“%1$s”匹配的项目</string>
+    <string name="projects_clear_filter">清除筛选</string>
+    <string name="projects_updated_line">更新于: %1$s</string>
+    <string name="projects_project_options">项目选项</string>
+    <string name="projects_gone">此项目已不存在</string>
+    <string name="projects_no_chats_title">这里还没有对话</string>
+    <string name="projects_no_chats_text">添加未属于其他项目的对话，或在此项目中发起新对话。对话会保留聊天记录，同时仍保留在对话列表中。</string>
+    <string name="projects_chat_options">%1$s 的选项</string>
+    <string name="projects_move_to">移动到另一个项目…</string>
+    <string name="projects_remove_from">移出项目</string>
+    <string name="projects_removed_toast">已移出项目（对话仍保留在对话列表中）</string>
+    <string name="projects_add_chats">添加对话</string>
+    <string name="projects_add_sub">仅列出未加入项目的对话。在对话菜单中可在项目间移动对话。添加对话绝不会将其从对话列表中移除。</string>
+    <string name="projects_search_chats_hint">搜索要添加的对话</string>
+    <string name="projects_add_selected">添加 (%1$d)</string>
+    <string name="projects_none_to_add">目前没有可添加的未分组对话。</string>
+    <string name="projects_no_chat_match">没有符合搜索条件的对话。</string>
+    <string name="projects_new_chat">在项目中新建对话</string>
+    <string name="projects_added_toast">已添加到 %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="other">%1$d 个对话</item>
+    </plurals>
 </resources>

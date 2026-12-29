@@ -337,4 +337,52 @@
     <string name="team_watch_of">Sledovat obrazovku člena %1$s</string>
     <string name="team_next_screen">Další obrazovka</string>
     <string name="team_previous_screen">Předchozí obrazovka</string>
+
+    <!-- Conversation-organisation Projects: Chats heading shortcut, Projects screen, chat menu and sheets -->
+    <string name="projects_title">Projekty</string>
+    <string name="projects_shortcut">Projekty</string>
+    <string name="projects_menu">Projekt</string>
+    <string name="projects_none">Žádný</string>
+    <string name="projects_new_title">Nový projekt</string>
+    <string name="projects_create_action">Vytvořit</string>
+    <string name="projects_name_hint">Název projektu</string>
+    <string name="projects_name_required">Zadejte název projektu</string>
+    <string name="projects_rename_title">Přejmenovat projekt</string>
+    <string name="projects_delete_title">Smazat projekt?</string>
+    <string name="projects_delete_message">Odebrat „%1$s“ z projektů? Jeho konverzace a jejich historie se nesmažou — zůstanou ve vašem seznamu konverzací.</string>
+    <string name="projects_deleted_toast">Projekt smazán. Jeho konverzace zůstávají v seznamu konverzací.</string>
+    <string name="projects_empty_title">Seskupujte související konverzace</string>
+    <string name="projects_empty_text">Vytvořte projekt pro téma, klienta nebo nápad. Konverzace, které nepřidáte, zůstanou v Konverzacích a smazání projektu nikdy nesmaže jeho konverzace.</string>
+    <string name="projects_policy_note">Konverzace zůstávají také v Konverzacích a ve vyhledávání. Připnuté a archivované konverzace jsou zahrnuty (archivované pod Archivované); konverzace incognito a pomocné nikoli. Pokyny a sdílené soubory projektů jsou plánovány později.</string>
+    <string name="projects_loading">Načítání projektů…</string>
+    <string name="projects_error_title">Projekty se nepodařilo načíst</string>
+    <string name="projects_error_text">Při čtení projektů došlo k chybě. Vaše konverzace to neovlivní.</string>
+    <string name="projects_error_save">Změnu projektu se nepodařilo uložit. Zkuste to znovu.</string>
+    <string name="projects_corrupt_notice">Nečitelná data projektů byla odložena stranou. Vaše konverzace to neovlivní.</string>
+    <string name="projects_filter_hint">Filtrovat projekty</string>
+    <string name="projects_no_match">Žádné projekty neodpovídají „%1$s“</string>
+    <string name="projects_clear_filter">Vymazat filtr</string>
+    <string name="projects_updated_line">Aktualizováno: %1$s</string>
+    <string name="projects_project_options">Možnosti projektu</string>
+    <string name="projects_gone">Tento projekt už neexistuje</string>
+    <string name="projects_no_chats_title">Zatím zde nejsou žádné konverzace</string>
+    <string name="projects_no_chats_text">Přidejte konverzace, které nejsou v jiném projektu, nebo v tomto projektu začněte novou. Konverzace si zachovají historii a zůstanou i v Konverzacích.</string>
+    <string name="projects_chat_options">Možnosti pro %1$s</string>
+    <string name="projects_move_to">Přesunout do jiného projektu…</string>
+    <string name="projects_remove_from">Odebrat z projektu</string>
+    <string name="projects_removed_toast">Odebráno z projektu (konverzace zůstává v seznamu konverzací)</string>
+    <string name="projects_add_chats">Přidat konverzace</string>
+    <string name="projects_add_sub">Zobrazují se jen konverzace mimo projekty. Pro přesun mezi projekty použijte nabídku konverzace. Přidání konverzaci nikdy neodebere z Konverzací.</string>
+    <string name="projects_search_chats_hint">Hledat konverzace k přidání</string>
+    <string name="projects_add_selected">Přidat (%1$d)</string>
+    <string name="projects_none_to_add">Momentálně nejsou žádné konverzace mimo projekty, které by šlo přidat.</string>
+    <string name="projects_no_chat_match">Vašemu hledání neodpovídají žádné konverzace.</string>
+    <string name="projects_new_chat">Nová konverzace v projektu</string>
+    <string name="projects_added_toast">Přidáno do %1$s</string>
+    <plurals name="projects_chat_count">
+        <item quantity="one">%1$d konverzace</item>
+        <item quantity="few">%1$d konverzace</item>
+        <item quantity="many">%1$d konverzace</item>
+        <item quantity="other">%1$d konverzací</item>
+    </plurals>
 </resources>

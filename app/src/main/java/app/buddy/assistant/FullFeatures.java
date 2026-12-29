@@ -199,6 +199,21 @@ interface FullFeatures {
     /** A chat was deleted: what it did on the phone isn't kept for a routine any more. */
     void chatDeleted(String chat);
 
+    /** The compact "Projects" control on the right of the Chats heading row, opening Projects. */
+    View projectsShortcut(Activity a);
+
+    /**
+     * Adds the chat's "Project" row (put in, move, or take out of a project) to its menu in `into`; sheet, when non-null
+     * with sheet[0] set, is dismissed first so the project picker shows on its own.
+     */
+    void projectMenuRow(Activity a, Sessions.Session ses, LinearLayout into, Dialog[] sheet);
+
+    /**
+     * Tags chatId's membership into projectId using the one process-wide project store and its writer thread
+     * (used when a new chat was started inside a project). Never touches the chat's folder or working directory.
+     */
+    void assignToProject(String projectId, String chatId);
+
     /**
      * A scheduled task that may wake the phone needs the screen: it comes on (main thread). It never unlocks a PIN,
      * pattern or fingerprint.
