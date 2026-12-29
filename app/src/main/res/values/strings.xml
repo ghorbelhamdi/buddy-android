@@ -2932,7 +2932,7 @@
     <string name="conn_phone_private">Private: nothing leaves the phone, and it works without internet.</string>
     <string name="conn_phone_small">Small models are slow next to the ones online, and make mistakes on tasks with several steps. Best for one-step requests: the battery, a timer, a quick look at an app.</string>
     <!-- %1$s: the phone's memory, e.g. "12 GB" -->
-    <string name="conn_phone_ram">This phone has %1$s of memory. A model has to fit in it next to everything else that’s open.</string>
+    <string name="conn_phone_ram">This phone has %1$s of memory. A model has to fit it in next to everything else that’s open.</string>
     <!-- %1$s: the model's download size, e.g. "5.2 GB" -->
     <!-- Servers tab -->
     <string name="conn_servers_lead">A model server you run on your computer or your network.</string>
