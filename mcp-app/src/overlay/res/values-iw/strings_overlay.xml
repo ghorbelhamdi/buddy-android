@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perms_modes_intro">אמון: הסוכן עובד כאן עצמאית, בלי חלונות אישור.\nלשאול קודם: כללי הכפתורים שלך קובעים. שליחה, תשלום, מחיקה… דורשים את אישורך בכרטיס.\nחכם: תחילה חלים הכללים, ואז מודל הבקרה של Buddy Code בודק שכל הקשה אחרת תואמת לבקשתך. שגרות שמופעלות כאן פועלות כמו במצב ״לשאול קודם״.\nסוכנים לעולם לא יכולים להקיש בתוך Buddy MCP עצמו.</string>
+    <string name="guard_why_setup">מומלץ: לשאול קודם</string>
+    <string name="routines_need_access">הגישה למסך כבויה.</string>
+    <string name="routine_saved_note">השגרה ״%1$s״ נשמרה (Buddy MCP ← שגרות)</string>
+    <string name="pause_call_ended_title">השיחה הסתיימה · Buddy MCP מושהה</string>
+</resources>
