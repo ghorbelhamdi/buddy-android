@@ -1227,6 +1227,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         text = quoting.around(text); // (under the quote, if there is one)
         sentAt = android.os.SystemClock.uptimeMillis(); // (its message shows, wherever the user was reading)
         // (files in Linux tools stay chips on the message; the agent gets their paths with it)
+        android.view.Display display = getDisplay();
+        int displayId = display == null ? android.view.Display.DEFAULT_DISPLAY : display.getDisplayId();
+        if (Edition.FULL && !ExternalScreen.bind(ses.id, displayId)) {
+            Toast.makeText(this, "Open a new chat to switch screens.", Toast.LENGTH_LONG).show();
+            return;
+        }
         // (a member's own chat: as a message ticked for it in the team's chat; a team's chat: to the ones ticked)
         String err = hub.sendFromUser(ses, text, pending, new java.util.ArrayList<>(pendingLinux), new java.util.ArrayList<>(sendTo));
         if (err != null) {

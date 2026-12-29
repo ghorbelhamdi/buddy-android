@@ -24,6 +24,11 @@ import java.util.regex.Pattern;
  * to restyle or open. Everything is called on the main thread unless it says otherwise.
  */
 interface ScreenLayer extends ToolProvider {
+    /** The user opened Buddy on another display. Only the local full app hosts a Bubble. */
+    default void externalDisplayOpened(int displayId) { }
+
+    default boolean externalDisplayAllowed(int displayId) { return false; }
+
     /** What state answers: the screen can be used now. */
     int READY = 0;
     /** The user has it switched off. */

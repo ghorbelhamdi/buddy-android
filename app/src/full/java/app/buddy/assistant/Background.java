@@ -184,6 +184,10 @@ final class Background {
     }
 
     /** The chat's display if it has one right now, else the real screen's id. Doesn't make one. */
+    static boolean ownsDisplay(int id) {
+        return displays.containsValue(id);
+    }
+
     static int displayOf(String chat) {
         Integer d = chat == null ? null : displays.get(chat);
         return d == null ? Display.DEFAULT_DISPLAY : d;

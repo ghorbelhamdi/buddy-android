@@ -70,7 +70,14 @@ abstract class Screen extends Activity {
         // only a screen that has the user's whole display: not Buddy in half of a split screen or in a small window,
         // where the bubble belongs to the app beside it, and not a screen an agent opened on its hidden display
         android.view.Display d = getDisplay();
-        if ((d != null && d.getDisplayId() != android.view.Display.DEFAULT_DISPLAY) || isInMultiWindowMode()) return;
+        if (d != null && d.getDisplayId() != android.view.Display.DEFAULT_DISPLAY) {
+            if (Edition.FULL && (this instanceof MainActivity || this instanceof ChatActivity)) {
+                ScreenLayer layer = BuddyCore.get().screen();
+                if (layer != null) layer.externalDisplayOpened(d.getDisplayId());
+            }
+            return;
+        }
+        if (isInMultiWindowMode()) return;
         counted = true;
         if (open++ == 0) bubbleFollows(0);
     }

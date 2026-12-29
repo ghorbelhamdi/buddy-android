@@ -594,6 +594,7 @@ final class Tools {
      * user's own screen (looked at by a background chat) and for a background chat that has no screen yet.
      */
     private int shownOn(String name, JSONObject a) {
+        if (external()) return StepLog.NOWHERE; // Do not save or share external-display step previews.
         if (!Boolean.TRUE.equals(WENT.get()) || Boolean.TRUE.equals(USER_SCREEN.get()) || a != null && "user".equals(a.optString("screen")))
             return StepLog.NOWHERE;
         if (name.startsWith("browser_")) return Display.DEFAULT_DISPLAY; // (a page's picture needs no display)
@@ -604,6 +605,7 @@ final class Tools {
     }
 
     private JSONObject call0(String name, JSONObject a) throws Exception {
+        EXTERNAL_DISPLAY.remove();
         DISPLAY.remove(); // this thread's last call may have been a background chat's
         USER_SCREEN.remove();
         WENT.remove();
@@ -659,6 +661,10 @@ final class Tools {
         }
         // which screen the call works on: a chat in background mode has a display of its own, which needs no unlocked
         // screen and no turn at it (sessions outside Buddy too, when the user switched that on)
+        if (Edition.FULL && ExternalScreen.id(McpServer.CALLER_CHAT.get()) != Display.DEFAULT_DISPLAY
+                && (OPENS_ON_SCREEN.contains(name) || "point_out".equals(name)
+                    || ("ask".equals(name) && a.has("highlight"))))
+            return text("This tool cannot target an external display. Nothing was opened on the phone.");
         if (SCREEN.contains(name)) {
             String told = screen().route(name, a, ScreenCall.current(svc));
             if (told != null) return text(told);
@@ -712,6 +718,10 @@ final class Tools {
             if (locked != null) return locked;
             String held = svc.awaitResume(name, true); // (a pause that began while it waited for the unlock)
             if (held != null) return text(held);
+        }
+        if (external() && SCREEN.contains(name)) {
+            String blocked = ExternalScreen.blocked(svc, display());
+            if (blocked != null) return text(blocked);
         }
         if (reads && !background()) RunControl.screenRead(); // (only now: a read held back above has shown the agent nothing)
         svc.onToolActivity(name, background());
@@ -798,7 +808,8 @@ final class Tools {
 
     /** Does this step need the phone's own screen, which is locked or dark now? */
     private boolean screenLocked(String name) {
-        return SCREEN.contains(name) && !background() && Triggers.locked(svc);
+        return SCREEN.contains(name) && !background() && (external()
+                ? ExternalScreen.blocked(svc, display()) != null : Triggers.locked(svc));
     }
 
     /**
@@ -1061,6 +1072,8 @@ final class Tools {
 
     /** The display this call works on, set when it starts (ScreenLayer.route): a background chat's own, else unset. */
     static final ThreadLocal<Integer> DISPLAY = new ThreadLocal<>();
+    static final ThreadLocal<Integer> EXTERNAL_DISPLAY = new ThreadLocal<>();
+    static boolean external() { return EXTERNAL_DISPLAY.get() != null; }
 
     /** The hidden screen this call would use: its chat's, or the one outside sessions share (OutsideSessions.OUTSIDE). */
     static String screenKey() {
@@ -1070,12 +1083,12 @@ final class Tools {
 
     static int display() {
         Integer d = DISPLAY.get();
-        return d == null ? Display.DEFAULT_DISPLAY : d;
+        return d == null ? (external() ? EXTERNAL_DISPLAY.get() : Display.DEFAULT_DISPLAY) : d;
     }
 
     /** Does this call work on a background chat's display instead of the real screen? */
     static boolean background() {
-        return display() != Display.DEFAULT_DISPLAY;
+        return DISPLAY.get() != null && DISPLAY.get() != Display.DEFAULT_DISPLAY;
     }
 
     /** For the bubble's live picture: a background chat's steps show its own screen, not the phone's (see Bubble). */
