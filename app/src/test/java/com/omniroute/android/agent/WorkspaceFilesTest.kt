@@ -71,7 +71,7 @@ class WorkspaceFilesTest {
         allow = false
         val refused = workspace().write("keep.txt", "replaced")
         assertFalse(refused.ok)
-        assertTrue(refused.text.contains("already exists"))
+        assertTrue(refused.text.contains("needs the user's agreement"))
         assertEquals("original", File(folder.root, "keep.txt").readText())
 
         allow = true

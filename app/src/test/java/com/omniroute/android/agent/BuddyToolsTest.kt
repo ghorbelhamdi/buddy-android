@@ -1,6 +1,5 @@
 package com.omniroute.android.agent
 
-import com.omniroute.android.loop.ChatRequest
 import com.omniroute.android.loop.Json
 import com.omniroute.android.loop.JsonValue
 import com.omniroute.android.loop.get

@@ -58,7 +58,7 @@ class CatalogStore @JvmOverloads constructor(
      */
     fun refreshIfStale(): Boolean {
         if (!isStale()) return false
-        val document = runCatching { fetch() }.getOrNull() ?: return false
+        val document = runCatching { fetch.fetch() }.getOrNull() ?: return false
         val models = ModelsDev.parse(document)
         if (models.isEmpty()) return false
         val at = now()
