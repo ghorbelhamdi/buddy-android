@@ -29,3 +29,9 @@ __pycache__/
 app/src/engine/
 report-endpoint/.wrangler/
 .wrangler/
+
+# patch and editor leftovers: never commit a .orig, a .rej, a backup or an editor's ~ file
+*.orig
+*.rej
+*.bak
+*~
