@@ -1037,6 +1037,8 @@ final class ChatHub {
         if (prompt == null) RunControl.allow();
         if (!sendingOwn) ses.carriedOn = 0; // (the user's word: the leader may carry on by itself again)
         final int[] run = {-1}; // this run's id, once it has started
+        // an API provider's chat runs on our loop rather than a CLI: the same picker, a different agent underneath
+        if (OmniTurn.ours(ses)) return OmniTurn.start(app, ses, forAgent, model(ses));
         try {
             // a rule's run works for someone else's message: no shell, files or web, even with Linux tools on
             Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),

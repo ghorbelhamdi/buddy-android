@@ -1,0 +1,106 @@
+package app.buddy.assistant;
+
+import android.content.Context;
+
+import java.util.Arrays;
+import java.util.Collections;
+
+import com.omniroute.android.agent.OmniTurnEntry;
+
+import kotlin.Unit;
+
+/**
+ * An API provider's chat, run by our loop where the CLI would have run.
+ *
+ * buddy does not call a model: it starts a CLI agent and forwards the request to it. This class puts our turn in the
+ * agent's place, so nothing in ChatHub, Sessions, the chat screen or the approvals has to change - the chat cannot tell
+ * the difference, which is the whole reason the merge works.
+ *
+ * Four rules, each of them a crash or a silent wrong answer if it is missed:
+ *
+ *  - **{@link BuddyCore#get()} can be null.** It throws only for the MCP edition; before Edition starts the core it hands
+ *    back null, and a call on it is a NullPointerException at launch. Null means "not yet": the run is refused with a
+ *    sentence rather than started by us, because {@code start} is package-private and Edition's to call.
+ *  - **The run tag and the run token are different things.** {@link McpServer#runTag} is a prefix of the token's SHA-256
+ *    and identifies the run in an event; the token is what Relay accepts as the bearer. Both come from buddy, and a tag
+ *    of our own would be recorded against something {@code RunEnds} will never match.
+ *  - **{@code startRun} is not ours to call.** {@code ChatHub.onEvent} does that reset itself on our first event, which
+ *    is why the turn emits {@code init} before anything else.
+ *  - **The caller thread-locals are set for every tool call.** {@code Tools.call} and a dozen tools read
+ *    {@code McpServer.CALLER_CHAT}; without it a tool behaves as if it were working for another chat - steps not
+ *    attributed, approvals not that run's, the screen key falling back to an outside session.
+ *
+ * The turn itself is Kotlin ({@code OmniTurnEntry}) so everything that can be tested is: this class is the four wirings
+ * that cannot be.
+ */
+final class OmniTurn {
+
+    private OmniTurn() {
+    }
+
+    /** Is this chat's agent one of ours - an API provider - rather than a CLI buddy runs itself? */
+    static boolean ours(Sessions.Session ses) {
+        return ses != null && !Arrays.asList(Connections.AGENTS).contains(ses.backend);
+    }
+
+    /**
+     * Starts the turn. Returns null when it is running, or the sentence to show when it could not start.
+     *
+     * There is no fall-through to the CLI: a person who picked an API provider has no Claude Code or Codex installed, and
+     * "the helper could not be started" would be a worse answer than saying what is actually wrong.
+     */
+    static String start(Context c, Sessions.Session ses, String prompt, String model) {
+        BuddyCore core = BuddyCore.get();
+        if (core == null) return "Buddy is still starting. Send the message again in a moment.";
+        String token = McpServer.runToken(ses.id);
+        if (token == null || token.isEmpty()) return "This chat has no run yet. Send the message again.";
+        String run = McpServer.runTag(ses.id);
+        if (run.isEmpty()) return "This chat's run did not start. Send the message again.";
+        try {
+            OmniTurnEntry.INSTANCE.start(
+                    ses.id,
+                    run,
+                    model,
+                    prompt,
+                    Relay.url(ses.backend, false),
+                    token,
+                    null,
+                    Collections.emptyList(),
+                    event -> {
+                        // An emitter whose own JSON fails to parse is a bug in the emitter, not a case at runtime: the
+                        // event is dropped rather than thrown back into the turn, which is already reporting.
+                        try {
+                            core.onEvent(new org.json.JSONObject(event));
+                        } catch (org.json.JSONException ignored) {
+                        }
+                        return Unit.INSTANCE;
+                    },
+                    (name, arguments) -> callTool(core, ses, name, arguments),
+                    (kind, summary, code, severity, subject, payload, correlationId) -> {
+                    });
+            return null;
+        } catch (Exception e) {
+            return e.getMessage() == null ? "The turn could not start." : e.getMessage();
+        }
+    }
+
+    /**
+     * One tool call, with the caller thread-locals set for its length and cleared afterwards.
+     *
+     * Called from the turn's own coroutine on a background thread, never from main: a tool is real work, and
+     * {@code Tools.call} hops to main itself where it needs the screen.
+     */
+    private static String callTool(BuddyCore core, Sessions.Session ses, String name, String arguments) {
+        McpServer.CALLER_CHAT.set(ses.id);
+        McpServer.CALLER_RUN.set(McpServer.runToken(ses.id));
+        try {
+            return core.callTool(name, new org.json.JSONObject(arguments)).toString();
+        } catch (Exception e) {
+            return "{\"content\":[{\"type\":\"text\",\"text\":" + org.json.JSONObject.quote(
+                    e.getMessage() == null ? name + " failed." : e.getMessage()) + "}]}";
+        } finally {
+            McpServer.CALLER_CHAT.remove();
+            McpServer.CALLER_RUN.remove();
+        }
+    }
+}
