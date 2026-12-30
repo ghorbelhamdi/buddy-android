@@ -187,4 +187,8 @@ androidComponents {
 dependencies {
     // The storage rewrite's rules are tested on the JVM (app/src/test), not on a phone.
     testImplementation("junit:junit:4.13.2")
+    // The merged OmniRoute code is suspend all the way down (ShellBackend, the proxy). This is the Android
+    // dispatcher artifact: it carries Dispatchers.Main (kotlinx.coroutines.android.HandlerContext), which
+    // kotlinx-coroutines-core alone does not. Two dependencies, no androidx, +1.38 MiB on the phone APK.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
