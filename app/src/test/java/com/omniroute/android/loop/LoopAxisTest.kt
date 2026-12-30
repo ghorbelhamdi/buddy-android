@@ -58,15 +58,27 @@ class LoopAxisTest {
      */
     private fun loopClasses(): List<Class<*>> {
         val anchor = TurnBudget::class.java.getResource("TurnBudget.class") ?: return emptyList()
-        if (anchor.protocol != "file") return emptyList()
-        val directory = runCatching { File(anchor.toURI()).parentFile }.getOrNull() ?: return emptyList()
-        return directory.listFiles()
-            .orEmpty()
-            .filter { it.name.endsWith(".class") && !it.name.contains('$') && !it.name.endsWith("Test.class") }
+        val names = when (anchor.protocol) {
+            "file" -> {
+                val dir = runCatching { File(anchor.toURI()).parentFile }.getOrNull() ?: return emptyList()
+                dir.listFiles().orEmpty().map { it.name }
+            }
+            // AGP hands the unit tests the app's classes as a jar (bundleGithubDebugClassesToRuntimeJar),
+            // so the package is a jar entry prefix, not a directory on disk.
+            "jar" -> {
+                val conn = anchor.openConnection() as java.net.JarURLConnection
+                conn.jarFile.entries().asSequence()
+                    .map { it.name }
+                    .filter { it.startsWith("com/omniroute/android/loop/") && it.endsWith(".class") }
+                    .map { it.substringAfterLast('/') }
+                    .toList()
+            }
+            else -> return emptyList()
+        }
+        return names
+            .filter { !it.contains('$') && !it.endsWith("Test.class") }
             .mapNotNull { file ->
-                runCatching {
-                    Class.forName("com.omniroute.android.loop." + file.name.removeSuffix(".class"))
-                }.getOrNull()
+                runCatching { Class.forName("com.omniroute.android.loop." + file.removeSuffix(".class")) }.getOrNull()
             }
             .sortedBy { it.simpleName }
     }
