@@ -7,6 +7,9 @@ import java.util.List;
 
 import com.omniroute.android.agent.BuddyTools;
 import com.omniroute.android.data.activitylog.ActivityWiring;
+import com.omniroute.android.agent.RefusalText;
+import com.omniroute.android.loop.PromptGate;
+import com.omniroute.android.loop.TokenEstimate;
 import com.omniroute.android.agent.OmniTurnEntry;
 
 import kotlin.Unit;
@@ -74,6 +77,16 @@ final class OmniTurn {
         // the chat's meter needs the model's window: the agent reports it when it knows it, and the catalog may know it
         // before the agent says anything (a hosted model through this loop reports nothing at all)
         if (ses.ctxWindow <= 0) ses.ctxWindow = OmniCatalog.window("", model);
+        // a request bigger than the model's window fails at the far end of a conversation, which is when the person has
+        // the most to lose: it is refused here instead, with the size named and a way out. Nothing is trimmed.
+        int window = (int) OmniCatalog.window("", model);
+        if (window > 0) {
+            PromptGate gate = new PromptGate(window, PromptGate.DEFAULT_RESERVE);
+            int newestTokens = TokenEstimate.INSTANCE.of(lastUserText(ses));
+            if (!gate.newestFits(newestTokens)) return RefusalText.messageTooBig(newestTokens, window);
+            int promptTokens = TokenEstimate.INSTANCE.of(prompt);
+            if (!gate.fits(promptTokens)) return RefusalText.chatTooLong(window, promptTokens);
+        }
         BuddyTools tools = tools(core, ses);
         try {
             OmniTurnEntry.INSTANCE.start(
@@ -109,6 +122,15 @@ final class OmniTurn {
      * `McpServer.CALLER_CHAT` - so it is set here for the same reason and cleared in the same `finally`. Without it the
      * model would be offered the tools of nobody in particular, which shows up as a turn that simply cannot do anything.
      */
+    /** The last thing the person typed: what the too-big-one-message case is measured on. */
+    private static String lastUserText(Sessions.Session ses) {
+        for (int i = ses.messages.size() - 1; i >= 0; i--) {
+            Sessions.Msg m = ses.messages.get(i);
+            if (m.kind == Sessions.Kind.USER && m.text != null) return m.text;
+        }
+        return "";
+    }
+
     private static BuddyTools tools(BuddyCore core, Sessions.Session ses) {
         McpServer.CALLER_CHAT.set(ses.id);
         McpServer.CALLER_RUN.set(McpServer.runToken(ses.id));
