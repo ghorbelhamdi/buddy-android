@@ -3,8 +3,9 @@ package app.buddy.assistant;
 import android.content.Context;
 
 import java.util.Arrays;
-import java.util.Collections;
+import java.util.List;
 
+import com.omniroute.android.agent.BuddyToolSchemas;
 import com.omniroute.android.agent.OmniTurnEntry;
 
 import kotlin.Unit;
@@ -56,6 +57,7 @@ final class OmniTurn {
         if (token == null || token.isEmpty()) return "This chat has no run yet. Send the message again.";
         String run = McpServer.runTag(ses.id);
         if (run.isEmpty()) return "This chat's run did not start. Send the message again.";
+        String tools = tools(core, ses);
         try {
             OmniTurnEntry.INSTANCE.start(
                     ses.id,
@@ -64,8 +66,8 @@ final class OmniTurn {
                     prompt,
                     Relay.url(ses.backend, false),
                     token,
-                    null,
-                    Collections.emptyList(),
+                    tools,
+                    BuddyToolSchemas.INSTANCE.names(tools),
                     event -> {
                         // An emitter whose own JSON fails to parse is a bug in the emitter, not a case at runtime: the
                         // event is dropped rather than thrown back into the turn, which is already reporting.
@@ -81,6 +83,27 @@ final class OmniTurn {
             return null;
         } catch (Exception e) {
             return e.getMessage() == null ? "The turn could not start." : e.getMessage();
+        }
+    }
+
+    /**
+     * buddy's tools, as the provider wants them: the same array the CLI agents are offered, converted.
+     *
+     * `listTools()` reads the chat through the same thread-local a tool call does - `Lite.caller(this)` asks
+     * `McpServer.CALLER_CHAT` - so it is set here for the same reason and cleared in the same `finally`. Without it the
+     * model would be offered the tools of nobody in particular, which shows up as a turn that simply cannot do anything.
+     */
+    private static String tools(BuddyCore core, Sessions.Session ses) {
+        McpServer.CALLER_CHAT.set(ses.id);
+        McpServer.CALLER_RUN.set(McpServer.runToken(ses.id));
+        try {
+            return BuddyToolSchemas.INSTANCE.toOpenAi(core.listTools().toString());
+        } catch (Exception e) {
+            // No tools rather than a request the provider refuses: the turn can still answer a question.
+            return "[]";
+        } finally {
+            McpServer.CALLER_CHAT.remove();
+            McpServer.CALLER_RUN.remove();
         }
     }
 
