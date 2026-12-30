@@ -29,12 +29,14 @@ final class Tools {
     static final ThreadLocal<Boolean> USER_SCREEN = new ThreadLocal<>();
     private final BrowserTools browser;
     private final PhoneTools phone;
+    private final ResearchSearch research;
     private final OmniFiles files;
 
     Tools(BuddyCore svc) {
         this.svc = svc;
         browser = new BrowserTools(svc);
         phone = new PhoneTools(svc);
+        research = new ResearchSearch(svc);
         files = new OmniFiles(svc);
     }
 
@@ -253,6 +255,7 @@ final class Tools {
                 props().put("id", strProp("Its id, from schedule_message or list_scheduled")), "id"));
         PhoneTools.list(t); // the clipboard, alarms, sharing, Downloads, status, camera, location
         OmniFiles.list(t); // this chat's own files: read, list, search
+        ResearchSearch.list(t); // a search that reads the pages it finds and hands back their own words
         if (Browser.available(svc)) BrowserTools.list(t); // the background browser (Settings)
         return merged(t);
     }
@@ -722,6 +725,7 @@ final class Tools {
         String step = activity(name, a);
         if (step != null) svc.showActivity(step, pictureKey());
         if (OmniFiles.NAMES.contains(name)) return files.call(name, a);
+        if (ResearchSearch.NAMES.contains(name)) return research.call(name, a);
         if (PhoneTools.NAMES.contains(name)) return phone.call(name, a, othersRun());
         switch (name) {
             case "list_apps": return text(listApps());
