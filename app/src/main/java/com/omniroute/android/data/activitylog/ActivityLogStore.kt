@@ -42,7 +42,7 @@ data class ActivityLogFilter(
  *
  * Schema v1 in `LedgerDatabase`. No migration chain.
  */
-class ActivityLogStore(private val db: SqlExecutor) {
+class ActivityLogStore(private val db: SqlExecutor) : ActivitySink {
 
     /**
      * Writes an event, or folds it into the row it repeats.
@@ -50,7 +50,7 @@ class ActivityLogStore(private val db: SqlExecutor) {
      * Returns true when a new row was written, false when an existing one was bumped - the writer reports
      * those differently ("first occurrence" reads differently from "and again").
      */
-    fun record(record: ActivityLogRecord): Boolean {
+    override fun record(record: ActivityLogRecord): Boolean {
         val bumped = db.update(BUMP, listOf(record.atEpochMs, record.payload, record.id))
         if (bumped > 0) return false
         db.exec(
@@ -80,6 +80,24 @@ class ActivityLogStore(private val db: SqlExecutor) {
         select(filter, newestFirst = false)
 
     fun count(): Int = db.row(COUNT)?.firstOrNull()?.let { (it as Number).toInt() } ?: 0
+
+    /**
+     * Deletes quiet rows older than [cutoffEpochMs]. The failure window is a separate call because a failure
+     * outlives a quiet row: deleting both on one clock would delete the evidence first.
+     */
+    override fun pruneChatter(cutoffEpochMs: Long): Int = db.update(PRUNE_CHATTER, listOf(cutoffEpochMs))
+
+    /** Deletes warning and error rows older than [cutoffEpochMs]. */
+    override fun pruneFailures(cutoffEpochMs: Long): Int = db.update(PRUNE_FAILURES, listOf(cutoffEpochMs))
+
+    /**
+     * Enforces the ceiling, keeping the newest [keepCount] rows.
+     *
+     * By timestamp rather than by id, so SQLite never builds a list of ids to delete, and **ties at the cutoff
+     * are kept**: deleting strictly older rows errs toward keeping one the cap might need, and a log that
+     * occasionally holds a few rows too many is a better failure than one that drops a row it was asked to keep.
+     */
+    override fun pruneToCap(keepCount: Int): Int = db.update(PRUNE_TO_CAP, listOf(keepCount))
 
     fun oldestAtEpochMs(): Long? = db.row(OLDEST)?.firstOrNull()?.let { (it as Number).toLong() }
 
@@ -157,6 +175,21 @@ class ActivityLogStore(private val db: SqlExecutor) {
                    repeatCount, firstAtEpochMs, payloadTruncated
             FROM activity_log
         """
+
+        /**
+         * The two age windows, split by severity. `severity NOT IN (...)` rather than a list of quiet
+         * severities: a severity this build does not know is treated as a failure and kept, which is the safe
+         * direction for a row nobody has read yet.
+         */
+        private const val PRUNE_CHATTER =
+            "DELETE FROM activity_log WHERE atEpochMs < ? AND severity NOT IN ('warning', 'error')"
+
+        private const val PRUNE_FAILURES =
+            "DELETE FROM activity_log WHERE atEpochMs < ? AND severity IN ('warning', 'error')"
+
+        private const val PRUNE_TO_CAP =
+            "DELETE FROM activity_log WHERE atEpochMs < " +
+                "(SELECT atEpochMs FROM activity_log ORDER BY atEpochMs DESC LIMIT 1 OFFSET ?)"
 
         private const val COUNT = "SELECT COUNT(*) FROM activity_log"
         private const val OLDEST = "SELECT MIN(atEpochMs) FROM activity_log"
