@@ -136,15 +136,6 @@ final class OmniTurn {
      * `McpServer.CALLER_CHAT` - so it is set here for the same reason and cleared in the same `finally`. Without it the
      * model would be offered the tools of nobody in particular, which shows up as a turn that simply cannot do anything.
      */
-    /** The last thing the person typed: what the too-big-one-message case is measured on. */
-    private static String lastUserText(Sessions.Session ses) {
-        for (int i = ses.messages.size() - 1; i >= 0; i--) {
-            Sessions.Msg m = ses.messages.get(i);
-            if (m.kind == Kind.USER && m.text != null) return m.text;
-        }
-        return "";
-    }
-
     private static BuddyTools tools(BuddyCore core, Sessions.Session ses) {
         McpServer.CALLER_CHAT.set(ses.id);
         McpServer.CALLER_RUN.set(McpServer.runToken(ses.id));
@@ -157,6 +148,15 @@ final class OmniTurn {
             McpServer.CALLER_CHAT.remove();
             McpServer.CALLER_RUN.remove();
         }
+    }
+
+    /** The last thing the person typed: what the too-big-one-message case is measured on. */
+    private static String lastUserText(Sessions.Session ses) {
+        for (int i = ses.messages.size() - 1; i >= 0; i--) {
+            Sessions.Msg m = ses.messages.get(i);
+            if (m.kind == Kind.USER && m.text != null) return m.text;
+        }
+        return "";
     }
 
     /**
