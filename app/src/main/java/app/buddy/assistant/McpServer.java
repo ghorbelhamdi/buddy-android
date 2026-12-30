@@ -115,6 +115,17 @@ final class McpServer {
         return tag(chat == null ? null : LATEST.get(chat));
     }
 
+    /**
+     * The token of the chat's latest run, or null when it has none: what a run of ours must send as its bearer.
+     *
+     * [runTag] is the same run's tag, and it is not this: the tag is a prefix of the token's SHA-256, which identifies a
+     * run in an event and cannot authenticate one. Relay refuses a request without the token itself, and a run of ours
+     * has to reach the provider as the chat it belongs to rather than as an outside client.
+     */
+    static String runToken(String chat) {
+        return chat == null ? null : LATEST.get(chat);
+    }
+
     /** The tag of the run with this token (a CALLER_RUN); "" for null, which is no run of a chat's. */
     static String tag(String token) {
         if (token == null) return "";
