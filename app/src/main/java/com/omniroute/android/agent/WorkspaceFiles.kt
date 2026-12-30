@@ -15,17 +15,30 @@ import java.io.File
  * - **A path outside the workspace is refused, after normalising.** `../`, an absolute path, a symlink out - all resolve
  *   to the same question, and the answer is no. The workspace is the chat's own directory: the model may rearrange what
  *   the person put there for it, and nothing else on the phone.
- * - **A write over an existing file needs the caller to mean it.** `write` creates, and refuses to replace unless told to;
- *   replacing a file the person did not name is the quietest way to lose their work.
+ * - **A write over an existing file needs a person to agree.** `write` creates; replacing a file, and every edit, asks
+ *   the caller's [approve] first, and in the app that caller is buddy's own `Guard.takeApproval` behind a `confirm` the
+ *   user answered. A model asking is not a person agreeing, and replacing a file the person did not name is the
+ *   quietest way to lose their work.
  * - **An edit whose `find` is absent, empty or ambiguous is refused.** An empty search matches everywhere and a repeated
  *   one has no single right answer, so neither is guessed at.
  * - **A search stops at a cap and says so.** A search that returns megabytes is a context the model cannot use and a
  *   request the provider may refuse.
+ * - **A binary file is not text.** A NUL byte in the first 8 KB means the model asked for something it cannot read:
+ *   refused with that sentence rather than handed a page of replacement characters or an exception it cannot act on.
  *
  * Everything is a plain [File] operation on purpose: it is testable on a computer, and it does not depend on buddy's
  * shell, its proot or the phone being awake.
+ *
+ * **Two limits to know before they bite, neither worth changing to ship.** A read is bounded by *lines*
+ * ([DEFAULT_READ_LINES]) and not by bytes, so a file that is one enormous line - minified JavaScript, a one-line JSON
+ * dump - arrives as one enormous line however many bytes it is. And [list] has no cap while [search] has three: a
+ * directory with a hundred thousand entries is answered in full. Both are the kind of thing to fix when someone hits
+ * them, not before.
+ *
+ * @param approve asked before a file is replaced or edited: (what, path) -> may it happen. Defaults to refusing, so a
+ *   caller that forgets cannot write over anything.
  */
-class WorkspaceFiles(private val root: File) {
+class WorkspaceFiles(private val root: File, private val approve: (String, String) -> Boolean = { _, _ -> false }) {
 
     /** The workspace as it is resolved for comparisons: absolute and canonical where the platform allows it. */
     private val base: File = root.absoluteFile
@@ -54,6 +67,7 @@ class WorkspaceFiles(private val root: File) {
         val file = resolve(path) ?: return outside(path)
         if (!file.exists()) return ToolOutcome(false, "there is no file at $path")
         if (file.isDirectory) return ToolOutcome(false, "$path is a directory; use list")
+        if (notText(file)) return notTextRefusal(path)
         val lines = runCatching { file.readLines() }.getOrElse {
             return ToolOutcome(false, "could not read $path: ${it.message ?: "unknown error"}")
         }
@@ -72,17 +86,17 @@ class WorkspaceFiles(private val root: File) {
     /**
      * Writes a file.
      *
-     * Creates when it is new; **refuses to replace an existing file unless [overwrite] is set**, because replacing one the
-     * person did not name is the quietest way to lose their work. Missing parent directories are created: a model that
-     * knows where a file belongs should not have to make the folder first.
+     * Creates when it is new. **Replacing an existing file asks [approve] first**, because replacing one the person did
+     * not name is the quietest way to lose their work, and no flag the model can set is a person agreeing. Missing
+     * parent directories are created: a model that knows where a file belongs should not have to make the folder first.
      */
-    fun write(path: String, text: String, overwrite: Boolean = false): ToolOutcome {
+    fun write(path: String, text: String): ToolOutcome {
         val file = resolve(path) ?: return outside(path)
         if (file.isDirectory) return ToolOutcome(false, "$path is a directory")
-        if (file.exists() && !overwrite) {
+        if (file.exists() && !approve("replace", path)) {
             return ToolOutcome(
                 false,
-                "$path already exists. Use edit to change it, or write again with overwrite set if you mean to replace it."
+                "replacing $path needs the user's agreement: ask them first with confirm, then write again."
             )
         }
         return runCatching {
@@ -101,6 +115,10 @@ class WorkspaceFiles(private val root: File) {
     fun edit(path: String, find: String, replace: String): ToolOutcome {
         val file = resolve(path) ?: return outside(path)
         if (!file.exists()) return ToolOutcome(false, "there is no file at $path")
+        if (notText(file)) return notTextRefusal(path)
+        if (!approve("edit", path)) {
+            return ToolOutcome(false, "editing $path needs the user's agreement: ask them first with confirm, then edit again.")
+        }
         if (find.isEmpty()) return ToolOutcome(false, "the text to find is empty; an empty search matches everywhere")
         val text = runCatching { file.readText() }.getOrElse {
             return ToolOutcome(false, "could not read $path: ${it.message ?: "unknown error"}")
@@ -151,6 +169,7 @@ class WorkspaceFiles(private val root: File) {
             .toList()
         val hits = ArrayList<String>()
         for (file in files) {
+            if (notText(file)) continue // (a search over a folder of binaries is not a question about them)
             val lines = runCatching { file.readLines() }.getOrNull() ?: continue
             lines.forEachIndexed { index, line ->
                 if (hits.size < MAX_SEARCH_HITS && line.contains(query, ignoreCase = true)) {
@@ -164,11 +183,24 @@ class WorkspaceFiles(private val root: File) {
         return ToolOutcome(true, hits.joinToString("\n") + capped)
     }
 
+    /** True when the file's first [SNIFF_BYTES] hold a NUL: a text file does not. */
+    private fun notText(file: File): Boolean = runCatching {
+        file.inputStream().use { input ->
+            val head = ByteArray(SNIFF_BYTES)
+            val read = input.read(head)
+            read > 0 && head.copyOf(read).any { it == 0.toByte() }
+        }
+    }.getOrDefault(false)
+
+    private fun notTextRefusal(path: String): ToolOutcome =
+        ToolOutcome(false, "$path is not a text file: it holds binary data, so there is nothing here to read.")
+
     private fun outside(path: String): ToolOutcome =
         ToolOutcome(false, "$path is outside this chat's workspace, so it was not touched.")
 
     companion object {
         const val DEFAULT_READ_LINES = 2000
+        const val SNIFF_BYTES = 8192
         const val MAX_SEARCH_HITS = 100
         const val MAX_SEARCH_FILES = 500
         const val MAX_SEARCH_FILE_BYTES = 1_000_000L

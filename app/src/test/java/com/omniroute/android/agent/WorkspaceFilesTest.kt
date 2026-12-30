@@ -20,7 +20,10 @@ class WorkspaceFilesTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private fun workspace(): WorkspaceFiles = WorkspaceFiles(folder.root)
+    /** What the user would have answered to a confirm: a test flips this to refuse a replace or an edit. */
+    private var allow = true
+
+    private fun workspace(): WorkspaceFiles = WorkspaceFiles(folder.root) { _, _ -> allow }
 
     private fun file(path: String, text: String): File =
         File(folder.root, path).apply { parentFile?.mkdirs(); writeText(text) }
@@ -62,15 +65,17 @@ class WorkspaceFilesTest {
     }
 
     @Test
-    fun aWriteOverAnExistingFileIsRefusedUnlessItIsMeant() {
+    fun replacingAFileNeedsTheUsersAgreement() {
         file("keep.txt", "original")
 
+        allow = false
         val refused = workspace().write("keep.txt", "replaced")
         assertFalse(refused.ok)
         assertTrue(refused.text.contains("already exists"))
         assertEquals("original", File(folder.root, "keep.txt").readText())
 
-        val allowed = workspace().write("keep.txt", "replaced", overwrite = true)
+        allow = true
+        val allowed = workspace().write("keep.txt", "replaced")
         assertTrue(allowed.ok)
         assertEquals("replaced", File(folder.root, "keep.txt").readText())
     }
@@ -114,6 +119,14 @@ class WorkspaceFilesTest {
 
         assertFalse(outcome.ok)
         assertTrue(outcome.text.contains("empty"))
+    }
+
+    @Test
+    fun aBinaryFileIsNotReadAsText() {
+        java.io.File(folder.root, "blob.bin").writeBytes(byteArrayOf(0x50, 0x4b, 0x00, 0x07, 0x41))
+        val outcome = workspace().read("blob.bin")
+        assertFalse(outcome.ok)
+        assertTrue(outcome.text.contains("not a text file"))
     }
 
     @Test
