@@ -107,7 +107,7 @@ class WorkspaceFiles @JvmOverloads constructor(
     fun write(path: String, text: String): ToolOutcome {
         val file = resolve(path) ?: return outside(path)
         if (file.isDirectory) return ToolOutcome(false, "$path is a directory")
-        if (file.exists() && !approve("replace", path)) {
+        if (file.exists() && !approve.approve("replace", path)) {
             return ToolOutcome(
                 false,
                 "replacing $path needs the user's agreement: ask them first with confirm, then write again."
@@ -130,7 +130,7 @@ class WorkspaceFiles @JvmOverloads constructor(
         val file = resolve(path) ?: return outside(path)
         if (!file.exists()) return ToolOutcome(false, "there is no file at $path")
         if (notText(file)) return notTextRefusal(path)
-        if (!approve("edit", path)) {
+        if (!approve.approve("edit", path)) {
             return ToolOutcome(false, "editing $path needs the user's agreement: ask them first with confirm, then edit again.")
         }
         if (find.isEmpty()) return ToolOutcome(false, "the text to find is empty; an empty search matches everywhere")
