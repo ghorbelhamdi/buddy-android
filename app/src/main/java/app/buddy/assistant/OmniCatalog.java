@@ -29,6 +29,8 @@ final class OmniCatalog {
     private static final int TIMEOUT_MS = 20_000;
 
     private static volatile CatalogStore store;
+    /** One fetch attempt a process: a phone whose network is off must not retry on every screen. */
+    private static volatile boolean tried;
 
     static CatalogStore store() {
         CatalogStore s = store;
@@ -51,6 +53,7 @@ final class OmniCatalog {
      * comes only from an id that exactly one provider has (see CatalogFacts).
      */
     static long window(String provider, String model) {
+        warm();
         try {
             Integer w = CatalogFacts.INSTANCE.window(store().models(), provider, model);
             return w == null ? 0 : w;
@@ -62,7 +65,8 @@ final class OmniCatalog {
     /** Fetches when the copy is old, on a thread of its own. Called where the facts are first wanted, never at launch. */
     static void warm() {
         final CatalogStore s = store();
-        if (!s.isStale()) return;
+        if (tried || !s.isStale()) return;
+        tried = true;
         Thread t = new Thread(() -> {
             try {
                 s.refreshIfStale();

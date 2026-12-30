@@ -71,6 +71,9 @@ final class OmniTurn {
         if (token == null || token.isEmpty()) return "This chat has no run yet. Send the message again.";
         String run = McpServer.runTag(ses.id);
         if (run.isEmpty()) return "This chat's run did not start. Send the message again.";
+        // the chat's meter needs the model's window: the agent reports it when it knows it, and the catalog may know it
+        // before the agent says anything (a hosted model through this loop reports nothing at all)
+        if (ses.ctxWindow <= 0) ses.ctxWindow = OmniCatalog.window("", model);
         BuddyTools tools = tools(core, ses);
         try {
             OmniTurnEntry.INSTANCE.start(
