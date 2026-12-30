@@ -1,5 +1,6 @@
 package app.buddy.assistant;
 
+import android.content.Intent;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -180,6 +181,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private LinearLayout interruptedBox, autoBox;
     private EditText input;
     private int maxBubble;
+    private final java.util.Map<TextView, Integer> bubbleInsets = new java.util.IdentityHashMap<>();
     private final java.util.List<String> pending = new java.util.ArrayList<>(); // attachments for the next message
     /** Each chat's screen now: a file still being copied when the phone turned goes to the new one (issue #148). */
     private static final java.util.Map<String, ChatActivity> SCREENS = new java.util.HashMap<>();
@@ -233,7 +235,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         title.setAccessibilityHeading(true);
         top.addView(title, weight1());
         // on a wide window (a tablet, a phone on its side) the pills share this bar, and the chat gets their line
-        int wide = getResources().getConfiguration().screenWidthDp;
+        int wide = AdaptivePane.detailDp(this);
         boolean oneBar = wide >= 720;
         PillRow pills = new PillRow(this, oneBar ? 55 : 0);
         if (oneBar) top.addView(pills, wrap());
@@ -688,14 +690,39 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         lbp.topMargin = dp(this, 4);
         root.addView(liveBar, lbp);
 
-        if (wide > CHAT_DP) narrow(root, underHead, dp(this, (wide - CHAT_DP) / 2));
+        // The detail can change width without a new activity. Reflow the same rows, not a new transcript.
+        FrameLayout frame = new FrameLayout(this) {
+            private int side;
 
-        // the outer frame takes the system-bar insets
-        FrameLayout frame = new FrameLayout(this);
+            @Override
+            protected void onMeasure(int w, int h) {
+                int width = MeasureSpec.getSize(w);
+                int margin = Math.max(0, (width - dp(ChatActivity.this, CHAT_DP)) / 2);
+                if (margin != side) narrow(root, underHead, margin - side);
+                side = margin;
+                int available = width == getResources().getDisplayMetrics().widthPixels ? width : width - 2 * side;
+                if (available > 0) resizeBubbles((int) (available * 0.82f));
+                super.onMeasure(w, h);
+            }
+
+            @Override
+            protected void onLayout(boolean changed, int l, int t, int r, int b) {
+                boolean resized = root.getWidth() > 0 && root.getWidth() != r - l;
+                Bundle position = resized && !following ? new Bundle() : null;
+                if (position != null) saveReadingPosition(position);
+                super.onLayout(changed, l, t, r, b);
+                if (position != null) scrollToReadingRow(position);
+                else if (resized && following) scroll.scrollTo(0, messages.getHeight());
+            }
+        };
         frame.setBackgroundColor(BG);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
-        setContentView(frame);
+        setContentView(AdaptivePane.wrap(this, frame, pane -> {
+            sidebar = pane;
+            updateSidebar();
+        }));
+        if (state != null) restoreReadingPosition(state);
 
         // from Search: the message that has the words, shown and marked for a moment
         int find = state == null ? getIntent().getIntExtra("find", -1) : -1;
@@ -803,10 +830,42 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             listenNext = getIntent().getStringExtra(LISTEN);
     }
 
+    private AdaptivePane sidebar;
+    private java.util.List<String> sidebarState;
+
+    private void updateSidebar() {
+        if (sidebar == null || !sidebar.isVisible()) return;
+        MainActivity.ChatLists lists = new MainActivity.ChatLists(hub.sessions, BuddyCore.get().cards());
+        java.util.List<Sessions.Session> chats = new java.util.ArrayList<>(lists.working);
+        chats.addAll(lists.pinned);
+        chats.addAll(lists.recent);
+        // Keep the active chat visible even when it is new, archived or a helper.
+        if (!chats.contains(ses)) chats.add(0, ses);
+
+        // Streaming messages need no new rows unless the order or labels changed.
+        java.util.List<String> state = new java.util.ArrayList<>();
+        for (Sessions.Session chat : chats) {
+            state.add(chat.id);
+            state.add(chat.label());
+        }
+        if (state.equals(sidebarState)) return;
+        sidebarState = state;
+        sidebar.clear();
+        for (Sessions.Session chat : chats) sidebar.item(chat.label(), chat == ses, () -> {
+            if (isFinishing() || hub.sessions.find(chat.id) == null) return;
+            if (!isUnder(this, chat.id))
+                startActivity(new Intent(this, ChatActivity.class).putExtra("id", chat.id)
+                        .putExtra("sidebar_y", sidebar.scrollY()).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            finish(); // Back leaves the detail instead of retracing every selection.
+            overridePendingTransition(0, 0); // Keep the list stationary while switching chats.
+        });
+    }
+
     /** The chat's messages from scratch. */
     private void showAll() {
         removalsShown = ses.removals;
         thinkingShown = Prefs.thinkingOpen(this);
+        bubbleInsets.clear();
         messages.removeAllViews();
         turns.clear();
         round = null;
@@ -819,6 +878,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         }
         // the latest ones; a long chat's earlier ones come a page at a time (drawing thousands at once is slow)
         int from = Math.max(0, ses.messages.size() - shownBack);
+        firstRendered = from;
         earlierRows(this, hub, ses, from, messages, () -> {
             final int height = messages.getHeight(), y = scroll.getScrollY();
             shownBack += Sessions.PAGE;
@@ -871,6 +931,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     /** How far back the chat is shown: this many of its latest messages (more with each "Show earlier messages"). */
     private int shownBack = Sessions.PAGE;
+    private int firstRendered; // unlike size - shownBack, unchanged when a new row is appended
 
     private String hintText() {
         return emptyHint(this, ses);
@@ -943,6 +1004,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         super.onResume();
         if (ses == null || isFinishing()) return;
         hub.addListener(this);
+        updateSidebar();
         Account.addListener(agentsChanged);
         Account.of(ses.backend).refreshIfStale(this); // (its version, for the dot: cheap when it was looked at lately)
         AgentUpdates.check(this);
@@ -1077,6 +1139,36 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (input == null) return;
         out.putString("typed", input.getText().toString());
         out.putInt("typed_at", input.getSelectionEnd());
+        saveReadingPosition(out);
+    }
+
+    // Rows reflow on a fold: remember the row and the fraction read, not the old pixel distance from the top.
+    private void saveReadingPosition(Bundle out) {
+        if (following) return;
+        int y = scroll.getScrollY();
+        for (int i = 0; i < messages.getChildCount(); i++) {
+            View row = messages.getChildAt(i);
+            if (row.getHeight() == 0 || row.getBottom() <= y) continue;
+            out.putInt("reading_row", i);
+            out.putFloat("reading_fraction", Math.max(0, y - row.getTop()) / (float) row.getHeight());
+            out.putInt("reading_from", firstRendered);
+            break;
+        }
+    }
+
+    private void restoreReadingPosition(Bundle state) {
+        int index = state.getInt("reading_row", -1);
+        if (index < 0) return;
+        following = false; // before showAll and onResume can jump to the end
+        shownBack = Math.max(shownBack, ses.messages.size() - state.getInt("reading_from"));
+        scroll.post(() -> scrollToReadingRow(state));
+    }
+
+    private void scrollToReadingRow(Bundle state) {
+        int index = state.getInt("reading_row", -1);
+        if (index < 0) return;
+        View row = messages.getChildAt(index);
+        if (row != null) scroll.scrollTo(0, row.getTop() + Math.round(state.getFloat("reading_fraction") * row.getHeight()));
     }
 
     /**
@@ -1248,6 +1340,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             finish();
             return;
         }
+        updateSidebar();
         if (!ses.backend.equals(lineFor)) { // (its agent changed: a switch that waited, Auto, another screen)
             lineFor = ses.backend;
             paintUpdateLine();
@@ -4528,6 +4621,29 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         messages.addView(rd.card, Math.max(0, at), cp);
     }
 
+    private View userBubble(String text) {
+        View bubble = Ui.userBubble(this, text, maxBubble, null, ChatActivity::links);
+        trackBubble(bubble);
+        return bubble;
+    }
+
+    // Ui.userBubble gives the quote and its body different insets. Keep those without duplicating its dimensions.
+    private void trackBubble(View v) {
+        if (v instanceof TextView) {
+            TextView text = (TextView) v;
+            bubbleInsets.put(text, maxBubble - text.getMaxWidth());
+        } else if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) trackBubble(group.getChildAt(i));
+        }
+    }
+
+    private void resizeBubbles(int width) {
+        if (width == maxBubble) return;
+        maxBubble = width;
+        bubbleInsets.forEach((text, inset) -> text.setMaxWidth(Math.max(1, width - inset)));
+    }
+
     private void showPlain(Sessions.Msg m) {
         if (m.scheduled) messages.addView(scheduledTag(this), overMessage(this)); // sent by Buddy at the chat's scheduled time
         if (m.kind == Kind.USER && (!m.files.isEmpty() || !m.linux.isEmpty())) {
@@ -4550,7 +4666,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 col.addView(lv, fp);
             }
             if (!m.text.isEmpty()) {
-                View tv = Ui.userBubble(this, m.text, maxBubble, null, ChatActivity::links);
+                View tv = userBubble(m.text);
                 swipeToQuote(tv, m.text);
                 messageMenuOnLongPress(tv, m);
                 LinearLayout.LayoutParams tp = wrap();
@@ -4863,7 +4979,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         View v;
         switch (kind) {
             case USER: {
-                View tv = Ui.userBubble(this, text, maxBubble, null, ChatActivity::links);
+                View tv = userBubble(text);
                 swipeToQuote(tv, text);
                 if (m != null) {
                     messageMenuOnLongPress(tv, m); // copy, quote, edit, fork (issue #44)
