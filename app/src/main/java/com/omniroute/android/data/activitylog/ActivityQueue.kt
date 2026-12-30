@@ -85,7 +85,12 @@ class ActivityQueue(
             for (message in queue) {
                 when (message) {
                     is Message.Write -> consume(message.request)
-                    is Message.Barrier -> message.done.complete(Unit)
+                    is Message.Barrier -> {
+                        // A burst that ends the stream would otherwise never be written down: the note is due at the next
+                        // write, and a flush is a promise that everything before it has been accounted for.
+                        reportDrops()
+                        message.done.complete(Unit)
+                    }
                     Message.Stop -> break
                 }
             }
@@ -107,11 +112,17 @@ class ActivityQueue(
         return accepted
     }
 
-    /** Waits until everything posted before this call has been written. */
+    /**
+     * Waits until everything posted before this call has been written.
+     *
+     * The barrier is *sent*, not offered: a `trySend` that fails on a full queue would return immediately and report
+     * "flushed" while nothing had been written - which is exactly the lie this class exists to avoid. If the queue is
+     * closed there is nothing to wait for.
+     */
     suspend fun flush() {
         val done = CompletableDeferred<Unit>()
-        if (queue.trySend(Message.Barrier(done)).isFailure) return
-        done.await()
+        val sent = runCatching { queue.send(Message.Barrier(done)) }.isSuccess
+        if (sent) done.await()
     }
 
     /** Stops the consumer. Anything posted afterwards is refused rather than buffered forever. */
