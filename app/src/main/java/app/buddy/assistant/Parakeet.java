@@ -173,7 +173,8 @@ final class Parakeet {
                     if (cancelled) return null;
                     if (got.isFile()) return err; // (it was the right one, but its copy stopped: no room, say)
                 }
-                String err = OnPhone.get(c, "stt-model", "https://huggingface.co/" + REPO + "/resolve/" + REV + "/" + f[0], f[2], f[0]);
+                String err = OnPhone.getModel(c, () -> cancelled, "stt-model",
+                        "https://huggingface.co/" + REPO + "/resolve/" + REV + "/" + f[0], f[2], f[0]);
                 if (err == null) err = takeModel(c, f);
                 if (cancelled) return null;
                 if (err != null) return err;

@@ -541,7 +541,7 @@
     <!-- "the top of the chat" = the model chip under the chat title. -->
     <string name="hub_model_silent">Model tidak menjawab. Mungkin sedang sibuk: coba lagi, atau pilih model lain untuk chat ini.</string>
     <string name="hub_helper_gone">Proses ini terputus: helper yang menjalankan agen di Linux Buddy berhenti. Kirim lagi pesan Anda.</string>
-    <string name="hub_helper_killed">Android menghentikan proses agen. Beberapa ponsel menghentikan proses latar belakang aplikasi saat jumlahnya banyak, misalnya dengan beberapa sub-agen. Agar tetap berjalan: Setelan → Sistem → Opsi developer → Nonaktifkan pembatasan proses turunan.</string>
+    <string name="hub_helper_killed">Android menghentikan proses agen. Beberapa ponsel menghentikan proses latar belakang aplikasi saat jumlahnya banyak, misalnya dengan beberapa sub-agen. Agar tetap berjalan: Opsi developer → Nonaktifkan pembatasan proses turunan.</string>
     <!-- Status after the user taps Stop. -->
     <string name="hub_stopping">Menghentikan…</string>
     <!-- Note after the task was stopped. -->
@@ -1060,6 +1060,7 @@
     <string name="setup_mirror">Server unduhan</string>
     <string name="setup_mirror_default">Default</string>
     <string name="setup_mirror_info">Dari mana Linux Buddy, paket-paketnya, dan agen yang dipasang dengan npm (Codex, OpenCode) diunduh. Biarkan Default kecuali pemasangan gagal atau sangat lambat di tempat Anda. Dengan server lain, Linux Buddy juga memakai server DNS jaringan Anda.</string>
+    <string name="setup_mirror_models">Dengan USTC, TUNA, atau Aliyun, model untuk ponsel ini diambil dari ModelScope jika file yang sama ada di sana, jika tidak dari Hugging Face.</string>
     <string name="setup_mirror_default_sub">Server Alpine dan npm sendiri</string>
     <string name="setup_mirror_china">Tiongkok daratan</string>
     <string name="setup_mirror_russia">Rusia</string>
@@ -1752,10 +1753,6 @@
     <string name="share_title">Bagikan ke Buddy</string>
     <string name="share_new_chat">Chat baru dengan %1$s</string>
     <string name="share_new_chat_other">Chat baru dengan agen lain</string>
-    <string name="usage_five">5 jam %1$d%% · reset %2$s</string>
-    <string name="usage_week">mingguan %1$d%% · reset %2$s</string>
-    <string name="usage_five_short">5 jam %1$d%%</string>
-    <string name="usage_week_short">minggu %1$d%%</string>
     <string name="usage_warn_five">Kamu sudah memakai %1$d%% batas 5 jam paketmu. Batas direset pukul %2$s.</string>
     <string name="usage_warn_week">Kamu sudah memakai %1$d%% batas mingguan paketmu. Batas direset %2$s.</string>
     <string name="usage_window_five">Jendela 5 jam: sisa %1$d%%</string>
@@ -1878,16 +1875,22 @@
     <string name="backup_title">Cadangkan dan pindahkan</string>
     <string name="backup_row">Chat dan setelanmu dalam satu file</string>
     <string name="backup_last">Cadangan terakhir: %1$s</string>
-    <string name="backup_last_where">%1$s di Downloads/Buddy</string>
+    <string name="backup_lead">Satu file, disimpan di Downloads/Buddy.</string>
+    <string name="backup_lead_where">Pulihkan di sini atau di ponsel lain.</string>
     <string name="backup_has">Ada di cadangan</string>
-    <string name="backup_has_chats">Chat, gambar, dan setelan</string>
-    <string name="backup_has_rules">Aturan dan skill</string>
-    <string name="backup_has_agents">Proyek dan catatan agen</string>
+    <string name="backup_pictures">Gambar</string>
+    <string name="backup_projects">Proyek para agen</string>
+    <string name="backup_kept">Yang disimpan agen dari tiap percakapan</string>
     <string name="backup_has_not">Tidak termasuk</string>
-    <string name="backup_not_keys">Login dan kunci API: login lagi setelah memulihkan</string>
-    <string name="backup_not_builds">Folder build proyek Anda</string>
+    <string name="backup_signins">Login</string>
+    <string name="backup_signins_again">Login lagi setelah memulihkan</string>
+    <string name="backup_keys_again">Tambahkan lagi setelah memulihkan</string>
+    <string name="backup_builds">Folder build</string>
+    <string name="backup_builds_out">Tidak disertakan dalam proyek</string>
     <string name="backup_intro">Menyimpan chat, setelan, aturan, gambar, skill, proyek para agen, dan apa yang mereka simpan dari tiap percakapan ke satu file di Downloads/Buddy. Pulihkan di sini atau di ponsel lain.</string>
     <string name="backup_left_out">Login dan kunci API tidak ikut: setelah memulihkan, login lagi dan tambahkan kuncimu. Proyek tidak menyertakan folder build-nya.</string>
+    <string name="backup_hermes">Memori, skill, dan catatan chat milik Hermes sendiri tidak ada di cadangan. Chat-mu dengan Hermes ada: saat kamu menulis lagi di salah satunya setelah memulihkan, Buddy memberi tahu Hermes apa yang dikatakan di chat itu.</string>
+    <string name="backup_passwords">Kata sandi dan kunci di file proyekmu ikut tersimpan: bagikan hanya kepada orang yang kamu percaya.</string>
     <string name="backup_now">Cadangkan sekarang</string>
     <string name="backup_restore">Pulihkan dari cadangan</string>
     <string name="backup_restore_short">Mengganti chat dan setelan di ponsel ini</string>
@@ -1996,6 +1999,7 @@
     <string name="chat_context_help">Saat penuh, %1$s merangkum pesan lama sendiri untuk memberi ruang.</string>
     <string name="chat_context_compact">Ringkas sekarang</string>
     <string name="hub_compacting">Meringkas percakapan…</string>
+    <string name="hub_trying_again">Mencoba lagi (%1$d dari %2$d): %3$s</string>
     <string name="hub_compacted">Percakapan diringkas: %1$s → %2$s token</string>
     <string name="signin_api_models_none">Layanan tidak menampilkan model apa pun.</string>
     <string name="setup_step_signin_api_key">Anda juga bisa memakai kunci API: ketuk Login.</string>
@@ -2072,6 +2076,9 @@
     <string name="heat_slider">Batas panas ponsel</string>
     <string name="heat_cooler">45° · dingin, lambat</string>
     <string name="heat_warmer">55° · hangat, cepat</string>
+    <string name="onphone_screen">Biarkan layar menyala selama Qwen4 bekerja</string>
+    <string name="onphone_screen_info">Saat terkunci, ponsel melambat dan Qwen4 ikut melambat, jadi sementara itu ponsel tetap tidak terkunci dan layarnya meredup saat tidak disentuh.</string>
+    <string name="onphone_screen_info_chat">Saat terkunci, ponsel melambat dan Qwen4 ikut melambat, jadi sementara itu ponsel tetap tidak terkunci selama ada chat yang terbuka di layar.</string>
     <string name="preload_title">Pramuat</string>
     <string name="preload_info">Chat yang sudah dipramuat tidak perlu membaca instruksinya lagi: jawaban pertama dimulai dalam hitungan detik, bukan menit.</string>
     <string name="preload_phone">Chat ponsel</string>
@@ -2132,7 +2139,34 @@
     <string name="onphone_delete_part">Hapus yang sudah diunduh (%1$s)</string>
     <string name="onphone_delete_title">Hapus %s?</string>
     <string name="onphone_delete_text">Model dihapus dari ponsel. Kamu bisa mengunduhnya lagi kapan saja.</string>
-    <string name="onphone_source">Mesinnya adalah build Android resmi llama.cpp (%s) dari GitHub; modelnya dari Hugging Face. Buddy memeriksa setiap unduhan dengan checksum-nya.</string>
+    <string name="onphone_add">Tambahkan modelmu sendiri</string>
+    <string name="onphone_add_sub">Dari tautan Hugging Face atau file GGUF di ponsel ini</string>
+    <string name="onphone_add_text">Tempel tautan ke sebuah model di Hugging Face, atau pilih file GGUF di ponsel ini: Buddy membuat salinannya, jadi file aslinya bisa kamu hapus setelah itu. Modelnya harus dibuat untuk chat. Tambahkan hanya model yang kamu percaya.</string>
+    <string name="onphone_add_pick">Pilih file</string>
+    <string name="onphone_copying">Menyalin… %1$d%%</string>
+    <string name="onphone_own_note">Kamu tambahkan dari sebuah file.</string>
+    <string name="onphone_own_delete">Salinan milik Buddy dihapus dari ponsel. Untuk menambahkan model ini lagi, kamu perlu filenya.</string>
+    <string name="onphone_own_gone">Model “%1$s” sudah dihapus dari ponsel ini. Pilih model lain untuk chat ini.</string>
+    <string name="onphone_own_gone_default">Pilih Model default lain untuk %2$s di Setelan: “%1$s” sudah dihapus.</string>
+    <string name="onphone_add_same">Model ini sudah ada di sini: %1$s.</string>
+    <string name="onphone_add_not_gguf">Ini bukan file GGUF yang bisa dibaca Buddy.</string>
+    <string name="onphone_add_damaged">File ini tidak lengkap atau rusak.</string>
+    <string name="onphone_add_part">Ini satu bagian dari model yang dipecah. Buddy hanya bisa menambahkan model yang dipecah lewat tautan Hugging Face-nya.</string>
+    <string name="onphone_add_extra">Ini bukan model utuh, hanya pelengkap untuk sebuah model, seperti proyektor visual atau adaptor.</string>
+    <string name="onphone_add_no_chat">Model ini tidak dibuat untuk chat.</string>
+    <string name="onphone_add_small">Model ini dibuat untuk konteks %1$s token. Buddy butuh setidaknya %2$s.</string>
+    <string name="onphone_link">Tautan Hugging Face</string>
+    <string name="onphone_link_show">Tampilkan file</string>
+    <string name="onphone_link_bad">Ini bukan tautan ke model di Hugging Face. Untuk model dari situs lain, unduh filenya di browser, lalu pilih di sini.</string>
+    <string name="onphone_link_none">Tidak ada model publik di Hugging Face pada tautan ini.</string>
+    <string name="onphone_link_gated">Hugging Face meminta kamu masuk dan menyetujui ketentuan model ini dulu. Unduh di browser, lalu pilih filenya di sini.</string>
+    <string name="onphone_link_no_files">Di sini tidak ada file GGUF yang bisa dipakai Buddy. Cari versi model ini dengan “GGUF” di namanya.</string>
+    <string name="onphone_link_license">Lisensi: %1$s</string>
+    <string name="onphone_link_no_license">Halamannya tidak menyebutkan lisensi.</string>
+    <string name="onphone_link_same">Sudah ada di daftar: %1$s</string>
+    <string name="onphone_link_note">Kamu tambahkan dari Hugging Face (%1$s).</string>
+    <string name="onphone_link_delete">Model dihapus dari ponsel dan dari daftar ini. Untuk menambahkannya lagi, kamu perlu tautannya.</string>
+    <string name="onphone_source">Mesinnya adalah build Android resmi llama.cpp (%s) dari GitHub; model yang diunduh berasal dari Hugging Face. Buddy memeriksa setiap unduhan dengan checksum-nya.</string>
     <string name="onphone_service">Di ponsel ini</string>
     <string name="onphone_note_gemma_e2b">Cepat di NPU Snapdragon: untuk permintaan sederhana satu langkah.</string>
     <string name="onphone_note_gemma_e2b_buddy">Dilatih untuk memakai ponsel Anda: untuk tugas di aplikasi Anda.</string>
@@ -3163,6 +3197,32 @@
     <string name="work_ran">Menjalankan %1$s</string>
     <string name="work_ran_any">Menjalankan perintah</string>
     <string name="work_web_searched">Mencari \"%1$s\" di web</string>
+    <string name="web_searching">Menelusuri web</string>
+    <string name="web_searched">Mencari di web</string>
+    <plurals name="web_searches">
+        <item quantity="other">%d pencarian</item>
+    </plurals>
+    <plurals name="web_pages_read">
+        <item quantity="other">%d halaman dibaca</item>
+    </plurals>
+    <plurals name="web_failed">
+        <item quantity="other">%d gagal</item>
+    </plurals>
+    <plurals name="web_found_pages">
+        <item quantity="other">%d halaman ditemukan</item>
+    </plurals>
+    <plurals name="web_in_searches">
+        <item quantity="other">dalam %d pencarian</item>
+    </plurals>
+    <string name="web_found">%1$s %2$s</string>
+    <string name="web_and">%1$s, %2$s</string>
+    <string name="web_read">Dibaca</string>
+    <string name="web_linked">ditautkan di jawaban</string>
+    <plurals name="web_more">
+        <item quantity="other">%1$s dan %2$d lainnya</item>
+    </plurals>
+    <string name="web_open_list">Tampilkan apa yang dicari dan dibaca</string>
+    <string name="web_close_list">Sembunyikan apa yang dicari dan dibaca</string>
     <string name="work_opening">Membuka %1$s</string>
     <string name="work_opened">Membuka %1$s</string>
     <string name="work_page_read">Membaca halaman</string>

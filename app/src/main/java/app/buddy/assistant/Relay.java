@@ -348,8 +348,11 @@ final class Relay {
         Providers.P p = parts.length >= 2 ? Providers.find(parts[0]) : null;
         if (p == null || !"o".equals(parts[1])) return false;
         // a model on this phone: which one the engine runs comes from the chat (or, for no chat, the request itself)
-        // (and a warm-up's, whose answer is cut short)
-        if (OnPhone.ID.equals(p.id)) return McpServer.CALLER_CHAT.get() == null || Lite.WARM_ID.equals(McpServer.CALLER_CHAT.get());
+        // (and a warm-up's, whose answer is cut short, and a lite chat's, which is kept inside the model's window: OldResults)
+        if (OnPhone.ID.equals(p.id)) {
+            String chat = McpServer.CALLER_CHAT.get();
+            return chat == null || Lite.WARM_ID.equals(chat) || Lite.caller(BuddyApp.context()) != null;
+        }
         return parts.length == 3 && ("/" + parts[2]).startsWith("/responses") && !isOpenAi(p.openai);
     }
 
@@ -385,6 +388,32 @@ final class Relay {
         }
     }
 
+    /** The connection a request goes on over, not connected yet: size is its body's. */
+    private static HttpURLConnection open(Providers.P p, String method, String rest, Map<String, String> headers, boolean anthropic,
+                                          String base, String key, long size) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(trim(base) + rest).openConnection();
+        if (OnPhone.ID.equals(p.id)) OnPhone.connection(con);
+        con.setRequestMethod(method);
+        con.setConnectTimeout(30_000);
+        // a local model can read for long (ChatHub waits as long), one on this phone also pauses while the phone is too hot
+        con.setReadTimeout((OnPhone.ID.equals(p.id) ? 30 : Providers.isLocal(base) ? 15 : 10) * 60_000);
+        con.setInstanceFollowRedirects(false);
+        for (Map.Entry<String, String> h : headers.entrySet()) {
+            String n = h.getKey();
+            // the agent's stand-in token and the connection's own headers don't go on
+            if (n.equals("authorization") || n.equals("x-api-key") || n.equals("host") || n.equals("content-length")
+                    || n.equals("connection") || n.equals("transfer-encoding") || n.equals("accept-encoding")) continue;
+            con.setRequestProperty(n, h.getValue());
+        }
+        if (xApiKey(anthropic, base)) con.setRequestProperty("x-api-key", key);
+        else if (!key.isEmpty()) con.setRequestProperty("Authorization", "Bearer " + key); // a local server needs none
+        if (size > 0) { // (before connect: it can't be set any more once there is a connection)
+            con.setDoOutput(true);
+            con.setFixedLengthStreamingMode(size);
+        }
+        return con;
+    }
+
     private static void handle0(Context c, String method, String rawPath, Map<String, String> headers, byte[] body,
                                 InputStream from, long length, OutputStream out) throws Exception {
         String[] parts = rawPath.substring(PATH.length()).split("/", 3);
@@ -404,6 +433,7 @@ final class Relay {
             return;
         }
         String rest = parts.length == 3 ? "/" + parts[2] : "";
+        OldResults old = null; // (a lite chat's request to a model on this phone)
         if (OnPhone.ID.equals(p.id)) { // a model on this phone: Buddy runs it, started now if need be
             String model = "";
             String chat = McpServer.CALLER_CHAT.get();
@@ -413,7 +443,7 @@ final class Relay {
             String ref = ses == null ? "" : Models.effective(ses);
             if (OnPhone.ID.equals(Providers.idOf(ref))) model = Providers.model(ref);
             try {
-                if (model.isEmpty() && body != null && body.length > 0) {
+                if (model.isEmpty() && ses == null && body != null && body.length > 0) {
                     model = new org.json.JSONObject(new String(body, StandardCharsets.UTF_8)).optString("model");
                 }
             } catch (Exception ignored) {
@@ -430,8 +460,16 @@ final class Relay {
             }
             if (err != null) {
                 if (body == null && from != null) drain(from, length); // the caller reads the answer only once its request is through
-                error(out, 503, "api_error", err);
+                // (an agent asks again after a 503, OpenCode ten times: only for what passes by itself, or a model that can't
+                // start here would be loaded again and again)
+                error(out, OnPhone.passes(c, err) ? 503 : 422, "api_error", err);
                 return;
+            }
+            // near the end of the model's window the oldest tool results go, in this and every later request of the run
+            if (body != null && !Lite.WARM_ID.equals(chat) && Lite.on(ses) && rest.startsWith("/chat/completions")) {
+                String talk = headers.get("x-opencode-session-id"); // (each message of a lite chat is one of its own)
+                old = OldResults.of(chat + "/" + (talk == null ? McpServer.CALLER_RUN.get() : talk) + "/" + model, Models.window(ref), body);
+                if (old != null) body = old.body();
             }
         }
         // Codex sends MCP tools grouped as "namespace" tools, which only OpenAI's own API knows; other services
@@ -444,27 +482,7 @@ final class Relay {
             if (flat.isEmpty()) flat = null;
             else body = b;
         }
-        HttpURLConnection con = (HttpURLConnection) new URL(trim(base) + rest).openConnection();
-        if (OnPhone.ID.equals(p.id)) OnPhone.connection(con);
-        con.setRequestMethod(method);
-        con.setConnectTimeout(30_000);
-        // a local model can read for long (ChatHub waits as long), one on this phone also pauses while the phone is too hot
-        con.setReadTimeout((OnPhone.ID.equals(p.id) ? 30 : Providers.isLocal(base) ? 15 : 10) * 60_000);
-        con.setInstanceFollowRedirects(false);
-        for (Map.Entry<String, String> h : headers.entrySet()) {
-            String n = h.getKey();
-            // the agent's stand-in token and the connection's own headers don't go on
-            if (n.equals("authorization") || n.equals("x-api-key") || n.equals("host") || n.equals("content-length")
-                    || n.equals("connection") || n.equals("transfer-encoding") || n.equals("accept-encoding")) continue;
-            con.setRequestProperty(n, h.getValue());
-        }
-        if (xApiKey(anthropic, base)) con.setRequestProperty("x-api-key", key);
-        else if (!key.isEmpty()) con.setRequestProperty("Authorization", "Bearer " + key); // a local server needs none
-        long size = body == null ? length : body.length;
-        if (size > 0) { // (before connect: it can't be set any more once there is a connection)
-            con.setDoOutput(true);
-            con.setFixedLengthStreamingMode(size);
-        }
+        HttpURLConnection con = open(p, method, rest, headers, anthropic, base, key, body == null ? length : body.length);
         if (OnPhone.ID.equals(p.id)) {
             try {
                 OnPhone.connect(con);
@@ -491,11 +509,13 @@ final class Relay {
             VpnHint.reached(p.name);
             unreachable(c, null); // (now, not at its answer: a local model can take minutes to begin that)
         }
-        if (body != null && size > 0) {
+        LiveCalls.Tools tools = new LiveCalls.Tools();
+        if (body != null && body.length > 0) {
+            tools.saw(body, body.length);
             try (OutputStream o = con.getOutputStream()) {
                 o.write(body);
             }
-        } else if (body == null && size > 0) { // as it comes in: a chat's pictures make a request tens of MB
+        } else if (body == null && length > 0) { // as it comes in: a chat's pictures make a request tens of MB
             long left = length;
             try (OutputStream o = con.getOutputStream()) {
                 byte[] buf = new byte[64 * 1024];
@@ -503,6 +523,7 @@ final class Relay {
                     int n = from.read(buf, 0, (int) Math.min(buf.length, left));
                     if (n == -1) throw new java.io.IOException("unexpected end of body");
                     o.write(buf, 0, n);
+                    tools.saw(buf, n);
                     left -= n;
                 }
             } catch (java.io.IOException e) { // the service hung up early (it answers "too large" that way): its answer follows
@@ -517,6 +538,29 @@ final class Relay {
             if (why == null) throw e;
             error(out, 503, "api_error", why);
             return;
+        }
+        // the engine found it too long after all: sent again with less of it
+        String refusal = null;
+        for (int left = OldResults.TRIES; code == 400 && old != null; left--) {
+            InputStream said = con.getErrorStream();
+            refusal = said == null ? "" : read(said);
+            if (left == 0 || !old.refused(refusal)) break;
+            refusal = null;
+            con.disconnect();
+            body = old.body();
+            con = open(p, method, rest, headers, false, base, key, body.length);
+            try {
+                OnPhone.connect(con);
+                try (OutputStream o = con.getOutputStream()) {
+                    o.write(body);
+                }
+                code = con.getResponseCode();
+            } catch (java.io.IOException e) {
+                String why = OnPhone.brokeOff(c, e);
+                if (why == null) throw e;
+                error(out, 503, "api_error", why);
+                return;
+            }
         }
         unreachable(c, null); // (the chat's other requests may have failed to connect since this one did)
         // a service at its limit: Auto (issue #32) moves the chat on if the run then fails, until the time it gave
@@ -539,9 +583,10 @@ final class Relay {
         out.write(h.toString().getBytes(StandardCharsets.UTF_8));
         out.flush();
         // as it arrives: replies stream token by token
+        LiveCalls live = null;
         try (InputStream in = code >= 400 ? con.getErrorStream() : con.getInputStream()) {
             if (in != null && code >= 400) { // an error may quote the key back, and the agent must never see it
-                String plain = hideKey(read(in), key), hinted = overflowHint(code, plain);
+                String plain = hideKey(refusal != null ? refusal : read(in), key), hinted = overflowHint(code, plain);
                 if (OnPhone.ID.equals(p.id) && OnPhone.own() && plain.contains(EngineTurn.INTERRUPTED)) hinted = plain = engineError(OnPhone.interrupted(c));
                 if (!hinted.equals(plain)) shortRequests(c, p.id);
                 byte[] said = hinted.getBytes(StandardCharsets.UTF_8);
@@ -565,6 +610,9 @@ final class Relay {
                 int n;
                 // (the Buddy Engine's: passed on by whole lines, which each of its events is)
                 java.io.ByteArrayOutputStream held = OnPhone.ID.equals(p.id) && OnPhone.own() ? new java.io.ByteArrayOutputStream() : null;
+                // (not a sub-agent's: OpenCode tells the chat nothing of its steps)
+                if (rest.startsWith("/chat/completions") && tools.turn() && headers.get("x-opencode-parent-session-id") == null
+                        && headers.get("x-parent-session-id") == null) live = live(c);
                 while (true) {
                     try {
                         n = in.read(buf);
@@ -578,6 +626,9 @@ final class Relay {
                         out.write("\r\n".getBytes(StandardCharsets.US_ASCII));
                         break;
                     }
+                    if (old != null && n > 0) old.saw(buf, n);
+                    // (before the agent has it: a step it tells of is one the chat knows already)
+                    if (live != null && n > 0) live.saw(buf, n, android.os.SystemClock.elapsedRealtime());
                     if (held != null) {
                         if (n > 0) held.write(buf, 0, n);
                         byte[] all = held.toByteArray();
@@ -589,8 +640,10 @@ final class Relay {
                     } else if (n > 0) chunk(out, buf, n);
                     if (n <= 0) break;
                 }
+                if (old != null) old.answered();
             }
         } finally {
+            if (live != null) live.over(); // (also of one that broke off)
             con.disconnect();
         }
         out.write("0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
@@ -598,6 +651,52 @@ final class Relay {
         // (not at connecting: a kept connection can still look open after the VPN it went through is gone; and once the
         // agent has its answer, which this never holds up)
         if (!OnPhone.ID.equals(p.id)) reachedThrough(c, p.id, con.getURL().getHost());
+    }
+
+    /** What the model writes for the calling chat's OpenCode, for the chat to show; null when there is nobody to show it to. */
+    private static LiveCalls live(Context c) {
+        final String chat = McpServer.CALLER_CHAT.get(), run = McpServer.CALLER_RUN.get();
+        if (chat == null || run == null || Lite.WARM_ID.equals(chat)) return null;
+        final ChatHub hub = ChatHub.get(c);
+        Sessions.Session ses = hub.sessions.find(chat);
+        if (ses == null || !"opencode".equals(ses.backend)) return null;
+        final Sessions.Answer answer = new Sessions.Answer();
+        return new LiveCalls(new LiveCalls.Chat() {
+            @Override
+            public void thinks(String text) {
+                hub.thinks(chat, run, answer, text);
+            }
+
+            @Override
+            public void thought() {
+                hub.thought(chat, run, answer);
+            }
+
+            @Override
+            public void call(String id) {
+                hub.calls(chat, run, answer, id);
+            }
+
+            @Override
+            public void over(boolean known) {
+                hub.answered(chat, run, answer, known);
+            }
+
+            @Override
+            public void piece(String id, String name, String json) {
+                hub.writes(chat, run, answer, id, name, json);
+            }
+
+            @Override
+            public void whole(String id, String name) {
+                hub.written(chat, run, id, name);
+            }
+
+            @Override
+            public void none() {
+                hub.written(chat, run, "", "");
+            }
+        });
     }
 
     /** The last events of an answer whose engine ended in the middle of it (the first line break ends a cut event). */

@@ -1,7 +1,9 @@
 package app.buddy.assistant;
 
 import android.app.Activity;
+import android.app.Notification;
 import android.content.Context;
+import android.os.Build;
 import android.content.Intent;
 import android.widget.LinearLayout;
 
@@ -10,6 +12,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /** What the full Buddy has on top of the core: see Edition.full(). */
 final class FullFeaturesImpl implements FullFeatures {
@@ -58,7 +61,7 @@ final class FullFeaturesImpl implements FullFeatures {
 
     @Override
     public String[] extraPermissions(Context c) {
-        boolean there = FullUi.accessibilitySettings().resolveActivity(c.getPackageManager()) != null;
+        boolean there = !Aside.away() && FullUi.accessibilitySettings().resolveActivity(c.getPackageManager()) != null;
         return there ? new String[]{SetupState.A11Y} : new String[0];
     }
 
@@ -79,6 +82,10 @@ final class FullFeaturesImpl implements FullFeatures {
 
     @Override
     public String accessText(Context c, int place) {
+        // (nothing is wrong, and nothing to set up. Never the app's name: this goes into chats, to live voice's provider and
+        // to paired devices)
+        if (Aside.away() && place != ACCESS_STEP && place != ACCESS_NAME)
+            return c.getString(place == ACCESS_RUN ? R.string.aside_run : R.string.aside_chat_wait);
         switch (place) {
             case ACCESS_RUN: // (switched on but not running, or switched off in Android's settings)
                 return c.getString(SetupState.accessibilityEnabled(c) ? R.string.hub_accessibility_dead
@@ -101,8 +108,36 @@ final class FullFeaturesImpl implements FullFeatures {
     /** Phone control is on and its service isn't running, or the user switched phone control off. */
     @Override
     public String screenOff(Context c) {
+        if (Aside.away()) return Aside.closed("read_screen"); // (a call that was under way: the next one waits)
         return Prefs.accessWanted(c) ? c.getString(R.string.hub_accessibility_dead)
                 : c.getString(R.string.phone_control_off);
+    }
+
+    @Override
+    public boolean aside() {
+        return Aside.away();
+    }
+
+    @Override
+    public String asideHold(String tool, BooleanSupplier gone) throws InterruptedException {
+        return Aside.hold(tool, gone);
+    }
+
+    @Override
+    public String controlOff(Context c, Notification.Builder n) {
+        String title = c.getString(R.string.phone_control_off_title), text = c.getString(R.string.phone_control_off_notice);
+        if (n != null) {
+            Notification.Action.Builder on = new Notification.Action.Builder(null, c.getString(R.string.rules_access_turn_on),
+                    HiddenNotice.button(c, HiddenNotice.ACTION_CONTROL_ON, 5));
+            if (Build.VERSION.SDK_INT >= 31) on.setAuthenticationRequired(true); // (only unlocked, as from the tile)
+            n.setContentTitle(title).setContentText(text).addAction(on.build());
+        }
+        return title + "\n" + text;
+    }
+
+    @Override
+    public String asideNotice(Context c, Notification.Builder n) {
+        return Aside.notice(c, n);
     }
 
     @Override

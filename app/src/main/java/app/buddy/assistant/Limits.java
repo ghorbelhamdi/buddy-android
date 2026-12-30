@@ -67,6 +67,14 @@ final class Limits {
         return AUTO_AGENTS.contains(agent) && overloaded(low) ? Limit.busy() : null;
     }
 
+    /**
+     * What Claude Code says is used of a plan's window (a fraction, buddy-run passes Codex's on the same way), in
+     * percent. Over 1 the window's limit is passed: 1.05 is 105%, not 1%.
+     */
+    static int percent(double utilization) {
+        return (int) Math.round(utilization * 100);
+    }
+
     private static final List<String> AUTO_AGENTS = java.util.Arrays.asList("agy", "grok", "opencode", "copilot");
 
     /** An HTTP status of an overloaded or unreachable server, as agents print it ("HTTP 503", "status: 529", "(503)"). */

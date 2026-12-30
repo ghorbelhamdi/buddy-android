@@ -153,9 +153,10 @@ final class Models {
     /**
      * Everything a model picker offers for this agent: Default, its plan's models (when it's signed in to a plan, or
      * OpenCode's own), then each service saved in Buddy that it can use, under the service's name: rows {id, name}, a heading
-     * {null, service name}. Service models are "@service/model".
+     * {null, service name}. Service models are "@service/model". One that can't chat is left out, unless it is this
+     * agent's default or chosen already (chosen: the chat's, the rule's…).
      */
-    static java.util.List<String[]> options(String backend, boolean services) {
+    static java.util.List<String[]> options(String backend, boolean services, String... chosen) {
         java.util.List<String[]> out = new java.util.ArrayList<>();
         String[][] own = forBackend(backend);
         // (Claude Code, Codex and Pi can be there for the services alone: then they have no models of their own)
@@ -215,8 +216,12 @@ final class Models {
             out.addAll(l);
         }
         if (!services) return out;
+        java.util.List<String> refs = new java.util.ArrayList<>(java.util.Arrays.asList(chosen));
+        refs.add(Prefs.agentDefault(BuddyApp.context(), backend));
         for (Providers.P p : svcs) {
-            org.json.JSONArray models = p.offered();
+            java.util.List<String> mine = new java.util.ArrayList<>();
+            for (String r : refs) if (r != null && p.id.equals(Providers.idOf(r))) mine.add(Providers.model(r));
+            org.json.JSONArray models = p.offered(mine.toArray(new String[0]));
             if (models.length() == 0) continue;
             out.add(new String[]{null, p.name});
             for (int i = 0; i < models.length(); i++) {

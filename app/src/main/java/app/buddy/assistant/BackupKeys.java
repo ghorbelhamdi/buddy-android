@@ -27,8 +27,10 @@ final class BackupKeys {
             // (what this phone did after its last restart, and whether its accessibility service is on)
             "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "phone_control_off", "a11y_consent_v3", "a11y_restored_at",
             "bg_why", "bg_why_at", "bg_why_pair", // (why this phone's background mode didn't start)
+            "bg_wireless_ours", // (who switched this phone's Wireless debugging on)
             "bg_shared_power", // (how this phone's hidden screens are powered)
             "bg_mute_repaired", // (this phone's apps an older Buddy left silent have been mended, see HiddenMute)
+            "aside_now", "aside_owed", "aside_last", "aside_off_too", // (Buddy off for an app the user has open on this phone, see Aside)
             "linux_part", // (a file half copied on this phone, which Buddy removes: LinuxFiles)
             // what this phone's OpenCode is signed in to, and the models that brings (its sign-ins stay this phone's)
             "opencode_account", "opencode_go", "opencode_models", "opencode_free_only",
@@ -54,6 +56,7 @@ final class BackupKeys {
             "sms_codes", // (whether sms_list shows codes in messages)
             "bg_fixed", // (the phone's debugging on a port other devices on the network can reach)
             "bg_restart", // (Buddy switching Wireless debugging on by itself after a restart)
+            "aside_debug", // (USB debugging switched off and on again by Buddy)
             "bg_install")); // (installing apps without Android's dialog)
 
     /** Switches of which the stricter counts, with the value that is: a backup's other one isn't taken. */
@@ -76,11 +79,11 @@ final class BackupKeys {
                 "phone_control_off_listed", "routines_hidden", "rules_on", "speak", "speak_pause_media",
                 "tap_to_talk", // (from before tap_action)
                 "term_awake", "thinking_open", "thumb_mini", "update_notices", "voice_cards", "web_screens");
-        taken(Integer.class, "accent", "bx", "by", "helper_version", "menu_peeks", "menu_tips", "onboard_step", "onboard_v",
+        taken(Integer.class, "accent", "aside_closed", "aside_dark", "aside_left", "bx", "by", "helper_version", "menu_peeks", "menu_tips", "onboard_step", "onboard_v",
                 "pruned_for");
         taken(Long.class, "helper_at", "left_chat_at", "update_checked_at", "voice_max_ms", "voice_pause_ms", "watch_until");
         taken(Float.class, "term_font", "thumb_scale", "thumb_x", "thumb_y");
-        taken(Set.class, "busy_chats");
+        taken(Set.class, "aside_apps", "busy_chats");
         taken(String.class, "agents", "agy_models", "assist_mode", "backend", "claude_default", "claude_models",
                 "codex_models", "connection_tab", "copilot_models", "eleven_voice", "eleven_voice_name", "face", "face_anim",
                 "grok_models", "guard_ask", "guard_seen", "helper", "hermes_models", "left_chat", "live_agent",

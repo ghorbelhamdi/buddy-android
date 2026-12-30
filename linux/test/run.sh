@@ -291,6 +291,10 @@ bash ./opencode-db.sh || failed=$((failed + 1))
 n=$((n + 1))
 bash ./skills.sh || failed=$((failed + 1))
 
+# The memory skill: what each agent is told of the user's notes while it is off, on, and in an incognito chat
+n=$((n + 1))
+bash ./memory.sh || failed=$((failed + 1))
+
 # What a project folder may start with Linux tools on and off
 n=$((n + 1))
 bash ./project.sh || failed=$((failed + 1))
@@ -463,7 +467,8 @@ check tools-last-answer-agy "$(allowed)" 'mcp(phone/ask) mcp(phone/share) mcp(ph
 
 # The build note of a model on the phone ends with how this app installs an app (~/.buddy/lite-install.md), and for one
 # that loads its tools, with the group those are in; a lite chat on another service has none. The command tool goes by the
-# name OpenCode has for it (2: shell, 1: bash), but for Qwen4, whose text stays as it was. A rule's run hears of no browser
+# name OpenCode has for it (2: shell, 1: bash). The skill is a file to read: OpenCode 2.6.7 has no skill tool in these
+# chats. A rule's run hears of no browser
 echo '{"name":"This phone","openai":"x","local":true,"models":{"qwen4-35b-a3b":{"name":"Q","window":49152},"gemma":{"name":"G","window":49152}}}' > "$H/.buddy/providers/onphone.json"
 sed 's/This phone/My PC/' "$H/.buddy/providers/onphone.json" > "$H/.buddy/providers/mypc.json"
 printf 'PHONE\n- phone_more_tools has more.\n- Web: phone_browser_open.\n' > "$H/.buddy/lite-prompt.md"
@@ -476,6 +481,7 @@ lite_run() { # lite_run <dev> [service/model]
 got=$(lite_run 1)
 check lite-install "$(grep -o 'inside the folder you start in\. .*' <<<"$got") $(grep -c more_tools <<<"$got") $(grep -c browser <<<"$got")" \
   'inside the folder you start in. Then hand it over. 0 1'
+check lite-skill "$(grep -oF "read the file $H/.agents/skills/android-app/SKILL.md with the read tool" <<<"$got" | wc -l | tr -d ' ') $(grep -c 'skill tool' <<<"$got")" '1 0'
 check lite-rule "$(lite_run rule | grep -c browser)" 0
 lite_note() { # lite_note <dev> [service/model]: the command tool's name, the skill line's end, and if more_tools is named
   local t; t=$(lite_run "$@")
@@ -493,7 +499,7 @@ echo '{"name":"@opencode/cli","version":"2.6.6"}' > "$H/.local/lib/node_modules/
 ln -s "$H/.local/lib/node_modules/@opencode/cli/bin/opencode" "$H/.local/bin/opencode"
 check lite-note-gemma-2 "$(lite_note 1 onphone/gemma)" "shell|$more|1"
 check lite-note-pc-2 "$(lite_note 1 mypc/gemma)" 'shell||1'
-check lite-note-qwen4-2 "$(lite_note 1)" 'bash|inside the folder you start in. Then hand it over.|0'
+check lite-note-qwen4-2 "$(lite_note 1)" 'shell|inside the folder you start in. Then hand it over.|0'
 rm -rf "$H/.local/lib" "$H/.buddy/providers/mypc.json"
 rm -rf "$H/bin/curl" "$H/.local/bin/opencode" "$H/.local/bin/agy" "$H/.buddy/providers/onphone.json" "$H/.buddy/screen-prompt.md" "$H/.buddy/system-prompt.md"
 # Stop, Delete and what an earlier run left, before and beside a run's pid file. The stand-in for Claude Code leaves a

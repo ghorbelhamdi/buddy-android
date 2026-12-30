@@ -61,9 +61,10 @@ final class ScreenTools implements ToolProvider {
     /** What is asked before each touch: the user's rules, the card, the reviewer. */
     private final ScreenGuard safety;
     private final Object lock = new Object();
-    private final List<AccessibilityNodeInfo> lastNodes = new ArrayList<>();
-    /** The display lastNodes were read on. */
-    private int lastNodesDisplay = Display.DEFAULT_DISPLAY;
+    /** Each caller's last read_screen (under lock). */
+    private final Reads<AccessibilityNodeInfo> reads = new Reads<>(AccessibilityNodeInfo::recycle);
+    /** Whose call this is: its chat, or the session outside Buddy (ScreenCall.screenKey). */
+    private static final ThreadLocal<String> READER = new ThreadLocal<>();
     /** What this call's last tap or typing went to: how Buddy notes the step for a routine (see noteStep). */
     private static final ThreadLocal<AccessibilityNodeInfo> REC_NODE = new ThreadLocal<>();
 
@@ -378,6 +379,7 @@ final class ScreenTools implements ToolProvider {
     @Override
     public JSONObject call(String tool, JSONObject a, ScreenCall c) throws Exception {
         REC_NODE.remove();
+        READER.set(c.screenKey());
         // the screen is about to change (not for a routine's list, its noted steps and saving one, which don't use it)
         if (ACTIONS.contains(tool) && (!"routine".equals(tool) || "run".equals(a.optString("action")))) withMarks(m -> m.clear());
         try {
@@ -466,7 +468,7 @@ final class ScreenTools implements ToolProvider {
     /** ScreenLayer.front, for the calling chat: on its hidden screen when it has one. */
     JSONObject front(ScreenCall c) {
         String pkg = frontPkg(c);
-        if (pkg == null) return null;
+        if (pkg == null || host.keptOut().contains(pkg)) return null;
         try {
             return new JSONObject().put("pkg", pkg).put("appName", frontName(c)).put("mode", safety.mode(c, pkg));
         } catch (JSONException | Tools.Disconnected e) { // (the service went away meanwhile: nothing is known then)
@@ -477,7 +479,8 @@ final class ScreenTools implements ToolProvider {
     // ---------------------------------------------------------------- marks
 
     /** ScreenLayer.highlight, for ask: the marks stay until the question is answered. */
-    AutoCloseable highlight(JSONArray targets, java.util.function.Consumer<String> done) throws JSONException {
+    AutoCloseable highlight(JSONArray targets, ScreenCall c, java.util.function.Consumer<String> done) throws JSONException {
+        READER.set(c == null ? null : c.screenKey());
         List<Marks.Mark> marks = marks(targets);
         if (marks.isEmpty()) return null;
         // when every mark is a tap or a switch, seeing them all done answers the question; typing has no clear
@@ -577,10 +580,17 @@ final class ScreenTools implements ToolProvider {
     /** The windows this call reads and touches: the real screen's, or those on the chat's display. */
     List<AccessibilityWindowInfo> windows() {
         int d = Tools.display();
-        if (d == Display.DEFAULT_DISPLAY) return screen().getWindows();
-        List<AccessibilityWindowInfo> l = screen().getWindowsOnAllDisplays().get(d);
-        return l == null ? new ArrayList<>() : l;
+        List<AccessibilityWindowInfo> l = d == Display.DEFAULT_DISPLAY ? screen().getWindows() : screen().getWindowsOnAllDisplays().get(d);
+        if (l == null) return new ArrayList<>();
+        // everything an agent reads or touches is looked up here: with such an app there, it gets nothing of the screen
+        Set<String> kept = host.keptOut();
+        if (!kept.isEmpty()) for (AccessibilityWindowInfo w : l) if (kept.contains(screen().appOf(w))) throw new Halted(KEPT_OUT);
+        return l;
     }
+
+    /** Of an app on ScreenHost.keptOut, which the agent isn't told the name of: the user may have it open themselves. */
+    private static final String KEPT_OUT = "BLOCKED: the app on this screen is one that Buddy switches itself off for, so no agent "
+            + "can work in it. Ask the user to do that part.";
 
     /** This call's hidden screen has no app on it yet (or doesn't exist yet). */
     private boolean ownScreenEmpty(ScreenCall c) {
@@ -610,8 +620,8 @@ final class ScreenTools implements ToolProvider {
             }
             return "You were working on a hidden screen the user can't see, and " + why + ". So Buddy moved "
                     + (app == null ? "your app" : app) + " to the user's real screen: from now on you work there, "
-                    + "until you've made no call for 10 minutes. Element ids changed: call read_screen, then do this "
-                    + "step again.";
+                    + "until you call return_to_background or have made no call for 10 minutes. Element ids changed: "
+                    + "call read_screen, then do this step again.";
         }
         String app;
         try {
@@ -643,9 +653,7 @@ final class ScreenTools implements ToolProvider {
         else if (Boolean.TRUE.equals(Tools.USER_SCREEN.get())) sb.append("This is the user's real screen, read only: your taps and typing go "
                 + "to your own background screen, not here, and these element ids can't be used there.\n");
         synchronized (lock) {
-            for (AccessibilityNodeInfo n : lastNodes) n.recycle();
-            lastNodes.clear();
-            lastNodesDisplay = Tools.display();
+            final List<AccessibilityNodeInfo> lastNodes = reads.anew(READER.get(), Tools.display()).nodes;
             List<AccessibilityWindowInfo> windows = windows();
             boolean keyboard = false;
             String app = null; // the app in front, for its tips
@@ -677,7 +685,7 @@ final class ScreenTools implements ToolProvider {
                         && !ctx.getPackageName().contentEquals(root.getPackageName())
                         && (app == null || w.isActive())) app = root.getPackageName().toString();
                 covers = coversAbove(windows, w);
-                walk(root, sb, 0);
+                walk(root, lastNodes, sb, 0);
                 covers = Collections.emptyList();
             }
             if (keyboard) sb.append("\n(The on-screen keyboard is open.)\n");
@@ -689,7 +697,7 @@ final class ScreenTools implements ToolProvider {
         return sb.toString();
     }
 
-    private void walk(AccessibilityNodeInfo n, StringBuilder sb, int depth) {
+    private void walk(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> lastNodes, StringBuilder sb, int depth) {
         if (n == null || lastNodes.size() >= MAX_NODES) return;
         if (!n.isVisibleToUser()) {
             n.recycle();
@@ -742,7 +750,7 @@ final class ScreenTools implements ToolProvider {
         }
         int count = n.getChildCount();
         for (int i = 0; i < count; i++) {
-            walk(n.getChild(i), sb, interesting ? depth + 1 : depth);
+            walk(n.getChild(i), lastNodes, sb, interesting ? depth + 1 : depth);
         }
     }
 
@@ -860,7 +868,9 @@ final class ScreenTools implements ToolProvider {
         if (!a.has("element")) return null;
         int id = a.optInt("element", -1);
         synchronized (lock) {
-            if (lastNodesDisplay != Tools.display() && !lastNodes.isEmpty()) {
+            final Reads.Read<AccessibilityNodeInfo> read = reads.of(READER.get());
+            final List<AccessibilityNodeInfo> lastNodes = read.nodes;
+            if (read.display != Tools.display() && !lastNodes.isEmpty()) {
                 throw new IllegalArgumentException("Element " + id + " is from the other screen's read. Call read_screen "
                         + "(without screen \"user\") to read the screen you act on.");
             }
@@ -869,7 +879,7 @@ final class ScreenTools implements ToolProvider {
             AccessibilityNodeInfo n = AccessibilityNodeInfo.obtain(lastNodes.get(id));
             // gone since read_screen (a dialog closed, the page changed): say so instead of acting on a stale
             // node, which would also put a pointless approval card in front of the user
-            if (!n.refresh() && (!tap || (n = redrawn(lastNodes.get(id))) == null))
+            if (!n.refresh() && (!tap || (n = redrawn(lastNodes.get(id), lastNodes)) == null))
                 throw new IllegalArgumentException("Element " + id + " is no longer on screen; the screen changed. "
                         + "Call read_screen again.");
             return n;
@@ -881,7 +891,7 @@ final class ScreenTools implements ToolProvider {
      * (Redrawn). Only for a tap, which has the new one checked like any other. Not for typing, where nothing would
      * notice another chat's message field: it reads the same and is in the same place.
      */
-    private AccessibilityNodeInfo redrawn(AccessibilityNodeInfo old) {
+    private AccessibilityNodeInfo redrawn(AccessibilityNodeInfo old, List<AccessibilityNodeInfo> lastNodes) {
         if (lastNodes.size() >= MAX_NODES) return null; // (not all was read: the label may be there twice)
         // what is there now, not what Android remembers of it
         if (android.os.Build.VERSION.SDK_INT >= 33 && !screen().clearCache()) return null;
@@ -1090,7 +1100,16 @@ final class ScreenTools implements ToolProvider {
             out.append(i + 1).append(". ").append(ToolSwitch.refusal(off)).append('\n');
             return false;
         }
-        String held = screen().awaitResume(tool);
+        // (on a hidden screen the user's pause isn't about it, only Stop; on theirs, a batch whose app is to go back to its
+        // hidden screen ends here, see ScreenTurn.leave)
+        final String key = c.screenKey();
+        screen();
+        final boolean[] leaves = {false}; // (once seen it holds for this step, also when the app stays after all)
+        String held = Tools.background() ? RunControl.revoked()
+                : RunControl.awaitResume(tool, true, () -> leaves[0] |= ScreenTurn.leaving(key));
+        if (held == null && leaves[0]) {
+            held = "the user is sending your app back to your hidden background screen. Call read_screen, then carry on.";
+        }
         // a routine finds each target afresh: the user having used the phone doesn't make its steps stale
         if (routine && held != null && held.startsWith("SCREEN CHANGED")) held = null;
         if (held == null) held = host.stopped(c);
@@ -1206,6 +1225,9 @@ final class ScreenTools implements ToolProvider {
                 || low.contains("changes requested") || low.contains("not tapped") || low.contains("not sent")
                 || low.contains("stopped") || (r.contains(NOTHING_CHANGED) && !st.has("until") && !(routine && "scroll".equals(action)))))
             stop = true;
+        if (!stop && Tools.ACTS.contains(tool) && !Tools.background() && host.displays() != null) {
+            host.displays().worked(key, tool.startsWith("open_"));
+        }
         if (!stop && a != null) noteStep(c, tool, a, r);
         // (what it found by its text goes on the line only now: its words aren't the tool's)
         if (a != null && a.has("found") && !r.startsWith("FAILED")) r = "(\"" + a.getString("found") + "\") " + r;
@@ -1909,6 +1931,8 @@ final class ScreenTools implements ToolProvider {
         AccessibilityNodeInfo hit = n != null ? ScreenGuard.nodeAt(windows(), x, y) : safety.hitAt(c, x, y);
         int window = blindWindow(hit, x, y);
         String was = ScreenGuard.says(n != null ? n : hit); // before the card: what the user sees when it comes up
+        AccessibilityNodeInfo row = pickerRow(n != null ? n : hit, longPress);
+        String rowWas = row == null ? null : ScreenGuard.texts(row, false);
         long at = android.os.SystemClock.elapsedRealtime();
         notAsked();
         String blocked = n == null && hit == null ? safety.guardBlind(c, x, y) : safety.guard(c, n, hit);
@@ -1937,6 +1961,10 @@ final class ScreenTools implements ToolProvider {
                 }
                 label = ScreenGuard.buttonLabel(n != null ? n : hit);
                 note = otherButtonNote(n, hit);
+                if (row != null && !note.isEmpty()) row = null; // (something of the picker's own is over it: the touch lands on that)
+                // the click goes to the row itself, wherever it is and whatever the list has put in it since it was judged
+                if (row != null && (!rowWas.equals(ScreenGuard.texts(row, true))
+                        || (n == null && !row.equals(pickerRow(ScreenGuard.nodeAt(windows(), x, y), longPress))))) return CHANGED;
                 break;
             } catch (ScreenGuard.Unread e) { // (nobody asked yet: all of it is looked at again, see tap)
                 if (!Edition.MCP || !look.hasActed() || !again(c, recheck)) throw e;
@@ -1951,9 +1979,23 @@ final class ScreenTools implements ToolProvider {
         p.moveTo(x, y);
         String before = beforeAction();
         copies(c, n != null ? n : hit);
-        boolean ok = gesture(c, p, longPress ? 700 : 60);
+        boolean ok, clicked = false;
+        if (row == null) {
+            ok = gesture(c, p, longPress ? 700 : 60);
+        } else if (!Tools.background() && screen().paused()) {
+            ok = false; // the user took the phone since this call began (see gesture)
+        } else {
+            ScreenService s = touching(c);
+            if (!Tools.background()) s.autoPauser().ownGesture(longPress ? 700 : 60); // (a click tells the marks of a tap too)
+            clicked = true;
+            // never the touch after it: one that says no may have worked, or still come
+            ok = row.performAction(longPress ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK);
+            Thread.sleep(250);
+        }
         if (Edition.MCP) ScreenGuard.did(ok);
         String done = (ok ? (longPress ? "Long-pressed" : "Tapped") : "Gesture was cancelled at") + " (" + x + ", " + y + ")." + note;
+        if (clicked && !ok) return "The app didn't confirm the " + (longPress ? "long press" : "tap") + " at (" + x + ", " + y
+                + "). It may have worked all the same: call read_screen before trying again.";
         if (!ok) return done + " Call read_screen to see the result.";
         String after = afterAction(c, before, 1200);
         return done + (after.isEmpty() ? " Call read_screen to see the result." : after);
@@ -2073,6 +2115,24 @@ final class ScreenTools implements ToolProvider {
         AccessibilityNodeInfo cur = n;
         for (int i = 0; cur != null && i < 8; i++) {
             if (longPress ? cur.isLongClickable() : cur.isClickable()) return cur;
+            cur = ScreenGuard.parent(cur);
+        }
+        return null;
+    }
+
+    /**
+     * Android's file picker (and its Files app): what takes a click at n, else null. Its files and folders ignore touches that
+     * don't come from a real finger, while the rest of it takes them; they do take the click it offers screen readers.
+     */
+    private static AccessibilityNodeInfo pickerRow(AccessibilityNodeInfo n, boolean longPress) {
+        String pkg = n == null ? null : str(n.getPackageName());
+        if (!"com.google.android.documentsui".equals(pkg) && !"com.android.documentsui".equals(pkg)) return null;
+        AccessibilityNodeInfo.AccessibilityAction wanted = longPress
+                ? AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK : AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK;
+        AccessibilityNodeInfo cur = n;
+        for (int i = 0; cur != null && i < 8; i++) {
+            // (by the action, not isLongClickable: the rows offer it without saying they can be held)
+            if (cur.getActionList().contains(wanted)) return cur;
             cur = ScreenGuard.parent(cur);
         }
         return null;
@@ -2508,6 +2568,9 @@ final class ScreenTools implements ToolProvider {
         return ok ? "Pressed " + button + "." + afterAction(c, before, 500) : "Could not press " + button + ".";
     }
 
+    private static final String KEPT_OUT_OPEN = "BLOCKED: Buddy switches itself off while this app is open, so no agent can work in "
+            + "it. Ask the user to do that part.";
+
     private String openApp(ScreenCall c, String query) throws InterruptedException {
         PackageManager pm = ctx.getPackageManager();
         String q = query.trim().toLowerCase(Locale.ROOT);
@@ -2555,6 +2618,7 @@ final class ScreenTools implements ToolProvider {
             Thread.sleep(1500);
             return "Opened " + bestLabel + " for the user, who is back at their chat. Its screens are theirs: you can't read or tap them.";
         }
+        if (host.keptOut().contains(best)) return KEPT_OUT_OPEN;
         Intent launch = pm.getLaunchIntentForPackage(best);
         if (launch == null) return "App " + bestLabel + " cannot be launched.";
         // a team whose members take turns in an app: this one waits while another member has it
@@ -2613,6 +2677,7 @@ final class ScreenTools implements ToolProvider {
         if (to != null && to.activityInfo != null && Ids.ours(to.activityInfo.packageName)
                 && !Prefs.agentsTapBuddy(ctx))
             return "BLOCKED: that link opens Buddy itself. Only the user uses Buddy's screens.";
+        if (to != null && to.activityInfo != null && host.keptOut().contains(to.activityInfo.packageName)) return KEPT_OUT_OPEN;
         if (Tools.background()) {
             if (url.indexOf('\t') >= 0 || url.indexOf('\n') >= 0) return "That's not a link.";
             touching(c);
@@ -2630,6 +2695,7 @@ final class ScreenTools implements ToolProvider {
     }
 
     private JSONObject screenshot(ScreenCall c) throws Exception {
+        if (!host.keptOut().isEmpty()) windows(); // (Halted while one of those is on the screen)
         if (Tools.background()) {
             byte[] jpg = host.displays().frame(ctx, c.screenKey(), 0, 92);
             Bitmap full = jpg == null ? null : android.graphics.BitmapFactory.decodeByteArray(jpg, 0, jpg.length);

@@ -447,7 +447,7 @@
     <string name="hub_still_reading_local">読み込み中… 自分のコンピューターで動くモデルは、特に最初の回答に数分かかることがあります。</string>
     <string name="hub_model_silent">モデルから応答がありませんでした。混み合っている可能性があります。もう一度試すか、このチャットに別のモデルを選んでください。</string>
     <string name="hub_helper_gone">この実行は途中で止まりました。Buddy の Linux でエージェントを動かすヘルパーが停止しました。メッセージをもう一度送ってください。</string>
-    <string name="hub_helper_killed">Android がエージェントのプロセスを終了しました。一部のスマートフォンは、アプリのバックグラウンド プロセスが多くなると停止します(複数のサブエージェントを使うときなど)。動かし続けるには: 設定 → システム → 開発者向けオプション → 子プロセスの制限を無効にする。</string>
+    <string name="hub_helper_killed">Android がエージェントのプロセスを終了しました。一部のスマートフォンは、アプリのバックグラウンド プロセスが多くなると停止します(複数のサブエージェントを使うときなど)。動かし続けるには: 開発者向けオプション → 子プロセスの制限を無効にする。</string>
     <string name="hub_stopping">停止中…</string>
     <string name="hub_stopped">停止しました。</string>
     <string name="hub_interrupted">エージェントの作業中に Android が Buddy を閉じたため、停止しました。</string>
@@ -834,6 +834,7 @@
     <string name="setup_mirror">ダウンロードサーバー</string>
     <string name="setup_mirror_default">標準</string>
     <string name="setup_mirror_info">Buddy の Linux とそのパッケージ、npm でインストールするエージェント（Codex、OpenCode）のダウンロード元です。お使いの地域でインストールが失敗する、または極端に遅い場合を除き、標準のままにしてください。別のサーバーを選ぶと、Buddy の Linux はお使いのネットワークの DNS サーバーも使います。</string>
+    <string name="setup_mirror_models">USTC、TUNA、Aliyun のいずれかを選ぶと、このスマホ用のモデルは、同じファイルがあれば ModelScope から、なければ Hugging Face から取得します。</string>
     <string name="setup_mirror_default_sub">Alpine と npm の公式サーバー</string>
     <string name="setup_mirror_china">中国本土</string>
     <string name="setup_mirror_russia">ロシア</string>
@@ -1405,10 +1406,6 @@
     <string name="share_title">Buddy と共有</string>
     <string name="share_new_chat">%1$s で新しいチャット</string>
     <string name="share_new_chat_other">別のエージェントと新しいチャット</string>
-    <string name="usage_five">5時間 %1$d%% · %2$s にリセット</string>
-    <string name="usage_week">週間 %1$d%% · %2$s にリセット</string>
-    <string name="usage_five_short">5時間 %1$d%%</string>
-    <string name="usage_week_short">週 %1$d%%</string>
     <string name="usage_warn_five">プランの5時間の上限の %1$d%% を使いました。%2$s にリセットされます。</string>
     <string name="usage_warn_week">プランの週間上限の %1$d%% を使いました。%2$s にリセットされます。</string>
     <string name="usage_window_five">5時間枠: 残り%1$d%%</string>
@@ -1531,16 +1528,22 @@
     <string name="backup_title">バックアップと引っ越し</string>
     <string name="backup_row">チャットと設定を 1 つのファイルに</string>
     <string name="backup_last">前回のバックアップ：%1$s</string>
-    <string name="backup_last_where">Downloads/Buddy に %1$s</string>
+    <string name="backup_lead">1 つのファイルとして Downloads/Buddy に保存します。</string>
+    <string name="backup_lead_where">この端末でも別の端末でも復元できます。</string>
     <string name="backup_has">バックアップに含まれるもの</string>
-    <string name="backup_has_chats">チャット、画像、設定</string>
-    <string name="backup_has_rules">ルールとスキル</string>
-    <string name="backup_has_agents">エージェントのプロジェクトと記録</string>
+    <string name="backup_pictures">画像</string>
+    <string name="backup_projects">エージェントのプロジェクト</string>
+    <string name="backup_kept">各会話についてエージェントが残す内容</string>
     <string name="backup_has_not">含まれないもの</string>
-    <string name="backup_not_keys">サインイン情報と API キー（復元後にもう一度サインイン）</string>
-    <string name="backup_not_builds">プロジェクトのビルドフォルダ</string>
+    <string name="backup_signins">サインイン情報</string>
+    <string name="backup_signins_again">復元後にもう一度サインイン</string>
+    <string name="backup_keys_again">復元後にもう一度追加</string>
+    <string name="backup_builds">ビルドフォルダ</string>
+    <string name="backup_builds_out">プロジェクトには含まれません</string>
     <string name="backup_intro">チャット、設定、ルール、画像、スキル、エージェントのプロジェクト、各会話についてエージェントが残している内容を、Downloads/Buddy の 1 つのファイルに保存します。この端末でも別の端末でも復元できます。</string>
     <string name="backup_left_out">ログイン情報と API キーは含まれません。復元後にもう一度ログインし、キーを追加してください。プロジェクトのビルドフォルダも含まれません。</string>
+    <string name="backup_hermes">Hermes 自身のメモリ、スキル、チャットの記録はバックアップに含まれません。Hermes とのチャットは含まれます。復元後、そのチャットで次にメッセージを送ると、そのチャットの内容を Buddy が Hermes に伝えます。</string>
+    <string name="backup_passwords">プロジェクトのファイルに保存されたパスワードやキーは含まれます。信頼できる人とだけ共有してください。</string>
     <string name="backup_now">今すぐバックアップ</string>
     <string name="backup_restore">バックアップから復元</string>
     <string name="backup_restore_short">このスマートフォンのチャットと設定を置き換えます</string>
@@ -1649,6 +1652,7 @@
     <string name="chat_context_help">いっぱいになると、%1$s が古いメッセージを自動で要約して空きを作ります。</string>
     <string name="chat_context_compact">今すぐ圧縮</string>
     <string name="hub_compacting">会話を圧縮しています…</string>
+    <string name="hub_trying_again">再試行中（%1$d/%2$d）：%3$s</string>
     <string name="hub_compacted">会話を圧縮しました: %1$s → %2$s トークン</string>
     <string name="signin_api_models_none">サービスはモデルを返しませんでした。</string>
     <string name="setup_step_signin_api_key">API キーも使えます。「ログイン」をタップしてください。</string>
@@ -1725,6 +1729,9 @@
     <string name="heat_slider">スマホの温度の上限</string>
     <string name="heat_cooler">45° · 低めで遅い</string>
     <string name="heat_warmer">55° · 高めで速い</string>
+    <string name="onphone_screen">Qwen4の作業中は画面をオンのままにする</string>
+    <string name="onphone_screen_info">ロック中はスマホが自ら速度を落とし、Qwen4も遅くなるため、作業中はロックせず、触れていないときは画面を暗くします。</string>
+    <string name="onphone_screen_info_chat">ロック中はスマホが自ら速度を落とし、Qwen4も遅くなるため、画面にチャットを開いている間は、作業中にロックしません。</string>
     <string name="preload_title">事前読み込み</string>
     <string name="preload_info">事前に読み込んでおくと、チャットの指示を読む時間を省けます。最初の回答が数分ではなく数秒で始まります。</string>
     <string name="preload_phone">スマホ操作のチャット</string>
@@ -1785,7 +1792,34 @@
     <string name="onphone_delete_part">ダウンロード済みの分を削除（%1$s）</string>
     <string name="onphone_delete_title">%s を削除しますか？</string>
     <string name="onphone_delete_text">スマホから削除されます。いつでもまたダウンロードできます。</string>
-    <string name="onphone_source">エンジンは GitHub にある llama.cpp の公式 Android ビルド（%s）、モデルは Hugging Face から取得します。Buddy は各ダウンロードをチェックサムで確認します。</string>
+    <string name="onphone_add">自分のモデルを追加</string>
+    <string name="onphone_add_sub">Hugging Face のリンク、またはこのスマホにある GGUF ファイルから</string>
+    <string name="onphone_add_text">Hugging Face にあるモデルのリンクを貼り付けるか、このスマホにある GGUF ファイルを選んでください。ファイルは Buddy がコピーを作るので、元のファイルはその後削除できます。チャット用に作られたモデルが必要です。信頼できるモデルだけを追加してください。</string>
+    <string name="onphone_add_pick">ファイルを選択</string>
+    <string name="onphone_copying">コピー中… %1$d%%</string>
+    <string name="onphone_own_note">ファイルから追加したモデルです。</string>
+    <string name="onphone_own_delete">Buddy のコピーがスマホから削除されます。もう一度追加するには、モデルのファイルが必要です。</string>
+    <string name="onphone_own_gone">モデル「%1$s」はこのスマホから削除されました。このチャットで別のモデルを選んでください。</string>
+    <string name="onphone_own_gone_default">設定で %2$s のデフォルトのモデルを選び直してください。「%1$s」は削除されました。</string>
+    <string name="onphone_add_same">このモデルはすでにあります：%1$s</string>
+    <string name="onphone_add_not_gguf">Buddy が読み取れる GGUF ファイルではありません。</string>
+    <string name="onphone_add_damaged">このファイルは不完全か、壊れています。</string>
+    <string name="onphone_add_part">これは分割されたモデルの一部です。分割されたモデルは、Hugging Face のリンクからだけ追加できます。</string>
+    <string name="onphone_add_extra">これはモデル本体ではなく、ビジョンプロジェクターやアダプターなど、モデルと一緒に使うファイルです。</string>
+    <string name="onphone_add_no_chat">このモデルはチャット用ではありません。</string>
+    <string name="onphone_add_small">このモデルのコンテキストは %1$s トークンです。Buddy には少なくとも %2$s 必要です。</string>
+    <string name="onphone_link">Hugging Face のリンク</string>
+    <string name="onphone_link_show">ファイルを表示</string>
+    <string name="onphone_link_bad">これは Hugging Face のモデルへのリンクではありません。ほかのサイトのモデルは、ブラウザでファイルをダウンロードしてから、ここで選んでください。</string>
+    <string name="onphone_link_none">このリンクに、Hugging Face の公開モデルはありません。</string>
+    <string name="onphone_link_gated">Hugging Face では、先にログインしてこのモデルの利用条件に同意する必要があります。ブラウザでダウンロードしてから、ここでファイルを選んでください。</string>
+    <string name="onphone_link_no_files">Buddy で使える GGUF ファイルがここにはありません。名前に「GGUF」が付いたバージョンを探してください。</string>
+    <string name="onphone_link_license">ライセンス：%1$s</string>
+    <string name="onphone_link_no_license">ページにライセンスの記載がありません。</string>
+    <string name="onphone_link_same">すでにリストにあります：%1$s</string>
+    <string name="onphone_link_note">Hugging Face（%1$s）から追加したモデルです。</string>
+    <string name="onphone_link_delete">スマホから削除され、このリストからも消えます。もう一度追加するには、モデルのリンクが必要です。</string>
+    <string name="onphone_source">エンジンは GitHub にある llama.cpp の公式 Android ビルド（%s）、ダウンロードするモデルは Hugging Face から取得します。Buddy は各ダウンロードをチェックサムで確認します。</string>
     <string name="onphone_service">このスマホ</string>
     <string name="onphone_note_gemma_e2b">Snapdragon の NPU で速く、1 ステップの簡単な依頼向け。</string>
     <string name="onphone_note_gemma_e2b_buddy">スマートフォンを操作できるように学習済み：アプリでの作業に。</string>
@@ -2816,6 +2850,32 @@
     <string name="work_ran">%1$s を実行しました</string>
     <string name="work_ran_any">コマンドを実行しました</string>
     <string name="work_web_searched">ウェブで「%1$s」を検索しました</string>
+    <string name="web_searching">ウェブを検索中</string>
+    <string name="web_searched">ウェブを検索しました</string>
+    <plurals name="web_searches">
+        <item quantity="other">%d 件の検索</item>
+    </plurals>
+    <plurals name="web_pages_read">
+        <item quantity="other">%d ページ読み取り</item>
+    </plurals>
+    <plurals name="web_failed">
+        <item quantity="other">%d 件失敗</item>
+    </plurals>
+    <plurals name="web_found_pages">
+        <item quantity="other">%d ページ見つかりました</item>
+    </plurals>
+    <plurals name="web_in_searches">
+        <item quantity="other">%d 件の検索で</item>
+    </plurals>
+    <string name="web_found">%2$s %1$s</string>
+    <string name="web_and">%1$s、%2$s</string>
+    <string name="web_read">読み取り済み</string>
+    <string name="web_linked">回答にリンクあり</string>
+    <plurals name="web_more">
+        <item quantity="other">%1$s、他 %2$d 件</item>
+    </plurals>
+    <string name="web_open_list">検索と閲覧の内容を表示</string>
+    <string name="web_close_list">検索と閲覧の内容を隠す</string>
     <string name="work_opening">%1$s を開いています</string>
     <string name="work_opened">%1$s を開きました</string>
     <string name="work_page_read">ページを読みました</string>

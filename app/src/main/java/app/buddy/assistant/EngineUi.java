@@ -459,6 +459,15 @@ final class EngineUi {
                     && ("loading".equals(p.phase) || OnPhone.serving(ses.id)) && !next;
         }
 
+        /** What the model writes now: its thoughts, a file, a command, else its answer. */
+        static String writes(Context c, Sessions.Session ses) {
+            if (ses.answer != null && ses.answer.mind != null && ses.answer.mind.thinking) return c.getString(R.string.hub_thinking);
+            String command = c.getString(R.string.work_writing_command);
+            if (command.equals(ses.status)) return command;
+            for (int i = ses.open.size() - 1; i >= 0; i--) if (ses.open.get(i).draft && !ses.open.get(i).written) return ses.open.get(i).now;
+            return c.getString(R.string.engine_title_writing);
+        }
+
         static boolean reads(Sessions.Session ses, Sessions.Session busy) {
             return busy == null && ses.running && OnPhone.chat(ses);
         }
@@ -491,6 +500,7 @@ final class EngineUi {
             boolean folded = folded(ses.id);
             if (foldedDrawn == null || foldedDrawn != folded) fold(folded); // (folded or opened in the other place)
             if (live) update(p);
+            if (live && "writing".equals(p.phase)) title.setText(writes(c, ses));
             shown = live || kept || (asking && shown);
             // Between requests the slim working line already says what is happening and has Stop.
             view.setVisibility(live || kept && !folded ? View.VISIBLE : View.GONE);
@@ -564,7 +574,7 @@ final class EngineUi {
                     float part = Math.min(1f, (float) p.reused / p.prompt);
                     speed.label.setText(R.string.engine_reused_label);
                     speed.value.setText(valueUnit(c, String.valueOf(Math.round(100 * part)), "%"));
-                    reusedBar.set(new float[]{part, 1 - part}, new int[]{Theme.withAlpha(ACCENT, 0x73), ACCENT});
+                    reusedBar.set(new float[]{part, 1 - part}, new int[]{ACCENT, Theme.blend(TEXT, CARD2, 0.12f)});
                 }
             }
             if (reading) speed.view.setVisibility(View.VISIBLE);

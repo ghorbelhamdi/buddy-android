@@ -587,7 +587,7 @@
     <!-- "the top of the chat" = the model chip under the chat title. -->
     <string name="hub_model_silent">Mô hình không trả lời. Có thể nó đang bận: hãy thử lại, hoặc chọn mô hình khác cho cuộc trò chuyện này.</string>
     <string name="hub_helper_gone">Lần chạy này đã bị ngắt: trình trợ giúp chạy tác nhân trong Linux của Buddy đã dừng. Hãy gửi lại tin nhắn của bạn.</string>
-    <string name="hub_helper_killed">Android đã kết thúc các tiến trình của tác nhân. Một số điện thoại dừng tiến trình nền của ứng dụng khi có quá nhiều, ví dụ với nhiều tác nhân phụ. Để chúng tiếp tục chạy: Cài đặt → Hệ thống → Tùy chọn cho nhà phát triển → Tắt các hạn chế đối với tiến trình con.</string>
+    <string name="hub_helper_killed">Android đã kết thúc các tiến trình của tác nhân. Một số điện thoại dừng tiến trình nền của ứng dụng khi có quá nhiều, ví dụ với nhiều tác nhân phụ. Để chúng tiếp tục chạy: Tùy chọn cho nhà phát triển → Tắt các hạn chế đối với tiến trình con.</string>
     <!-- Status after the user taps Stop. -->
     <string name="hub_stopping">Đang dừng…</string>
     <!-- Note after the task was stopped. -->
@@ -1119,6 +1119,7 @@
     <string name="setup_mirror">Máy chủ tải xuống</string>
     <string name="setup_mirror_default">Mặc định</string>
     <string name="setup_mirror_info">Nơi tải Linux của Buddy, các gói của nó và những tác nhân cài bằng npm (Codex, OpenCode). Hãy để Mặc định, trừ khi việc cài đặt ở chỗ bạn bị lỗi hoặc rất chậm. Khi dùng máy chủ khác, Linux của Buddy cũng dùng máy chủ DNS của chính mạng bạn.</string>
+    <string name="setup_mirror_models">Với USTC, TUNA hoặc Aliyun, mô hình cho điện thoại này được tải từ ModelScope nếu ở đó có cùng tệp, nếu không thì từ Hugging Face.</string>
     <string name="setup_mirror_default_sub">Máy chủ của chính Alpine và npm</string>
     <string name="setup_mirror_china">Trung Quốc đại lục</string>
     <string name="setup_mirror_russia">Nga</string>
@@ -1885,10 +1886,6 @@
     <string name="share_title">Chia sẻ với Buddy</string>
     <string name="share_new_chat">Trò chuyện mới với %1$s</string>
     <string name="share_new_chat_other">Trò chuyện mới với agent khác</string>
-    <string name="usage_five">5 giờ %1$d%% · đặt lại lúc %2$s</string>
-    <string name="usage_week">tuần %1$d%% · đặt lại lúc %2$s</string>
-    <string name="usage_five_short">5g %1$d%%</string>
-    <string name="usage_week_short">tuần %1$d%%</string>
     <string name="usage_warn_five">Bạn đã dùng %1$d%% hạn mức 5 giờ của gói. Hạn mức sẽ đặt lại lúc %2$s.</string>
     <string name="usage_warn_week">Bạn đã dùng %1$d%% hạn mức hằng tuần của gói. Hạn mức sẽ đặt lại vào %2$s.</string>
     <string name="usage_window_five">Khung 5 giờ: còn %1$d%%</string>
@@ -2093,16 +2090,22 @@
     <string name="backup_title">Sao lưu và chuyển máy</string>
     <string name="backup_row">Cuộc trò chuyện và cài đặt của bạn trong một tệp</string>
     <string name="backup_last">Bản sao lưu gần nhất: %1$s</string>
-    <string name="backup_last_where">%1$s trong Downloads/Buddy</string>
+    <string name="backup_lead">Một tệp, lưu trong Downloads/Buddy.</string>
+    <string name="backup_lead_where">Khôi phục tại đây hoặc trên điện thoại khác.</string>
     <string name="backup_has">Có trong bản sao lưu</string>
-    <string name="backup_has_chats">Trò chuyện, hình ảnh và cài đặt</string>
-    <string name="backup_has_rules">Quy tắc và kỹ năng</string>
-    <string name="backup_has_agents">Dự án và bản ghi của agent</string>
+    <string name="backup_pictures">Ảnh</string>
+    <string name="backup_projects">Dự án của các agent</string>
+    <string name="backup_kept">Những gì agent lưu về từng cuộc hội thoại</string>
     <string name="backup_has_not">Không có trong đó</string>
-    <string name="backup_not_keys">Đăng nhập và khóa API: đăng nhập lại sau khi khôi phục</string>
-    <string name="backup_not_builds">Thư mục build của các dự án</string>
+    <string name="backup_signins">Đăng nhập</string>
+    <string name="backup_signins_again">Đăng nhập lại sau khi khôi phục</string>
+    <string name="backup_keys_again">Thêm lại sau khi khôi phục</string>
+    <string name="backup_builds">Thư mục build</string>
+    <string name="backup_builds_out">Không kèm trong dự án</string>
     <string name="backup_intro">Lưu các cuộc trò chuyện, cài đặt, quy tắc, ảnh, kỹ năng, dự án của agent và những gì chúng lưu về từng cuộc hội thoại vào một tệp trong Downloads/Buddy. Khôi phục tại đây hoặc trên điện thoại khác.</string>
     <string name="backup_left_out">Thông tin đăng nhập và khóa API không có trong tệp: hãy đăng nhập lại và thêm khóa sau khi khôi phục. Dự án không kèm thư mục build.</string>
+    <string name="backup_hermes">Bộ nhớ, kỹ năng và bản ghi trò chuyện của riêng Hermes không có trong bản sao lưu. Các cuộc trò chuyện của bạn với Hermes thì có: khi bạn nhắn tiếp trong một cuộc trò chuyện đó sau khi khôi phục, Buddy cho Hermes biết những gì đã được nói trong cuộc trò chuyện ấy.</string>
+    <string name="backup_passwords">Mật khẩu và khóa lưu trong tệp dự án của bạn có trong bản sao lưu: chỉ chia sẻ với người bạn tin tưởng.</string>
     <string name="backup_now">Sao lưu ngay</string>
     <string name="backup_restore">Khôi phục từ bản sao lưu</string>
     <string name="backup_restore_short">Thay thế trò chuyện và cài đặt trên điện thoại này</string>
@@ -2129,6 +2132,7 @@
     <string name="chat_context_help">Khi đầy, %1$s sẽ tự tóm tắt các tin nhắn cũ để có thêm chỗ.</string>
     <string name="chat_context_compact">Thu gọn ngay</string>
     <string name="hub_compacting">Đang thu gọn cuộc trò chuyện…</string>
+    <string name="hub_trying_again">Đang thử lại (%1$d/%2$d): %3$s</string>
     <string name="hub_compacted">Đã thu gọn cuộc trò chuyện: %1$s → %2$s token</string>
     <string name="signin_api_models_none">Dịch vụ không liệt kê mô hình nào.</string>
     <string name="setup_step_signin_api_key">Bạn cũng có thể dùng khóa API: chạm Đăng nhập.</string>
@@ -2205,6 +2209,9 @@
     <string name="heat_slider">Điện thoại được nóng đến mức nào</string>
     <string name="heat_cooler">45° · mát hơn, chậm hơn</string>
     <string name="heat_warmer">55° · ấm hơn, nhanh hơn</string>
+    <string name="onphone_screen">Giữ màn hình sáng khi Qwen4 làm việc</string>
+    <string name="onphone_screen_info">Khi bị khóa, điện thoại tự chạy chậm lại và Qwen4 cũng vậy, nên trong lúc đó máy không khóa và màn hình tối bớt khi bạn không chạm vào.</string>
+    <string name="onphone_screen_info_chat">Khi bị khóa, điện thoại tự chạy chậm lại và Qwen4 cũng vậy, nên trong lúc đó máy không khóa, miễn là có một cuộc trò chuyện đang mở trên màn hình.</string>
     <string name="preload_title">Nạp trước</string>
     <string name="preload_info">Cuộc trò chuyện đã nạp trước không phải đọc lại hướng dẫn: câu trả lời đầu tiên bắt đầu sau vài giây, không phải vài phút.</string>
     <string name="preload_phone">Trò chuyện dùng điện thoại</string>
@@ -2265,7 +2272,34 @@
     <string name="onphone_delete_part">Xóa phần đã tải về (%1$s)</string>
     <string name="onphone_delete_title">Xóa %s?</string>
     <string name="onphone_delete_text">Mô hình sẽ bị xóa khỏi điện thoại. Bạn có thể tải lại bất cứ lúc nào.</string>
-    <string name="onphone_source">Bộ máy là bản Android chính thức của llama.cpp (%s) trên GitHub; các mô hình lấy từ Hugging Face. Buddy kiểm tra mỗi lần tải bằng mã checksum.</string>
+    <string name="onphone_add">Thêm mô hình của bạn</string>
+    <string name="onphone_add_sub">Từ liên kết Hugging Face hoặc một tệp GGUF trên điện thoại này</string>
+    <string name="onphone_add_text">Dán liên kết đến một mô hình trên Hugging Face, hoặc chọn một tệp GGUF trên điện thoại này: Buddy tạo một bản sao của tệp, nên sau đó bạn có thể xóa tệp gốc. Mô hình phải dành cho trò chuyện. Chỉ thêm những mô hình bạn tin tưởng.</string>
+    <string name="onphone_add_pick">Chọn tệp</string>
+    <string name="onphone_copying">Đang chép… %1$d%%</string>
+    <string name="onphone_own_note">Do bạn thêm từ một tệp.</string>
+    <string name="onphone_own_delete">Bản sao của Buddy sẽ bị xóa khỏi điện thoại. Để thêm lại mô hình, bạn cần có tệp của nó.</string>
+    <string name="onphone_own_gone">Mô hình “%1$s” đã bị xóa khỏi điện thoại này. Hãy chọn mô hình khác cho cuộc trò chuyện này.</string>
+    <string name="onphone_own_gone_default">Hãy chọn Mô hình mặc định khác cho %2$s trong Cài đặt: “%1$s” đã bị xóa.</string>
+    <string name="onphone_add_same">Mô hình này đã có ở đây: %1$s.</string>
+    <string name="onphone_add_not_gguf">Đây không phải là tệp GGUF mà Buddy đọc được.</string>
+    <string name="onphone_add_damaged">Tệp này không đầy đủ hoặc bị hỏng.</string>
+    <string name="onphone_add_part">Đây là một phần của mô hình bị chia nhỏ. Buddy chỉ có thể thêm mô hình bị chia nhỏ bằng liên kết Hugging Face của nó.</string>
+    <string name="onphone_add_extra">Đây không phải là mô hình đầy đủ, chỉ là phần đi kèm một mô hình, như bộ chiếu hình ảnh hoặc bộ điều hợp.</string>
+    <string name="onphone_add_no_chat">Mô hình này không dành cho trò chuyện.</string>
+    <string name="onphone_add_small">Mô hình này được làm cho ngữ cảnh %1$s token. Buddy cần ít nhất %2$s.</string>
+    <string name="onphone_link">Liên kết Hugging Face</string>
+    <string name="onphone_link_show">Hiện các tệp</string>
+    <string name="onphone_link_bad">Đây không phải là liên kết đến một mô hình trên Hugging Face. Nếu mô hình ở trang khác, hãy tải tệp của nó bằng trình duyệt rồi chọn tệp ở đây.</string>
+    <string name="onphone_link_none">Không có mô hình công khai nào của Hugging Face ở liên kết này.</string>
+    <string name="onphone_link_gated">Hugging Face yêu cầu bạn đăng nhập và chấp nhận điều khoản của mô hình này trước. Hãy tải mô hình bằng trình duyệt rồi chọn tệp ở đây.</string>
+    <string name="onphone_link_no_files">Ở đây không có tệp GGUF nào Buddy dùng được. Hãy tìm một phiên bản của mô hình có “GGUF” trong tên.</string>
+    <string name="onphone_link_license">Giấy phép: %1$s</string>
+    <string name="onphone_link_no_license">Trang không ghi giấy phép nào.</string>
+    <string name="onphone_link_same">Đã có trong danh sách: %1$s</string>
+    <string name="onphone_link_note">Do bạn thêm từ Hugging Face (%1$s).</string>
+    <string name="onphone_link_delete">Mô hình sẽ bị xóa khỏi điện thoại và khỏi danh sách này. Để thêm lại, bạn cần có liên kết của nó.</string>
+    <string name="onphone_source">Bộ máy là bản Android chính thức của llama.cpp (%s) trên GitHub; các mô hình để tải về lấy từ Hugging Face. Buddy kiểm tra mỗi lần tải bằng mã checksum.</string>
     <string name="onphone_service">Trên điện thoại này</string>
     <string name="onphone_note_gemma_e2b">Nhanh trên NPU Snapdragon: cho yêu cầu đơn giản, một bước.</string>
     <string name="onphone_note_gemma_e2b_buddy">Được huấn luyện để dùng điện thoại: cho các việc trong ứng dụng của bạn.</string>
@@ -3296,6 +3330,32 @@
     <string name="work_ran">Đã chạy %1$s</string>
     <string name="work_ran_any">Đã chạy một lệnh</string>
     <string name="work_web_searched">Đã tìm \"%1$s\" trên web</string>
+    <string name="web_searching">Đang tìm trên web</string>
+    <string name="web_searched">Đã tìm trên web</string>
+    <plurals name="web_searches">
+        <item quantity="other">%d lượt tìm kiếm</item>
+    </plurals>
+    <plurals name="web_pages_read">
+        <item quantity="other">đã đọc %d trang</item>
+    </plurals>
+    <plurals name="web_failed">
+        <item quantity="other">%d thất bại</item>
+    </plurals>
+    <plurals name="web_found_pages">
+        <item quantity="other">Tìm thấy %d trang</item>
+    </plurals>
+    <plurals name="web_in_searches">
+        <item quantity="other">trong %d lượt tìm kiếm</item>
+    </plurals>
+    <string name="web_found">%1$s %2$s</string>
+    <string name="web_and">%1$s, %2$s</string>
+    <string name="web_read">Đã đọc</string>
+    <string name="web_linked">có liên kết trong câu trả lời</string>
+    <plurals name="web_more">
+        <item quantity="other">%1$s và %2$d trang khác</item>
+    </plurals>
+    <string name="web_open_list">Xem những gì đã tìm và đọc</string>
+    <string name="web_close_list">Ẩn những gì đã tìm và đọc</string>
     <string name="work_opening">Đang mở %1$s</string>
     <string name="work_opened">Đã mở %1$s</string>
     <string name="work_page_read">Đã đọc trang</string>

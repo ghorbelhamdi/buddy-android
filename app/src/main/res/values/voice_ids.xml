@@ -9,4 +9,6 @@
     <item name="thumb_of" type="id" />
     <!-- a chat header pill: from which step of PillFit it is its icon only -->
     <item name="pill_step" type="id" />
+    <!-- the message a view in the bubble's list is of (Bubble.drawing) -->
+    <item name="drawn_msg" type="id" />
 </resources>

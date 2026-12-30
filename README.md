@@ -17,6 +17,8 @@
   <sub>#1 on GitHub Trending for Java</sub>
 </p>
 
+<p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>
+
 # Buddy
 
 **A floating chat bubble that lets Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi use your Android phone.**
@@ -55,6 +57,7 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 | **Teams** | Several agents in one chat, each on its own agent and model ("Claude Code leads, Codex builds, Pi checks"): pick a shape (leader + workers, pipeline, doer + checker), and the chat's agent leads. Or just ask: "compare this on eBay, Amazon and AliExpress" and it adds members that each work in an app on a hidden screen of their own, at the same time. Each answers in the chat in its own colour; you see every member's screen in the team panel. |
 | **Background browser** | Web pages in a browser inside Buddy, without taking over your screen, even while the phone is locked. Watch and use it live in the chat; it marks what you need to do (sign in, a captcha) and never types your passwords. |
 | **Routines** | "Save that as a routine": the steps of a task the agent did, run again in seconds from Settings, with blanks for what changes (a name, a time). Same checks and cards as the agent. |
+| **Memory** | "Remember this", and later chats know it. Off until you turn it on; plain text notes you can read, change and delete. |
 | **On your computer** | Your chats, cards, files and the phone's screens in a browser on your computer, straight from the phone over Tailscale: no account, no server. Agents can also run commands on your computer over SSH, each one approved first. |
 | **On your watch** | Talk to Buddy from a Wear OS watch, follow a chat, stop it and answer its questions, over Bluetooth to your own phone. Get [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk); with Buddy Code, the watch app is also on Google Play, in a closed test: [how to set it up](docs/WATCH.md). |
 | **Files** | Browse Buddy's Linux, upload files of any size from the phone or your computer, and take out what agents made. Give a chat a project folder to work in. |

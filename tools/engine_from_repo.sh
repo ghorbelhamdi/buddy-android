@@ -17,6 +17,14 @@ git -C "$src" fetch -q origin
 git -C "$src" -c advice.detachedHead=false checkout -q --force "$commit"
 git -C "$src" clean -qfdx
 full=$(git -C "$src" rev-parse HEAD)
+# The pinned engine must hold everything the last release's had: a pin moved to a branch that began earlier would take
+# fixes away again. (Only where that release's tag and commit are known: a shallow clone has neither.)
+last=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+released=$( [[ -n $last ]] && git show "$last:tools/ENGINE_COMMIT" 2>/dev/null | tr -d ' \n' || true)
+if [[ $released =~ ^[0-9a-f]{40}$ ]] && git -C "$src" cat-file -e "$released^{commit}" 2>/dev/null \
+    && ! git -C "$src" merge-base --is-ancestor "$released" "$full"; then
+  echo "tools/ENGINE_COMMIT: $full doesn't contain $released, the engine of $last" >&2; exit 1
+fi
 pkg=$cache/android-${full:0:12}
 if [[ ! -f $pkg/SHA256SUMS ]]; then
   echo "Building the engine at ${full:0:12}"

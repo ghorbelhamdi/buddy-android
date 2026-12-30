@@ -541,7 +541,7 @@
     <!-- "the top of the chat" = the model chip under the chat title. -->
     <string name="hub_model_silent">模型没有回复，可能正忙。请重试，或为这个对话选择其他模型。</string>
     <string name="hub_helper_gone">本次运行被中断：在 Buddy 的 Linux 中运行智能体的助手已停止。请重新发送消息。</string>
-    <string name="hub_helper_killed">Android 结束了智能体的进程。有些手机会在应用的后台进程过多时将其停止，例如同时运行多个子智能体。要让它们继续运行：设置 → 系统 → 开发者选项 → 停用子进程限制。</string>
+    <string name="hub_helper_killed">Android 结束了智能体的进程。有些手机会在应用的后台进程过多时将其停止，例如同时运行多个子智能体。要让它们继续运行：开发者选项 → 停用子进程限制。</string>
     <!-- Status after the user taps Stop. -->
     <string name="hub_stopping">正在停止…</string>
     <!-- Note after the task was stopped. -->
@@ -1060,6 +1060,7 @@
     <string name="setup_mirror">下载服务器</string>
     <string name="setup_mirror_default">默认</string>
     <string name="setup_mirror_info">Buddy 的 Linux、软件包以及通过 npm 安装的智能体（Codex、OpenCode）的下载来源。除非你所在的地方安装失败或非常慢，否则请保持默认。选用其他服务器后，Buddy 的 Linux 还会使用你当前网络的 DNS 服务器。</string>
+    <string name="setup_mirror_models">选用 USTC、TUNA 或 Aliyun 时，如果 ModelScope（魔搭）有相同的文件，本机模型就从那里下载，否则从 Hugging Face 下载。</string>
     <string name="setup_mirror_default_sub">Alpine 和 npm 的官方服务器</string>
     <string name="setup_mirror_china">中国大陆</string>
     <string name="setup_mirror_russia">俄罗斯</string>
@@ -1751,10 +1752,6 @@
     <string name="share_title">分享给 Buddy</string>
     <string name="share_new_chat">与 %1$s 新建对话</string>
     <string name="share_new_chat_other">与其他智能体开始新对话</string>
-    <string name="usage_five">5 小时 %1$d%% · %2$s 重置</string>
-    <string name="usage_week">每周 %1$d%% · %2$s 重置</string>
-    <string name="usage_five_short">5 小时 %1$d%%</string>
-    <string name="usage_week_short">每周 %1$d%%</string>
     <string name="usage_warn_five">你已用掉套餐 5 小时额度的 %1$d%%，将在 %2$s 重置。</string>
     <string name="usage_warn_week">你已用掉套餐每周额度的 %1$d%%，将在 %2$s 重置。</string>
     <string name="usage_window_five">5 小时窗口：剩余 %1$d%%</string>
@@ -1877,16 +1874,22 @@
     <string name="backup_title">备份与迁移</string>
     <string name="backup_row">你的对话和设置存成一个文件</string>
     <string name="backup_last">上次备份：%1$s</string>
-    <string name="backup_last_where">%1$s，位于 Downloads/Buddy</string>
+    <string name="backup_lead">一个文件，保存在 Downloads/Buddy 中。</string>
+    <string name="backup_lead_where">可在这里或另一部手机上恢复。</string>
     <string name="backup_has">备份包含</string>
-    <string name="backup_has_chats">对话、图片和设置</string>
-    <string name="backup_has_rules">规则和技能</string>
-    <string name="backup_has_agents">智能体的项目和记录</string>
+    <string name="backup_pictures">图片</string>
+    <string name="backup_projects">智能体的项目</string>
+    <string name="backup_kept">智能体为每段对话保留的内容</string>
     <string name="backup_has_not">不包含</string>
-    <string name="backup_not_keys">登录信息和 API 密钥：恢复后请重新登录</string>
-    <string name="backup_not_builds">项目的构建文件夹</string>
+    <string name="backup_signins">登录信息</string>
+    <string name="backup_signins_again">恢复后请重新登录</string>
+    <string name="backup_keys_again">恢复后请重新添加</string>
+    <string name="backup_builds">构建文件夹</string>
+    <string name="backup_builds_out">不包含在项目中</string>
     <string name="backup_intro">将你的对话、设置、规则、图片、技能、智能体的项目以及它们为每段对话保留的内容保存到 Downloads/Buddy 中的一个文件里。可在这里或另一部手机上恢复。</string>
     <string name="backup_left_out">不包含登录信息和 API 密钥：恢复后请重新登录并添加密钥。项目不包含构建文件夹。</string>
+    <string name="backup_hermes">Hermes 自己的记忆、技能和聊天记录不在备份中。你与 Hermes 的对话在备份中：恢复后，当你再次在其中某个对话里发消息时，Buddy 会把该对话中说过的内容告诉 Hermes。</string>
+    <string name="backup_passwords">项目文件中保存的密码和密钥会包含在内：请只分享给你信任的人。</string>
     <string name="backup_now">立即备份</string>
     <string name="backup_restore">从备份恢复</string>
     <string name="backup_restore_short">会替换这部手机上的对话和设置</string>
@@ -1995,6 +1998,7 @@
     <string name="chat_context_help">上下文满时,%1$s 会自动总结较早的消息以腾出空间。</string>
     <string name="chat_context_compact">立即压缩</string>
     <string name="hub_compacting">正在压缩对话…</string>
+    <string name="hub_trying_again">正在重试（%1$d/%2$d）：%3$s</string>
     <string name="hub_compacted">对话已压缩:%1$s → %2$s 个 token</string>
     <string name="signin_api_models_none">该服务未列出任何模型。</string>
     <string name="setup_step_signin_api_key">也可以使用 API 密钥：点按“登录”。</string>
@@ -2071,6 +2075,9 @@
     <string name="heat_slider">手机温度上限</string>
     <string name="heat_cooler">45° · 更凉，更慢</string>
     <string name="heat_warmer">55° · 更热，更快</string>
+    <string name="onphone_screen">Qwen4 工作时保持屏幕常亮</string>
+    <string name="onphone_screen_info">锁屏后手机会自行降速，Qwen4 也随之变慢，因此工作期间手机保持解锁，你不触摸时屏幕会变暗。</string>
+    <string name="onphone_screen_info_chat">锁屏后手机会自行降速，Qwen4 也随之变慢，因此只要屏幕上开着聊天，工作期间手机就保持解锁。</string>
     <string name="preload_title">预加载</string>
     <string name="preload_info">预加载后，对话不必再读取指令：首次回答几秒内就能开始，而不是几分钟。</string>
     <string name="preload_phone">操作手机的对话</string>
@@ -2131,7 +2138,34 @@
     <string name="onphone_delete_part">删除已下载的部分（%1$s）</string>
     <string name="onphone_delete_title">删除 %s？</string>
     <string name="onphone_delete_text">它会从手机上删除。你随时可以重新下载。</string>
-    <string name="onphone_source">引擎是 GitHub 上 llama.cpp 的官方 Android 版本（%s），模型来自 Hugging Face。Buddy 会用校验和检查每次下载。</string>
+    <string name="onphone_add">添加自己的模型</string>
+    <string name="onphone_add_sub">通过 Hugging Face 链接或本机的 GGUF 文件添加</string>
+    <string name="onphone_add_text">请粘贴 Hugging Face 上某个模型的链接，或选择本机的一个 GGUF 文件：Buddy 会复制一份，之后你可以删除原文件。模型必须是用于对话的。请只添加你信任的模型。</string>
+    <string name="onphone_add_pick">选择文件</string>
+    <string name="onphone_copying">正在复制… %1$d%%</string>
+    <string name="onphone_own_note">由你从文件添加。</string>
+    <string name="onphone_own_delete">Buddy 的副本会从手机上删除。要再次添加这个模型，你需要有它的文件。</string>
+    <string name="onphone_own_gone">模型“%1$s”已从本机移除。请为此对话选择其他模型。</string>
+    <string name="onphone_own_gone_default">请在设置中为 %2$s 另选默认模型：“%1$s”已移除。</string>
+    <string name="onphone_add_same">这个模型已经在这里了：%1$s。</string>
+    <string name="onphone_add_not_gguf">这不是 Buddy 能读取的 GGUF 文件。</string>
+    <string name="onphone_add_damaged">这个文件不完整或已损坏。</string>
+    <string name="onphone_add_part">这是拆分模型的其中一部分。拆分的模型只能通过它的 Hugging Face 链接添加到 Buddy。</string>
+    <string name="onphone_add_extra">这不是完整的模型，只是配合模型使用的文件，例如视觉投影器或适配器。</string>
+    <string name="onphone_add_no_chat">这个模型不是用于对话的。</string>
+    <string name="onphone_add_small">这个模型的上下文为 %1$s 个 token。Buddy 至少需要 %2$s 个。</string>
+    <string name="onphone_link">Hugging Face 链接</string>
+    <string name="onphone_link_show">显示文件</string>
+    <string name="onphone_link_bad">这不是 Hugging Face 上模型的链接。如果模型在其他网站，请先在浏览器中下载它的文件，再在这里选择。</string>
+    <string name="onphone_link_none">这个链接上没有 Hugging Face 的公开模型。</string>
+    <string name="onphone_link_gated">Hugging Face 要求你先登录并接受这个模型的条款。请在浏览器中下载，再在这里选择文件。</string>
+    <string name="onphone_link_no_files">这里没有 Buddy 能用的 GGUF 文件。请找名称中带有“GGUF”的版本。</string>
+    <string name="onphone_link_license">许可证：%1$s</string>
+    <string name="onphone_link_no_license">页面没有注明许可证。</string>
+    <string name="onphone_link_same">已在列表中：%1$s</string>
+    <string name="onphone_link_note">由你从 Hugging Face 添加（%1$s）。</string>
+    <string name="onphone_link_delete">它会从手机上删除，并从这个列表中移除。要再次添加，你需要它的链接。</string>
+    <string name="onphone_source">引擎是 GitHub 上 llama.cpp 的官方 Android 版本（%s），可下载的模型来自 Hugging Face。Buddy 会用校验和检查每次下载。</string>
     <string name="onphone_service">本机</string>
     <string name="onphone_note_gemma_e2b">在骁龙 NPU 上很快：适合简单的一步请求。</string>
     <string name="onphone_note_gemma_e2b_buddy">专为使用手机而训练：适合在你的应用中完成任务。</string>
@@ -3162,6 +3196,32 @@
     <string name="work_ran">运行了 %1$s</string>
     <string name="work_ran_any">运行了一条命令</string>
     <string name="work_web_searched">在网上搜索了“%1$s”</string>
+    <string name="web_searching">正在搜索网页</string>
+    <string name="web_searched">在网上搜索了</string>
+    <plurals name="web_searches">
+        <item quantity="other">%d 次搜索</item>
+    </plurals>
+    <plurals name="web_pages_read">
+        <item quantity="other">读取了 %d 个页面</item>
+    </plurals>
+    <plurals name="web_failed">
+        <item quantity="other">%d 个失败</item>
+    </plurals>
+    <plurals name="web_found_pages">
+        <item quantity="other">找到 %d 个页面</item>
+    </plurals>
+    <plurals name="web_in_searches">
+        <item quantity="other">%d 次搜索中</item>
+    </plurals>
+    <string name="web_found">%2$s%1$s</string>
+    <string name="web_and">%1$s，%2$s</string>
+    <string name="web_read">已读取</string>
+    <string name="web_linked">回答中有链接</string>
+    <plurals name="web_more">
+        <item quantity="other">%1$s 和另外 %2$d 个</item>
+    </plurals>
+    <string name="web_open_list">查看搜索和读取的内容</string>
+    <string name="web_close_list">隐藏搜索和读取的内容</string>
     <string name="work_opening">正在打开 %1$s</string>
     <string name="work_opened">打开了 %1$s</string>
     <string name="work_page_read">读取了页面</string>

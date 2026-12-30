@@ -21,7 +21,7 @@ final class LiveCard {
     private static final int HIGH = 158, PICTURE_WIDE = 104, PICTURE_HIGH = 136, TINY_WIDE = 34, TINY_HIGH = 44;
 
     final LinearLayout view;
-    /** The one picture: in this card, or in the folded line's place for it (see folded). */
+    /** The one picture: in this card, in the folded line's place for it (see folded), or in another card (see lend). */
     final WorkView picture;
     /** The picture's place on the folded line, and the button there that opens the card. */
     final FrameLayout tiny;
@@ -114,12 +114,20 @@ final class LiveCard {
 
     /** The picture goes to the folded line's place, or to the card's. */
     void folded(boolean on) {
-        FrameLayout to = on ? tiny : place;
+        if (on) move(tiny, TINY_WIDE, TINY_HIGH, 5, Gravity.CENTER);
+        else move(place, PICTURE_WIDE, PICTURE_HIGH, 10, Gravity.CENTER);
+    }
+
+    /** The picture goes to the card of a run that searches the web (WebUi.Card): as wide as its place, from its top. */
+    void lend(FrameLayout to) {
+        move(to, 32, 200, 5, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+    }
+
+    private void move(FrameLayout to, int wide, int high, int round, int gravity) {
         if (picture.getParent() == to) return;
         if (picture.getParent() != null) ((FrameLayout) picture.getParent()).removeView(picture);
-        if (on) picture.whole(TINY_WIDE, TINY_HIGH, 5);
-        else picture.whole(PICTURE_WIDE, PICTURE_HIGH, 10);
-        to.addView(picture, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        picture.whole(wide, high, round);
+        to.addView(picture, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, gravity));
     }
 
     /** What the running line says, here. */

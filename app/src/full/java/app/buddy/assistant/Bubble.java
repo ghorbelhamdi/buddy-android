@@ -103,6 +103,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
         this.wm = svc.getSystemService(WindowManager.class);
         this.vibrator = svc.getSystemService(Vibrator.class);
         this.turns = new Turns(svc, new TurnsHost());
+        this.waitRows = new WaitRows(svc, () -> drafts.lent() ? null : input);
     }
 
     // ------------------------------------------------------------- layout
@@ -471,14 +472,25 @@ final class Bubble extends Cards implements ChatHub.Listener {
         messages = new LinearLayout(svc);
         messages.setOrientation(LinearLayout.VERTICAL);
         messages.setPaddingRelative(0, dp(8), 0, dp(8));
+        messages.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {
+                child.setTag(R.id.drawn_msg, drawing); // (what oldRows and shownBack go by)
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+            }
+        });
         scroll.addView(messages);
         // the user scrolled up to read: new messages don't pull the chat down meanwhile (issue #73). At the end, it
         // stays there as the chat grows, once laid out (a post before the layout fell short of a long reply)
         scroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
             boolean was = pinned;
-            pinned = y + scroll.getHeight() >= messages.getHeight() - dp(160);
+            pinned = OldRows.atEnd(readBack, oy, y, messages.getHeight() - scroll.getHeight(), dp(160));
+            if (pinned) readBack = false;
             // back at the end: what piled up while the user read goes now (kept meanwhile, so the text stayed put)
-            if (pinned && !was && messages.getChildCount() > Sessions.PAGE) scroll.post(this::scrollToEnd);
+            if (pinned && !was && oldRows() > 0) scroll.post(this::followEnd);
         });
         final int[] endSeen = new int[2]; // {children, the last one's height} at the last layout
         messages.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -2290,7 +2302,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
     /** The model chip's box: while the mic is held, the red mic, the time and the slide hint show in it. */
     private FrameLayout heldBox;
     /** The composer's row of buttons (under the text), and what paints its Send. */
-    private View composerRow;
+    private android.view.ViewGroup composerRow;
     private Runnable paintSendNow;
     private View attachButton;
 
@@ -2325,6 +2337,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
         public void showRecording(boolean on, boolean held) {
             if (on && voiceBar.getVisibility() != View.VISIBLE) voiceBar.begin(null);
             if (on && !held) hideKeyboard(); // held, the keyboard stays: it goes only once locked (or on a tap)
+            if (!on) ManualMic.settleRow(composerRow);
             ManualMic.composerHeld(on && held, modelChip, attachButton, langChip);
             // Codex's live button: gone at once while the mic records (no fading, no row moving), back once sent or deleted
             if (live != null) ManualMic.hideAtOnce(live, on, CodexLive.available(svc, sessions.current));
@@ -2601,7 +2614,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
         Models.refresh(svc, () -> { // a service's list changed meanwhile: the picker again, with it
             if (pickingModel) renderSessionList();
         });
-        java.util.List<String[]> options = Models.options(next.agent, true);
+        java.util.List<String[]> options = Models.options(next.agent, true, next.model);
         Ui.Rows rows = new Ui.Rows(svc, sessionList, options.size(), 0);
         for (final String[] o : options) {
             if (o[0] == null) { // a service's models
@@ -2835,14 +2848,25 @@ final class Bubble extends Cards implements ChatHub.Listener {
      * taken back, a step that never came) keeps the place the user was reading at, as on the chat screen.
      */
     private void renderCurrent() {
+        renderCurrent(0);
+    }
+
+    /** more: this many earlier messages too. */
+    private void renderCurrent(int more) {
         if (!showingList) picking = pickingModel = false;
         showListMode();
         final Sessions.Session drawn = renderedFor;
         final int y = scroll.getScrollY();
+        final Sessions.Session ses = sessions.current;
+        // the latest ones; a long chat's earlier ones come a page at a time, as on the chat screen (another chat shows from
+        // its latest page, the same one from the first message drawn: the place stays, and what was brought back)
+        int back = drawn != ses ? Sessions.PAGE : shownBack(ses) + more;
+        if (drawn == ses && pinned) back = OldRows.again(ses.messages, back, Sessions.PAGE, 4 * Sessions.PAGE, Bubble::begins);
+        int from = Math.max(0, ses.messages.size() - back);
         messages.removeAllViews();
+        waitRows.clear();
         closeMessageMenu();
         turns.clear();
-        final Sessions.Session ses = sessions.current;
         boxTo(ses);
         renderedFor = ses;
         removalsDrawn = ses.removals;
@@ -2856,14 +2880,11 @@ final class Bubble extends Cards implements ChatHub.Listener {
             messages.addView(hint, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
         }
-        // the latest ones; a long chat's earlier ones come a page at a time, as on the chat screen (another chat shows
-        // from its latest page)
-        if (drawn != ses) shownBack = Sessions.PAGE;
-        int from = Math.max(0, ses.messages.size() - shownBack);
         View top = ChatActivity.earlierRows(svc, hub, ses, from, messages, this::showEarlier, n -> loadedEarlier(ses, n));
         earlier = from > 0 ? top : null;
         for (Sessions.Msg m : new java.util.ArrayList<>(ses.messages.subList(from, ses.messages.size()))) showMessage(m);
         syncTurns(); // (a run that is over: its turns fold)
+        waitRows.sync();
         paintHint();
         updateViewing();
         refreshStatus();
@@ -2968,27 +2989,39 @@ final class Bubble extends Cards implements ChatHub.Listener {
         return sessions.find(key) != null;
     }
 
-    /** How far back the chat is shown: this many of its latest messages (more with each "Show earlier messages"). */
-    private int shownBack = Sessions.PAGE;
+    /** The message being drawn: each view added to the list meanwhile is marked with it (R.id.drawn_msg). */
+    private Sessions.Msg drawing;
     /** "Show earlier messages" over the chat, while there are more. */
     private View earlier;
 
     /** The page before the messages shown, drawn over them where the user reads, as on the chat screen. */
     private void showEarlier() {
         final int height = messages.getHeight(), y = scroll.getScrollY();
-        shownBack += Sessions.PAGE;
         pinned = false; // (drawn from its end, the oldest would go again)
-        renderCurrent();
+        renderCurrent(Sessions.PAGE);
         // stay on the message that was at the top: the earlier ones grow above it
-        messages.post(() -> scroll.scrollTo(0, y + messages.getHeight() - height));
+        messages.post(() -> {
+            scroll.scrollTo(0, y + messages.getHeight() - height);
+            // (that can be near the end, when little of the chat shows: the user reads here all the same, and what was
+            // just brought back stays)
+            pinned = false;
+            readBack = true;
+        });
+    }
+
+    /** How far back the chat is drawn: this many of its latest messages. */
+    private int shownBack(Sessions.Session ses) {
+        java.util.Set<Sessions.Msg> drawn = new java.util.HashSet<>();
+        for (int i = topRow(); i < messages.getChildCount(); i++) drawn.add((Sessions.Msg) messages.getChildAt(i).getTag(R.id.drawn_msg));
+        return OldRows.back(ses.messages, drawn, Sessions.PAGE);
     }
 
     /** A chat's start brought back from its agent's record (n messages): drawn again from its end. */
     private void loadedEarlier(Sessions.Session ses, int n) {
         if (n == 0) Toast.makeText(svc, R.string.chat_earlier_none, Toast.LENGTH_SHORT).show();
         if (ses != renderedFor) return; // (another chat shows now: it comes when that one does)
+        pinned = true;
         renderCurrent(); // (under the chats list too: the chat is as it is now when the user goes back to it)
-        scrollToEnd();
     }
 
     private Sessions.Session renderedFor;
@@ -3159,6 +3192,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
         // (a step's result, picture or cross come after its row; the turn folds once the run is over: while the
         // chats list shows too, so the chat is as it is when the user goes back to it)
         syncTurns();
+        waitRows.sync();
         if (showingList) renderSessionList();
         else if (expanded && renderedFor != null && !drafts.lent()) restoreUnsent(renderedFor); // (not into a card's answer)
     }
@@ -3601,11 +3635,10 @@ final class Bubble extends Cards implements ChatHub.Listener {
             public void onFinal(String text) {
                 // cut off (the panel closed, the chat left) and half heard: no answer, the card waits for one by hand
                 if (Voice.takeInterrupted() || pendingConfirm != cb || Triggers.locked(svc)) return;
-                String heard = " " + text.toLowerCase(Ui.locale(svc)).replaceAll("[\\p{Punct}¿¡。、，！？]+", " ").replaceAll("\\s+", " ").trim() + " ";
+                java.util.Locale l = Ui.locale(svc);
                 if (card.options != null) { // an option by its words, or what was said as the user's own answer
                     for (String o : card.options) {
-                        String opt = " " + o.toLowerCase(Ui.locale(svc)).replaceAll("[\\p{Punct}]+", " ").replaceAll("\\s+", " ").trim() + " ";
-                        if (opt.trim().length() > 0 && heard.contains(opt)) {
+                        if (SpokenAnswer.same(text, o, l)) {
                             answerOption(o);
                             return;
                         }
@@ -3613,8 +3646,9 @@ final class Bubble extends Cards implements ChatHub.Listener {
                     answerOption(text.trim());
                     return;
                 }
-                boolean yes = heardOne(heard, R.string.voice_card_yes), no = heardOne(heard, R.string.voice_card_no);
-                if (yes != no) answerConfirm(yes);
+                Boolean yes = SpokenAnswer.verdict(text, svc.getString(R.string.voice_card_yes),
+                        svc.getString(R.string.voice_card_no), l);
+                if (yes != null) answerConfirm(yes);
                 else if (tries < 2) { // neither, or both: asked once more, never guessed
                     Voice.speak(svc, svc.getString(R.string.voice_card_hint));
                     root.postDelayed(new Runnable() {
@@ -3632,15 +3666,6 @@ final class Bubble extends Cards implements ChatHub.Listener {
             public void onEnd(String message) { // silence: the card goes on waiting, as without voice
             }
         });
-    }
-
-    /** Is one of the words or phrases of that list (comma-separated, in the app's language) in what was heard? */
-    private boolean heardOne(String heard, int list) {
-        for (String w : svc.getString(list).split(",")) {
-            String x = w.trim().toLowerCase(Ui.locale(svc));
-            if (!x.isEmpty() && heard.contains(" " + x + " ")) return true;
-        }
-        return false;
     }
 
     /**
@@ -4546,6 +4571,8 @@ final class Bubble extends Cards implements ChatHub.Listener {
 
     /** The shown chat's turns: steps, thinking and words, folded into one card once each run is over (see Turns). */
     private final Turns turns;
+    /** Take back and Send now under a message that waits. */
+    private final WaitRows waitRows;
     /** Each step's row as the user left it in the panel (the chat screen keeps its own). */
     private final java.util.Map<Sessions.Msg, Integer> rowState = new java.util.WeakHashMap<>();
 
@@ -4659,6 +4686,12 @@ final class Bubble extends Cards implements ChatHub.Listener {
      * frame, and who in the team the user's message went to over it.
      */
     private void showMessage(Sessions.Msg m) {
+        drawing = m;
+        drawMessage(m);
+        drawing = null;
+    }
+
+    private void drawMessage(Sessions.Msg m) {
         if (emptyHint != null) {
             messages.removeView(emptyHint);
             emptyHint = null;
@@ -4711,8 +4744,10 @@ final class Bubble extends Cards implements ChatHub.Listener {
             LinearLayout.LayoutParams cp = Ui.full();
             cp.topMargin = dp(10);
             messages.addView(col, cp);
+            waitRows.under(messages, ses, m);
         } else if (user) {
             showMessage(into, m.kind, m.text, m);
+            waitRows.under(messages, renderedFor, m);
         } else {
             View v = !m.text.isEmpty() || m.files.isEmpty() ? showMessage(into, m.kind, m.text, m) : null;
             // (its words between steps fold with them, if short: not a team's framed ones)
@@ -4891,7 +4926,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
     private void messageMenuOnLongPress(View v, final Sessions.Session ses, final Sessions.Msg m) {
         v.setOnLongClickListener(x -> {
             closeMessageMenu();
-            java.util.List<Object[]> items = ChatActivity.messageItems(svc, hub, ses, m, input,
+            java.util.List<Object[]> items = ChatActivity.messageItems(svc, hub, ses, m, drafts.lent() ? null : input,
                     () -> toast(svc.getString(R.string.bubble_copied)), () -> quoteIntoBox(m.text), null,
                     () -> fork(ses, m));
             View block = v; // (under the whole message: its files, its "edited" mark)
@@ -5032,6 +5067,8 @@ final class Bubble extends Cards implements ChatHub.Listener {
 
     /** At (about) the end of the chat, where new messages show: set as the user scrolls. */
     private boolean pinned = true;
+    /** "Show earlier messages" was pressed, and the user hasn't gone to the end since: see OldRows.atEnd. */
+    private boolean readBack;
     /** When the user last sent a message from the bubble: that one shows, wherever they were reading. */
     private long sentAt;
 
@@ -5040,19 +5077,34 @@ final class Bubble extends Cards implements ChatHub.Listener {
         if (pinned) scrollToEnd();
     }
 
+    /** How many views at the top of the list go once the user is at its end: whole turns (see OldRows). */
+    private int oldRows() {
+        int first = topRow(), n = messages.getChildCount() - first;
+        if (n <= Sessions.PAGE) return 0;
+        java.util.List<Sessions.Msg> of = new java.util.ArrayList<>(n);
+        for (int i = 0; i < n; i++) of.add((Sessions.Msg) messages.getChildAt(first + i).getTag(R.id.drawn_msg));
+        // (not a turn that still changes: its steps would fold into a card no longer there)
+        return OldRows.cut(of, Sessions.PAGE, 4 * Sessions.PAGE, Bubble::begins, i -> turns.holds(messages.getChildAt(first + i)));
+    }
+
+    /** A turn begins with this message: the user's, or Buddy's own line that starts a team's leader. */
+    private static boolean begins(Sessions.Msg m) {
+        return m.kind == Kind.USER || m.turn;
+    }
+
+    /** Where the messages begin in the list: under "Show earlier messages", if it is there. */
+    private int topRow() {
+        return messages.getChildCount() > 0 && messages.getChildAt(0) == earlier ? 1 : 0;
+    }
+
     private void scrollToEnd() {
         pinned = true;
-        // the oldest go: none is being read. "Show earlier messages" stays over the rest (and comes, to bring them back);
-        // not into a turn that still changes (its steps would fold into a card no longer there)
-        int keep = messages.getChildCount() > 0 && messages.getChildAt(0) == earlier ? 1 : 0;
-        boolean cut = false;
-        while (messages.getChildCount() > Sessions.PAGE + keep && !turns.holds(messages.getChildAt(keep))) {
-            messages.removeViewAt(keep);
-            cut = true;
-        }
-        if (cut) {
-            shownBack = Sessions.PAGE;
-            if (keep == 0) {
+        readBack = false;
+        // the oldest go: none is being read. "Show earlier messages" stays over the rest (and comes, to bring them back)
+        int first = topRow(), old = oldRows();
+        if (old > 0) {
+            messages.removeViews(first, old);
+            if (first == 0) {
                 earlier = ChatActivity.earlierRow(svc, R.string.chat_earlier);
                 earlier.setOnClickListener(v -> showEarlier());
                 messages.addView(earlier, 0, Ui.full());

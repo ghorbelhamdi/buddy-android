@@ -18,6 +18,8 @@ final class BuddyEngine {
     static final String DSP = "libbuddy_q8_skel.so";
     /** 2-bit expert overlay next to the model files: enables the GPU decode path ("layers"). */
     static final String OVERLAY = "experts-q8-2bit.bme";
+    /** TEST ONLY: smaller experts, put there by hand; used instead of OVERLAY when the file is in the folder. */
+    static final String SMALLER = "experts-m.bme";
     /** The file holding how warm the phone may get (see OnPhone.setSkinLimit): the engine reads it every second. */
     static final String LIMIT = "engine-limit";
     /** How agents see the chats' own folders (Buddy's Linux path of the workspace's chats folder). */
@@ -27,10 +29,11 @@ final class BuddyEngine {
     static final String STATUS = "engine-status";
 
     /**
-     * The free memory a start nobody asked for needs (WarmUp), in bytes: the expert cache of 3 GiB, about 2.4 GiB beside
-     * it, and 1 GiB that stays for the other apps, which Android would close otherwise.
+     * The free memory a start nobody asked for needs (WarmUp), in bytes: the smallest expert cache of 2 GiB, about
+     * 3.5 GiB beside it (measured while a long prompt is read), and 1 GiB that stays for the other apps, which Android
+     * would close otherwise.
      */
-    static final long ROOM = (3072L + 2458 + 1024) << 20;
+    static final long ROOM = (2048L + 3584 + 1024) << 20;
 
     /** free: as Android reports it (0: it doesn't say). */
     static boolean hasRoom(long free) {
@@ -38,7 +41,12 @@ final class BuddyEngine {
     }
 
     static boolean hasOverlay(File models) {
-        return new File(models, OVERLAY).isFile();
+        return overlay(models).isFile();
+    }
+
+    static File overlay(File models) {
+        File small = new File(models, SMALLER);
+        return small.isFile() ? small : new File(models, OVERLAY);
     }
 
     /** As targets(pick, dsp), with the GPU decode path tried first for Auto and GPU when the overlay is present. */
@@ -73,12 +81,12 @@ final class BuddyEngine {
         boolean adaptive = "adaptive".equals(target);
         boolean npu = adaptive || "npu".equals(target);
         if ("layers".equals(target)) {
-            // every layer on the GPU (Vulkan), routed experts from the 2-bit overlay through a cache of 3 GiB, up to 4 when the memory is free (5 left too little for other apps, such as a screen recorder), MTP drafts
-            File overlay = new File(first.getParentFile(), OVERLAY);
+            // every layer on the GPU (Vulkan), routed experts from the 2-bit overlay through a cache of 2 to 4 GiB, by the memory that is free (5 left too little for other apps, such as a screen recorder), MTP drafts
+            File overlay = overlay(first.getParentFile());
             if (!overlay.isFile()) throw new IllegalArgumentException("Missing expert overlay.");
             List<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/linker64",
                     new File(nativeDir, BINARY).getAbsolutePath(), "--gguf-dot", "--mtp", "--thermal",
-                    "--cache-mib", "3072", "--cache-max-mib", "4096", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
+                    "--cache-mib", "2048", "--cache-max-mib", "4096", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
                     first.getAbsolutePath(), second.getAbsolutePath(), "serve", Integer.toString(port), ID));
             ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(nativeDir);
             pb.environment().put("LD_LIBRARY_PATH", nativeDir.getAbsolutePath() + ":/system/lib64:/vendor/lib64");
@@ -105,6 +113,15 @@ final class BuddyEngine {
             pb.environment().put("BUDDY_PROMPT_CPU", "1");
             pb.environment().put("BUDDY_WRITE_WINDOW", "8");
             pb.environment().put("BUDDY_KEEP_TOOLS", "1");
+            // text that repeats something earlier in the chat (edited code, tool calls) is drafted from there
+            pb.environment().put("BUDDY_LOOKUP", "1");
+            // up to five drafted tokens a step instead of three: faster, most of all on text that repeats. (A saved
+            // system cache fits either way: it holds only the state of tokens already read.)
+            pb.environment().put("BUDDY_DRAFTS", "5");
+            // a long prompt in steps of 2,048 tokens instead of 1,024 (each expert is then read from storage half as
+            // often), its tokens given to the draft block eight at a time
+            pb.environment().put("BUDDY_PROMPT_CHUNK", "2048");
+            pb.environment().put("BUDDY_DRAFT_GROUP", "8");
             return pb;
         }
         if (!npu && !"gpu".equals(target) && !"cpu".equals(target)) throw new IllegalArgumentException("Unsupported device.");

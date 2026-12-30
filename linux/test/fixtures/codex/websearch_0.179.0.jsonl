@@ -1,0 +1,19 @@
+{"type":"thread.started","thread_id":"0199-web"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"web_search","query":"","action":{"type":"other"}}}
+{"type":"item.completed","item":{"id":"item_0","type":"web_search","query":"cat breeds ...","action":{"type":"search","query":"cat breeds","queries":["cat breeds","long haired cats"]}}}
+{"type":"item.started","item":{"id":"item_1","type":"web_search","query":""}}
+{"type":"item.completed","item":{"id":"item_1","type":"web_search","query":"https://example.org/cats","action":{"type":"open_page","url":"https://example.org/cats"}}}
+{"type":"item.started","item":{"id":"item_2","type":"web_search","query":""}}
+{"type":"item.completed","item":{"id":"item_2","type":"web_search","query":"'purr' in https://example.org/cats","action":{"type":"find_in_page","url":"https://example.org/cats","pattern":"purr"}}}
+{"type":"item.completed","item":{"id":"item_3","type":"web_search","query":"why cats purr","action":{"type":"search","query":"why cats purr"}}}
+{"type":"item.started","item":{"id":"item_4","type":"web_search","query":"cat news"}}
+{"type":"item.completed","item":{"id":"item_4","type":"web_search","query":"cat news","status":"failed","error":{"message":"search is not available"}}}
+{"type":"item.completed","item":{"id":"item_5","type":"web_search","query":"cat food","action":{"type":"search","query":"cat food","queries":[]},"results":[{"type":"text_result","url":"https://food.example/a","title":"Food \"A\"","snippet":"Dry food."},{"url":"javascript:alert(1)","title":"No address"},{"url":"https://food.example/b","title":null},"odd"]}}
+{"type":"item.completed","item":{"id":"item_6","type":"web_search","query":"nothing","results":[]}}
+{"type":"item.completed","item":{"id":"item_7","type":"web_search","query":""}}
+{"type":"item.started","item":{"id":"item_9","type":"web_search","query":""}}
+{"type":"item.completed","item":{"id":"item_9","type":"web_search","query":"","action":{"type":"open_page"}}}
+{"type":"item.completed","item":{"id":"item_10","type":"web_search","query":"'purr' in the page","action":{"type":"find_in_page","url":null,"pattern":"purr"}}}
+{"type":"item.completed","item":{"id":"item_8","type":"agent_message","text":"I looked it up with \"web_search\"."}}
+{"type":"turn.completed","usage":{}}

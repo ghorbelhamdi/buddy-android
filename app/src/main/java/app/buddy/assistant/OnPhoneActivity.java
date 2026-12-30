@@ -1,5 +1,6 @@
 package app.buddy.assistant;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -21,6 +22,9 @@ import static app.buddy.assistant.Ui.*;
 
 /** Settings → Agents and models → Models on this phone: download a model and pick where it runs (see OnPhone). */
 public class OnPhoneActivity extends Screen {
+    /** Opened to add a model of the user's own (from Add a connection's tab): its sheet shows at once. */
+    static final String ADD = "add";
+    private static final int REQ_MODEL = 1;
     private LinearLayout body;
     private OnPhonePanel panel;
 
@@ -51,6 +55,25 @@ public class OnPhoneActivity extends Screen {
         frame.addView(root);
         setContentView(protect(frame)); // the user's own: downloads of GBs and the engine
         panel = new OnPhonePanel(this, body, true);
+        if (state == null && getIntent().getBooleanExtra(ADD, false)) {
+            panel.showOwn();
+            body.post(panel::addOwn); // (once the screen is there)
+        }
+    }
+
+    /** Android's file picker, for any file: a GGUF file has no type of its own there. */
+    void pick() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_MODEL);
+        } catch (android.content.ActivityNotFoundException e) {
+            android.widget.Toast.makeText(this, R.string.chat_no_app_for_action, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == REQ_MODEL && result == RESULT_OK && data != null && data.getData() != null) panel.add(data.getData());
     }
 
     @Override

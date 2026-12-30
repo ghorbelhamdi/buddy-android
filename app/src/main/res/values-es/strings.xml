@@ -545,7 +545,7 @@
     <!-- "the top of the chat" = the model chip under the chat title. -->
     <string name="hub_model_silent">El modelo no respondió. Puede que esté ocupado: inténtalo de nuevo o elige otro modelo para este chat.</string>
     <string name="hub_helper_gone">Esta ejecución se cortó: el ayudante que ejecuta el agente en el Linux de Buddy se detuvo. Envía tu mensaje de nuevo.</string>
-    <string name="hub_helper_killed">Android cerró los procesos del agente. Algunos teléfonos detienen los procesos en segundo plano de una app cuando son muchos, por ejemplo con varios subagentes. Para dejarlos trabajar: Ajustes → Sistema → Opciones para desarrolladores → Inhabilitar restricciones de procesos secundarios.</string>
+    <string name="hub_helper_killed">Android cerró los procesos del agente. Algunos teléfonos detienen los procesos en segundo plano de una app cuando son muchos, por ejemplo con varios subagentes. Para dejarlos trabajar: Opciones para desarrolladores → Inhabilitar restricciones de procesos secundarios.</string>
     <!-- Status after the user taps Stop. -->
     <string name="hub_stopping">Deteniendo…</string>
     <!-- Note after the task was stopped. -->
@@ -1067,6 +1067,7 @@
     <string name="setup_mirror">Servidor de descarga</string>
     <string name="setup_mirror_default">Predeterminado</string>
     <string name="setup_mirror_info">De dónde se descargan el Linux de Buddy, sus paquetes y los agentes instalados con npm (Codex, OpenCode). Déjalo en Predeterminado salvo que las instalaciones fallen o vayan muy lentas donde estás. Con otro servidor, el Linux de Buddy también usa los servidores DNS de tu red.</string>
+    <string name="setup_mirror_models">Con USTC, TUNA o Aliyun, los modelos para este teléfono vienen de ModelScope si tiene los mismos archivos; si no, de Hugging Face.</string>
     <string name="setup_mirror_default_sub">Los servidores de Alpine y de npm</string>
     <string name="setup_mirror_china">China continental</string>
     <string name="setup_mirror_russia">Rusia</string>
@@ -1758,10 +1759,6 @@
     <string name="share_title">Compartir con Buddy</string>
     <string name="share_new_chat">Nuevo chat con %1$s</string>
     <string name="share_new_chat_other">Nuevo chat con otro agente</string>
-    <string name="usage_five">5 horas %1$d%% · se reinicia %2$s</string>
-    <string name="usage_week">semanal %1$d%% · se reinicia %2$s</string>
-    <string name="usage_five_short">5 h %1$d%%</string>
-    <string name="usage_week_short">semana %1$d%%</string>
     <string name="usage_warn_five">Usaste el %1$d%% del límite de 5 horas de tu plan. Se reinicia a las %2$s.</string>
     <string name="usage_warn_week">Usaste el %1$d%% del límite semanal de tu plan. Se reinicia %2$s.</string>
     <string name="usage_window_five">Ventana de 5 horas: queda un %1$d%%</string>
@@ -1885,16 +1882,22 @@
     <string name="backup_title">Copia y traslado</string>
     <string name="backup_row">Tus chats y ajustes en un solo archivo</string>
     <string name="backup_last">Última copia: %1$s</string>
-    <string name="backup_last_where">%1$s en Downloads/Buddy</string>
+    <string name="backup_lead">Un solo archivo, guardado en Downloads/Buddy.</string>
+    <string name="backup_lead_where">Restáuralo aquí o en otro teléfono.</string>
     <string name="backup_has">En la copia</string>
-    <string name="backup_has_chats">Chats, imágenes y ajustes</string>
-    <string name="backup_has_rules">Reglas y skills</string>
-    <string name="backup_has_agents">Los proyectos y registros de los agentes</string>
+    <string name="backup_pictures">Imágenes</string>
+    <string name="backup_projects">Los proyectos de los agentes</string>
+    <string name="backup_kept">Lo que los agentes guardan de cada conversación</string>
     <string name="backup_has_not">No incluye</string>
-    <string name="backup_not_keys">Inicios de sesión y claves API: vuelve a iniciar sesión tras restaurar</string>
-    <string name="backup_not_builds">Carpetas de compilación de tus proyectos</string>
+    <string name="backup_signins">Inicios de sesión</string>
+    <string name="backup_signins_again">Vuelve a iniciar sesión tras restaurar</string>
+    <string name="backup_keys_again">Vuelve a añadirlas tras restaurar</string>
+    <string name="backup_builds">Carpetas de compilación</string>
+    <string name="backup_builds_out">No se incluyen en los proyectos</string>
     <string name="backup_intro">Guarda tus chats, ajustes, reglas, imágenes, skills, los proyectos de los agentes y lo que guardan de cada conversación en un solo archivo en Downloads/Buddy. Restáuralo aquí o en otro teléfono.</string>
     <string name="backup_left_out">No incluye inicios de sesión ni claves de API: tras restaurar, vuelve a iniciar sesión y añade tus claves. Los proyectos no incluyen sus carpetas de compilación.</string>
+    <string name="backup_hermes">La memoria, las skills y los registros de chats propios de Hermes no están en la copia. Tus chats con Hermes sí: cuando vuelvas a escribir en uno tras restaurar, Buddy le cuenta a Hermes lo que se dijo en ese chat.</string>
+    <string name="backup_passwords">Las contraseñas y claves guardadas en los archivos de tus proyectos sí se incluyen: compártela solo con personas de confianza.</string>
     <string name="backup_now">Hacer copia ahora</string>
     <string name="backup_restore">Restaurar desde una copia</string>
     <string name="backup_restore_short">Reemplaza los chats y ajustes de este teléfono</string>
@@ -2003,6 +2006,7 @@
     <string name="chat_context_help">Cuando se llena, %1$s resume los mensajes antiguos por su cuenta para hacer sitio.</string>
     <string name="chat_context_compact">Compactar ahora</string>
     <string name="hub_compacting">Compactando la conversación…</string>
+    <string name="hub_trying_again">Reintentando (%1$d de %2$d): %3$s</string>
     <string name="hub_compacted">Conversación compactada: %1$s → %2$s tokens</string>
     <string name="signin_api_models_none">El servicio no mostró ningún modelo.</string>
     <string name="setup_step_signin_api_key">También puedes usar una clave de API: toca Iniciar sesión.</string>
@@ -2079,6 +2083,9 @@
     <string name="heat_slider">Cuánto puede calentarse el teléfono</string>
     <string name="heat_cooler">45° · más fresco, más lento</string>
     <string name="heat_warmer">55° · más caliente, más rápido</string>
+    <string name="onphone_screen">Mantener la pantalla encendida mientras Qwen4 trabaja</string>
+    <string name="onphone_screen_info">Bloqueado, el teléfono se ralentiza y Qwen4 con él, así que mientras tanto sigue desbloqueado y la pantalla se atenúa si no la tocas.</string>
+    <string name="onphone_screen_info_chat">Bloqueado, el teléfono se ralentiza y Qwen4 con él, así que mientras tanto sigue desbloqueado, siempre que haya un chat abierto en la pantalla.</string>
     <string name="preload_title">Precarga</string>
     <string name="preload_info">Un chat precargado no tiene que leer sus instrucciones: la primera respuesta empieza en segundos, no en minutos.</string>
     <string name="preload_phone">Chats del teléfono</string>
@@ -2139,7 +2146,34 @@
     <string name="onphone_delete_part">Quitar lo descargado (%1$s)</string>
     <string name="onphone_delete_title">¿Quitar %s?</string>
     <string name="onphone_delete_text">Se borra del teléfono. Puedes volver a descargarlo cuando quieras.</string>
-    <string name="onphone_source">El motor es la versión oficial de llama.cpp para Android (%s), de GitHub; los modelos vienen de Hugging Face. Buddy comprueba cada descarga con su suma de verificación.</string>
+    <string name="onphone_add">Añadir tu propio modelo</string>
+    <string name="onphone_add_sub">Desde un enlace de Hugging Face o un archivo GGUF de este teléfono</string>
+    <string name="onphone_add_text">Pega el enlace a un modelo de Hugging Face o elige un archivo GGUF de este teléfono: Buddy hace una copia, así que después puedes borrar el original. El modelo tiene que estar hecho para chats. Añade solo modelos en los que confíes.</string>
+    <string name="onphone_add_pick">Elegir archivo</string>
+    <string name="onphone_copying">Copiando… %1$d%%</string>
+    <string name="onphone_own_note">Añadido por ti desde un archivo.</string>
+    <string name="onphone_own_delete">La copia de Buddy se borra del teléfono. Para volver a añadir el modelo necesitas su archivo.</string>
+    <string name="onphone_own_gone">El modelo «%1$s» se quitó de este teléfono. Elige otro modelo para este chat.</string>
+    <string name="onphone_own_gone_default">Elige otro Modelo predeterminado para %2$s en Ajustes: «%1$s» se quitó.</string>
+    <string name="onphone_add_same">Este modelo ya está aquí: %1$s.</string>
+    <string name="onphone_add_not_gguf">Este no es un archivo GGUF que Buddy pueda leer.</string>
+    <string name="onphone_add_damaged">Este archivo está incompleto o dañado.</string>
+    <string name="onphone_add_part">Esto es una parte de un modelo dividido. Buddy solo puede añadir un modelo dividido con su enlace de Hugging Face.</string>
+    <string name="onphone_add_extra">Esto no es un modelo completo, sino algo que acompaña a uno, como un proyector de visión o un adaptador.</string>
+    <string name="onphone_add_no_chat">Este modelo no está hecho para chats.</string>
+    <string name="onphone_add_small">Este modelo está hecho para %1$s tokens de contexto. Buddy necesita al menos %2$s.</string>
+    <string name="onphone_link">Enlace de Hugging Face</string>
+    <string name="onphone_link_show">Ver archivos</string>
+    <string name="onphone_link_bad">Esto no es un enlace a un modelo de Hugging Face. Si el modelo está en otro sitio, descarga su archivo en el navegador y luego elígelo aquí.</string>
+    <string name="onphone_link_none">No hay ningún modelo público de Hugging Face en este enlace.</string>
+    <string name="onphone_link_gated">Hugging Face pide que primero inicies sesión y aceptes las condiciones de este modelo. Descárgalo en el navegador y luego elige el archivo aquí.</string>
+    <string name="onphone_link_no_files">Aquí no hay ningún archivo GGUF que Buddy pueda usar. Busca una versión del modelo con «GGUF» en el nombre.</string>
+    <string name="onphone_link_license">Licencia: %1$s</string>
+    <string name="onphone_link_no_license">La página no indica ninguna licencia.</string>
+    <string name="onphone_link_same">Ya está en la lista: %1$s</string>
+    <string name="onphone_link_note">Añadido por ti desde Hugging Face (%1$s).</string>
+    <string name="onphone_link_delete">Se borra del teléfono y sale de esta lista. Para volver a añadirlo necesitas su enlace.</string>
+    <string name="onphone_source">El motor es la versión oficial de llama.cpp para Android (%s), de GitHub; los modelos para descargar vienen de Hugging Face. Buddy comprueba cada descarga con su suma de verificación.</string>
     <string name="onphone_service">En este teléfono</string>
     <string name="onphone_note_gemma_e2b">Rápido en una NPU Snapdragon: para peticiones sencillas de un paso.</string>
     <string name="onphone_note_gemma_e2b_buddy">Entrenado para usar tu teléfono: para tareas en tus apps.</string>
@@ -3184,6 +3218,38 @@
     <string name="work_ran">Ejecutó %1$s</string>
     <string name="work_ran_any">Ejecutó un comando</string>
     <string name="work_web_searched">Buscó «%1$s» en la web</string>
+    <string name="web_searching">Buscando en la web</string>
+    <string name="web_searched">Buscó en la web</string>
+    <plurals name="web_searches">
+        <item quantity="one">%d búsqueda</item>
+        <item quantity="other">%d búsquedas</item>
+    </plurals>
+    <plurals name="web_pages_read">
+        <item quantity="one">%d página leída</item>
+        <item quantity="other">%d páginas leídas</item>
+    </plurals>
+    <plurals name="web_failed">
+        <item quantity="one">%d con error</item>
+        <item quantity="other">%d con error</item>
+    </plurals>
+    <plurals name="web_found_pages">
+        <item quantity="one">%d página encontrada</item>
+        <item quantity="other">%d páginas encontradas</item>
+    </plurals>
+    <plurals name="web_in_searches">
+        <item quantity="one">en %d búsqueda</item>
+        <item quantity="other">en %d búsquedas</item>
+    </plurals>
+    <string name="web_found">%1$s %2$s</string>
+    <string name="web_and">%1$s, %2$s</string>
+    <string name="web_read">Leída</string>
+    <string name="web_linked">enlazada en la respuesta</string>
+    <plurals name="web_more">
+        <item quantity="one">%1$s y %2$d más</item>
+        <item quantity="other">%1$s y %2$d más</item>
+    </plurals>
+    <string name="web_open_list">Mostrar lo que se buscó y se leyó</string>
+    <string name="web_close_list">Ocultar lo que se buscó y se leyó</string>
     <string name="work_opening">Abriendo %1$s</string>
     <string name="work_opened">Abrió %1$s</string>
     <string name="work_page_read">Leyó la página</string>

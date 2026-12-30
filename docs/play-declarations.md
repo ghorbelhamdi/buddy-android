@@ -23,7 +23,7 @@ Everything marked TO FILL IN in `docs/PRIVACY-CODE.md` is still open, and `tools
 - [x] The guide and the privacy policy are online (2026-12-23). After a change: `python3 tools/site_pages.py <checkout of gh-pages>`, then commit and push that branch.
 - [x] Banner and 5 phone screenshots in the light theme, in `play/listing/en-US/images`: a coding chat with steps, the plans, a table, the model list, Python code. Still possible: the background browser, a schedule.
 - [x] The videos for the microphone and special use, below (2026-12-23). They stay online for the reviewers.
-- [ ] The video for connected device, before the phone's 3.1.0 is sent for review.
+- [x] The video for connected device, before the phone's 3.1.0 is sent for review.
 - [x] The AAB from the workflow's `buddy-code-aab` artifact, uploaded by hand to internal testing, then to the closed test (2026-12-23). An update goes the same way, with a higher version code.
 
 ## Store listing
@@ -38,7 +38,7 @@ Everything marked TO FILL IN in `docs/PRIVACY-CODE.md` is still open, and `tools
 | Form | Answer |
 |---|---|
 | Ads | No ads. The advertising ID isn't used |
-| Sign-in details (App access) | All functions work without special access. Instructions for the reviewer below. From the first watch release on: some functions are restricted, with two sets of instructions, the phone's and the watch app's |
+| Sign-in details (App access) | Yes, parts are restricted: the watch app needs a paired phone. One set of instructions, "Phone and Wear OS app (no account needed)", the short text below (the form takes 500 characters). The box about full access is required. Testing on partner devices is off |
 | Target audience | 18 and over. Not made for children |
 | News, government, health | No to each. The app has no health features |
 | Financial features | The app doesn't provide any financial features |
@@ -52,11 +52,11 @@ Everything marked TO FILL IN in `docs/PRIVACY-CODE.md` is still open, and `tools
 
 **The watch app** (a second set, named "Wear OS app"):
 
-> No account or password is needed. The watch app is a remote for Buddy Code on the phone and does nothing without it. You need a Wear OS watch paired over Bluetooth with a phone (Android 11 or newer, 64-bit ARM) that has Buddy Code 3.1.0 or newer. (1) Phone: open Buddy Code, follow the first-run guide and choose OpenCode, which is free and needs no account. Open a chat, tap the microphone and allow it (talking needs Android 13 or newer with this setup). (2) Phone: Settings, Tools and connections, Other devices, Add a watch. Allow Nearby devices and stay on this page; the try ends after 3 minutes. (3) Watch: open Buddy Code, tap the phone button, allow Nearby devices. (4) Both show the same 6 digits. Tap Approve on the phone and the check mark on the watch. (5) Watch: tap Buddy's face, allow the microphone, say "What is the capital of Japan?" and tap the check mark. The answer shows on the watch. If the phone can't turn speech into text, open a chat and tap a ready answer or use the keyboard. (6) Watch: Chats lists the chats on the phone, Controls has Stop all, Usage and Settings. The agent works on the phone, which shows a notification when it ends. Video of all steps: TO FILL IN
+> No account or password is needed. The watch app is a remote for Buddy Code on the phone and does nothing without it. You need a Wear OS watch paired over Bluetooth with a phone (Android 11 or newer, 64-bit ARM) that has Buddy Code 3.1.0 or newer. (1) Phone: open Buddy Code, follow the first-run guide and choose OpenCode, which is free and needs no account. Open a chat, tap the microphone and allow it (talking needs Android 13 or newer with this setup). (2) Phone: Settings, Tools and connections, Other devices, Add a watch. Allow Nearby devices and stay on this page; the try ends after 3 minutes. (3) Watch: open Buddy Code, tap the phone button, allow Nearby devices. (4) Both show the same 6 digits. Tap Approve on the phone and the check mark on the watch. (5) Watch: tap Buddy's face, allow the microphone, say "What is the capital of Japan?" and tap the check mark. The answer shows on the watch. If the phone can't turn speech into text, open a chat and tap a ready answer or use the keyboard. (6) Watch: Chats lists the chats on the phone, Controls has Stop all, Usage and Settings. The agent works on the phone, which shows a notification when it ends. Video of all steps: https://youtu.be/0Hov0iM4u7A
 
 The same in under 500 characters with the link, if the form takes no more:
 
-> No account needed. A remote for Buddy Code 3.1.0+ on a paired phone (use Android 13+). 1. Phone: set up OpenCode (free), open a chat, tap the mic and allow it. 2. Phone: Settings > Tools and connections > Other devices > Add a watch, stay there. 3. Watch: open Buddy Code, tap the phone button, allow Nearby devices. 4. Same 6 digits: Approve on the phone, check mark on the watch. 5. Watch: tap the face, allow the mic, ask something, tap the check mark. Video: TO FILL IN
+> No account needed. The watch is a remote for Buddy Code 3.1.0+ on a paired phone (use Android 13+). 1. Phone: set up OpenCode (free), open a chat, tap the mic, allow it. 2. Phone: Settings > Tools and connections > Other devices > Add a watch, stay there. 3. Watch: open Buddy Code, tap the phone button, allow Nearby devices. 4. Same 6 digits: Approve on the phone, check mark on the watch. 5. Watch: tap the face, allow the mic, ask a question, tap the check. Video: https://youtu.be/0Hov0iM4u7A
 
 ### Content rating (IARC)
 
@@ -82,13 +82,13 @@ Saved in Play Console on 2026-12-23, for the versions before 3.1.0:
 
 Keep both videos online: the review opens them.
 
-With the phone's 3.1.0, whose manifest has the new type:
+Saved on 2026-12-27 with the phone's 3.1.0, whose manifest has the new type:
 
-- [ ] Special use: the video stays, and this is the description:
+- [x] Special use: the video stays, and this is the description:
 
 > Runs the user's AI agent in a Linux inside the app while there is work the user started or set up: tasks, waiting approvals, installs, downloads, backups, file copies, an open terminal, schedules, notification rules or connections. It starts at once, as the user waits for it. If interrupted, the work stops in the middle and a waiting approval is lost. The notification names the work, and the service stops when it ends.
 
-- [ ] Connected device: "Continuous Data Transfer to an External Device", the video described below (TO FILL IN: its link), and this description:
+- [x] Connected device: "Continuous Data Transfer to an External Device", the video described below, https://youtu.be/0Hov0iM4u7A (unlisted). Play Console asked for the link only, no description; this one is for a reviewer's question:
 
 > Keeps this phone in reach of a watch the user added in the app (Settings > Tools and connections > Other devices > Add a watch). The watch connects over Bluetooth to send requests, stop a task and get chats and an agent's questions. If put off or interrupted, the watch can't connect, and requests and answers don't arrive. A notification says that the watch can connect. This use ends when the last watch is removed.
 
@@ -173,7 +173,7 @@ A new personal developer account needs a closed test with at least 12 testers wh
 
 1. Internal testing first: the user's own phone. Read the pre-launch report and go through the phone checks for Buddy Code.
 2. Closed testing, live since 2026-12-23: the testers are the members of https://groups.google.com/g/buddy-code-testers, who join at https://play.google.com/apps/testing/app.buddy.code, and their feedback goes to GitHub issues. At least 12 testers, better 25, as some leave. Ask each to install the app, set up OpenCode, send a few messages on different days and report one reply.
-3. Wear OS, on a closed track of its own with the same testers group: Test and release → Advanced settings → Form factors → Add form factor → Wear OS, with square watch screenshots (384 × 384 or larger). The AAB is the workflow's `buddy-code-watch-aab`. Send it for review only once the phone's 3.1.0 is live, and alone: a watch app that is refused can hold back the phone's updates, until its release is taken out.
+3. Wear OS, on a closed track of its own with the same testers group: Test and release → Advanced settings → Form factors → Add form factor → Wear OS, with square watch screenshots (384 × 384 or larger). The AAB is the workflow's `buddy-code-watch-aab`. First sent for review on 2026-12-27 (3.1.0, 1000612, track "Watch"). Send it alone: a watch app that is refused can hold back the phone's updates, until its release is taken out.
 4. After 14 days: answer Play's questions about the test (how testers were found, what they said, what was changed), and ask for production.
 
 ## Device targeting

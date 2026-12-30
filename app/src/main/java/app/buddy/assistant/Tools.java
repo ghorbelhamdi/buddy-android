@@ -261,7 +261,7 @@ final class Tools {
     private static final String[] ORDER = {
             "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "list_apps", "open_url",
             "screenshot", "wait", "wait_for", "do_steps", "run_on_computer", "routine", "collect", "find", "confirm", "ask",
-            "point_out", "notify", "reply_notification", "team", "team_start", "team_change", "schedule_message",
+            "point_out", "return_to_background", "notify", "reply_notification", "team", "team_start", "team_change", "schedule_message",
             "add_notification_rule", "list_scheduled", "cancel_scheduled", "phone_shell", "install_apk", "update_buddy",
             "wait_for_install",
             "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "device_status",
@@ -448,7 +448,7 @@ final class Tools {
         }
         // a session from outside Buddy counts as working for as long as its call goes (Sessions tab, Stop)
         final String outside = OutsideSessions.outside(screenKey()) ? screenKey() : null;
-        JSONObject r;
+        JSONObject r = null;
         boolean was = false, hidden = false;
         if (outside != null) {
             was = OutsideSessions.outsideIsActive(outside);
@@ -476,7 +476,12 @@ final class Tools {
                 calls(caller0, -1);
                 String turn = TURN.get();
                 TURN.remove();
-                if (turn != null) ScreenTurn.done(turn, android.os.SystemClock.elapsedRealtime());
+                try { // (before the turn ends: the app may be waiting to go back to its hidden screen, see ScreenReturn)
+                    if (turn != null && layer != null && r != null && ACTS.contains(name) && !background()
+                            && Boolean.TRUE.equals(WENT.get()) && !notDone(r)) layer.acted(turn, name);
+                } finally {
+                    if (turn != null) ScreenTurn.done(turn, android.os.SystemClock.elapsedRealtime());
+                }
             }
             failed = notDone(r);
             if (failed) reason = firstText(r);
@@ -605,8 +610,15 @@ final class Tools {
 
     private JSONObject call0(String name, JSONObject a) throws Exception {
         DISPLAY.remove(); // this thread's last call may have been a background chat's
+        final String mine = screenKey();
+        final int moves = mine == null ? 0 : ScreenTurn.moves(mine);
+        // (once true it stays so for the step, until it has looked what became of the move: see the loop below)
+        final boolean[] leaves = {false};
+        final java.util.function.BooleanSupplier went = () -> leaves[0] |= mine != null && ScreenTurn.moving(mine, moves);
         USER_SCREEN.remove();
         WENT.remove();
+        JSONObject closed = asideNow(name);
+        if (closed != null) return closed;
         if (ToolSwitch.needsScreen(name) && svc.screen() == null) return text(ToolSwitch.screenOff(svc, name)).put("isError", true);
         String revoked = svc.controlRevoked();
         if (revoked != null && !"notify".equals(name)) return text(revoked);
@@ -652,6 +664,20 @@ final class Tools {
         if ("team".equals(name)) return text(Team.tool(svc, McpServer.CALLER_CHAT.get(), a));
         if ("team_change".equals(name)) return text(Team.change(svc, McpServer.CALLER_CHAT.get(), a));
         if ("team_start".equals(name)) return text(Team.start(svc, McpServer.CALLER_CHAT.get(), a));
+        // returning an external session to its hidden screen doesn't touch the real screen or refresh real-screen activity;
+        // still honor a real-screen pause when this session is currently working on the real screen
+        if ("return_to_background".equals(name)) {
+            if (OutsideSessions.outsideOnScreen.contains(screenKey()) && !OutsideSessions.idle(screenKey(), 1)) {
+                String held = svc.awaitResume(name, true);
+                screen();
+                if (held != null) return text(held);
+                String revokedAfter = svc.controlRevoked();
+                if (revokedAfter != null) return text(revokedAfter);
+                String stoppedAfter = stoppedNow();
+                if (stoppedAfter != null) return text(stoppedAfter);
+            }
+            return provided(name, a);
+        }
         if (name.startsWith("browser_")) { // the background browser: it doesn't need the phone's screen
             svc.onToolActivity(name, false);
             WENT.set(true);
@@ -679,7 +705,7 @@ final class Tools {
         }
         if (!"confirm".equals(name) && !"ask".equals(name) && !"notify".equals(name) && !"reply_notification".equals(name)
                 && !"point_out".equals(name) && !SCHEDULING.contains(name) && !background()) {
-            String held = svc.awaitResume(name, true);
+            String held = RunControl.awaitResume(name, true, went);
             if (ToolSwitch.needsScreen(name)) screen();
             if (held != null) return text(held);
         }
@@ -688,11 +714,27 @@ final class Tools {
         if ((SCREEN.contains(name) || OPENS_ON_SCREEN.contains(name)) && !background() && !Boolean.TRUE.equals(USER_SCREEN.get())) {
             String key = screenKey();
             for (int round = 0; ; round++) {
-                String held = Schedules.awaitTurn(svc, key, name);
-                if (held != null) return waited(held);
-                TURN.set(key);
-                held = "point_out".equals(name) ? svc.controlRevoked() : svc.awaitResume(name, true); // (while it waited for the turn)
+                String held = Schedules.awaitTurn(svc, key, name, went);
+                boolean over = Schedules.OVER.equals(held);
+                if (held != null && !over) return waited(held);
+                if (!over) TURN.set(key);
+                held = over || "point_out".equals(name) ? svc.controlRevoked() : RunControl.awaitResume(name, true, went); // (while it waited for the turn)
                 if (held != null) return text(held);
+                if (went.getAsBoolean()) { // the user sends its app back to its hidden screen: nothing of it is done here
+                    if (!over) {
+                        TURN.remove();
+                        ScreenTurn.done(key, android.os.SystemClock.elapsedRealtime());
+                    }
+                    while (ScreenTurn.leaving(key)) Thread.sleep(100);
+                    if (ScreenTurn.moves(key) != moves) {
+                        ScreenTurn.drop(key);
+                        ScreenTurn.tell(key); // (told here)
+                        return text(ScreenTurn.MOVED);
+                    }
+                    leaves[0] = false;
+                    round--; // (it stayed: as if nothing had been)
+                    continue;
+                }
                 if (!screenLocked(name)) break;
                 // the phone locked while it waited: the turn is another chat's meanwhile, and once the user has unlocked it
                 // waits for one again. Once: a phone that locks a second time has the agent call again
@@ -713,6 +755,9 @@ final class Tools {
             String held = svc.awaitResume(name, true); // (a pause that began while it waited for the unlock)
             if (held != null) return text(held);
         }
+        // (since the look at the start: a pause or a turn the call waited in ends when Buddy goes off for an app)
+        closed = asideNow(name);
+        if (closed != null) return closed;
         if (reads && !background()) RunControl.screenRead(); // (only now: a read held back above has shown the agent nothing)
         svc.onToolActivity(name, background());
         WENT.set(true);
@@ -794,6 +839,16 @@ final class Tools {
             default:
                 return provided(name, a);
         }
+    }
+
+    /** While Buddy is off for an app the user has open, the phone's tools wait here. Null: go on, else the call's answer. */
+    private JSONObject asideNow(String name) throws Exception {
+        FullFeatures full = Edition.full();
+        if (full == null || !full.aside()) return null;
+        final java.util.function.BooleanSupplier callerGone = McpServer.CALLER_GONE.get();
+        String held = full.asideHold(name, () -> stoppedNow() != null || svc.controlRevoked() != null
+                || McpServer.over(McpServer.CALLER_RUN.get()) || callerGone != null && callerGone.getAsBoolean());
+        return held == null ? null : waited(held);
     }
 
     /** Does this step need the phone's own screen, which is locked or dark now? */
@@ -893,7 +948,7 @@ final class Tools {
 
     /** Answers that mean the action didn't happen: Buddy refused it, the user said no, or it failed. */
     private static final String[] NOT_DONE = {"BLOCKED", "DENIED", "STOPPED", "Not tapped", "Not typed", "Not sent:",
-            "NOT ANSWERED", BuddyCore.NOT_STARTED, "Error", "No installed app matches ", "Several apps match ", "Could not open ",
+            "NOT ANSWERED", Team.NOT_TOLD, BuddyCore.NOT_STARTED, "Error", "No installed app matches ", "Several apps match ", "Could not open ",
             "Element is not visible"};
 
     /** Did this answer say the action wasn't done? (its first words) */
@@ -911,10 +966,19 @@ final class Tools {
         return first == null ? "" : first.optString("text").trim();
     }
 
+    /** Where a chat's calls of more_tools are counted (see countStep). */
+    private static final String MORE_KEY = "/" + Lite.MORE;
+
+    private static void forgetMore(String chat) {
+        steps.remove(chat + MORE_KEY);
+        lastStep.remove(chat + MORE_KEY);
+    }
+
     /** A chat's run starts: its count starts again. */
     static void runStarted(String chat) {
         steps.remove(chat);
         lastStep.remove(chat);
+        forgetMore(chat);
         ScreenTurn.forget(chat);
         FullFeatures full = Edition.full();
         if (full != null) full.runStarted(chat);
@@ -926,10 +990,15 @@ final class Tools {
      */
     String countStep(String name, JSONObject a) {
         String chat = McpServer.CALLER_CHAT.get();
-        if (chat == null || !COUNTED.contains(name)) return null;
-        int[] n = steps.computeIfAbsent(chat, k -> new int[1]);
+        final boolean more = Lite.MORE.equals(name);
+        if (chat == null || !more && !COUNTED.contains(name)) return null;
+        // more_tools has a count of its own, which any action ends: a small model asked for a group that isn't there
+        // over and over, and one that asks between two taps is still at the same tap
+        String key = more ? chat + MORE_KEY : chat;
+        if (!more) forgetMore(chat);
+        int[] n = steps.computeIfAbsent(key, k -> new int[1]);
         String step = name + " " + a;
-        boolean same = step.equals(lastStep.put(chat, step)) && !REPEATS_OK.contains(name);
+        boolean same = step.equals(lastStep.put(key, step)) && !REPEATS_OK.contains(name);
         synchronized (n) {
             if (n[0] >= MAX_REPEATS) { // it went on after it was told to stop (seen with a small on-phone model): the run ends
                 endRun(chat);
@@ -1072,6 +1141,14 @@ final class Tools {
         Integer d = DISPLAY.get();
         return d == null ? Display.DEFAULT_DISPLAY : d;
     }
+
+    /**
+     * The steps that can bring another app to the front. Waiting and looking don't (what came meanwhile is the user's), nor
+     * does a key count: Back out of the last page shows whatever the user had open before. A batch's steps tell for themselves:
+     * one that ended in the user's pause leaves their app in front.
+     */
+    static final java.util.Set<String> ACTS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "tap", "long_press", "type_text", "scroll", "swipe", "open_app", "open_url"));
 
     /** Does this call work on a background chat's display instead of the real screen? */
     static boolean background() {

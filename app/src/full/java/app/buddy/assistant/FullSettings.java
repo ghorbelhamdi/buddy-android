@@ -72,7 +72,7 @@ final class FullSettings {
 
     /** The setup card's first step: the accessibility service phone control works through. */
     static SetupActivity.Step accessStep(SetupActivity a) {
-        boolean a11y = Prefs.accessWanted(a) && SetupState.accessibilityEnabled(a);
+        boolean a11y = Prefs.accessWanted(a) && (SetupState.accessibilityEnabled(a) || Aside.away());
         String a11yText = a.getString(R.string.setup_step_a11y_body);
         if (!a11y && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             a11yText += "\n\n" + a.getString(R.string.setup_step_a11y_restricted);
@@ -83,11 +83,13 @@ final class FullSettings {
                 v -> FullUi.openAppInfo(a));
     }
 
-    /** The Settings menu's first card: phone control. */
+    /** The Settings menu's first card: phone control, and the apps it goes off for by itself. */
     private static void phoneControl(SetupActivity a) {
         LinearLayout control = a.card();
         control.addView(protect(infoSwitchRow(a, a.getString(R.string.phone_control), a.getString(R.string.phone_control_short),
                 a.getString(R.string.phone_control_info), Prefs.accessWanted(a), on -> PhoneControl.set(a, on))), full());
+        control.addView(a.divider(), a.lineParams());
+        control.addView(AsideActivity.settingsRow(a), full());
         a.addCard(control);
     }
 

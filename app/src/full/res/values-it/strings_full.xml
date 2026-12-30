@@ -17,7 +17,7 @@
     <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
     <string name="onboarding_access_privacy_opencode">Dal telefono non esce nulla, tranne ciò che %1$s invia al provider del modello per risponderti. Prima di inviare, pubblicare, acquistare o eliminare, Buddy chiede sempre il tuo OK.</string>
     <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
-    <string name="onboarding_access_list_hint">Nell\'elenco: App scaricate → Assistente Buddy → attivalo.</string>
+    <string name="onboarding_access_list_hint">Nell\'elenco: App scaricate (o App installate) → Assistente Buddy → attivalo.</string>
     <string name="onboarding_access_open">Apri impostazioni di accessibilità</string>
     <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
     <string name="onboarding_access_greyed_title">Interruttore in grigio?</string>
@@ -71,6 +71,7 @@
     <string name="update_up_to_date">Buddy %1$s è aggiornato.</string>
     <!-- Under the sheet title. %1$s = the installed version number. -->
     <string name="update_sheet_text">Hai la versione %1$s. L\'aggiornamento mantiene chat, impostazioni e accessi.</string>
+    <string name="update_about">Informazioni su questa versione</string>
     <!-- Sheet button (half width): close without updating. -->
     <string name="update_later">Più tardi</string>
     <!-- On the Update button while the new version downloads. -->
@@ -227,10 +228,51 @@
     <string name="setup_live_continue_info">Attivo: la voce dal vivo riprende la tua ultima chat con quell’agente. Disattivo: una chat nuova ogni volta.</string>
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Controllo del telefono</string>
-    <string name="phone_control_info">Consenti agli agenti di leggere lo schermo, toccarlo e digitare testo e mostra la bolla mobile. Chat e allegati funzionano anche con questa opzione disattivata.</string>
+    <string name="phone_control_info">Consenti agli agenti di leggere lo schermo, toccarlo e digitare testo e mostra la bolla mobile. Chat e allegati funzionano anche con questa opzione disattivata. Se un’app non lo accetta, disattivalo qui o con il riquadro nelle Impostazioni rapide (prima aggiungilo lì).</string>
     <string name="phone_control_short">Gli agenti possono leggere, toccare e scrivere per te</string>
     <string name="chat_only">Continua solo con la chat</string>
     <string name="phone_control_off">Il controllo del telefono è disattivato nelle impostazioni di Buddy.</string>
+    <string name="phone_control_off_title">Il controllo del telefono è disattivato</string>
+    <string name="phone_control_off_notice">Le chat funzionano ancora.</string>
+    <string name="aside_title">App che richiedono Buddy spento</string>
+    <string name="aside_row">Per le app di banche che non si aprono con Buddy attivo</string>
+    <string name="aside_intro">Molte app di banche e di pagamento si rifiutano di aprirsi o di accedere finché un\'app come Buddy può leggere e toccare lo schermo. Scegli qui queste app. Quando ne apri una, Buddy si spegne davvero: il suo servizio di accessibilità, la sua bolla e i suoi schermi nascosti. Poi riapre l\'app dall\'inizio, perché potrebbe aver già controllato. Un\'app può comunque rifiutarsi per altri motivi.</string>
+    <string name="aside_way_itself">Buddy torna da solo dopo che hai lasciato o chiuso l\'app, o quando lo schermo è spento. I tempi li imposti qui sotto.</string>
+    <string name="aside_way_dark">In questo momento Buddy non può vedere quando lasci l\'app. Torna quando lo schermo è spento da tanto quanto impostato qui sotto, o quando tocchi Attiva ora nella sua notifica.</string>
+    <string name="aside_way_hand">In questo momento Buddy può spegnersi su questo telefono, ma non riaccendersi: la sua notifica ti porta alle impostazioni di accessibilità di Android. Finché non lo attivi lì, non può iniziare nessuna chat e nessun compito. Con la modalità background attiva torna da solo.</string>
+    <string name="aside_back">Quando torna Buddy</string>
+    <string name="aside_back_left">Dopo che hai lasciato l\'app</string>
+    <string name="aside_back_left_sub">Il tempo per un codice dai messaggi o per un\'altra app nel mezzo</string>
+    <string name="aside_back_closed">Dopo che hai chiuso l\'app</string>
+    <string name="aside_back_dark">A schermo spento</string>
+    <string name="aside_back_info">Da 0 a 60 minuti. Con 0 Buddy torna subito.</string>
+    <string name="aside_at_once">Subito</string>
+    <string name="aside_unit_seconds">Secondi</string>
+    <string name="aside_unit_minutes">Minuti</string>
+    <string name="aside_hint">Scegli solo app che si rifiutano davvero. Un\'app riaperta perde quello che ci avevi scritto, e un link che l\'aveva aperta va toccato di nuovo. Gli agenti non possono lavorare nelle app che scegli.</string>
+    <string name="aside_mcp">Buddy MCP è ancora attivo: senza la modalità background in esecuzione puoi disattivarlo solo tu, nelle impostazioni di accessibilità di Android.</string>
+    <string name="aside_mcp_list">Buddy MCP non conosce questo elenco: finché è attivo, per esempio dopo Attiva ora, gli agenti che lo usano possono raggiungere anche queste app.</string>
+    <string name="aside_others">Altri servizi di accessibilità attivi: %1$d. Un\'app può rifiutarsi anche per colpa loro; Buddy non li tocca.</string>
+    <string name="aside_picked">Buddy si spegne per</string>
+    <string name="aside_money">Sembrano app di banche o di pagamento</string>
+    <string name="aside_rest">Altre app</string>
+    <string name="aside_still">Se un\'app si rifiuta ancora</string>
+    <string name="aside_debug">Disattiva anche Debug USB</string>
+    <string name="aside_debug_info">Per le app che si rifiutano anche finché è attivo. Dopo, Buddy lo riattiva; se intanto la modalità background si ferma, può restare disattivato finché non la riavvii. Nel frattempo il debug vero e proprio può continuare tramite Debug wireless, che Buddy attiva per questo se serve: un\'app può vedere anche questo. Alcune app si rifiutano anche con le Opzioni sviluppatore attive: quell\'interruttore spetta a te.</string>
+    <string name="aside_debug_cant">Buddy può disattivare anche Debug USB, ma solo dove è sicuro di poterlo riattivare: con la modalità background in esecuzione, su Android 17 o successivi. Se un\'app si rifiuta per questo, disattivalo tu nelle Opzioni sviluppatore; poi la modalità background ha bisogno di Avvia ora.</string>
+    <string name="aside_toast">Buddy si spegne per %1$s e la riapre</string>
+    <string name="aside_off_for">Spento per %1$s</string>
+    <string name="aside_notice">Buddy è spento per %1$s</string>
+    <string name="aside_notice_itself">Torna dopo che hai lasciato l\'app</string>
+    <string name="aside_notice_dark">Torna quando lo schermo si spegne</string>
+    <string name="aside_notice_hand">Tocca per riattivarlo nelle impostazioni di Android</string>
+    <string name="aside_on">Attiva ora</string>
+    <string name="aside_always">Sempre per %1$s</string>
+    <string name="aside_stuck">Buddy è ancora spento</string>
+    <string name="aside_stuck_text">Si è spento per %1$s e non è riuscito a riaccendersi. Tocca per attivarlo.</string>
+    <string name="aside_run">Buddy è spento mentre usi un\'app che lo richiede spento, quindi gli agenti non possono usare il telefono. Tocca Attiva ora nella sua notifica per usarlo subito.</string>
+    <string name="aside_chat_wait">In attesa: Buddy è spento per un\'app che hai aperto</string>
+    <string name="aside_chat_back">Buddy è tornato, il compito continua</string>
     <string name="setup_chat_bubble">Bolla della chat</string>
     <!-- ✕ is the close target that appears while dragging the bubble. -->
     <string name="setup_chat_bubble_info">Resta sopra le altre app. Trascinala sulla ✕ per nasconderla; le schede di approvazione compaiono comunque quando un agente ha bisogno del tuo OK.</string>
@@ -289,6 +331,7 @@
     <string name="background_row">Gli agenti lavorano su uno schermo tutto loro mentre usi il telefono</string>
     <string name="background_intro">In modalità background un agente lavora su uno schermo tutto suo, che tu non vedi. A te restano lo schermo, la tastiera e il tasto Indietro, e l\'agente va avanti anche con il telefono bloccato.</string>
     <string name="background_how">Android permette di creare uno schermo così solo a Debug wireless, quindi Buddy si accoppia una volta sola, qui su questo telefono. Non serve un computer.</string>
+    <string name="background_first">La prima volta: attiva Opzioni sviluppatore. Cerca “Numero build” nelle Impostazioni di Android e toccalo 7 volte.</string>
     <string name="background_step1">1. Tocca Configura. Buddy apre Opzioni sviluppatore e trova Debug wireless per te.</string>
     <string name="background_step2">2. Attiva Debug wireless (il Wi-Fi deve essere connesso) e apre «Accoppia dispositivo con codice di accoppiamento».</string>
     <string name="background_step3">3. Legge il codice, si accoppia e ti riporta qui. Se si ferma da qualche parte, fai tu quel passaggio e Buddy va avanti.</string>
@@ -308,6 +351,7 @@
     <string name="background_keep">Mantienila in funzione</string>
     <string name="background_restart_short">Serve il Wi-Fi una volta</string>
     <string name="debug_lock_short">Buddy lo riattiva quando Android lo ferma</string>
+    <string name="debug_lock_not_needed">Non serve finché la porta di “Senza Wi-Fi” è aperta</string>
     <string name="background_fixed_short">Apre una porta raggiungibile da altri sulla tua rete, ma entra solo la chiave di Buddy</string>
     <string name="background_shell_short">Un messaggio o una pagina che leggono potrebbe cercare di ingannarli</string>
     <string name="background_shell_ask_short">Se disattivato, nulla si frappone tra un agente ingannato e il tuo telefono</string>
@@ -343,6 +387,9 @@
     <string name="chat_background_info">L\'agente usa uno schermo tutto suo e tu continui a usare il telefono. Un passaggio che ha bisogno di te, come un accesso, arriva sul tuo schermo.</string>
     <string name="background_preview">Schermo in background</string>
     <string name="background_show">Mostra sul mio schermo</string>
+    <string name="background_back">Torna in background</string>
+    <string name="background_on_yours">Sul tuo schermo</string>
+    <string name="background_back_busy">C’è un passaggio in corso. Riprova tra un attimo.</string>
     <string name="background_usb_note">Buddy attiva anche Debug USB. Così il programma di supporto resta in esecuzione quando il Wi-Fi cade e Android disattiva Debug wireless. Lascialo attivo.</string>
     <string name="background_shell">Comandi sul telefono</string>
     <string name="background_shell_switch">Gli agenti possono eseguire comandi sul telefono</string>
@@ -388,7 +435,7 @@
     <string name="background_mute_info">Un\'app in primo piano su uno schermo nascosto non emette suoni (un video che parte da solo), a meno che non sia anche sul tuo schermo. Buddy le ridà l\'audio quando lascia lo schermo nascosto, e non tocca mai un\'app che hai silenziato tu. Serve l\'helper attivo.</string>
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Tieni attivo il debug wireless</string>
-    <string name="debug_lock_info">Quando il telefono lo disattiva, Buddy lo riattiva (con il Wi-Fi), così l’helper può sempre ripartire.</string>
+    <string name="debug_lock_info">Quando il telefono lo disattiva, Buddy lo riattiva (con il Wi-Fi), così l’helper può sempre ripartire. Non lo fa finché la porta di “Senza Wi-Fi” è aperta: in quel caso non serve.</string>
     <string name="background_fixed">Senza Wi-Fi</string>
     <string name="background_fixed_info">Alcuni telefoni fermano il programma di supporto quando si collega o si scollega un cavo, e per riavviarlo di solito serve il Wi-Fi. Con questa opzione il debug del telefono è in ascolto anche su una porta fissa fino al riavvio del telefono, così Buddy può avviare il programma di supporto ovunque. Gli altri dispositivi della stessa rete possono raggiungere questa porta, ma per entrare serve la chiave di Buddy. Se il telefono chiede di consentire il debug a un dispositivo che non conosci, rifiuta.</string>
     <string name="background_fixed_on">La porta è aperta fino al riavvio del telefono. Fino ad allora il debug wireless può restare disattivato. Dopo un riavvio, il programma di supporto ha bisogno del Wi-Fi una volta.</string>

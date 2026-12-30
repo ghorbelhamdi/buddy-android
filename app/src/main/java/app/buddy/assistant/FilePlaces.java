@@ -74,10 +74,11 @@ final class FilePlaces {
 
     /**
      * May a folder at the top of the workspace be offered as a project? Not what Buddy keeps there itself: the chats'
-     * own folders, files sent in and kept, sub-agents' and teams' folders.
+     * own folders, files sent in and kept, sub-agents' and teams' folders, the memory skill's notes and what a restore kept of them.
      */
     static boolean offeredProject(String name) {
         return validProject(name) && !name.equals(CHATS) && !name.equals("incoming") && !name.equals("sub-agents")
+                && !name.matches("buddy-memory(-before-restore-[0-9-]+)?")
                 && !name.matches("team-[0-9a-f]{12}"); // (a team's folder, as Team names it: not the user's "team-site")
     }
 

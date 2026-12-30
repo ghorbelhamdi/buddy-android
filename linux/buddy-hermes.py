@@ -31,6 +31,7 @@ import fcntl
 import hmac
 import http.client
 import http.server
+import io
 import json
 import mimetypes
 import os
@@ -412,8 +413,71 @@ def clip(t):
     return t[:3000] + "\n…\n" + t[-9000:] if len(t) > 12000 else t
 
 
-def result(u):
-    """How a tool ended, as buddy-run's other agents say it (see WORK there). Hermes's tools answer in JSON."""
+def address(u):
+    return isinstance(u, str) and len(u) <= 2000 and re.match(r"https?://\S", u, re.I) is not None
+
+
+def found(raw, text):
+    """The pages of a web search, as buddy-run's found gives them: from its JSON, else from the bullets Hermes makes of it
+    ("Web results: 12", then for ten of them "• title — address" and a line with a few words). {}: not to be read."""
+    o = raw
+    if isinstance(raw, str):
+        try:
+            o = json.loads(raw)
+        except ValueError:
+            pass
+    d = o.get("data") if isinstance(o, dict) else None
+    web = d.get("web") if isinstance(d, dict) else o.get("web") if isinstance(o, dict) else None
+    if isinstance(web, list):
+        n = len(web)
+        web = [(x.get("url"), x.get("title"), x.get("description")) for x in web if isinstance(x, dict)]
+    else:
+        lines = text.split("\n")
+        m = re.match(r"Web results: (\d+)$", lines[0].strip())
+        if not m:
+            return {}
+        n, web = int(m.group(1)), []
+        cut = re.match(r"\.\.\. \(\d+ chars total, truncated\)$", lines[-1])
+        if cut:
+            lines.pop()
+        for k, line in enumerate(lines[1:], 1):
+            if line.startswith("• ") and len(web) < min(n, 10):
+                title, _, url = line[2:].rpartition(" — ")  # (a title can have a dash of its own)
+                url = url.strip()
+                if not address(url):
+                    title, url = line[2:], None
+                if cut and k == len(lines) - 1:  # (cut off here: this address may be a part of one)
+                    url = None
+                web.append([url, title.strip(), None])
+            elif web and web[-1][2] is None and line.startswith("  "):
+                web[-1][2] = line.strip()
+    if not n:
+        return {"n": 0}
+    pages = []
+    for url, title, words in web:
+        if address(url):
+            p = {"u": url, "t": title, "s": words}
+            pages.append({k: v if k == "u" else v[:300] for k, v in p.items() if isinstance(v, str) and v})
+    return {"n": n, "pages": pages[:30]} if pages else {}
+
+
+def unread(text, urls):
+    """Of the addresses web_extract was to read, those Hermes says it couldn't ("- title — address", then "  Error: …")."""
+    bad = []
+    if not re.match(r"Web extract failed for \d+ ", text):
+        return bad
+    lines = text.split("\n")
+    for k, line in enumerate(lines):
+        u = next((u for u in urls if line == "- " + u or line.startswith("- ") and line.endswith(" — " + u)), None)
+        if u and all(b["u"] != u for b in bad):
+            why = lines[k + 1].strip() if k + 1 < len(lines) and lines[k + 1].startswith("  ") else ""
+            bad.append({"u": u, "s": why[:300]} if why else {"u": u})
+    return bad
+
+
+def result(u, tool="", urls=()):
+    """How a tool ended, as buddy-run's other agents say it (see WORK there). Hermes's tools answer in JSON. tool: which
+    one it was, in Hermes's words; urls: the addresses it was to read."""
     text, diff = [], ""
     for c in u.get("content") or []:
         if c.get("type") == "diff":
@@ -440,10 +504,31 @@ def result(u):
             diff = o["diff"]
     elif not text and isinstance(raw, str):
         text = [raw]
-    r = {"type": "buddy_result", "id": u.get("toolCallId"), "text": clip("\n".join(x for x in text if x)), "failed": failed}
+    text, web = "\n".join(x for x in text if x), {}
+    if tool == "web_search" and not failed:
+        web = found(raw, text)  # (from all of it: clip can cut a page in two)
+    elif tool == "web_extract" and urls:
+        web["open"] = list(urls)
+        bad = unread(text, urls)
+        # (it ends well also when nothing could be read)
+        failed = failed or text.startswith("Web extract failed: ") or len(bad) == len(set(urls))
+        if bad and not failed:
+            web["bad"] = bad
+    r = {"type": "buddy_result", "id": u.get("toolCallId"), "text": clip(text), "failed": failed}
     if diff:
         r["diff"] = clip(diff)
+    if web:
+        r["web"] = web
     return r
+
+
+def addresses(u):
+    """What web_extract was asked to read: all of its addresses (the chat's step shows the first)."""
+    i = u.get("rawInput")
+    i = i if isinstance(i, dict) else {}
+    urls = i.get("urls")
+    urls = [i.get("url")] + (urls if isinstance(urls, list) else [urls])
+    return list(dict.fromkeys(x.strip() for x in urls if isinstance(x, str) and address(x.strip())))[:30]
 
 
 def step(u):
@@ -510,9 +595,12 @@ class Run:
 class Door:
     """Hermes's way to Buddy: /<key>/<chat>/<path at Buddy> for a chat's phone and MCP servers, /<key>/-/<path> for
     the services saved in Buddy. Each chat's key is its own, so one chat's address never opens another's phone tools.
+    Between messages nothing gets through. Only Hermes's ping, by which it sees every 3 minutes that a server is still
+    there, is answered, here: refused, it takes the server for lost and fails the chat's next messages (issue #225).
     The port and the keys stay the same from one start to the next, as Hermes's sessions keep them. When something else
     has the port by then, both are new (moved), and nothing may go on using the old address: see since."""
     PORT_WAIT = 5  # seconds for the server before this one to let go of the port
+    PING_MAX = 2000  # bytes: a request that may be a ping, read to see if it is one
 
     def __init__(self, h):
         self.running = []  # the messages being answered (Run), the newest last
@@ -566,7 +654,7 @@ class Door:
         return "http://127.0.0.1:%d/%s/%s" % (self.http.server_address[1], self.key(chat), chat)
 
     def whose(self, path):
-        """The message a request belongs to, and its path at Buddy; None when it may not pass."""
+        """The message a request belongs to, None when it may not pass, and its path at Buddy, "" with a wrong key."""
         parts = path.split("/", 3)  # "", key, chat or "-", path
         if len(parts) != 4 or not secrets.compare_digest(parts[1].encode("utf-8", "replace"), self.key(parts[2]).encode()):
             return None, ""
@@ -589,14 +677,45 @@ class Door:
             with contextlib.suppress(OSError):
                 s.shutdown(socket.SHUT_RDWR)
 
+    @staticmethod
+    def pong(body):
+        """The answer to a ping, or None when it's something else."""
+        try:
+            q = json.loads(body)
+        except (ValueError, RecursionError):
+            return None
+        if not isinstance(q, dict) or q.get("method") != "ping" or type(q.get("id")) not in (int, str):
+            return None
+        return json.dumps({"jsonrpc": "2.0", "id": q["id"], "result": {}}).encode()
+
     def handle(self, r):
         r.close_connection = True
         run, path = self.whose(r.path)
         try:
             size = max(0, int(r.headers.get("Content-Length") or 0))
         except ValueError:
-            run = None
-        if not run:  # (its body isn't read)
+            run, path = None, ""
+        body = r.rfile
+        # (also while a message is answered: a server that doesn't know pings would have Hermes list its tools instead
+        # from then on, which is refused between messages)
+        if r.command == "POST" and path.startswith(("/mcp?", "/mcpx/")) and 0 < size <= self.PING_MAX \
+                and r.path.split("/", 3)[2] != "-":
+            try:
+                start = r.rfile.read(size)
+            except OSError:
+                return
+            pong = self.pong(start)
+            if pong:
+                with contextlib.suppress(OSError):
+                    r.send_response(200)
+                    r.send_header("Content-Type", "application/json")
+                    r.send_header("Content-Length", str(len(pong)))
+                    r.send_header("Connection", "close")
+                    r.end_headers()
+                    r.wfile.write(pong)
+                return
+            body = io.BytesIO(start)
+        if not run:  # (a longer body isn't read)
             r.send_response(401)
             r.send_header("Content-Length", "0")
             r.send_header("Connection", "close")
@@ -618,7 +737,7 @@ class Door:
                 if run.over:
                     return
             try:
-                c.request(r.command, path, Body(r.rfile, size), head)
+                c.request(r.command, path, Body(body, size), head)
             except (BrokenPipeError, ConnectionResetError):
                 pass  # (Buddy answered before it had all of it: the answer says why)
             a = c.getresponse()
@@ -695,6 +814,7 @@ class Chat:
         self.before = None  # the conversation so far, while an earlier session is only read
         self.think, self.words, self.seen = [], [], set()
         self.began, self.diffs = {}, {}  # the steps running: when each began, what it changes
+        self.web = {}  # and those that search or read the web: the tool, the addresses it reads
         self.live = False
         self.new = False  # its session is a new one, and the first message hasn't gone yet
         self.t = time.monotonic()
@@ -764,12 +884,14 @@ class Chat:
             n, i = step(u)
             self.said({"type": "tool_use", "id": u.get("toolCallId"), "name": n, "input": i})
             self.began[u.get("toolCallId")] = time.monotonic()
+            if n in ("WebSearch", "WebFetch"):
+                self.web[u.get("toolCallId")] = ((u.get("title") or "").partition(":")[0].strip(), addresses(u))
             self.changes(u)
         elif k == "tool_call_update" and u.get("toolCallId") in self.began:
             self.changes(u)
             if u.get("status") in ("completed", "failed"):
-                r = result(u)
                 i = u["toolCallId"]
+                r = result(u, *self.web.pop(i, ()))
                 r["ms"] = int(1000 * (time.monotonic() - self.began.pop(i)))
                 if "diff" not in r and i in self.diffs:
                     r["diff"] = self.diffs[i]

@@ -77,7 +77,8 @@ final class PhoneTools {
                 + "(Downloads/Buddy), where the user and their apps can open it. The file must be in your work folder "
                 + "(/root/.buddy/work) or this chat's files.",
                 Tools.props().put("path", Tools.strProp("Full path of the file in Buddy's Linux"))
-                        .put("name", Tools.strProp("Optional: the file's name in Downloads")),
+                        .put("name", Tools.strProp("Optional: the file's name in Downloads"))
+                        .put("folder", Tools.strProp("Optional: a folder inside Downloads/Buddy, made if needed")),
                 "path"));
         t.put(Tools.tool("device_status", "The phone's battery, charging, network, local date and time with time zone, "
                 + "free storage, ringer mode, and the phone's name, model and Android version.", Tools.props()));
@@ -344,10 +345,10 @@ final class PhoneTools {
 
     private String saveToDownloads(JSONObject a) throws Exception {
         File f = agentFile(a.getString("path"));
-        String name = a.optString("name", f.getName()).replaceAll("[/\\\\]", "_");
-        if (name.isEmpty()) name = f.getName();
-        Uri u = toDownloads(svc, new FileInputStream(f), name, null);
+        SavePlace to = SavePlace.of(a.optString("folder"), a.optString("name"), f.getName());
+        Uri u = toDownloads(svc, new FileInputStream(f), to.folder, to.name, null);
         if (u == null) return "Couldn't save to Downloads.";
+        String name = savedAs(u, to.name);
         // the chat shows it under the agent's reply, a tap opens it (it said where it saved it, and nothing to open)
         String chat = McpServer.CALLER_CHAT.get();
         boolean chip = false;
@@ -358,11 +359,22 @@ final class PhoneTools {
             } catch (java.io.IOException tooBig) { // (over the attachments' 25 MB: it's in Downloads all the same)
             }
         }
-        return "Saved to Downloads/Buddy/" + name + "."
+        return "Saved to Downloads/Buddy/" + (to.folder.isEmpty() ? "" : to.folder + "/") + name + "."
                 + (chip ? " The chat shows it under your reply for the user to open." : "")
                 // (Buddy Code may not hand an app to Android's installer: Attachments.isApk)
                 + (!Edition.FULL && Attachments.isApk(name) ? " It can't be installed from there: the user opens it in "
                 + "the phone's own files app, in Downloads/Buddy." : "");
+    }
+
+    /** The name Android gave it: with one of that name there already, "mod.jar" becomes "mod (1).jar". */
+    private String savedAs(Uri u, String asked) {
+        try (android.database.Cursor q = svc.getContentResolver().query(u,
+                new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+            String n = q != null && q.moveToFirst() ? q.getString(0) : null;
+            return n == null || n.isEmpty() ? asked : n;
+        } catch (RuntimeException e) {
+            return asked;
+        }
     }
 
     /**
@@ -371,9 +383,14 @@ final class PhoneTools {
      * up as they're written and its stop ends the copy (an InterruptedIOException). Nothing half-written stays.
      */
     static Uri toDownloads(Context c, InputStream in, String name, FilePlaces.Tally t) throws Exception {
+        return toDownloads(c, in, "", name, t);
+    }
+
+    /** folder: inside Downloads/Buddy, as SavePlace cleaned it ("": none). */
+    private static Uri toDownloads(Context c, InputStream in, String folder, String name, FilePlaces.Tally t) throws Exception {
         ContentValues v = new ContentValues();
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-        v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Buddy");
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Buddy" + (folder.isEmpty() ? "" : "/" + folder));
         v.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri u;
         try {

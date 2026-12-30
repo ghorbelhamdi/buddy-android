@@ -977,6 +977,9 @@ final class ChatHub {
         }
         Providers.P service = Providers.of(ses.model); // the chat's own pick: said, not quietly swapped for another model
         if (!auto && service != null && service.off) return app.getString(R.string.hub_service_off, service.name);
+        // (a model of the user's own, removed since)
+        String gone = auto ? null : OnPhone.gone(app, Models.effective(ses), ses.model.isEmpty() ? ses.backend : null);
+        if (gone != null) return gone;
         String forAgent = prompt != null ? prompt : text.isEmpty() && hasFiles ? LOOK_ATTACHED : text;
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)
             endWait(ses); // (a new message ends a wait: it goes now, or waits anew)
@@ -1705,6 +1708,13 @@ final class ChatHub {
     private void autoResend(Sessions.Session ses, AutoPlan.Route r, boolean hold) {
         // (a run of the chat's own: a message of the user's ended the hand-over already; or the chat is deleted)
         if (ses.running || !sessions.all.contains(ses)) return;
+        if (SetupState.aside()) { // no run can start now (FullFeatures.aside): handed on once Buddy is back
+            final int runId = ses.runId;
+            main.postDelayed(() -> {
+                if (ses.runId == runId) autoResend(ses, r, hold);
+            }, 5000);
+            return;
+        }
         if (!Auto.applies(app, ses) || ses.archived || ses.autoPrompt.isEmpty()) {
             if (hold) endWait(ses);
             else autoGaveUp(ses, false); // (the user did this, and is looking)
@@ -2693,6 +2703,9 @@ final class ChatHub {
                     }
                 } else if ("status".equals(ev.optString("subtype"))) { // Claude Code: compacting the conversation
                     if ("compacting".equals(ev.optString("status"))) ses.status = app.getString(R.string.hub_compacting);
+                } else if ("api_retry".equals(ev.optString("subtype"))) { // Claude Code: its request failed
+                    tryingAgain(ses, new ApiRetry(ev.optInt("attempt"), ev.optInt("max_retries"), ev.optString("error"),
+                            ev.optInt("error_status"), ev.optLong("retry_delay_ms"), ses.streamAt));
                 } else if ("compact_boundary".equals(ev.optString("subtype"))) {
                     JSONObject cm = ev.optJSONObject("compact_metadata");
                     if (cm != null && cm.optLong("post_tokens") > 0) {
@@ -2747,6 +2760,7 @@ final class ChatHub {
                             CodexLive.agentSaid(ses, t); // a live voice call in this chat tells the user
                         }
                     } else if ("tool_use".equals(c.optString("type"))) {
+                        final Sessions.Msg words = own ? ses.thought : null; // (told just before it: they belong above it)
                         if (own) foldThought(ses);
                         // a step that isn't the phone's (a Linux command, a file edit): the screen is the user's again
                         String tn = c.optString("name");
@@ -2778,8 +2792,9 @@ final class ChatHub {
                             Work shown = typed(ses, w, full);
                             if (shown != null) w = shown;
                             else addStep(ses, full, w);
+                            if (words != null && ses.answer != null) above(ses, words, row(ses, w));
                             if (tn.startsWith(TOOL_PREFIX)) {
-                                failedBefore(ses, full); // (it failed before it was reported)
+                                failedBefore(ses, w, full); // (it failed before it was reported)
                                 if (w != null && !w.met) seenBefore(ses, w);
                             }
                             ses.status = w == null ? step : w.now;
@@ -2801,7 +2816,7 @@ final class ChatHub {
                     if (c == null || !"tool_result".equals(c.optString("type"))) continue;
                     if (!sub) dropDrafts(ses, c.optString("tool_use_id"));
                     result(ses, c.optString("tool_use_id"), said(c.opt("content")), c.optBoolean("is_error"), -1,
-                            more == null ? "" : Work.patch(more.optJSONArray("structuredPatch")), false);
+                            more == null ? "" : Work.patch(more.optJSONArray("structuredPatch")), false, null);
                 }
                 break;
             }
@@ -2812,7 +2827,7 @@ final class ChatHub {
                 if (!ev.optBoolean("live") && !ev.optString("id").isEmpty()) dropDrafts(ses, ev.optString("id"));
                 result(ses, ev.optString("id"), ev.optBoolean("background") ? app.getString(R.string.work_background) : ev.optString("text"),
                         ev.optBoolean("failed"), ev.optLong("ms", -1),
-                        ev.optString("diff"), ev.optBoolean("live"));
+                        ev.optString("diff"), ev.optBoolean("live"), ev.optJSONObject("web"));
                 break;
             case "result": {
                 foldThought(ses); // (the run's end: its thinking is over, answer or not)
@@ -2925,6 +2940,22 @@ final class ChatHub {
                 break;
         }
         changed();
+    }
+
+    /**
+     * The chat's line says that its agent tries again, and why, until that try starts: nothing tells when it works before
+     * its answer is there, whole, so from then on the line is what it was (its running step's, that it thinks, or that it
+     * makes the conversation shorter).
+     */
+    private void tryingAgain(Sessions.Session ses, ApiRetry r) {
+        r.said(app.getString(R.string.hub_trying_again, r.attempt, r.of, r.why), ses.status, ses.retry);
+        ses.retry = r;
+        ses.status = r.line;
+        main.postDelayed(() -> {
+            if (ses.retry != r || !ses.running || !r.stands(ses.status)) return; // (a later one's, or something since)
+            ses.status = r.before;
+            changed();
+        }, r.until - ses.streamAt);
     }
 
     // ---------------------------------------------------------------- state
@@ -3338,6 +3369,7 @@ final class ChatHub {
                         ses.notes.addAll(0, texts);
                         ses.noteMsgs.addAll(0, msgs);
                     }
+                    changed();
                 });
                 return;
             }
@@ -3384,8 +3416,10 @@ final class ChatHub {
         }
         main.postDelayed(() -> {
             synchronized (s.notes) {
-                if (id.equals(s.handId)) restoreHand(s);
+                if (!id.equals(s.handId)) return;
+                restoreHand(s);
             }
+            changed(); // (it waits again: Take back and Send now show again)
         }, HAND_MS);
         return id + "\n" + Tools.noteText(Untrusted.updateMark(chat), joined);
     }
@@ -3501,11 +3535,13 @@ final class ChatHub {
 
     private void startRun(Sessions.Session ses) {
         foldThought(ses); // (one an earlier run left open, which never said it ended)
+        answersOver(ses);
         ses.running = true;
         ses.stepsShown.clear();
         ses.stepsReported.clear();
         ses.phoneToolAt = 0; // (what its earlier run did says nothing about this one)
         ses.cmd = null;
+        ses.retry = null;
         ses.streamAt = ses.runFrom = SystemClock.elapsedRealtime();
         ses.open.clear();
         ses.seenSoon.clear();
@@ -3625,6 +3661,7 @@ final class ChatHub {
      */
     private void think(Sessions.Session ses, String text, boolean whole, long since) {
         if (text == null || text.isEmpty()) return;
+        if (whole && known(ses, text.trim())) return;
         Sessions.Msg m = ses.thought;
         boolean made = m == null;
         if (made) {
@@ -3641,15 +3678,157 @@ final class ChatHub {
         } else {
             m.thoughtLive += text;
         }
+        // told only now, after the steps it led to show already (OpenCode: see writes): it goes before the first of them
+        int before = -1;
+        if (made) for (int i = ses.messages.size() - 1; i >= 0; i--) {
+            Work w = ses.messages.get(i).work;
+            if (w != null && w.live && ses.open.contains(w)) before = i;
+        }
+        // (the next answer is under way already: this one is from before it)
+        final boolean next = ses.answer != null && ses.answer.first != null && !ses.answer.over;
+        if (made && before < 0 && next) before = ses.messages.indexOf(ses.answer.first);
         String live = m.thoughtLive.trim();
         m.thought = m.thoughtWhole.isEmpty() ? live : live.isEmpty() ? m.thoughtWhole : m.thoughtWhole + "\n\n" + live;
-        m.thoughtMs = SystemClock.elapsedRealtime() - m.thoughtFrom;
-        ses.status = app.getString(R.string.hub_thinking);
+        if (before >= 0 && !next) m.thoughtTook = Math.max(0, ses.liveAt - ses.liveFrom);
+        m.thoughtMs = m.thoughtTook >= 0 ? m.thoughtTook : SystemClock.elapsedRealtime() - m.thoughtFrom;
+        boolean goesOn = next; // (its step is at work already: neither the line nor this one says that it thinks)
+        for (Work w : ses.open) goesOn |= w.live;
+        if (goesOn) m.thinking = false;
+        else ses.status = app.getString(R.string.hub_thinking);
         if (!made) return; // (the chat and the bubble draw it again from the message on the change that follows)
         if (m.thought.isEmpty()) return;
         ses.thought = m;
+        final Sessions.Msg top = before < 0 ? null : ses.messages.get(before);
         sessions.add(ses, m);
+        if (top != null) goesBefore(ses, m, ses.messages.indexOf(top)); // (a full chat has just lost its first)
         for (Listener l : new ArrayList<>(listeners)) l.onMessage(ses, m);
+    }
+
+    /** The message just added belongs further up: at this place. */
+    private static void goesBefore(Sessions.Session ses, Sessions.Msg m, int at) {
+        int last = ses.messages.size() - 1;
+        if (at < 0 || at >= last || ses.messages.get(last) != m) return;
+        ses.messages.remove(last);
+        ses.messages.add(at, m);
+        ses.removals++; // (drawn again: the views only add at the end)
+    }
+
+    /** This message stands above that one. */
+    private static void above(Sessions.Session ses, Sessions.Msg m, Sessions.Msg that) {
+        int at = ses.messages.indexOf(that), from = ses.messages.indexOf(m);
+        if (at < 0 || from < at) return;
+        ses.messages.remove(from);
+        ses.messages.add(at, m);
+        ses.removals++;
+    }
+
+    /** The message this step has, or null. */
+    private static Sessions.Msg row(Sessions.Session ses, Work w) {
+        if (w != null) for (int i = ses.messages.size() - 1; i >= 0; i--) if (ses.messages.get(i).work == w) return ses.messages.get(i);
+        return null;
+    }
+
+    /** The agent tells of a thought the chat followed already (see thinks): that one is whole now. */
+    private boolean known(Sessions.Session ses, String text) {
+        // (the same words before nearly the same, and the latest first: one asked again thinks the same again. Not one that
+        // still grows: its answer isn't over, so its agent can't have told of it)
+        for (int k = 0, n = ses.thoughts.size(); k < 2 * n; k++) {
+            Sessions.Msg m = ses.thoughts.get(n - 1 - k % n);
+            String has = m.thoughtLive.trim();
+            if (m.thinking || !has.equals(text)
+                    && (k < n || Math.min(has.length(), text.length()) < 20 || !has.startsWith(text) && !text.startsWith(has))) continue;
+            ses.thoughts.remove(m);
+            m.thought = m.thoughtWhole = text;
+            m.thoughtLive = "";
+            m.thinking = false;
+            sessions.saveSoon(ses);
+            return true;
+        }
+        return false;
+    }
+
+    /** What the model thinks, seen by Buddy itself on its way to the agent (LiveCalls), which tells of it only later. Any thread. */
+    void thinks(String chat, String run, Sessions.Answer a, String text) {
+        main.post(() -> {
+            Sessions.Session ses = follows(chat, run, a);
+            if (ses == null) return;
+            Sessions.Msg m = a.mind;
+            long now = SystemClock.elapsedRealtime();
+            boolean made = m == null;
+            if (made) {
+                if (text.trim().isEmpty()) return;
+                foldThought(ses);
+                m = new Sessions.Msg(Kind.STEP, "");
+                m.thoughtFrom = now;
+                a.mind = m;
+            }
+            m.thinking = true;
+            m.thoughtLive += text;
+            m.thought = m.thoughtLive.trim();
+            m.thoughtMs = now - m.thoughtFrom;
+            ses.lastEventAt = ses.streamAt = now;
+            ses.status = app.getString(R.string.hub_thinking);
+            if (made) {
+                ses.thoughts.add(m);
+                sessions.add(ses, m);
+                if (a.first == null) a.first = m;
+                for (Listener l : new ArrayList<>(listeners)) l.onMessage(ses, m);
+            }
+            changed();
+        });
+    }
+
+    /** It has thought: its answer or a step begins. Any thread. */
+    void thought(String chat, String run, Sessions.Answer a) {
+        main.post(() -> {
+            Sessions.Session ses = follows(chat, run, a);
+            if (ses == null || a.mind == null) return;
+            a.mind.thinking = false;
+            a.mind = null; // (one it has after this is another)
+            sessions.saveSoon(ses);
+            changed();
+        });
+    }
+
+    /** That answer has a call with this id. Any thread. */
+    void calls(String chat, String run, Sessions.Answer a, String id) {
+        main.post(() -> {
+            Sessions.Session ses = follows(chat, run, a);
+            if (ses == null) return;
+            a.calls.add(id);
+            ses.answers.put(id, a);
+        });
+    }
+
+    /** That answer is over. Any thread. */
+    void answered(String chat, String run, Sessions.Answer a, boolean known) {
+        main.post(() -> {
+            a.over = true;
+            a.unknown = !known;
+        });
+    }
+
+    /** The chat of this run, whose latest answer this is from now on; null when the run is over. */
+    private Sessions.Session follows(String chat, String run, Sessions.Answer a) {
+        Sessions.Session ses = sessions.find(chat);
+        if (ses == null || !ses.running || McpServer.over(run)) return null;
+        if (ses.answer != a) {
+            if (ses.answer != null && !a.placed) ses.answer.next = a;
+            a.placed = true;
+            ses.answer = a;
+        }
+        return ses;
+    }
+
+    /** The run is over, or another one begins: nothing of an answer is on its way any more. */
+    private static void answersOver(Sessions.Session ses) {
+        for (Sessions.Msg m : ses.thoughts) {
+            m.thinking = false;
+            m.thoughtLive = "";
+        }
+        ses.thoughts.clear();
+        ses.answers.clear();
+        ses.answer = null;
     }
 
     /** The agent's thinking is over (a step or its answer came, or the run ended): its step folds to one line. */
@@ -3688,6 +3867,15 @@ final class ChatHub {
             while (ses.recent.size() > KEEP_DETAILS) ses.recent.remove(0).drop();
         }
         sessions.add(ses, m);
+        if (w != null && ses.answer != null) {
+            Sessions.Answer of = ses.answers.get(w.id), next = ses.answer.after(w.id) ? ses.answer : null;
+            if (of != null) {
+                if (of.first == null) of.first = m;
+                for (next = of.next; next != null && next.first == null; ) next = next.next;
+            }
+            // (its agent tells of it only now, and the model is at its next answer already: that one's rows stay below)
+            if (next != null && next.first != null) goesBefore(ses, m, ses.messages.indexOf(next.first));
+        }
         for (Listener l : new ArrayList<>(listeners)) l.onMessage(ses, m);
     }
 
@@ -3702,17 +3890,10 @@ final class ChatHub {
     private void dropDrafts(Sessions.Session ses, String id) {
         boolean any = false;
         for (Work d : new ArrayList<>(ses.open)) {
-            if (!d.draft || d.id.equals(id)) continue;
-            d.running = false; // (ended: what still looks at it, a step on the whole screen, stops)
-            ses.open.remove(d);
-            ses.recent.remove(d);
-            ses.typing.remove(d.id);
-            for (int i = ses.messages.size() - 1; i >= 0; i--) {
-                if (ses.messages.get(i).work != d) continue;
-                ses.messages.remove(i);
-                any = true;
-                break;
-            }
+            // (one Buddy follows itself may be of the next answer already: written says when it is none after all)
+            if (!d.draft || d.live || d.id.equals(id)) continue;
+            drop(ses, d);
+            any = true;
         }
         if (!any) return;
         ses.removals++;
@@ -3720,8 +3901,40 @@ final class ChatHub {
         changed();
     }
 
-    /** What a step came to, or (live) its output so far. */
-    private void result(Sessions.Session ses, String id, String text, boolean failed, long ms, String diff, boolean live) {
+    /** A step the model never wrote whole leaves the chat. */
+    private static void drop(Sessions.Session ses, Work d) {
+        d.running = false; // (ended: what still looks at it, a step on the whole screen, stops)
+        ses.open.remove(d);
+        ses.recent.remove(d);
+        ses.typing.remove(d.id);
+        for (int i = ses.messages.size() - 1; i >= 0; i--) {
+            if (ses.messages.get(i).work != d) continue;
+            ses.messages.remove(i);
+            return;
+        }
+    }
+
+    /** A web search's line, once its words or the page it opened came with its result (Codex). */
+    private static void sayWeb(Sessions.Session ses, Work w) {
+        if (!"WebSearch".equals(w.tool) || w.web == null) return;
+        String line;
+        try {
+            if (!w.web.open.isEmpty()) line = describeTool("WebFetch", new JSONObject().put("url", w.web.open.get(0)), true);
+            else if (w.web.page) line = w.title();
+            else if (w.has("query")) line = describeTool("WebSearch", new JSONObject().put("query", w.detail("query")), true);
+            else return;
+        } catch (org.json.JSONException e) {
+            return;
+        }
+        for (int i = ses.messages.size() - 1; i >= 0; i--) {
+            if (ses.messages.get(i).work != w) continue;
+            ses.messages.get(i).text = line;
+            return;
+        }
+    }
+
+    /** What a step came to, or (live) its output so far. web: what a web step gave, if the helper says so (see WebFound). */
+    private void result(Sessions.Session ses, String id, String text, boolean failed, long ms, String diff, boolean live, JSONObject web) {
         if (id.isEmpty()) return;
         for (Work w : new ArrayList<>(ses.open)) {
             if (!id.equals(w.id)) continue;
@@ -3729,7 +3942,8 @@ final class ChatHub {
                 w.soFar(text);
                 return;
             }
-            w.done(text, failed, ms, diff);
+            w.done(text, failed, ms, diff, web);
+            sayWeb(ses, w);
             ses.open.remove(w);
             StepLog.keep(ses, w);
             if ("Bash".equals(w.tool)) { // (another may still run beside it)
@@ -3746,7 +3960,8 @@ final class ChatHub {
         }
         for (Work w : ses.recent) { // (it was taken for over before its result came)
             if (!id.equals(w.id) || live || w.from < ses.runFrom) continue; // (an earlier run's can have the same id: Codex)
-            w.done(text, failed, ms, diff);
+            w.done(text, failed, ms, diff, web);
+            sayWeb(ses, w);
             StepLog.keep(ses, w);
             sessions.saveSoon(ses);
             return;
@@ -3771,7 +3986,7 @@ final class ChatHub {
         // (many unfinished at once: the ones that aren't a step on view go, never one the chat follows now)
         if (ses.typing.size() > 16 && !ses.typing.containsKey(id)) {
             java.util.Set<String> shown = new java.util.HashSet<>();
-            for (Work d : ses.open) if (d.draft) shown.add(d.id);
+            for (Work d : ses.open) if (d.draft || d.live) shown.add(d.id);
             ses.typing.keySet().retainAll(shown);
         }
         StringBuilder b = ses.typing.computeIfAbsent(id, k -> new StringBuilder());
@@ -3792,18 +4007,88 @@ final class ChatHub {
         }
     }
 
+    /** What the model writes for a step of this chat, seen by Buddy itself on its way to the agent (LiveCalls). Any thread. */
+    void writes(String chat, String run, Sessions.Answer a, String id, String name, String json) {
+        main.post(() -> {
+            Sessions.Session ses = follows(chat, run, a);
+            if (ses == null) return;
+            long now = SystemClock.elapsedRealtime();
+            boolean first = true;
+            for (Work d : ses.open) if (d.live) first = false;
+            if (first && !ses.typing.containsKey(id)) {
+                ses.liveFrom = ses.streamAt;
+                ses.liveAt = now;
+            }
+            ses.lastEventAt = ses.streamAt = now;
+            typing(ses, id, name, json);
+            for (Work d : ses.open) if (d.draft && d.id.equals(id)) d.live = true;
+            changed();
+        });
+    }
+
+    /**
+     * That step is written: its agent runs it now, and tells of it once it is over. id "": it was no step after all.
+     * Any thread.
+     */
+    void written(String chat, String run, String id, String name) {
+        main.post(() -> {
+            Sessions.Session ses = sessions.find(chat);
+            if (ses == null || !ses.running || McpServer.over(run)) return;
+            if (id.isEmpty()) {
+                for (Work d : new ArrayList<>(ses.open)) if (d.draft && d.live && !d.written) drop(ses, d);
+                ses.status = ses.open.isEmpty() ? app.getString(R.string.hub_thinking) : ses.open.get(ses.open.size() - 1).now;
+                ses.removals++;
+                sessions.saveSoon(ses);
+                changed();
+                return;
+            }
+            Work shown = null;
+            for (Work d : ses.open) if (d.draft && d.id.equals(id)) shown = d;
+            if (shown != null) shown.written = true;
+            StringBuilder b = ses.typing.get(id);
+            String cmd = b == null || !"Bash".equals(name) ? null : WorkText.partial(b.toString()).get("command");
+            if (cmd != null && !cmd.trim().isEmpty()) runs(ses, id, cmd, shown);
+            changed();
+        });
+    }
+
+    /** A command the model has written: its agent runs it now. shown: the step the chat has of it already (a file it writes), or null. */
+    private void runs(Sessions.Session ses, String id, String cmd, Work shown) {
+        try {
+            JSONObject in = new JSONObject().put("command", cmd);
+            Work w = Work.of("Bash", in, id);
+            String line = describeTool("Bash", in, true);
+            if (w == null || line == null) return;
+            if (shown == null) {
+                addStep(ses, line, w);
+            } else {
+                shown.whole(w);
+                w = shown;
+                say(ses, w, line);
+            }
+            w.live = w.written = true;
+            ses.cmd = cmd;
+            ses.cmdAt = SystemClock.elapsedRealtime();
+            ses.status = w.now;
+            sessions.saveSoon(ses);
+        } catch (org.json.JSONException ignored) { // (only for a number that is none)
+        }
+    }
+
+    /** The line of the message this step has. */
+    private static void say(Sessions.Session ses, Work w, String line) {
+        Sessions.Msg m = row(ses, w);
+        if (m != null) m.text = line;
+    }
+
     /** The step it wrote comes whole: the one the chat shows already becomes it. Null when there is none. */
     private Work typed(Sessions.Session ses, Work w, String full) {
         if (w == null || ses.typing.remove(w.id) == null) return null;
         for (Work d : ses.open) {
-            if (!d.draft || !d.id.equals(w.id)) continue;
+            if (!d.draft && !d.written || !d.id.equals(w.id)) continue;
             d.whole(w);
-            for (int i = ses.messages.size() - 1; i >= 0; i--) {
-                Sessions.Msg m = ses.messages.get(i);
-                if (m.work != d) continue;
-                m.text = full;
-                break;
-            }
+            d.live = d.written = false;
+            say(ses, d, full);
             sessions.saveSoon(ses);
             return d;
         }
@@ -3813,6 +4098,7 @@ final class ChatHub {
     /** The run ended: steps whose end nobody told are over. cut: it was stopped or failed. */
     private void stepsOver(Sessions.Session ses, boolean cut) {
         ses.typing.clear();
+        answersOver(ses);
         if (ses.open.isEmpty()) return;
         for (Work w : ses.open) {
             w.over(cut);
@@ -4093,7 +4379,7 @@ final class ChatHub {
     }
 
     /** A step just added: was its call one that failed already (see stepFailed)? */
-    private void failedBefore(Sessions.Session s, String label) {
+    private void failedBefore(Sessions.Session s, Work w, String label) {
         long now = SystemClock.elapsedRealtime();
         for (java.util.Iterator<Object[]> it = s.failedSoon.iterator(); it.hasNext(); ) {
             Object[] f = it.next();
@@ -4102,13 +4388,12 @@ final class ChatHub {
                 continue;
             }
             if (!label.equals(f[0])) continue;
+            Sessions.Msg m = row(s, w); // (not always the last one: see goesBefore)
+            if (m == null) return;
             it.remove();
-            Sessions.Msg m = s.messages.isEmpty() ? null : s.messages.get(s.messages.size() - 1);
-            if (m != null && m.kind == Kind.STEP && label.equals(m.text)) {
-                m.notDone = true;
-                if (m.work != null) m.work.refused((String) f[2]);
-                sessions.save(s);
-            }
+            m.notDone = true;
+            w.refused((String) f[2]);
+            sessions.save(s);
             return;
         }
     }
@@ -4273,7 +4558,9 @@ final class ChatHub {
             case "Grep":
             case "Glob": return in.optString("pattern").trim().isEmpty() ? BuddyApp.str(R.string.hub_tool_other, n)
                     : BuddyApp.str(R.string.hub_tool_find, said(full, in.optString("pattern"), 40));
-            case "WebSearch": return BuddyApp.str(R.string.hub_tool_web_search, said(full, in.optString("query"), 40));
+            case "WebSearch": // (Muse Code never says what it searches, Codex only when it is done)
+                return in.optString("query").trim().isEmpty() ? BuddyApp.str(R.string.web_searching)
+                        : BuddyApp.str(R.string.hub_tool_web_search, said(full, in.optString("query"), 40));
             case "WebFetch": return BuddyApp.str(R.string.hub_tool_web_fetch, said(full, in.optString("url"), 40));
             case "Bash": return in.has("command") ? BuddyApp.str(R.string.hub_tool_command, said(full, in.optString("command"), 40))
                     : BuddyApp.str(R.string.hub_tool_command_any);

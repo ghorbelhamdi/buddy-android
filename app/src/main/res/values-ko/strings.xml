@@ -447,7 +447,7 @@
     <string name="hub_still_reading_local">아직 읽는 중… 내 컴퓨터에서 도는 모델은 특히 첫 답변에 몇 분 걸릴 수 있어요.</string>
     <string name="hub_model_silent">모델이 답하지 않았어요. 바쁠 수 있으니 다시 시도하거나 이 채팅에 다른 모델을 고르세요.</string>
     <string name="hub_helper_gone">이 실행이 중단되었어요. Buddy의 Linux에서 에이전트를 실행하는 헬퍼가 멈췄습니다. 메시지를 다시 보내 주세요.</string>
-    <string name="hub_helper_killed">Android가 에이전트의 프로세스를 종료했습니다. 일부 휴대전화는 앱의 백그라운드 프로세스가 많아지면 중지합니다(예: 하위 에이전트가 여럿일 때). 계속 실행하려면: 설정 → 시스템 → 개발자 옵션 → 하위 프로세스 제한 사용 중지.</string>
+    <string name="hub_helper_killed">Android가 에이전트의 프로세스를 종료했습니다. 일부 휴대전화는 앱의 백그라운드 프로세스가 많아지면 중지합니다(예: 하위 에이전트가 여럿일 때). 계속 실행하려면: 개발자 옵션 → 하위 프로세스 제한 사용 중지.</string>
     <string name="hub_stopping">중지하는 중…</string>
     <string name="hub_stopped">중지했어요.</string>
     <string name="hub_interrupted">에이전트가 작업하는 중에 Android가 Buddy를 닫아 중단되었습니다.</string>
@@ -834,6 +834,7 @@
     <string name="setup_mirror">다운로드 서버</string>
     <string name="setup_mirror_default">기본</string>
     <string name="setup_mirror_info">Buddy의 Linux와 패키지, npm으로 설치하는 에이전트(Codex, OpenCode)를 내려받는 곳입니다. 계신 곳에서 설치가 실패하거나 매우 느리지 않다면 기본으로 두세요. 다른 서버를 고르면 Buddy의 Linux가 사용 중인 네트워크의 DNS 서버도 사용합니다.</string>
+    <string name="setup_mirror_models">USTC, TUNA, Aliyun 중 하나를 고르면 이 휴대폰의 모델은 같은 파일이 있을 때 ModelScope에서, 없으면 Hugging Face에서 받습니다.</string>
     <string name="setup_mirror_default_sub">Alpine과 npm의 자체 서버</string>
     <string name="setup_mirror_china">중국 본토</string>
     <string name="setup_mirror_russia">러시아</string>
@@ -1404,10 +1405,6 @@
     <string name="share_title">Buddy와 공유</string>
     <string name="share_new_chat">%1$s와 새 채팅</string>
     <string name="share_new_chat_other">다른 에이전트와 새 채팅</string>
-    <string name="usage_five">5시간 %1$d%% · %2$s 초기화</string>
-    <string name="usage_week">주간 %1$d%% · %2$s 초기화</string>
-    <string name="usage_five_short">5시간 %1$d%%</string>
-    <string name="usage_week_short">주간 %1$d%%</string>
     <string name="usage_warn_five">요금제의 5시간 한도 중 %1$d%%를 사용했어요. %2$s에 초기화돼요.</string>
     <string name="usage_warn_week">요금제의 주간 한도 중 %1$d%%를 사용했어요. %2$s에 초기화돼요.</string>
     <string name="usage_window_five">5시간 기간: %1$d%% 남음</string>
@@ -1530,16 +1527,22 @@
     <string name="backup_title">백업 및 이전</string>
     <string name="backup_row">채팅과 설정을 파일 하나로</string>
     <string name="backup_last">마지막 백업: %1$s</string>
-    <string name="backup_last_where">Downloads/Buddy에 %1$s</string>
+    <string name="backup_lead">파일 하나로 Downloads/Buddy에 저장돼요.</string>
+    <string name="backup_lead_where">여기나 다른 휴대폰에서 복원하세요.</string>
     <string name="backup_has">백업에 포함</string>
-    <string name="backup_has_chats">채팅, 사진, 설정</string>
-    <string name="backup_has_rules">규칙과 스킬</string>
-    <string name="backup_has_agents">에이전트의 프로젝트와 기록</string>
+    <string name="backup_pictures">사진</string>
+    <string name="backup_projects">에이전트의 프로젝트</string>
+    <string name="backup_kept">에이전트가 각 대화에서 기억하는 내용</string>
     <string name="backup_has_not">포함되지 않음</string>
-    <string name="backup_not_keys">로그인 정보와 API 키: 복원 후 다시 로그인하세요</string>
-    <string name="backup_not_builds">프로젝트의 빌드 폴더</string>
+    <string name="backup_signins">로그인 정보</string>
+    <string name="backup_signins_again">복원 후 다시 로그인하세요</string>
+    <string name="backup_keys_again">복원 후 다시 추가하세요</string>
+    <string name="backup_builds">빌드 폴더</string>
+    <string name="backup_builds_out">프로젝트에서 빠져요</string>
     <string name="backup_intro">채팅, 설정, 규칙, 사진, 스킬, 에이전트의 프로젝트, 그리고 에이전트가 각 대화에서 기억하는 내용을 Downloads/Buddy에 파일 하나로 저장해요. 여기나 다른 휴대폰에서 복원하세요.</string>
     <string name="backup_left_out">로그인 정보와 API 키는 포함되지 않아요. 복원한 뒤 다시 로그인하고 키를 추가하세요. 프로젝트의 빌드 폴더도 빠져요.</string>
+    <string name="backup_hermes">Hermes 자체의 메모리, 스킬, 채팅 기록은 백업에 포함되지 않아요. Hermes와 나눈 채팅은 포함돼요. 복원한 뒤 그중 한 채팅에 다시 메시지를 보내면, 그 채팅에서 오간 내용을 Buddy가 Hermes에게 알려 줘요.</string>
+    <string name="backup_passwords">프로젝트 파일에 저장된 비밀번호와 키는 포함돼요. 믿을 수 있는 사람에게만 공유하세요.</string>
     <string name="backup_now">지금 백업</string>
     <string name="backup_restore">백업에서 복원</string>
     <string name="backup_restore_short">이 휴대전화의 채팅과 설정을 대체해요</string>
@@ -1648,6 +1651,7 @@
     <string name="chat_context_help">가득 차면 %1$s이(가) 이전 메시지를 스스로 요약해 공간을 만듭니다.</string>
     <string name="chat_context_compact">지금 압축</string>
     <string name="hub_compacting">대화를 압축하는 중…</string>
+    <string name="hub_trying_again">다시 시도하는 중(%1$d/%2$d): %3$s</string>
     <string name="hub_compacted">대화 압축됨: %1$s → %2$s 토큰</string>
     <string name="signin_api_models_none">서비스에서 모델을 나열하지 않았습니다.</string>
     <string name="setup_step_signin_api_key">API 키도 쓸 수 있어요. 로그인을 탭하세요.</string>
@@ -1724,6 +1728,9 @@
     <string name="heat_slider">휴대폰 온도 상한</string>
     <string name="heat_cooler">45° · 덜 뜨겁고 느림</string>
     <string name="heat_warmer">55° · 더 뜨겁고 빠름</string>
+    <string name="onphone_screen">Qwen4가 작업하는 동안 화면 켜 두기</string>
+    <string name="onphone_screen_info">잠기면 휴대폰이 스스로 느려지고 Qwen4도 느려지므로, 작업하는 동안 잠기지 않으며 만지지 않으면 화면이 어두워집니다.</string>
+    <string name="onphone_screen_info_chat">잠기면 휴대폰이 스스로 느려지고 Qwen4도 느려지므로, 화면에 채팅이 열려 있으면 작업하는 동안 잠기지 않습니다.</string>
     <string name="preload_title">미리 불러오기</string>
     <string name="preload_info">미리 불러온 채팅은 지침을 읽는 과정을 건너뛰므로, 첫 답변이 몇 분이 아니라 몇 초 만에 시작됩니다.</string>
     <string name="preload_phone">휴대폰 조작 채팅</string>
@@ -1784,7 +1791,34 @@
     <string name="onphone_delete_part">내려받은 부분 삭제(%1$s)</string>
     <string name="onphone_delete_title">%s을(를) 삭제할까요?</string>
     <string name="onphone_delete_text">휴대폰에서 삭제됩니다. 언제든 다시 내려받을 수 있습니다.</string>
-    <string name="onphone_source">엔진은 GitHub에 있는 llama.cpp 공식 안드로이드 빌드(%s)이고, 모델은 Hugging Face에서 받습니다. Buddy는 각 다운로드를 체크섬으로 확인합니다.</string>
+    <string name="onphone_add">내 모델 추가</string>
+    <string name="onphone_add_sub">Hugging Face 링크 또는 이 휴대폰에 있는 GGUF 파일에서</string>
+    <string name="onphone_add_text">Hugging Face에 있는 모델의 링크를 붙여넣거나 이 휴대폰에 있는 GGUF 파일을 고르세요. 파일은 Buddy가 복사본을 만들므로 원본은 나중에 삭제해도 됩니다. 채팅용으로 만든 모델이어야 합니다. 믿을 수 있는 모델만 추가하세요.</string>
+    <string name="onphone_add_pick">파일 선택</string>
+    <string name="onphone_copying">복사 중… %1$d%%</string>
+    <string name="onphone_own_note">파일에서 직접 추가한 모델입니다.</string>
+    <string name="onphone_own_delete">Buddy의 복사본이 휴대폰에서 삭제됩니다. 모델을 다시 추가하려면 해당 파일이 필요합니다.</string>
+    <string name="onphone_own_gone">모델 \'%1$s\'은(는) 이 휴대폰에서 삭제되었습니다. 이 채팅에 다른 모델을 선택하세요.</string>
+    <string name="onphone_own_gone_default">설정에서 %2$s의 기본 모델을 다시 선택하세요. \'%1$s\' 모델이 삭제되었습니다.</string>
+    <string name="onphone_add_same">이 모델은 이미 있습니다: %1$s</string>
+    <string name="onphone_add_not_gguf">Buddy가 읽을 수 있는 GGUF 파일이 아닙니다.</string>
+    <string name="onphone_add_damaged">이 파일은 불완전하거나 손상되었습니다.</string>
+    <string name="onphone_add_part">여러 파일로 나뉜 모델의 한 부분입니다. 나뉜 모델은 Hugging Face 링크로만 추가할 수 있습니다.</string>
+    <string name="onphone_add_extra">온전한 모델이 아니라 비전 프로젝터나 어댑터처럼 모델과 함께 쓰는 파일입니다.</string>
+    <string name="onphone_add_no_chat">이 모델은 채팅용이 아닙니다.</string>
+    <string name="onphone_add_small">이 모델의 컨텍스트는 %1$s 토큰입니다. Buddy에는 최소 %2$s이(가) 필요합니다.</string>
+    <string name="onphone_link">Hugging Face 링크</string>
+    <string name="onphone_link_show">파일 보기</string>
+    <string name="onphone_link_bad">Hugging Face 모델의 링크가 아닙니다. 다른 사이트의 모델은 브라우저에서 파일을 내려받은 다음 여기에서 고르세요.</string>
+    <string name="onphone_link_none">이 링크에는 Hugging Face의 공개 모델이 없습니다.</string>
+    <string name="onphone_link_gated">Hugging Face에서 먼저 로그인하고 이 모델의 약관에 동의해야 합니다. 브라우저에서 내려받은 다음 여기에서 파일을 고르세요.</string>
+    <string name="onphone_link_no_files">여기에는 Buddy가 쓸 수 있는 GGUF 파일이 없습니다. 이름에 “GGUF”가 들어간 버전을 찾아보세요.</string>
+    <string name="onphone_link_license">라이선스: %1$s</string>
+    <string name="onphone_link_no_license">페이지에 라이선스가 적혀 있지 않습니다.</string>
+    <string name="onphone_link_same">이미 목록에 있습니다: %1$s</string>
+    <string name="onphone_link_note">Hugging Face에서 직접 추가한 모델입니다(%1$s).</string>
+    <string name="onphone_link_delete">휴대폰에서 삭제되고 이 목록에서도 사라집니다. 다시 추가하려면 링크가 필요합니다.</string>
+    <string name="onphone_source">엔진은 GitHub에 있는 llama.cpp 공식 안드로이드 빌드(%s)이고, 다운로드하는 모델은 Hugging Face에서 받습니다. Buddy는 각 다운로드를 체크섬으로 확인합니다.</string>
     <string name="onphone_service">이 휴대폰</string>
     <string name="onphone_note_gemma_e2b">스냅드래곤 NPU에서 빠름: 한 단계짜리 간단한 요청용.</string>
     <string name="onphone_note_gemma_e2b_buddy">휴대폰을 사용하도록 학습됨: 앱에서 하는 작업용이에요.</string>
@@ -2815,6 +2849,32 @@
     <string name="work_ran">%1$s 실행함</string>
     <string name="work_ran_any">명령 실행함</string>
     <string name="work_web_searched">웹에서 \"%1$s\" 검색함</string>
+    <string name="web_searching">웹 검색 중</string>
+    <string name="web_searched">웹에서 검색함</string>
+    <plurals name="web_searches">
+        <item quantity="other">검색 %d회</item>
+    </plurals>
+    <plurals name="web_pages_read">
+        <item quantity="other">페이지 %d개 읽음</item>
+    </plurals>
+    <plurals name="web_failed">
+        <item quantity="other">%d개 실패</item>
+    </plurals>
+    <plurals name="web_found_pages">
+        <item quantity="other">페이지 %d개 찾음</item>
+    </plurals>
+    <plurals name="web_in_searches">
+        <item quantity="other">검색 %d회에서</item>
+    </plurals>
+    <string name="web_found">%2$s %1$s</string>
+    <string name="web_and">%1$s, %2$s</string>
+    <string name="web_read">읽음</string>
+    <string name="web_linked">답변에 링크됨</string>
+    <plurals name="web_more">
+        <item quantity="other">%1$s 외 %2$d개</item>
+    </plurals>
+    <string name="web_open_list">검색하고 읽은 내용 보기</string>
+    <string name="web_close_list">검색하고 읽은 내용 숨기기</string>
     <string name="work_opening">%1$s 여는 중</string>
     <string name="work_opened">%1$s 열었음</string>
     <string name="work_page_read">페이지 읽음</string>

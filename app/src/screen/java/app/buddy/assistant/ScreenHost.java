@@ -7,7 +7,9 @@ import android.os.Handler;
 
 import org.json.JSONObject;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * What the screen layer needs of the app it runs in: the user's yes and no, the calling chat, Stop, and the hidden
@@ -83,6 +85,14 @@ interface ScreenHost {
     /** The app that was taken didn't open: it is free for the others. */
     void releaseApp(ScreenCall c, String pkg);
 
+    /**
+     * The apps no agent may see or touch, on any screen: the full Buddy switches itself off while the user has one open.
+     * Asked at every look at the screen.
+     */
+    default Set<String> keptOut() {
+        return Collections.emptySet();
+    }
+
     // ------------------------------------------------------------------ telling
 
     /** A line in the caller's chat; nothing for a caller without one. */
@@ -112,11 +122,26 @@ interface ScreenHost {
     boolean phoneLeft(long since);
 
     /**
-     * Should the screen stay on? Unlocked: for a chat at work that asked for it, or while the app listens to the user.
+     * Should the screen stay on? Unlocked: for a chat at work that asked for it, while the app listens to the user, or
+     * while a model on this phone works on an answer.
      * Locked: only for such a chat on a hidden screen that sleeps when the phone's own does. atWork: false while the runs
      * are paused or stopped, so no chat holds the screen then; listening still does.
      */
     boolean holdScreen(boolean locked, boolean atWork);
+
+    /** Not held now, but it may be soon with nothing to tell of it: ask again in a while. Asked right after holdScreen. */
+    default boolean holdsLater() {
+        return false;
+    }
+
+    /** How bright the screen is while it is held, 0 to 1; -1: as the user has it. Asked right after holdScreen. */
+    default float heldBrightness() {
+        return -1;
+    }
+
+    /** The user touched the screen while it was held. */
+    default void heldTouched() {
+    }
 
     // ------------------------------------------------------------------ the app's own screens and notices (any thread)
 

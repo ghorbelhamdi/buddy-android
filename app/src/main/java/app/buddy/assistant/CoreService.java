@@ -430,7 +430,8 @@ public final class CoreService extends Service {
         // Android already asked for the foreground start above, so stopping now can't crash. The screen service may
         // have connected meanwhile, or Phone control may have been switched on since this start was asked for (or
         // before Android restarted a sticky service): either way the accessibility service is what keeps Buddy.
-        if (BuddyCore.get().localScreen() != null || Prefs.accessWanted(this)) {
+        // (It is away for an app of the user's: this service keeps Buddy until it is back.)
+        if (BuddyCore.get().localScreen() != null || Prefs.accessWanted(this) && !SetupState.aside()) {
             release();
             return START_NOT_STICKY;
         }

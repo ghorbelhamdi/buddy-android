@@ -25,6 +25,9 @@ jobs:
           python3 tools/site_pages.py --self-test
       - name: Test what the automatic cleanup removes
         run: bash tools/maintenance-test.sh
+      # no agent may reach the phone through the helper while a bank app is open: a new command must be on one of the lists
+      - name: Test Buddy switching itself off for an app
+        run: bash tools/aside-test.sh
 
   apk:
     runs-on: ubuntu-latest

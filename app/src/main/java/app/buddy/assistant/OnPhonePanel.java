@@ -25,7 +25,7 @@ import static app.buddy.assistant.Ui.*;
  * that a row in Agents and models opens.
  */
 final class OnPhonePanel {
-    /** The download in progress (one at a time), and how the last one of each model ended; outlive the screen. */
+    /** The download or copy in progress (one at a time), and how the last one of each model ended; outlive the screen. */
     static volatile String busy;
     private static final Map<String, String> failed = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -51,6 +51,23 @@ final class OnPhonePanel {
         this.a = a;
         this.body = body;
         this.intro = intro;
+        // (only then is it known where a row is; and the page may be built anew before that)
+        body.addOnLayoutChangeListener((v, l, t, r, b, wasL, wasT, wasR, wasB) -> {
+            View row = ownRow;
+            if (!toOwn || row == null) return;
+            toOwn = false;
+            // (with room under it for the row after it, and for the reason that comes there when the file isn't taken)
+            row.requestRectangleOnScreen(new android.graphics.Rect(0, 0, row.getWidth(), row.getHeight() + dp(a, 240)), true);
+        });
+    }
+
+    /** The row for a model of the user's own, or the one of the file on its way in: near the end of a long page. */
+    private View ownRow;
+    /** Brought into view when the page is laid out next: once, then it stays where the user puts it. */
+    private boolean toOwn;
+
+    void showOwn() {
+        toOwn = true;
     }
 
     /** The page is on screen: only then does it follow the engine, and is it built again when a download ends. */
@@ -106,6 +123,15 @@ final class OnPhonePanel {
             body.addView(heat.view, hp);
             if (shown) main.postDelayed(live, 1000);
         }
+        if (OnPhone.hasQwen4(a)) { // (without phone control only an open chat can keep the screen on)
+            LinearLayout g = rowGroup(a, CARD, 16);
+            g.addView(protect(switchRow(a, a.getString(R.string.onphone_screen), a.getString(BuddyCore.get().localScreen() != null
+                            ? R.string.onphone_screen_info : R.string.onphone_screen_info_chat),
+                    OnPhone.keepsScreen(a), on -> OnPhone.setKeepsScreen(a, on))), full());
+            LinearLayout.LayoutParams gp = full();
+            gp.topMargin = dp(a, 10);
+            body.addView(g, gp);
+        }
         models(any);
         if (OnPhone.warmable(a) && Edition.FULL) { // (closing other apps takes background mode's helper)
             LinearLayout.LayoutParams fp = full();
@@ -115,10 +141,10 @@ final class OnPhonePanel {
         if (!any) runs();
 
         if (intro) quiet(a.getString(R.string.onphone_pick_hint), 16); // where a chat picks one of them
-        quiet(downloadNote(a, a.getString(R.string.onphone_source, OnPhone.ENGINE)), intro ? 8 : 16);
+        quiet(downloadNote(a, Mirrors.source(a, a.getString(R.string.onphone_source, OnPhone.ENGINE))), intro ? 8 : 16);
         Map<String, StringBuilder> by = new java.util.LinkedHashMap<>(); // who made them, and their licences
-        for (OnPhone.Model m : OnPhone.MODELS) {
-            if (!OnPhone.offered(a, m)) continue;
+        for (OnPhone.Model m : OnPhone.all()) {
+            if (m.license.isEmpty() || !OnPhone.offered(a, m)) continue;
             StringBuilder s = by.get(m.license);
             if (s == null) by.put(m.license, new StringBuilder(m.name));
             else s.append(", ").append(m.name);
@@ -148,16 +174,169 @@ final class OnPhonePanel {
             body.addView(g, full());
         }
         LinearLayout g = rowGroup(a, CARD, 16);
+        ownRow = null;
         for (int pass = 0; pass < 2; pass++) {
-            for (OnPhone.Model m : OnPhone.MODELS) {
+            for (OnPhone.Model m : OnPhone.all()) {
                 if (m == start || !OnPhone.offered(a, m) || OnPhone.downloaded(a, m) != (pass == 0)) continue;
-                g.addView(modelRow(m, false), full());
+                View row = modelRow(m, false);
+                if (m.own && m.id.equals(busy)) ownRow = row;
+                g.addView(row, full());
             }
+        }
+        if (Edition.DOWNLOADED_NATIVE) {
+            View add = addRow();
+            if (ownRow == null) ownRow = add;
+            g.addView(add, full());
         }
         if (g.getChildCount() == 0) return;
         body.addView(header(a.getString(start != null ? R.string.onphone_others : R.string.onphone_models),
                 a.getString(R.string.onphone_free_short, Formatter.formatShortFileSize(a, Linux.root(a).getUsableSpace()))), full());
         body.addView(g, full());
+    }
+
+    /** "Add your own model", at the end of the list, and under it why the last file wasn't taken. */
+    private View addRow() {
+        boolean free = busy == null && !Parakeet.busy; // (one at a time, as for Get)
+        String err = failed.get(OwnModels.NEW);
+        ListRow r = lead(linkRow(a, a.getString(R.string.onphone_add), a.getString(R.string.onphone_add_sub), null, v -> addOwn()),
+                tintTile(a, R.drawable.ms_add, free ? ACCENT_TEXT : MUTED));
+        r.setEnabled(free);
+        r.setAlpha(free ? 1 : 0.5f);
+        if (err == null) return r;
+        LinearLayout both = column(a);
+        both.addView(r, full());
+        TextView t = text(a, err, 13, ERR);
+        t.setPaddingRelative(dp(a, 64), 0, dp(a, 16), dp(a, 14));
+        both.addView(t, full());
+        return both;
+    }
+
+    /** The two ways in: a link, or Android's file picker, which answers OnPhoneActivity: the tab opens that screen for both. */
+    void addOwn() {
+        if (!(a instanceof OnPhoneActivity)) {
+            a.startActivity(new android.content.Intent(a, OnPhoneActivity.class).putExtra(OnPhoneActivity.ADD, true));
+            return;
+        }
+        if (busy != null || Parakeet.busy) return;
+        if (!Linux.installed(a)) {
+            android.widget.Toast.makeText(a, R.string.helper_linux_missing, android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        LinearLayout c = column(a);
+        sheetTitle(c, a.getString(R.string.onphone_add), a.getString(R.string.onphone_add_text));
+        final android.widget.EditText link = new android.widget.EditText(a);
+        caret(link);
+        link.setHint("huggingface.co/owner/model-GGUF");
+        link.setHintTextColor(MUTED);
+        link.setTextColor(TEXT);
+        link.setTextSize(14);
+        link.setSingleLine(true);
+        link.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        link.setPaddingRelative(dp(a, 12), dp(a, 12), dp(a, 12), dp(a, 12));
+        link.setBackground(outlined(a, BG, 12, OUTLINE, 1));
+        OtherDevicesActivity.labelled(c, a.getString(R.string.onphone_link), link, 14);
+        // (the answer to the link stays in sight with the button, over an open keyboard too)
+        LinearLayout foot = column(a);
+        final TextView said = OtherDevicesActivity.said(a);
+        said.setPaddingRelative(0, 0, 0, dp(a, 10));
+        foot.addView(said, full());
+        final Button file = button(a, a.getString(R.string.onphone_add_pick), false), show = button(a, a.getString(R.string.onphone_link_show), true);
+        foot.addView(sheetButtons(a, file, show), full());
+        final android.app.Dialog d = footerSheet(a, c, foot, true); // (only the user says what runs here)
+        final Runnable pick = ((OnPhoneActivity) a)::pick;
+        file.setOnClickListener(v -> {
+            d.dismiss();
+            if (OnPhone.engineReady(a)) pick.run();
+            else askMetered(a, a.getString(R.string.onphone_metered_text, "llama.cpp", // (the engine comes with the first model)
+                    Formatter.formatShortFileSize(a, OnPhone.engineSize())), a.getString(R.string.onphone_download), pick);
+        });
+        show.setOnClickListener(v -> {
+            final HfLink l = HfLink.of(link.getText().toString());
+            said.setText(l == null ? R.string.onphone_link_bad : R.string.transcript_loading);
+            said.setTextColor(l == null ? ERR : MUTED);
+            said.setVisibility(View.VISIBLE);
+            if (l == null) return;
+            show.setEnabled(false);
+            new Thread(() -> {
+                HfLink.Found found = null;
+                String err = null;
+                try {
+                    found = l.find();
+                } catch (HfLink.Refused e) {
+                    err = OwnModels.said(a, e);
+                } catch (Exception e) { // (no internet, say: in the system's words)
+                    err = a.getString(R.string.onphone_failed, FilePlaces.why(e));
+                }
+                final HfLink.Found got = found;
+                final String why = err;
+                main.post(() -> {
+                    // (closed meanwhile; or the phone was turned: the old screen is gone, and its sheet still says it shows)
+                    if (!d.isShowing() || a.isFinishing() || a.isDestroyed()) return;
+                    show.setEnabled(true);
+                    said.setText(why);
+                    said.setTextColor(ERR);
+                    if (got == null) return;
+                    d.dismiss();
+                    files(got);
+                });
+            }, "own-model-link").start();
+        });
+        d.show();
+    }
+
+    /** What a link leads to: its files with their sizes, and the licence; a tap on one downloads it. */
+    private void files(HfLink.Found found) {
+        LinearLayout c = column(a);
+        sheetTitle(c, found.repo, found.license.isEmpty() ? a.getString(R.string.onphone_link_no_license)
+                : a.getString(R.string.onphone_link_license, found.license));
+        c.addView(new View(a), new LinearLayout.LayoutParams(1, dp(a, 12)));
+        final android.app.Dialog[] d = new android.app.Dialog[1];
+        Rows rows = new Rows(a, c, found.files.size(), 0);
+        for (HfLink.Entry e : found.files) {
+            String name = Gguf.title(e.file), size = Formatter.formatShortFileSize(a, e.size);
+            rows.add((e.folder + " " + name).toLowerCase(java.util.Locale.ROOT), false, () -> {
+                OnPhone.Model same = OwnModels.same(a, e);
+                String where = e.folder.isEmpty() ? size : a.getString(R.string.onphone_size_license, size, e.folder);
+                LinearLayout r = column(a);
+                r.setPaddingRelative(dp(a, 4), dp(a, 10), dp(a, 4), dp(a, 10));
+                r.setMinimumHeight(dp(a, 56));
+                r.setGravity(Gravity.CENTER_VERTICAL);
+                r.addView(title(a, name, 15), full());
+                r.addView(text(a, same == null ? where : where + "\n" + a.getString(R.string.onphone_link_same, same.name), 13, MUTED), full());
+                if (same != null) return r; // (that one's row is where it is downloaded, or here already)
+                r.setBackgroundResource(ripple(a, false));
+                r.setOnClickListener(v -> {
+                    if (busy != null || Parakeet.busy) d[0].dismiss(); // (one the paired web page began meanwhile: the list shows it)
+                    else start(OwnModels.of(a, found, e), d[0]);
+                });
+                return r;
+            });
+        }
+        rows.done();
+        d[0] = bottomSheet(a, protect(c));
+        d[0].show();
+    }
+
+    /** The file that was picked: its copy goes on when the user leaves this screen. */
+    void add(android.net.Uri u) {
+        if (busy != null || Parakeet.busy) return; // (a download the paired web page started meanwhile: the list shows it)
+        failed.remove(OwnModels.NEW);
+        OnPhone.cancelled = false;
+        OwnModels.expect();
+        busy = OwnModels.NEW;
+        showOwn();
+        final android.content.Context app = a.getApplicationContext();
+        new Thread(() -> {
+            try {
+                String err = OwnModels.add(app, u);
+                if (err != null && !OnPhone.CANCELLED.equals(err)) failed.put(OwnModels.NEW, err);
+            } finally {
+                busy = null;
+                main.post(() -> {
+                    if (shown && !a.isFinishing()) build();
+                });
+            }
+        }, "onphone-add").start();
     }
 
     /** "How they run": where (its choices in a sheet), and thinking. */
@@ -254,12 +433,13 @@ final class OnPhonePanel {
         }
     }
 
-    /** A model's row: its name and size, its state, its one button, and what it is good for. */
+    /** A model's row: its name, size and context, its state, its one button, and what it is good for. */
     private View modelRow(OnPhone.Model m, boolean start) {
         LinearLayout r = column(a);
         r.setPaddingRelative(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
         boolean have = OnPhone.downloaded(a, m), going = m.id.equals(busy);
         boolean free = busy == null && !Parakeet.busy; // one download at a time, Parakeet's (Settings → Voice) included
+        boolean copying = going && m == OwnModels.coming;
         boolean bad = failed.containsKey(m.id) && !have && !going;
         LinearLayout head = row(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -267,11 +447,16 @@ final class OnPhonePanel {
         LinearLayout names = column(a);
         names.setPaddingRelative(0, 0, dp(a, 10), 0);
         names.addView(title(a, m.name, 15));
-        TextView size = text(a, Formatter.formatShortFileSize(a, m.size), 13, MUTED);
+        // (of a file on its way in neither is sure yet, nor the context of one that was never here whole)
+        TextView size = text(a, copying ? m.size > 0 ? Formatter.formatShortFileSize(a, m.size) : ""
+                : !m.ready ? Formatter.formatShortFileSize(a, m.size) : Formatter.formatShortFileSize(a, m.size) + " · "
+                + a.getString(R.string.models_context, Models.tokens(OnPhone.window(a, m))), 13, MUTED);
         size.setPaddingRelative(0, dp(a, 1), 0, 0);
         names.addView(size);
         String status = null;
-        if (going) {
+        if (copying) {
+            status = a.getString(R.string.onphone_copying, pct(OnPhone.progress(a, m), m.size));
+        } else if (going) {
             status = OnPhone.backendReady(a, m) ? a.getString(R.string.onphone_downloading, pct(OnPhone.progress(a, m), m.size))
                     : a.getString(R.string.onphone_engine_downloading, pct(OnPhone.engineProgress(a), OnPhone.engineSize()));
         } else if (have) {
@@ -302,21 +487,22 @@ final class OnPhonePanel {
             if (going) {
                 OnPhone.cancel(a);
             } else if (have) {
-                confirmSheet(a, a.getString(R.string.onphone_delete_title, m.name), a.getString(R.string.onphone_delete_text),
+                confirmSheet(a, a.getString(R.string.onphone_delete_title, m.name),
+                        a.getString(deleteText(m)),
                         a.getString(R.string.onphone_delete), true, true, () -> {
                             OnPhone.delete(a, m);
                             build();
                         });
             } else if (OnPhone.untested(a, m) != 0) {
                 confirmSheet(a, a.getString(R.string.onphone_untested_title, m.name), a.getString(OnPhone.untested(a, m)),
-                        a.getString(R.string.onphone_download), false, true, () -> start(m));
+                        a.getString(R.string.onphone_download), false, true, () -> start(m, null));
             } else {
-                start(m);
+                start(m, null);
             }
         });
         head.addView(b, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(a, 44)));
         r.addView(head, full());
-        TextView note = text(a, a.getString(m.note), 14, TEXT2);
+        TextView note = text(a, OnPhone.note(a, m), 14, TEXT2);
         note.setPaddingRelative(0, dp(a, 8), 0, 0);
         r.addView(note, full());
         int untested = OnPhone.untested(a, m);
@@ -327,7 +513,7 @@ final class OnPhonePanel {
         }
         if (going) { // how far the download is
             // (the engine comes first when it isn't there yet: that download's progress then, as the line above says)
-            float done = (OnPhone.backendReady(a, m) ? pct(OnPhone.progress(a, m), m.size)
+            float done = (copying || OnPhone.backendReady(a, m) ? pct(OnPhone.progress(a, m), m.size)
                     : pct(OnPhone.engineProgress(a), OnPhone.engineSize())) / 100f;
             EngineUi.SegBar bar = new EngineUi.SegBar(a);
             bar.set(new float[]{done, 1 - done}, new int[]{ACCENT, CARD2});
@@ -336,10 +522,11 @@ final class OnPhonePanel {
             r.addView(bar, barP);
         }
         long kept = have || going ? 0 : OnPhone.progress(a, m); // a download that stopped: its files can go too
-        if (kept > 0) {
-            Button rm = dangerButton(a, a.getString(R.string.onphone_delete_part, Formatter.formatShortFileSize(a, kept)));
+        if (kept > 0 || m.own && !have && !going) { // (one of the user's own leaves the list with them)
+            Button rm = dangerButton(a, kept > 0 ? a.getString(R.string.onphone_delete_part, Formatter.formatShortFileSize(a, kept))
+                    : a.getString(R.string.onphone_delete));
             rm.setOnClickListener(v -> confirmSheet(a, a.getString(R.string.onphone_delete_title, m.name),
-                    a.getString(R.string.onphone_delete_text), a.getString(R.string.onphone_delete), true, true, () -> {
+                    a.getString(deleteText(m)), a.getString(R.string.onphone_delete), true, true, () -> {
                         if (m.id.equals(busy)) return; // (it went on downloading meanwhile)
                         failed.remove(m.id);
                         OnPhone.delete(a, m);
@@ -350,6 +537,10 @@ final class OnPhonePanel {
             r.addView(rm, rp);
         }
         return r;
+    }
+
+    static int deleteText(OnPhone.Model m) {
+        return !m.own ? R.string.onphone_delete_text : m.url.isEmpty() ? R.string.onphone_own_delete : R.string.onphone_link_delete;
     }
 
     /** Free memory now, and a button that closes the apps resting in the background (see OnPhone.freeBackground). */
@@ -386,12 +577,15 @@ final class OnPhonePanel {
         return r;
     }
 
-    private static int pct(long done, long all) {
+    static int pct(long done, long all) {
         return all <= 0 ? 0 : (int) Math.min(100, done * 100 / all);
     }
 
-    /** Before a download: enough room, and a word first when it would go over mobile data. */
-    private void start(OnPhone.Model m) {
+    /**
+     * Before a download: enough room, and a word first when it would go over mobile data. from: the sheet it was picked in
+     * (null: none), which closes only once the download begins, so another file can be picked there when it doesn't.
+     */
+    private void start(OnPhone.Model m, android.app.Dialog from) {
         // (only what is still to come: a model in parts may have some of them already, as after a failed download)
         long need = Math.max(0, m.size - OnPhone.progress(a, m)) + (OnPhone.backendReady(a, m) ? 0 : 300L * 1024 * 1024);
         long free = Linux.root(a).getUsableSpace();
@@ -403,16 +597,22 @@ final class OnPhonePanel {
         android.net.ConnectivityManager cm = a.getSystemService(android.net.ConnectivityManager.class);
         if (cm != null && cm.isActiveNetworkMetered()) {
             confirmSheet(a, a.getString(R.string.onphone_metered_title), a.getString(R.string.onphone_metered_text, m.name,
-                    Formatter.formatShortFileSize(a, need)), a.getString(R.string.onphone_download), false, true, () -> go(m));
+                    Formatter.formatShortFileSize(a, need)), a.getString(R.string.onphone_download), false, true, () -> go(m, from));
             return;
         }
-        go(m);
+        go(m, from);
     }
 
-    private void go(OnPhone.Model m) {
+    private void go(OnPhone.Model m, android.app.Dialog from) {
         if (!Linux.installed(a)) {
             android.widget.Toast.makeText(a, R.string.helper_linux_missing, android.widget.Toast.LENGTH_LONG).show();
             return;
+        }
+        if (from != null) from.dismiss();
+        // (new: from here on it is in the list, whatever comes of the download; not when another one began meanwhile)
+        if (m.own && busy == null && OnPhone.model(m.id) == null) {
+            OwnModels.keep(a, m);
+            showOwn();
         }
         begin(a, m, () -> {
             if (shown && !a.isFinishing()) build();
@@ -425,6 +625,7 @@ final class OnPhonePanel {
         if (busy != null) return;
         busy = m.id;
         failed.remove(m.id);
+        if (m.own) failed.remove(OwnModels.NEW);
         OnPhone.cancelled = false;
         final android.content.Context app = c.getApplicationContext();
         if (Edition.ON_DEMAND_SERVICE) CoreService.need(app, CoreService.Why.DOWNLOAD, m.id,
@@ -432,7 +633,10 @@ final class OnPhonePanel {
         new Thread(() -> {
             try {
                 String err = OnPhone.download(app, m);
-                if (err != null && !OnPhone.downloaded(app, m) && !OnPhone.cancelled) failed.put(m.id, err);
+                if (err != null && !OnPhone.downloaded(app, m) && !OnPhone.cancelled) {
+                    if (OnPhone.model(m.id) != null) failed.put(m.id, err);
+                    else failed.put(OwnModels.NEW, m.name + "\n" + err); // (not a model to chat with: it left the list)
+                }
             } finally {
                 busy = null;
                 if (Edition.ON_DEMAND_SERVICE) CoreService.release(app, CoreService.Why.DOWNLOAD, m.id);

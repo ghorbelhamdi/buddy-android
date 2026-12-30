@@ -23,6 +23,12 @@ copilot/thinking_1.0.114.jsonl    assistant.reasoning_delta pieces, assistant.me
                                   assistant.reasoning (after the message)
 pi/thinking_1.6.0.jsonl           message_update thinking_delta pieces, a thinking block in message_end, and a redacted one
 
+A failed request that is tried again (2026-12-29: the chat's line says so meanwhile):
+
+claude/retry_2.1.358.jsonl        two system api_retry events, one without an HTTP status, then the answer. The fields are
+                                  those of Claude Code's guide (headless, "Handle API retries"); no real one was seen.
+                                  It proves that they reach Buddy unchanged; the words are in tools/ApiRetryTest.java
+
 tools/LimitsTest.java checks that Buddy's limit recogniser (Limits.java) takes each limit_* fixture's error as a limit,
 and every error_* fixture's as not one. Replace a hand-made one with a recording when a real one comes along.
 
@@ -50,3 +56,21 @@ copilot/taskdone_1.0.114.jsonl    A run that ends with Copilot's task_complete t
 copilot/taskfailed_1.0.114.jsonl  task_complete that fails (success false at its completion, and a failed
                                   session.task_complete): its summary isn't said; then an answer that a
                                   session.task_complete repeats with spaces around it, which must not show twice
+
+Web searches (2026-12-28: a search's words, addresses and pages as "web" on its result), no search was run for them:
+
+codex/websearch_0.179.0.jsonl     web_search items with their action (search, open_page, find_in_page) as Codex's source
+                                  has them. Not proven: that item.started comes for them (both ways are here), the
+                                  status and error of one that failed, a page without its address, and results (its
+                                  list comes from a feature that is switched off)
+grok/websearch_1.0.70.jsonl       both forms its search may have: server_tool_use with web_search_tool_result, as in
+                                  Grok's guide to its headless mode, and an ordinary tool. Not proven: which one comes,
+                                  the error's form (as in the format it follows), and that an ordinary one gives JSON
+opencode/websearch_2.6.7.jsonl    websearch and webfetch. The name and "Web search cancelled" are from a test of
+                                  2026-12-27; the headings (Title:, URL:, Published:) are NOT checked, and search is
+                                  still switched off in Buddy. No pages are told of it: a page's own words can look
+                                  like another result (the third one of c1), until a recording shows what stands
+                                  between two results
+vibe/websearch_3.2.0.jsonl        the connector's searches. Its tools' names are from Vibe's own list; the names of their
+                                  arguments (location, ticker, symbol, url), open_page and the error are guesses
+test/hermes_result_test.py has Hermes's web_search and web_extract in the form its own acp_adapter/tools.py writes.

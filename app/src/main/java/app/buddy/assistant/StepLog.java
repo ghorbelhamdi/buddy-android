@@ -322,6 +322,8 @@ final class StepLog {
     private static void shoot(Context c, ScreenLayer screen, String chat, int display, File out) {
         try {
             Thread.sleep(600);
+            // (no picture of an app Buddy is to be off for: the user may have switched it on again beside one)
+            if (SetupState.aside() || !java.util.Collections.disjoint(Prefs.asideApps(c), screen.appsOn(display))) return;
             if (display != Display.DEFAULT_DISPLAY) {
                 // a background chat's steps happen on its own display: the picture comes from there, or from nowhere
                 String pkg = Prefs.webScreens(c) ? screen.appOn(display) : null;

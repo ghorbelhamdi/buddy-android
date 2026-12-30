@@ -92,6 +92,43 @@ public final class ScreenTurnTest {
         check("a session outside Buddy waits for any", ScreenTurn.cardHolds(true, true, null, atWork::contains));
         check("no card, nothing to wait for", !ScreenTurn.cardHolds(false, false, "me", atWork::contains));
 
+        // its app goes back from the user's screen to its hidden one
+        working("me", "me2");
+        int before = ScreenTurn.moves("me");
+        ScreenTurn.take("me", false, 0, atWork::contains);
+        check("a step at work isn't told to stop", !ScreenTurn.moving("me", before));
+        ScreenTurn.leave("me");
+        check("the app waits for that step", ScreenTurn.busy("me"));
+        check("a step that has only begun may not touch the screen", ScreenTurn.moving("me", before));
+        check("another chat's may", !ScreenTurn.moving("me2", ScreenTurn.moves("me2")));
+        ScreenTurn.done("me", 1);
+        check("then the app can go", !ScreenTurn.busy("me"));
+        ScreenTurn.left("me", false);
+        check("it stayed: the steps go on", !ScreenTurn.moving("me", before) && !ScreenTurn.tell("me"));
+        ScreenTurn.leave("me");
+        ScreenTurn.left("me", true);
+        check("it went: a step from before is held", ScreenTurn.moving("me", before));
+        check("one that begins now isn't", !ScreenTurn.moving("me", ScreenTurn.moves("me")));
+        check("its agent hears it once", ScreenTurn.tell("me") && !ScreenTurn.tell("me"));
+        ScreenTurn.left("me", true);
+        ScreenTurn.forget("me");
+        check("a new run has nothing to hear", !ScreenTurn.tell("me"));
+
+        // and it has no claim on the user's screen then
+        working("me", "timer");
+        ScreenTurn.take("me", false, 0, atWork::contains);
+        check("a step under way uses the screen", ScreenTurn.inUse(1, atWork::contains));
+        ScreenTurn.drop("me");
+        check("its claim stays while it does", ScreenTurn.inUse(1, atWork::contains));
+        ScreenTurn.done("me", 1);
+        check("a scheduled task waits for it", !ScreenTurn.take("timer", true, 2, atWork::contains));
+        ScreenTurn.leave("me");
+        ScreenTurn.left("me", true);
+        check("nobody uses the screen once it went", !ScreenTurn.inUse(2, atWork::contains));
+        check("the scheduled task goes on at once", ScreenTurn.take("timer", true, 2, atWork::contains));
+        ScreenTurn.done("timer", 3);
+        check("a run that is over doesn't use it", !ScreenTurn.inUse(4, k -> false));
+
         System.out.println(checks + " checks, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

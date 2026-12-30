@@ -62,6 +62,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         Models.set("muse", Prefs.museModels(this));
         Models.set("hermes", Prefs.hermesModels(this));
         new Thread(() -> Attachments.cleanup(this)).start();
+        new Thread(() -> OwnModels.start(this), "own-models").start();
         new Thread(() -> { // the services saved in Buddy: the key saved per agent by earlier builds, then fresh model lists
             Providers.migrate(this);
             Providers.rewrite(this); // fields added by this build, before any run reads them
@@ -80,7 +81,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         // scheduled tasks' alarms, again after an update or a restart, the events that start them (charger, Wi-Fi,
         // Bluetooth, the day's first unlock), and the sessions from outside that run agents on the phone. With Phone
         // control on they wait for the screen service, as runs do.
-        if (!Prefs.accessWanted(this)) startSchedules();
+        if (!Prefs.accessWanted(this) || SetupState.aside()) startSchedules();
         Maintenance.ensure(this); // the automatic cleanup's jobs, if Android dropped them
         WarmUp.start(this); // the on-phone engine reads an agent's saved instructions again after an update
         Edition.onCoreStart(this);
@@ -145,6 +146,8 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         // the user switched it off (here or in Android's settings): chats go on without the screen, and so do their
         // events. Gone while still wanted, no run could start anyway, so the events and the sessions from outside stop
         // as they always did.
+        // (away for a while only, see FullFeatures.aside: they all go on, and what they start waits)
+        if (SetupState.aside()) return;
         if (Prefs.accessWanted(this)) stopSchedules();
         else startSchedules();
     }
@@ -204,7 +207,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
     }
 
     private final Runnable remotes = () -> {
-        if (localScreen() == null && Prefs.accessWanted(this)) return; // (Phone control went on without its service meanwhile)
+        if (Schedules.noScreen(this) && !SetupState.aside()) return; // (Phone control went on without its service meanwhile)
         RemoteSession.ensure(this);
         SshServer.ensure(this);
         CodexRemote.ensure(this);
@@ -234,7 +237,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
      */
     void keepRunning() {
         if (Edition.ON_DEMAND_SERVICE) CoreService.retry(this);
-        else if (localScreen() == null && !Prefs.accessWanted(this)) CoreService.ensure(this);
+        else if (localScreen() == null && (!Prefs.accessWanted(this) || SetupState.aside())) CoreService.ensure(this);
     }
 
     void runOnMain(Runnable r) {

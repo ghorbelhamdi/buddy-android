@@ -55,6 +55,36 @@ public final class EngineTurnTest {
         check("another port", EngineTurn.listens("buddy-engine listening 127.0.0.1:87721\n", 8772), false);
         check("it couldn't have it", EngineTurn.listens("couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 8772\n", 8772), false);
         check("nothing said yet", EngineTurn.listens("", 8772), false);
+        // why one didn't start: the reason comes long before the end of llama.cpp's log
+        String load = "0.00.101.003 E llama_model_load: error loading model: unknown model architecture: 'new'\n",
+                rest = "0.00.101.010 E llama_model_load_from_file_impl: failed to load model\n"
+                        + "0.00.101.022 E common_init_from_params: failed to load model '/m/own-x.gguf'\n"
+                        + "0.00.101.030 E srv    load_model: failed to load model, '/m/own-x.gguf'\n"
+                        + "0.00.101.041 I srv    operator(): operator(): cleaning up before exit...\n"
+                        + "0.00.101.090 E srv  llama_server: exiting due to model loading error\n";
+        String why = EngineTurn.why("0.00.000.001 I main: loading\n" + load.replace("new", "first try") + "x\n" + load + rest);
+        check("the reason a model doesn't load, as the engine wrote it", why.startsWith(load.trim() + " "), true);
+        check("and the last three lines after it", why.endsWith("own-x.gguf' 0.00.101.041 I srv    operator(): operator(): cleaning up before exit... "
+                + "0.00.101.090 E srv  llama_server: exiting due to model loading error"), true);
+        check("once", why.indexOf("error loading model: ") == why.lastIndexOf("error loading model: "), true);
+        check("a chat template it can't read", EngineTurn.why("srv    load_model: chat template parsing error: Unexpected 'x'\na\nb\nc\nd").equals(
+                "srv    load_model: chat template parsing error: Unexpected 'x' b c d"), true);
+        // (jinja/runtime.cpp in b12800: a template that stops with an error of its own, or breaks while it runs)
+        String ran = "0.01.000.000 E srv    load_model: chat template parsing error: \n------------\nWhile executing CallExpression at line 5, column 3 in source:\n"
+                + "...{{ raise_exception('x') }}...\n   ^\nError: Jinja Exception: ", after = "\n0.01.000.001 E srv    load_model: please consider disabling jinja\n"
+                + "0.01.000.002 E srv    load_model: for example: --no-jinja\n0.01.000.003 I srv    operator(): cleaning up\n0.01.000.004 E exiting\n";
+        check("a chat template that stops with an error", EngineTurn.why(ran + "Only two roles" + after).startsWith(
+                "0.01.000.000 E srv    load_model: chat template parsing error: Error: Jinja Exception: Only two roles 0.01.000.002 E"), true);
+        char[] xs = new char[5 << 20];
+        java.util.Arrays.fill(xs, 'x');
+        String endless = new String(xs);
+        check("one that writes 5 MB there is cut", EngineTurn.why(ran + endless + after).length() < 1500, true);
+        check("and so are the last three lines", EngineTurn.why(endless + "\n" + endless + "\n" + endless).length() == 3 * 1001 + 2, true);
+        check("no memory for its context", EngineTurn.why("llama_init_from_model: failed to initialize the context: no buffer\na\nb\nc").equals(
+                "llama_init_from_model: failed to initialize the context: no buffer a b c"), true);
+        check("a reason among the last three stays where it is", EngineTurn.why("a\nb: error loading model: x\nc\n").equals("a b: error loading model: x c"), true);
+        check("no reason: the last three, as before", EngineTurn.why("a\nb\nE fastrpc_mmap failed\n d \n").equals("b E fastrpc_mmap failed d"), true);
+        check("an empty log", EngineTurn.why("").isEmpty(), true);
         check("Android closed it", EngineTurn.ended(137, false).contains("closed by Android"), true);
         check("it crashed", EngineTurn.ended(139, false).contains("(signal 11)"), true);
         check("it ended by itself", EngineTurn.ended(1, false).contains("(code 1)"), true);

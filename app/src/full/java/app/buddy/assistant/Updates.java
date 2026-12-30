@@ -12,9 +12,9 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -249,32 +249,21 @@ public final class Updates extends BroadcastReceiver {
 
     private static void sheet(Activity a, Release r) {
         LinearLayout c = column(a);
-        c.addView(title(a, a.getString(R.string.update_available_title, r.version), 18));
-        TextView sub = text(a, a.getString(R.string.update_sheet_text, BuildInfo.VERSION), 13, MUTED);
-        sub.setPaddingRelative(0, dp(a, 4), 0, dp(a, 12));
-        c.addView(sub);
-        if (!r.notes.isEmpty()) {
-            ScrollView sv = new ScrollView(a);
-            TextView notes = text(a, "", 14, TEXT);
-            notes.setText(Ui.markdown(r.shown(), null));
-            Ui.linkifyForService(notes, null); // (the notes ask people to do things: join a test, open a guide)
-            notes.setPaddingRelative(dp(a, 12), dp(a, 10), dp(a, 12), dp(a, 10));
-            sv.addView(notes);
-            sv.setBackground(rounded(a, BG, 12));
-            c.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                    Math.min(dp(a, 280), (int) (a.getResources().getDisplayMetrics().heightPixels * 0.4f))));
-        }
-        LinearLayout btns = row(a);
+        LinearLayout head = row(a);
+        head.addView(faceTile(a, 44));
+        LinearLayout words = column(a);
+        words.setPaddingRelative(dp(a, 12), 0, 0, 0);
+        sheetTitle(words, a.getString(R.string.update_available_title, r.version), null);
+        head.addView(words, weight1());
+        c.addView(head, full());
+        TextView sub = text(a, a.getString(R.string.update_sheet_text, BuildInfo.VERSION), 14, TEXT2);
+        sub.setPaddingRelative(0, dp(a, 10), 0, 0);
+        c.addView(sub, full());
+        notes(a, c, new ReleaseNotes(r.shown()));
         Button later = button(a, a.getString(R.string.update_later), false);
         Button update = button(a, a.getString(R.string.update_action), true);
-        btns.addView(later, new LinearLayout.LayoutParams(0, dp(a, 44), 1));
-        LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(0, dp(a, 44), 1);
-        up.setMarginStart(dp(a, 10));
-        btns.addView(update, up);
-        LinearLayout.LayoutParams bp = full();
-        bp.topMargin = dp(a, 14);
-        c.addView(btns, bp);
-        Dialog d = bottomSheet(a, c);
+        Dialog d = footerSheet(a, c, sheetButtons(a, later, update), false);
+        lowSheet(c, 0.8f);
         later.setOnClickListener(v -> d.dismiss());
         Handler main = new Handler(Looper.getMainLooper());
         update.setOnClickListener(v -> {
@@ -301,6 +290,99 @@ public final class Updates extends BroadcastReceiver {
             }).start();
         });
         d.show();
+    }
+
+    /** The notes: a row for each of their parts, shut until a tap; short ones without headings as they are. */
+    private static void notes(Activity a, LinearLayout c, ReleaseNotes n) {
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(a, 14);
+        if (n.parts.isEmpty()) {
+            if (n.rest.blocks.isEmpty()) return;
+            LinearLayout g = group(a);
+            g.setBackground(rounded(a, BG, 18));
+            g.setPaddingRelative(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
+            blocks(a, g, n.rest);
+            c.addView(g, p);
+            return;
+        }
+        if (!n.headline.isEmpty()) {
+            TextView h = title(a, n.headline, 15);
+            h.setPaddingRelative(0, dp(a, 16), 0, 0);
+            c.addView(h, full());
+            p.topMargin = dp(a, 10);
+        }
+        LinearLayout g = rowGroup(a, BG, 16);
+        for (ReleaseNotes.Part part : n.parts) g.addView(part(a, part.title, part, n.parts.size() == 1), full());
+        if (!n.rest.blocks.isEmpty()) g.addView(part(a, a.getString(R.string.update_about), n.rest, false), full());
+        c.addView(g, p);
+    }
+
+    /** One part: its heading and a grey line of what is in it; a tap opens it in place of that line, or shuts it. */
+    private static View part(Activity a, String name, ReleaseNotes.Part part, boolean open) {
+        LinearLayout all = column(a);
+        LinearLayout head = row(a);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        head.setMinimumHeight(dp(a, 52));
+        head.setPaddingRelative(dp(a, 16), dp(a, 10), dp(a, 12), dp(a, 10));
+        head.setBackgroundResource(ripple(a, false));
+        LinearLayout words = column(a);
+        words.setPaddingRelative(0, 0, dp(a, 12), 0);
+        words.addView(title(a, name, 15));
+        TextView preview = text(a, part.preview(), 13, MUTED);
+        preview.setMaxLines(2);
+        preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        preview.setPaddingRelative(0, dp(a, 2), 0, 0);
+        words.addView(preview, full());
+        head.addView(words, weight1());
+        android.widget.ImageView arrow = icon(a, R.drawable.ms_expand_more, MUTED, 22);
+        head.addView(arrow);
+        all.addView(head, full());
+        LinearLayout body = column(a);
+        body.setPaddingRelative(dp(a, 16), 0, dp(a, 16), dp(a, 16));
+        all.addView(body, full());
+        boolean[] on = {open};
+        Runnable paint = () -> {
+            if (on[0] && body.getChildCount() == 0) blocks(a, body, part);
+            body.setVisibility(on[0] ? View.VISIBLE : View.GONE);
+            preview.setVisibility(on[0] ? View.GONE : View.VISIBLE);
+            arrow.setImageResource(on[0] ? R.drawable.ms_expand_less : R.drawable.ms_expand_more);
+            arrow.setImageTintList(android.content.res.ColorStateList.valueOf(on[0] ? ACCENT_TEXT : MUTED));
+            folds(head, on[0]);
+        };
+        paint.run();
+        head.setOnClickListener(v -> {
+            on[0] = !on[0];
+            paint.run();
+            // (at the end of the sheet it would open out of sight)
+            if (on[0]) all.post(() -> all.requestRectangleOnScreen(new android.graphics.Rect(0, 0, all.getWidth(),
+                    Math.min(all.getHeight(), dp(a, 200)))));
+        });
+        return all;
+    }
+
+    /** What a part says: a bullet's lines stand under each other, beside its dot. */
+    private static void blocks(Activity a, LinearLayout into, ReleaseNotes.Part part) {
+        for (ReleaseNotes.Block b : part.blocks) {
+            TextView t = text(a, "", 14, TEXT2);
+            t.setText(Ui.markdown(b.text.trim(), null));
+            t.setLineSpacing(dp(a, 2), 1f);
+            Ui.linkifyForService(t, null); // (the notes ask people to do things: join a test, open a guide)
+            View line = t;
+            if (b.bullet) {
+                LinearLayout r = row(a);
+                r.setGravity(android.view.Gravity.TOP);
+                TextView dot = text(a, "•", 14, ACCENT_TEXT);
+                dot.setLineSpacing(dp(a, 2), 1f);
+                dot.setPaddingRelative(dp(a, 14 * b.depth), 0, dp(a, 10), 0);
+                dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                r.addView(dot);
+                r.addView(t, weight1());
+                line = r;
+            }
+            LinearLayout.LayoutParams p = full();
+            if (into.getChildCount() > 0) p.topMargin = dp(a, b.bullet ? 8 : 10);
+            into.addView(line, p);
+        }
     }
 
     // ------------------------------------------------------------ helpers

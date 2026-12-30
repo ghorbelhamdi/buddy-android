@@ -41,6 +41,9 @@ final class ScreenGuard {
         if (offLimits(ctx, c, hit) || (element != null && offLimits(ctx, c, element))) {
             return ownScreen("taps");
         }
+        if (ownTile(hit) || ownTile(element)) {
+            return "BLOCKED: that's the switch for Buddy's own Phone control. Only the user taps it.";
+        }
         AccessibilityNodeInfo target = element != null ? element : hit;
         if (target == null) throw new IllegalArgumentException("nothing to judge"); // (see guardBlind)
         String pkg = ScreenTools.str(target.getPackageName());
@@ -602,6 +605,19 @@ final class ScreenGuard {
         return out.toString();
     }
 
+    /** Every text of n and what is inside it, a line each; fresh: asked of the app again, "" when n is gone. */
+    static String texts(AccessibilityNodeInfo n, boolean fresh) {
+        StringBuilder out = new StringBuilder();
+        texts(n, out, fresh, new int[]{60});
+        return out.toString();
+    }
+
+    private static void texts(AccessibilityNodeInfo n, StringBuilder out, boolean fresh, int[] left) {
+        if (n == null || left[0]-- <= 0 || (fresh && !n.refresh())) return;
+        out.append('\n').append(n.getText()).append('|').append(n.getContentDescription());
+        for (int i = 0; i < n.getChildCount() && left[0] > 0; i++) texts(child(n, i), out, fresh, left);
+    }
+
     /** Adds the texts with a number of n and what is inside it, a line each; left: how many nodes to look at at most. */
     private static void numbers(AccessibilityNodeInfo n, StringBuilder out, boolean fresh, int[] left) {
         if (n == null || left[0]-- <= 0 || (fresh && !n.refresh())) return;
@@ -832,6 +848,77 @@ final class ScreenGuard {
             cur = parent(cur);
         }
         return false;
+    }
+
+    /** Is n the full Buddy's Phone control tile in Quick Settings, a part of it, or on its notice that turns it on (OwnTile)? */
+    private boolean ownTile(AccessibilityNodeInfo n) {
+        if (n == null || !OwnTile.drawnBy(n.getPackageName())) return false;
+        java.util.Set<String> names = tileNames();
+        return says(n, names, new int[]{1}) || says(ScreenTools.clickableAncestor(n, false), names, new int[]{12})
+                || Edition.MCP && says(notice(n), noticeWords(), new int[]{400}); // (the full Buddy has none while its service is on)
+    }
+
+    /**
+     * The notification n is in, or null. Where the phone's system doesn't name them so, all that n is in: rather too much is
+     * refused then.
+     */
+    private static AccessibilityNodeInfo notice(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo cur = n;
+        for (int i = 0; i < 60 && !OwnTile.notice(cur.getViewIdResourceName()); i++) {
+            AccessibilityNodeInfo up = parent(cur);
+            if (up == null) return cur.findAccessibilityNodeInfosByViewId(OwnTile.ROW).isEmpty() ? cur : null;
+            cur = up;
+        }
+        return cur;
+    }
+
+    /** left: how many nodes to look at at most; a tile has fewer. */
+    private static boolean says(AccessibilityNodeInfo n, java.util.Set<String> names, int[] left) {
+        if (n == null || left[0]-- <= 0) return false;
+        if (OwnTile.named(n.getText(), names) || OwnTile.named(n.getContentDescription(), names)) return true;
+        for (int i = 0; i < n.getChildCount() && left[0] > 0; i++) if (says(child(n, i), names, left)) return true;
+        return false;
+    }
+
+    /**
+     * That tile's name in all of Buddy's languages: Quick Settings speaks the phone's, and this app may be set to another.
+     * Asked each time, as Buddy may be installed after Buddy MCP. Empty: it isn't there, or has no such tile yet.
+     */
+    private java.util.Set<String> tileNames() {
+        try {
+            return inAll(ctx.getPackageManager().getServiceInfo(new android.content.ComponentName(OwnTile.APP, OwnTile.SERVICE), 0).labelRes);
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return new java.util.HashSet<>();
+        }
+    }
+
+    /** What only Buddy's notices with such a button say, in all of its languages (see OwnTile.WORDS). */
+    private java.util.Set<String> noticeWords() {
+        java.util.Set<String> words = new java.util.HashSet<>();
+        try {
+            android.content.res.Resources buddy = ctx.createPackageContext(OwnTile.APP, 0).getResources();
+            for (String name : OwnTile.WORDS) {
+                int id = buddy.getIdentifier(name, "string", OwnTile.APP);
+                if (id != 0) words.addAll(inAll(id));
+            }
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+        }
+        return words;
+    }
+
+    /** A text of the full Buddy's in all of its languages. */
+    private java.util.Set<String> inAll(int text) {
+        java.util.Set<String> all = new java.util.HashSet<>();
+        try {
+            Context buddy = ctx.createPackageContext(OwnTile.APP, 0);
+            for (String tag : LANGUAGES.split(",")) {
+                android.content.res.Configuration in = new android.content.res.Configuration();
+                in.setLocale(Locale.forLanguageTag(tag));
+                all.add(buddy.createConfigurationContext(in).getString(text));
+            }
+        } catch (android.content.pm.PackageManager.NameNotFoundException | android.content.res.Resources.NotFoundException ignored) {
+        }
+        return all;
     }
 
     /** Accessibility extra on the button that Buddy MCP's own test taps ("Try it"). */

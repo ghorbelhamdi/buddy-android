@@ -448,6 +448,7 @@ final class WebDevices {
             case "/web/step":
             case "/web/step-picture": {
                 Sessions.Session s = shownOrMember(c, param(query, "id"));
+                boolean web = param(query, "web") != null;
                 Sessions.Msg m = onMain(() -> {
                     int i = Integer.parseInt(param(query, "index"));
                     if (s == null || s.incognito || i < 0 || i >= s.messages.size()) return null;
@@ -455,7 +456,9 @@ final class WebDevices {
                     // (rows move when a message is taken back: the page says which step it means, by its stamp)
                     String made = param(query, "at");
                     if (made != null && !made.equals(Long.toString(x.madeAt))) return null;
-                    return x.kind == Kind.STEP && x.thought == null ? x : null;
+                    // (a turn's search is asked for by the turn's first message: also the agent's words, or a thought)
+                    if (web && x.kind == Kind.BUDDY && x.fromName.isEmpty()) return x;
+                    return x.kind == Kind.STEP && (web || x.thought == null) ? x : null;
                 });
                 if (m == null) return error(404, "unknown");
                 if (path.endsWith("picture")) {
@@ -463,6 +466,7 @@ final class WebDevices {
                     if (b == null || !on(c) || device(c, key) == null || !Prefs.webScreens(c)) return error(404, "unknown");
                     return bytes("image/jpeg", b);
                 }
+                if (web) return json(onMain(() -> WebTurns.search(c, s, m))); // (its whole turn's search of the web)
                 return json(WebTurns.detail(c, m));
             }
             case "/web/take-back":
@@ -790,7 +794,7 @@ final class WebDevices {
             }
             NextAgent next = Models.next(s); // (an agent picked while the chat works: the models are that one's)
             String hint = Models.defaultHint(next);
-            for (String[] m : Models.options(next.agent, true)) {
+            for (String[] m : Models.options(next.agent, true, next.model)) {
                 models.put(m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0])
                         .put("name", m[1]).put("detail", Models.detail(next.agent, m[0], hint)));
             }
@@ -904,7 +908,7 @@ final class WebDevices {
         } else if (in.has("model")) {
             String m = in.optString("model");
             boolean offered = m.isEmpty();
-            for (String[] o : Models.options(Models.next(s).agent, true)) offered |= m.equals(o[0]);
+            for (String[] o : Models.options(Models.next(s).agent, true, m)) offered |= m.equals(o[0]);
             if (!offered) return "that model isn't one this chat's agent has";
             hub.pickModel(s, m);
         } else if (in.has("effort")) {
@@ -1196,7 +1200,7 @@ final class WebDevices {
                 if (!SetupState.signedIn(c, agent)) return "that agent isn't signed in on the phone";
                 String model = in.optString("model");
                 boolean offered = model.isEmpty();
-                for (String[] o : Models.options(agent, true)) offered |= model.equals(o[0]);
+                for (String[] o : Models.options(agent, true, model)) offered |= model.equals(o[0]);
                 if (!offered) return "that model isn't one this agent has";
                 s = hub.create(agent, false, in.has("dev") ? in.optBoolean("dev") && Linux.installed(c) : Prefs.devMode(c));
                 if (auto) hub.setAuto(s, true);

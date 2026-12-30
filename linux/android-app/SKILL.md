@@ -7,26 +7,36 @@ description: Create, build, install and update a small Android app (APK) directl
 
 Everything runs in Buddy's built-in Linux (Alpine) on the phone. There is no Gradle and no Android Studio. Use plain Java and the Android framework only (no AndroidX, no Kotlin, no external libraries).
 
-The scripts live next to this file. `SKILL_DIR` below means this skill's folder:
-`$HOME/.agents/skills/android-app`.
+The commands below work as they are written. Only put your app's folder in place of `myapp`, and its name in place of
+`My App`.
 
 ## 1. Toolchain (first time only)
 
-Run `bash $SKILL_DIR/setup-toolchain.sh` (downloads about 400 MB the first time; allow up to 10 minutes). It installs OpenJDK 17, `aapt2`, `d8` and `apksigner`, and puts the Android platform at `~/android-sdk/android-36/android.jar`. It is fast when everything already exists, so just run it before the first build in a conversation.
+```
+bash ~/.agents/skills/android-app/setup-toolchain.sh
+```
+
+It downloads about 400 MB the first time (allow up to 10 minutes) and installs OpenJDK 17, `aapt2`, `d8` and `apksigner`, and puts the Android platform at `~/android-sdk/android-36/android.jar`. It is fast when everything already exists, so just run it before the first build in a conversation.
 
 ## 2. A new app
 
-The app gets a folder of its own, `PROJECT` below: a new folder named after the app **inside the folder this chat
+The app gets a folder of its own, `myapp` below: a new folder named after the app **inside the folder this chat
 started in** (run `pwd` first if unsure; it is `~/.buddy/work` only when the chat has no folder of its own). Other
 folders there and in `~/.buddy/work` are the user's other chats and apps, also when one has the same name as the app
 asked for: leave them alone unless the user names one to change.
 
-Run `bash $SKILL_DIR/new-app.sh PROJECT "<App name>"`. It makes a complete project that builds as it is:
+In the folder this chat started in, run this (don't make the folder or its files yourself):
 
 ```
-AndroidManifest.xml      package com.buddyapps.<appname>, one launcher activity
-java/com/buddyapps/<appname>/MainActivity.java   a text and a button, built in code
-app.properties           versionCode=1  versionName=1.0  minSdk=26
+bash ~/.agents/skills/android-app/new-app.sh myapp "My App"
+```
+
+It makes a complete project that builds as it is:
+
+```
+myapp/AndroidManifest.xml      package com.buddyapps.myapp, one launcher activity
+myapp/java/com/buddyapps/myapp/MainActivity.java   a text and a button, built in code
+myapp/app.properties           versionCode=1  versionName=1.0  minSdk=26
 ```
 
 Then read `MainActivity.java` once and change it into the app the user asked for. That file and this page are all
@@ -41,6 +51,10 @@ Rules that avoid the usual failures:
 
 ## 3. Build
 
-`bash $SKILL_DIR/build-apk.sh PROJECT` produces `PROJECT/build/app.apk`.
+```
+bash ~/.agents/skills/android-app/build-apk.sh myapp
+```
+
+It makes `myapp/build/app.apk`.
 If compilation fails, read the error, fix the Java, and build again. Each update must bump `versionCode` in `app.properties`.
 

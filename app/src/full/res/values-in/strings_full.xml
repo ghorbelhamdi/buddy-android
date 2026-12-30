@@ -17,7 +17,7 @@
     <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
     <string name="onboarding_access_privacy_opencode">Tidak ada data yang keluar dari ponsel kecuali yang dikirim %1$s ke penyedia model untuk menjawab Anda. Mengirim, memposting, membeli, dan menghapus selalu meminta persetujuan Anda terlebih dahulu.</string>
     <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
-    <string name="onboarding_access_list_hint">Di daftar: Aplikasi yang didownload → Asisten Buddy → aktifkan.</string>
+    <string name="onboarding_access_list_hint">Di daftar: Aplikasi yang didownload (atau Aplikasi terinstal) → Asisten Buddy → aktifkan.</string>
     <string name="onboarding_access_open">Buka setelan aksesibilitas</string>
     <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
     <string name="onboarding_access_greyed_title">Tombol berwarna abu-abu?</string>
@@ -71,6 +71,7 @@
     <string name="update_up_to_date">Buddy %1$s sudah versi terbaru.</string>
     <!-- Under the sheet title. %1$s = the installed version number. -->
     <string name="update_sheet_text">Versi Anda %1$s. Chat, setelan, dan login Anda tetap tersimpan setelah update.</string>
+    <string name="update_about">Tentang rilis ini</string>
     <!-- Sheet button (half width): close without updating. -->
     <string name="update_later">Nanti</string>
     <!-- On the Update button while the new version downloads. -->
@@ -227,10 +228,51 @@
     <string name="setup_live_continue_info">Aktif: suara langsung melanjutkan chat terbarumu dengan agen itu. Nonaktif: chat baru setiap kali.</string>
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Kontrol ponsel</string>
-    <string name="phone_control_info">Izinkan agen membaca, mengetuk, dan mengetik di layar serta tampilkan gelembung mengambang. Chat dan lampiran tetap berfungsi saat opsi ini nonaktif.</string>
+    <string name="phone_control_info">Izinkan agen membaca, mengetuk, dan mengetik di layar serta tampilkan gelembung mengambang. Chat dan lampiran tetap berfungsi saat opsi ini nonaktif. Jika ada aplikasi yang tidak menerimanya, nonaktifkan di sini atau lewat kartunya di Setelan Cepat (tambahkan dulu di sana).</string>
     <string name="phone_control_short">Agen bisa membaca, mengetuk, dan mengetik untuk Anda</string>
     <string name="chat_only">Lanjutkan hanya dengan chat</string>
     <string name="phone_control_off">Kontrol ponsel dinonaktifkan di setelan Buddy.</string>
+    <string name="phone_control_off_title">Kontrol ponsel nonaktif</string>
+    <string name="phone_control_off_notice">Chat tetap berfungsi.</string>
+    <string name="aside_title">Aplikasi yang perlu Buddy nonaktif</string>
+    <string name="aside_row">Untuk aplikasi bank yang menolak dibuka saat Buddy aktif</string>
+    <string name="aside_intro">Banyak aplikasi bank dan pembayaran menolak dibuka atau login selama ada aplikasi seperti Buddy yang bisa membaca dan mengetuk layar. Pilih aplikasi itu di sini. Saat Anda membuka salah satunya, Buddy benar-benar menonaktifkan dirinya: layanan aksesibilitas, balon, dan layar tersembunyinya. Lalu Buddy membuka lagi aplikasi itu dari awal, karena aplikasi itu mungkin sudah memeriksanya. Aplikasi masih bisa menolak karena alasan lain.</string>
+    <string name="aside_way_itself">Buddy kembali sendiri setelah Anda meninggalkan atau menutup aplikasi, atau saat layar mati. Waktunya Anda atur di bawah.</string>
+    <string name="aside_way_dark">Saat ini Buddy tidak bisa melihat kapan Anda meninggalkan aplikasi. Buddy kembali saat layar sudah mati selama waktu yang diatur di bawah, atau saat Anda mengetuk Aktifkan sekarang di notifikasinya.</string>
+    <string name="aside_way_hand">Saat ini Buddy bisa menonaktifkan dirinya di ponsel ini, tetapi tidak bisa mengaktifkannya lagi: notifikasinya membawa Anda ke setelan aksesibilitas Android. Sebelum Anda mengaktifkannya di sana, tidak ada chat atau tugas yang bisa dimulai. Jika mode latar belakang berjalan, Buddy kembali sendiri.</string>
+    <string name="aside_back">Kapan Buddy kembali</string>
+    <string name="aside_back_left">Setelah Anda meninggalkan aplikasi</string>
+    <string name="aside_back_left_sub">Waktu untuk kode dari pesan Anda, atau aplikasi lain di antaranya</string>
+    <string name="aside_back_closed">Setelah Anda menutup aplikasi</string>
+    <string name="aside_back_dark">Saat layar mati</string>
+    <string name="aside_back_info">Dari 0 sampai 60 menit. Dengan 0, Buddy langsung kembali.</string>
+    <string name="aside_at_once">Langsung</string>
+    <string name="aside_unit_seconds">Detik</string>
+    <string name="aside_unit_minutes">Menit</string>
+    <string name="aside_hint">Pilih hanya aplikasi yang benar-benar menolak. Aplikasi yang dibuka lagi kehilangan apa yang sudah Anda ketik di dalamnya, dan tautan yang membukanya harus diketuk lagi. Agen tidak bisa bekerja di aplikasi yang Anda pilih.</string>
+    <string name="aside_mcp">Buddy MCP masih aktif: tanpa mode latar belakang yang berjalan, hanya Anda yang bisa menonaktifkannya, di setelan aksesibilitas Android.</string>
+    <string name="aside_mcp_list">Buddy MCP tidak mengenal daftar ini: selama aktif, misalnya setelah Aktifkan sekarang, agen yang memakainya juga bisa menjangkau aplikasi-aplikasi ini.</string>
+    <string name="aside_others">Layanan aksesibilitas lain yang aktif: %1$d. Aplikasi juga bisa menolak karenanya; Buddy membiarkannya.</string>
+    <string name="aside_picked">Buddy nonaktif untuk</string>
+    <string name="aside_money">Tampak seperti aplikasi bank atau pembayaran</string>
+    <string name="aside_rest">Aplikasi lain</string>
+    <string name="aside_still">Jika aplikasi masih menolak</string>
+    <string name="aside_debug">Nonaktifkan juga Proses debug USB</string>
+    <string name="aside_debug_info">Untuk aplikasi yang juga menolak selama opsi ini aktif. Buddy mengaktifkannya lagi setelahnya; jika mode latar belakang berhenti sementara itu, ini mungkin tetap nonaktif sampai Anda memulai mode latar belakang lagi. Sementara itu, proses debug itu sendiri bisa tetap berjalan melalui Proses debug nirkabel, yang diaktifkan Buddy untuk itu bila perlu: aplikasi juga bisa melihatnya. Beberapa aplikasi juga menolak selama Opsi developer aktif: tombol itu urusan Anda.</string>
+    <string name="aside_debug_cant">Buddy juga bisa menonaktifkan Proses debug USB, tetapi hanya jika pasti bisa mengaktifkannya lagi: dengan mode latar belakang berjalan, di Android 17 atau lebih baru. Jika aplikasi menolak karenanya, nonaktifkan sendiri di Opsi developer; setelah itu mode latar belakang perlu Mulai sekarang.</string>
+    <string name="aside_toast">Buddy nonaktif untuk %1$s dan membukanya lagi</string>
+    <string name="aside_off_for">Nonaktif untuk %1$s</string>
+    <string name="aside_notice">Buddy nonaktif untuk %1$s</string>
+    <string name="aside_notice_itself">Buddy kembali setelah Anda meninggalkan aplikasi</string>
+    <string name="aside_notice_dark">Buddy kembali saat layar mati</string>
+    <string name="aside_notice_hand">Ketuk untuk mengaktifkannya lagi di setelan Android</string>
+    <string name="aside_on">Aktifkan sekarang</string>
+    <string name="aside_always">Selalu untuk %1$s</string>
+    <string name="aside_stuck">Buddy masih nonaktif</string>
+    <string name="aside_stuck_text">Buddy nonaktif untuk %1$s dan tidak bisa mengaktifkan dirinya lagi. Ketuk untuk mengaktifkannya.</string>
+    <string name="aside_run">Buddy nonaktif selama Anda menggunakan aplikasi yang perlu Buddy nonaktif, jadi agen tidak bisa menjangkau ponsel. Ketuk Aktifkan sekarang di notifikasinya untuk langsung menggunakannya.</string>
+    <string name="aside_chat_wait">Menunggu: Buddy nonaktif untuk aplikasi yang Anda buka</string>
+    <string name="aside_chat_back">Buddy kembali, tugas berlanjut</string>
     <string name="setup_chat_bubble">Balon chat</string>
     <!-- ✕ is the close target that appears while dragging the bubble. -->
     <string name="setup_chat_bubble_info">Mengambang di atas aplikasi lain. Tarik ke ✕ untuk menyembunyikannya; kartu persetujuan tetap muncul saat agen memerlukan persetujuan Anda.</string>
@@ -299,6 +341,7 @@
     <string name="background_row">Agen bekerja di layarnya sendiri selagi Anda memakai ponsel</string>
     <string name="background_intro">Dalam mode latar belakang, agen bekerja di layarnya sendiri yang tidak Anda lihat. Layar, keyboard, dan tombol Kembali tetap milik Anda, dan agen terus bekerja saat ponsel terkunci.</string>
     <string name="background_how">Android hanya mengizinkan Proses debug nirkabel membuat layar seperti itu, jadi Buddy menyambungkan diri dengannya satu kali, langsung di ponsel ini. Tidak perlu komputer.</string>
+    <string name="background_first">Pertama kali: aktifkan Opsi developer. Cari “Nomor build” (atau “Nomor versi”) di Setelan Android lalu ketuk 7 kali.</string>
     <string name="background_step1">1. Ketuk Siapkan. Buddy membuka Opsi developer dan mencarikan Proses debug nirkabel untuk Anda.</string>
     <string name="background_step2">2. Buddy mengaktifkan Proses debug nirkabel (Wi-Fi harus terhubung) dan membuka “Sambungkan perangkat dengan kode penyambungan”.</string>
     <string name="background_step3">3. Buddy membaca kodenya, menyambungkan, lalu membawa Anda kembali ke sini. Jika terhenti di suatu langkah, lakukan langkah itu sendiri dan Buddy akan melanjutkan.</string>
@@ -318,6 +361,7 @@
     <string name="background_keep">Agar tetap berjalan</string>
     <string name="background_restart_short">Perlu Wi-Fi sekali</string>
     <string name="debug_lock_short">Buddy mengaktifkannya lagi saat Android menghentikannya</string>
+    <string name="debug_lock_not_needed">Tidak diperlukan selama port “Tanpa Wi-Fi” terbuka</string>
     <string name="background_fixed_short">Membuka port yang bisa dijangkau orang lain di jaringan Anda, tetapi hanya kunci Buddy yang bisa masuk</string>
     <string name="background_shell_short">Pesan atau halaman yang mereka baca bisa mencoba menipu mereka</string>
     <string name="background_shell_ask_short">Jika nonaktif, tidak ada penghalang antara agen yang tertipu dan ponsel Anda</string>
@@ -353,6 +397,9 @@
     <string name="chat_background_info">Agen memakai layarnya sendiri dan Anda tetap bisa memakai ponsel. Langkah yang memerlukan Anda, seperti login, akan muncul di layar Anda.</string>
     <string name="background_preview">Layar latar belakang</string>
     <string name="background_show">Tampilkan di layar saya</string>
+    <string name="background_back">Kembalikan ke latar belakang</string>
+    <string name="background_on_yours">Di layar Anda</string>
+    <string name="background_back_busy">Sedang di tengah langkah. Coba lagi sebentar lagi.</string>
     <string name="background_usb_note">Buddy juga mengaktifkan Proses debug USB. Dengan begitu, pembantu tetap berjalan saat Wi-Fi terputus dan Android menonaktifkan Proses debug nirkabel. Biarkan tetap aktif.</string>
     <string name="background_shell">Perintah ponsel</string>
     <string name="background_shell_switch">Agen boleh menjalankan perintah di ponsel</string>
@@ -397,7 +444,7 @@
     <string name="background_mute_info">Aplikasi yang tampil di depan pada layar tersembunyi tidak mengeluarkan suara (misalnya video yang mulai sendiri), kecuali juga ada di layar Anda. Buddy mengembalikan suaranya saat aplikasi itu meninggalkan layar tersembunyi, dan tidak pernah menyentuh aplikasi yang Anda bisukan sendiri. Pembantu harus berjalan.</string>
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Biarkan debugging nirkabel tetap aktif</string>
-    <string name="debug_lock_info">Saat ponsel mematikannya, Buddy menyalakannya lagi (di Wi-Fi), agar helper selalu bisa dimulai lagi.</string>
+    <string name="debug_lock_info">Saat ponsel mematikannya, Buddy menyalakannya lagi (di Wi-Fi), agar helper selalu bisa dimulai lagi. Tidak selama port “Tanpa Wi-Fi” terbuka: saat itu tidak diperlukan.</string>
     <string name="background_fixed">Tanpa Wi-Fi</string>
     <string name="background_fixed_info">Beberapa ponsel menghentikan pembantu saat kabel dicolokkan atau dicabut, dan biasanya perlu Wi-Fi untuk memulainya lagi. Jika ini aktif, proses debug ponsel juga menerima koneksi di port tetap sampai ponsel dimulai ulang, sehingga Buddy bisa memulai pembantu di mana saja. Perangkat lain di jaringan yang sama bisa menjangkau port ini, tetapi memerlukan kunci Buddy untuk masuk. Jika ponsel meminta izin proses debug untuk perangkat yang tidak Anda kenal, tolaklah.</string>
     <string name="background_fixed_on">Port terbuka sampai ponsel dimulai ulang. Sampai saat itu, debugging nirkabel boleh tetap mati. Setelah itu, pembantu memerlukan Wi-Fi satu kali.</string>

@@ -1,0 +1,2 @@
+{"buddy_session":"fixture","message":{"content":[{"id":"call_abc","input":{"content":"one\ntwo\n","file_path":"/root/a.txt"},"name":"Edit","type":"tool_use"}]},"type":"assistant"}
+{"buddy_session":"fixture","failed":false,"id":"call_abc","ms":100,"text":"","type":"buddy_result"}

@@ -1,6 +1,9 @@
 package app.buddy.assistant;
 
-/** Which of the chat header's pills keep their words, so that all of them are in sight at any width and text size. */
+/**
+ * Which of the chat header's pills keep their words, so that all of them are in sight at any width and text size; and
+ * how wide the message box's "To" chip may get.
+ */
 final class PillFit {
     /** Every pill has its words. */
     static final int ALL = 0;
@@ -34,5 +37,17 @@ final class PillFit {
     static int first(int room, int s, int[] full, int[] small, int[] step, int least) {
         int others = wide(s, full, small, step) - (s >= step[0] ? small[0] : full[0]);
         return Math.max(least, room - others);
+    }
+
+    /** What the message box's row takes of the screen's width beside the "To" chip and the model's, with Send there. */
+    static final int ROW_DP = 186;
+
+    /**
+     * The most the "To" chip of a chat with a team takes, in dp, on a screen this wide: what the row's buttons leave
+     * once the model's chip has a finger's width. Never under 130, for a name to be read (the model's chip gives way),
+     * and no more than a long name needs.
+     */
+    static int to(int screenDp) {
+        return Math.max(130, Math.min(260, screenDp - ROW_DP - LEAST_DP));
     }
 }

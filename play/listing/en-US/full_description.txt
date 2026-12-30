@@ -22,6 +22,9 @@ TOOLS IN THE APP
 • Skills, MCP servers and your chats in a browser on your computer
 • Qwen4 on the phone itself, without internet: a 31 GB download that needs a recent phone with a lot of memory
 
+ON YOUR WATCH
+• With the Wear OS app, talk to your agents from the watch, follow and stop a chat and answer its questions. It needs Buddy Code on your phone and connects to it over Bluetooth
+
 YOU DECIDE
 Agents ask on a card before they send, post, buy or delete something on a web page, answer a message or read your location or clipboard. Linux tools are off in a new chat until you turn them on. Passwords, one-time codes and payment details are left to you.
 

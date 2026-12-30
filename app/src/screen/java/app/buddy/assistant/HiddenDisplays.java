@@ -39,6 +39,9 @@ interface HiddenDisplays {
     /** The same for a chat, whose background mode goes off with it. Unavailable: the chat is gone. */
     String bringToScreen(String chat) throws Unavailable;
 
+    /** A step of it on the phone's own screen went through: the app in front is the one it works in now. opened: it opened one. */
+    void worked(String key, boolean opened);
+
     /**
      * One finger along the points, in that time (a tap or a long press: one point). False: it didn't happen. An
      * IllegalStateException says why when the hidden screen is dark and can't be woken.

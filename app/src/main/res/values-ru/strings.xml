@@ -556,7 +556,7 @@
     <!-- "the top of the chat" = the model chip under the chat title. -->
     <string name="hub_model_silent">Модель не ответила. Возможно, она перегружена: попробуйте ещё раз или выберите для этого чата другую модель.</string>
     <string name="hub_helper_gone">Этот запуск прервался: помощник, который запускает агента в Linux Buddy, остановился. Отправьте сообщение ещё раз.</string>
-    <string name="hub_helper_killed">Android завершил процессы агента. Некоторые телефоны останавливают фоновые процессы приложения, когда их много, например при нескольких субагентах. Чтобы они работали: Настройки → Система → Для разработчиков → Отключить ограничения дочерних процессов.</string>
+    <string name="hub_helper_killed">Android завершил процессы агента. Некоторые телефоны останавливают фоновые процессы приложения, когда их много, например при нескольких субагентах. Чтобы они работали: Для разработчиков → Отключить ограничения дочерних процессов.</string>
     <!-- Status after the user taps Stop. -->
     <string name="hub_stopping">Остановка…</string>
     <!-- Note after the task was stopped. -->
@@ -1084,6 +1084,7 @@
     <string name="setup_mirror">Сервер загрузки</string>
     <string name="setup_mirror_default">По умолчанию</string>
     <string name="setup_mirror_info">Откуда загружаются Linux Buddy, его пакеты и агенты, устанавливаемые через npm (Codex, OpenCode). Оставьте «По умолчанию», если только установка у вас не срывается или не идёт очень медленно. С другим сервером Linux Buddy также обращается к DNS-серверам вашей сети.</string>
+    <string name="setup_mirror_models">С USTC, TUNA или Aliyun модели для этого телефона загружаются с ModelScope, если там есть те же файлы, иначе с Hugging Face.</string>
     <string name="setup_mirror_default_sub">Собственные серверы Alpine и npm</string>
     <string name="setup_mirror_china">Материковый Китай</string>
     <string name="setup_mirror_russia">Россия</string>
@@ -1784,10 +1785,6 @@
     <string name="share_title">Поделиться с Buddy</string>
     <string name="share_new_chat">Новый чат с %1$s</string>
     <string name="share_new_chat_other">Новый чат с другим агентом</string>
-    <string name="usage_five">5 часов %1$d%% · сброс %2$s</string>
-    <string name="usage_week">неделя %1$d%% · сброс %2$s</string>
-    <string name="usage_five_short">5 ч %1$d%%</string>
-    <string name="usage_week_short">неделя %1$d%%</string>
     <string name="usage_warn_five">Использовано %1$d%% пятичасового лимита вашего плана. Сброс в %2$s.</string>
     <string name="usage_warn_week">Использовано %1$d%% недельного лимита вашего плана. Сброс %2$s.</string>
     <string name="usage_window_five">5-часовое окно: осталось %1$d%%</string>
@@ -1913,16 +1910,22 @@
     <string name="backup_title">Резервная копия и перенос</string>
     <string name="backup_row">Ваши чаты и настройки в одном файле</string>
     <string name="backup_last">Последняя копия: %1$s</string>
-    <string name="backup_last_where">%1$s в Downloads/Buddy</string>
+    <string name="backup_lead">Один файл в Downloads/Buddy.</string>
+    <string name="backup_lead_where">Восстановите его здесь или на другом телефоне.</string>
     <string name="backup_has">В копии</string>
-    <string name="backup_has_chats">Чаты, изображения и настройки</string>
-    <string name="backup_has_rules">Правила и навыки</string>
-    <string name="backup_has_agents">Проекты и записи агентов</string>
+    <string name="backup_pictures">Картинки</string>
+    <string name="backup_projects">Проекты агентов</string>
+    <string name="backup_kept">Что агенты помнят о каждом разговоре</string>
     <string name="backup_has_not">Не входит</string>
-    <string name="backup_not_keys">Входы в аккаунты и ключи API: после восстановления войдите снова</string>
-    <string name="backup_not_builds">Папки сборки ваших проектов</string>
+    <string name="backup_signins">Входы в аккаунты</string>
+    <string name="backup_signins_again">После восстановления войдите снова</string>
+    <string name="backup_keys_again">После восстановления добавьте их снова</string>
+    <string name="backup_builds">Папки сборки</string>
+    <string name="backup_builds_out">Не сохраняются с проектами</string>
     <string name="backup_intro">Сохраняет ваши чаты, настройки, правила, картинки, навыки, проекты агентов и то, что они помнят о каждом разговоре, в один файл в Downloads/Buddy. Восстановите его здесь или на другом телефоне.</string>
     <string name="backup_left_out">Входы в аккаунты и API-ключи в него не входят: после восстановления войдите снова и добавьте ключи. Папки сборки проектов не сохраняются.</string>
+    <string name="backup_hermes">Собственной памяти, навыков и записей чатов Hermes в копии нет. Ваши чаты с Hermes в ней есть: когда после восстановления вы снова напишете в одном из них, Buddy сообщит Hermes, о чём шла речь в этом чате.</string>
+    <string name="backup_passwords">Пароли и ключи из файлов ваших проектов в него входят: делитесь им только с теми, кому доверяете.</string>
     <string name="backup_now">Создать копию</string>
     <string name="backup_restore">Восстановить из копии</string>
     <string name="backup_restore_short">Заменяет чаты и настройки на этом телефоне</string>
@@ -2031,6 +2034,7 @@
     <string name="chat_context_help">Когда он заполняется, %1$s сам сжимает старые сообщения в краткое изложение.</string>
     <string name="chat_context_compact">Сжать сейчас</string>
     <string name="hub_compacting">Сжатие разговора…</string>
+    <string name="hub_trying_again">Повторная попытка (%1$d из %2$d): %3$s</string>
     <string name="hub_compacted">Разговор сжат: %1$s → %2$s токенов</string>
     <string name="signin_api_models_none">Сервис не вернул ни одной модели.</string>
     <string name="setup_step_signin_api_key">Можно использовать и ключ API: нажмите «Войти».</string>
@@ -2107,6 +2111,9 @@
     <string name="heat_slider">Допустимый нагрев телефона</string>
     <string name="heat_cooler">45° · холоднее, медленнее</string>
     <string name="heat_warmer">55° · теплее, быстрее</string>
+    <string name="onphone_screen">Не выключать экран, пока работает Qwen4</string>
+    <string name="onphone_screen_info">Заблокированный телефон сам замедляется, и Qwen4 вместе с ним, поэтому на это время он остаётся разблокированным, а экран тускнеет, если его не касаться.</string>
+    <string name="onphone_screen_info_chat">Заблокированный телефон сам замедляется, и Qwen4 вместе с ним, поэтому на это время он остаётся разблокированным, если на экране открыт чат.</string>
     <string name="preload_title">Предзагрузка</string>
     <string name="preload_info">После предзагрузки чат не тратит время на чтение инструкций: первый ответ начинается через секунды, а не минуты.</string>
     <string name="preload_phone">Чаты для телефона</string>
@@ -2167,7 +2174,34 @@
     <string name="onphone_delete_part">Удалить скачанное (%1$s)</string>
     <string name="onphone_delete_title">Удалить %s?</string>
     <string name="onphone_delete_text">Модель будет удалена с телефона. Её можно скачать снова в любой момент.</string>
-    <string name="onphone_source">Движок — официальная сборка llama.cpp для Android (%s) с GitHub; модели загружаются с Hugging Face. Buddy проверяет каждую загрузку по контрольной сумме.</string>
+    <string name="onphone_add">Добавить свою модель</string>
+    <string name="onphone_add_sub">По ссылке Hugging Face или из файла GGUF на этом телефоне</string>
+    <string name="onphone_add_text">Вставьте ссылку на модель на Hugging Face или выберите файл GGUF на этом телефоне: Buddy сделает его копию, поэтому оригинал потом можно удалить. Модель должна быть создана для чатов. Добавляйте только модели, которым доверяете.</string>
+    <string name="onphone_add_pick">Выбрать файл</string>
+    <string name="onphone_copying">Копирование… %1$d%%</string>
+    <string name="onphone_own_note">Добавлена вами из файла.</string>
+    <string name="onphone_own_delete">Копия Buddy будет удалена с телефона. Чтобы добавить модель снова, понадобится её файл.</string>
+    <string name="onphone_own_gone">Модель «%1$s» удалена с этого телефона. Выберите другую модель для этого чата.</string>
+    <string name="onphone_own_gone_default">Выберите другую модель по умолчанию для %2$s в Настройках: «%1$s» удалена.</string>
+    <string name="onphone_add_same">Эта модель уже есть: %1$s.</string>
+    <string name="onphone_add_not_gguf">Это не файл GGUF, который Buddy может прочитать.</string>
+    <string name="onphone_add_damaged">Файл неполный или повреждён.</string>
+    <string name="onphone_add_part">Это одна часть разделённой модели. Разделённую модель Buddy может добавить только по её ссылке на Hugging Face.</string>
+    <string name="onphone_add_extra">Это не вся модель, а лишь дополнение к ней, например проектор изображений или адаптер.</string>
+    <string name="onphone_add_no_chat">Эта модель не предназначена для чатов.</string>
+    <string name="onphone_add_small">Эта модель рассчитана на контекст в %1$s токенов. Buddy нужно не меньше %2$s.</string>
+    <string name="onphone_link">Ссылка Hugging Face</string>
+    <string name="onphone_link_show">Показать файлы</string>
+    <string name="onphone_link_bad">Это не ссылка на модель на Hugging Face. Если модель на другом сайте, скачайте её файл в браузере, а затем выберите его здесь.</string>
+    <string name="onphone_link_none">По этой ссылке на Hugging Face нет общедоступной модели.</string>
+    <string name="onphone_link_gated">Hugging Face просит сначала войти и принять условия этой модели. Скачайте её в браузере, а затем выберите файл здесь.</string>
+    <string name="onphone_link_no_files">Здесь нет файла GGUF, который подходит для Buddy. Найдите версию модели, в названии которой есть «GGUF».</string>
+    <string name="onphone_link_license">Лицензия: %1$s</string>
+    <string name="onphone_link_no_license">На странице не указана лицензия.</string>
+    <string name="onphone_link_same">Уже в списке: %1$s</string>
+    <string name="onphone_link_note">Добавлена вами с Hugging Face (%1$s).</string>
+    <string name="onphone_link_delete">Модель будет удалена с телефона и из этого списка. Чтобы добавить её снова, понадобится ссылка.</string>
+    <string name="onphone_source">Движок — официальная сборка llama.cpp для Android (%s) с GitHub; модели для загрузки берутся с Hugging Face. Buddy проверяет каждую загрузку по контрольной сумме.</string>
     <string name="onphone_service">На этом телефоне</string>
     <string name="onphone_note_gemma_e2b">Быстрая на NPU Snapdragon: для простых просьб в один шаг.</string>
     <string name="onphone_note_gemma_e2b_buddy">Обучена работать с телефоном: для задач в ваших приложениях.</string>
@@ -3240,6 +3274,50 @@
     <string name="work_ran">Запустил %1$s</string>
     <string name="work_ran_any">Выполнил команду</string>
     <string name="work_web_searched">Искал в интернете «%1$s»</string>
+    <string name="web_searching">Поиск в интернете</string>
+    <string name="web_searched">Искал в интернете</string>
+    <plurals name="web_searches">
+        <item quantity="one">%d поиск</item>
+        <item quantity="few">%d поиска</item>
+        <item quantity="many">%d поисков</item>
+        <item quantity="other">%d поиска</item>
+    </plurals>
+    <plurals name="web_pages_read">
+        <item quantity="one">%d страница прочитана</item>
+        <item quantity="few">%d страницы прочитаны</item>
+        <item quantity="many">%d страниц прочитано</item>
+        <item quantity="other">%d страницы прочитано</item>
+    </plurals>
+    <plurals name="web_failed">
+        <item quantity="one">не удалось: %d</item>
+        <item quantity="few">не удалось: %d</item>
+        <item quantity="many">не удалось: %d</item>
+        <item quantity="other">не удалось: %d</item>
+    </plurals>
+    <plurals name="web_found_pages">
+        <item quantity="one">Найдена %d страница</item>
+        <item quantity="few">Найдено %d страницы</item>
+        <item quantity="many">Найдено %d страниц</item>
+        <item quantity="other">Найдено %d страницы</item>
+    </plurals>
+    <plurals name="web_in_searches">
+        <item quantity="one">за %d поиск</item>
+        <item quantity="few">за %d поиска</item>
+        <item quantity="many">за %d поисков</item>
+        <item quantity="other">за %d поиска</item>
+    </plurals>
+    <string name="web_found">%1$s %2$s</string>
+    <string name="web_and">%1$s, %2$s</string>
+    <string name="web_read">Прочитано</string>
+    <string name="web_linked">ссылка в ответе</string>
+    <plurals name="web_more">
+        <item quantity="one">%1$s и ещё %2$d</item>
+        <item quantity="few">%1$s и ещё %2$d</item>
+        <item quantity="many">%1$s и ещё %2$d</item>
+        <item quantity="other">%1$s и ещё %2$d</item>
+    </plurals>
+    <string name="web_open_list">Показать, что искали и читали</string>
+    <string name="web_close_list">Скрыть, что искали и читали</string>
     <string name="work_opening">Открывает %1$s</string>
     <string name="work_opened">Открыл %1$s</string>
     <string name="work_page_read">Прочитал страницу</string>
