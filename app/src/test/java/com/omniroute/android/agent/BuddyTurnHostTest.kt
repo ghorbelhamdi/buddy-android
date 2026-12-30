@@ -66,7 +66,7 @@ class BuddyTurnHostTest {
         log = quietLog
     )
 
-    private fun types(): List<String> = emitted.map { Json.parse(it)!!.str("type") }
+    private fun types(): List<String?> = emitted.map { Json.parse(it)!!.str("type") }
 
     private val request = TurnRequest("chat-1", "message-1", "run-1", "hello")
 
@@ -178,6 +178,23 @@ class BuddyTurnHostTest {
 
         assertEquals("buddy_error", types().last())
         assertEquals("the socket closed", Json.parse(emitted.last())!!.str("text"))
+    }
+
+    @Test
+    fun theHostDoesNotEmitTheRunStartingEvent() {
+        // The entry point emits `init` first; a second one here would reset the run buddy has already begun, so the host
+        // is asserted to stay out of it rather than trusted to.
+        runBlocking {
+            val port = ScriptedPort().apply {
+                round { emit ->
+                    emit(StreamEvent.Text("hi"))
+                    StreamEnd.Done
+                }
+            }
+            host(port).start(this, request).join()
+        }
+
+        assertTrue(emitted.none { Json.parse(it)!!.str("subtype") == "init" })
     }
 
     @Test
