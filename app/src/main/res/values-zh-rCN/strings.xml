@@ -1744,6 +1744,7 @@
     <string name="rules_in_chat">在聊天“%1$s”中</string>
     <string name="hub_tool_list_scheduled">正在查看已安排的消息</string>
     <string name="hub_tool_cancel_scheduled">正在取消已安排的消息</string>
+    <string name="hub_tool_rename_chat">正在重命名对话</string>
     <string name="later_title">代理在 %1$s 的消息</string>
     <string name="later_cancel">取消消息</string>
     <string name="later_cancel_reminder">取消提醒</string>
@@ -2224,6 +2225,8 @@
     <string name="tool_list_scheduled_info">列出该对话的定时消息</string>
     <string name="tool_cancel_scheduled">取消定时消息</string>
     <string name="tool_cancel_scheduled_info">取消该对话的某条定时消息</string>
+    <string name="tool_rename_chat">重命名对话</string>
+    <string name="tool_rename_chat_info">在你要求时给对话换个名称</string>
     <string name="tool_add_notification_rule">添加通知规则</string>
     <string name="tool_add_notification_rule_info">把匹配的通知连同一条指令带进对话</string>
     <string name="tool_delegate">子代理</string>

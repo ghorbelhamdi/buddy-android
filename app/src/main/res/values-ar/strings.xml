@@ -1449,6 +1449,7 @@
     <string name="rules_in_chat">في المحادثة “%1$s”</string>
     <string name="hub_tool_list_scheduled">يتحقق من الرسائل المجدولة</string>
     <string name="hub_tool_cancel_scheduled">يلغي رسالة مجدولة</string>
+    <string name="hub_tool_rename_chat">يعيد تسمية المحادثة</string>
     <string name="later_title">رسالة الوكيل في %1$s</string>
     <string name="later_cancel">إلغاء الرسالة</string>
     <string name="later_cancel_reminder">إلغاء التذكير</string>
@@ -1934,6 +1935,8 @@
     <string name="tool_list_scheduled_info">تعرض الرسائل المجدولة في المحادثة</string>
     <string name="tool_cancel_scheduled">إلغاء رسالة مجدولة</string>
     <string name="tool_cancel_scheduled_info">تلغي إحدى الرسائل المجدولة في المحادثة</string>
+    <string name="tool_rename_chat">إعادة تسمية المحادثة</string>
+    <string name="tool_rename_chat_info">تعطي المحادثة اسمًا آخر عندما تطلب ذلك</string>
     <string name="tool_add_notification_rule">إضافة قاعدة إشعارات</string>
     <string name="tool_add_notification_rule_info">تجلب الإشعارات المطابقة إلى المحادثة مع تعليمات</string>
     <string name="tool_delegate">الوكلاء الفرعيون</string>

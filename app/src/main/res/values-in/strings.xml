@@ -1745,6 +1745,7 @@
     <string name="rules_in_chat">Di chat “%1$s”</string>
     <string name="hub_tool_list_scheduled">Memeriksa pesan terjadwal</string>
     <string name="hub_tool_cancel_scheduled">Membatalkan pesan terjadwal</string>
+    <string name="hub_tool_rename_chat">Mengganti nama chat</string>
     <string name="later_title">Pesan agen untuk %1$s</string>
     <string name="later_cancel">Batalkan pesan</string>
     <string name="later_cancel_reminder">Batalkan pengingat</string>
@@ -2225,6 +2226,8 @@
     <string name="tool_list_scheduled_info">Menampilkan pesan terjadwal di chat</string>
     <string name="tool_cancel_scheduled">Batalkan pesan terjadwal</string>
     <string name="tool_cancel_scheduled_info">Membatalkan salah satu pesan terjadwal di chat</string>
+    <string name="tool_rename_chat">Ganti nama chat</string>
+    <string name="tool_rename_chat_info">Memberi chat nama lain saat Anda memintanya</string>
     <string name="tool_add_notification_rule">Tambah aturan notifikasi</string>
     <string name="tool_add_notification_rule_info">Membawa notifikasi yang cocok ke chat, dengan instruksi</string>
     <string name="tool_delegate">Sub-agen</string>

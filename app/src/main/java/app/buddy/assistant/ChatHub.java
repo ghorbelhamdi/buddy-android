@@ -233,6 +233,22 @@ final class ChatHub {
         changed();
     }
 
+    /** rename_chat, from a phone tool's thread: the calling chat's new name, as if the user gave it. What the agent is told. */
+    String agentRename(String chat, String title) throws Exception {
+        if (chat == null) return "Only in Buddy's own chats.";
+        if (Triggers.othersRun(chat)) return "Not available in a notification rule's run.";
+        final String t = ChatName.clean(title);
+        if (t == null) return "Not renamed: give a short title, at most 40 characters.";
+        java.util.concurrent.FutureTask<String> f = new java.util.concurrent.FutureTask<>(() -> {
+            Sessions.Session s = sessions.find(chat);
+            if (s == null) return "This chat is gone.";
+            rename(s, t);
+            return "Renamed to \"" + t + "\".";
+        });
+        main.post(f);
+        return f.get();
+    }
+
     /** Pinned chats stay at the top of the list; pinning brings an archived chat back. */
     void setPinned(Sessions.Session ses, boolean on) {
         ses.pinned = on;
@@ -4233,6 +4249,7 @@ final class ChatHub {
             case "add_notification_rule": return BuddyApp.str(R.string.hub_tool_add_rule, in.optString("app"));
             case "list_scheduled": return BuddyApp.str(R.string.hub_tool_list_scheduled);
             case "cancel_scheduled": return BuddyApp.str(R.string.hub_tool_cancel_scheduled);
+            case "rename_chat": return BuddyApp.str(R.string.hub_tool_rename_chat);
             case "reply_notification": return BuddyApp.str(R.string.hub_tool_reply_notification, said(full, in.optString("text"), 40));
             case "browser_open": return BuddyApp.str(R.string.hub_tool_browser_open, said(full, in.optString("url"), 40));
             case "browser_read": return BuddyApp.str(R.string.hub_tool_browser_read);

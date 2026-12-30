@@ -1751,6 +1751,7 @@
     <string name="rules_in_chat">En el chat «%1$s»</string>
     <string name="hub_tool_list_scheduled">Revisando mensajes programados</string>
     <string name="hub_tool_cancel_scheduled">Cancelando un mensaje programado</string>
+    <string name="hub_tool_rename_chat">Cambiando el nombre del chat</string>
     <string name="later_title">Mensaje del agente para %1$s</string>
     <string name="later_cancel">Cancelar mensaje</string>
     <string name="later_cancel_reminder">Cancelar recordatorio</string>
@@ -2232,6 +2233,8 @@
     <string name="tool_list_scheduled_info">Muestra los mensajes programados del chat</string>
     <string name="tool_cancel_scheduled">Cancelar un mensaje programado</string>
     <string name="tool_cancel_scheduled_info">Cancela uno de los mensajes programados del chat</string>
+    <string name="tool_rename_chat">Cambiar el nombre del chat</string>
+    <string name="tool_rename_chat_info">Da otro nombre al chat cuando se lo pides</string>
     <string name="tool_add_notification_rule">Añadir una regla de notificación</string>
     <string name="tool_add_notification_rule_info">Trae al chat las notificaciones que coinciden, con una instrucción</string>
     <string name="tool_delegate">Subagentes</string>

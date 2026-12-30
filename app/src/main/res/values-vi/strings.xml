@@ -1878,6 +1878,7 @@
     <string name="rules_in_chat">Trong cuộc trò chuyện “%1$s”</string>
     <string name="hub_tool_list_scheduled">Đang xem tin nhắn đã lên lịch</string>
     <string name="hub_tool_cancel_scheduled">Đang hủy một tin nhắn đã lên lịch</string>
+    <string name="hub_tool_rename_chat">Đang đổi tên cuộc trò chuyện</string>
     <string name="later_title">Tin nhắn của agent lúc %1$s</string>
     <string name="later_cancel">Hủy tin nhắn</string>
     <string name="later_cancel_reminder">Hủy lời nhắc</string>
@@ -2358,6 +2359,8 @@
     <string name="tool_list_scheduled_info">Liệt kê các tin nhắn đã lên lịch của cuộc trò chuyện</string>
     <string name="tool_cancel_scheduled">Hủy tin nhắn đã lên lịch</string>
     <string name="tool_cancel_scheduled_info">Hủy một trong các tin nhắn đã lên lịch của cuộc trò chuyện</string>
+    <string name="tool_rename_chat">Đổi tên cuộc trò chuyện</string>
+    <string name="tool_rename_chat_info">Đặt tên khác cho cuộc trò chuyện khi bạn yêu cầu</string>
     <string name="tool_add_notification_rule">Thêm quy tắc thông báo</string>
     <string name="tool_add_notification_rule_info">Đưa các thông báo khớp vào cuộc trò chuyện, kèm một chỉ dẫn</string>
     <string name="tool_delegate">Tác nhân phụ</string>

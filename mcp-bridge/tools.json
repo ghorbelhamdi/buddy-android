@@ -985,6 +985,22 @@
     }
   },
   {
+    "name": "rename_chat",
+    "description": "Give this chat another name in the user's list of chats. Only when the user asks for it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "The new name: a few words, at most 40 characters, in the language of the chat"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  },
+  {
     "name": "phone_shell",
     "description": "(Needs Linux tools in this chat, and the user's switch Settings > Background mode > Phone commands) Run a command line on the phone itself, as Android's shell user (what `adb shell` gives): pm, am, settings, dumpsys, logcat -d, getprop, files under /sdcard. Returns its exit code and output (the last 20,000 characters). The user approves each command on a card first, unless they turned that off. This is not Buddy's Linux: your own shell is for files there. To use the screen, use the phone tools (tap, type_text, ...), not `input`. Never use it to get around an approval card, a BLOCKED answer or a step the user has to do themselves.",
     "inputSchema": {

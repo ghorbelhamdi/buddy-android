@@ -1777,6 +1777,7 @@
     <string name="rules_in_chat">В чате «%1$s»</string>
     <string name="hub_tool_list_scheduled">Проверяет запланированные сообщения</string>
     <string name="hub_tool_cancel_scheduled">Отменяет запланированное сообщение</string>
+    <string name="hub_tool_rename_chat">Переименовывает чат</string>
     <string name="later_title">Сообщение агента на %1$s</string>
     <string name="later_cancel">Отменить сообщение</string>
     <string name="later_cancel_reminder">Отменить напоминание</string>
@@ -2260,6 +2261,8 @@
     <string name="tool_list_scheduled_info">Показывает запланированные сообщения чата</string>
     <string name="tool_cancel_scheduled">Отменить запланированное сообщение</string>
     <string name="tool_cancel_scheduled_info">Отменяет одно из запланированных сообщений чата</string>
+    <string name="tool_rename_chat">Переименовать чат</string>
+    <string name="tool_rename_chat_info">Даёт чату другое название, когда вы об этом просите</string>
     <string name="tool_add_notification_rule">Добавить правило уведомлений</string>
     <string name="tool_add_notification_rule_info">Приносит подходящие уведомления в чат вместе с указанием</string>
     <string name="tool_delegate">Субагенты</string>

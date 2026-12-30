@@ -1411,6 +1411,7 @@
     <string name="rules_in_chat">Im Chat „%1$s“</string>
     <string name="hub_tool_list_scheduled">Prüft geplante Nachrichten</string>
     <string name="hub_tool_cancel_scheduled">Entfernt eine geplante Nachricht</string>
+    <string name="hub_tool_rename_chat">Benennt den Chat um</string>
     <string name="later_title">Nachricht des Agenten für %1$s</string>
     <string name="later_cancel">Nachricht abbrechen</string>
     <string name="later_cancel_reminder">Erinnerung abbrechen</string>
@@ -1892,6 +1893,8 @@
     <string name="tool_list_scheduled_info">Listet die geplanten Nachrichten des Chats auf</string>
     <string name="tool_cancel_scheduled">Geplante Nachricht abbrechen</string>
     <string name="tool_cancel_scheduled_info">Bricht eine der geplanten Nachrichten des Chats ab</string>
+    <string name="tool_rename_chat">Chat umbenennen</string>
+    <string name="tool_rename_chat_info">Gibt dem Chat einen anderen Namen, wenn du darum bittest</string>
     <string name="tool_add_notification_rule">Benachrichtigungsregel hinzufügen</string>
     <string name="tool_add_notification_rule_info">Holt passende Benachrichtigungen mit einer Anweisung in den Chat</string>
     <string name="tool_delegate">Sub-Agenten</string>

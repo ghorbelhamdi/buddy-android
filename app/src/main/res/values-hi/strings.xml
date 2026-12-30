@@ -1405,6 +1405,7 @@
     <string name="rules_in_chat">चैट “%1$s” में</string>
     <string name="hub_tool_list_scheduled">शेड्यूल किए गए संदेश देख रहा है</string>
     <string name="hub_tool_cancel_scheduled">शेड्यूल किया गया संदेश रद्द कर रहा है</string>
+    <string name="hub_tool_rename_chat">चैट का नाम बदल रहा है</string>
     <string name="later_title">%1$s के लिए एजेंट का संदेश</string>
     <string name="later_cancel">संदेश रद्द करें</string>
     <string name="later_cancel_reminder">रिमाइंडर रद्द करें</string>
@@ -1886,6 +1887,8 @@
     <string name="tool_list_scheduled_info">चैट के शेड्यूल किए गए मैसेज की सूची देता है</string>
     <string name="tool_cancel_scheduled">शेड्यूल किया गया मैसेज रद्द करें</string>
     <string name="tool_cancel_scheduled_info">चैट के शेड्यूल किए गए मैसेज में से एक रद्द करता है</string>
+    <string name="tool_rename_chat">चैट का नाम बदलें</string>
+    <string name="tool_rename_chat_info">आपके कहने पर चैट को दूसरा नाम देता है</string>
     <string name="tool_add_notification_rule">सूचना का नियम जोड़ें</string>
     <string name="tool_add_notification_rule_info">मेल खाती सूचनाओं को एक निर्देश के साथ चैट में लाता है</string>
     <string name="tool_delegate">सब-एजेंट</string>

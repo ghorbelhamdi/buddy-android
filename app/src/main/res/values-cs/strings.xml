@@ -1294,6 +1294,7 @@
     <string name="rules_in_chat">V chatu „%1$s“</string>
     <string name="hub_tool_list_scheduled">Kontrola naplánovaných zpráv</string>
     <string name="hub_tool_cancel_scheduled">Rušení naplánované zprávy</string>
+    <string name="hub_tool_rename_chat">Přejmenování chatu</string>
     <string name="later_title">Zpráva agenta, naplánovaná na %1$s</string>
     <string name="later_cancel">Zrušit zprávu</string>
     <string name="later_cancel_reminder">Zrušit připomínku</string>
@@ -1782,6 +1783,8 @@
     <string name="tool_list_scheduled_info">Vypíše naplánované zprávy chatu</string>
     <string name="tool_cancel_scheduled">Zrušení naplánované zprávy</string>
     <string name="tool_cancel_scheduled_info">Zruší jednu z naplánovaných zpráv chatu</string>
+    <string name="tool_rename_chat">Přejmenování chatu</string>
+    <string name="tool_rename_chat_info">Dá chatu jiný název, když o to požádáte</string>
     <string name="tool_add_notification_rule">Přidání pravidla pro oznámení</string>
     <string name="tool_add_notification_rule_info">Přivádí odpovídající oznámení do chatu i s pokynem</string>
     <string name="tool_delegate">Subagenti</string>
