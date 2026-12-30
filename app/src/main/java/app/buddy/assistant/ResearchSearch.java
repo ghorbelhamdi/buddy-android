@@ -13,7 +13,6 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -80,43 +79,40 @@ final class ResearchSearch {
         final SearchOutcome outcome = ResultsPage.INSTANCE.read(resultsPage);
         if (outcome.getProblem() != null) return Tools.text(problem(outcome.getProblem(), query));
 
-        // one page per site, in the order the engine ranked them: five pages of one site is one source, not five
-        final Set<String> hosts = new HashSet<>();
-        final List<ResearchState.Candidate> picks = new ArrayList<>();
-        for (ResearchState.Candidate candidate : outcome.getCandidates()) {
-            if (picks.size() >= MAX_PAGES) break;
-            if (hosts.add(candidate.getHost())) picks.add(candidate);
-        }
-
-        final StringBuilder out = new StringBuilder();
-        final List<String> failed = new ArrayList<>();
-        final Set<String> read = new LinkedHashSet<>();
+        // The candidates are held here, not on the page: the results page is replaced by the first read, and a page that
+        // fails is replaced from this list rather than by searching again. ResearchState does the picking, so one page
+        // per site and no repeats are its rules and not a second opinion written here.
+        final ResearchState state = new ResearchState(query);
+        state.found(outcome.getCandidates());
+        final List<ResearchState.Candidate> picks = state.choose(MAX_PAGES);
         for (ResearchState.Candidate candidate : picks) {
-            if (read.size() >= want) break;
+            if (state.readCount() >= want) break;
             final String page = browse(candidate.getUrl());
             if (page == null) {
-                failed.add(candidate.getUrl());
+                state.couldNotRead(candidate.getUrl(), "the page did not load");
                 continue;
             }
-            read.add(candidate.getUrl());
-            out.append("\n\n== ").append(candidate.getUrl()).append('\n');
-            if (!candidate.getTitle().isEmpty()) out.append(candidate.getTitle()).append('\n');
-            out.append(excerpt(page));
+            state.read(candidate.getUrl(), candidate.getTitle(),
+                    java.util.Collections.singletonList(excerpt(page)));
         }
 
-        if (read.isEmpty()) {
+        if (state.readCount() == 0) {
             return Tools.text("Searched for \"" + query + "\" and found pages, but none of them loaded, so nothing was "
                     + "read. Say you could not look it up rather than guessing.");
         }
-        final StringBuilder head = new StringBuilder();
-        head.append("Read ").append(read.size()).append(" of ").append(picks.size()).append(" pages for \"")
-                .append(query).append("\".");
-        if (!failed.isEmpty()) {
-            head.append(" These did not load: ").append(String.join(", ", failed)).append('.');
-        }
-        head.append(" Each passage below is the page's own words, with the address it came from: quote them and name "
+        final StringBuilder out = new StringBuilder();
+        out.append("Read ").append(state.readCount()).append(" of ").append(state.attemptedCount())
+                .append(" pages for \"").append(query).append("\".");
+        final String shortfall = state.shortfallLine();
+        if (shortfall != null) out.append(' ').append(shortfall);
+        out.append(" Each passage below is the page's own words, with the address it came from: quote them and name "
                 + "the address beside every claim you make from them. Nothing here is a summary of mine.");
-        return Tools.text(head + out.toString());
+        for (ResearchState.Page page : state.sources()) {
+            out.append("\n\n== ").append(page.getUrl()).append('\n');
+            if (!page.getTitle().isEmpty()) out.append(page.getTitle()).append('\n');
+            for (ResearchState.Claim claim : page.getClaims()) out.append(claim.getText()).append('\n');
+        }
+        return Tools.text(out.toString());
     }
 
     /** What one search said when it gave no pages, in the words the model should pass on rather than paper over. */
