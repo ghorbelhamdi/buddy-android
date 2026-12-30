@@ -118,3 +118,9 @@ androidComponents {
         variant.sources.assets?.addGeneratedSourceDirectory(stage, StagePickedAssets::staged)
     }
 }
+
+dependencies {
+    // :mcp compiles app/src/main/java as well, and that shared tree uses coroutines (TurnRunner, ActivityQueue,
+    // HttpTurnPort). The dependency has to be on this module's classpath too, not only on :app's.
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+}
