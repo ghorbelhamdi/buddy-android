@@ -62,6 +62,20 @@ final class OmniTurn {
     }
 
     /**
+     * What a researched message adds to the turn.
+     *
+     * Short on purpose: what to do, what to do when a page did not load, and the one rule that makes the answer worth
+     * trusting - a claim with no page behind it does not go in. The pipeline is not described here because the pipeline
+     * is the tool; a prompt that re-described it would be the second system this round exists to avoid.
+     */
+    private static final String RESEARCH =
+            "\n\n[Research mode] Answer with sources. For anything you do not already know, call research_search: it "
+                    + "searches and reads the pages for you and gives you their own words. Quote those passages rather than "
+                    + "summarising them into your own. If it says some pages did not load, say how many it did read and write "
+                    + "the answer from those. A claim you cannot tie to one of those pages does not go in the answer - leave "
+                    + "it out and say what you could not confirm. End with one line naming the sources you used.";
+
+    /**
      * Starts the turn. Returns null when it is running, or the sentence to show when it could not start.
      *
      * There is no fall-through to the CLI: a person who picked an API provider has no Claude Code or Codex installed, and
@@ -93,7 +107,7 @@ final class OmniTurn {
                     ses.id,
                     run,
                     model,
-                    prompt,
+                    Prefs.research(c, ses.id) ? prompt + RESEARCH : prompt,
                     Relay.url(ses.backend, false),
                     token,
                     tools.openAi(),

@@ -3832,4 +3832,7 @@
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Last check</string>
     <string name="check_merged_code">Merged code (OmniRoute)</string>
+    <!-- The composer's research switch: on a provider chat only, and it says which state it is in. -->
+    <string name="omni_research">Research</string>
+    <string name="omni_research_on">Research on</string>
 </resources>

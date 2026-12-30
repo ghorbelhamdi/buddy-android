@@ -566,6 +566,19 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         live.setOnClickListener(v -> startLive());
         live.setVisibility(roomy() && CodexLive.available(this, ses) ? View.VISIBLE : View.GONE);
         bar.addView(live);
+        // Research: only on a provider chat (a CLI agent looks things up with its own tools), and it stays on until it is
+        // tapped off - the chip says which, so the screen and the next send agree.
+        researchChip = text(this, "", 12, MUTED);
+        researchChip.setTypeface(sans(this, 600));
+        researchChip.setGravity(Gravity.CENTER);
+        researchChip.setPaddingRelative(dp(this, 10), 0, dp(this, 10), 0);
+        researchChip.setBackgroundResource(ripple(this, true));
+        researchChip.setOnClickListener(v -> {
+            Prefs.setResearch(this, ses.id, !Prefs.research(this, ses.id));
+            paintResearch();
+        });
+        paintResearch();
+        bar.addView(researchChip, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 44)));
         // The language the mic listens for, beside it (a tap: the language sheet), with two or more;
         // holding the mic records now (ManualMic)
         langChip = text(this, "", 12, MUTED);
@@ -3662,10 +3675,29 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     // start, speak, it sent when you stopped)
 
     private TextView langChip;
+    /** Research mode for this chat: the chip in the composer, and what it says. */
+    private TextView researchChip;
     /** The model chip's box: while the mic is held, the red mic, the time and the slide hint show in it. */
     private FrameLayout heldBox;
     /** The composer's row of buttons, under its text. */
     private View composerRow;
+
+    /**
+     * Shows whether this chat's next messages are researched.
+     *
+     * Hidden on a CLI agent's chat: that agent looks things up with its own tools and a switch here would promise
+     * something this app does not do for it. On a provider chat it is always visible, so "on" is never a state the person
+     * cannot see, and it reads "Research" or "Research on" rather than changing colour alone.
+     */
+    private void paintResearch() {
+        if (researchChip == null || ses == null) return;
+        final boolean cli = java.util.Arrays.asList(Connections.AGENTS).contains(ses.backend);
+        researchChip.setVisibility(cli ? View.GONE : View.VISIBLE);
+        if (cli) return;
+        final boolean on = Prefs.research(this, ses.id);
+        researchChip.setText(on ? getString(R.string.omni_research_on) : getString(R.string.omni_research));
+        researchChip.setTextColor(on ? ACCENT : MUTED);
+    }
     private View attachButton, modelChipView;
 
     private ManualMic manualMic = new ManualMic(new ManualMic.Host() {
@@ -4121,6 +4153,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         title.setText(headTitle());
         chipText.setText(Models.chip(ses));
         paintAgentChip();
+        paintResearch(); // (a chat moved between a provider and a CLI agent changes what the switch may promise)
         String usageKey = ChatUsage.key(ses);
         int used = ChatUsage.peak(this, usageKey);
         usage.set(used);

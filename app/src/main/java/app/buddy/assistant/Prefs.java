@@ -1028,6 +1028,21 @@ final class Prefs {
         return new java.util.HashSet<>(sp(c).getStringSet("busy_chats", new java.util.HashSet<>()));
     }
 
+    /**
+     * Chats where what is sent is researched: a search that reads the pages, until the person turns it off.
+     *
+     * Kept per chat and kept on, because the composer says so: a switch that showed "on" for one message and then quietly
+     * went off would be the screen disagreeing with what happens.
+     */
+    static boolean research(Context c, String chat) {
+        return sp(c).getStringSet("research_chats", new java.util.HashSet<>()).contains(chat);
+    }
+
+    static void setResearch(Context c, String chat, boolean on) {
+        java.util.Set<String> s = new java.util.HashSet<>(sp(c).getStringSet("research_chats", new java.util.HashSet<>()));
+        if (on ? s.add(chat) : s.remove(chat)) sp(c).edit().putStringSet("research_chats", s).commit();
+    }
+
     static void setBusy(Context c, String chat, boolean busy) {
         java.util.Set<String> s = busyChats(c);
         if (busy ? s.add(chat) : s.remove(chat)) sp(c).edit().putStringSet("busy_chats", s).commit();
