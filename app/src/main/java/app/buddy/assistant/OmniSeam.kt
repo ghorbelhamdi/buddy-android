@@ -1,6 +1,6 @@
 package app.buddy.assistant
 
-import app.omniroute.core.BidiText
+import com.omniroute.android.core.BidiText
 
 /**
  * Kotlin, inside this app's own package, calling this app's own package-private Java.
@@ -22,9 +22,9 @@ object OmniSeam {
         val arabic = BidiText.directionOf("مرحبا بالعالم")
         val english = BidiText.directionOf("Hello world")
         val path = BidiText.renderDirection("/sdcard/Download/report.pdf")
-        val ok = arabic == app.omniroute.core.TextDir.RTL &&
-            english == app.omniroute.core.TextDir.LTR &&
-            path == app.omniroute.core.TextDir.LTR
+        val ok = arabic == com.omniroute.android.core.TextDir.RTL &&
+            english == com.omniroute.android.core.TextDir.LTR &&
+            path == com.omniroute.android.core.TextDir.LTR
         return "Buddy $version · Kotlin and Java cross both ways · " +
             "Arabic $arabic, English $english, path $path" +
             if (ok) "" else " (WRONG)"

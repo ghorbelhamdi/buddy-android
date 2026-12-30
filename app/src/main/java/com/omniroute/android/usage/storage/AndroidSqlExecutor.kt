@@ -3,6 +3,7 @@ package com.omniroute.android.usage.storage
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.omniroute.android.data.activitylog.ActivityLogStore
 
 /**
  * [SqlExecutor] on the platform's own SQLite, through [SQLiteOpenHelper].
@@ -27,6 +28,9 @@ class LedgerDatabase(context: Context) : SQLiteOpenHelper(context, NAME, null, V
         // The other half of a budget that must not under-count: what each request cost.
         db.execSQL(RequestLogStore.CREATE_TABLE)
         RequestLogStore.CREATE_INDICES.forEach { db.execSQL(it) }
+        // What happened, coalesced: the screen a person opens when something went wrong.
+        db.execSQL(ActivityLogStore.CREATE_TABLE)
+        ActivityLogStore.CREATE_INDICES.forEach { db.execSQL(it) }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

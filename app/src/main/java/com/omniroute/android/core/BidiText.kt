@@ -1,4 +1,4 @@
-package app.omniroute.core
+package com.omniroute.android.core
 
 import java.text.Bidi
 
