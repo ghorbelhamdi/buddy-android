@@ -35,10 +35,24 @@ import java.io.File
  * directory with a hundred thousand entries is answered in full. Both are the kind of thing to fix when someone hits
  * them, not before.
  *
- * @param approve asked before a file is replaced or edited: (what, path) -> may it happen. Defaults to refusing, so a
- *   caller that forgets cannot write over anything.
+ * @param approve asked before a file is replaced or edited. Defaults to refusing, so a caller that forgets cannot write
+ *   over anything.
  */
-class WorkspaceFiles(private val root: File, private val approve: (String, String) -> Boolean = { _, _ -> false }) {
+class WorkspaceFiles @JvmOverloads constructor(
+    private val root: File,
+    private val approve: Approver = Approver { _, _ -> false },
+) {
+
+    /**
+     * The user's answer to "may this replace that file".
+     *
+     * An interface and not a function type, so Java implements it with a plain lambda: a Kotlin function type arrives
+     * there as `kotlin.jvm.functions.Function2`, which works and reads like plumbing. The adapter passes Buddy's
+     * `Guard.takeApproval` behind this.
+     */
+    fun interface Approver {
+        fun approve(what: String, path: String): Boolean
+    }
 
     /** The workspace as it is resolved for comparisons: absolute and canonical where the platform allows it. */
     private val base: File = root.absoluteFile
