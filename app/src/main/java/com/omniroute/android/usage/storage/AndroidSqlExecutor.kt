@@ -31,6 +31,11 @@ class LedgerDatabase(context: Context) : SQLiteOpenHelper(context, NAME, null, V
         // What happened, coalesced: the screen a person opens when something went wrong.
         db.execSQL(ActivityLogStore.CREATE_TABLE)
         ActivityLogStore.CREATE_INDICES.forEach { db.execSQL(it) }
+        // The provider tables the request path reads: accounts and the nodes a person adds themselves.
+        db.execSQL(ProviderAccountStore.CREATE_TABLE)
+        ProviderAccountStore.CREATE_INDICES.forEach { db.execSQL(it) }
+        db.execSQL(ProviderNodeStore.CREATE_TABLE)
+        ProviderNodeStore.CREATE_INDICES.forEach { db.execSQL(it) }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
