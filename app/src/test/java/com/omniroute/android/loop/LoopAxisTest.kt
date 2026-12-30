@@ -22,6 +22,7 @@ class LoopAxisTest {
         TurnMachine::class.java,
         ToolRepeatGuard::class.java,
         JsonCanonical::class.java,
+        Json::class.java,
         ToolResultClip::class.java
     )
 
@@ -42,7 +43,7 @@ class LoopAxisTest {
     fun everyLoopClassIsCoveredByThisRule() {
         // Not a completeness proof - a reminder with teeth: the list above is the rule's coverage, so a class missing
         // from it is a class the rule does not protect.
-        assertTrue(loopClasses.size >= 5)
+        assertTrue(loopClasses.size >= 6)
         loopClasses.forEach { assertTrue(it.name.startsWith("com.omniroute.android.loop.")) }
     }
 }
