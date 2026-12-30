@@ -60,7 +60,14 @@ class BuddyTools private constructor(private val buddyArrayJson: String?) {
     }
 
     companion object {
-        /** Reads buddy's own array - what `BuddyCore.listTools()` returns, as text. */
+        /**
+         * Reads buddy's own array - what `BuddyCore.listTools()` returns, as text.
+         *
+         * `@JvmStatic` because the bridge that calls this is Java: without it the compiler generates `Companion.of(...)`
+         * and the Java call site reads `BuddyTools.of(...)` and fails to resolve. Every entry point Java touches is
+         * static-forwarded on purpose, so the Java half reads like Java.
+         */
+        @JvmStatic
         fun of(buddyArrayJson: String?): BuddyTools = BuddyTools(buddyArrayJson)
 
         private fun emptySchema(): JsonValue.Obj = JsonValue.Obj(

@@ -33,6 +33,19 @@ import kotlin.Unit;
  *
  * The turn itself is Kotlin ({@code OmniTurnEntry}) so everything that can be tested is: this class is the four wirings
  * that cannot be.
+ *
+ * <p>Three rules for anything this file touches in Kotlin, learned the hard way, all of them compile errors that no test
+ * on this side can catch:
+ *
+ * <ol>
+ *   <li><b>A companion member needs {@code @JvmStatic}</b> to be called as {@code Type.member(...)} from Java; without it
+ *       the call is {@code Type.Companion.member(...)} and Java does not resolve it. A top-level Kotlin function is
+ *       already static.</li>
+ *   <li><b>A Kotlin interface method is {@code void} in Java</b>, so a lambda implementing it returns nothing - while a
+ *       Kotlin function type really does return {@code Unit}. The two look identical in the source and are not.</li>
+ *   <li><b>Every Kotlin type named here needs its import.</b> Without one javac reads it as a package and says so in a
+ *       sentence that sounds like a missing module.</li>
+ * </ol>
  */
 final class OmniTurn {
 
