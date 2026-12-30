@@ -63,13 +63,41 @@ object OmniTurnEntry {
         val host = BuddyTurnHost(
             session = session,
             run = run,
-            model = model,
             emit = emit,
             port = port,
             tools = tools,
             budget = TurnBudget(),
             log = log
         )
-        return host.start(scope, TurnRequest(session, run, run, prompt))
+        return startWith(
+            host = host,
+            session = session,
+            run = run,
+            model = model,
+            emit = emit,
+            request = TurnRequest(session, run, run, prompt),
+            scope = scope
+        )
+    }
+
+    /**
+     * The ordering that starts a run, separated so it can be asserted rather than trusted.
+     *
+     * buddy's chat begins a run on `system` (with any subtype but `model`) or on `assistant`, and only then draws what
+     * follows; a thinking delta arriving first would leave the run unstarted and the delta dropped by buddy's own check.
+     * So `init` goes out here, before the host is started - and because this is the only place that emits it, a test can
+     * hold the whole property with a fake port instead of a phone.
+     */
+    fun startWith(
+        host: BuddyTurnHost,
+        session: String,
+        run: String,
+        model: String,
+        emit: (String) -> Unit,
+        request: TurnRequest,
+        scope: CoroutineScope
+    ): Job {
+        emit(BuddyEvents.init(session, run, model))
+        return host.start(scope, request)
     }
 }
