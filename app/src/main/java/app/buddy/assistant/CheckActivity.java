@@ -270,6 +270,9 @@ public class CheckActivity extends Screen {
 
     private List<Result> checks() {
         List<Result> r = new ArrayList<>();
+        // The merge seam (merge-map.md section 11): the merged OmniRoute code answering a question whose
+        // answer can be checked by eye, through the one bridge class this app uses to reach Kotlin.
+        r.add(BuddyOmniBridge.selfCheck());
         boolean control = Prefs.accessWanted(this);
         FullFeatures full = Edition.full();
         boolean access = full == null || full.checkRows(this, "phone control", r); // (false: on, without its service)

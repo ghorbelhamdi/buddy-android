@@ -120,6 +120,7 @@ android {
     sourceSets {
         getByName("main") {
             java.only(shared("java"))
+            kotlin.only(shared("java"))
             res.only(shared("res"))
             assets.only(shared("assets") + engine(shared("engine"), "assets"))
             jniLibs.only(shared("jnilibs") + engine(shared("engine"), "jniLibs"))
@@ -132,6 +133,7 @@ android {
         for (app in apps) {
             getByName(app) {
                 java.only(own("java", app))
+                kotlin.only(own("java", app))
                 res.only(own("res", app) + editionPaths("res-overlay", app))
                 assets.only(own("assets", app) + engine(own("engine", app), "assets"))
                 jniLibs.only(own("jnilibs", app) + engine(own("engine", app), "jniLibs"))
@@ -180,4 +182,9 @@ androidComponents {
             variant.packaging.jniLibs.excludes.addAll(playLeavesOut.map { "**/$it" })
         }
     }
+}
+
+dependencies {
+    // The storage rewrite's rules are tested on the JVM (app/src/test), not on a phone.
+    testImplementation("junit:junit:4.13.2")
 }

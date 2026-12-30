@@ -68,6 +68,7 @@ android {
     sourceSets {
         getByName("main") {
             java.only(paths("java"))
+            kotlin.only(paths("java"))
             res.only(paths("res"))
             // the picked files come in through StagePickedAssets
             assets.only(paths("assets"))

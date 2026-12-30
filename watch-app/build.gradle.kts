@@ -93,6 +93,7 @@ android {
     sourceSets {
         getByName("main") {
             java.only(paths("java"))
+            kotlin.only(paths("java"))
             res.only(paths("res"))
             assets.only(paths("assets"))
             val base = paths("manifest")
@@ -101,7 +102,7 @@ android {
         }
         getByName("play") { res.only(editionPaths("res-overlay", "watch-play")) }
         // what BUDDY_DEBUG=1 adds on the phone; never in a release (tools/guard.py looks)
-        getByName("debug") { java.only(paths("java-debug")) }
+        getByName("debug") { java.only(paths("java-debug")); kotlin.only(paths("java-debug")) }
     }
 
     // As for Buddy Code on the phone: every language comes with the app
