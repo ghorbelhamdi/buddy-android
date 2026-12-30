@@ -49,14 +49,20 @@ class LoopAxisTest {
         assertTrue(found.contains("Json"))
     }
 
+    /**
+     * The loop's own classes, from the directory the compiled classes are in.
+     *
+     * The anchor is a class from this package rather than a hard-coded build path: whichever directory the build puts
+     * the module's classes in, `TurnBudget.class` is beside the rest of them. Test classes are filtered out - the rule is
+     * about the loop, and a test that talks about a transport is a test doing its job, not the loop growing a branch.
+     */
     private fun loopClasses(): List<Class<*>> {
-        val loader = LoopAxisTest::class.java.classLoader ?: return emptyList()
-        val folder = loader.getResource(PACKAGE) ?: return emptyList()
-        if (folder.protocol != "file") return emptyList()
-        val directory = runCatching { File(folder.toURI()) }.getOrNull() ?: return emptyList()
+        val anchor = TurnBudget::class.java.getResource("TurnBudget.class") ?: return emptyList()
+        if (anchor.protocol != "file") return emptyList()
+        val directory = runCatching { File(anchor.toURI()).parentFile }.getOrNull() ?: return emptyList()
         return directory.listFiles()
             .orEmpty()
-            .filter { it.name.endsWith(".class") && !it.name.contains('$') }
+            .filter { it.name.endsWith(".class") && !it.name.contains('$') && !it.name.endsWith("Test.class") }
             .mapNotNull { file ->
                 runCatching {
                     Class.forName("com.omniroute.android.loop." + file.name.removeSuffix(".class"))
@@ -65,7 +71,4 @@ class LoopAxisTest {
             .sortedBy { it.simpleName }
     }
 
-    private companion object {
-        const val PACKAGE = "com/omniroute/android/loop"
-    }
 }
