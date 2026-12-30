@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.omniroute.android.agent.BuddyTools;
+import com.omniroute.android.data.activitylog.ActivityWiring;
 import com.omniroute.android.agent.OmniTurnEntry;
 
 import kotlin.Unit;
@@ -91,8 +92,7 @@ final class OmniTurn {
                         return Unit.INSTANCE;
                     },
                     (name, arguments) -> callTool(core, ses, name, arguments),
-                    (kind, summary, code, severity, subject, payload, correlationId) -> {
-                    });
+                    ActivityWiring.turnLog(c));
             return null;
         } catch (Exception e) {
             return e.getMessage() == null ? "The turn could not start." : e.getMessage();
