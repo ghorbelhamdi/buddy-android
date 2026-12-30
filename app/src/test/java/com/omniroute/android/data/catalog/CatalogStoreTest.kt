@@ -24,7 +24,7 @@ class CatalogStoreTest {
         dir.deleteRecursively()
     }
 
-    private fun store(at: Long, fetch: () -> String? = { null }) = CatalogStore(file, { at }, fetch)
+    private fun store(at: Long, fetch: () -> String? = { null }) = CatalogStore(file, { at }, { fetch() })
 
     @Test
     fun withNoCacheAndNoNetworkTheAnswerIsEmptyAndNothingThrows() {

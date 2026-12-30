@@ -317,7 +317,9 @@ final class Models {
     static long window(String ref) {
         Providers.P p = Providers.of(ref);
         org.json.JSONObject m = p == null ? null : p.modelInfo(Providers.model(ref));
-        return m == null ? 0 : m.optLong("window");
+        long w = m == null ? 0 : m.optLong("window");
+        // a provider that says nothing about a model it offers: the catalog may know it (models.dev), and 0 when not
+        return w > 0 ? w : OmniCatalog.window(p == null ? "" : p.id, Providers.model(ref));
     }
 
     /** The line under a model in the pickers: its id (or what Default means), with its context size when known. */

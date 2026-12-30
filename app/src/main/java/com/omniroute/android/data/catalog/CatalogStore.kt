@@ -20,12 +20,20 @@ import java.io.File
  * [fetch] returns the document as the provider sends it, or null when there is no network: the store does not know how
  * the bytes arrive, so the whole class is testable without a phone, a socket or a clock.
  */
-class CatalogStore(
+class CatalogStore @JvmOverloads constructor(
     private val file: File,
     private val now: () -> Long = { System.currentTimeMillis() },
-    private val fetch: () -> String? = { null },
+    private val fetch: Fetcher = Fetcher { null },
     private val maxAgeMillis: Long = DAY_MILLIS
 ) {
+
+    /**
+     * How the document arrives. An interface rather than a function type for the same reason as [WorkspaceFiles.Approver]:
+     * the caller is Java, and a plain lambda there reads as a lambda instead of `kotlin.jvm.functions.Function0`.
+     */
+    fun interface Fetcher {
+        fun fetch(): String?
+    }
 
     private var loaded: List<CatalogModel>? = null
     private var fetchedAt = 0L
