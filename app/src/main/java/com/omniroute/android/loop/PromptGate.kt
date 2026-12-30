@@ -56,7 +56,9 @@ object TokenEstimate {
  *   handover carries the conversation into a new chat with a summary, so nothing is lost and nothing is silently trimmed.
  *
  * [reserve] is the room kept for the answer: a request that exactly fills the window leaves the model nothing to reply
- * with, and a truncated answer is a failure the person sees as a bad model.
+ * with, and a truncated answer is a failure the person sees as a bad model. It is **at most** that number and at most a
+ * quarter of the window: a flat reserve is wrong at both ends of the range - 4,096 out of an 8K model's window is half its
+ * room to think, and refusing to send there while there is still space is the app being useless for no reason.
  */
 class PromptGate(val window: Int, val reserve: Int = DEFAULT_RESERVE) {
 
@@ -67,7 +69,10 @@ class PromptGate(val window: Int, val reserve: Int = DEFAULT_RESERVE) {
     fun newestFits(newestTokens: Int): Boolean = newestTokens <= usable()
 
     /** The tokens a prompt may use: the window less what the answer needs. Never negative. */
-    fun usable(): Int = (window - reserve).coerceAtLeast(0)
+    fun usable(): Int = (window - reserved()).coerceAtLeast(0)
+
+    /** What the answer keeps: the reserve, or a quarter of the window when that is smaller. */
+    fun reserved(): Int = minOf(reserve, window / 4)
 
     companion object {
         /** Room kept for the answer when the model's own output limit is not known. */
