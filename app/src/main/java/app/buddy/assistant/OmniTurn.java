@@ -126,7 +126,7 @@ final class OmniTurn {
     private static String lastUserText(Sessions.Session ses) {
         for (int i = ses.messages.size() - 1; i >= 0; i--) {
             Sessions.Msg m = ses.messages.get(i);
-            if (m.kind == Sessions.Kind.USER && m.text != null) return m.text;
+            if (m.kind == Kind.USER && m.text != null) return m.text;
         }
         return "";
     }
