@@ -442,6 +442,23 @@ internal fun List<Any?>.long(index: Int): Long = (this[index] as Number).toLong(
 internal fun List<Any?>.longOrNull(index: Int): Long? = (this[index] as? Number)?.toLong()
 internal fun List<Any?>.int(index: Int): Int = (this[index] as Number).toInt()
 internal fun List<Any?>.intOrNull(index: Int): Int? = (this[index] as? Number)?.toInt()
-internal fun List<Any?>.flag(index: Int): Boolean = (this[index] as Number).toLong() != 0L
-internal fun List<Any?>.flagOrNull(index: Int): Boolean? =
-    (this[index] as? Number)?.let { it.toLong() != 0L }
+/**
+ * A flag, from either form the value can arrive in.
+ *
+ * `bind()` writes a Kotlin Boolean as 1 or 0, and a cursor hands back a Long - but a fake, a JDBC driver or a future
+ * binding can hand back the Boolean itself, and a cast to Number throws on it. Both are the same fact, so both are
+ * accepted rather than one being declared the only real one.
+ */
+internal fun List<Any?>.flag(index: Int): Boolean = when (val value = this[index]) {
+    is Boolean -> value
+    is Number -> value.toLong() != 0L
+    else -> throw IllegalArgumentException("not a flag: $value")
+}
+
+/** The same, and null stays null: a column nobody wrote is not false, it is unset. */
+internal fun List<Any?>.flagOrNull(index: Int): Boolean? = when (val value = this[index]) {
+    null -> null
+    is Boolean -> value
+    is Number -> value.toLong() != 0L
+    else -> null
+}
