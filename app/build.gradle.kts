@@ -187,6 +187,9 @@ androidComponents {
 dependencies {
     // The storage rewrite's rules are tested on the JVM (app/src/test), not on a phone.
     testImplementation("junit:junit:4.13.2")
+    // A real SQLite on the JVM, so the stores' own DDL and statements are parsed by an engine instead of a
+    // fake that dispatches on SQL text. Test-only: it never reaches the APK.
+    testImplementation("org.xerial:sqlite-jdbc:3.55.0.0")
     // The merged OmniRoute code is suspend all the way down (ShellBackend, the proxy). This is the Android
     // dispatcher artifact: it carries Dispatchers.Main (kotlinx.coroutines.android.HandlerContext), which
     // kotlinx-coroutines-core alone does not. Two dependencies, no androidx, +1.38 MiB on the phone APK.
