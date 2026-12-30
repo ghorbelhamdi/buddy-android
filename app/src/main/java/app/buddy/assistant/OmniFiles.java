@@ -30,12 +30,16 @@ import java.util.Set;
  * - **The work itself is {@code WorkspaceFiles}'.** It keeps its own canonical check as the inner guard, so a path that
  *   somehow got past Buddy's is refused again rather than read.
  *
- * Read-only for now: read, list, search. Write and edit need the user's agreement behind Buddy's own {@code confirm},
- * and they come once that seam is settled.
+ * **Writing asks, it never waits.** A tool cannot put a card up: buddy's approval is recorded when the user presses the
+ * button on a {@code confirm} card and checked here at tool time, so the model is told to call {@code confirm} naming the
+ * file first and this call then spends that approval - {@code Guard.takeApproval(false, path)}, which is false unless
+ * there is an approval, it belongs to this caller and this run, it is younger than its window, and it names this path.
+ * Creating a new file needs no card; replacing one, and every edit, does.
  */
 final class OmniFiles {
 
-    static final Set<String> NAMES = new HashSet<>(Arrays.asList("file_read", "file_list", "file_search"));
+    static final Set<String> NAMES = new HashSet<>(Arrays.asList(
+            "file_read", "file_list", "file_search", "file_write", "file_edit"));
 
     private final BuddyCore svc;
 
@@ -61,13 +65,30 @@ final class OmniFiles {
                 Tools.props().put("query", Tools.strProp("The text to look for"))
                         .put("path", Tools.strProp("Optional: the folder or file to search (default the whole workspace)")),
                 "query"));
+        t.put(Tools.tool("file_write",
+                "Write a text file in this chat's own files, making the folders on the way if they are missing. A new file "
+                        + "needs nothing first. Replacing a file that is already there needs the user's agreement: call "
+                        + "confirm first with a summary that names the file's full path, or this is refused.",
+                Tools.props().put("path", Tools.strProp("The file's full path, e.g. /root/.buddy/work/notes.txt"))
+                        .put("content", Tools.strProp("The whole text the file should hold")),
+                "path", "content"));
+        t.put(Tools.tool("file_edit",
+                "Replace one exact piece of a text file in this chat's own files. The text to find must be there once: "
+                        + "not absent, not repeated. Needs the user's agreement every time: call confirm first with a "
+                        + "summary that names the file's full path, or this is refused.",
+                Tools.props().put("path", Tools.strProp("The file's full path"))
+                        .put("find", Tools.strProp("The exact text to replace, as it appears in the file"))
+                        .put("replace", Tools.strProp("The text to put in its place")),
+                "path", "find", "replace"));
     }
 
     JSONObject call(String name, JSONObject a) throws Exception {
         final String chat = McpServer.CALLER_CHAT.get();
         try {
-            Place place = place(chat, a.getString("path"), !"file_read".equals(name));
-            WorkspaceFiles files = new WorkspaceFiles(place.root);
+            final String asked = a.getString("path");
+            Place place = place(chat, asked, "file_list".equals(name) || "file_search".equals(name));
+            // (the approval is checked against the path the model wrote, which is the one the confirm card would name)
+            WorkspaceFiles files = new WorkspaceFiles(place.root, (what, path) -> Guard.takeApproval(false, asked));
             ToolOutcome out;
             switch (name) {
                 case "file_read":
@@ -76,6 +97,12 @@ final class OmniFiles {
                     break;
                 case "file_list":
                     out = files.list(place.rel);
+                    break;
+                case "file_write":
+                    out = files.write(place.rel, a.getString("content"));
+                    break;
+                case "file_edit":
+                    out = files.edit(place.rel, a.getString("find"), a.getString("replace"));
                     break;
                 default:
                     out = files.search(a.getString("query"), place.rel);
