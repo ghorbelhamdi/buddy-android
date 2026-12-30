@@ -99,9 +99,16 @@ object BuddyEvents {
         put("type", JsonValue.Str(STOPPED))
     }
 
-    fun error(session: String, run: String, message: String): String = event(session, run) {
+    /**
+     * The run failed, with the sentence to show.
+     *
+     * The key is `text`, which is what `ChatHub.onEvent`'s `buddy_error` case reads (`ev.optString("text", ...)`); a
+     * different name here would leave buddy falling back to its generic "something went wrong" while the turn still
+     * showed as failed - a failure with no stated reason, which is the worst of both.
+     */
+    fun error(session: String, run: String, text: String): String = event(session, run) {
         put("type", JsonValue.Str(ERROR))
-        put("message", JsonValue.Str(message))
+        put("text", JsonValue.Str(text))
     }
 
     /** What the provider said the request cost: buddy adds it up to say how full the context is. */

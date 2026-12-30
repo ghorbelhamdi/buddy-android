@@ -3,6 +3,7 @@ package com.omniroute.android.agent
 import com.omniroute.android.loop.Json
 import com.omniroute.android.loop.JsonValue
 import com.omniroute.android.loop.array
+import com.omniroute.android.loop.get
 import com.omniroute.android.loop.int
 import com.omniroute.android.loop.str
 import org.junit.Assert.assertEquals
@@ -140,6 +141,7 @@ class BuddyEventsTest {
         assertEquals("buddy_done", Json.parse(BuddyEvents.done(session, run))!!.str("type"))
         assertEquals("buddy_stopped", Json.parse(BuddyEvents.stopped(session, run))!!.str("type"))
         assertEquals("buddy_error", Json.parse(BuddyEvents.error(session, run, "boom"))!!.str("type"))
-        assertFalse(Json.parse(BuddyEvents.error(session, run, "boom"))!!.str("message").isNullOrEmpty())
+        // buddy_error reads `text`: the screen's sentence comes from that key and nowhere else.
+        assertEquals("boom", Json.parse(BuddyEvents.error(session, run, "boom"))!!.str("text"))
     }
 }
