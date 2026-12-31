@@ -18,8 +18,8 @@
     <string name="onboarding_access_privacy_both">Nothing leaves the phone except what Claude Code and Codex send to Anthropic and OpenAI to answer you. Sending, posting, buying and deleting always ask for your OK first.</string>
     <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
     <string name="onboarding_access_privacy_opencode">Nothing leaves the phone except what %1$s sends to the model\'s provider to answer you. Sending, posting, buying and deleting always ask for your OK first.</string>
-    <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
-    <string name="onboarding_access_list_hint">In the list: Downloaded apps → Buddy assistant → turn it on.</string>
+    <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language), "Installed apps" = its name on a Samsung; "Buddy assistant" = Buddy's service name (service_label). -->
+    <string name="onboarding_access_list_hint">In the list: Downloaded apps (or Installed apps) → Buddy assistant → turn it on.</string>
     <string name="onboarding_access_open">Open accessibility settings</string>
     <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
     <string name="onboarding_access_greyed_title">Switch greyed out?</string>
@@ -77,6 +77,8 @@
     <string name="update_up_to_date">Buddy %1$s is up to date.</string>
     <!-- Under the sheet title. %1$s = the installed version number. -->
     <string name="update_sheet_text">You have %1$s. Updating keeps your chats, settings and sign-ins.</string>
+    <!-- In the update sheet: the row with the rest of the release notes, under the ones for New, Fixed... -->
+    <string name="update_about">About this release</string>
     <!-- Sheet button (half width): close without updating. -->
     <string name="update_later">Later</string>
     <!-- On the Update button while the new version downloads. -->
@@ -242,10 +244,60 @@
     <string name="setup_live_continue_info">On: live voice picks up your latest chat with that agent. Off: a new chat each time.</string>
     <!-- Optional screen automation switch, its description, the setup choice that skips it and the reason a screen tool was refused. -->
     <string name="phone_control">Phone control</string>
-    <string name="phone_control_info">Let agents read, tap and type on your screen and show the floating bubble. Chat and attachments work with this off.</string>
+    <string name="phone_control_info">Let agents read, tap and type on your screen and show the floating bubble. Chat and attachments work with this off. Turn it off here, or with its tile in Quick Settings (add it there first), when an app doesn\'t accept it.</string>
     <string name="phone_control_short">Agents can read, tap and type for you</string>
     <string name="chat_only">Continue with chat only</string>
     <string name="phone_control_off">Phone control is off in Buddy’s settings.</string>
+    <!-- Buddy's notification while phone control is off: its title and its text. -->
+    <string name="phone_control_off_title">Phone control is off</string>
+    <string name="phone_control_off_notice">Chats still work.</string>
+    <!-- "Apps that need Buddy off" (AsideActivity): while one of the apps the user picks is open, Buddy really switches itself off, and comes back afterwards. The page, its row under the Phone control switch (aside_row), its texts, the notice meanwhile (aside_notice…, aside_stuck…) and what a chat says. -->
+    <string name="aside_title">Apps that need Buddy off</string>
+    <string name="aside_row">For bank apps that refuse to open while Buddy is on</string>
+    <string name="aside_intro">Many bank and payment apps refuse to open or to log in while an app like Buddy can read and tap the screen. Pick those apps here. When you open one, Buddy really switches itself off: its accessibility service, its bubble and its hidden screens. Then it opens the app again from its start, because the app may have looked already. An app may still refuse for other reasons.</string>
+    <!-- How Buddy comes back on this phone: one of the three. "Turn on now" = aside_on. -->
+    <string name="aside_way_itself">Buddy comes back by itself after you leave the app or close it, or when the screen is off. You set the times below.</string>
+    <string name="aside_way_dark">Buddy can\'t see when you leave the app right now. It comes back when the screen has been off for the time set below, or when you tap Turn on now in its notification.</string>
+    <string name="aside_way_hand">Right now Buddy can switch itself off on this phone, but not on again: its notification takes you to Android\'s accessibility settings. Until you switch it on there, no chat or task can start. With background mode running it comes back by itself.</string>
+    <!-- Rows with a time each ("2 min"), under aside_back; aside_at_once in its place for 0. The units are two buttons beside a number. -->
+    <string name="aside_back">When Buddy comes back</string>
+    <string name="aside_back_left">After you leave the app</string>
+    <string name="aside_back_left_sub">Time for a code from your messages, or another app in between</string>
+    <string name="aside_back_closed">After you close the app</string>
+    <string name="aside_back_dark">With the screen off</string>
+    <string name="aside_back_info">From 0 to 60 minutes. With 0, Buddy comes back right away.</string>
+    <string name="aside_at_once">Right away</string>
+    <string name="aside_unit_seconds">Seconds</string>
+    <string name="aside_unit_minutes">Minutes</string>
+    <string name="aside_hint">Only pick apps that really refuse. An app that is opened again loses what you typed in it, and a link that opened it has to be tapped again. Agents can\'t work in the apps you pick.</string>
+    <!-- Buddy MCP = another app of Buddy's, with an accessibility service of its own. %1$d in aside_others = how many of other apps' are on. -->
+    <string name="aside_mcp">Buddy MCP is still on: without background mode running, only you can switch it off, in Android\'s accessibility settings.</string>
+    <string name="aside_mcp_list">Buddy MCP doesn\'t know this list: while it is on, as after Turn on now, agents that use it can reach these apps too.</string>
+    <string name="aside_others">Other accessibility services that are on: %1$d. An app can refuse because of them too; Buddy leaves them alone.</string>
+    <!-- Headings over the lists of apps; the first one goes on with the apps' names. -->
+    <string name="aside_picked">Buddy switches off for</string>
+    <string name="aside_money">Look like bank or payment apps</string>
+    <string name="aside_rest">Other apps</string>
+    <string name="aside_still">If an app still refuses</string>
+    <string name="aside_debug">Switch USB debugging off too</string>
+    <string name="aside_debug_info">For apps that also refuse while it is on. Buddy switches it on again afterwards; if background mode ends meanwhile, it may stay off until you start background mode again. Debugging itself can go on meanwhile over Wireless debugging, which Buddy switches on for that if it has to: an app can see that too. Some apps also refuse while Developer options are on: that switch is yours.</string>
+    <!-- In place of the switch above where it can't be offered. "Start now" = background_start_now. -->
+    <string name="aside_debug_cant">Buddy can switch USB debugging off too, but only where it can surely switch it on again: with background mode running, on Android 17 or newer. If an app refuses because of it, switch it off yourself in Developer options; background mode then needs Start now.</string>
+    <!-- %1$s = the app's name, in all of these. aside_off_for is short: it stands under the Phone control tile in Quick Settings. -->
+    <string name="aside_toast">Buddy switches off for %1$s and opens it again</string>
+    <string name="aside_off_for">Off for %1$s</string>
+    <string name="aside_notice">Buddy is off for %1$s</string>
+    <string name="aside_notice_itself">It comes back after you leave the app</string>
+    <string name="aside_notice_dark">It comes back when the screen goes off</string>
+    <string name="aside_notice_hand">Tap to turn it on again in Android\'s settings</string>
+    <string name="aside_on">Turn on now</string>
+    <string name="aside_always">Always for %1$s</string>
+    <string name="aside_stuck">Buddy is still off</string>
+    <string name="aside_stuck_text">It switched off for %1$s and couldn\'t switch itself on again. Tap to turn it on.</string>
+    <!-- Why a message can't start a task now. -->
+    <string name="aside_run">Buddy is off while you use an app that needs it off, so agents can\'t reach the phone. Tap Turn on now in its notification to use it right away.</string>
+    <string name="aside_chat_wait">Waiting: Buddy is off for an app you have open</string>
+    <string name="aside_chat_back">Buddy is back, the task goes on</string>
     <string name="setup_chat_bubble">Chat bubble</string>
     <!-- ✕ is the close target that appears while dragging the bubble. -->
     <string name="setup_chat_bubble_info">Floats over other apps. Drag it onto the ✕ to hide it; approval cards still pop up when an agent needs your OK.</string>
@@ -284,7 +336,7 @@
     <string name="voice_card_approval">Buddy needs your OK. %1$s</string>
     <string name="voice_card_question">Buddy asks: %1$s Options: %2$s</string>
     <string name="voice_card_hint">Say approve or deny.</string>
-    <string name="voice_card_yes">approve,approved,yes,okay,ok,go ahead,do it</string>
+    <string name="voice_card_yes">approve,approved,yes,okay,ok,go ahead,do it,yes please</string>
     <string name="voice_card_no">deny,denied,no,stop,cancel,don\'t</string>
     <string name="setup_update_notices">Update notices</string>
     <string name="setup_update_notices_info">Buddy checks GitHub once a day and notifies you when a new version is out.</string>
@@ -324,7 +376,8 @@
     <string name="background_intro">In background mode an agent works on a screen of its own that you don\'t see. You keep your screen, your keyboard and your Back button, and it goes on while the phone is locked.</string>
     <!-- "Wireless debugging" is Android's name of that developer option: use the name this language's Android shows. -->
     <string name="background_how">Android lets only Wireless debugging make such a screen, so Buddy pairs with it once, here on this phone. No computer needed.</string>
-    <!-- The three steps of the set-up. "Developer options", "Wireless debugging", "Build number" and "Pair device with pairing code" are Android's own names: use the ones this language's Android shows. -->
+    <!-- The line before the set-up's steps, then its three steps. "Developer options", "Wireless debugging", "Build number" and "Pair device with pairing code" are Android's own names: use the ones this language's Android shows. -->
+    <string name="background_first">First time: turn on Developer options. Search for “Build number” in Android\'s Settings and tap it 7 times.</string>
     <string name="background_step1">1. Tap Set up. Buddy opens Developer options and finds Wireless debugging for you.</string>
     <string name="background_step2">2. It turns Wireless debugging on (Wi-Fi must be connected) and opens “Pair device with pairing code”.</string>
     <string name="background_step3">3. It reads the code, pairs, and brings you back here. If it stops somewhere, do that step yourself and Buddy carries on.</string>
@@ -350,6 +403,8 @@
     <string name="background_keep">Keep it running</string>
     <string name="background_restart_short">Needs Wi-Fi once</string>
     <string name="debug_lock_short">Buddy turns it back on when Android stops it</string>
+    <!-- In its place while “Without Wi-Fi” (background_fixed) has its port open: Buddy then leaves Wireless debugging off. -->
+    <string name="debug_lock_not_needed">Not needed while “Without Wi-Fi” has its port open</string>
     <string name="background_fixed_short">Opens a port others on your network can reach, but only Buddy\'s key gets in</string>
     <string name="background_shell_short">A message or page they read could try to trick them</string>
     <string name="background_shell_ask_short">Off, nothing stands between a tricked agent and your phone</string>
@@ -418,6 +473,9 @@
     <string name="background_preview">Background screen</string>
     <!-- Button under that picture: the app moves to the real screen and the chat goes on there. -->
     <string name="background_show">Show on my screen</string>
+    <string name="background_back">Back to background</string>
+    <string name="background_on_yours">On your screen</string>
+    <string name="background_back_busy">It’s in the middle of a step. Try again in a moment.</string>
     <string name="chat_background_short">A screen of its own; you keep using your phone.</string>
     <string name="chat_shell_ask_short">An approval card shows each phone command first. Off, nothing stands between a tricked agent and your phone.</string>
     <!-- Under "Wake the phone for this task". The full text opens from the row. -->
@@ -454,7 +512,7 @@
     <string name="background_mute_info">An app in front on a hidden screen makes no sound (a video that starts by itself), unless it\'s on your screen too. Buddy puts its sound back when it leaves the hidden screen, and never touches an app you muted yourself. Needs the helper running.</string>
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Keep Wireless debugging on</string>
-    <string name="debug_lock_info">When the phone switches it off, Buddy turns it back on (on Wi-Fi), so the helper can always start again.</string>
+    <string name="debug_lock_info">When the phone switches it off, Buddy turns it back on (on Wi-Fi), so the helper can always start again. It doesn\'t while “Without Wi-Fi” has its port open: it isn\'t needed then.</string>
     <!-- Background mode, a switch: the phone's adb (its debugging) also listens on one fixed port. "the helper" is background
          mode's, "Buddy's key" what it was paired with. The last two say how it stands, under the switch. -->
     <string name="background_fixed">Without Wi-Fi</string>

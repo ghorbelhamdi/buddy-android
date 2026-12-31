@@ -255,14 +255,14 @@ final class Attachments {
     }
 
     /**
-     * Is this APK in the phone's Downloads/Buddy? Told by its size: a second file of the same name gets another name there,
+     * Is this APK in the phone's Downloads/Buddy, or a folder in there? Told by its size: a second file of the same name gets another name there,
      * and an attachment's name has lost its spaces. Android shows Buddy only the files Buddy saved, which is what counts.
      */
     private static boolean inDownloads(Context c, File f) {
         if (f == null || !f.isFile()) return false;
         try (Cursor q = c.getContentResolver().query(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                new String[]{OpenableColumns.DISPLAY_NAME}, "relative_path = ? AND _size = ? AND is_pending = 0",
-                new String[]{"Download/Buddy/", String.valueOf(f.length())}, null)) {
+                new String[]{OpenableColumns.DISPLAY_NAME}, "relative_path LIKE ? AND _size = ? AND is_pending = 0",
+                new String[]{"Download/Buddy/%", String.valueOf(f.length())}, null)) {
             while (q != null && q.moveToNext()) if (isApk(String.valueOf(q.getString(0)))) return true;
         } catch (Exception ignored) { // (not told: the sheet offers to save it)
         }

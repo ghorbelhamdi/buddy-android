@@ -342,16 +342,16 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
         if (p.models.length() == 0) return;
         body.addView(heading(getString(R.string.conn_models)), gap(22));
         LinearLayout m = group(this);
+        String agent = Connections.runsIn(this, p);
+        String model = Connections.chatModel(p, agent);
         if (!p.off) {
-            String agent = Connections.runsIn(this, p);
-            String model = Connections.chatModel(p, agent);
             org.json.JSONObject mi = p.modelInfo(model);
             String name = mi == null || mi.optString("name").isEmpty() ? model : mi.optString("name");
             addToGroup(this, m, valueRow(getString(R.string.conn_for_chats), name.isEmpty() ? getString(R.string.models_default)
                     : name, v -> pickModel(p, agent)), 16);
         }
-        addToGroup(this, m, valueRow(getString(R.string.conn_shown), getString(R.string.conn_shown_count, p.offered().length(),
-                p.models.length()), v -> ServiceEditor.chooseModels(this, p, this::render)), 16);
+        addToGroup(this, m, valueRow(getString(R.string.conn_shown), getString(R.string.conn_shown_count, p.offered(model).length(),
+                p.choosable(model).length()), v -> ServiceEditor.chooseModels(this, p, model, this::render)), 16);
         body.addView(m, gap(10));
     }
 
@@ -360,9 +360,9 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
         LinearLayout c = protect(column(this));
         c.addView(title(this, getString(R.string.conn_for_chats_title, p.name), 18));
         final Dialog[] d = new Dialog[1];
-        org.json.JSONArray models = p.offered();
-        Rows rows = new Rows(this, c, models.length(), 10);
         String current = Connections.chatModel(p, agent);
+        org.json.JSONArray models = p.offered(current);
+        Rows rows = new Rows(this, c, models.length(), 10);
         for (int i = 0; i < models.length(); i++) {
             org.json.JSONObject o = models.optJSONObject(i);
             if (o == null) continue;

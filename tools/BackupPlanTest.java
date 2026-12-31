@@ -180,12 +180,60 @@ public final class BackupPlanTest {
         }
     }
 
+    private static void put(File root, String path, String text) throws IOException {
+        File f = new File(root, path);
+        f.getParentFile().mkdirs();
+        Files.write(f.toPath(), text.getBytes("UTF-8"));
+    }
+
+    /** Runs keepMemory on a phone and an unpacked backup: the skill's files left in the backup, and the notes kept. */
+    private static String memory(File root, String name, String phoneSkill, String backupSkill, String phoneNote, String backupNote)
+            throws IOException {
+        File phone = new File(root, name + "/phone"), backup = new File(root, name + "/backup");
+        phone.mkdirs();
+        backup.mkdirs();
+        String skill = "root/.agents/skills/memory/", notes = "root/.buddy/work/buddy-memory/main.md";
+        if (phoneSkill != null) put(phone, skill + "SKILL.md.off", phoneSkill);
+        if (backupSkill != null) put(backup, skill + "SKILL.md.off", backupSkill);
+        if (phoneNote != null) put(phone, notes, phoneNote);
+        if (backupNote != null) put(backup, notes, backupNote);
+        Process p = new ProcessBuilder("sh", "-c", "if " + BackupPlan.keepMemory(backup.getPath(), phone.getPath()) + "; then exit 0; fi; exit 3")
+                .inheritIO().start();
+        int status;
+        try {
+            status = p.waitFor();
+        } catch (InterruptedException e) {
+            throw new IOException(e);
+        }
+        String kept = "";
+        File[] in = new File(phone, "root/.buddy/work").listFiles();
+        if (in != null) for (File f : in) if (f.getName().matches("buddy-memory-before-restore-[0-9]{8}-[0-9]{6}"))
+            kept += new String(Files.readAllBytes(new File(f, "main.md").toPath()), "UTF-8");
+        if (kept.isEmpty() && in != null && in.length > 1) kept = "(a folder)";
+        if ("".equals(phoneNote) || "".equals(backupNote)) kept += new File(backup, notes).exists() ? " restores" : " restores none";
+        return status + (new File(backup, skill).exists() ? " skill" : "") + " kept:" + kept;
+    }
+
+    private static void memory(File root) throws IOException {
+        String ours = "---\n# buddy:memory\nname: memory\n---\n", mine = "---\nname: memory\n---\n";
+        check("a new phone", memory(root, "new", null, ours, null, "a").equals("0 skill kept:"));
+        check("a backup without notes", memory(root, "none", ours, ours, "a", null).equals("0 skill kept:"));
+        check("a backup with an empty main note", memory(root, "empty", ours, ours, "a", "").equals("0 skill kept: restores none"));
+        check("an empty main note here", memory(root, "fresh", ours, ours, "", "a").equals("0 skill kept: restores"));
+        check("empty ones on both sides", memory(root, "both", ours, ours, "", "").equals("0 skill kept: restores none"));
+        check("the same notes", memory(root, "same", ours, ours, "a", "a").equals("0 skill kept:"));
+        check("newer notes are kept", memory(root, "newer", ours, ours, "newer", "a").equals("0 skill kept:newer"));
+        check("the user's own skill isn't written over", memory(root, "own", mine, ours, null, null).equals("0 kept:"));
+        check("the user's own from the backup comes back", memory(root, "back", ours, mine, null, null).equals("0 skill kept:"));
+    }
+
     public static void main(String[] args) throws IOException {
         plan();
         seen();
         path();
         keep();
         swap(new File(args[0]));
+        memory(new File(args[0], "memory"));
         System.out.println(checks + " checks, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

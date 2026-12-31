@@ -11,9 +11,18 @@
 # Every app is signed with the one key in ~/.buddy/keys/apps.jks, made by the first build. Its password is in the file
 # next to it, or, to keep it out of files, in BUDDY_KEYSTORE_PASSWORD (then for every build, the first one too).
 set -euo pipefail
+# An agent may have a home of its own (Antigravity has one for each chat): the tools, the list of apps and the key that
+# signs them are in Buddy's, where this file is.
+OWN=$HOME
+D=$(cd -P "$(dirname "$0")" && pwd)
+# (only one that is Buddy's: ~/.agents may be the user's link to a folder elsewhere)
+case "$D" in */.agents/skills/android-app) [ ! -d "${D%/.agents/skills/android-app}/.buddy/work" ] || HOME=${D%/.agents/skills/android-app} ;; esac
+case "$HOME" in */.buddy/sessions/*/agy-home) HOME=${HOME%%/.buddy/sessions/*} ;; esac
 P=$(cd "${1:?usage: build-apk.sh <project-dir>}" && pwd)
 SDK_JAR=${SDK_JAR:-$HOME/android-sdk/android-36/android.jar}
 KEYDIR=$HOME/.buddy/keys
+# (an app such a chat made before 3.1.1 has the key of that chat, and an update needs the same one)
+[ ! -f "$OWN/.buddy/keys/apps.jks" ] || KEYDIR=$OWN/.buddy/keys
 OUT=$P/build
 
 prop() { [ -f "$P/app.properties" ] && sed -n "s/^$1=//p" "$P/app.properties" | head -1 || true; }

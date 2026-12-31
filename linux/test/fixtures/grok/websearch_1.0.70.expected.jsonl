@@ -1,0 +1,16 @@
+{"type":"system","subtype":"init","session_id":"01a1-web","model":"grok-4.7","buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"Look it up."}]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Let me look."}]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"srv_1","name":"WebSearch","input":{"query":"cat breeds"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"srv_1","text":"","failed":false,"web":{"n":2,"pages":[{"u":"https://cats.example/breeds","t":"Breeds [all]","d":"2 days ago"},{"u":"https://b.example/","t":"B"}]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Two pages so far."}]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"srv_2","name":"WebSearch","input":{"query":"cat news"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"srv_2","text":"max_uses_exceeded","failed":true,"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"srv_3","name":"WebSearch","input":{"query":"cat zzz"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"srv_3","text":"","failed":false,"web":{"n":0},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"That is all."}]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"A message as before,"},{"type":"tool_use","id":"call-1","name":"WebSearch","input":{"query":"dogs"}},{"type":"tool_use","id":"call-2","name":"WebSearch","input":{"query":"more dogs"}},{"type":"tool_use","id":"call-3","name":"Read","input":{"file_path":"a.json"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"call-1","text":"","failed":false,"web":{"n":1,"pages":[{"u":"https://dogs.example/","t":"Dogs","s":"Woof."}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"call-2","text":"Dogs are animals (https://dogs.example/).","failed":false,"buddy_session":"fixture"}
+{"type":"buddy_result","id":"call-3","text":"","failed":false,"buddy_session":"fixture"}
+{"type":"result","subtype":"success","result":"done","buddy_session":"fixture"}

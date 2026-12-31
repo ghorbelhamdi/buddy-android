@@ -940,12 +940,32 @@ final class Account {
         HermesServer.start(c);
     }
 
+    /** What installing this agent downloads, and how much. */
+    int installSize() {
+        return claude() ? R.string.signin_install_size_claude : opencode() ? R.string.signin_install_size_opencode
+                : agy() ? R.string.signin_install_size_agy : grok() ? R.string.signin_install_size_grok
+                : copilot() ? R.string.signin_install_size_copilot : pi() ? R.string.signin_install_size_pi
+                : vibe() ? R.string.signin_install_size_vibe : muse() ? R.string.signin_install_size_muse
+                : hermes() ? R.string.signin_install_size_hermes : R.string.signin_install_size_codex;
+    }
+
+    /** The user's Install button: a question first when it would go over mobile data. */
+    void askInstall(android.app.Activity a) {
+        Ui.askMetered(a, Ui.downloadNote(a, a.getString(installSize())), a.getString(R.string.setup_install), () -> install(a));
+    }
+
     /** Installs Buddy's Linux (4 MB) if needed, then the agent: Claude Code (~230 MB) or Codex. */
     void install(Context c) {
         app = c.getApplicationContext();
         if (busy()) return;
         final Context app = c.getApplicationContext();
         errorDetail = "";
+        // without any network it can't begin (not a failed install: Check Buddy has nothing to say of it)
+        android.net.ConnectivityManager cm = app.getSystemService(android.net.ConnectivityManager.class);
+        if (cm != null && cm.getActiveNetwork() == null) {
+            set(Step.ERROR, app.getString(R.string.account_install_network));
+            return;
+        }
         // an agent, node and Alpine's packages take a few hundred MB: ask for about 1 GB before starting
         long free = new android.os.StatFs(app.getFilesDir().getPath()).getAvailableBytes();
         if (free < 1024L * 1024 * 1024) {

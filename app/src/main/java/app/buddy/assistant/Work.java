@@ -14,7 +14,8 @@ import org.json.JSONObject;
  * the helper brings them to one (buddy-run: a tool_use with an id, then a buddy_result; Claude Code's tool_result).
  *
  * The chat keeps its few words; the details are files in the run's folder (StepLog: a chat's last 3 runs, deleted with
- * it). An incognito chat's details are in memory only, and none of it is saved.
+ * it). An incognito chat's details are in memory only, and none of it is saved while it is one: switched off, the chat is
+ * kept from its start, with its steps' words and what its searches found (web), as its messages are.
  */
 final class Work {
     static final int WEB = 0, SEARCH = 1, EDIT = 2, RUN = 3, PHONE = 4, READ = 5, OTHER = 6;
@@ -29,6 +30,8 @@ final class Work {
     boolean running, failed;
     /** The model still writes it (see typed): not begun yet. */
     boolean draft;
+    /** Buddy follows it itself, and its agent tells of it only once it is over (see ChatHub.writes); the model has written it. */
+    boolean live, written;
     /** When it began (elapsedRealtime), and how long it took (-1: not known). */
     long from, ms = -1;
     /** The file it is about; the lines a change added and removed. */
@@ -36,6 +39,11 @@ final class Work {
     int added, removed;
     /** Its details, and its picture, in Buddy's files/steps: "chat/run/w3.json", "chat/run/3.jpg"; "" without. */
     String ref = "", shot = "";
+    /**
+     * A web step's words, addresses and pages (see WebFound); null: none of it is known. Kept with the chat, for as long
+     * as the chat is there: not one of the details, which go with their run's files.
+     */
+    WebFound web;
     /** Counts up with every change, for what shows it. */
     int version;
 
@@ -98,7 +106,7 @@ final class Work {
             of = h[0];
             text = h[1];
         } else {
-            of = some(in, "file_path", "path", "notebook_path");
+            of = some(in, "file_path", "path", "filePath", "notebook_path");
             // (a path still being written ends nowhere yet: the next name tells that it is whole)
             if (of.isEmpty() || in.size() < 2) return false;
             text = in.containsKey("content") ? in.get("content") : in.get("file_text");
@@ -108,8 +116,8 @@ final class Work {
         if (text != null) {
             wrote(text);
         } else {
-            put("old_string", clip(some(in, "old_string", "old_str", "oldText")));
-            put("new_string", clip(some(in, "new_string", "new_str", "newText")));
+            put("old_string", clip(some(in, "old_string", "old_str", "oldText", "oldString")));
+            put("new_string", clip(some(in, "new_string", "new_str", "newText", "newString")));
         }
         count();
         version++;
@@ -199,13 +207,16 @@ final class Work {
                 break;
             case "WebSearch":
                 kind = WEB;
+                web = WebFound.asked(in.optString("query"), null);
                 more.put("query", in.optString("query"));
-                past = str(R.string.work_web_searched, brief(in.optString("query")));
+                searchedWeb(in.optString("query"));
                 break;
             case "WebFetch":
             case "browser_open": {
                 kind = WEB;
                 String url = in.optString("url");
+                // (the browser's: once it says which page it is on, see found)
+                if (tool.equals("WebFetch")) web = WebFound.asked(null, url);
                 more.put("url", url);
                 now = str(R.string.work_opening, host(url));
                 past = str(R.string.work_opened, host(url));
@@ -222,6 +233,9 @@ final class Work {
                     break;
                 }
                 switch (tool) {
+                    case "team": // (what the member was told: there to read from the start, not once it has answered)
+                        if (!in.optString("message").trim().isEmpty()) more.put("message", clip(in.optString("message").trim()));
+                        break;
                     case "install_apk":
                     case "wait_for_install":
                         now = str(R.string.work_installing);
@@ -324,6 +338,12 @@ final class Work {
         past = str(R.string.work_searched, brief(what));
     }
 
+    /** What a web search is about; "" when its agent doesn't say. */
+    private void searchedWeb(String words) {
+        now = words.trim().isEmpty() ? str(R.string.web_searching) : str(R.string.hub_tool_web_search, brief(words, 40));
+        past = words.trim().isEmpty() ? str(R.string.web_searched) : str(R.string.work_web_searched, brief(words));
+    }
+
     /** Claude Code's MultiEdit: its replacements, one after another. */
     private static String edits(JSONArray a) {
         StringBuilder b = new StringBuilder();
@@ -350,8 +370,11 @@ final class Work {
         version++;
     }
 
-    /** It is over: its output, whether it failed, how long it took (-1: counted here) and the change's diff, if told. */
-    void done(String text, boolean bad, long took, String diff) {
+    /**
+     * It is over: its output, whether it failed, how long it took (-1: counted here), the change's diff and what a web
+     * step gave, if told (the helper's "web", see WebFound).
+     */
+    void done(String text, boolean bad, long took, String diff, JSONObject gave) {
         if (!running && has("out")) return;
         if (unsure) { // (it was done after all)
             unsure = failed = false;
@@ -360,6 +383,7 @@ final class Work {
         running = false;
         failed |= bad;
         ms = took >= 0 ? took : from > 0 ? android.os.SystemClock.elapsedRealtime() - from : -1;
+        if (isWeb()) found(text == null ? "" : text, gave); // (from the whole text: cut, its list can't be read)
         // (megabytes of output: its start and its end, before anything looks through it)
         String out = text == null ? "" : WorkText.plain(text.length() <= LONG ? text
                 : text.substring(0, LONG / 4) + "\n…\n" + text.substring(text.length() - LONG * 3 / 4));
@@ -380,14 +404,117 @@ final class Work {
         version++;
     }
 
+    /** What a web step gave: as the helper has it, else read from Claude Code's or the background browser's own text. */
+    private void found(String text, JSONObject gave) {
+        WebFound w = WebFound.of(gave);
+        boolean search = tool.equals("WebSearch");
+        if (w == null && search) {
+            w = WebFound.claude(text);
+            String error = failed ? "" : WebFound.claudeError(text);
+            if (!error.isEmpty()) {
+                failed = true;
+                refusal = error;
+            }
+        } else if (w == null && tool.equals("WebFetch") && !failed) { // (Claude Code: neither is marked as an error)
+            refusal = WebFound.pageError(text);
+            failed = !refusal.isEmpty();
+            if (web != null) web.unread = WebFound.elsewhere(text);
+        } else if (w == null && (tool.equals("browser_open") || tool.equals("browser_read"))) {
+            w = WebFound.browser(text);
+            String asked = detail("url").trim();
+            if (!asked.isEmpty() && !asked.contains("://")) asked = "https://" + asked; // (as the browser takes it)
+            // (sent on to another address: the one asked for is what a search listed)
+            if (w != null && WebFound.site(asked) != null) w.open = new java.util.ArrayList<>(java.util.Collections.singletonList(asked));
+            // (Buddy's own words for a page that didn't open: its answer isn't marked as an error)
+            if (w == null && text.startsWith("Couldn't open ")) failed = true;
+            if (w == null && failed && tool.equals("browser_open")) web = WebFound.asked(null, asked);
+        }
+        if (w == null) return;
+        if (web != null && w.open.isEmpty()) { // (what it began with stays)
+            if (w.q.isEmpty()) w.q = web.q;
+            w.open = web.open;
+        }
+        web = w;
+        if (!search) return;
+        // (Codex says what it searched, or that it opened a page instead, only now)
+        if (!w.open.isEmpty()) {
+            put("url", w.open.get(0));
+            now = str(R.string.work_opening, host(w.open.get(0)));
+            past = str(R.string.work_opened, host(w.open.get(0)));
+            return;
+        }
+        if (w.page) {
+            now = past = str(R.string.work_page_read);
+            return;
+        }
+        WebFound had = WebFound.asked(detail("query"), null); // (cut as the new ones are: a long search stays whole)
+        if (!w.q.isEmpty() && (had == null || !had.q.equals(w.q))) {
+            put("query", words());
+            searchedWeb(words());
+        }
+    }
+
+    /** One of the steps the chat shows as its search of the web. What acts on a page (a tap, a text) is a step like others. */
+    boolean isWeb() {
+        switch (tool) {
+            case "WebSearch":
+            case "WebFetch":
+            case "browser_open":
+            case "browser_read":
+            case "browser_screenshot":
+            case "browser_scroll":
+            case "browser_back":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** A search, not a page opened: Codex reports both as a search. */
+    boolean isSearch() {
+        return tool.equals("WebSearch") && (web == null || web.open.isEmpty() && !web.page);
+    }
+
+    /** The words of a search, "" when they aren't known. */
+    String words() {
+        return web == null ? detail("query").trim() : String.join(", ", web.q);
+    }
+
+    /** The address of the page it opened or was on: where it really was, else the one asked for; "" when not known. */
+    String pageUrl() {
+        if (web != null && tool.startsWith("browser_") && web.pages != null && !web.pages.isEmpty()) return web.pages.get(0).url;
+        if (web != null && !web.open.isEmpty()) return web.open.get(0);
+        String at = detail("at");
+        return at.isEmpty() ? detail("url") : at;
+    }
+
+    /**
+     * A web step's output to read: its pages by title and site, then the agent's own words, where the output is a list
+     * for a program (Claude Code's, JSON) or there is none. Any other output as it is.
+     */
+    String readable() {
+        String out = detail("out").trim();
+        if (!isSearch() || web == null || web.pages == null) return out;
+        boolean claude = WebFound.listed(out);
+        if (!out.isEmpty() && !claude && !out.startsWith("{") && !out.startsWith("[")) return out;
+        StringBuilder b = new StringBuilder();
+        for (WebFound.Page p : web.pages) {
+            String site = WebFound.site(p.url);
+            b.append(b.length() > 0 ? "\n" : "").append(p.title.isEmpty() ? site : p.title + " – " + site);
+        }
+        if (web.pages.isEmpty() && web.n == 0) b.append(str(R.string.work_found_none));
+        String said = claude ? WebFound.prose(out) : "";
+        return b.append(b.length() > 0 && !said.isEmpty() ? "\n\n" : "").append(said).toString();
+    }
+
     /**
      * Over, as far as the chat can tell: the agent went on, or its run ended, without saying what came of it. cut: the
-     * run was stopped or failed, so a change it was making may not have been made.
+     * run was stopped or failed, so a change it was making may not have been made, nor a page opened.
      */
     void over(boolean cut) {
         if (!running) return;
         running = false;
-        if (draft || cut && kind == EDIT) { // (a draft was never begun)
+        if (draft || cut && (kind == EDIT || isWeb())) { // (a draft was never begun)
             draft = false;
             failed = unsure = true;
             sub = str(R.string.work_unfinished);
@@ -395,6 +522,11 @@ final class Work {
         ms = from > 0 ? android.os.SystemClock.elapsedRealtime() - from : -1;
         if (sub.isEmpty()) sub = result("");
         version++;
+    }
+
+    /** It didn't fail: its run ended before it was over. */
+    boolean unfinished() {
+        return unsure;
     }
 
     /** Buddy refused it, or it failed there (ChatHub.stepFailed). */
@@ -440,7 +572,11 @@ final class Work {
     /** app: the one on the screen then, or "". */
     void picture(String path, String app, String url) {
         shot = path;
-        if (kind == WEB && !url.isEmpty()) put("at", url); // (where the page really was, for the bar over its picture)
+        if (kind == WEB && !url.isEmpty()) {
+            put("at", url); // (where the page really was, for the bar over its picture)
+            // (a page the step's own answer named stays: the tab may have gone on to another one meanwhile)
+            if (web == null && isWeb() && !failed) web = WebFound.asked(null, url);
+        }
         if (kind == PHONE && !failed && sub.isEmpty()) sub = app;
         version++;
     }
@@ -480,8 +616,8 @@ final class Work {
                 return n == 0 ? "" : r.getQuantityString(R.plurals.work_lines, n, n);
             }
             case WEB: {
-                if (first.startsWith("Page: ")) return brief(first.substring(6), 120);
-                if (tool.equals("WebSearch")) return titles(out);
+                if (first.startsWith("Page: ")) return brief(WebFound.clean(first.substring(6)), 120);
+                if (isSearch()) return web == null || web.pages == null ? "" : web.pages.isEmpty() ? web.n == 0 ? str(R.string.work_found_none) : "" : titles();
                 String u = detail("url");
                 return tool.startsWith("browser_") ? "" : !u.isEmpty() ? brief(shortUrl(u), 120) : "";
             }
@@ -493,11 +629,13 @@ final class Work {
         }
     }
 
-    /** The pages a web search found, by name (Claude Code gives them as JSON in a text). */
-    private static String titles(String out) {
+    /** The pages a web search found, by name (one without a title: by its site). */
+    private String titles() {
         StringBuilder b = new StringBuilder();
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"title\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(out);
-        while (b.length() < 120 && m.find()) b.append(b.length() > 0 ? " · " : "").append(m.group(1).replace("\\\"", "\""));
+        for (WebFound.Page p : web.pages) {
+            if (b.length() >= 120) break;
+            b.append(b.length() > 0 ? " · " : "").append(p.title.isEmpty() ? WebFound.site(p.url) : p.title);
+        }
         return brief(b.toString(), 120);
     }
 
@@ -567,6 +705,18 @@ final class Work {
         return buddys;
     }
 
+    /** A message to the team's members: why it didn't reach them, or some of them; "" when it reached all. */
+    String untold() {
+        String out = detail("out").trim();
+        if (failed) return out;
+        StringBuilder b = new StringBuilder();
+        for (String s : out.split("\n\n")) { // (those come first, one each: see Team.tool)
+            if (!s.contains(Team.UNTOLD)) break;
+            b.append(b.length() > 0 ? "\n\n" : "").append(s);
+        }
+        return b.toString();
+    }
+
     boolean has(String k) {
         return !detail(k).isEmpty();
     }
@@ -604,6 +754,11 @@ final class Work {
     }
 
     File pictureFile() {
+        return pictureFile(shot);
+    }
+
+    /** A step's picture (see shot), null when it is no longer there. */
+    static File pictureFile(String shot) {
         File f = file(shot);
         return f != null && f.isFile() ? f : null;
     }
@@ -645,16 +800,19 @@ final class Work {
         leave = false;
     }
 
-    /** As the chat's file has it. */
-    JSONObject toJson() throws org.json.JSONException {
+    /** As the chat's file has it; pagesMost: how many of the pages it found (see WebFound.budget). */
+    JSONObject toJson(int pagesMost) throws org.json.JSONException {
         JSONObject o = new JSONObject().put("k", kind).put("t", tool).put("p", finishedTitle()).put("ms", running ? -1 : ms);
         if (!sub.isEmpty()) o.put("s", sub);
         if (failed) o.put("f", true);
+        if (unsure) o.put("u", true);
         if (buddys) o.put("buddy", true);
         if (!file.isEmpty()) o.put("fi", file);
         if (added + removed > 0) o.put("a", added).put("r", removed);
         if (!ref.isEmpty()) o.put("ref", ref);
         if (!shot.isEmpty()) o.put("sh", shot);
+        JSONObject found = web == null ? null : web.json(pagesMost);
+        if (found != null && found.length() > 0) o.put("web", found);
         return o;
     }
 
@@ -668,11 +826,13 @@ final class Work {
         w.ms = o.optLong("ms", -1);
         w.sub = o.optString("s");
         w.failed = o.optBoolean("f");
+        w.unsure = o.optBoolean("u");
         w.file = o.optString("fi");
         w.added = o.optInt("a");
         w.removed = o.optInt("r");
         w.ref = o.optString("ref");
         w.shot = o.optString("sh");
+        w.web = WebFound.of(o.optJSONObject("web")); // (none in a chat saved before 622: see Sessions.webItem)
         w.dropped = true;
         return w;
     }

@@ -99,6 +99,12 @@ public final class LimitsTest {
         check("words", Limits.resetsIn("resets in 2 hours 5 minutes") == (2 * 3600 + 5 * 60) * 1000L);
         check("days", Limits.resetsIn("Resets in 7 days") == 7 * 24 * 3600 * 1000L);
 
+        // how much of a plan's window is used: always a fraction, over 1 once the limit is passed (issue #231)
+        check("percent: a little used", Limits.percent(0.12) == 12 && Limits.percent(0.004) == 0);
+        check("percent: rounded, not cut", Limits.percent(0.29) == 29 && Limits.percent(0.71) == 71 && Limits.percent(0.999) == 100);
+        check("percent: the whole window", Limits.percent(1.0) == 100);
+        check("percent: a limit that was passed", Limits.percent(1.05) == 105 && Limits.percent(2) == 200);
+
         // a service's 429: retry-after first, then the reset headers in their several forms
         java.util.Map<String, List<String>> h = new java.util.HashMap<>();
         h.put("Retry-After", one("120"));

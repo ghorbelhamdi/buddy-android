@@ -630,6 +630,7 @@ public final class Schedules extends BroadcastReceiver {
     /** What this chat's task has to wait for now. Other chats at work and cards waiting for the user are no reason. */
     private static DueTasks.Hold holdFor(ChatHub hub, Sessions.Session s) {
         if (atWork(hub, s)) return DueTasks.Hold.CHAT;
+        if (SetupState.aside()) return DueTasks.Hold.PAUSE; // off for an app the user has open: back once they leave it
         if (noScreen(app)) return DueTasks.Hold.SERVICE; // its screen is how the agent works
         if (RunControl.paused() || RunControl.revoked() != null) return DueTasks.Hold.PAUSE;
         if (AgentUpdates.updating(s.backend)) return DueTasks.Hold.SHARED;
@@ -872,9 +873,10 @@ public final class Schedules extends BroadcastReceiver {
     /**
      * A step on the phone's own screen (a phone tool's thread), by a chat or a session outside Buddy (key). When a
      * scheduled task's run is one of the two that want the screen, the one that comes second waits a little for the
-     * other (ScreenTurn): null when it may go on, and then ScreenTurn.done follows; otherwise what the agent is told.
+     * other (ScreenTurn): null when it may go on, and then ScreenTurn.done follows; otherwise what the agent is told, or
+     * OVER once over says that its app left this screen.
      */
-    static String awaitTurn(BuddyCore c, String key, String tool) throws InterruptedException {
+    static String awaitTurn(BuddyCore c, String key, String tool, java.util.function.BooleanSupplier over) throws InterruptedException {
         if (key == null) return null; // (Buddy's own run of a routine, which the user just started)
         String chat = McpServer.CALLER_CHAT.get();
         ChatHub hub = ChatHub.get(c);
@@ -885,6 +887,7 @@ public final class Schedules extends BroadcastReceiver {
         long stop = SystemClock.elapsedRealtime() + UNLOCK_WAIT_MS, waited = 0;
         while (true) {
             if (McpServer.over(McpServer.CALLER_RUN.get())) return "STOPPED: this run is over. Nothing was done.";
+            if (over.getAsBoolean()) return OVER;
             boolean scheduled = chat != null && running.contains(chat);
             // (another chat's card shows over the screen, where nothing may be tapped until it is answered)
             boolean covered = scheduled && c.cards().ownsNotices() && c.cards().confirming();
@@ -911,6 +914,9 @@ public final class Schedules extends BroadcastReceiver {
         });
         return "STOPPED: another chat used the phone's screen for an hour, so this scheduled task is stopped. Don't call any more tools.";
     }
+
+    /** awaitTurn's answer when it isn't the phone's screen any more that the step is for: no turn was taken. */
+    static final String OVER = "OVER";
 
     /** A run that waited an hour for something in vain stops, and says so once. */
     private static void stopRun(Context c, String chat, int why) {

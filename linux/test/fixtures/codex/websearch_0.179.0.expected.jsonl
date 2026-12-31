@@ -1,0 +1,22 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_0","name":"WebSearch","input":{"query":""}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_0","text":"","failed":false,"web":{"q":["cat breeds","long haired cats"]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_1","name":"WebSearch","input":{"query":""}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_1","text":"","failed":false,"web":{"open":["https://example.org/cats"],"page":true},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_2","name":"WebSearch","input":{"query":""}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_2","text":"","failed":false,"web":{"open":["https://example.org/cats"],"page":true},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_3","name":"WebSearch","input":{"query":"why cats purr"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_3","text":"","failed":false,"web":{"q":["why cats purr"]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_4","name":"WebSearch","input":{"query":"cat news"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_4","text":"search is not available","failed":true,"web":{"q":["cat news"]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_5","name":"WebSearch","input":{"query":"cat food"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_5","text":"","failed":false,"web":{"q":["cat food"],"n":4,"pages":[{"u":"https://food.example/a","t":"Food \"A\"","s":"Dry food."},{"u":"https://food.example/b"}]},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_6","name":"WebSearch","input":{"query":"nothing"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_6","text":"","failed":false,"web":{"q":["nothing"],"n":0},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_7","name":"WebSearch","input":{"query":""}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_7","text":"","failed":false,"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_9","name":"WebSearch","input":{"query":""}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_9","text":"","failed":false,"web":{"page":true},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"item_10","name":"WebSearch","input":{"query":"'purr' in the page"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"item_10","text":"","failed":false,"web":{"page":true},"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"text","text":"I looked it up with \"web_search\"."}]},"buddy_session":"fixture"}
+{"type":"result","subtype":"success","result":"","buddy_session":"fixture"}

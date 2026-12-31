@@ -28,6 +28,7 @@ final class Skills {
         final boolean on;
         /** In Claude Code's own folder: no other agent has it. */
         final boolean claude;
+        private final boolean memory;
 
         Skill(File root, File dir, String at, boolean claude) {
             this.root = root;
@@ -36,7 +37,9 @@ final class Skills {
             this.claude = claude;
             name = dir.getName();
             on = new File(root, at + "/" + MD).isFile();
-            description = SkillText.frontMatter(text())[1];
+            String text = text();
+            description = SkillText.frontMatter(text)[1];
+            memory = !claude && name.equals(MEMORY) && !isLink(dir) && text.startsWith(MARK);
         }
 
         /** Its SKILL.md, whether it's on or off. */
@@ -44,14 +47,14 @@ final class Skills {
             return read(root, at + "/" + (on ? MD : OFF));
         }
 
-        /** Buddy's own (see OWN). */
+        /** One that comes with Buddy (see OWN and MEMORY). */
         boolean buddys() {
-            return !claude && name.equals(OWN);
+            return memory || !claude && name.equals(OWN);
         }
 
-        /** Not Buddy's own, which buddy-run names to the agents, nor a link: its files are kept in another place. */
+        /** Not OWN, which buddy-run names to the agents, nor a link: its files are kept in another place. */
         boolean hasSwitch() {
-            return !buddys() && !isLink(dir);
+            return (memory || !buddys()) && !isLink(dir);
         }
     }
 
@@ -62,6 +65,32 @@ final class Skills {
 
     /** Buddy's own skill, kept up to date with Buddy: not the user's to delete or to write over. */
     static final String OWN = "android-app";
+
+    /**
+     * What the user wants remembered (linux/memory): comes with Buddy too, off until the user switches it on. A skill of
+     * the user's own can have this name, and is left alone: Buddy's starts with MARK, which buddy-run looks for as well.
+     */
+    static final String MEMORY = "memory";
+    private static final String MARK = "---\n# buddy:memory";
+
+    /**
+     * Puts Buddy's memory skill there, switched off, or its text of now into the one that is there, on or off as it is.
+     * Anything else by that name is the user's: Buddy's isn't added then.
+     */
+    static synchronized void putMemory(Context c, String text) throws java.io.IOException {
+        String at = path(c) + "/" + MEMORY + "/";
+        for (Skill s : all(c)) {
+            if (!s.name.equals(MEMORY)) continue;
+            if (s.memory && !s.text().equals(text)) LinuxPath.write(Linux.root(c), at + (s.on ? MD : OFF), text, 0600);
+            return;
+        }
+        File d = new File(dir(c), MEMORY);
+        String[] in = d.list();
+        if (isLink(d) || in == null && d.exists()) return;
+        // (a folder with nothing but a file cut off as it was written, see LinuxPath, is as good as none)
+        if (in != null) for (String f : in) if (!f.startsWith(".")) return;
+        LinuxPath.write(Linux.root(c), at + OFF, text, 0600);
+    }
 
     /**
      * Before Buddy's skill is written: one of the user's that has its name moves to a name of its own (also a changed
@@ -133,8 +162,13 @@ final class Skills {
             File md = new File(root, at + "/" + MD), off = new File(root, at + "/" + OFF);
             if (!md.isFile() && !off.isFile()) continue;
             // Both: a backup or an import brought it back, so it's on. (Off is looked at first: were it the other way
-            // round, a skill switched off between the two looks would lose its only file.)
-            if (off.isFile() && md.isFile() && !isLink(d)) off.delete();
+            // round, a skill switched off between the two looks would lose its only file.) Buddy's memory skill goes when
+            // the one that is off is the user's own.
+            if (off.isFile() && md.isFile() && !isLink(d)) {
+                boolean theirs = d.getName().equals(MEMORY) && !claude && read(root, at + "/" + MD).startsWith(MARK)
+                        && !read(root, at + "/" + OFF).startsWith(MARK);
+                (theirs ? md : off).delete();
+            }
             out.add(new Skill(root, d, at, claude));
         }
         return out;
@@ -146,7 +180,7 @@ final class Skills {
     }
 
     /** Switches a skill on or off. False when it couldn't. */
-    static boolean setOn(Skill s, boolean on) {
+    static synchronized boolean setOn(Skill s, boolean on) { // (never while putMemory writes the file)
         if (!s.hasSwitch()) return false;
         File from = new File(s.dir, on ? OFF : MD), to = new File(s.dir, on ? MD : OFF);
         if (to.isFile() && (on || !from.isFile())) return true; // (so already)
@@ -154,8 +188,13 @@ final class Skills {
     }
 
     /** Moves one of Claude Code's own to the shared skills. Claude Code keeps it: buddy-run links it back there. */
-    static void share(Context c, Skill s) throws Exception {
+    static synchronized void share(Context c, Skill s) throws Exception { // (never while putMemory writes the file)
         File to = new File(dir(c), s.name);
+        // (Buddy's memory skill makes room for the user's own while it is off; if the move fails, putMemory brings it back)
+        for (Skill b : all(c)) {
+            String[] in = b.memory && !b.on && b.name.equals(s.name) ? to.list() : null;
+            if (in != null && in.length == 1) delete(b);
+        }
         if (s.name.equals(OWN) || to.exists() || isLink(to))
             throw new IllegalArgumentException(c.getString(R.string.skills_exists, s.name));
         dir(c).mkdirs();
@@ -204,8 +243,7 @@ final class Skills {
             String[] fm = SkillText.frontMatter(md);
             String n = slug(fm[0]);
             if (n.isEmpty() || fm[2].isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
-            if (n.equals(OWN)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
-            if (isLink(new File(dir(c), n))) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
+            notTaken(c, n);
             LinuxPath.write(Linux.root(c), path(c) + "/" + n + "/SKILL.md", md, 0600);
             return n;
         }
@@ -226,8 +264,7 @@ final class Skills {
         String[] fm = SkillText.frontMatter(md);
         String n = slug(!fm[0].isEmpty() ? fm[0] : prefix.replaceAll("/+$", "").replaceAll(".*/", ""));
         if (n.isEmpty()) throw new IllegalArgumentException(c.getString(R.string.skills_bad_file));
-        if (n.equals(OWN)) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
-        if (isLink(new File(dir(c), n))) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
+        notTaken(c, n);
         String to = path(c) + "/" + n + "/";
         try (ZipInputStream z = new ZipInputStream(new java.io.ByteArrayInputStream(data))) {
             for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
@@ -240,6 +277,13 @@ final class Skills {
             }
         }
         return n;
+    }
+
+    /** An import may write over a skill of the user's, not over one of Buddy's or a link. */
+    private static void notTaken(Context c, String n) {
+        boolean taken = n.equals(OWN) || isLink(new File(dir(c), n));
+        for (Skill s : all(c)) taken |= s.name.equals(n) && s.buddys();
+        if (taken) throw new IllegalArgumentException(c.getString(R.string.skills_exists, n));
     }
 
     private static byte[] readAll(InputStream in) throws Exception {
@@ -285,14 +329,16 @@ final class Skills {
     /**
      * A message starting with /name for a skill: what the agent gets. Claude Code has /name itself (null: as typed);
      * the others get the skill's instructions with the message, as they can't always open the file (Codex has no
-     * shell with Linux tools off).
+     * shell with Linux tools off). Buddy's memory skill goes that way to Claude Code too, which has a /memory of its own.
      */
     static String prompt(Context c, String backend, String text) {
-        if (!text.startsWith("/") || "claude".equals(backend)) return null;
+        if (!text.startsWith("/")) return null;
         int sp = text.indexOf(' ');
         String name = sp < 0 ? text.substring(1) : text.substring(1, sp);
+        boolean claude = "claude".equals(backend);
+        if (claude && !name.equals(MEMORY)) return null;
         Skill s = find(c, name);
-        if (s == null) return null;
+        if (s == null || claude && !s.memory) return null;
         String rest = sp < 0 ? "" : text.substring(sp + 1).trim();
         String body = SkillText.frontMatter(s.text())[2];
         return "Use the skill \"" + s.name + "\" for this. Its instructions (from " + "/root/.agents/skills/" + s.name

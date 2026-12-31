@@ -14,7 +14,7 @@ Buddy can run **Qwen4 35B-A3B** on the phone itself. Nothing you type or show it
 
 ## Set it up
 
-1. Open **Settings → Agents and models → Add a connection → This phone**, then the button to **Models on this phone**.
+1. Open **Settings → Agents and models → Add a connection → This phone**, where the models are listed.
 2. Find **Qwen4 35B-A3B** and tap **Get** (**Download** in older versions). Use Wi-Fi: it's 31 GB. If the download stops, tap it again and it goes on from there.
 3. Leave **Runs on** at **Auto**.
 4. Scroll to **Preload** and tap it for the kind of chat you want: **Phone chats** to use your apps, **Chats with Linux tools** to also run commands and build apps. This takes a few minutes, once. Without it, the first answer takes that long instead.
@@ -44,6 +44,7 @@ On the phone above, it reads about 55 tokens a second (58 at best) and writes 9 
 ## Make it faster
 
 - **Keep the phone cool.** It slows down near the temperature set under **How warm the phone may get** and pauses there. Take it out of its case and off the charger.
+- **Don't lock the phone while it works.** A locked phone slows itself down, and Qwen4 with it. **Keep the screen on while Qwen4 works**, on the same page, sees to that.
 - **Close other apps**, or use **Free memory** on the same page (it needs background mode).
 - **Leave "Think before answering" off.**
 - **Start a new chat for a new task.** A long chat is more to read.

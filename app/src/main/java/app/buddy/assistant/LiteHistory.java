@@ -16,7 +16,8 @@ final class LiteHistory {
     static final int MAX_EXCHANGES = 10;
     /**
      * And at most about this many bytes in UTF-8 (some 5k tokens in English): older exchanges go first. Bytes, not
-     * characters: a Korean or Hindi character is one token or more, and in lite nothing sums up a run that overflows.
+     * characters: a Korean or Hindi character is one token or more, and in lite nothing sums up a run that overflows
+     * (only its oldest tool results are cleared, see OldResults: these words stay to its end).
      */
     static final int MAX_BYTES = 20_000;
     /** One message's most, cut with a mark (the user's keeps its start, an answer its end, where it concludes). */

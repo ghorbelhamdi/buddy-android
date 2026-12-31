@@ -65,6 +65,8 @@ final class FullChatUi implements FullFeatures.ChatExtras {
     private volatile int bgState = -1;
     private long bgCheckedAt;
     private Runnable bgSheetUpdate;
+    /** Sets the open sheet's switch to what the chat has now (see background). */
+    private Runnable switched;
     private boolean bgConnectOnOpen;
 
     @Override
@@ -111,6 +113,16 @@ final class FullChatUi implements FullFeatures.ChatExtras {
         bgChip.setContentDescription(a.getString(R.string.background_title) + ": " + backgroundStatus());
     }
 
+    /** This chat's switch: with its app on the user's screen, on takes that app back along (else the next step makes a screen). */
+    private void background(boolean on) {
+        if (!on || !ScreenReturn.out(a, ses.id)) hub.setBackground(ses, on);
+        else ScreenReturn.start(a, ses.id, went -> {
+            if (!went) hub.changed(); // (it stays where it is, and the switch goes back: see switched)
+            else if (!ses.background) hub.setBackground(ses, true);
+            if (switched != null) switched.run();
+        });
+    }
+
     /** Background mode from the chat: its state, this chat's switch, and Connect / Set up / Pair again. */
     private void backgroundSheet() {
         LinearLayout c = protect(column(a));
@@ -128,7 +140,8 @@ final class FullChatUi implements FullFeatures.ChatExtras {
         info.setPaddingRelative(0, dp(a, 6), 0, 0);
         c.addView(info, full());
         final LinearLayout sw = switchRow(a, a.getString(R.string.chat_background), a.getString(R.string.chat_background_info),
-                ses.background, on -> hub.setBackground(ses, on));
+                ses.background, this::background);
+        switched = () -> ((Ui.SwitchRow) sw).set(ses.background);
         sw.setPaddingRelative(dp(a, 4), dp(a, 12), dp(a, 4), dp(a, 4));
         c.addView(sw, full());
         final Button act = button(a, "", true);
@@ -160,7 +173,7 @@ final class FullChatUi implements FullFeatures.ChatExtras {
                 info.setText(bgState == 2 ? a.getString(R.string.chat_bg_connected_info)
                         : bgState == 1 ? a.getString(R.string.background_asleep)
                         : bgState == 3 ? a.getString(R.string.chat_bg_needs_control_info)
-                        : bgState == 0 ? a.getString(R.string.chat_bg_setup_info) : "");
+                        : bgState == 0 ? a.getString(R.string.chat_bg_setup_info) + "\n\n" + a.getString(R.string.background_first) : "");
                 info.setTextColor(MUTED);
             }
             sw.setVisibility(bgState > 0 ? View.VISIBLE : View.GONE);
@@ -246,15 +259,17 @@ final class FullChatUi implements FullFeatures.ChatExtras {
     @Override
     public void backgroundRow(LinearLayout group, Dialog[] sheet) {
         boolean ready = Hidden.setUp(a);
-        group.addView(lead(switchRow(a, a.getString(R.string.chat_background), a.getString(R.string.chat_background_short),
+        final LinearLayout sw = switchRow(a, a.getString(R.string.chat_background), a.getString(R.string.chat_background_short),
                 ready && ses.background, on -> {
                     if (ready) {
-                        hub.setBackground(ses, on);
+                        background(on);
                         return;
                     }
                     if (sheet[0] != null) sheet[0].dismiss(); // not set up yet: its sheet, with Set up
                     backgroundSheet();
-                }), icon(a, R.drawable.ms_layers, MUTED, 22)), full());
+                });
+        switched = () -> ((Ui.SwitchRow) sw).set(ses.background);
+        group.addView(lead(sw, icon(a, R.drawable.ms_layers, MUTED, 22)), full());
     }
 
     @Override
@@ -294,7 +309,7 @@ final class FullChatUi implements FullFeatures.ChatExtras {
 
     @Override
     public void hidePanel() {
-        if (backgroundPanel != null) backgroundPanel.setVisibility(View.GONE);
+        if (backgroundPanel != null) backgroundPanel.hide();
     }
 
     /** The sheet from a tap on a running step's picture (it shows the screen live), or null. */
@@ -499,7 +514,7 @@ final class FullChatUi implements FullFeatures.ChatExtras {
     /** Their hidden screens in their rows: a picture, and the way to bring the app to the user's own screen. */
     static final class Outside implements FullFeatures.OutsideScreens {
         private final Activity a;
-        /** Each session's {picture, Bring to my screen}. */
+        /** Each session's {picture, Bring to my screen or Back to background}. */
         private final Map<String, View[]> rows = new HashMap<>();
         /** Sessions whose picture is being fetched. */
         private final Set<String> framing = ConcurrentHashMap.newKeySet();
@@ -526,8 +541,24 @@ final class FullChatUi implements FullFeatures.ChatExtras {
             pp.topMargin = dp(a, 10);
             card.addView(pic, pp);
             Button bring = button(a, a.getString(R.string.monitor_outside_bring), false);
-            bring.setOnClickListener(v -> new Thread(() -> Hidden.bringOutsideToScreen(key)).start());
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(a, 44), 1);
+            bring.setSingleLine(false); // (some languages need two lines)
+            bring.setMaxLines(2);
+            bring.setPaddingRelative(dp(a, 16), 0, dp(a, 16), 0); // (as high as the others also with two)
+            bring.setOnClickListener(v -> {
+                bring.setEnabled(false);
+                if (!OutsideSessions.outsideHidden(key)) {
+                    ScreenReturn.start(a, key, went -> bring.setEnabled(true));
+                    return;
+                }
+                new Thread(() -> {
+                    try {
+                        Hidden.bringOutsideToScreen(key);
+                    } finally {
+                        a.runOnUiThread(() -> bring.setEnabled(true));
+                    }
+                }).start();
+            });
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1); // (two lines on a small phone)
             buttons.addView(bring, bp);
             rows.put(key, new View[]{pic, bring});
         }
@@ -538,7 +569,9 @@ final class FullChatUi implements FullFeatures.ChatExtras {
             View[] v = rows.get(key);
             if (v != null) {
                 v[0].setVisibility(hidden ? View.VISIBLE : View.GONE);
-                v[1].setVisibility(hidden ? View.VISIBLE : View.GONE);
+                boolean back = !hidden && ScreenReturn.out(a, key);
+                v[1].setVisibility(hidden || back ? View.VISIBLE : View.GONE);
+                ((Button) v[1]).setText(back ? R.string.background_back : R.string.monitor_outside_bring);
                 if (hidden) picture(key, (ImageView) v[0]);
             }
             return a.getString(hidden ? R.string.monitor_outside_hidden : R.string.monitor_outside_screen, when);
@@ -580,6 +613,13 @@ final class FullChatUi implements FullFeatures.ChatExtras {
 
     private static boolean phoneControlRow(CheckActivity a, List<CheckActivity.Result> r) {
         if (!Prefs.accessWanted(a)) return true;
+        // (how long the last one took: an app that looks sooner than Buddy is gone still refuses)
+        if (Prefs.asideLast(a) != null) r.add(new CheckActivity.Result(a.getString(R.string.aside_title), true,
+                "(" + Prefs.asideLast(a) + ")", null, null));
+        if (Aside.away()) { // off for an app the user has open: nothing is wrong (its name isn't for the report)
+            r.add(new CheckActivity.Result(a.getString(R.string.check_a11y), true, a.getString(R.string.aside_chat_wait), null, null));
+            return true;
+        }
         ScreenLayer screen = BuddyCore.get().screen();
         // dropped by Android, and Buddy may switch it back on itself: that first, and a moment for it to connect
         if (screen == null && (Edition.restoreAccess(a) || Edition.accessRestoring())) {

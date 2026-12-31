@@ -1,0 +1,13 @@
+• Bank apps: Buddy steps aside for apps you pick
+• Your own models: GGUF or Hugging Face link
+• China: on-phone models from ModelScope
+• New look: chat list, Backup
+• On-phone tasks go on in a full chat
+• Live voice is back in team chats
+• Phone control tile
+• Memory, off at first: say "remember this"
+• OpenCode: see it think and write files live
+• Sinhala voice input
+• Fixed: Hermes lost its connection
+• Fixed: read aloud could go silent
+• Fixed: Android 17 debugging question on Wi-Fi

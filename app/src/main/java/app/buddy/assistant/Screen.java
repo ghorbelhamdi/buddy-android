@@ -40,8 +40,14 @@ abstract class Screen extends Activity {
         Edition.restoreAccess(this); // before the screen says the service is off: Buddy may switch it back on itself
         Edition.checkOffList(this); // (an Off saved while Android still listed the service: does it still stand?)
         Theme.load(this);
-        if (!Theme.key().equals(themeKey)) recreate();
+        if (!Theme.key().equals(themeKey)) {
+            madeAgain = true;
+            recreate();
+        }
     }
+
+    /** The look changed: this screen is about to go, and a new one takes its place (nothing opens on this one). */
+    boolean madeAgain;
 
     /** A web change approved in chat may still need Android's permission screen. */
     static volatile Screen foreground;

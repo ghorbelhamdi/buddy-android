@@ -73,7 +73,29 @@ door = bh.Door(tmp)
 a = bh.Run({"chat": "aaa", "token": "ta", "buddy": buddy, "model": "custom:buddy-one:m"})
 b = bh.Run({"chat": "bbb", "token": "tb", "buddy": buddy, "model": ""})
 assert call(door.base("aaa") + "/mcp?chat=aaa")[0] == 401  # nothing is being answered
+# but Hermes's ping is answered, by the door itself, so that it keeps the server (issue #225)
+ping = json.dumps({"jsonrpc": "2.0", "id": 7, "method": "ping"}).encode()
+pong = {"jsonrpc": "2.0", "id": 7, "result": {}}
+
+
+def pinged(url, body=ping):
+    status, said = call(url, body)
+    return status == 200 and json.loads(said) == pong
+
+
+assert pinged(door.base("aaa") + "/mcp?chat=aaa") and pinged(door.base("aaa") + "/mcpx/notes")
+for bad in [door.base("-") + "/mcp?chat=aaa", door.base("aaa") + "/event", door.base("aaa") + "/llm/one/o",
+            door.base("aaa").replace("/aaa", "/bbb") + "/mcp?chat=bbb"]:
+    assert call(bad, ping)[0] == 401, bad
+for other in [b'{"jsonrpc": "2.0", "id": 7, "method": "tools/list"}', b'{"jsonrpc": "2.0", "method": "ping"}',
+              b'{"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "ping"}}', b"[" + ping + b"]",
+              b"[" * 1900, b"{}", b"", ping + b" " * 2000]:
+    assert call(door.base("aaa") + "/mcp?chat=aaa", other)[0] == 401, other[:60]
+assert call(door.base("aaa") + "/mcp?chat=aaa", ping, "PUT")[0] == 401 and not came
 door.running += [a, b]
+assert pinged(door.base("bbb") + "/mcpx/notes") and not came  # nor does a server that doesn't know pings get one
+listing = b'{"jsonrpc": "2.0", "id": 8, "method": "tools/list"}'
+assert call(door.base("aaa") + "/mcp?chat=aaa", listing) == (200, b"ok") and came[-1][2] == len(listing)
 assert call(door.base("aaa") + "/mcp?chat=aaa") == (200, b"ok") and came[-1][:2] == ("/mcp?chat=aaa", "Bearer ta")
 assert call(door.base("bbb") + "/mcpx/notes")[0] == 200 and came[-1][1] == "Bearer tb"
 n = len(came)

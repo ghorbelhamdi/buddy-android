@@ -431,10 +431,19 @@ final class Triggers implements ChatHub.Listener {
         }
         long now = SystemClock.elapsedRealtime();
         if (queue.isEmpty() || !active.isEmpty()) return;
+        if (SetupState.aside()) { // off for an app the user has open: they wait until Buddy is back
+            main.removeCallbacks(pumpLater);
+            main.postDelayed(pumpLater, 5000);
+            return;
+        }
         // with Phone control on, its service is how the agent works the phone
         String noService = Schedules.noScreen(app) ? SetupState.accessText(app, FullFeatures.ACCESS_LOG) : null;
         if (noService != null) {
-            while (!queue.isEmpty()) log(queue.poll(), "error", noService);
+            while (!queue.isEmpty()) {
+                Job q = queue.poll();
+                Rules.Rule r = Rules.find(app, q.rule.id); // (deleted or switched off meanwhile: nothing to say, see start)
+                if (r != null && r.on && Prefs.rulesOn(app)) notStarted(q, noService);
+            }
             return;
         }
         if (Schedules.occupied(ChatHub.get(app))) { // after Stop the queue waits out the minute
@@ -484,7 +493,7 @@ final class Triggers implements ChatHub.Listener {
         Sessions.Session bound = r.chat.isEmpty() ? null : ChatHub.get(app).sessions.find(r.chat);
         if (bound != null) r.backend = bound.backend;
         if (!SetupState.signedIn(app, r.backend)) {
-            log(j, "error", app.getString(R.string.rules_log_not_signed_in, Account.nameOf(r.backend)));
+            notStarted(j, app.getString(R.string.rules_log_not_signed_in, Account.nameOf(r.backend)));
             return;
         }
         if (j.heldUntil > 0) app.getSystemService(NotificationManager.class).cancel("rule_limit", j.key.hashCode());
@@ -502,13 +511,25 @@ final class Triggers implements ChatHub.Listener {
         String err = hub.sendFromRule(ses, shown(j), prompt(j));
         if (err != null) {
             active.remove(ses.id);
-            log(j, "error", err);
+            notStarted(j, err);
             return;
         }
+        app.getSystemService(NotificationManager.class).cancel("rule_error", j.key.hashCode()); // (see notStarted)
         ArrayDeque<Long> s = starts.get(j.key);
         if (s == null) starts.put(j.key, s = new ArrayDeque<>());
         s.add(SystemClock.elapsedRealtime());
         holdWake();
+    }
+
+    /**
+     * Its run couldn't start, so nobody handled these messages: the user hears why, not only the log. One notification
+     * per conversation: its next message replaces it, and its next run takes it away (as this one takes away the word
+     * that it waits for the hourly limit).
+     */
+    private void notStarted(Job j, String why) {
+        log(j, "error", why);
+        if (j.heldUntil > 0) app.getSystemService(NotificationManager.class).cancel("rule_limit", j.key.hashCode());
+        notifyNote(j, app.getString(R.string.rules_log_error, why), "rule_error");
     }
 
     private void finished(Job j, Sessions.Session s) {

@@ -1350,6 +1350,18 @@ final class ManualMic {
         row.setLayoutTransition(t);
     }
 
+    /**
+     * The row as a dictation leaves it, at once. Its words go into the box and are often sent in the same moment, so Send
+     * comes and goes (and live voice, which makes way for it in a chat with a team, goes and comes): with the row's
+     * fades, one would still be leaving while the other comes in. The fades are back for what follows.
+     */
+    static void settleRow(android.view.ViewGroup row) {
+        final android.animation.LayoutTransition t = row.getLayoutTransition();
+        if (t == null) return; // (settled already in this moment)
+        row.setLayoutTransition(null); // (this ends what still fades)
+        row.post(() -> row.setLayoutTransition(t));
+    }
+
     // ------------------------------------------------------------------ the mic's touch
 
     /** Tap and hold on this view (it keeps its OnClickListener for taps, which should call tap()). */

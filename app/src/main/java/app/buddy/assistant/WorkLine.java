@@ -25,7 +25,8 @@ import static app.buddy.assistant.Ui.*;
  * work, each a tile. In its place, while a model on this phone works, the engine's card (EngineUi.ChatCard), which folds
  * to its line. Once there is a live picture of the hidden screen or the page the agent works on, the card with it
  * (LiveCard), or this line with a tiny one while that is folded, until the run ends; what the engine does is its second
- * line then. What the agent does is in the chat itself: each step opens under its own row (WorkUi.Row).
+ * line then. What the agent does is in the chat itself: each step opens under its own row (WorkUi.Row). Only its search
+ * of the web isn't: a run that has one gets a card of its own here (WebUi.Card), with the picture and the engine in it.
  */
 final class WorkLine {
     interface Host {
@@ -39,6 +40,9 @@ final class WorkLine {
 
         /** A tap on the live picture, which is of this step. */
         void picture(Sessions.Msg m);
+
+        /** All the running run searched and read on the web opens over the chat, or closes. */
+        void web();
     }
 
     private static final long EVERY_MS = 1000;
@@ -54,6 +58,10 @@ final class WorkLine {
     /** The engine's card's place: away while there is a live picture, whatever the card itself does. */
     private final LinearLayout engineBox;
     private final LiveCard live;
+    private final WebUi.Card webCard;
+    /** The running run's search of the web while its card stands here, else null. */
+    private WebRun web;
+    private final WebUi.Kept kept = new WebUi.Kept();
     private final WorkPane pane;
     /** The latest step on the hidden screen or a page: the live picture is of it. */
     private Sessions.Msg pictureOf;
@@ -75,7 +83,10 @@ final class WorkLine {
     private final Map<String, Tile> tiles = new LinkedHashMap<>();
     private Dialog crewSheet;
     private TextView crewTitle;
-    private LinearLayout crewGrid;
+    private LinearLayout crewGrid, crewWeb;
+    /** The search of the web that sheet has a line for, or null; all of it is open over the chat. */
+    private WebRun crewRun;
+    private boolean webOpen;
     private String crewShown = "";
 
     WorkLine(Activity a, ChatHub hub, Sessions.Session ses, Host host) {
@@ -98,6 +109,8 @@ final class WorkLine {
         View.OnClickListener more = v -> {
             if (!crew(hub, ses).isEmpty()) crewSheet();
             // (an agent that tells of a command only once it has run has no command here: its processes are still there)
+            // (the search has no row in the chat: where its card has no room, the line opens it)
+            else if (ses.running && ses.cmd == null && web() != null) host.web();
             else if (ses.running && (ses.cmd != null || ses.dev && !ses.phoneStep)) host.command();
         };
         head.setOnClickListener(more);
@@ -125,6 +138,18 @@ final class WorkLine {
         live.fold.setOnClickListener(v -> fold(true));
         live.unfold.setOnClickListener(v -> fold(false));
         view.addView(live.view);
+        webCard = new WebUi.Card(a, () -> {
+            if (pictureOf != null) host.picture(pictureOf);
+        }, host::web, () -> {
+            if (ses.running && ses.cmd != null) host.command();
+            else host.web();
+        });
+        webCard.stop.setOnClickListener(v -> hub.stop(ses));
+        webCard.skip.setOnClickListener(v -> {
+            webCard.skip.setVisibility(View.GONE);
+            skip.performClick();
+        });
+        view.addView(webCard.view, full());
         // on the line: the picture where the spinner is, in a place wide enough for a finger, and the button before Stop
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44));
         pp.setMarginStart(-dp(a, 12));
@@ -194,12 +219,29 @@ final class WorkLine {
         // (its own request's, as the card: while another chat's is answered this one waits, and says so below)
         String engine = OnPhone.chat(ses) && ses.open.isEmpty() ? OnPhone.workLine(c, ses.id) : null;
         if (engine != null) return engine;
+        String waits = waits(c, ses);
+        return waits != null ? waits : ses.status.isEmpty() ? c.getString(R.string.chat_working) : ses.status;
+    }
+
+    /**
+     * What is said instead of what the agent searches: it stops, a card waits for the user, or it waits itself, also to
+     * try a failed request again (not while the engine on this phone works for it, which says so); null when none of these.
+     */
+    static String urgent(Context c, Sessions.Session ses, boolean engine) {
+        if (stopping(ses)) return c.getString(R.string.hub_stopping);
+        if (needs(ses)) return c.getString(R.string.work_waiting_you);
+        if (engine) return null;
+        String waits = waits(c, ses); // (first, as in line)
+        ApiRetry retry = ses.retry;
+        return waits == null && retry != null && retry.stands(ses.status) ? retry.line : waits;
+    }
+
+    /** That its server can't be reached, or that it waits for its model's answer; null when neither. */
+    private static String waits(Context c, Sessions.Session ses) {
         String lost = cantReach(ses);
         if (lost != null) return c.getString(VpnHint.off(lost) ? R.string.chat_cant_reach_vpn : R.string.chat_cant_reach, lost);
         long quiet = waitingModel(ses);
-        if (quiet >= QUIET_MS)
-            return c.getString(R.string.chat_waiting_model, ses.brainName(), Rules.Rule.duration(c, (int) (quiet / 1000)));
-        return ses.status.isEmpty() ? c.getString(R.string.chat_working) : ses.status;
+        return quiet < QUIET_MS ? null : c.getString(R.string.chat_waiting_model, ses.brainName(), Rules.Rule.duration(c, (int) (quiet / 1000)));
     }
 
     /** How long the chat's agent has been waiting for its model's answer (ms), or 0 when it isn't. */
@@ -207,7 +249,8 @@ final class WorkLine {
         if (!ses.running || ses.streamAt <= 0 || !ses.open.isEmpty()) return 0;
         if (BuddyCore.get().cards().pendingChat() == ses) return 0; // (a card waits for the user)
         // (some agents tell of a call of Buddy's tools only once it is over)
-        return Math.max(0, SystemClock.elapsedRealtime() - Math.max(ses.streamAt, Tools.lastCall(ses.id)));
+        return Math.max(0, SystemClock.elapsedRealtime()
+                - ApiRetry.waitingSince(Math.max(ses.streamAt, Tools.lastCall(ses.id)), ses.retry));
     }
 
     /** The service whose server the chat's agent can't reach, or null (also while a step runs: the line is that step's). */
@@ -243,7 +286,7 @@ final class WorkLine {
     }
 
     /** For how long the chat's agent has worked, or "". */
-    private static String ran(Context c, Sessions.Session ses) {
+    static String ran(Context c, Sessions.Session ses) {
         return ses.running && ses.runFrom > 0 ? WorkUi.time(c, SystemClock.elapsedRealtime() - ses.runFrom) : "";
     }
 
@@ -297,6 +340,7 @@ final class WorkLine {
         List<Sessions.Session> crew = crew(hub, ses);
         head.stop.setText(a.getString(stopLabel(crew)));
         live.stop.setText(head.stop.getText());
+        webCard.stop.setText(head.stop.getText());
         arrange();
         words(crew);
         if (crewSheet != null && crew.isEmpty()) crewSheet.dismiss();
@@ -311,9 +355,14 @@ final class WorkLine {
         say(a, hub, ses, what, engineNow != null ? engineNow.line : timed || pictured ? ran(a, ses) : "", crew, head);
         head.time.setTextColor(engineNow != null && engineNow.warm ? WARN : MUTED);
         if (pictured) live.say(head);
+        if (web != null) {
+            EngineUi.Status engineSays = engineLive ? engine.status : null;
+            webCard.say(web, urgent(a, ses, engineSays != null), !stopping(ses) && needs(ses), engineSays, ran(a, ses), pictured ? pictureOf : null, opens(pictureOf));
+        }
         if (crewSheet != null && crewTitle != null) { // (its heading and members as the team is now: one that started since comes in)
             crewTitle.setText(words(a, hub, ses, line, timed, crew));
             fillCrew(crew);
+            fillWeb();
         }
     }
 
@@ -337,6 +386,29 @@ final class WorkLine {
         to.post(() -> to.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
     }
 
+    /** The live picture of this step can be opened big: the page is still in the background browser, or it is the phone's. */
+    private boolean opens(Sessions.Msg m) {
+        return m != null && WorkUi.Row.onScreen(m.work) && (m.work.kind != Work.WEB || Browser.hasTab(Browser.key(ses.id)));
+    }
+
+    /** The running run's search of the web, or null. */
+    private WebRun web() {
+        return ses.running ? kept.of(ses, WebUi.turn(ses, WebUi.first(ses), true)) : null;
+    }
+
+    /** All of it is open over the chat, or closed: the card's arrow does the other. */
+    void webOpen(boolean on) {
+        webOpen = on;
+        webCard.open(on);
+    }
+
+    /** A screen reader goes on at the arrow that opened it, if it is still there. */
+    boolean focusWeb() {
+        if (web == null || view.getVisibility() != View.VISIBLE) return false;
+        webCard.focusList();
+        return true;
+    }
+
     /** What stands here now: the line, the engine's card, or the live picture's card (or the line with it, folded). */
     private void arrange() {
         if (!ses.running) {
@@ -344,15 +416,19 @@ final class WorkLine {
             pictureOf = null;
         }
         pictured = ses.running && pane.of(ses.runFrom);
-        boolean folded = pictured && (low || FOLDED.contains(ses.id)), card = pictured && !folded, next = skip.getVisibility() == View.VISIBLE;
-        head.setVisibility(card || !pictured && engineLive ? View.GONE : View.VISIBLE);
-        engineBox.setVisibility(pictured ? View.GONE : View.VISIBLE);
+        web = low || !webCard.fits() || !crew(hub, ses).isEmpty() ? null : web();
+        boolean folded = web == null && pictured && (low || FOLDED.contains(ses.id)), card = web == null && pictured && !folded, next = skip.getVisibility() == View.VISIBLE;
+        head.setVisibility(web != null || card || !pictured && engineLive ? View.GONE : View.VISIBLE);
+        engineBox.setVisibility(web != null || pictured ? View.GONE : View.VISIBLE);
+        webCard.view.setVisibility(web != null ? View.VISIBLE : View.GONE);
+        webCard.skip.setVisibility(next ? View.VISIBLE : View.GONE);
         live.view.setVisibility(card ? View.VISIBLE : View.GONE);
         head.pictured(pictured);
         live.tiny.setVisibility(folded ? View.VISIBLE : View.GONE);
         // (not where it can't open, nor beside Next or a long Stop all on a narrow screen: there is no room for both)
         live.unfold.setVisibility(folded && !low && !next && roomToUnfold() ? View.VISIBLE : View.GONE);
-        live.folded(folded);
+        if (web != null) live.lend(webCard.place);
+        else live.folded(folded);
         live.next(next);
     }
 
@@ -440,15 +516,36 @@ final class WorkLine {
         box.addView(crewGrid, gp);
         crewShown = "";
         fillCrew(crew(hub, ses));
+        crewWeb = column(a);
+        box.addView(crewWeb, full());
+        crewRun = null;
+        fillWeb();
         crewSheet = bottomSheet(a, box);
         crewSheet.setOnDismissListener(d -> {
             rest();
             tiles.clear();
             crewSheet = null;
-            crewGrid = null;
+            crewGrid = crewWeb = null;
             crewTitle = null;
         });
         crewSheet.show();
+    }
+
+    /** What the leader itself searches on the web: no rows in the chat have it, and no card here while its team works. */
+    private void fillWeb() {
+        WebRun r = web();
+        if (r == crewRun || crewWeb == null) return;
+        crewRun = r;
+        crewWeb.removeAllViews();
+        if (r == null) return;
+        View v = WebUi.line(a, r, "", () -> {
+            if (crewSheet != null) crewSheet.dismiss();
+            if (!webOpen) host.web();
+        });
+        v.setBackground(outlined(a, CARD, 22, OUTLINE, 1));
+        LinearLayout.LayoutParams p = full();
+        p.topMargin = dp(a, 12);
+        crewWeb.addView(v, p);
     }
 
     /** The tiles for the leader (while it works) and the members at work; made again when that changes. */

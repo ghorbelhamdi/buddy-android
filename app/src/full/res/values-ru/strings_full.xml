@@ -17,7 +17,7 @@
     <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
     <string name="onboarding_access_privacy_opencode">С телефона ничего не передаётся, кроме того, что %1$s отправляет провайдеру модели, чтобы ответить вам. Отправка, публикация, покупка и удаление всегда требуют вашего подтверждения.</string>
     <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
-    <string name="onboarding_access_list_hint">В списке: «Скачанные приложения» → «Помощник Buddy» → включите.</string>
+    <string name="onboarding_access_list_hint">В списке: «Скачанные приложения» (или «Установленные приложения») → «Помощник Buddy» → включите.</string>
     <string name="onboarding_access_open">Открыть настройки специальных возможностей</string>
     <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
     <string name="onboarding_access_greyed_title">Переключатель неактивен?</string>
@@ -71,6 +71,7 @@
     <string name="update_up_to_date">Buddy %1$s — последняя версия.</string>
     <!-- Under the sheet title. %1$s = the installed version number. -->
     <string name="update_sheet_text">У вас версия %1$s. После обновления сохранятся ваши чаты, настройки и входы в аккаунты.</string>
+    <string name="update_about">Об этом выпуске</string>
     <!-- Sheet button (half width): close without updating. -->
     <string name="update_later">Позже</string>
     <!-- On the Update button while the new version downloads. -->
@@ -227,10 +228,51 @@
     <string name="setup_live_continue_info">Вкл.: живой голос продолжает ваш последний чат с этим агентом. Выкл.: каждый раз новый чат.</string>
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Управление телефоном</string>
-    <string name="phone_control_info">Разрешить агентам читать содержимое экрана, нажимать и вводить текст, а также показывать плавающий значок. Чат и вложения работают и при отключённой функции.</string>
+    <string name="phone_control_info">Разрешить агентам читать содержимое экрана, нажимать и вводить текст, а также показывать плавающий значок. Чат и вложения работают и при отключённой функции. Если какое-то приложение её не принимает, отключите её здесь или плиткой в быстрых настройках (сначала добавьте её туда).</string>
     <string name="phone_control_short">Агенты могут читать, нажимать и печатать за вас</string>
     <string name="chat_only">Продолжить только с чатом</string>
     <string name="phone_control_off">Управление телефоном отключено в настройках Buddy.</string>
+    <string name="phone_control_off_title">Управление телефоном отключено</string>
+    <string name="phone_control_off_notice">Чаты по-прежнему работают.</string>
+    <string name="aside_title">Приложения, которым нужно отключение Buddy</string>
+    <string name="aside_row">Для банковских приложений, которые не открываются при включённом Buddy</string>
+    <string name="aside_intro">Многие банковские и платёжные приложения отказываются открываться или входить в аккаунт, пока приложение вроде Buddy может читать экран и нажимать на него. Выберите такие приложения здесь. Когда вы откроете одно из них, Buddy действительно отключится: его служба специальных возможностей, пузырёк и скрытые экраны. Затем он откроет приложение заново с самого начала, потому что оно могло уже проверить. Приложение всё равно может отказать по другим причинам.</string>
+    <string name="aside_way_itself">Buddy возвращается сам после того, как вы вышли из приложения или закрыли его, или когда экран выключен. Время вы задаёте ниже.</string>
+    <string name="aside_way_dark">Сейчас Buddy не видит, когда вы выходите из приложения. Он вернётся, когда экран будет выключен столько, сколько задано ниже, или когда вы нажмёте «Включить сейчас» в его уведомлении.</string>
+    <string name="aside_way_hand">Сейчас на этом телефоне Buddy может отключиться, но не включиться снова: его уведомление откроет настройки специальных возможностей Android. Пока вы не включите его там, ни чат, ни задача не смогут начаться. Если работает фоновый режим, он возвращается сам.</string>
+    <string name="aside_back">Когда Buddy возвращается</string>
+    <string name="aside_back_left">После выхода из приложения</string>
+    <string name="aside_back_left_sub">Время на код из сообщений или другое приложение между делом</string>
+    <string name="aside_back_closed">После закрытия приложения</string>
+    <string name="aside_back_dark">При выключенном экране</string>
+    <string name="aside_back_info">От 0 до 60 минут. При 0 Buddy возвращается сразу.</string>
+    <string name="aside_at_once">Сразу</string>
+    <string name="aside_unit_seconds">Секунды</string>
+    <string name="aside_unit_minutes">Минуты</string>
+    <string name="aside_hint">Выбирайте только те приложения, которые действительно отказывают. Приложение, открытое заново, теряет то, что вы в нём ввели, а на ссылку, которая его открыла, нужно нажать ещё раз. В выбранных приложениях агенты работать не могут.</string>
+    <string name="aside_mcp">Buddy MCP всё ещё включён: если фоновый режим не запущен, отключить его можете только вы, в настройках специальных возможностей Android.</string>
+    <string name="aside_mcp_list">Buddy MCP не знает этого списка: пока он включён, например после «Включить сейчас», агенты, которые им пользуются, могут работать и в этих приложениях.</string>
+    <string name="aside_others">Другие включённые службы специальных возможностей: %1$d. Приложение может отказать и из-за них; Buddy их не трогает.</string>
+    <string name="aside_picked">Buddy отключается для</string>
+    <string name="aside_money">Похожи на банковские или платёжные</string>
+    <string name="aside_rest">Другие приложения</string>
+    <string name="aside_still">Если приложение всё ещё отказывает</string>
+    <string name="aside_debug">Отключать и отладку по USB</string>
+    <string name="aside_debug_info">Для приложений, которые отказывают и при включённой отладке. Потом Buddy включит её снова; если за это время фоновый режим остановится, она может остаться выключенной, пока вы не запустите его опять. Сама отладка при этом может продолжаться через функцию «Отладка по Wi-Fi», которую Buddy при необходимости для этого включает: приложение может увидеть и это. Некоторые приложения отказывают и при включённом разделе «Для разработчиков»: этот переключатель за вами.</string>
+    <string name="aside_debug_cant">Buddy может отключать и отладку по USB, но только там, где точно сможет включить её снова: при работающем фоновом режиме, на Android 17 или новее. Если приложение отказывает из-за неё, отключите её сами в разделе «Для разработчиков»; после этого фоновому режиму понадобится «Запустить сейчас».</string>
+    <string name="aside_toast">Buddy отключается для %1$s и открывает приложение заново</string>
+    <string name="aside_off_for">Отключён для %1$s</string>
+    <string name="aside_notice">Buddy отключён для %1$s</string>
+    <string name="aside_notice_itself">Он вернётся, когда вы выйдете из приложения</string>
+    <string name="aside_notice_dark">Он вернётся, когда экран погаснет</string>
+    <string name="aside_notice_hand">Нажмите, чтобы снова включить его в настройках Android</string>
+    <string name="aside_on">Включить сейчас</string>
+    <string name="aside_always">Всегда для %1$s</string>
+    <string name="aside_stuck">Buddy всё ещё отключён</string>
+    <string name="aside_stuck_text">Он отключился для %1$s и не смог включиться снова. Нажмите, чтобы включить его.</string>
+    <string name="aside_run">Buddy отключён, пока вы пользуетесь приложением, которому это нужно, поэтому агенты не могут управлять телефоном. Чтобы сразу его использовать, нажмите «Включить сейчас» в его уведомлении.</string>
+    <string name="aside_chat_wait">Ожидание: Buddy отключён из-за приложения, которое у вас открыто</string>
+    <string name="aside_chat_back">Buddy вернулся, задача продолжается</string>
     <string name="setup_chat_bubble">Пузырёк чата</string>
     <!-- ✕ is the close target that appears while dragging the bubble. -->
     <string name="setup_chat_bubble_info">Отображается поверх других приложений. Чтобы скрыть пузырёк, перетащите его на ✕; карточки подтверждения всё равно появятся, когда агенту понадобится ваше согласие.</string>
@@ -299,6 +341,7 @@
     <string name="background_row">Агенты работают на отдельном экране, пока вы пользуетесь телефоном</string>
     <string name="background_intro">В фоновом режиме агент работает на отдельном экране, которого вы не видите. Ваш экран, клавиатура и кнопка «Назад» остаются у вас, а работа продолжается и на заблокированном телефоне.</string>
     <string name="background_how">Android позволяет создать такой экран только через функцию «Отладка по Wi-Fi», поэтому Buddy один раз подключается к ней прямо на этом телефоне. Компьютер не нужен.</string>
+    <string name="background_first">В первый раз: включите раздел «Для разработчиков». Найдите в настройках Android «Номер сборки» и нажмите на него 7 раз.</string>
     <string name="background_step1">1. Нажмите «Настроить». Buddy откроет раздел «Для разработчиков» и сам найдёт пункт «Отладка по Wi-Fi».</string>
     <string name="background_step2">2. Buddy включит отладку по Wi-Fi (телефон должен быть подключён к Wi-Fi) и откроет «Подключить устройство с помощью кода подключения».</string>
     <string name="background_step3">3. Он считает код, подключится и вернёт вас сюда. Если он где-то остановится, сделайте этот шаг сами — Buddy продолжит.</string>
@@ -318,6 +361,7 @@
     <string name="background_keep">Чтобы он работал</string>
     <string name="background_restart_short">Один раз нужен Wi-Fi</string>
     <string name="debug_lock_short">Buddy включает её снова, когда Android её отключает</string>
+    <string name="debug_lock_not_needed">Не нужна, пока открыт порт «Без Wi-Fi»</string>
     <string name="background_fixed_short">Открывает порт, доступный другим в вашей сети, но войти можно только с ключом Buddy</string>
     <string name="background_shell_short">Прочитанное сообщение или страница может попытаться их обмануть</string>
     <string name="background_shell_ask_short">Если выключить, между обманутым агентом и вашим телефоном ничего не стоит</string>
@@ -353,6 +397,9 @@
     <string name="chat_background_info">Агент работает на отдельном экране, а вы продолжаете пользоваться телефоном. Шаг, где нужны вы, например вход в аккаунт, появится на вашем экране.</string>
     <string name="background_preview">Фоновый экран</string>
     <string name="background_show">Показать на моём экране</string>
+    <string name="background_back">Вернуть в фон</string>
+    <string name="background_on_yours">На вашем экране</string>
+    <string name="background_back_busy">Сейчас выполняется шаг. Попробуйте ещё раз чуть позже.</string>
     <string name="background_usb_note">Buddy также включает отладку по USB. С ней вспомогательная программа продолжает работать, когда Wi-Fi пропадает и Android выключает отладку по Wi-Fi. Не выключайте её.</string>
     <string name="background_shell">Команды на телефоне</string>
     <string name="background_shell_switch">Агенты могут выполнять команды на телефоне</string>
@@ -400,7 +447,7 @@
     <string name="background_mute_info">Приложение на переднем плане скрытого экрана не издаёт звуков (например, видео, которое запускается само), если только оно не открыто и на вашем экране. Buddy возвращает ему звук, когда оно уходит со скрытого экрана, и никогда не трогает приложения, звук которых вы выключили сами. Нужен запущенный помощник.</string>
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Не выключать отладку по Wi-Fi</string>
-    <string name="debug_lock_info">Если телефон её выключит, Buddy включит её снова (в сети Wi-Fi), чтобы помощник всегда мог запуститься.</string>
+    <string name="debug_lock_info">Если телефон её выключит, Buddy включит её снова (в сети Wi-Fi), чтобы помощник всегда мог запуститься. Пока открыт порт «Без Wi-Fi», Buddy этого не делает: тогда она не нужна.</string>
     <string name="background_fixed">Без Wi-Fi</string>
     <string name="background_fixed_info">Некоторые телефоны останавливают вспомогательную программу, когда подключают или отключают кабель, а для нового запуска обычно нужен Wi-Fi. Если это включено, отладка телефона до его перезагрузки принимает подключения и на постоянном порту, и Buddy может запустить программу где угодно. Другие устройства в той же сети могут обратиться к этому порту, но для входа им нужен ключ Buddy. Если телефон спросит, разрешить ли отладку незнакомому устройству, откажите.</string>
     <string name="background_fixed_on">Порт открыт до перезагрузки телефона. До этого отладка по Wi-Fi может быть выключена. После перезагрузки вспомогательной программе один раз нужен Wi-Fi.</string>

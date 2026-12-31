@@ -38,11 +38,16 @@ public class BuddyService extends ScreenService {
 
     @Override
     void connected() {
+        Aside.connected(this); // (first: what asks whether Buddy is only away for a while gets a no from here on)
+        Aside.othersOn(this);
         bubble.show();
         bubble.setLocked(keyguardLocked());
         // Restoring a pending card can expand the panel. It must already know whether the phone is locked.
         BuddyCore.get().connected(this);
         PhoneControl.changed();
+        ScreenReturn.show();
+        TakeOver.connected(this);
+        main.postDelayed(() -> Aside.look(this), 500); // (an app that needs Buddy off may have come to the front meanwhile)
         if (!Prefs.onboarded(this)) main.postDelayed(this::showGuide, 600);
         DebugLock.start(this); // Wireless debugging back on when the phone switches it off
         // background mode's helper, when the phone was restarted and the user asked for that (not right away: the
@@ -63,6 +68,7 @@ public class BuddyService extends ScreenService {
         if (byUser) Background.afterRestart(this); // (it waits for the phone to be unlocked)
         bubble.setLocked(false);
         bubble.replayFace(); // an animated picture plays once each time the phone is unlocked (issue #68)
+        Aside.look(this);
     }
 
     @Override
@@ -74,6 +80,7 @@ public class BuddyService extends ScreenService {
     @Override
     void onWindowsChanged() {
         if (!Background.hiddenChats().isEmpty()) HiddenMute.check(this); // another app in front on a hidden screen?
+        Aside.look(this);
     }
 
     @Override
@@ -128,7 +135,7 @@ public class BuddyService extends ScreenService {
     private static final long LATE_BIND_MS = 15_000L;
     /** When the user last switched Phone control off (uptime ms). */
     private static volatile long offAt;
-    /** Buddy was switching its service on itself (the helper, or a write just before) when the user switched off. */
+    /** Buddy was switching its service on itself (the helper, a write just before, Aside) when the user switched off. */
     private static volatile boolean offDuringEnable;
 
     /**
@@ -142,6 +149,8 @@ public class BuddyService extends ScreenService {
     }
 
     static void turnOff(Context c) {
+        boolean aside = Aside.returning(); // (whoever was to put Buddy back may be doing so just now)
+        Aside.cancel(); // off for good now
         BuddyService s = get();
         // Android still lists the service without it being connected (an enable not bound yet, or a crash): it binds
         // it later by itself (at the latest after a restart of the phone), and only a connected service can take
@@ -149,7 +158,7 @@ public class BuddyService extends ScreenService {
         boolean listed = s == null && SetupState.accessibilityEnabled(c) && !unlist(c);
         long now = android.os.SystemClock.uptimeMillis();
         offAt = now;
-        offDuringEnable = helperRestoring.get() || restoredAt > 0 && now - restoredAt < LATE_BIND_MS;
+        offDuringEnable = aside || helperRestoring.get() || restoredAt > 0 && now - restoredAt < LATE_BIND_MS;
         Prefs.setPhoneControl(c, false);
         Prefs.setOffWhileListed(c, listed);
         checkOffList(c);
@@ -161,6 +170,7 @@ public class BuddyService extends ScreenService {
             BuddyCore.get().startSchedules();
         }
         BuddyCore.get().keepRunning();
+        BuddyCore.get().workNotice.update(); // (after a visit it was written before phone control was off)
         PhoneControl.changed();
     }
 
@@ -250,6 +260,7 @@ public class BuddyService extends ScreenService {
     static boolean restoreAccess(Context c, boolean requested) {
         try {
             if (get() != null) return false;
+            if (Aside.keepsOff()) return not("it is off for an app the user has open");
             if (!Prefs.accessWanted(c)) return not("it was switched off by you");
             boolean secure = c.checkSelfPermission(SECURE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
             if (!Background.setUp(c) && !(requested && secure)) return not("background mode isn't set up");
@@ -360,7 +371,7 @@ public class BuddyService extends ScreenService {
 
     /** restoreAccess put the service back within the last seconds: it may not have connected yet. */
     static boolean accessRestoring() {
-        return get() == null && (helperRestoring.get() // (the helper is being asked: Check Buddy waits for it)
+        return get() == null && (Aside.coming() || helperRestoring.get() // (the helper is being asked: Check Buddy waits for it)
                 || (restoredAt > 0 && android.os.SystemClock.uptimeMillis() - restoredAt < 5000));
     }
 
@@ -372,6 +383,7 @@ public class BuddyService extends ScreenService {
         } catch (Exception ignored) {
         }
         super.onDestroy();
+        Aside.unbound();
     }
 
     @Override
@@ -655,6 +667,32 @@ public class BuddyService extends ScreenService {
         return false;
     }
 
+    /** An outside session handed the real screen back: drop the chip if nothing else is using it (main thread). */
+    void releaseOutsideScreen() {
+        if (OutsideSessions.outsideWorkingOnRealScreen()) return;
+        for (Sessions.Session s : ChatHub.get(this).sessions.all) {
+            if (s.running && !Background.on(this, s.id)) return;
+        }
+        endControl();
+    }
+
+    /**
+     * An agent's app went back to its hidden screen (ScreenReturn, main thread): the phone's pause and the chip go, unless
+     * another agent uses the real screen, or waits in that pause for the user to give it back. (Not just any chat without background mode: one that only runs commands never
+     * ends a pause, which then ran out and stopped them all.)
+     */
+    void leftRealScreen() {
+        ChatHub hub = ChatHub.get(this);
+        if (ScreenTurn.inUse(android.os.SystemClock.elapsedRealtime(), k -> {
+            Sessions.Session s = hub.sessions.find(k);
+            return s == null ? OutsideSessions.outsideIsActive(k) : s.running;
+        })) return;
+        if (RunControl.paused() && RunControl.waiting()) return;
+        if (RunControl.paused()) RunControl.screenChanged(); // (the user used the screen: whoever comes to it next looks first)
+        RunControl.endPhonePause();
+        endControl();
+    }
+
     /** Agents waiting for the user to confirm an install (wait_for_install, update_buddy): touches are theirs. */
     volatile int installWaits;
 
@@ -710,6 +748,7 @@ public class BuddyService extends ScreenService {
     boolean passThrough(boolean on) {
         boolean dimmed = bubble.dimming();
         bubble.setPassThrough(on);
+        ScreenReturn.passThrough(on);
         return dimmed; // (the compact panel's dimming fades out first)
     }
 }

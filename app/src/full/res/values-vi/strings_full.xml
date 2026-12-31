@@ -17,7 +17,7 @@
     <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
     <string name="onboarding_access_privacy_opencode">Không có gì rời khỏi điện thoại, ngoại trừ những gì %1$s gửi tới nhà cung cấp mô hình để trả lời bạn. Gửi, đăng, mua và xóa luôn cần bạn đồng ý trước.</string>
     <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
-    <string name="onboarding_access_list_hint">Trong danh sách: Ứng dụng đã tải xuống → Trợ lý Buddy → bật lên.</string>
+    <string name="onboarding_access_list_hint">Trong danh sách: Ứng dụng đã tải xuống (hoặc Ứng dụng đã cài đặt) → Trợ lý Buddy → bật lên.</string>
     <string name="onboarding_access_open">Mở cài đặt hỗ trợ tiếp cận</string>
     <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
     <string name="onboarding_access_greyed_title">Công tắc bị mờ?</string>
@@ -71,6 +71,7 @@
     <string name="update_up_to_date">Buddy %1$s là bản mới nhất.</string>
     <!-- Under the sheet title. %1$s = the installed version number. -->
     <string name="update_sheet_text">Bạn đang dùng %1$s. Cập nhật vẫn giữ các cuộc trò chuyện, cài đặt và đăng nhập của bạn.</string>
+    <string name="update_about">Về bản phát hành này</string>
     <!-- Sheet button (half width): close without updating. -->
     <string name="update_later">Để sau</string>
     <!-- On the Update button while the new version downloads. -->
@@ -230,10 +231,51 @@
     <string name="setup_live_continue_info">Bật: giọng nói trực tiếp tiếp tục cuộc trò chuyện mới nhất với tác tử đó. Tắt: mỗi lần một cuộc trò chuyện mới.</string>
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Điều khiển điện thoại</string>
-    <string name="phone_control_info">Cho phép các tác nhân đọc, nhấn và nhập trên màn hình, đồng thời hiển thị bong bóng nổi. Bạn vẫn có thể trò chuyện và gửi tệp đính kèm khi tắt tùy chọn này.</string>
+    <string name="phone_control_info">Cho phép các tác nhân đọc, nhấn và nhập trên màn hình, đồng thời hiển thị bong bóng nổi. Bạn vẫn có thể trò chuyện và gửi tệp đính kèm khi tắt tùy chọn này. Khi một ứng dụng không chấp nhận, hãy tắt ở đây hoặc bằng ô trong Cài đặt nhanh (cần thêm ô vào đó trước).</string>
     <string name="phone_control_short">Agent có thể đọc, nhấn và gõ thay bạn</string>
     <string name="chat_only">Tiếp tục chỉ với tính năng trò chuyện</string>
     <string name="phone_control_off">Tính năng điều khiển điện thoại đang tắt trong phần cài đặt của Buddy.</string>
+    <string name="phone_control_off_title">Tính năng điều khiển điện thoại đang tắt</string>
+    <string name="phone_control_off_notice">Các cuộc trò chuyện vẫn dùng được.</string>
+    <string name="aside_title">Ứng dụng cần tắt Buddy</string>
+    <string name="aside_row">Dành cho ứng dụng ngân hàng không chịu mở khi Buddy đang bật</string>
+    <string name="aside_intro">Nhiều ứng dụng ngân hàng và thanh toán không chịu mở hoặc đăng nhập khi một ứng dụng như Buddy có thể đọc và nhấn trên màn hình. Hãy chọn những ứng dụng đó ở đây. Khi bạn mở một trong số đó, Buddy thực sự tự tắt: dịch vụ hỗ trợ tiếp cận, bong bóng và các màn hình ẩn của nó. Sau đó Buddy mở lại ứng dụng từ đầu, vì ứng dụng có thể đã kiểm tra rồi. Ứng dụng vẫn có thể từ chối vì lý do khác.</string>
+    <string name="aside_way_itself">Buddy tự quay lại sau khi bạn rời hoặc đóng ứng dụng, hoặc khi màn hình tắt. Bạn đặt thời gian ở bên dưới.</string>
+    <string name="aside_way_dark">Hiện Buddy không biết được khi nào bạn rời ứng dụng. Buddy quay lại khi màn hình đã tắt đủ thời gian đặt ở bên dưới, hoặc khi bạn nhấn Bật ngay trong thông báo của nó.</string>
+    <string name="aside_way_hand">Hiện Buddy có thể tự tắt trên điện thoại này nhưng không tự bật lại được: thông báo của nó đưa bạn đến cài đặt hỗ trợ tiếp cận của Android. Cho đến khi bạn bật Buddy ở đó, không cuộc trò chuyện hay tác vụ nào bắt đầu được. Khi chế độ nền đang chạy, Buddy tự quay lại.</string>
+    <string name="aside_back">Khi nào Buddy quay lại</string>
+    <string name="aside_back_left">Sau khi bạn rời ứng dụng</string>
+    <string name="aside_back_left_sub">Thời gian để lấy mã từ tin nhắn hoặc mở ứng dụng khác giữa chừng</string>
+    <string name="aside_back_closed">Sau khi bạn đóng ứng dụng</string>
+    <string name="aside_back_dark">Khi màn hình tắt</string>
+    <string name="aside_back_info">Từ 0 đến 60 phút. Với 0, Buddy quay lại ngay.</string>
+    <string name="aside_at_once">Ngay</string>
+    <string name="aside_unit_seconds">Giây</string>
+    <string name="aside_unit_minutes">Phút</string>
+    <string name="aside_hint">Chỉ chọn những ứng dụng thực sự từ chối. Ứng dụng được mở lại sẽ mất những gì bạn đã nhập trong đó, và bạn phải nhấn lại liên kết đã mở nó. Các tác nhân không thể làm việc trong những ứng dụng bạn chọn.</string>
+    <string name="aside_mcp">Buddy MCP vẫn đang bật: khi chế độ nền không chạy, chỉ bạn mới tắt được, trong cài đặt hỗ trợ tiếp cận của Android.</string>
+    <string name="aside_mcp_list">Buddy MCP không biết danh sách này: khi nó đang bật, chẳng hạn sau khi nhấn Bật ngay, các tác nhân dùng nó cũng truy cập được những ứng dụng này.</string>
+    <string name="aside_others">Các dịch vụ hỗ trợ tiếp cận khác đang bật: %1$d. Ứng dụng cũng có thể từ chối vì chúng; Buddy không động đến chúng.</string>
+    <string name="aside_picked">Buddy tắt cho</string>
+    <string name="aside_money">Có vẻ là ứng dụng ngân hàng hoặc thanh toán</string>
+    <string name="aside_rest">Ứng dụng khác</string>
+    <string name="aside_still">Nếu ứng dụng vẫn từ chối</string>
+    <string name="aside_debug">Tắt cả Gỡ lỗi qua USB</string>
+    <string name="aside_debug_info">Dành cho ứng dụng cũng từ chối khi tính năng này đang bật. Sau đó Buddy bật lại; nếu trong lúc đó chế độ nền dừng, tính năng này có thể vẫn tắt cho đến khi bạn khởi động lại chế độ nền. Trong lúc đó, việc gỡ lỗi vẫn có thể tiếp tục qua Gỡ lỗi qua Wi-Fi, tính năng mà Buddy bật lên cho việc này nếu cần: ứng dụng cũng thấy được điều đó. Một số ứng dụng cũng từ chối khi Tuỳ chọn cho nhà phát triển đang bật: công tắc đó là do bạn quyết định.</string>
+    <string name="aside_debug_cant">Buddy cũng có thể tắt Gỡ lỗi qua USB, nhưng chỉ khi chắc chắn bật lại được: khi chế độ nền đang chạy, trên Android 17 trở lên. Nếu ứng dụng từ chối vì tính năng này, hãy tự tắt trong Tuỳ chọn cho nhà phát triển; sau đó chế độ nền cần Khởi động ngay.</string>
+    <string name="aside_toast">Buddy tự tắt cho %1$s và mở lại ứng dụng</string>
+    <string name="aside_off_for">Tắt cho %1$s</string>
+    <string name="aside_notice">Buddy đang tắt cho %1$s</string>
+    <string name="aside_notice_itself">Buddy quay lại sau khi bạn rời ứng dụng</string>
+    <string name="aside_notice_dark">Buddy quay lại khi màn hình tắt</string>
+    <string name="aside_notice_hand">Nhấn để bật lại trong cài đặt Android</string>
+    <string name="aside_on">Bật ngay</string>
+    <string name="aside_always">Luôn cho %1$s</string>
+    <string name="aside_stuck">Buddy vẫn đang tắt</string>
+    <string name="aside_stuck_text">Buddy đã tắt cho %1$s và không tự bật lại được. Nhấn để bật.</string>
+    <string name="aside_run">Buddy đang tắt trong khi bạn dùng một ứng dụng cần tắt Buddy, nên các tác nhân không truy cập được điện thoại. Nhấn Bật ngay trong thông báo của nó để dùng ngay.</string>
+    <string name="aside_chat_wait">Đang chờ: Buddy đang tắt vì một ứng dụng bạn đang mở</string>
+    <string name="aside_chat_back">Buddy đã quay lại, tác vụ tiếp tục</string>
     <string name="setup_chat_bubble">Bong bóng trò chuyện</string>
     <!-- ✕ is the close target that appears while dragging the bubble. -->
     <string name="setup_chat_bubble_info">Nổi trên các ứng dụng khác. Kéo nó vào dấu ✕ để ẩn; thẻ duyệt vẫn bật lên khi agent cần bạn đồng ý.</string>
@@ -304,6 +346,7 @@
     <string name="background_row">Agent làm việc trên màn hình riêng trong khi bạn dùng điện thoại</string>
     <string name="background_intro">Ở chế độ nền, agent làm việc trên một màn hình riêng mà bạn không nhìn thấy. Màn hình, bàn phím và nút Quay lại vẫn là của bạn, và agent vẫn chạy tiếp khi điện thoại đã khóa.</string>
     <string name="background_how">Android chỉ cho phép tính năng Gỡ lỗi qua Wi-Fi tạo màn hình như vậy, nên Buddy ghép nối với tính năng này một lần, ngay trên điện thoại này. Không cần máy tính.</string>
+    <string name="background_first">Lần đầu: bật Tuỳ chọn cho nhà phát triển. Tìm “Số bản dựng” trong phần Cài đặt của Android rồi nhấn vào đó 7 lần.</string>
     <string name="background_step1">1. Nhấn Thiết lập. Buddy mở Tuỳ chọn cho nhà phát triển và tìm Gỡ lỗi qua Wi-Fi giúp bạn.</string>
     <string name="background_step2">2. Buddy bật Gỡ lỗi qua Wi-Fi (phải đang kết nối Wi-Fi) và mở “Ghép nối thiết bị bằng mã ghép nối”.</string>
     <string name="background_step3">3. Buddy đọc mã, ghép nối rồi đưa bạn về lại đây. Nếu bị dừng ở đâu đó, bạn tự làm bước ấy và Buddy sẽ làm tiếp.</string>
@@ -323,6 +366,7 @@
     <string name="background_keep">Giữ cho chạy</string>
     <string name="background_restart_short">Cần Wi-Fi một lần</string>
     <string name="debug_lock_short">Buddy bật lại khi Android tắt đi</string>
+    <string name="debug_lock_not_needed">Không cần khi cổng của “Khi không có Wi-Fi” đang mở</string>
     <string name="background_fixed_short">Mở một cổng mà người khác trong mạng có thể tới, nhưng chỉ khóa của Buddy vào được</string>
     <string name="background_shell_short">Tin nhắn hoặc trang chúng đọc có thể tìm cách đánh lừa chúng</string>
     <string name="background_shell_ask_short">Khi tắt, không có gì chắn giữa một agent bị lừa và điện thoại của bạn</string>
@@ -358,6 +402,9 @@
     <string name="chat_background_info">Agent dùng một màn hình riêng, còn bạn vẫn dùng điện thoại như thường. Bước nào cần bạn, như đăng nhập, sẽ hiện trên màn hình của bạn.</string>
     <string name="background_preview">Màn hình chạy nền</string>
     <string name="background_show">Hiện trên màn hình của tôi</string>
+    <string name="background_back">Đưa về chạy nền</string>
+    <string name="background_on_yours">Trên màn hình của bạn</string>
+    <string name="background_back_busy">Đang thực hiện dở một bước. Hãy thử lại sau giây lát.</string>
     <string name="background_usb_note">Buddy cũng bật Gỡ lỗi qua USB. Nhờ đó, trình trợ giúp vẫn chạy khi mất Wi-Fi và Android tắt Gỡ lỗi qua Wi-Fi. Hãy cứ để bật.</string>
     <string name="background_shell">Lệnh trên điện thoại</string>
     <string name="background_shell_switch">Agent được chạy lệnh trên điện thoại</string>
@@ -402,7 +449,7 @@
     <string name="background_mute_info">Ứng dụng ở phía trước trên màn hình ẩn sẽ không phát ra âm thanh (ví dụ video tự phát), trừ khi nó cũng ở trên màn hình của bạn. Buddy trả lại âm thanh khi ứng dụng rời màn hình ẩn, và không bao giờ đụng đến ứng dụng mà bạn tự tắt tiếng. Cần trình trợ giúp đang chạy.</string>
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Giữ gỡ lỗi không dây luôn bật</string>
-    <string name="debug_lock_info">Khi điện thoại tắt nó, Buddy bật lại (khi có Wi-Fi), để trình trợ giúp luôn khởi động lại được.</string>
+    <string name="debug_lock_info">Khi điện thoại tắt nó, Buddy bật lại (khi có Wi-Fi), để trình trợ giúp luôn khởi động lại được. Buddy không làm vậy khi cổng của “Khi không có Wi-Fi” đang mở: lúc đó không cần đến.</string>
     <string name="background_fixed">Khi không có Wi-Fi</string>
     <string name="background_fixed_info">Một số điện thoại dừng trình trợ giúp khi cắm hoặc rút cáp, và để khởi động lại nó thường cần Wi-Fi. Khi bật mục này, tính năng gỡ lỗi của điện thoại cũng nhận kết nối trên một cổng cố định cho đến khi điện thoại khởi động lại, nên Buddy có thể khởi động trình trợ giúp ở bất cứ đâu. Các thiết bị khác trong cùng mạng có thể truy cập cổng này, nhưng cần khóa của Buddy mới vào được. Nếu điện thoại hỏi có cho phép gỡ lỗi với một thiết bị lạ không, hãy từ chối.</string>
     <string name="background_fixed_on">Cổng mở cho đến khi điện thoại khởi động lại. Cho đến lúc đó, gỡ lỗi không dây có thể tắt. Sau đó, trình trợ giúp cần Wi-Fi một lần.</string>

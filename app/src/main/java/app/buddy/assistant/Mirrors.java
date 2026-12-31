@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets;
  * the mirror's npm registry where one is named, and there the registry itself vouches for the packages. Buddy's Linux
  * then asks the phone's own DNS servers first.
  *
+ * With one in mainland China, the models for this phone come from ModelScope where it has the same files (modelScope).
+ *
  * The ones offered were tested from outside (2026-11-15): each serves the image with the right SHA-256, the v3.24
  * and edge indexes; the npm mirrors gave the same versions and integrity hashes as npm's own for Codex and OpenCode.
  */
@@ -73,6 +75,16 @@ final class Mirrors {
 
     static boolean on(Context c) {
         return !current(c).id.isEmpty();
+    }
+
+    /** Does it stand for mainland China, where Hugging Face can't be reached? The models come from ModelScope first then. */
+    static boolean modelScope(Context c) {
+        return current(c).region == R.string.setup_mirror_china;
+    }
+
+    /** What says that a model comes from Hugging Face, with where it comes from now added when that is ModelScope. */
+    static String source(Context c, String said) {
+        return modelScope(c) ? said + " " + c.getString(R.string.setup_mirror_models) : said;
     }
 
     /** The Alpine address to download from, without a slash at its end. */

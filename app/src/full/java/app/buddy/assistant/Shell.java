@@ -57,10 +57,14 @@ import java.util.Map;
  * One request per connection, lines of UTF-8: the command and its arguments, separated by tabs. The answer is
  * "OK …" or "ERR …" in one line; `frame` and `exec` answer "OK <bytes>" followed by that many bytes (a JPEG; the
  * exit code, a line break and the output).
+ *
+ * `aside` is the user's own way out: they opened an app that refuses to run beside Buddy. The helper takes Buddy out of
+ * Android's list of accessibility services, opens that app anew, does nothing else for anyone until the user has left it
+ * (AsideWatch), and puts Buddy back.
  */
 public final class Shell {
     /** Raised when the protocol changes: Buddy restarts a helper that answers another number. */
-    static final int VERSION = 17; // (17: both sides prove the key on every connection; 16: a refused touch is tried once more; 15: virtual devices and "light"; "open" and "ping" name a display's power, issue #91)
+    static final int VERSION = 20; // (20: "off"; 19: "aside" and "back", with the user's times; 17: both sides prove the key on every connection; 16: a refused touch is tried once more; 15: virtual devices and "light"; "open" and "ping" name a display's power, issue #91)
     /** A chat's display goes when nothing was asked of it for this long (Buddy keeps the ones in use alive). */
     private static final long IDLE_MS = 10 * 60_000;
 
@@ -124,6 +128,8 @@ public final class Shell {
     private static Handler frames;
     private static Object inputManager;
     private static Method inject, setDisplayId;
+    /** The Android user Buddy is installed for: its accessibility services and its apps. */
+    private static String user;
 
     private Shell() {
     }
@@ -131,6 +137,7 @@ public final class Shell {
     /** port, where Buddy gives out the key (HelperKeys), and the Android user Buddy is installed for. */
     public static void main(String[] a) throws Exception {
         final int port = Integer.parseInt(a[0]);
+        user = a[2];
         Looper.prepareMainLooper();
         try {
             dm = displayManager();
@@ -299,11 +306,12 @@ public final class Shell {
             byte[] body = null;
             String answer;
             try {
+                if (aside != null && !AsideWatch.may(a[0])) throw new Refused(ASIDE_SAYS);
                 if ("frame".equals(a[0])) {
                     body = frame(a[1], a.length > 2 ? Integer.parseInt(a[2]) : 0, a.length > 3 ? Integer.parseInt(a[3]) : 80);
                     answer = "OK " + body.length;
                 } else if ("exec".equals(a[0])) { // exec <seconds> <the command line, Base64>
-                    body = exec(Integer.parseInt(a[1]), new String(android.util.Base64.decode(a[2], android.util.Base64.NO_WRAP),
+                    body = command(Integer.parseInt(a[1]), new String(android.util.Base64.decode(a[2], android.util.Base64.NO_WRAP),
                             StandardCharsets.UTF_8));
                     answer = "OK " + body.length;
                 } else {
@@ -422,12 +430,27 @@ public final class Shell {
                 for (KeyEvent e : events) inject(e, s.id);
                 return "";
             }
+            case "aside": // aside <services> <app to open> <packages> <1: USB debugging off too> <left, closed, dark: ms>; alone: how it stands
+                return a.length == 1 ? asideNow() : stepAside(a[1].split(","), a[2], a[3].split(","), "1".equals(a[4]),
+                        Long.parseLong(a[5]), Long.parseLong(a[6]), Long.parseLong(a[7]));
+            case "off": // off <services>: phone control is off, and those of Buddy's other apps go with it (Aside.othersOff)
+                for (String x : a[1].split(",")) component(x);
+                synchronized (ASIDE) {
+                    if (!takeOut(java.util.Arrays.asList(a[1].split(",")))) throw new Refused("Android didn't take the list of accessibility services");
+                }
+                return "";
+            case "back": // back <services>: the user is through with it: those services on again, whatever the helper knew
+                back(a[1].isEmpty() ? new String[0] : a[1].split(","));
+                return "";
             case "stay": // USB debugging on: with it, Android keeps its debugging service (this helper's parent) running
                 // when Wireless debugging goes off, which it does whenever Wi-Fi drops. Without it the helper is
                 // stopped right then (seen on a OnePlus 12: no more background mode until the next Start now).
                 return String.valueOf(new ProcessBuilder("settings", "put", "global", "adb_enabled", "1")
                         .redirectErrorStream(true).start().waitFor());
             case "quit":
+                synchronized (ASIDE) { // (nobody else would put Buddy back)
+                    if (aside != null) putBack(aside, aside.out);
+                }
                 synchronized (screens) {
                     for (String k : new ArrayList<>(screens.keySet())) close(k);
                 }
@@ -684,6 +707,7 @@ public final class Shell {
         if (!chat.matches("[A-Za-z0-9_-]{1,64}")) throw new IllegalArgumentException("bad chat");
         if (dm == null) throw new IllegalStateException("this phone doesn't let the helper make a screen of its own (" + noDisplays + ")");
         synchronized (screens) {
+            if (aside != null) throw new Refused(ASIDE_SAYS); // (since the look in serve)
             dropGone();
             Screen old = screens.get(chat);
             if (old != null) {
@@ -974,7 +998,29 @@ public final class Shell {
      * time and was stopped), a line break, and what it printed (errors too), the last 200,000 bytes of it.
      */
     static byte[] exec(int seconds, String command) throws Exception {
-        final Process p = new ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start();
+        return exec(seconds, new ProcessBuilder("sh", "-c", command).redirectErrorStream(true).start());
+    }
+
+    /** The same for a command line that Buddy sent: known while it runs, so that it can be ended (endCommands). */
+    private static byte[] command(int seconds, String command) throws Exception {
+        ProcessBuilder sh = new ProcessBuilder("sh", "-c", command).redirectErrorStream(true);
+        sh.environment().put(COMMAND, "1");
+        final Process p;
+        synchronized (commands) {
+            if (aside != null) throw new Refused(ASIDE_SAYS); // (since the look in serve)
+            p = sh.start();
+            commands.add(p);
+        }
+        try {
+            return exec(seconds, p);
+        } finally {
+            synchronized (commands) {
+                commands.remove(p);
+            }
+        }
+    }
+
+    private static byte[] exec(int seconds, final Process p) throws Exception {
         p.getOutputStream().close();
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         final boolean[] cut = new boolean[1];
@@ -1015,6 +1061,300 @@ public final class Shell {
         System.arraycopy(head, 0, all, 0, head.length);
         System.arraycopy(text, 0, all, head.length, text.length);
         return all;
+    }
+
+    // ------------------------------------------------------------------ Buddy steps aside for an app (see Aside)
+
+    /** One such app of the user's: from the moment the helper refuses everything else until all is as it was. */
+    private static final class Stepped {
+        /** The services of Buddy's apps to take out of Android's list, and those that were in it: they come back. */
+        final String[] services;
+        final List<String> out = new ArrayList<>();
+        /** The app's own screen to open, and all the apps Buddy steps aside for. */
+        final String app;
+        final AsideWatch.Apps apps;
+        /** When the services had left the list, and when the app was opened again (elapsedRealtime; 0: not yet). */
+        volatile long left, opened;
+        /** Switched for this: USB debugging off, and Wireless debugging on, which keeps this helper alive meanwhile. */
+        boolean usbOff, wirelessOn;
+
+        Stepped(String[] services, String app, String[] pkgs) {
+            this.services = services;
+            this.app = app;
+            apps = new AsideWatch.Apps(app.substring(0, app.indexOf('/')), new java.util.HashSet<>(java.util.Arrays.asList(pkgs)));
+        }
+    }
+
+    /** What every other command is told meanwhile. */
+    private static final String ASIDE_SAYS = "Buddy has switched itself off for an app the user has open";
+    /** Held while Android's settings are changed for it, so that taking out and putting back never cross. */
+    private static final Object ASIDE = new Object();
+    private static volatile Stepped aside;
+
+    /**
+     * Command lines under way, and the mark that they and all they start carry in their environment: the same from every
+     * helper, as a command that went on by itself outlives the one that began it.
+     */
+    private static final java.util.Set<Process> commands = new java.util.HashSet<>();
+    private static final String COMMAND = "BUDDY_COMMAND";
+
+    /** Android's list of accessibility services that are on, and the two switches of its debugging. */
+    private static final String SERVICES = "enabled_accessibility_services", USB = "adb_enabled", WIRELESS = "adb_wifi_enabled";
+
+    /**
+     * From here on nothing of Buddy's is on the phone: its hidden screens close, the commands it runs end, and what is asked
+     * of the helper is refused. The answer goes out first; a thread of its own does the rest. "on", or "blind": this phone
+     * doesn't say which apps are open, so only a dark screen ends it.
+     */
+    private static String stepAside(String[] services, String app, String[] pkgs, final boolean debugging, final long leftMs,
+                                    final long closedMs, final long darkMs) throws Exception {
+        for (String s : services) component(s);
+        component(app);
+        for (String p : pkgs) pkg(p);
+        final Stepped s = new Stepped(services, app, pkgs);
+        synchronized (ASIDE) {
+            if (aside != null) putBack(aside, aside.out); // (one Buddy forgot: this one begins as if it hadn't been)
+            aside = s;
+        }
+        synchronized (screens) {
+            for (String k : new ArrayList<>(screens.keySet())) close(k);
+        }
+        endCommands();
+        String answer = look(s) == null ? "blind" : "on";
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                visit(s, debugging, leftMs, closedMs, darkMs);
+            }
+        }, "aside").start();
+        return answer;
+    }
+
+    /** "none", or "on" ("blind"), the app last in sight, and when the list was left and the app opened (see Stepped). */
+    private static String asideNow() {
+        Stepped s = aside;
+        return s == null ? "none" : (look(s) == null ? "blind " : "on ") + s.apps.last + " " + s.left + " " + s.opened;
+    }
+
+    private static void visit(Stepped s, boolean debugging, long leftMs, long closedMs, long darkMs) {
+        try {
+            synchronized (ASIDE) {
+                if (aside != s) return;
+                if (debugging) try {
+                    debuggingOff(s);
+                } catch (Exception e) { // (the services go all the same)
+                    System.err.println("BUDDY_SHELL aside: " + cause(e));
+                    debuggingOn(s);
+                }
+                leave(s);
+            }
+            // (this phone didn't take the list from here: Buddy takes itself out a few seconds later, see Aside)
+            for (int i = 0; s.left == 0 && aside == s && i < 12; i++) {
+                Thread.sleep(500);
+                if (!AsideRules.has(services(), s.services[0])) s.left = SystemClock.elapsedRealtime();
+            }
+            Thread.sleep(300); // Android unbinds the services, and their windows go
+            // anew (-S ends it first): it may have looked already, and an app that goes on keeps what it found
+            if (aside == s) am("start", "-S", "--user", user, "--display", "0", "-n", s.app, "-a", "android.intent.action.MAIN",
+                    "-c", "android.intent.category.LAUNCHER");
+            s.opened = SystemClock.elapsedRealtime();
+        } catch (Throwable t) { // (the app didn't open: Buddy comes back in a few seconds)
+            System.err.println("BUDDY_SHELL aside: " + cause(t));
+        }
+        AsideWatch watch = new AsideWatch(SystemClock.elapsedRealtime(), leftMs, closedMs, darkMs);
+        while (aside == s) {
+            try {
+                Thread.sleep(AsideWatch.LOOK_MS);
+                synchronized (ASIDE) {
+                    if (aside != s) return;
+                    // (Wireless debugging went off: with both off Android ends its debugging, and this helper with it)
+                    if (s.usbOff && !"1".equals(setting("global", WIRELESS))) debuggingOn(s);
+                    if (watch.over(SystemClock.elapsedRealtime(), look(s), screenOn())) putBack(s, s.out);
+                }
+            } catch (Throwable t) {
+                System.err.println("BUDDY_SHELL aside: " + cause(t));
+            }
+        }
+    }
+
+    /**
+     * Takes the services out of Android's list, which switches them off; the user's others stay in it as they are. When that
+     * was is noted only once they are really gone.
+     */
+    private static void leave(Stepped s) throws Exception {
+        List<String> gone = java.util.Arrays.asList(s.services);
+        s.out.addAll(AsideRules.taken(services(), gone));
+        if (takeOut(gone)) s.left = SystemClock.elapsedRealtime();
+    }
+
+    /** Those services out of Android's list, the others as they are. False: this phone doesn't take the list from here. */
+    private static boolean takeOut(List<String> gone) throws Exception {
+        String list = services();
+        for (int i = 0; i < 3; i++) {
+            String rest = AsideRules.without(list, gone);
+            // (nothing left, and the empty text wasn't taken)
+            if (i > 0 && rest.isEmpty()) out("settings", "delete", "--user", user, "secure", SERVICES);
+            else put("secure", SERVICES, rest);
+            list = services();
+            boolean still = false;
+            for (String x : gone) still |= AsideRules.has(list, x);
+            if (!still) return true;
+            Thread.sleep(200);
+        }
+        return false;
+    }
+
+    /**
+     * All as it was: the services at the end of the list as it is by now, and only then debugging. With a USB cable in,
+     * switching that on may restart it (as plugging one in does on a OnePlus 12, see DebugLock), and this helper ends with
+     * it: nobody would put Buddy back. Holding ASIDE.
+     */
+    private static void putBack(Stepped s, List<String> services) {
+        try {
+            try {
+                switchOn(services);
+            } finally {
+                debuggingOn(s);
+            }
+        } catch (Throwable t) { // (Buddy finds itself still off, and asks again: see Aside)
+            System.err.println("BUDDY_SHELL aside: " + cause(t));
+        }
+        aside = null;
+    }
+
+    private static void back(String[] services) throws Exception {
+        for (String x : services) component(x);
+        synchronized (ASIDE) {
+            if (aside != null) putBack(aside, java.util.Arrays.asList(services));
+            switchOn(java.util.Arrays.asList(services)); // (once more, where it must be known whether it worked)
+        }
+    }
+
+    private static void switchOn(List<String> services) throws Exception {
+        for (int i = 0; ; i++) {
+            String list = services(), want = AsideRules.with(list, services);
+            if (want.equals(AsideRules.with(list, new ArrayList<String>()))) return; // (they are all in it)
+            if (i == 3) throw new Refused("Android didn't take the list of accessibility services");
+            put("secure", SERVICES, want);
+            put("secure", "accessibility_enabled", "1");
+        }
+    }
+
+    /**
+     * USB debugging off as well, for an app that refuses because of it. Android ends its debugging, and this helper, when
+     * USB and Wireless debugging are both off, so the latter must be on first, and still be on a moment later: on a Wi-Fi
+     * the user hasn't allowed it goes off again at once. Before Android 17 it goes off with the Wi-Fi: not done there.
+     */
+    private static void debuggingOff(Stepped s) throws Exception {
+        if (Build.VERSION.SDK_INT < AsideRules.WIRELESS_STAYS_SDK || !"1".equals(setting("global", USB))) return;
+        if (!"1".equals(setting("global", WIRELESS))) {
+            s.wirelessOn = true;
+            put("global", WIRELESS, "1");
+            Thread.sleep(2000);
+            s.wirelessOn = "1".equals(setting("global", WIRELESS));
+            if (!s.wirelessOn) return;
+        }
+        s.usbOff = true;
+        put("global", USB, "0");
+        Thread.sleep(300);
+        if (!"running".equals(out("getprop", "init.svc.adbd"))) debuggingOn(s);
+    }
+
+    /** USB debugging first, and Wireless debugging as it was only once that is surely on. */
+    private static void debuggingOn(Stepped s) throws Exception {
+        for (int i = 0; s.usbOff && i < 3; i++) {
+            put("global", USB, "1");
+            s.usbOff = !"1".equals(setting("global", USB));
+        }
+        if (!s.wirelessOn || s.usbOff) return;
+        put("global", WIRELESS, "0");
+        s.wirelessOn = false;
+    }
+
+    /** Where the apps are on the phone's own screen, or null when this phone doesn't say. */
+    private static AsideWatch.Look look(Stepped s) {
+        try {
+            List<java.util.Set<String>> tasks = new ArrayList<>();
+            List<Boolean> inSight = new ArrayList<>();
+            for (Object o : openTasks()) {
+                android.app.ActivityManager.RunningTaskInfo t = (android.app.ActivityManager.RunningTaskInfo) o;
+                // (before Android 12L no task says whether it is in sight: the one in front is)
+                inSight.add(Build.VERSION.SDK_INT >= 32 ? t.isVisible() : tasks.isEmpty());
+                java.util.Set<String> pkgs = new java.util.HashSet<>();
+                for (android.content.ComponentName c : new android.content.ComponentName[]{t.topActivity, t.baseActivity,
+                        t.baseIntent == null ? null : t.baseIntent.getComponent()}) {
+                    if (c != null) pkgs.add(c.getPackageName());
+                }
+                tasks.add(pkgs);
+            }
+            return s.apps.look(tasks, inSight);
+        } catch (Throwable t) { // an Android whose call differs
+            return null;
+        }
+    }
+
+    /** The latest tasks, the one in front first. The call takes the first one, three or all of these, by the Android version. */
+    private static List<?> openTasks() throws Exception {
+        Object tasks = service("activity_task", "android.app.IActivityTaskManager");
+        for (Method m : tasks.getClass().getMethods()) {
+            if ("getTasks".equals(m.getName())) return (List<?>) m.invoke(tasks, java.util.Arrays.copyOf(
+                    new Object[]{20, false, false, android.view.Display.DEFAULT_DISPLAY}, m.getParameterTypes().length));
+        }
+        throw new NoSuchMethodException("getTasks");
+    }
+
+    private static boolean screenOn() throws Exception {
+        powerCalls();
+        return Boolean.TRUE.equals(power.getClass().getMethod("isInteractive").invoke(power));
+    }
+
+    /**
+     * Ends the command lines under way with all they started, also what went on by itself since an earlier helper: none looks
+     * at the screen now. This helper may carry the mark too, when an earlier one's command line started it.
+     */
+    private static void endCommands() {
+        synchronized (commands) {
+            for (Process p : commands) p.destroyForcibly();
+        }
+        String mark = COMMAND + "=1", me = String.valueOf(android.os.Process.myPid());
+        for (int round = 0; round < 2; round++) { // (twice: one may have started another just then)
+            String[] all = new java.io.File("/proc").list();
+            for (String pid : all == null ? new String[0] : all) {
+                if (!pid.matches("[0-9]+") || pid.equals(me)) continue;
+                try {
+                    String env = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("/proc/" + pid + "/environ")),
+                            StandardCharsets.UTF_8);
+                    if (java.util.Arrays.asList(env.split("\0")).contains(mark)) android.os.Process.killProcess(Integer.parseInt(pid));
+                } catch (Exception ignored) { // (over by now, or not the shell user's)
+                }
+            }
+        }
+    }
+
+    /** Android's list of accessibility services, or an exception: what isn't one is never written back in its place. */
+    private static String services() throws Exception {
+        String list = setting("secure", SERVICES);
+        if (!AsideRules.list(list)) throw new IllegalStateException("not a list: " + list);
+        return list;
+    }
+
+    private static String setting(String table, String name) throws Exception {
+        return "secure".equals(table) ? out("settings", "get", "--user", user, table, name) : out("settings", "get", table, name);
+    }
+
+    private static void put(String table, String name, String value) throws Exception {
+        if ("secure".equals(table)) out("settings", "put", "--user", user, table, name, value);
+        else out("settings", "put", table, name, value);
+    }
+
+    /** What one of Android's own commands prints. */
+    private static String out(String... command) throws Exception {
+        Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
+        p.getOutputStream().close();
+        StringBuilder b = new StringBuilder();
+        for (String l; (l = line(p.getInputStream())) != null; ) b.append(b.length() == 0 ? "" : "\n").append(l);
+        p.waitFor();
+        return b.toString().trim();
     }
 
     // ------------------------------------------------------------------ input, sent to one display

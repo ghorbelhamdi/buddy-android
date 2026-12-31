@@ -72,10 +72,11 @@ final class Edition {
 
     /** Android started the app's process: opened, or woken after a restart of the phone or an update (BuddyApp). */
     static void onAppCreate(BuddyApp a) {
+        Aside.processStarted(a); // (Buddy may be off for an app the user has open: then it stays so)
         restoreAccess(a); // the accessibility service, if Android dropped it and Buddy may put it back
         BuddyCore.start(a);
         ScreenHost.set(new CoreScreenHost(BuddyCore.get())); // the Routines page needs it too, without the service
-        if (!Prefs.accessWanted(a)) BuddyCore.get().keepRunning();
+        if (!Prefs.accessWanted(a) || Aside.active()) BuddyCore.get().keepRunning();
         HomeShortcuts.routinesChanged(a); // routine buttons on the home screen: those of deleted routines greyed out
     }
 

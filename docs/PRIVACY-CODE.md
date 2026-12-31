@@ -1,6 +1,6 @@
 # Buddy Code privacy policy
 
-*Last updated: 26 December 2026*
+*Last updated: 27 December 2026*
 
 Buddy Code is an open-source Android app (Apache 2.0) by Hamdi Ghorbel, on Google Play as `app.buddy.code`. In the app it is called Buddy. It runs AI agents of your choice in chats on your phone. This policy says what data it handles, where that data goes and why. The source code is public at https://github.com/ghorbelhamdi/buddy-android, so every statement here can be checked.
 
@@ -100,11 +100,13 @@ These are all off until you turn them on.
 
 Your chats, settings, sign-ins, keys, rules and the agents' files are in the app's private storage. API keys that Buddy holds are encrypted. An incognito chat is deleted when Buddy restarts. You can delete each chat in the app, and uninstalling Buddy Code deletes everything. Android's own cloud backup is off for it.
 
-A backup is a file you make yourself, in Downloads/Buddy. It holds your chats and settings, and no sign-ins or keys. Files you save to Downloads stay there until you delete them.
+With the **memory** skill on (off until you turn it on), the main note of what you asked to remember goes with your messages to the service of the chat's agent, and a topic note when the agent opens it. Not in incognito chats. The notes are files in Buddy Code's workspace; you can delete them there.
+
+A backup is a file you make yourself, in Downloads/Buddy. It holds your chats, settings and the agents' projects, but not your sign-ins or the API keys Buddy holds. Passwords and keys saved in your projects' files are in it. Files you save to Downloads stay there until you delete them.
 
 ## Downloads
 
-Buddy Code downloads programs and models when you set them up: a small Linux from Alpine Linux (alpinelinux.org, or the server you choose), the agents from their makers or npm and PyPI (for Antigravity also a system library from Debian, deb.debian.org or snapshot.debian.org), Chromium for the background browser, and a model for this phone from Hugging Face (https://huggingface.co/privacy). Those servers see your IP address and what is downloaded, and nothing else about you.
+Buddy Code downloads programs and models when you set them up: a small Linux from Alpine Linux (alpinelinux.org, or the server you choose), the agents from their makers or npm and PyPI (for Antigravity also a system library from Debian, deb.debian.org or snapshot.debian.org), Chromium for the background browser, and a model for this phone from Hugging Face (https://huggingface.co/privacy; if you chose a download server in mainland China, from ModelScope, modelscope.cn and modelscope.ai, where it has the same files). Those servers see your IP address and what is downloaded, and nothing else about you.
 
 About once a day, on a network that isn't metered, Buddy Code also asks npm (registry.npmjs.org) and GitHub (github.com) for the newest version of some of the agents you installed, to tell you about updates. They see your IP address and which agent is asked about. Some agents look for their own updates with their makers too.
 

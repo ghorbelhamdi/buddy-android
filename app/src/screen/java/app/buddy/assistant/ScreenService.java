@@ -30,9 +30,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -341,6 +343,30 @@ abstract class ScreenService extends AccessibilityService implements ScreenLayer
     /** The app in front (the home screen and Recents count as apps). */
     private String frontApp;
 
+    /** The app in front last on the phone's own screen, also while the notification shade is open over it; or null. */
+    final String lastApp() {
+        return frontApp;
+    }
+
+    /** The apps with a window on that display now, this one's too: more than one in a split screen. */
+    @Override
+    public Set<String> appsOn(int display) {
+        Set<String> l = new HashSet<>();
+        List<AccessibilityWindowInfo> ws = display == Display.DEFAULT_DISPLAY ? getWindows() : getWindowsOnAllDisplays().get(display);
+        if (ws != null) for (AccessibilityWindowInfo w : ws) {
+            String pkg = w.isInPictureInPictureMode() ? null : appOf(w);
+            if (pkg != null) l.add(pkg);
+        }
+        return l;
+    }
+
+    /** The app an app window belongs to, also while nothing in it can be read; null: none, or not known. */
+    final String appOf(AccessibilityWindowInfo w) {
+        if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) return null;
+        AccessibilityNodeInfo root = w.getRoot();
+        return root == null || root.getPackageName() == null ? windowPkg(w.getId()) : root.getPackageName().toString();
+    }
+
     private String toast;
     private long toastAt;
 
@@ -535,13 +561,19 @@ abstract class ScreenService extends AccessibilityService implements ScreenLayer
     }
 
     @Override
+    public void acted(String key, String tool) {
+        HiddenDisplays d = ScreenHost.get().displays();
+        if (d != null) d.worked(key, tool.startsWith("open_"));
+    }
+
+    @Override
     public String answered(String tool, JSONObject args, ScreenCall call, String text, boolean failed) {
         return screenTools.answered(tool, args, call, text, failed);
     }
 
     @Override
     public AutoCloseable highlight(JSONArray targets, ScreenCall call, Consumer<String> done) throws JSONException {
-        return screenTools.highlight(targets, done);
+        return screenTools.highlight(targets, call, done);
     }
 
     @Override
@@ -629,6 +661,11 @@ abstract class ScreenService extends AccessibilityService implements ScreenLayer
     @Override
     public boolean controlActive() {
         return control != null && control.active();
+    }
+
+    /** Ends the control chip and its touch watch without marking a Stop (main thread). */
+    void endControl() {
+        if (control != null) control.end();
     }
 
     /**

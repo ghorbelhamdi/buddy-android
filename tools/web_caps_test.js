@@ -647,7 +647,7 @@ function previews(t) {
     if (section) await p.js(`settingsPage('${section}', 'A page')`);
     return p;
   };
-  return [...['', '#new', '#model', '#question', '#approval', '#team', '#reply', '#clock', '#files', '#plans', '#devices', '#settings', ...(t ? [] : ['#screens'])]
+  return [...['', '#new', '#model', '#question', '#approval', '#team', '#reply', '#moons', '#clock', '#files', '#plans', '#devices', '#settings', ...(t ? [] : ['#screens'])]
     .map(hash => ['the preview ' + hash, open(hash)]),
   ...['guide', 'agents', 'voice', 'safety', 'background', 'tools', 'appearance', 'about', 'chat.notes', ...(t ? [] : ['bubble'])]
     .map(id => ['the preview, ' + id, open('#settings', id)])];

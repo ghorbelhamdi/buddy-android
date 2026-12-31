@@ -155,6 +155,10 @@ interface ScreenLayer extends ToolProvider {
         return null;
     }
 
+    /** A step of this chat or session that acts on the phone's own screen went through, and still has its turn there. */
+    default void acted(String key, String tool) {
+    }
+
     /**
      * A call of any tool was answered with this text (failed: refused, or it didn't work): the layer notes what can be
      * a routine's step. Returns the text of what a tap touched, for the chat's line; null: nothing to say (the tool's
@@ -240,6 +244,11 @@ interface ScreenLayer extends ToolProvider {
     /** The app in front on that display, or null (any thread). */
     default String appOn(int display) {
         return null;
+    }
+
+    /** The apps in sight on that display, both halves of a split screen; empty: not known (any thread). */
+    default java.util.Set<String> appsOn(int display) {
+        return java.util.Collections.emptySet();
     }
 
     /**

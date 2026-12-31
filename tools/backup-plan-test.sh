@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # What a backup leaves out of incognito chats (BackupPlan, PrivateSeen) and how a restore puts its chats in place
-# (ChatsSwap), on a computer: chats of every kind, what becomes private meanwhile, and a restore cut off at each step.
+# (ChatsSwap), on a computer: chats of every kind, what becomes private meanwhile, and a restore cut off at each step, and
+# what a restore keeps of the memory skill.
 #   tools/backup-plan-test.sh     needs a JDK (javac and java, 8 or newer)
 set -eu
 cd "$(dirname "$0")/.."

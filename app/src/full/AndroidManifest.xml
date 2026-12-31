@@ -42,6 +42,21 @@
                 android:resource="@xml/accessibility_config" />
         </service>
 
+        <!-- Phone control as a tile in Quick Settings: a switch, which screen readers say too -->
+        <service
+            android:name=".PhoneControlTile"
+            android:exported="true"
+            android:icon="@drawable/ms_smartphone"
+            android:label="@string/phone_control"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
         <!-- The buttons on the hidden bubble's notice, the control chip and a paused task's notice. A notice an
              earlier version posted, before CoreNotice took the buttons of Buddy's work, still sends those here, and
              HiddenNotice passes them on. -->
@@ -52,6 +67,12 @@
         <activity
             android:name=".RoutinesActivity"
             android:exported="false" />
+
+        <!-- Settings → Apps that need Buddy off -->
+        <activity
+            android:name=".AsideActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
 
         <activity
             android:name=".StepsActivity"

@@ -216,12 +216,6 @@ public class CheckActivity extends Screen {
         openScreen(SetupState.screen(this, id));
     }
 
-    /** Phone control's service in Android's settings: the fix while it isn't connected. */
-    private void openAccessibility() {
-        FullFeatures full = Edition.full();
-        if (full != null) full.openAccessibility(this, null);
-    }
-
     private void openScreen(Intent i) {
         try {
             startActivity(i);
@@ -270,9 +264,8 @@ public class CheckActivity extends Screen {
 
     private List<Result> checks() {
         List<Result> r = new ArrayList<>();
-        boolean control = Prefs.accessWanted(this);
         FullFeatures full = Edition.full();
-        boolean access = full == null || full.checkRows(this, "phone control", r); // (false: on, without its service)
+        if (full != null) full.checkRows(this, "phone control", r);
 
         if (SetupState.rulesWanted(this)) {
             boolean granted = SetupState.granted(this, SetupState.LISTENER);
@@ -319,12 +312,10 @@ public class CheckActivity extends Screen {
         if (full != null) full.checkRows(this, "background", r);
         if (Edition.PLAY) Edition.checkRow(this, r);
 
-        // with Phone control on, runs need its service too, and the server counts as answering only with it, as at
-        // 2.9.1, where the service is the fix; without Phone control, the server alone, checked again
-        boolean server = access && health(this);
+        // the server alone, as it answers: Phone control without its service has its own row above
+        boolean server = health(this);
         r.add(new Result(getString(R.string.check_server), server, server ? null : McpServer.noPort(this),
-                getString(control ? R.string.check_open_settings : R.string.conn_check_again),
-                control ? this::openAccessibility : this::run));
+                getString(R.string.conn_check_again), this::run));
 
         String agent = Prefs.backend(this);
         Account acc = Account.of(agent);

@@ -29,6 +29,12 @@ final class SetupState {
         return full == null ? null : full.accessText(c, place);
     }
 
+    /** Buddy is off only for an app the user has open (FullFeatures.aside): never in an app without phone control. */
+    static boolean aside() {
+        FullFeatures full = Edition.full();
+        return full != null && full.aside();
+    }
+
     final boolean[] done = new boolean[5];
     final int total;
 
@@ -37,7 +43,7 @@ final class SetupState {
         // (Buddy Code: the battery step is there only once something needs it, see needed)
         if (Edition.ON_DEMAND_SERVICE) total = needed(c, BATTERY) ? done.length - 1 : done.length - 2;
         else total = Prefs.accessWanted(c) ? done.length : done.length - 1;
-        done[0] = total < done.length || accessibilityEnabled(c);
+        done[0] = total < done.length || accessibilityEnabled(c) || aside();
         done[1] = installed(c, agent);
         done[2] = signedIn(c, agent);
         done[3] = Edition.ON_DEMAND_SERVICE && !needed(c, BATTERY) || batteryOk(c);
@@ -101,7 +107,7 @@ final class SetupState {
      * service on and connected, as runs are refused without it.
      */
     boolean canRun() {
-        return done[2] && (total < done.length || done[0] && BuddyCore.get().localScreen() != null);
+        return done[2] && (total < done.length || done[0] && (BuddyCore.get().localScreen() != null || aside()));
     }
 
     /** Is Buddy's accessibility service on? Never in an app without phone control. */

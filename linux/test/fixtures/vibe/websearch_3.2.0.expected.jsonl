@@ -1,0 +1,15 @@
+{"type":"system","subtype":"init","session_id":"48504dc4-web","buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"e1","name":"WebSearch","input":{"query":"cats"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"e1","text":"Cats purr (https://cats.example).","failed":false,"ms":12,"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"e2","name":"WebSearch","input":{"query":"cat news"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"e2","text":"ok","failed":false,"ms":12,"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"e3","name":"WebSearch","input":{"query":"CATS"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"e3","text":"ok","failed":false,"ms":12,"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"e4","name":"WebSearch","input":{"query":"Paris"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"e4","text":"ok","failed":false,"ms":12,"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"e5","name":"WebSearch","input":{"query":""}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"e5","text":"ok","failed":false,"ms":12,"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"e6","name":"WebFetch","input":{"url":"https://cats.example/a"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"e6","text":"ok","failed":false,"ms":12,"buddy_session":"fixture"}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"e7","name":"WebSearch","input":{"query":"more"}}]},"buddy_session":"fixture"}
+{"type":"buddy_result","id":"e7","text":"search failed: 503","failed":true,"ms":12,"buddy_session":"fixture"}

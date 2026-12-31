@@ -109,9 +109,13 @@ final class AutoPause {
         }
     }
 
+    /** The user's touch. Buddy's own taps reach a watcher too: Android 12+ marks them, and they come while one runs. */
+    boolean byUser(MotionEvent e) {
+        return (e.getFlags() & FLAG_FROM_ACCESSIBILITY) == 0 && e.getEventTime() > ownUntil;
+    }
+
     private void onOutside(MotionEvent e) {
-        // Buddy's own taps come here too: Android 12+ marks them, and they come while one runs
-        if ((e.getFlags() & FLAG_FROM_ACCESSIBILITY) != 0 || e.getEventTime() <= ownUntil) return;
+        if (!byUser(e)) return;
         // Android only says where a touch landed when it's on one of Buddy's own windows (the bubble, a card): that's
         // the user talking to Buddy, not taking the phone. Elsewhere every axis reads 0, the pressure too.
         if (e.getPressure() != 0f || e.getTouchMajor() != 0f) return;

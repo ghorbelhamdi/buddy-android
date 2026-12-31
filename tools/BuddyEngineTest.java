@@ -52,6 +52,8 @@ public final class BuddyEngineTest {
                 check(cmd.subList(cmd.size() - 5, cmd.size()).equals(Arrays.asList(
                     first.getAbsolutePath(), second.getAbsolutePath(), "serve", "8772", BuddyEngine.ID)));
                 check(BuddyEngine.orphan(String.join(" ", cmd) + " ", 8772));
+                check("1".equals(pb.environment().get("BUDDY_LOOKUP")) && "5".equals(pb.environment().get("BUDDY_DRAFTS")));
+                check("2048".equals(pb.environment().get("BUDDY_PROMPT_CHUNK")) && "8".equals(pb.environment().get("BUDDY_DRAFT_GROUP")));
                 check(pb.environment().get("BUDDY_SYSTEM_CACHE_CUT").endsWith("\n" + BuddyEngine.CHAT_FOLDERS));
             }
             Files.delete(overlay.toPath());

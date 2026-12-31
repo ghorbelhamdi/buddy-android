@@ -106,6 +106,11 @@ final class Browser {
         return new File(Linux.root(c), "usr/lib/chromium/chromium").exists();
     }
 
+    /** What turning the background browser on downloads, and that it may cost over mobile data: asked first there. */
+    static String meteredNote(Context c) {
+        return c.getString(R.string.onphone_metered_text, "Chromium", android.text.format.Formatter.formatShortFileSize(c, 300_000_000L));
+    }
+
     static boolean running() {
         return state == State.READY;
     }

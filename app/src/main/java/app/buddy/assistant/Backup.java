@@ -504,7 +504,8 @@ final class Backup {
                     + "else rm -f " + x + " " + x + "-journal " + x + "-wal " + x + "-shm; echo OC_KEPT; command -v node >/dev/null || echo OC_NO_NODE; printf '%s\\n' \"$r\"; fi; fi; "
                     // the parts only, so the folders above them (/, /root) keep their own modes
                     // (none left, when OpenCode's database was all it had and it stayed out: nothing to put in place)
-                    + "p=$(cd $d && ls -d " + LINUX_PARTS + " 2>/dev/null); { [ -z \"$p\" ] || (cd $d && tar cf - $p) | tar xf - -C /; } && echo DONE; fi; "
+                    + "if " + BackupPlan.keepMemory("$d", "") + "; then "
+                    + "p=$(cd $d && ls -d " + LINUX_PARTS + " 2>/dev/null); { [ -z \"$p\" ] || (cd $d && tar cf - $p) | tar xf - -C /; } && echo DONE; fi; fi; "
                     + "rm -rf $d $f $g", 1800);
             if (out.contains("UNSAFE")) throw new IllegalArgumentException(c.getString(R.string.backup_not_one));
             linuxDone = out.contains("DONE");

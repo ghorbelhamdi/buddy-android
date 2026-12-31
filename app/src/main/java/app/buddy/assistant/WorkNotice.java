@@ -74,10 +74,18 @@ final class WorkNotice implements ChatHub.Listener {
         // (which sessions too: two computers can have the same name, and Stop must stop the ones named now)
         String want = names.isEmpty() ? null : key + "\n" + android.text.TextUtils.join(", ", names) + "\n"
                 + android.text.TextUtils.join(",", outside);
-        if (!fresh && (want == null ? shown == null : want.equals(shown))) return;
+        // Buddy is off for an app the user has open: this notice says so, and when it comes back
+        FullFeatures full = Edition.full();
+        final String aside = full == null ? null : full.asideNotice(svc, null);
+        if (aside != null) want = aside + "\n" + want;
+        // nothing at work: chats can start, and with phone control off that is what the notice says (it is why there is one)
+        final boolean off = full != null && !Prefs.accessWanted(svc);
+        final String idle = off ? full.controlOff(svc, null) : svc.getString(R.string.conn_status_ready);
+        final String now = want == null && foreground != null ? idle : want;
+        if (!fresh && java.util.Objects.equals(now, shown)) return;
         boolean promote = fresh && foreground != null;
         fresh = false;
-        shown = want;
+        shown = now;
         NotificationManager nm = svc.getSystemService(NotificationManager.class);
         if (want == null && foreground == null) {
             nm.cancel(ID);
@@ -97,12 +105,14 @@ final class WorkNotice implements ChatHub.Listener {
         Notification.Builder n = new Notification.Builder(svc, RunNotices.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(svc.getString(want == null ? R.string.app_name : R.string.work_title))
-                .setContentText(want == null ? svc.getString(R.string.conn_status_ready) : android.text.TextUtils.join(", ", names))
+                .setContentText(want == null ? idle : android.text.TextUtils.join(", ", names))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setContentIntent(open);
-        if (want != null) n.addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build());
+        if (aside != null) full.asideNotice(svc, n);
+        else if (off && want == null) full.controlOff(svc, n);
+        if (!names.isEmpty()) n.addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build());
         if (promote) {
             foreground.front(ID, n.build());
             return;

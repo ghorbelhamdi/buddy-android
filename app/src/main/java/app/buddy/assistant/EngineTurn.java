@@ -40,6 +40,37 @@ final class EngineTurn {
         return false;
     }
 
+    // (llama.cpp's server says why a model doesn't load, or its chat template can't be used, and then goes on for more
+    // than three lines about not having loaded it)
+    private static final String[] WHY = {": error loading model: ", ": failed to initialize the context: ", ": chat template parsing error: "};
+
+    /** No line of a log is shown longer: an added model's chat template writes its own errors, at any length. */
+    private static final int LINE = 1000;
+
+    /** Why an engine didn't start: the last three lines of its log, and before them the one with the reason, if it has one. */
+    static String why(String log) {
+        String[] lines = log.trim().split("\n");
+        int from = Math.max(0, lines.length - 3), at = -1, more = -1;
+        for (int i = 0; i < from; i++) {
+            // (a template that fails while it runs: the place comes first, on lines of its own, and what went wrong after it)
+            if (at >= 0 && more < 0 && lines[at].trim().endsWith(":") && lines[i].startsWith("Error: ")) more = i;
+            for (String w : WHY) if (lines[i].contains(w)) {
+                at = i;
+                more = -1;
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        if (at >= 0) out.append(line(lines[at])).append(' ');
+        if (more >= 0) out.append(line(lines[more])).append(' ');
+        for (int i = from; i < lines.length; i++) out.append(line(lines[i])).append(' ');
+        return out.toString().trim();
+    }
+
+    private static String line(String s) {
+        s = s.trim();
+        return s.length() <= LINE ? s : s.substring(0, LINE) + "…";
+    }
+
     /** Why an engine ended in the middle of an answer, by its exit code (128 + the signal that ended it). */
     static String ended(int code, boolean heat) {
         if (heat) return "The model on this phone was stopped while it answered: the phone is too hot.";

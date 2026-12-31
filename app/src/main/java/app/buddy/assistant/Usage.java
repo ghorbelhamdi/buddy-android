@@ -27,8 +27,8 @@ final class Usage {
 
     /**
      * A rate_limit_event from Claude Code: {rate_limit_info: {unifiedWindows: {five_hour|seven_day: {utilization,
-     * resetsAt}}}}, utilization a fraction (or a percent), resetsAt Unix seconds. Returns the warning to show in the
-     * chat, or null.
+     * resetsAt}}}}, utilization a fraction (see Limits.percent), resetsAt Unix seconds. Returns the warning to show in
+     * the chat, or null.
      */
     static String onEvent(Context c, String agent, JSONObject ev) {
         if (!reports(agent)) return null;
@@ -41,8 +41,7 @@ final class Usage {
         for (String w : new String[]{FIVE, WEEK}) {
             JSONObject o = windows.optJSONObject(w);
             if (o == null || !o.has("utilization")) continue;
-            double u = o.optDouble("utilization", 0);
-            int pct = (int) Math.round(u > 1 ? u : u * 100);
+            int pct = Limits.percent(o.optDouble("utilization", 0));
             long reset = o.optLong("resetsAt", 0) * 1000;
             e.putInt(w, pct).putLong(w + "_reset", reset);
             // once per window and level (80, then 95): the window's reset time tells windows apart
@@ -57,44 +56,6 @@ final class Usage {
         }
         e.apply();
         return warning;
-    }
-
-    /** "5-hour 62% · resets 16:40 / weekly 30% · resets Fri 09:00" for the signed-in account, or null when not known. */
-    static String line(Context c, String agent) {
-        return text(c, agent, false);
-    }
-
-    /** "5h 62% · week 30%", for under a chat's title, or null when not known. */
-    static String shortLine(Context c, String agent) {
-        return text(c, agent, true);
-    }
-
-    /** The higher of the two windows' use (percent), or -1 when not known. */
-    static int peak(Context c, String agent) {
-        if (!reports(agent)) return -1;
-        SharedPreferences p = sp(c, agent);
-        if (!p.contains("at") || !Account.of(agent).email.equals(p.getString("email", ""))) return -1;
-        int max = -1;
-        for (String w : new String[]{FIVE, WEEK}) {
-            if (p.contains(w) && p.getLong(w + "_reset", 0) >= System.currentTimeMillis()) max = Math.max(max, p.getInt(w, 0));
-        }
-        return max;
-    }
-
-    private static String text(Context c, String agent, boolean brief) {
-        if (!reports(agent)) return null;
-        SharedPreferences p = sp(c, agent);
-        if (!p.contains("at") || !Account.of(agent).email.equals(p.getString("email", ""))) return null;
-        StringBuilder b = new StringBuilder();
-        for (String w : new String[]{FIVE, WEEK}) {
-            long reset = p.getLong(w + "_reset", 0);
-            if (!p.contains(w) || reset < System.currentTimeMillis()) continue; // a window that ended says nothing now
-            if (b.length() > 0) b.append(brief ? " · " : " / ");
-            boolean five = FIVE.equals(w);
-            b.append(brief ? c.getString(five ? R.string.usage_five_short : R.string.usage_week_short, p.getInt(w, 0))
-                    : c.getString(five ? R.string.usage_five : R.string.usage_week, p.getInt(w, 0), when(c, reset)));
-        }
-        return b.length() == 0 ? null : b.toString();
     }
 
     /** The windows as bars for the usage sheet (none when not known for the signed-in account). */

@@ -2,6 +2,7 @@ package app.buddy.assistant;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.app.Notification;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -13,6 +14,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * What only the full Buddy has. The core reaches it through Edition.full(), which is null in Buddy Code and Buddy MCP,
@@ -92,6 +94,30 @@ interface FullFeatures {
 
     /** What an agent is told when it calls a tool that needs the screen while there is none (any thread). */
     String screenOff(Context c);
+
+    /**
+     * Buddy has switched itself off for an app the user has open, and comes back when they leave it (Aside; any thread). Not
+     * a service that is gone: what waits for the screen waits on, and what doesn't need it goes on.
+     */
+    boolean aside();
+
+    /**
+     * Holds a tool call while that lasts, if the tool is one that must (tool thread). Null: go on; else what the agent is
+     * told, as nothing was done. gone: nobody waits for the call any more.
+     */
+    String asideHold(String tool, BooleanSupplier gone) throws InterruptedException;
+
+    /**
+     * Buddy's one notice says so meanwhile: fills it (n null: doesn't), and returns what it says; null when there is
+     * nothing of the kind to say (main thread).
+     */
+    String asideNotice(Context c, Notification.Builder n);
+
+    /**
+     * The same while the user has phone control off and nothing is at work: that it is off, what still works, and a button
+     * to turn it on.
+     */
+    String controlOff(Context c, Notification.Builder n);
 
     // ------------------------------------------------------------------ chats, teams and the other sessions
 

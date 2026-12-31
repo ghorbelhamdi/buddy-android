@@ -684,7 +684,7 @@ final class Team {
         final String message = a.optString("message").trim();
         StringBuilder unknown = new StringBuilder();
         final List<Member> to = named(t, a, "to", unknown);
-        if (unknown.length() > 0) return "The team has no member \"" + unknown + "\". Its members: " + t.names() + ".";
+        if (unknown.length() > 0) return (message.isEmpty() ? "" : NOT_TOLD) + "The team has no member \"" + unknown + "\". Its members: " + t.names() + ".";
         if (message.isEmpty()) { // waits for the ones named, or all
             List<Sessions.Session> l = new ArrayList<>();
             if (to.isEmpty()) l = sessions(hub, parent);
@@ -695,10 +695,10 @@ final class Team {
             if (l.isEmpty()) return "No member was told anything yet. Give \"to\" and \"message\".";
             return await(svc, hub, parent, l, "");
         }
-        if (to.isEmpty()) return "Say who it is for in \"to\": " + t.names() + ".";
+        if (to.isEmpty()) return NOT_TOLD + "Say who it is for in \"to\": " + t.names() + ".";
         for (Member m : to) {
             Sessions.Session h = session(hub, parent.id, m.id);
-            if (h != null && h.running) return m.name + " still works on what it was told before. Call team without a "
+            if (h != null && h.running) return NOT_TOLD + m.name + " still works on what it was told before. Call team without a "
                     + "message to wait for it (or with stop to end it), then tell it more.";
         }
         final StringBuilder errors = new StringBuilder();
@@ -708,7 +708,7 @@ final class Team {
             try {
                 for (Member m : to) {
                     String err = tell(hub, parent, m, hub.app.getString(R.string.team_leader), carried(hub, parent, t, m, message), null);
-                    if (err != null) errors.append(m.name).append(" couldn't be told: ").append(err).append("\n\n");
+                    if (err != null) errors.append(m.name).append(UNTOLD).append(err).append("\n\n");
                     else told.add(session(hub, parent.id, m.id));
                 }
                 hub.changed();
@@ -720,13 +720,18 @@ final class Team {
         });
         if (!started.await(60, TimeUnit.SECONDS)) return "Buddy is still starting them. Call team without a message in a moment to wait for them.";
         told.removeIf(x -> x == null);
-        if (told.isEmpty()) return errors.toString().trim();
+        if (told.isEmpty()) return NOT_TOLD + errors.toString().trim();
         if (!a.optBoolean("wait", true)) {
             return errors + (told.size() == 1 ? "It works" : "They work") + " now, at the same time as you. Do your own part, "
                     + "then call team without a message to get what " + (told.size() == 1 ? "it" : "they") + " answered.";
         }
         return await(svc, hub, parent, told, errors.toString());
     }
+
+    /** What a team call returns when its message reached nobody begins so: its step failed (see Tools.notDone). */
+    static final String NOT_TOLD = "Not told: ";
+    /** After the name of a member that didn't get the message, when others did; then why, and an empty line. */
+    static final String UNTOLD = " couldn't be told: ";
 
     private static boolean anyRunning(List<Sessions.Session> l) {
         for (Sessions.Session s : l) if (s.running) return true; // (a deleted one isn't: see ChatHub.delete)
@@ -764,6 +769,11 @@ final class Team {
     static void carryOn(ChatHub hub, Sessions.Session parent) {
         parent.carrySoonUntil = 0;
         if (parent.running || !hub.sessions.all.contains(parent)) return;
+        if (SetupState.aside()) { // no run can start now (FullFeatures.aside): it carries on once Buddy is back
+            parent.carrySoonUntil = SystemClock.elapsedRealtime() + 8000;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> carryOn(hub, parent), 5000);
+            return;
+        }
         if (parent.team == null) { // (turned off meanwhile: a scheduled run whose end waited for the team is over)
             endScheduled(hub, parent);
             return;
@@ -1201,7 +1211,7 @@ final class Team {
             }
             String model = x.optString("model");
             boolean offered = model.isEmpty();
-            for (String[] o2 : Models.options(agent, true)) offered |= o2[0] != null && model.equals(o2[0]);
+            for (String[] o2 : Models.options(agent, true, model)) offered |= o2[0] != null && model.equals(o2[0]);
             if (!offered) {
                 err[0] = name + "'s model isn't one its agent has";
                 return null;
@@ -1252,7 +1262,7 @@ final class Team {
         String modelSaid = o.optString("model").trim();
         if (!modelSaid.isEmpty()) {
             String found = null;
-            for (String[] x : Models.options(m.agent, true)) {
+            for (String[] x : Models.options(m.agent, true, modelSaid)) {
                 if (x[0] == null) continue;
                 if (modelSaid.equals(x[0])) found = x[0];
                 else if (found == null && x.length > 1 && modelSaid.equalsIgnoreCase(x[1])) found = x[0];

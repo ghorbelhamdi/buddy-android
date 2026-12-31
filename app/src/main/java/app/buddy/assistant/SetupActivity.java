@@ -441,7 +441,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     private void setupSection() {
         FullFeatures full = Edition.full();
         boolean control = full != null && Prefs.accessWanted(this);
-        boolean a11y = control && SetupState.accessibilityEnabled(this);
+        boolean a11y = control && (SetupState.accessibilityEnabled(this) || SetupState.aside());
         String backend = Prefs.backend(this);
         Account acc = Account.of(backend);
         Step[] steps = new Step[5];
@@ -1936,7 +1936,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     private void mirrorSheet() {
         LinearLayout c = column(this);
         c.addView(title(this, getString(R.string.setup_mirror), 18));
-        TextView info = text(this, getString(R.string.setup_mirror_info), 13, MUTED);
+        TextView info = text(this, getString(R.string.setup_mirror_info) + " " + getString(R.string.setup_mirror_models), 13, MUTED);
         info.setPaddingRelative(0, dp(this, 4), 0, dp(this, 8));
         c.addView(info);
         final Dialog[] d = new Dialog[1];
@@ -2333,7 +2333,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             box.addView(lm, full());
         }
         vc.addView(box, full());
-        TextView src = text(this, downloadNote(this, getString(R.string.parakeet_source)), 13, MUTED);
+        TextView src = text(this, downloadNote(this, Mirrors.source(this, getString(R.string.parakeet_source))), 13, MUTED);
         src.setPaddingRelative(0, dp(this, 8), 0, 0);
         vc.addView(src, full());
         pkMain.removeCallbacks(pkTick);
@@ -2351,14 +2351,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     android.text.format.Formatter.formatShortFileSize(this, free)), Toast.LENGTH_LONG).show();
             return;
         }
-        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
-        if (cm != null && cm.isActiveNetworkMetered()) {
-            confirmSheet(this, getString(R.string.onphone_metered_title), getString(R.string.onphone_metered_text, "Parakeet",
-                    android.text.format.Formatter.formatShortFileSize(this, need)), getString(R.string.onphone_download), false,
-                    this::parakeetGo);
-            return;
-        }
-        parakeetGo();
+        askMetered(this, getString(R.string.onphone_metered_text, "Parakeet",
+                android.text.format.Formatter.formatShortFileSize(this, need)), getString(R.string.onphone_download), this::parakeetGo);
     }
 
     private void parakeetGo() {
@@ -2444,10 +2438,16 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         LinearLayout bc = column(this); // (one row: what is under the switch goes with it)
         bc.addView(switchRow(this, getString(R.string.browser_switch), Ui.downloadNote(this, getString(R.string.browser_switch_info)),
                 Prefs.browser(this), on -> {
-            Prefs.setBrowser(this, on);
-            if (on) Browser.install(this); // the download, now rather than in the middle of a task
-            else new Thread(Browser::stop).start();
-            render();
+            Runnable set = () -> {
+                Prefs.setBrowser(this, on);
+                if (on) Browser.install(this); // the download, now rather than in the middle of a task
+                else new Thread(Browser::stop).start();
+                render();
+            };
+            if (on && !Browser.installed(this)) {
+                render(); // (off until the download may start)
+                askMetered(this, Browser.meteredNote(this), getString(R.string.onphone_download), set);
+            } else set.run();
         }), full());
         if (Prefs.browser(this)) {
             LinearLayout st = row(this);

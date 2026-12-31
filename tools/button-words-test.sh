@@ -20,6 +20,7 @@ final class Prefs {
     static void setGuardList(Context c, String l, String v) { }
     static String appSafety(Context c, String p) { return null; }
     static boolean autonomousDefault(Context c) { return false; }
+    static java.util.Set<String> asideApps(Context c) { return new java.util.HashSet<>(); }
 }
 final class McpServer {
     static final ThreadLocal<String> CALLER_RUN = new ThreadLocal<>(), CALLER_KEY = new ThreadLocal<>(), CALLER_CHAT = new ThreadLocal<>();

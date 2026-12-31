@@ -329,6 +329,11 @@ final class Helper {
                 }
             }, Integer.parseInt(f[2], 8));
         }
+        try {
+            Skills.putMemory(c, asset(c, "linux/memory/SKILL.md"));
+        } catch (IOException e) { // (chats work without it)
+            android.util.Log.w("Buddy", "the memory skill not written", e);
+        }
         LinuxPath.folder(root, "root/.buddy/sessions");
         writePrompts(c); // (with the skill, which agents started outside Buddy's chats read too)
         syncedFor = BuildInfo.VERSION_CODE;

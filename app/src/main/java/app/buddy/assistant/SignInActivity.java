@@ -131,17 +131,8 @@ public class SignInActivity extends Screen implements Account.Listener {
                         : acc.muse() ? R.string.signin_install_sub_muse
                         : acc.hermes() ? R.string.signin_install_sub_hermes
                         : R.string.signin_install_sub_codex), false);
-                note(Ui.downloadNote(this, getString(acc.claude() ? R.string.signin_install_size_claude
-                        : acc.opencode() ? R.string.signin_install_size_opencode
-                        : acc.agy() ? R.string.signin_install_size_agy
-                        : acc.grok() ? R.string.signin_install_size_grok
-                        : acc.copilot() ? R.string.signin_install_size_copilot
-                        : acc.pi() ? R.string.signin_install_size_pi
-                        : acc.vibe() ? R.string.signin_install_size_vibe
-                        : acc.muse() ? R.string.signin_install_size_muse
-                        : acc.hermes() ? R.string.signin_install_size_hermes
-                        : R.string.signin_install_size_codex)));
-                primary(getString(R.string.signin_install, acc.name()), v -> acc.install(this));
+                note(Ui.downloadNote(this, getString(acc.installSize())));
+                primary(getString(R.string.signin_install, acc.name()), v -> acc.askInstall(this));
                 break;
             case INSTALLING:
                 header(R.drawable.ms_terminal, getString(acc.updating ? R.string.signin_updating : R.string.signin_installing),
@@ -255,11 +246,9 @@ public class SignInActivity extends Screen implements Account.Listener {
                         ? getString(R.string.signin_agent_ready, acc.name()) : acc.email)
                         + (acc.plan.isEmpty() ? "" : " · " + acc.planLabel()), true);
                 versionNote();
-                String usage = Usage.line(this, acc.agent);
-                if (usage != null) note(usage);
-                // Auto's free agents that say what's left (Copilot, Antigravity): the last numbers read, read again
-                // in the background for next time
-                for (FreeUsage.Gauge u : FreeUsage.gauges(this, acc.agent)) {
+                // what is left of its plan, where the agent says it: as in the sheet behind a chat's ring. Copilot's and
+                // Antigravity's are the last numbers read, read again in the background for next time
+                for (FreeUsage.Gauge u : ChatUsage.gauges(this, acc.agent)) {
                     note(u.reset > 0 ? u.text + " · " + FreeUsage.resets(this, u.reset) : u.text);
                 }
                 if ("copilot".equals(acc.agent) || "agy".equals(acc.agent)) FreeUsage.refresh(this, false, null);

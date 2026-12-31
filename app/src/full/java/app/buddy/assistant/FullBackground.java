@@ -53,7 +53,8 @@ final class FullBackground implements BackgroundMode, HiddenDisplays {
 
     @Override
     public String hold(String key, BooleanSupplier gone) throws InterruptedException {
-        return TakeOver.hold(key, gone);
+        String held = TakeOver.hold(key, gone);
+        return held != null ? held : ScreenTurn.tell(key) ? ScreenTurn.MOVED : null;
     }
 
     @Override
@@ -99,6 +100,11 @@ final class FullBackground implements BackgroundMode, HiddenDisplays {
     @Override
     public String bringOutsideToScreen(String key) {
         return Background.bringOutsideToScreen(key);
+    }
+
+    @Override
+    public void worked(String key, boolean opened) {
+        ScreenReturn.worked(key, opened);
     }
 
     @Override

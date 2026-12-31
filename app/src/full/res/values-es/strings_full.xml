@@ -17,7 +17,7 @@
     <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
     <string name="onboarding_access_privacy_opencode">Nada sale del teléfono, excepto lo que %1$s envía al proveedor del modelo para responderte. Buddy siempre te pide aprobación antes de enviar, publicar, comprar o eliminar algo.</string>
     <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
-    <string name="onboarding_access_list_hint">En la lista: Apps descargadas → Asistente Buddy → actívalo.</string>
+    <string name="onboarding_access_list_hint">En la lista: Apps descargadas (o Aplicaciones instaladas) → Asistente Buddy → actívalo.</string>
     <string name="onboarding_access_open">Abrir configuración de accesibilidad</string>
     <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
     <string name="onboarding_access_greyed_title">¿El interruptor está en gris?</string>
@@ -71,6 +71,7 @@
     <string name="update_up_to_date">Buddy %1$s está actualizado.</string>
     <!-- Under the sheet title. %1$s = the installed version number. -->
     <string name="update_sheet_text">Tienes la versión %1$s. Al actualizar se conservan tus chats, ajustes y sesiones iniciadas.</string>
+    <string name="update_about">Acerca de esta versión</string>
     <!-- Sheet button (half width): close without updating. -->
     <string name="update_later">Más tarde</string>
     <!-- On the Update button while the new version downloads. -->
@@ -227,10 +228,51 @@
     <string name="setup_live_continue_info">Activado: la voz en directo continúa tu último chat con ese agente. Desactivado: un chat nuevo cada vez.</string>
     <!-- Settings screen: Experience. -->
     <string name="phone_control">Control del teléfono</string>
-    <string name="phone_control_info">Permite que los agentes lean la pantalla, la toquen y escriban en ella, y muestra la burbuja flotante. El chat y los archivos adjuntos funcionan con esta opción desactivada.</string>
+    <string name="phone_control_info">Permite que los agentes lean la pantalla, la toquen y escriban en ella, y muestra la burbuja flotante. El chat y los archivos adjuntos funcionan con esta opción desactivada. Si una app no lo acepta, desactívalo aquí o con su recuadro en los Ajustes rápidos (añádelo allí primero).</string>
     <string name="phone_control_short">Los agentes pueden leer, tocar y escribir por ti</string>
     <string name="chat_only">Continuar solo con el chat</string>
     <string name="phone_control_off">El control del teléfono está desactivado en los ajustes de Buddy.</string>
+    <string name="phone_control_off_title">El control del teléfono está desactivado</string>
+    <string name="phone_control_off_notice">Los chats siguen funcionando.</string>
+    <string name="aside_title">Apps que necesitan Buddy apagado</string>
+    <string name="aside_row">Para apps de bancos que se niegan a abrirse con Buddy activado</string>
+    <string name="aside_intro">Muchas apps de bancos y de pagos se niegan a abrirse o a iniciar sesión mientras una app como Buddy pueda leer y tocar la pantalla. Elige aquí esas apps. Cuando abras una, Buddy se apaga de verdad: su servicio de accesibilidad, su burbuja y sus pantallas ocultas. Después vuelve a abrir la app desde el principio, porque puede que ya lo haya comprobado. Aun así, una app puede negarse por otros motivos.</string>
+    <string name="aside_way_itself">Buddy vuelve solo después de que salgas de la app o la cierres, o cuando la pantalla esté apagada. Tú pones los tiempos abajo.</string>
+    <string name="aside_way_dark">Ahora mismo Buddy no puede ver cuándo sales de la app. Vuelve cuando la pantalla lleva apagada el tiempo indicado abajo, o cuando tocas Activar ahora en su notificación.</string>
+    <string name="aside_way_hand">Ahora mismo Buddy puede apagarse en este teléfono, pero no volver a encenderse: su notificación te lleva a la configuración de accesibilidad de Android. Hasta que lo actives allí, no puede empezar ningún chat ni ninguna tarea. Con el modo en segundo plano en marcha, vuelve solo.</string>
+    <string name="aside_back">Cuándo vuelve Buddy</string>
+    <string name="aside_back_left">Después de salir de la app</string>
+    <string name="aside_back_left_sub">Tiempo para un código de tus mensajes u otra app entre medias</string>
+    <string name="aside_back_closed">Después de cerrar la app</string>
+    <string name="aside_back_dark">Con la pantalla apagada</string>
+    <string name="aside_back_info">De 0 a 60 minutos. Con 0, Buddy vuelve enseguida.</string>
+    <string name="aside_at_once">Enseguida</string>
+    <string name="aside_unit_seconds">Segundos</string>
+    <string name="aside_unit_minutes">Minutos</string>
+    <string name="aside_hint">Elige solo apps que de verdad se nieguen. Una app que se vuelve a abrir pierde lo que habías escrito en ella, y si la abrió un enlace hay que tocarlo otra vez. Los agentes no pueden trabajar en las apps que elijas.</string>
+    <string name="aside_mcp">Buddy MCP sigue activado: sin el modo en segundo plano en marcha, solo tú puedes desactivarlo, en la configuración de accesibilidad de Android.</string>
+    <string name="aside_mcp_list">Buddy MCP no conoce esta lista: mientras está activado, como después de Activar ahora, los agentes que lo usan también pueden llegar a estas apps.</string>
+    <string name="aside_others">Otros servicios de accesibilidad activados: %1$d. Una app también puede negarse por ellos; Buddy no los toca.</string>
+    <string name="aside_picked">Buddy se apaga para</string>
+    <string name="aside_money">Parecen apps de bancos o de pagos</string>
+    <string name="aside_rest">Otras apps</string>
+    <string name="aside_still">Si una app se sigue negando</string>
+    <string name="aside_debug">Desactivar también Depuración por USB</string>
+    <string name="aside_debug_info">Para apps que también se niegan mientras está activada. Buddy la vuelve a activar después; si mientras tanto se detiene el modo en segundo plano, puede quedarse desactivada hasta que lo inicies de nuevo. Mientras tanto, la depuración en sí puede seguir a través de Depuración inalámbrica, que Buddy activa para ello si hace falta: una app también puede verlo. Algunas apps también se niegan con las Opciones para desarrolladores activadas: ese interruptor es cosa tuya.</string>
+    <string name="aside_debug_cant">Buddy también puede desactivar Depuración por USB, pero solo donde seguro que puede volver a activarla: con el modo en segundo plano en marcha, en Android 17 o posterior. Si una app se niega por eso, desactívala tú en Opciones para desarrolladores; después, el modo en segundo plano necesita Iniciar ahora.</string>
+    <string name="aside_toast">Buddy se apaga para %1$s y vuelve a abrirla</string>
+    <string name="aside_off_for">Apagado para %1$s</string>
+    <string name="aside_notice">Buddy está apagado para %1$s</string>
+    <string name="aside_notice_itself">Vuelve después de que salgas de la app</string>
+    <string name="aside_notice_dark">Vuelve cuando se apaga la pantalla</string>
+    <string name="aside_notice_hand">Toca para volver a activarlo en los ajustes de Android</string>
+    <string name="aside_on">Activar ahora</string>
+    <string name="aside_always">Siempre para %1$s</string>
+    <string name="aside_stuck">Buddy sigue apagado</string>
+    <string name="aside_stuck_text">Se apagó para %1$s y no pudo volver a encenderse. Toca para activarlo.</string>
+    <string name="aside_run">Buddy está apagado mientras usas una app que lo necesita apagado, así que los agentes no pueden usar el teléfono. Toca Activar ahora en su notificación para usarlo ya.</string>
+    <string name="aside_chat_wait">En espera: Buddy está apagado por una app que tienes abierta</string>
+    <string name="aside_chat_back">Buddy ha vuelto, la tarea continúa</string>
     <string name="setup_chat_bubble">Burbuja de chat</string>
     <!-- ✕ is the close target that appears while dragging the bubble. -->
     <string name="setup_chat_bubble_info">Flota sobre otras apps. Arrástrala hasta la ✕ para ocultarla; las tarjetas de aprobación seguirán apareciendo cuando un agente necesite que apruebes algo.</string>
@@ -257,7 +299,7 @@
     <string name="voice_card_approval">Buddy necesita tu aprobación. %1$s</string>
     <string name="voice_card_question">Buddy pregunta: %1$s Opciones: %2$s</string>
     <string name="voice_card_hint">Di aprobar o rechazar.</string>
-    <string name="voice_card_yes">aprobar,aprobado,apruebo,sí,si,vale,ok,adelante</string>
+    <string name="voice_card_yes">aprobar,aprobado,apruebo,sí,si,vale,ok,adelante,sí por favor</string>
     <string name="voice_card_no">rechazar,rechazado,rechazo,no,para,cancelar,cancela</string>
     <string name="setup_update_notices">Avisos de actualización</string>
     <string name="setup_update_notices_info">Buddy consulta GitHub una vez al día y te avisa cuando sale una nueva versión.</string>
@@ -289,6 +331,7 @@
     <string name="background_row">Los agentes trabajan en una pantalla propia mientras usas tu teléfono</string>
     <string name="background_intro">En el modo en segundo plano, un agente trabaja en una pantalla propia que tú no ves. Sigues teniendo tu pantalla, tu teclado y tu botón Atrás, y el agente continúa aunque el teléfono esté bloqueado.</string>
     <string name="background_how">Android solo permite crear una pantalla así con Depuración inalámbrica, por eso Buddy se empareja con ella una vez, aquí mismo, en este teléfono. No hace falta ordenador.</string>
+    <string name="background_first">La primera vez: activa Opciones para desarrolladores. Busca «Número de compilación» en los Ajustes de Android y tócalo 7 veces.</string>
     <string name="background_step1">1. Toca Configurar. Buddy abre Opciones para desarrolladores y busca Depuración inalámbrica por ti.</string>
     <string name="background_step2">2. Activa Depuración inalámbrica (el Wi-Fi debe estar conectado) y abre “Emparejar dispositivo con código de sincronización”.</string>
     <string name="background_step3">3. Lee el código, se empareja y te trae de vuelta aquí. Si se detiene en algún punto, haz ese paso tú y Buddy sigue.</string>
@@ -308,6 +351,7 @@
     <string name="background_keep">Mantenerlo en marcha</string>
     <string name="background_restart_short">Necesita Wi-Fi una vez</string>
     <string name="debug_lock_short">Buddy la reactiva cuando Android la detiene</string>
+    <string name="debug_lock_not_needed">No hace falta mientras el puerto de «Sin Wi-Fi» esté abierto</string>
     <string name="background_fixed_short">Abre un puerto accesible para otros en tu red, pero solo entra la clave de Buddy</string>
     <string name="background_shell_short">Un mensaje o una página que lean podría intentar engañarlos</string>
     <string name="background_shell_ask_short">Si está desactivado, nada se interpone entre un agente engañado y tu teléfono</string>
@@ -343,6 +387,9 @@
     <string name="chat_background_info">El agente usa una pantalla propia y tú sigues usando tu teléfono. Un paso que te necesita, como un inicio de sesión, pasa a tu pantalla.</string>
     <string name="background_preview">Pantalla en segundo plano</string>
     <string name="background_show">Mostrar en mi pantalla</string>
+    <string name="background_back">Volver a segundo plano</string>
+    <string name="background_on_yours">En tu pantalla</string>
+    <string name="background_back_busy">Está en medio de un paso. Inténtalo de nuevo en un momento.</string>
     <string name="background_usb_note">Buddy también activa Depuración por USB. Con ella, el ayudante sigue en marcha cuando se cae el Wi-Fi y Android desactiva Depuración inalámbrica. Déjala activada.</string>
     <string name="background_shell">Comandos del teléfono</string>
     <string name="background_shell_switch">Los agentes pueden ejecutar comandos en el teléfono</string>
@@ -388,7 +435,7 @@
     <string name="background_mute_info">Una app en primer plano en una pantalla oculta no suena (un vídeo que empieza solo), salvo que también esté en tu pantalla. Buddy le devuelve el sonido cuando sale de la pantalla oculta, y nunca toca una app que hayas silenciado tú. Necesita el ayudante en marcha.</string>
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Mantener la depuración inalámbrica activada</string>
-    <string name="debug_lock_info">Cuando el teléfono la desactiva, Buddy la vuelve a activar (con Wi-Fi), para que el asistente siempre pueda volver a iniciarse.</string>
+    <string name="debug_lock_info">Cuando el teléfono la desactiva, Buddy la vuelve a activar (con Wi-Fi), para que el asistente siempre pueda volver a iniciarse. No lo hace mientras el puerto de «Sin Wi-Fi» esté abierto: entonces no hace falta.</string>
     <string name="background_fixed">Sin Wi-Fi</string>
     <string name="background_fixed_info">Algunos teléfonos detienen el ayudante al conectar o desconectar un cable, y para iniciarlo de nuevo normalmente hace falta Wi-Fi. Con esto activado, la depuración del teléfono también escucha en un puerto fijo hasta que el teléfono se reinicie, y Buddy puede iniciar el ayudante en cualquier lugar. Otros dispositivos de la misma red pueden llegar a este puerto, pero necesitan la clave de Buddy para entrar. Si el teléfono te pide permitir la depuración a un dispositivo que no conoces, di que no.</string>
     <string name="background_fixed_on">El puerto está abierto hasta que el teléfono se reinicie. Hasta entonces, la depuración inalámbrica puede quedar desactivada. Después de un reinicio, el ayudante necesita Wi-Fi una vez.</string>

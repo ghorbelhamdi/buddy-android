@@ -313,8 +313,8 @@ final class WebSettings {
         String info = t(model.isEmpty() && service == null ? R.string.agents_small_info_cheap : R.string.agents_small_info,
                 Account.nameOf(agent)) + " " + t(R.string.agents_small_names);
         if (service != null) row(title, info);
-        else choice("small." + agent, title, info, model, Models.options(agent, true).toArray(new String[0][]),
-                v -> Prefs.setReviewerModel(c, agent, v), values(Models.options(agent, true)));
+        else choice("small." + agent, title, info, model, Models.options(agent, true, model).toArray(new String[0][]),
+                v -> Prefs.setReviewerModel(c, agent, v), values(Models.options(agent, true, model)));
     }
 
     private void agentInstall(Account a, boolean ready) throws Exception {
@@ -409,7 +409,7 @@ final class WebSettings {
             mirrors.add(new String[]{Mirrors.CUSTOM, t(R.string.setup_mirror_custom)});
             ask.add(Mirrors.CUSTOM);
         }
-        choice("mirror", t(R.string.setup_mirror), t(R.string.setup_mirror_info), Mirrors.current(c).id,
+        choice("mirror", t(R.string.setup_mirror), t(R.string.setup_mirror_info) + " " + t(R.string.setup_mirror_models), Mirrors.current(c).id,
                 mirrors.toArray(new String[0][]), v -> {
                     Prefs.setMirror(c, v);
                     new Thread(() -> Mirrors.apply(c)).start();
@@ -440,17 +440,20 @@ final class WebSettings {
         String running = OnPhone.runningOn(c);
         if (running != null) action("stop", t(R.string.onphone_work_title), running, R.string.chat_stop,
                 v -> OnPhone.stopWhenIdle(), false);
-        for (OnPhone.Model m : OnPhone.MODELS) {
+        for (OnPhone.Model m : OnPhone.all()) {
             if (!OnPhone.offered(c, m)) continue;
             String size = Formatter.formatShortFileSize(c, m.size);
-            String info = t(R.string.onphone_size_license, size, m.license) + "\n" + t(m.note);
-            if (m.id.equals(OnPhonePanel.busy)) {
+            String context = t(R.string.models_context, Models.tokens(OnPhone.window(c, m)));
+            String about = m.ready ? size + " · " + context : size; // (its context is in the file)
+            String info = (m.license.isEmpty() ? about : t(R.string.onphone_size_license, about, m.license)) + "\n" + OnPhone.note(c, m);
+            boolean going = m.id.equals(OnPhonePanel.busy), have = OnPhone.downloaded(c, m);
+            if (going) {
                 refreshing = true;
-                int pct = (int) (100 * OnPhone.progress(c, m) / Math.max(1L, m.size));
-                action("cancel." + m.id, m.name, t(R.string.onphone_downloading, pct), R.string.onphone_cancel, v -> OnPhone.cancel(c), false);
-            } else if (OnPhone.downloaded(c, m)) {
-                action("remove." + m.id, m.name, t(R.string.onphone_downloaded) + " · " + info, R.string.onphone_delete,
-                        v -> new Thread(() -> OnPhone.delete(c, m), "web-model-remove").start(), false);
+                int pct = OnPhonePanel.pct(OnPhone.progress(c, m), m.size);
+                action("cancel." + m.id, m.name, t(m == OwnModels.coming ? R.string.onphone_copying : R.string.onphone_downloading, pct),
+                        R.string.onphone_cancel, v -> OnPhone.cancel(c), false);
+            } else if (have) {
+                remove(m, t(R.string.onphone_downloaded) + " · " + info);
             } else if (Linux.installed(c) && OnPhonePanel.busy == null && !Parakeet.busy && OnPhone.untested(c, m) == 0) {
                 action("download." + m.id, t(R.string.onphone_metered_text, m.name, size), info, R.string.onphone_download,
                         v -> {
@@ -459,7 +462,17 @@ final class WebSettings {
                             OnPhonePanel.begin(c, m, WebDevices::changed);
                         }, true);
             } else phone(m.name, info);
+            if (m.own && !going && !have) remove(m, ""); // (its download stopped: it stays listed until the user removes it)
         }
+        if (Edition.DOWNLOADED_NATIVE) phone(t(R.string.onphone_add), t(R.string.onphone_add_sub));
+    }
+
+    private void remove(OnPhone.Model m, String info) throws Exception {
+        action("remove." + m.id, m.name, info, R.string.onphone_delete, v -> new Thread(() -> {
+            OnPhone.delete(c, m);
+            WebDevices.changed();
+        }, "web-model-remove").start(), m.own); // (the only copy, maybe)
+        if (m.own) changes.get("remove." + m.id).detail = t(OnPhonePanel.deleteText(m));
     }
 
     private void routing(Providers.P p) throws Exception {
@@ -506,8 +519,9 @@ final class WebSettings {
                 action("check." + p.id, p.name, t(R.string.conn_check_cost), R.string.conn_check_now,
                         v -> Connections.check(c, p), false);
                 ArrayList<String[]> list = new ArrayList<>();
-                for (int i = 0; i < p.models.length(); i++) {
-                    JSONObject m = p.models.getJSONObject(i);
+                JSONArray models = p.choosable();
+                for (int i = 0; i < models.length(); i++) {
+                    JSONObject m = models.getJSONObject(i);
                     list.add(new String[]{m.getString("id"), m.optString("name", m.getString("id"))});
                 }
                 choice("model." + p.id, t(R.string.conn_models) + " · " + p.name, "", p.defaultModel(), list.toArray(new String[0][]), v -> {
@@ -644,7 +658,7 @@ final class WebSettings {
             } else if (Linux.installed(c) && OnPhonePanel.busy == null) {
                 long need = Math.max(0, Parakeet.size() - Parakeet.progress(c));
                 action("download", t(R.string.onphone_metered_text, "Parakeet", Formatter.formatShortFileSize(c, need)),
-                        t(R.string.parakeet_source), R.string.onphone_download, v -> {
+                        Mirrors.source(c, t(R.string.parakeet_source)), R.string.onphone_download, v -> {
                             if (Linux.root(c).getUsableSpace() < need + Parakeet.copyRoom(c) + 500L * 1024 * 1024)
                                 throw new IllegalStateException();
                             SetupActivity.beginParakeet(c);
@@ -762,8 +776,8 @@ final class WebSettings {
         for (String id : new String[]{"claude","codex"}) if (SetupState.signedIn(c, id)) {
             reviewers.add(new String[]{id, Account.nameOf(id)});
             choice("model." + id, t(R.string.chat_model_title, Account.nameOf(id)), t(R.string.perms_smart_reviewer),
-                    Prefs.reviewerModel(c, id), Models.options(id, true).toArray(new String[0][]), v -> Prefs.setReviewerModel(c, id, v),
-                    values(Models.options(id, true)));
+                    Prefs.reviewerModel(c, id), Models.options(id, true, Prefs.reviewerModel(c, id)).toArray(new String[0][]), v -> Prefs.setReviewerModel(c, id, v),
+                    values(Models.options(id, true, Prefs.reviewerModel(c, id))));
         }
         choice("reviewer", t(R.string.perms_smart_reviewer), t(R.string.perms_reviewer_about), Prefs.reviewer(c),
                 reviewers.toArray(new String[0][]), v -> Prefs.setReviewer(c, v), values(reviewers));
@@ -915,8 +929,8 @@ final class WebSettings {
             r.model = old.model;
         } else {
             if (!Account.known(r.backend) || !Account.of(r.backend).runsRules() || !SetupState.signedIn(c, r.backend)) return failed(c);
-            boolean valid = r.model.isEmpty();
-            for (String[] model : Models.options(r.backend, true)) valid |= r.model.equals(model[0]);
+            boolean valid = r.model.isEmpty() || old != null && old.backend.equals(r.backend) && old.model.equals(r.model);
+            for (String[] model : Models.options(r.backend, true, r.model)) valid |= r.model.equals(model[0]);
             if (!valid) return failed(c);
         }
         boolean ask = old == null || !old.pkg.equals(r.pkg) || !old.from.equals(r.from) || !old.words.equals(r.words)
@@ -945,6 +959,8 @@ final class WebSettings {
             if (on) Browser.install(c);
             else new Thread(Browser::stop).start();
         }, "true");
+        // (the phone's own switch asks about mobile data first: here the phone's card says it)
+        if (!Browser.installed(c) && Ui.metered(c)) changes.get("browser").detail = Browser.meteredNote(c);
         refreshing = Browser.state == Browser.State.INSTALLING || Browser.state == Browser.State.STARTING;
         if (Prefs.browser(c)) phone(t(R.string.browser_section), t(Browser.state == Browser.State.READY ? R.string.browser_state_running
                 : Browser.state == Browser.State.INSTALLING ? R.string.browser_state_installing
@@ -1139,7 +1155,7 @@ final class WebSettings {
     private void skill(Skills.Skill s) throws Exception {
         String name = "/" + s.name, id = (s.claude ? "claude/" : "") + s.name; // (no folder's name has a slash)
         String does = s.description.isEmpty() ? null : s.description;
-        if (s.buddys()) {
+        if (s.buddys() && !s.hasSwitch()) {
             row(name, t(R.string.skills_buddys));
             return;
         }
@@ -1153,7 +1169,7 @@ final class WebSettings {
             action("share." + id, name, "", R.string.skills_share, v -> Skills.share(c, s), true);
             changes.get("share." + id).detail = does;
         }
-        action("remove." + id, name, s.hasSwitch() ? t(R.string.skills_delete_text) : s.description,
+        if (!s.buddys()) action("remove." + id, name, s.hasSwitch() ? t(R.string.skills_delete_text) : s.description,
                 R.string.skills_delete, v -> Skills.delete(s), false);
     }
 
@@ -1279,9 +1295,8 @@ final class WebSettings {
         if (SetupState.rulesWanted(c)) result(R.string.check_notifications, SetupState.granted(c, SetupState.LISTENER),
                 t(R.string.check_notifications_bad));
         if (!Edition.ON_DEMAND_SERVICE || SetupState.needed(c, SetupState.BATTERY)) result(R.string.check_battery, SetupState.batteryOk(c), t(R.string.check_battery_bad));
-        // (as in Check Buddy: with Phone control on, the server counts only with its service, as at 2.9.1)
-        result(R.string.check_server, (!Prefs.accessWanted(c) || BuddyCore.get().localScreen() != null) && CheckActivity.health(c),
-                McpServer.noPort(c));
+        // (as in Check Buddy: the server alone, Phone control without its service has its own row above)
+        result(R.string.check_server, CheckActivity.health(c), McpServer.noPort(c));
         if (Linux.installed(c)) {
             long start = System.currentTimeMillis();
             boolean ok = false;
@@ -1313,7 +1328,8 @@ final class WebSettings {
     }
 
     private void backup() throws Exception {
-        action("make", t(R.string.backup_title), t(R.string.backup_intro) + "\n" + t(R.string.backup_left_out),
+        String hermes = SetupState.installed(c, "hermes") ? "\n" + t(R.string.backup_hermes) : "";
+        action("make", t(R.string.backup_title), t(R.string.backup_intro) + "\n" + t(R.string.backup_left_out) + hermes + "\n" + t(R.string.backup_passwords),
                 R.string.backup_now, v -> Backup.create(c), true);
         action("restore", t(R.string.backup_restore_title), t(R.string.backup_restore_text) + "\n" + t(R.string.web_on_phone),
                 R.string.backup_restore, v -> {

@@ -90,13 +90,23 @@ final class Background {
     static String bringOutsideToScreen(BuddyService svc, String key) {
         String pkg = appOn(svc, key);
         android.content.Intent launch = pkg == null ? null : svc.getPackageManager().getLaunchIntentForPackage(pkg);
-        if (launch != null && launch.getComponent() != null) {
+        int task = -1; // (its own task, with the page it has open; a relaunch only when that fails, as in bringToScreen)
+        try {
+            task = TakeOver.moveToUser(svc, displayOf(key));
+        } catch (Unavailable ignored) {
+        }
+        if (task < 0 && launch != null && launch.getComponent() != null) {
             try {
                 call(svc, "show\t" + launch.getComponent().flattenToString());
             } catch (IOException ignored) {
             }
         }
-        OutsideSessions.outsideOnScreen.add(key);
+        if (OutsideSessions.outsideStopped(key) == null) { // (stopped meanwhile: it starts hidden again when it goes on)
+            OutsideSessions.outsideUsed(key); // (first: without a recent call, onFor takes it off the real screen again)
+            OutsideSessions.outsideOnScreen.add(key);
+            final int its = task;
+            svc.runOnMain(() -> ScreenReturn.went(svc, key, its, pkg));
+        }
         close(svc, key);
         return launch == null ? null : pkg;
     }
@@ -194,9 +204,19 @@ final class Background {
         return new ArrayList<>(displays.keySet());
     }
 
+    /** No chat has a hidden screen any more: Buddy steps aside (Aside), and the helper closes them all itself. */
+    static void forgetScreens() {
+        for (String chat : hiddenChats()) {
+            displays.remove(chat);
+            if (OutsideSessions.outside(chat)) ScreenTurn.tell(chat);
+            TakeOver.closed(chat);
+        }
+    }
+
     /** The chat's display goes, with what's on it. */
     static void close(Context c, String chat) {
         boolean had = displays.remove(chat) != null;
+        if (OutsideSessions.outside(chat)) ScreenTurn.tell(chat); // (a later session has nothing to hear of this one's)
         TakeOver.closed(chat); // (after: a look() under way finds no display for it, and stores nothing new)
         if (!had) return;
         HiddenMute.check(c); // its apps are heard again
@@ -274,15 +294,17 @@ final class Background {
         android.content.Intent launch = pkg == null ? null : svc.getPackageManager().getLaunchIntentForPackage(pkg);
         // the chat's own task, by its id: a relaunch brought up the user's own copy of the app instead of the page the
         // agent opened by a link (see TakeOver); only when that fails, the relaunch as before
-        boolean moved = false;
+        int task = -1;
         // (not a take-over: TakeOver's watch would see the chat's task arrive on the user's screen and pause the chat)
         boolean mine = TakeOver.BUSY.add(ses.id);
+        TakeOver.State had = TakeOver.of(ses.id); // (taken over: it is on the user's screen already)
+        if (had != null) task = had.task;
         try {
-            try {
-                moved = TakeOver.moveToUser(svc, displayOf(ses.id));
+            if (task < 0) try {
+                task = TakeOver.moveToUser(svc, displayOf(ses.id));
             } catch (Unavailable ignored) {
             }
-            if (!moved && !TakeOver.active(ses.id) && launch != null && launch.getComponent() != null) {
+            if (task < 0 && !TakeOver.active(ses.id) && launch != null && launch.getComponent() != null) {
                 try {
                     call(svc, "show\t" + launch.getComponent().flattenToString());
                 } catch (IOException ignored) {
@@ -300,7 +322,11 @@ final class Background {
             if (mine) TakeOver.BUSY.remove(ses.id);
         }
         HiddenMute.check(svc); // on the user's screen, the app is heard again
-        svc.runOnMain(() -> ChatHub.get(svc).setBackground(ses, false));
+        final int its = task;
+        svc.runOnMain(() -> {
+            ScreenReturn.went(svc, ses.id, its, pkg);
+            ChatHub.get(svc).setBackground(ses, false);
+        });
         return launch == null ? null : pkg;
     }
 
@@ -312,6 +338,7 @@ final class Background {
         keeper = Executors.newSingleThreadScheduledExecutor();
         keeper.scheduleWithFixedDelay(() -> {
             for (String chat : new ArrayList<>(displays.keySet())) {
+                if (TakeOver.BUSY.contains(chat)) continue; // (its app is on its way: closing would end it)
                 if (OutsideSessions.outside(chat)) { // no run to end it: it goes after a while without calls, or when switched off
                     if (OutsideSessions.idle(chat, 0) || !Prefs.outsideBackground(c)) {
                         close(c, chat);
@@ -343,6 +370,11 @@ final class Background {
     /** One request to the helper: its answer without the "OK ", or an IOException saying what went wrong. */
     static String call(Context c, String command) throws IOException {
         return new String(request(c, command), StandardCharsets.UTF_8);
+    }
+
+    /** The same with less patience, for a question the helper answers at once. */
+    static String call(Context c, String command, int waitMs) throws IOException {
+        return new String(ask(c, command, waitMs), StandardCharsets.UTF_8);
     }
 
     private static byte[] request(Context c, String command) throws IOException {
@@ -593,6 +625,7 @@ final class Background {
         if (why == null) { // (it runs: why it didn't before is history)
             restartNote = null;
             keepWhy(null, false);
+            if (Prefs.wirelessOurs(c)) DebugLock.look(); // (switched on for this start: maybe not needed any more)
         } else { // whoever asked (Start now, a chat's task, Buddy itself after a restart): Check Buddy says it too
             keepWhy(why, why.contains("paired")); // (Wireless debugging forgot Buddy: Pair again)
         }
@@ -609,6 +642,11 @@ final class Background {
 
     static void onStartEnded(Runnable r) {
         startShown = r;
+    }
+
+    /** Buddy sets background mode up, starts it or walks Settings for it right now: Wireless debugging is in use. */
+    static boolean usesWireless() {
+        return step == Step.INSTALLING || step == Step.WAITING || step == Step.PAIRING || step == Step.STARTING || walking || startBusy();
     }
 
     /** A user's Start now is still at it (the screen may have been drawn anew meanwhile). */
@@ -641,6 +679,7 @@ final class Background {
         synchronized (starting) {
             if (alive(c)) return null;
             if (!setUp(c)) return "background mode isn't set up (Settings → Background mode)";
+            if (Aside.keepsOff()) return "Buddy has switched itself off for an app the user has open";
             if (handOver(c)) return null; // an earlier Buddy's helper starts this one's: no Wireless debugging needed
             if (!Linux.installed(c)) return "background mode needs Buddy's Linux, which isn't installed";
             if (Prefs.backgroundFixed(c) && fixedOpen()) { // no Wi-Fi needed: the port stays until the phone restarts
@@ -825,14 +864,16 @@ final class Background {
 
     /**
      * The helper runs: its key is given out to nobody else, and it switches USB debugging on, so it outlives Wireless
-     * debugging going off (see Shell's "stay").
+     * debugging going off (see Shell's "stay"). Not while Buddy is off for an app of the user's, for which USB debugging may
+     * have been switched off: Aside comes here again when that is over.
      */
-    private static void stay(Context c) {
+    static void stay(Context c) {
         HelperKeys.done();
-        try {
+        if (!Aside.keepsOff()) try {
             call(c, "stay");
         } catch (IOException ignored) {
         }
+        Aside.helperStarted(c);
     }
 
     /** adb in Buddy's Linux: connect to the first port that is this phone's adb, and start the helper there. */
@@ -869,6 +910,7 @@ final class Background {
     static void afterUpdate(final Context c) {
         if (!setUp(c)) return;
         new Thread(() -> {
+            while (Aside.keepsOff()) sleep(1000); // (the earlier helper sees that through, and puts Buddy back)
             synchronized (starting) {
                 if (!alive(c)) handOver(c);
                 if (!alive(c)) return;
@@ -908,16 +950,23 @@ final class Background {
         Prefs.setBackgroundFixed(c, on);
         fixedRefused = false;
         new Thread(() -> {
+            while (Aside.keepsOff()) sleep(1000); // (it may end the helper, which is to put Buddy back)
             synchronized (starting) {
                 if (Prefs.backgroundFixed(c) != on) return; // (switched back meanwhile: that one's turn is next)
                 if (on && setUp(c) && !fixedOpen() && alive(c) && displays.isEmpty() && wirelessDebuggingOn(c)) {
                     launch(c, adbPorts(c));
                     if (!cameUp(c)) start(c, false);
+                    DebugLock.look(); // (Wireless debugging may not be needed any more)
                 } else if (!on && fixedOpen()) {
                     // (without the port the helper starts over Wireless debugging, which may be off by now: put on
                     // while the helper can still do it)
-                    if (Prefs.debugLock(c) && !DebugLock.reallyOn(c)) {
-                        if (!wirelessDebugging(c, true)) execIfRunning(c, "settings put global adb_wifi_enabled 1", 10);
+                    // (also with "Keep Wireless debugging on" off: Buddy may have switched it off itself, see
+                    // DebugLock.release, and the helper couldn't start again)
+                    if (!DebugLock.reallyOn(c)) {
+                        if (!wirelessDebugging(c, true)) {
+                            String[] r = execIfRunning(c, "settings put global adb_wifi_enabled 1 2>&1; echo \"exit $?\"", 10);
+                            if (r != null && (r[0] + " " + r[1]).contains("exit 0")) Prefs.setWirelessOurs(c, true);
+                        }
                         sleep(2000);
                     }
                     closeFixedPort(c);
@@ -1166,7 +1215,13 @@ final class Background {
     private static boolean wirelessDebugging(Context c, boolean on) {
         if (c.checkSelfPermission(SECURE) != PackageManager.PERMISSION_GRANTED) return false;
         try {
-            return android.provider.Settings.Global.putInt(c.getContentResolver(), "adb_wifi_enabled", on ? 1 : 0);
+            boolean was = on && DebugLock.on(c);
+            boolean done = android.provider.Settings.Global.putInt(c.getContentResolver(), "adb_wifi_enabled", on ? 1 : 0);
+            // (one that was on already is the user's, or marked before; where Android hides the setting from apps, it
+            // still reads as off now, and whose it is can't be told: left on, as the user's would be)
+            if (done && !on) Prefs.setWirelessOurs(c, false);
+            else if (done && !was && DebugLock.on(c)) Prefs.setWirelessOurs(c, true);
+            return done;
         } catch (Exception e) {
             return false;
         }
@@ -1561,6 +1616,7 @@ final class Background {
             Prefs.forgetBackgroundKey(c);
             if (Prefs.backgroundFixed(c) && fixedOpen()) closeFixedPort(c); // (while its key is still there)
             Prefs.setBackgroundFixed(c, false);
+            Prefs.setWirelessOurs(c, false);
             try {
                 if (paired) adb(c, true, AdbKey.forget(), 30); // (unpaired, a key in the old place isn't Buddy's)
             } catch (Exception ignored) {
@@ -1765,6 +1821,7 @@ final class Background {
         for (int i = 0; i < 4 && row != null && sw == null; i++, row = row.getParent()) sw = first(row, n -> n.isCheckable(), 0);
         if (sw != null && !sw.isChecked()) {
             if (!sw.isEnabled() || !click(sw)) return stopped("the switch of \"" + wireless + "\" can't be turned on (no Wi-Fi?)"); // the user sees why
+            Prefs.setWirelessOurs(svc, true);
             AccessibilityNodeInfo allow = await(svc, n -> "android:id/button1".equals(n.getViewIdResourceName()), 4000);
             if (allow != null && alwaysAllow) {
                 // Android's question about this Wi-Fi: "Always allow on this network" ticked too, as the lock's
