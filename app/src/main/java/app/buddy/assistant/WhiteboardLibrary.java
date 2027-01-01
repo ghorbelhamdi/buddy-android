@@ -16,6 +16,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 
 /** The user's own drawings: one folder per asset with asset.json and file.svg (the plan's asset format). */
 final class WhiteboardLibrary {
@@ -50,12 +51,15 @@ final class WhiteboardLibrary {
 
     /** The approved asset with this id or tag, fitted into a 24x24 box; null when there is none. */
     static Path find(Context ctx, String name) throws Exception {
-        File[] dirs = root(ctx).listFiles();
-        for (int pass = 0; dirs != null && pass < 2; pass++) { // ids first, then tags
+        List<File> dirs = new java.util.ArrayList<>(WhiteboardPack.all(ctx));
+        File[] own = root(ctx).listFiles();
+        if (own != null) dirs.addAll(0, java.util.Arrays.asList(own));
+        for (int pass = 0; pass < 2; pass++) { // ids first, then tags
             for (File dir : dirs) {
                 File json = new File(dir, "asset.json");
                 if (!json.isFile()) continue;
                 JSONObject meta = new JSONObject(new String(Files.readAllBytes(json.toPath()), StandardCharsets.UTF_8));
+                if (!meta.optString("file", "file.svg").endsWith(".svg")) continue; // hands and sounds
                 boolean match = pass == 0 && name.equals(meta.optString("id"));
                 JSONArray tags = meta.optJSONArray("tags");
                 for (int i = 0; pass == 1 && tags != null && i < tags.length(); i++) match |= name.equals(tags.optString(i));
@@ -65,7 +69,7 @@ final class WhiteboardLibrary {
         return null;
     }
 
-    private static Path parse(File svg) throws Exception {
+    static Path parse(File svg) throws Exception {
         Path out = new Path();
         try (InputStream in = new FileInputStream(svg)) {
             XmlPullParser x = Xml.newPullParser();

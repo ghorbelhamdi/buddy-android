@@ -1356,6 +1356,9 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
           + (if .value.window > 0 then {limit:{context:.value.window, output:([.value.window / 4, 32000] | min | floor)}}
              else {} end))))})}}' "$D/providers/$SVC.json") || return 1
   fi
+  # OpenCode 2's own question tool has nobody to answer it in a background run (it is cancelled at once): without it the
+  # model asks with phone_ask. Only for services: OpenCode's free models refuse a changed tool set.
+  if [ "$v2" = 1 ] && [ -n "$SVC" ]; then cfg=$(jq -c '.permission.question = "deny"' <<<"$cfg"); fi
   local args=(run --format json)
   [ "$v2" = 1 ] && args+=(--standalone)
   # its reasoning in the output too (shown folded, see stream_opencode); measured on 2.3, which has the flag

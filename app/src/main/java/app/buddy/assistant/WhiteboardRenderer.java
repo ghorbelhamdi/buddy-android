@@ -96,6 +96,7 @@ final class WhiteboardRenderer {
         long startMs;
         long durationMs;
         float camX, camY, camZoom = 1f;
+        float offX, offY; // set when a panned scene was written in screen coordinates
         long panMs = 500L;
         String narration = "";
         boolean fresh;
@@ -153,7 +154,12 @@ final class WhiteboardRenderer {
         }
 
         String hand = storyboard.optString("hand", "").replaceAll("[^A-Za-z0-9_-]", "");
-        Bitmap handBitmap = showHand && !"none".equals(hand) ? loadOrCreateHandBitmap(ctx, hand) : null;
+        String tool = storyboard.optString("tool", "hand");
+        Bitmap handBitmap = null;
+        if (showHand && !"none".equals(hand) && !"none".equals(tool)) {
+            handBitmap = "pencil".equals(tool) || "marker".equals(tool)
+                    ? toolBitmap("pencil".equals(tool)) : loadOrCreateHandBitmap(ctx, hand);
+        }
         Typeface font = "chalkboard".equals(theme) || "marker".equals(theme)
                 ? Typeface.create("casual", Typeface.BOLD) : loadFont(ctx);
 
@@ -196,12 +202,21 @@ final class WhiteboardRenderer {
                 : outputMp4;
         if (tempVideo.exists()) tempVideo.delete();
 
-        encodeVideo(tempVideo, width, height, fps, totalFrames, totalDurationMs, scenes, paperPaint, handBitmap,
-                strokePaint, fillPaint, textPaint, subtitles, subtitleBgPaint, subtitleTextPaint);
+        boolean finished = false;
+        try {
+            encodeVideo(tempVideo, width, height, fps, totalFrames, totalDurationMs, scenes, paperPaint, handBitmap,
+                    strokePaint, fillPaint, textPaint, subtitles, subtitleBgPaint, subtitleTextPaint);
 
-        if (muxAudioFile != null && muxAudioFile.isFile()) {
-            muxVideoAndAudio(tempVideo, muxAudioFile, outputMp4);
-            tempVideo.delete();
+            if (muxAudioFile != null && muxAudioFile.isFile()) {
+                muxVideoAndAudio(tempVideo, muxAudioFile, outputMp4);
+                tempVideo.delete();
+            }
+            finished = true;
+        } finally {
+            if (!finished) { // failed or cancelled: leave no partial files
+                tempVideo.delete();
+                outputMp4.delete();
+            }
         }
 
         return new RenderResult(outputMp4, totalDurationMs, width, height);
@@ -235,7 +250,17 @@ final class WhiteboardRenderer {
 
         try {
             for (int frame = 0; frame < totalFrames; frame++) {
+                WhiteboardJobs.checkpoint(frame, totalFrames);
                 long timeMs = (long) ((frame * 1000.0) / fps);
+                if (WhiteboardJobs.previewDue()) { // a small copy of this frame for the queue page
+                    android.graphics.Bitmap full = android.graphics.Bitmap.createBitmap(width, height,
+                            android.graphics.Bitmap.Config.ARGB_8888);
+                    drawFrame(new Canvas(full), width, height, timeMs, totalDurationMs, scenes, paperPaint, handBitmap,
+                            strokePaint, fillPaint, textPaint, subtitles, subtitleBgPaint, subtitleTextPaint,
+                            scratchPartial, camMatrix, penPos, hasPen);
+                    WhiteboardJobs.preview(full);
+                    full.recycle();
+                }
                 Canvas canvas = inputSurface.lockCanvas(null);
                 try {
                     drawFrame(canvas, width, height, timeMs, totalDurationMs, scenes, paperPaint, handBitmap,
@@ -327,6 +352,8 @@ final class WhiteboardRenderer {
         for (int i = first; i <= activeIdx; i++) {
             Scene s = scenes.get(i);
             long sElapsed = Math.max(0L, timeMs - s.startMs);
+            canvas.save();
+            canvas.translate(s.offX, s.offY);
             for (WhiteboardElement el : s.elements) {
                 long elElapsed = sElapsed - el.startOffsetMs;
                 if (elElapsed <= 0L) continue;
@@ -342,6 +369,7 @@ final class WhiteboardRenderer {
                             i == activeIdx ? penPos : null, i == activeIdx ? hasPen : null);
                 }
             }
+            canvas.restore();
         }
 
         // Smooth hand glide between elements in active scene during brief gaps
@@ -350,7 +378,7 @@ final class WhiteboardRenderer {
             WhiteboardElement prevDone = null;
             WhiteboardElement nextUp = null;
             for (WhiteboardElement el : active.elements) {
-                long endMs = el.startOffsetMs + el.drawMs;
+                long endMs = el.startOffsetMs + el.drawMs + (el.fillColor != null ? el.fillFadeMs : 0L);
                 if (sElapsed >= endMs) {
                     prevDone = el;
                 } else if (sElapsed < el.startOffsetMs && nextUp == null) {
@@ -358,14 +386,21 @@ final class WhiteboardRenderer {
                 }
             }
             if (prevDone != null && nextUp != null
-                    && nextUp.startOffsetMs - prevDone.startOffsetMs - prevDone.drawMs <= 1500L) { // long pause: hand leaves
-                long gapStart = prevDone.startOffsetMs + prevDone.drawMs;
+                    && nextUp.startOffsetMs - prevDone.startOffsetMs - prevDone.drawMs
+                    - (prevDone.fillColor != null ? prevDone.fillFadeMs : 0L) <= 1500L) { // long pause: hand leaves
+                long gapStart = prevDone.startOffsetMs + prevDone.drawMs
+                        + (prevDone.fillColor != null ? prevDone.fillFadeMs : 0L);
                 long gapDur = Math.max(1L, nextUp.startOffsetMs - gapStart);
                 float t = easeInOutCubic(Math.min(1f, (float) (sElapsed - gapStart) / gapDur));
                 penPos[0] = lerp(prevDone.endX, nextUp.startX, t);
                 penPos[1] = lerp(prevDone.endY, nextUp.startY, t);
                 hasPen[0] = true;
             }
+        }
+
+        if (hasPen[0]) { // pen positions are in the scene's own coordinates
+            penPos[0] += active.offX;
+            penPos[1] += active.offY;
         }
 
         // Draw hand sprite in world space at pen tip with soft drop shadow
@@ -375,10 +410,6 @@ final class WhiteboardRenderer {
             // Pen tip is near top-left of hand sprite (12% from left, 8% from top)
             float left = penPos[0] - drawW * handNibX;
             float top = penPos[1] - drawH * handNibY;
-            Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            shadowPaint.setColor(Color.argb(38, 0, 0, 0));
-            canvas.drawOval(new RectF(left + drawW * 0.22f, top + drawH * 0.25f,
-                    left + drawW * 0.92f, top + drawH * 0.95f), shadowPaint);
             // Lean with the direction of the stroke, smoothly.
             float lean = Math.max(-6f, Math.min(6f, (penPos[0] - lastPenX) * 0.4f));
             handTilt = handTilt * 0.85f + lean * 0.15f;
@@ -430,13 +461,14 @@ final class WhiteboardRenderer {
 
         float drawProgress = el.drawMs > 0 ? Math.min(1f, (float) elapsed / el.drawMs) : 1f;
 
-        // Fill fades in after stroke finishes
+        // The marker colors the shape in once its outline is finished
         if (el.fillColor != null && drawProgress >= 1f) {
             long fillElapsed = elapsed - el.drawMs;
-            float fillAlpha = el.fillFadeMs > 0 ? Math.min(1f, (float) fillElapsed / el.fillFadeMs) : 1f;
+            float fillProgress = el.fillFadeMs > 0 ? Math.min(1f, (float) fillElapsed / el.fillFadeMs) : 1f;
+            Path shape = el.backdrop != null ? el.backdrop : el.fullPath;
             fillPaint.setColor(el.fillColor);
-            fillPaint.setAlpha((int) (Color.alpha(el.fillColor) * fillAlpha));
-            canvas.drawPath(el.backdrop != null ? el.backdrop : el.fullPath, fillPaint);
+            if (fillProgress >= 1f) canvas.drawPath(shape, fillPaint);
+            else colorIn(canvas, shape, fillProgress, fillPaint, scratch, penPos, hasPen);
         }
 
         strokePaint.setColor(el.strokeColor);
@@ -469,18 +501,62 @@ final class WhiteboardRenderer {
         }
     }
 
+    /** Back-and-forth marker strokes, clipped to the shape, with the tip at the end of the last one. */
+    private static void colorIn(Canvas canvas, Path shape, float progress, Paint paint, Path scratch,
+            float[] penPos, boolean[] hasPen) {
+        RectF box = new RectF();
+        shape.computeBounds(box, true);
+        int rows = Math.max(3, Math.min(12, (int) (box.height() / 40f) + 1));
+        float step = box.height() / rows;
+        Path zigzag = new Path();
+        zigzag.moveTo(box.left, box.top + step * 0.5f);
+        for (int i = 0; i < rows; i++) {
+            float y = box.top + step * (i + 0.5f);
+            float to = i % 2 == 0 ? box.right : box.left;
+            zigzag.lineTo(to, y);
+            if (i + 1 < rows) zigzag.lineTo(to, y + step);
+        }
+        PathMeasure measure = new PathMeasure(zigzag, false);
+        float reached = measure.getLength() * progress;
+        scratch.reset();
+        measure.getSegment(0f, reached, scratch, true);
+        canvas.save();
+        canvas.clipPath(shape);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setStrokeWidth(step * 1.3f);
+        canvas.drawPath(scratch, paint);
+        paint.setStyle(Paint.Style.FILL);
+        canvas.restore();
+        if (penPos != null && hasPen != null && measure.getPosTan(reached, penPos, null)) hasPen[0] = true;
+    }
+
     private static void drawTextElement(
             Canvas canvas, WhiteboardElement el, long elapsed, Paint textPaint,
             float[] penPos, boolean[] hasPen) {
         if (el.text == null || el.text.isEmpty()) return;
         textPaint.setColor(el.strokeColor);
-        textPaint.setTextSize(el.fontSize);
-        // Always reveal from the left: the full line's left edge is computed below.
+        float currentFontSize = el.fontSize;
+        textPaint.setTextSize(currentFontSize);
         textPaint.setTextAlign(Paint.Align.LEFT);
 
-        float progress = el.drawMs > 0 ? Math.min(1f, (float) elapsed / el.drawMs) : 1f;
         String[] lines = wrapText(el.text, textPaint, el.maxWidth);
-        float lineHeight = el.fontSize * 1.25f;
+        float availH = (canvas.getHeight() * 0.80f) - el.y;
+        if (availH > 40f && lines.length * currentFontSize * 1.25f > availH) {
+            while (currentFontSize > 20f && lines.length * currentFontSize * 1.25f > availH) {
+                currentFontSize -= 2f;
+                textPaint.setTextSize(currentFontSize);
+                lines = wrapText(el.text, textPaint, el.maxWidth);
+            }
+        }
+
+        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        float fontAscent = Math.abs(fm.ascent);
+        float fontDescent = fm.descent;
+        float lineHeight = currentFontSize * 1.25f;
+
+        float progress = el.drawMs > 0 ? Math.min(1f, (float) elapsed / el.drawMs) : 1f;
         int totalChars = 0;
         for (String l : lines) totalChars += l.length();
         int visibleChars = (int) (totalChars * progress);
@@ -489,7 +565,7 @@ final class WhiteboardRenderer {
         int charsLeft = visibleChars;
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            float ly = el.y + i * lineHeight;
+            float ly = el.y + fontAscent + i * lineHeight;
             float lineW = textPaint.measureText(line);
             float left = el.align == Paint.Align.CENTER ? el.x - lineW * 0.5f
                     : (el.align == Paint.Align.RIGHT ? el.x - lineW : el.x);
@@ -498,31 +574,16 @@ final class WhiteboardRenderer {
                 charsLeft -= line.length();
             } else {
                 String sub = line.substring(0, charsLeft);
-                canvas.drawText(sub, left, ly, textPaint);
-                // Trace the next letter's outline; it fills once complete.
-                Path glyph = new Path();
-                textPaint.getTextPath(line, charsLeft, charsLeft + 1, left + textPaint.measureText(sub), ly, glyph);
-                Paint outline = new Paint(textPaint);
-                outline.setStyle(Paint.Style.STROKE);
-                outline.setStrokeWidth(el.fontSize * 0.04f);
-                float total = 0f;
-                PathMeasure pm = new PathMeasure(glyph, false);
-                do { total += pm.getLength(); } while (pm.nextContour());
-                float target = total * glyphPart;
-                pm.setPath(glyph, false);
-                float[] tip = {left + textPaint.measureText(sub), ly};
-                do {
-                    float part = Math.min(target, pm.getLength());
-                    if (part <= 0f) break;
-                    Path seg = new Path();
-                    pm.getSegment(0f, part, seg, true);
-                    canvas.drawPath(seg, outline);
-                    pm.getPosTan(part, tip, null);
-                    target -= part;
-                } while (pm.nextContour());
+                float tipX = left + textPaint.measureText(sub)
+                        + textPaint.measureText(line, charsLeft, Math.min(line.length(), charsLeft + 1)) * glyphPart;
+                float tipY = ly - currentFontSize * (0.3f + 0.2f * (float) Math.sin(glyphPart * 2 * Math.PI));
+                canvas.save();
+                canvas.clipRect(left - currentFontSize, ly - fontAscent - 4f, tipX, ly + fontDescent + 4f);
+                canvas.drawText(line, left, ly, textPaint);
+                canvas.restore();
                 if (penPos != null && hasPen != null) {
-                    penPos[0] = tip[0];
-                    penPos[1] = tip[1];
+                    penPos[0] = tipX;
+                    penPos[1] = tipY;
                     hasPen[0] = true;
                 }
                 break;
@@ -550,9 +611,75 @@ final class WhiteboardRenderer {
 
     private static final long GAP_MS = 100L;
 
+    static boolean pencil(JSONObject storyboard) {
+        return "pencil".equals(storyboard.optString("lineStyle",
+                "pencil".equals(storyboard.optString("tool")) ? "pencil" : "marker"));
+    }
+
     /** Rejects a bad storyboard before any slow work starts. */
     static void check(Context ctx, JSONObject storyboard) {
-        parseScenes(ctx, storyboard, 1920, 1080);
+        String tool = storyboard.optString("tool", "hand");
+        if (!java.util.Arrays.asList("hand", "pencil", "marker", "none").contains(tool)) {
+            throw new IllegalArgumentException("unknown tool \"" + tool + "\"; use hand, pencil, marker or none");
+        }
+        String lineStyle = storyboard.optString("lineStyle", "marker");
+        if (!"marker".equals(lineStyle) && !"pencil".equals(lineStyle)) {
+            throw new IllegalArgumentException("unknown lineStyle \"" + lineStyle + "\"; use marker or pencil");
+        }
+        int width = storyboard.optInt("width", 1920);
+        int height = storyboard.optInt("height", 1080);
+        List<Scene> scenes = parseScenes(ctx, storyboard, width, height);
+
+        // Layout validation: off-screen items, subtitle overlap, and unintentional overlaps
+        boolean subtitlesEnabled = storyboard.optBoolean("subtitles", true);
+        float subtitleTopThreshold = height * 0.80f;
+
+        for (int sIdx = 0; sIdx < scenes.size(); sIdx++) {
+            Scene sc = scenes.get(sIdx);
+            for (int eIdx = 0; eIdx < sc.elements.size(); eIdx++) {
+                WhiteboardElement el = sc.elements.get(eIdx);
+                // Off-screen check
+                if (el.startX < -width * 0.2f || el.startX > width * 1.2f || el.startY < -height * 0.2f || el.startY > height * 1.2f) {
+                    throw new IllegalArgumentException("Scene " + (sIdx + 1) + ", element " + (eIdx + 1)
+                            + " ('" + el.type + "') is placed off-screen at (" + (int) el.startX + ", " + (int) el.startY + ").");
+                }
+                // Subtitle area check
+                if (subtitlesEnabled && el.startY > subtitleTopThreshold && !"highlight".equals(el.type)) {
+                    throw new IllegalArgumentException("Scene " + (sIdx + 1) + ", element " + (eIdx + 1)
+                            + " ('" + el.type + "') is in the subtitle area (y=" + (int) el.startY
+                            + " > " + (int) subtitleTopThreshold + "). Place content higher.");
+                }
+            }
+            // Check for unintentional overlaps between elements in the same scene
+            for (int a = 0; a < sc.elements.size(); a++) {
+                WhiteboardElement elA = sc.elements.get(a);
+                RectF boxA = getElementBounds(elA);
+                for (int b = a + 1; b < sc.elements.size(); b++) {
+                    WhiteboardElement elB = sc.elements.get(b);
+                    RectF boxB = getElementBounds(elB);
+                    if (RectF.intersects(boxA, boxB)) {
+                        boolean isContainerA = "rect".equals(elA.type) && boxA.contains(boxB);
+                        boolean isContainerB = "rect".equals(elB.type) && boxB.contains(boxA);
+                        boolean isHighlight = "highlight".equals(elA.type) || "highlight".equals(elB.type);
+                        boolean isIconBackdrop = "icon".equals(elA.type) || "icon".equals(elB.type);
+                        if (!isContainerA && !isContainerB && !isHighlight && !isIconBackdrop) {
+                            throw new IllegalArgumentException("Scene " + (sIdx + 1) + ": element " + (a + 1)
+                                    + " ('" + elA.type + "') overlaps with element " + (b + 1)
+                                    + " ('" + elB.type + "'). Adjust x/y positions so elements do not collide.");
+                        }
+                    }
+                }
+            }
+        }
+
+        String hand = storyboard.optString("hand", "").replaceAll("[^A-Za-z0-9_-]", "");
+        if (!hand.isEmpty() && !"none".equals(hand)) {
+            try (InputStream in = WhiteboardAssets.open(ctx, "whiteboard/hands/" + hand + ".png")) {
+                // it exists
+            } catch (java.io.IOException e) {
+                throw new IllegalArgumentException("unknown hand \"" + hand + "\"; leave \"hand\" out for the default");
+            }
+        }
         int target = storyboard.optInt("targetSeconds", 0);
         if (target <= 0) return;
         JSONArray arr = storyboard.optJSONArray("scenes");
@@ -569,12 +696,28 @@ final class WhiteboardRenderer {
         }
     }
 
+    private static RectF getElementBounds(WhiteboardElement el) {
+        if ("text".equals(el.type)) {
+            Paint p = new Paint();
+            p.setTextSize(el.fontSize);
+            String[] lines = wrapText(el.text, p, el.maxWidth);
+            float maxW = 0f;
+            for (String l : lines) maxW = Math.max(maxW, p.measureText(l));
+            float h = lines.length * el.fontSize * 1.25f;
+            float left = el.align == Paint.Align.CENTER ? el.x - maxW * 0.5f : (el.align == Paint.Align.RIGHT ? el.x - maxW : el.x);
+            return new RectF(left, el.y, left + maxW, el.y + h);
+        }
+        return new RectF(el.startX, el.startY, Math.max(el.startX + 20f, el.endX), Math.max(el.startY + 20f, el.endY));
+    }
+
     /** {start, draw, fill fade} of one element; audio and video both use this. */
     private static long[] timing(JSONObject eo, long cursor) {
         String fill = !eo.isNull("fillColor") ? eo.optString("fillColor", "") : eo.isNull("fill_color") ? "" : eo.optString("fill_color", "");
         long draw = Math.max(100L, eo.optLong("drawMs", eo.optLong("draw_ms", 1200L)));
         boolean autoFill = "icon".equalsIgnoreCase(eo.optString("type")) && !eo.has("fillColor") && !eo.has("fill_color");
-        long fade = fill.isEmpty() && !autoFill ? 0L : Math.max(0L, eo.optLong("fillFadeMs", eo.optLong("fill_fade_ms", 300L)));
+        boolean colored = (!fill.isEmpty() || autoFill) && !"text".equalsIgnoreCase(eo.optString("type"))
+                && !"highlight".equalsIgnoreCase(eo.optString("type"));
+        long fade = colored ? Math.max(0L, eo.optLong("fillFadeMs", eo.optLong("fill_fade_ms", 700L))) : 0L;
         long start = eo.has("delayMs") ? Math.max(0L, eo.optLong("delayMs"))
                 : eo.has("delay_ms") ? Math.max(0L, eo.optLong("delay_ms")) : cursor;
         return new long[]{start, draw, fade};
@@ -589,7 +732,7 @@ final class WhiteboardRenderer {
             JSONObject eo = els.optJSONObject(j);
             if (eo == null) continue;
             long[] t = timing(eo, cursor);
-            out.add(new long[]{t[0], t[0] + t[1]});
+            out.add(new long[]{t[0], t[0] + t[1] + t[2]}); // outline, then coloring
             cursor = t[0] + t[1] + t[2] + GAP_MS;
         }
         return out;
@@ -621,7 +764,9 @@ final class WhiteboardRenderer {
             Scene s = new Scene();
             s.startMs = runningStart;
             s.narration = obj.optString("narration", "");
-            s.fresh = obj.optJSONObject("camera") == null;
+
+            boolean explicitClear = obj.optBoolean("clear", obj.optBoolean("fresh", obj.optBoolean("clearBoard", obj.optBoolean("clear_board", false))));
+            boolean explicitContinue = obj.optBoolean("continue", false);
 
             JSONObject cam = obj.optJSONObject("camera");
             if (cam != null) {
@@ -635,6 +780,25 @@ final class WhiteboardRenderer {
                 s.camZoom = 1f;
             }
 
+            if (explicitClear) {
+                s.fresh = true;
+            } else if (explicitContinue) {
+                s.fresh = false;
+            } else if (i == 0 || cam == null) {
+                s.fresh = true;
+            } else {
+                Scene prevScene = list.get(i - 1);
+                float dx = Math.abs(s.camX - prevScene.camX);
+                float dy = Math.abs(s.camY - prevScene.camY);
+                float viewW = width / Math.max(0.1f, s.camZoom);
+                float viewH = height / Math.max(0.1f, s.camZoom);
+                if (dx < viewW * 0.5f && dy < viewH * 0.5f) {
+                    s.fresh = true; // Board has not moved to a free region: clear to stop pile-up
+                } else {
+                    s.fresh = false;
+                }
+            }
+
             long autoCursor = s.panMs;
             long maxElEnd = autoCursor;
             JSONArray els = obj.optJSONArray("elements");
@@ -644,7 +808,7 @@ final class WhiteboardRenderer {
                     if (eo == null) continue;
                     WhiteboardElement el;
                     try {
-                        el = parseElement(ctx, eo, autoCursor);
+                        el = parseElement(ctx, eo, autoCursor, width);
                     } catch (Exception e) {
                         throw new IllegalArgumentException("Scene " + (i + 1) + ", element " + (j + 1) + ": " + e.getMessage());
                     }
@@ -652,13 +816,31 @@ final class WhiteboardRenderer {
                             && Color.red(el.strokeColor) + Color.green(el.strokeColor) + Color.blue(el.strokeColor) < 240) {
                         el.strokeColor = Color.parseColor("#F2F2EC");
                     }
-                    if ("text".equals(el.type) && (el.maxWidth <= 0f || el.maxWidth > width * 0.9f)) {
-                        el.maxWidth = width * 0.9f; // safe margin
+                    if (pencil(storyboard) && !"highlight".equals(el.type)) { // thinner, graphite lines
+                        el.strokeWidth = Math.max(2f, el.strokeWidth * 0.6f);
+                        if (Color.red(el.strokeColor) + Color.green(el.strokeColor) + Color.blue(el.strokeColor) < 240) {
+                            el.strokeColor = Color.parseColor("#4A4A4A");
+                        }
                     }
                     s.elements.add(el);
                     long end = el.startOffsetMs + el.drawMs + (el.fillColor != null ? el.fillFadeMs : 0L);
                     autoCursor = end + GAP_MS;
                     if (end > maxElEnd) maxElEnd = end;
+                }
+            }
+
+            // The camera moved away but everything was placed as if it hadn't: move the drawing with it.
+            if (cam != null && !s.elements.isEmpty()) {
+                float halfW = width * 0.5f / Math.max(0.1f, s.camZoom), halfH = height * 0.5f / Math.max(0.1f, s.camZoom);
+                boolean screenRelative = true;
+                for (WhiteboardElement el : s.elements) {
+                    boolean onFirstBoard = el.startX >= 0 && el.startX <= width && el.startY >= 0 && el.startY <= height;
+                    boolean inView = Math.abs(el.startX - s.camX) <= halfW && Math.abs(el.startY - s.camY) <= halfH;
+                    if (!onFirstBoard || inView) screenRelative = false;
+                }
+                if (screenRelative) {
+                    s.offX = s.camX - width * 0.5f;
+                    s.offY = s.camY - height * 0.5f;
                 }
             }
 
@@ -671,7 +853,7 @@ final class WhiteboardRenderer {
         return list;
     }
 
-    private static WhiteboardElement parseElement(Context ctx, JSONObject eo, long defaultOffset) throws Exception {
+    private static WhiteboardElement parseElement(Context ctx, JSONObject eo, long defaultOffset, int width) throws Exception {
         WhiteboardElement el = new WhiteboardElement();
         String typeRaw = eo.optString("type", "path").toLowerCase(java.util.Locale.ROOT);
         if ("rectangle".equals(typeRaw) || "box".equals(typeRaw)) typeRaw = "rect";
@@ -707,10 +889,40 @@ final class WhiteboardRenderer {
         if ("text".equals(el.type)) {
             el.text = eo.optString("text", eo.optString("label", ""));
             if (el.text.trim().isEmpty()) throw new IllegalArgumentException("text is empty");
-            el.startX = el.x;
-            el.startY = el.y;
-            el.endX = el.x + 120f;
-            el.endY = el.y;
+
+            float spaceLeft;
+            if (el.align == Paint.Align.CENTER) {
+                spaceLeft = Math.min(el.x, width - el.x) * 1.9f;
+            } else if (el.align == Paint.Align.RIGHT) {
+                spaceLeft = (el.x - width * 0.05f) * 0.95f;
+            } else {
+                spaceLeft = (width * 0.95f - el.x);
+            }
+            if (spaceLeft > 50f && (el.maxWidth <= 0f || el.maxWidth > spaceLeft)) {
+                el.maxWidth = spaceLeft;
+            } else if (el.maxWidth <= 0f) {
+                el.maxWidth = width * 0.9f;
+            }
+
+            Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            tp.setTextSize(el.fontSize);
+            String[] lines = wrapText(el.text, tp, el.maxWidth);
+            Paint.FontMetrics fm = tp.getFontMetrics();
+            float fontAscent = Math.abs(fm.ascent);
+            float lineHeight = el.fontSize * 1.25f;
+            String firstLine = lines.length > 0 ? lines[0] : "";
+            String lastLine = lines.length > 0 ? lines[lines.length - 1] : "";
+            float firstLineW = tp.measureText(firstLine);
+            float lastLineW = tp.measureText(lastLine);
+            float firstLeft = el.align == Paint.Align.CENTER ? el.x - firstLineW * 0.5f
+                    : (el.align == Paint.Align.RIGHT ? el.x - firstLineW : el.x);
+            float lastLeft = el.align == Paint.Align.CENTER ? el.x - lastLineW * 0.5f
+                    : (el.align == Paint.Align.RIGHT ? el.x - lastLineW : el.x);
+
+            el.startX = firstLeft;
+            el.startY = el.y + fontAscent * 0.5f;
+            el.endX = lastLeft + lastLineW;
+            el.endY = el.y + fontAscent + (Math.max(1, lines.length) - 1) * lineHeight;
             return el;
         }
         if ("highlight".equals(el.type)) {
@@ -891,8 +1103,41 @@ final class WhiteboardRenderer {
     // Where the marker tip sits in the hand picture, and the picture's height relative to the frame.
     private static float handNibX, handNibY, handSize, handTilt, lastPenX;
 
+    /** A pencil or marker on its own, drawn here, tip towards the top left. */
+    private static Bitmap toolBitmap(boolean pencil) {
+        handNibX = handNibY = 20f / 260f;
+        handSize = 0.22f;
+        Bitmap bmp = Bitmap.createBitmap(260, 260, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        c.translate(20f, 20f);
+        c.rotate(45f);
+        Path tip = new Path();
+        tip.moveTo(0, 0);
+        tip.lineTo(44, -17);
+        tip.lineTo(44, 17);
+        tip.close();
+        p.setColor(Color.parseColor(pencil ? "#E0B98A" : "#111111"));
+        c.drawPath(tip, p);
+        if (pencil) { // the lead
+            Path lead = new Path();
+            lead.moveTo(0, 0);
+            lead.lineTo(15, -6);
+            lead.lineTo(15, 6);
+            lead.close();
+            p.setColor(Color.parseColor("#333333"));
+            c.drawPath(lead, p);
+        }
+        p.setColor(Color.parseColor(pencil ? "#F4C430" : "#2B2F3A"));
+        c.drawRect(44, -17, 270, 17, p);
+        p.setColor(Color.parseColor(pencil ? "#E57373" : "#E53935"));
+        c.drawRoundRect(new RectF(260, -17, 305, 17), 8f, 8f, p);
+        return bmp;
+    }
+
     private static Bitmap loadOrCreateHandBitmap(Context ctx, String name) {
-        String base = "whiteboard/" + (name.isEmpty() ? "hand" : "hands/" + name);
+        // A named hand from whiteboard/hands, else hand.png; the user's imported file wins over the bundled one.
+        String base = name.isEmpty() ? "whiteboard/hand" : "whiteboard/hands/" + name;
         handNibX = 0.12f;
         handNibY = 0.08f;
         handSize = 0.5f;

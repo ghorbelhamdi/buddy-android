@@ -27,20 +27,66 @@ Unless the user has already provided a complete scene-by-scene script and format
 ## 4. Length and Colour (Required)
 - When the user asks for a duration, set `"targetSeconds"` and write about **2.5 narration words per second** (60 s = about 150 words, in 6–8 scenes). Show new visuals in every scene.
 - Icons get a soft colour disc behind them. Set `fillColor` to choose it, and use a matching darker `strokeColor` (e.g. `#1565C0` on `#90CAF9`).
-- Decorate each scene: a `highlight` behind the title, and 1–3 small accent icons (`sparkles`, `star`, `check`, `arrow-right`) around the main object.
+- No decoration: add only what the narration says. Do not add highlights behind titles or words, or accent icons that only fill space.
+
+## 4d. One Video, One Render (Required)
+- One requested video is ONE `render_whiteboard` call, whatever its length. Never render parts or a series unless the user asks for separate videos.
+- Over 2 minutes or 12 scenes: call `whiteboard_create` once (settings with `targetSeconds` for the whole video), send the scenes with `whiteboard_add_scenes`, 5–10 per call, check the returned `scenes` and `words`, then call `render_whiteboard` once with `project_id`.
+- If a call fails or times out, do not start again: keep the same `project_id` and resend only the failed batch. Use `whiteboard_update_scene` to fix one scene.
+- `already_queued` means it is done: do not send it again.
+
+## 4c. Words First, Then Drawings (Required)
+Do these in order, before `whiteboard_preview`:
+1. Write the narration for every scene and count its words. Check the total against `targetSeconds`.
+2. For each scene, pick the key words that need a picture or label. Draw only what is being said.
+3. Then add one element (or small group) per key word, in spoken order.
+4. Time each element to its word with `delayMs` (from the scene's start): `panMs` (500 if not set) + (words before the key word × 400 ÷ `speechRate`). Use `panMs` 500 for a scene without a camera.
+5. Once one element has `delayMs`, give every element in that scene both `delayMs` and `drawMs`, because drawing is then no longer stretched to fit the voice. Each element should finish (`drawMs`, plus 700 if filled) before the next one starts.
+6. If you change a scene's narration, recalculate its timing.
+
+The timing is an estimate. `whiteboard_preview` shows finished scenes only, so it checks layout, not timing.
 
 ## 4a. Tools
 - `whiteboard_find_icon` before using an unsure icon name.
 - `whiteboard_preview` to check scenes before `render_whiteboard`; fix overlaps, then render.
+- `render_whiteboard` queues the video and returns a `job_id`; videos render one at a time. Do NOT check `whiteboard_status` after queuing: queue everything, tell the user what is queued, and end your turn. When the user says to continue, call `whiteboard_status` once (no `job_id` lists all). If some are still queued or running, say so and stop. Each finished job's details, `savedTo`, `saveError` or `error` are in its `result`; apply the error rules below to that. `whiteboard_cancel` only when the user asks (`job_id`, or `all`).
 - `render_whiteboard` asks the user where to save. If the result has `savedTo` or `saveError`, report it.
-- `whiteboard_import` only when updating marker sound or music. Your custom `hand.png` is used by default when `"showHand": true` (leave `"hand"` omitted or empty).
+- `whiteboard_import` to bring in the user's hand, sounds, drawings or a ZIP pack (`kind: "pack"`, with `name`, `source`, `license` and `commercial_use` as the user states them; never assume `yes`). Show the contact sheet path, then use `approve`, `reject` or `nib` on single assets. Hands need the marker tip (`hand_right_black_180_420.png` sets it).
+- `hand`: leave empty for the default `hand.png`, use an imported hand's name (find with `whiteboard_find_icon` query `hand`), or `"none"`.
 
 ## 4b. Free Voice, Music & SFX Options
 - `theme`: `"classic"`, `"chalkboard"` or `"marker"`; a theme replaces `backgroundColor`.
-- `hand`: Omit or leave empty to use your custom `hand.png`, or set to `"none"` to hide it. `sfxVolume`: 0 to 2 (0 is silent). `ambientMusic` defaults to `false`.
+- `hand`: Omit for the default, an imported hand's name, or `"none"` to hide it.
+- Length: always pass `targetSeconds` when the user asks for a duration (3 min = 180, else 0), and write about 2.5 narration words per second (180 s is about 450 words; 10% either way is accepted). Plan the number of scenes from that before writing. Do not stop at a short summary.
+- `sfxVolume`: 0 to 2 (0 is silent). `ambientMusic` defaults to `false`.
+- `tool` (in the storyboard): `"hand"` (default), `"pencil"` or `"marker"` (the tool alone), or `"none"`.
+- `lineStyle`: `"marker"` (default) or `"pencil"` (thinner graphite lines and a pencil sound). For a hand holding a pencil, use an imported pencil hand with `lineStyle: "pencil"`.
+- Filled shapes and icons are colored in by the marker after the outline; `fillFadeMs` sets how long that takes (default 700).
+- To render an earlier video again, call `render_whiteboard` with `project_id` (its `job_id`) and no storyboard, plus any volume to change.
+- `voiceVolume` and `musicVolume`: 0 to 2, default 1. When the user asks for louder or quieter, render with that `project_id`, passing only the volume to change plus earlier volume choices (change by about 0.3).
+- Element coordinates are board coordinates: if `camera.x` is one board to the right, add the board width to every element's `x`.
 - A scene without `camera` starts on a clean board.
 All audio is 100% free (no paid subscriptions):
-- `voice`: Neural voice via `edge-tts` if installed in Buddy's Linux (e.g., `"en-US-AndrewNeural"`, `"en-US-AriaNeural"`, `"en-GB-SoniaNeural"`), automatically falling back to offline Android `TextToSpeech` (or set `"voice": "android"` to force offline TTS).
+- `voice`: Neural voice via `edge-tts` if installed in Buddy's Linux, automatically falling back to offline Android `TextToSpeech`.
+  - **Amharic (`am-ET`):**
+    - Female: `am-ET-MekdesNeural` (alias: `"amharic"`, `"mekdes"`, `"amharic_female"`)
+    - Male: `am-ET-AmehaNeural` (alias: `"amharic_male"`, `"ameha"`)
+  - **English Female Voices:**
+    - US: `en-US-AriaNeural` (`"aria"`), `en-US-JennyNeural` (`"jenny"`), `en-US-AvaNeural` (`"ava"`), `en-US-EmmaNeural` (`"emma"`), `en-US-MichelleNeural` (`"michelle"`), `en-US-AnaNeural` (`"ana"`)
+    - UK: `en-GB-SoniaNeural` (`"sonia"`), `en-GB-MaisieNeural` (`"maisie"`)
+    - AU: `en-AU-NatashaNeural` (`"natasha"`)
+    - IN: `en-IN-NeerjaNeural` (`"neerja"`)
+    - CA: `en-CA-ClaraNeural` (`"clara"`)
+    - IE: `en-IE-EmilyNeural` (`"emily"`)
+    - ZA: `en-ZA-LeahNeural` (`"leah"`)
+  - **English Male Voices:**
+    - US: `en-US-AndrewNeural` (`"andrew"`), `en-US-GuyNeural` (`"guy"`), `en-US-ChristopherNeural` (`"christopher"`), `en-US-DavisNeural` (`"davis"`), `en-US-EricNeural` (`"eric"`), `en-US-BrianNeural` (`"brian"`), `en-US-SteffanNeural` (`"steffan"`), `en-US-RogerNeural` (`"roger"`)
+    - UK: `en-GB-RyanNeural` (`"ryan"`), `en-GB-ThomasNeural` (`"thomas"`), `en-GB-OliverNeural` (`"oliver"`)
+    - AU: `en-AU-WilliamNeural` (`"william"`)
+    - IN: `en-IN-PrabhatNeural` (`"prabhat"`)
+    - CA: `en-CA-LiamNeural` (`"liam"`)
+    - IE: `en-IE-ConnorNeural` (`"connor"`)
+    - ZA: `en-ZA-LukeNeural` (`"luke"`)
 - `speechRate`: Optional float (`0.6` to `1.6`, default `1.0`).
 - `markerSfx`: Boolean (default `true`) — plays recorded marker strokes while drawing, if the app has them.
 - `ambientMusic`: Boolean (default `false`) — plays the bundled music loop, ducked under the voice, if the app has one.
@@ -65,15 +111,6 @@ Pass a JSON string to `render_whiteboard`:
       "camera": { "x": 960, "y": 540, "zoom": 1.0, "panMs": 500 },
       "elements": [
         {
-          "type": "highlight",
-          "x": 680,
-          "y": 130,
-          "w": 560,
-          "h": 68,
-          "fillColor": "#FFF59D",
-          "drawMs": 500
-        },
-        {
           "type": "text",
           "text": "How HTTPS Works",
           "x": 960,
@@ -86,7 +123,7 @@ Pass a JSON string to `render_whiteboard`:
         },
         {
           "type": "rect",
-          "x": 660,
+          "x": 180,
           "y": 320,
           "w": 600,
           "h": 320,
@@ -100,9 +137,9 @@ Pass a JSON string to `render_whiteboard`:
         {
           "type": "path",
           "d": "M 0 40 L 40 0 L 80 40 L 80 100 L 0 100 Z",
-          "x": 920,
-          "y": 420,
-          "scale": 1.2,
+          "x": 1300,
+          "y": 360,
+          "scale": 3,
           "strokeColor": "#1565C0",
           "fillColor": "#90CAF9",
           "strokeWidth": 5,
@@ -115,13 +152,21 @@ Pass a JSON string to `render_whiteboard`:
 ```
 
 ## 6. Strict JSON Schema & Self-Healing Error Recovery Rules
-1. **Strict Element Types**: Use `"rect"`, `"circle"`, `"line"`, `"text"`, `"highlight"`, `"path"`, or `"icon"`. Do NOT use `"rectangle"`, `"box"`, or `"ellipse"`.
+1. **Board Clearing & Scene Persistence**:
+   - Use `"clear": true` on a scene to force a clean board when switching topics.
+   - Use `"continue": true` to keep earlier drawings on screen.
+   - If neither is passed and the camera remains in the same canvas location, the board automatically clears to prevent overlapping element pile-ups.
+   - When using the virtual infinite canvas, pan `(camera.x, camera.y)` to distinct regions (e.g., Scene 1 at `(960, 540)`, Scene 2 at `(2880, 540)`).
+2. **Text Alignment & Subtitle Margin**:
+   - `(x, y)` for text is the **top-left corner** of the text block.
+   - Keep all elements above **80% height** (`y < height * 0.80`) when subtitles are enabled to prevent overlapping the subtitle overlay at the bottom.
+3. **Strict Element Types**: Use `"rect"`, `"circle"`, `"line"`, `"text"`, `"highlight"`, `"path"`, or `"icon"`. Do NOT use `"rectangle"`, `"box"`, or `"ellipse"`.
    - **Real objects MUST use icons**: `{"type":"icon","name":"laptop","x":760,"y":320,"size":400}` (`x`,`y` = top-left). Names are Lucide/Tabler names such as `laptop`, `smartphone`, `user`, `house`, `car`, `banknote`, `lightbulb`. Boxes are only for diagrams and frames.
    - For an unknown icon the error lists similar names. Never replace a missing object with a box; tell the user which name is missing.
-2. **Strict Property Names & Formats**:
+4. **Strict Property Names & Formats**:
    - Position & Size: Use `"x"`, `"y"`, `"w"`, `"h"`.
    - Circle Radius: Use `"r"`.
    - Text & Font: Use `"text"`, `"fontSize"`.
    - Hex Colors: Always use 6-digit hex strings like `"#1A1A1A"`, `"#FFD700"`, `"#90CAF9"`. Do NOT use plain color names like `"gold"` or `"yellow"`.
-3. **Resolution Limits**: Max width `1920`, max height `1080` (or `1080x1920` for Shorts).
-4. **Self-Healing Error Remediation Loop**: If `render_whiteboard` returns `status: "error"` or `success: false`, you MUST read the `error` message string, compare your generated storyboard JSON against the schema rules above, fix the malformed keys/values, and automatically re-call `render_whiteboard` with the corrected JSON, at most 3 times. Then report the error to the user.
+5. **Resolution Limits**: Max width `1920`, max height `1080` (or `1080x1920` for Shorts).
+6. **Self-Healing Error Remediation Loop**: If `render_whiteboard` returns `status: "error"` or `success: false`, you MUST read the `error` message string, compare your generated storyboard JSON against the schema rules above, fix the malformed keys/values (e.g. adjust overlapping elements, fix subtitle margins, or correct hex colors), and automatically re-call `render_whiteboard` with the corrected JSON, at most 3 times. Then report the error to the user.

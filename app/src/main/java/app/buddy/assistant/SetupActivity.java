@@ -487,6 +487,45 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     }
 
+    private static final String[][] DEFAULT_VOICES = new String[][]{
+            // Amharic Voices
+            {"mekdes", "Mekdes (Amharic Female - ሐበሻ)"},
+            {"ameha", "Ameha (Amharic Male - ሐበሻ)"},
+
+            // English Female Voices
+            {"aria", "Aria (US Female - Smooth)"},
+            {"jenny", "Jenny (US Female - Energetic)"},
+            {"ava", "Ava (US Female - Expressive)"},
+            {"emma", "Emma (US Female - Gentle)"},
+            {"michelle", "Michelle (US Female - Business)"},
+            {"ana", "Ana (US Female - Playful)"},
+            {"sonia", "Sonia (UK Female - British)"},
+            {"maisie", "Maisie (UK Female - British Child)"},
+            {"natasha", "Natasha (AU Female - Australian)"},
+            {"neerja", "Neerja (IN Female - Indian)"},
+            {"clara", "Clara (CA Female - Canadian)"},
+            {"emily", "Emily (IE Female - Irish)"},
+            {"leah", "Leah (ZA Female - South African)"},
+
+            // English Male Voices
+            {"andrew", "Andrew (US Male - Natural)"},
+            {"guy", "Guy (US Male - Warm Storyteller)"},
+            {"christopher", "Christopher (US Male - Deep Narrator)"},
+            {"davis", "Davis (US Male - Deep Trailer)"},
+            {"eric", "Eric (US Male - Conversational)"},
+            {"brian", "Brian (US Male - Friendly)"},
+            {"steffan", "Steffan (US Male - Tech/Robot)"},
+            {"roger", "Roger (US Male - Casual)"},
+            {"ryan", "Ryan (UK Male - British)"},
+            {"thomas", "Thomas (UK Male - British News)"},
+            {"oliver", "Oliver (UK Male - British Warm)"},
+            {"william", "William (AU Male - Australian)"},
+            {"prabhat", "Prabhat (IN Male - Indian)"},
+            {"liam", "Liam (CA Male - Canadian)"},
+            {"connor", "Connor (IE Male - Irish)"},
+            {"luke", "Luke (ZA Male - South African)"}
+    };
+
     private void whiteboardStudioSection() {
         LinearLayout s = card();
         s.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 16));
@@ -535,19 +574,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     ? elevenVoices.toArray(new String[0][0])
                     : "elevenlabs".equals(provider)
                     ? new String[][]{{"eleven_default", "Loading ElevenLabs Voices..."}}
-                    : new String[][]{
-                    {"andrew", "Andrew (US Male - Natural)"},
-                    {"aria", "Aria (US Female - Smooth)"},
-                    {"jenny", "Jenny (US Female - Energetic)"},
-                    {"christopher", "Christopher (US Male - Deep Narrator)"},
-                    {"guy", "Guy (US Male - Warm Storyteller)"},
-                    {"eric", "Eric (US Male - Conversational)"},
-                    {"michelle", "Michelle (US Female - Business)"},
-                    {"sonia", "Sonia (UK Female - British)"},
-                    {"ryan", "Ryan (UK Male - British)"},
-                    {"davis", "Davis (US Male - Deep Trailer)"},
-                    {"ana", "Ana (US Female - Playful)"}
-            };
+                    : DEFAULT_VOICES;
 
             for (String[] ch : chars) {
                 final String id = ch[0];
@@ -637,19 +664,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     ? elevenVoices.toArray(new String[0][0])
                     : "elevenlabs".equals(provider)
                     ? new String[][]{{"eleven_default", "Loading ElevenLabs Voices..."}}
-                    : new String[][]{
-                    {"andrew", "Andrew (US Male - Natural)"},
-                    {"aria", "Aria (US Female - Smooth)"},
-                    {"jenny", "Jenny (US Female - Energetic)"},
-                    {"christopher", "Christopher (US Male - Deep Narrator)"},
-                    {"guy", "Guy (US Male - Warm Storyteller)"},
-                    {"eric", "Eric (US Male - Conversational)"},
-                    {"michelle", "Michelle (US Female - Business)"},
-                    {"sonia", "Sonia (UK Female - British)"},
-                    {"ryan", "Ryan (UK Male - British)"},
-                    {"davis", "Davis (US Male - Deep Trailer)"},
-                    {"ana", "Ana (US Female - Playful)"}
-            };
+                    : DEFAULT_VOICES;
 
             for (String[] ch : chars) {
                 final String id = ch[0];

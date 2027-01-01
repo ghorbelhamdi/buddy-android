@@ -644,17 +644,42 @@ final class Voice {
     }
 
     private static String resolveEdgeVoice(String key) {
-        switch (key) {
+        switch (key == null ? "" : key.toLowerCase(java.util.Locale.ROOT)) {
+            case "mekdes":
+            case "amharic":
+            case "amharic_female":
+                return "am-ET-MekdesNeural";
+            case "ameha":
+            case "amharic_male":
+                return "am-ET-AmehaNeural";
             case "aria": return "en-US-AriaNeural";
             case "jenny": return "en-US-JennyNeural";
+            case "ava": return "en-US-AvaNeural";
+            case "emma": return "en-US-EmmaNeural";
+            case "michelle": return "en-US-MichelleNeural";
+            case "ana": return "en-US-AnaNeural";
+            case "sonia": return "en-GB-SoniaNeural";
+            case "maisie": return "en-GB-MaisieNeural";
+            case "natasha": return "en-AU-NatashaNeural";
+            case "neerja": return "en-IN-NeerjaNeural";
+            case "clara": return "en-CA-ClaraNeural";
+            case "emily": return "en-IE-EmilyNeural";
+            case "leah": return "en-ZA-LeahNeural";
             case "christopher": return "en-US-ChristopherNeural";
             case "guy": return "en-US-GuyNeural";
             case "eric": return "en-US-EricNeural";
-            case "michelle": return "en-US-MichelleNeural";
-            case "sonia": return "en-GB-SoniaNeural";
-            case "ryan": return "en-GB-RyanNeural";
+            case "brian": return "en-US-BrianNeural";
             case "davis": return "en-US-DavisNeural";
-            case "ana": return "en-US-AnaNeural";
+            case "steffan": return "en-US-SteffanNeural";
+            case "roger": return "en-US-RogerNeural";
+            case "ryan": return "en-GB-RyanNeural";
+            case "thomas": return "en-GB-ThomasNeural";
+            case "oliver": return "en-GB-OliverNeural";
+            case "william": return "en-AU-WilliamNeural";
+            case "prabhat": return "en-IN-PrabhatNeural";
+            case "liam": return "en-CA-LiamNeural";
+            case "connor": return "en-IE-ConnorNeural";
+            case "luke": return "en-ZA-LukeNeural";
             case "andrew":
             default: return "en-US-AndrewNeural";
         }
@@ -674,8 +699,12 @@ final class Voice {
                     java.util.Set<android.speech.tts.Voice> voices = tts.getVoices();
                     if (voices != null && !voices.isEmpty()) {
                         List<android.speech.tts.Voice> list = new ArrayList<>(voices);
-                        boolean wantFemale = key.contains("aria") || key.contains("jenny") || key.contains("michelle") || key.contains("sonia") || key.contains("ana");
-                        boolean wantUk = key.contains("sonia") || key.contains("ryan");
+                        String k = key == null ? "" : key.toLowerCase(java.util.Locale.ROOT);
+                        boolean wantFemale = k.contains("aria") || k.contains("jenny") || k.contains("michelle")
+                                || k.contains("sonia") || k.contains("ana") || k.contains("ava") || k.contains("emma")
+                                || k.contains("maisie") || k.contains("natasha") || k.contains("neerja") || k.contains("clara")
+                                || k.contains("emily") || k.contains("leah") || k.contains("mekdes");
+                        boolean wantUk = k.contains("sonia") || k.contains("ryan") || k.contains("thomas") || k.contains("oliver") || k.contains("maisie");
                         android.speech.tts.Voice picked = null;
                         for (android.speech.tts.Voice v : list) {
                             if (v.getName() == null || v.getLocale() == null) continue;

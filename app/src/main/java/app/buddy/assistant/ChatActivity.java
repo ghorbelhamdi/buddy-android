@@ -2793,6 +2793,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         });
         addToGroup(this, gChat, sr, 62);
 
+        // whiteboard videos: progress, the frame being drawn, and Play (always here, with or without the Linux rows)
+        LinearLayout vq = iconLinkRow(this, R.drawable.ic_play, chat, "Video queue", "Progress and finished videos");
+        vq.setOnClickListener(v -> {
+            sheet[0].dismiss();
+            startActivity(new android.content.Intent(this, WhiteboardQueueActivity.class));
+        });
+        addToGroup(this, gChat, vq, 62);
+
         // allowed without asking: what it means in two lines, the apps as chips, and Add
         allowedBox.addView(text(this, getString(R.string.chat_allowed_short), 12, MUTED), full());
         if (ses.schedule != null) { // kept between runs (see ChatHub.runEnded)

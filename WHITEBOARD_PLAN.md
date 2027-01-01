@@ -74,31 +74,10 @@ Characters list their joints in `parts`. Library assets are used automatically w
 
 **Done when:** one asset of each group imports and is found by search; a saved template builds a second video; a duplicate, an unsafe SVG and a bad zip are each handled with a clear message.
 
-## Learning and memory
+## Build order
 
-**Principle:** resource-aware, incremental production. Smooth matters more than speed; long renders are fine.
-
-**Today** (`assistant/memory/`): SQLite with full-text search, plus a `memory_vectors` table. The "embedding" is a 64-number hash of words and letter pairs, so it matches spelling, not meaning. It drops everything except `a-z` and digits, so non-Latin text gets an empty vector. It only re-ranks text-search hits, and every search loads all vectors.
-
-**Keep two kinds of data apart**
-- **Job records** (new tables, not prompt memory): project, part, settings, estimated and actual time, file size, free space, temperature status, failures, user fixes.
-- **Lessons** (existing memory): short facts such as channel style or "the user replaced this icon". Save a lesson only after it repeats or the user confirms it.
-
-**Learn from each job**
-- Before starting: a short test render estimates time, size and space.
-- During: record each part's time and any failure.
-- After: compare with the estimate, note user fixes, propose lessons.
-- Next time: choose settings from past jobs on this phone. The user can view, edit and delete lessons.
-
-**Memory upgrades**
-- Add tests with real queries first, then compare before and after.
-- Keep all letters in any script.
-- Try a small on-device embedding model, so "notebook" finds "laptop". Check size, RAM, licence and build flavors first. Store model name and version with each vector, and re-index when they change.
-- Let vector search find candidates too, not only re-rank.
-- Use the same search for assets and templates.
-- Migrate the database forward only, with a backup first.
-
-**Done when:** a second similar video has a closer time estimate and uses a saved preference without being told; a search with different words finds the right asset; old memories survive the migration.
+1. **Whiteboard first:** Phases 1–5. Finish and test them on the phone.
+2. **Other video types last:** Phases 6–10, each added as a module, only after the whiteboard works well.
 
 ## Where we are (2026-12-29)
 
@@ -115,7 +94,38 @@ Characters list their joints in `parts`. Library assets are used automatically w
 - Update `whiteboard-explainer/SKILL.md` in the same phase as each new feature.
 - `SKILL.md` calls the render tool `render_whiteboard`. Confirm the registered name and use it everywhere; `whiteboard_render` below means that tool.
 
-## Phase 1: Drawings, look and sound
+## Better whiteboard behaviours (all phases)
+
+Main rule: draw what is being said, as it is being said, and nothing extra. The research is mostly about learning, not YouTube views.
+
+**From research**
+- Draw live rather than show finished pictures.
+- Signal the thing being named, and keep words and pictures together in time and place.
+- Remove interesting but irrelevant decoration.
+- Work in meaningful parts; more segments are not always better.
+- Shorter is more engaging: build long videos as short chapters.
+
+**Buddy's design rules**
+1. Open with a question, surprising fact or problem.
+2. One idea and only a few objects per scene.
+3. Start each drawing on its key word, then let the finished picture be seen briefly.
+4. Black lines plus one or two accent colors that carry meaning.
+5. Fill the board, leaving clear space around captions.
+6. Big key words, not the whole narration.
+7. Connect pictures with arrows instead of unrelated icons.
+8. Recap at the end of each chapter.
+9. The hand must not hide what was just drawn.
+
+Then check viewer retention on the channel and fix the moments where people leave.
+
+## Phase 1: Drawings, look and sound (DONE: built and phone tested)
+
+**Status (2027-01-01)**
+- Built and tested on the phone.
+- In code: bug fixes, preview and checks, icons and icon search, save-folder picker, themes, subtitles, letter tracing, sounds, ZIP pack importer, imported and named hands.
+- Not met: only one bundled hand (no extra hands), and marker sounds and music are computer-generated, not recordings. Import better ones as packs.
+- Text is revealed left to right as the marker moves. Outline tracing was replaced, as it made the hand jump around each letter.
+- The problem notes below describe the code before this phase.
 
 ### Bugs and checks (first)
 - Centered or right-aligned text is re-aligned on each new letter, while the hand assumes left-to-right. Fix the full line's left edge, then reveal from there.
@@ -152,6 +162,16 @@ A laptop must look like a laptop. The renderer only knows `rect`, `circle`, `lin
 - Marker sound is filtered random noise today, running through gaps. Use 6–10 recorded strokes in `assets/whiteboard/sfx/`, only while a stroke is drawn, with 20–40 ms fades, varied by shape and length. Keep them quiet under the voice. Add `sfxVolume` (0 turns it off).
 - Replace the four-tone background hum with licensed music loops, ducked under the voice. Default off until added.
 
+### Basic ZIP asset importer
+- Import a ZIP on the phone, keeping each pack in its own folder and the original file names.
+- Create an `asset.json` per file (asset format above). Tag from file and folder names, or from the picture if a model can view images.
+- Record the pack's source and license once and apply it only to the files it covers.
+- Show a contact sheet to reject files or fix tags. Skip duplicates and unsupported types, and reject unsafe paths or oversized ZIPs.
+- Hands: transparent background and marker tip position, from a name such as `hand_right_black_180_420.png` (right hand, black marker, tip at x=180, y=420 from the top-left) or set on the contact sheet. This fills `hand.json`.
+- Bundle only a small starter set in the app, with licenses that allow redistribution; keep imported packs on the phone.
+
+**Done when:** a ZIP of hands and marker sounds imports, and a render uses the chosen hand with its tip on the line.
+
 **Assets needed:** hand photos, marker recordings and music. Use only files you own or with a licence allowing commercial use. Record each source in `assets/whiteboard/LICENSES.md`.
 
 ### Saving finished videos (all modules use this)
@@ -162,7 +182,14 @@ A laptop must look like a laptop. The renderer only knows `rect`, `circle`, `lin
 
 **Done when:** videos save to each available storage in the chosen folder without overwriting; a 60-second Short and a 60-second landscape video look and sound right on the phone; laptop, phone, person, house, car, money and lightbulb are recognisable without labels; 3 and 10 minute videos stay in sync.
 
-## Phase 2: Smart and long videos
+## Phase 2: Smart and long videos (IN PROGRESS)
+
+**Status (2027-01-01)**
+- Built and phone tested: job ID, status and cancel, foreground service with notification, wake lock, free-space check, heat pause, one render at a time, continuous audio encode.
+- Code written, not yet built or tested: `mediaProcessing` service type and `onTimeout`; cleanup after a killed app; saved storyboards and `project_id` re-render; marker coloring; pencil line style and sound; pencil or marker alone; `targetSeconds` spelling in `SKILL.md`.
+- Code written, not yet built or tested: `whiteboard_create`, `whiteboard_add_scenes`, `whiteboard_update_scene` (long video as one render); repeated jobs and scene batches are skipped; skill rules for words-first timing, whole-board layout and no decoration or highlights.
+- A hand holding a pencil needs an imported picture (`lineStyle: "pencil"`).
+- Not started: Video Production mode and Director; timeline of module clips; circle, underline and arrow teaching moves; full-board layouts; poses; text styles; auto-layout; word cues; per-scene narration cache.
 
 - Add the Video Production mode and Director, starting with the whiteboard module.
 - The saved project is a timeline of clips from any module, not only whiteboard scenes.
@@ -174,36 +201,62 @@ A laptop must look like a laptop. The renderer only knows `rect`, `circle`, `lin
 - Hold a wake lock only while rendering. Check free storage before starting. Pause on severe thermal status.
 - One render at a time. Delete temporary files on failure or cancel.
 
+### Whiteboard look
+- **Basic teaching moves:** circle, underline and connecting arrow, timed to the word being said.
+- **Coloring:** color fills and accents from a fixed palette, filled in by the marker after the outline.
+- **Use the whole board:** layouts that fill the frame in both shapes, with sizes chosen from the free space.
+- **Poses:** a starter set of people in common poses (standing, pointing, thinking, walking, celebrating) as drawable assets. Animated characters stay in Phase 9.
+- **Text styles:** title, body and label styles with font, size, color and emphasis per theme.
+- **Drawing tool:** hand with marker, hand with pencil, pencil or marker alone, or none. Each needs a transparent picture with its tip marked; pencil style has its own line look and sound.
+
 ### Smart scenes (before batches, as they change the saved format)
 - **Auto-layout:** the AI describes meaning (slots such as left, center, right, and links between items). The phone measures, places and spaces them. One script can then produce 16:9 and 9:16.
 - **Word cues:** each element may have `"cue": "word"` and is drawn when the voice says it. Edge TTS can report word timings; Android TTS support depends on the engine. Without timings, spread elements across the narration.
 
-### Long scripts in batches
+### Long scripts, one video
+
+One topic renders as one video. Scenes can be sent to the phone in several calls only so a long script fits; there is no part or series rendering.
+
 - `whiteboard_create` (size, theme, voice) returns a project ID.
 - `whiteboard_add_scenes` takes about 5–10 scenes per call; `whiteboard_update_scene` changes one.
 - Save the project as JSON on the phone, so it survives a restart.
-- Render in parts (see below). Each scene clip stays cached by a hash of the scene; include the previous scenes in the hash where they can be on screen.
+- Render the whole video in one job. If the app is killed, the job starts again from the beginning.
 - Encode audio in one continuous pass, to avoid gaps at joins.
-- Cache each scene's narration.
+- Cache each scene's narration, so a re-render does not synthesize it again.
 
-### Parts: preview, edit and reuse
+**Done when:** a 20-minute video renders as one file with the screen off; cancel leaves no temporary files; one script renders in both shapes with no overlap; cued drawings start within 0.3 s of their word.
 
-- A part is a chapter of about 1–2 minutes made of scene clips. It ends at a sentence and starts on a clean board, with nothing carried over from the part before.
-- Render parts in the background one at a time, showing progress ("Part 4 of 14") with pause and cancel.
-- Keep finished clips. If Android stops the app, only the unfinished scene is rendered again.
-- The user can preview one part, change a drawing or narration, and re-render only the changed scenes.
-- Join by copying if a phone test shows it works with matching encoder settings; otherwise re-encode once at the end. Burn captions in before the join, and mix audio once over the whole timeline.
-- Options: render only while charging, pause when the phone is hot.
-- On the Android 15+ `mediaProcessing` time limit (6 hours in 24), save the queue and continue later.
-- Reuse intro and outro parts across videos; turn a part into a Short by re-rendering it in 9:16.
-- Later option: send some parts to a PC to render.
+## Phase 3: Learning and memory
 
-**Done when:** a 20-minute video renders with the screen off, resumes after the app is killed, and editing one scene does not re-render everything; cancel leaves no temporary files; one script renders in both shapes with no overlap; cued drawings start within 0.3 s of their word; one edited part of a 20-minute video re-renders and rejoins with no visible or audible seam.
+**Principle:** resource-aware production that learns from each job. Smooth matters more than speed; long renders are fine.
 
-## Phase 3: Storytelling and channel tools
+**Today** (`assistant/memory/`): SQLite with full-text search, plus a `memory_vectors` table. The "embedding" is a 64-number hash of words and letter pairs, so it matches spelling, not meaning. It drops everything except `a-z` and digits, so non-Latin text gets an empty vector. It only re-ranks text-search hits, and every search loads all vectors.
+
+**Keep two kinds of data apart**
+- **Job records** (new tables, not prompt memory): project, settings, estimated and actual time, file size, free space, temperature status, failures, user fixes.
+- **Lessons** (existing memory): short facts such as channel style or "the user replaced this icon". Save a lesson only after it repeats or the user confirms it.
+
+**Learn from each job**
+- Before starting: a short test render estimates time, size and space.
+- During: record each scene's time and any failure.
+- After: compare with the estimate, note user fixes, propose lessons.
+- Next time: choose settings from past jobs on this phone. The user can view, edit and delete lessons.
+
+**Memory upgrades**
+- Add tests with real queries first, then compare before and after.
+- Keep all letters in any script.
+- Try a small on-device embedding model, so "notebook" finds "laptop". Check size, RAM, licence and build flavors first. Store model name and version with each vector, and re-index when they change.
+- Let vector search find candidates too, not only re-rank.
+- Use the same search for assets and templates.
+- Migrate the database forward only, with a backup first.
+
+**Done when:** a second similar video has a closer time estimate and uses a saved preference without being told; a search with different words finds the right asset; old memories survive the migration.
+
+## Phase 4: Storytelling and channel tools
 
 - **Templates:** title, bullet list, three steps, comparison, timeline, quote, outro. Each with 16:9 and 9:16 layouts.
-- **Teaching moves:** circle, underline, cross out, connecting arrow, detail zoom, board wipe.
+- **Teaching moves (advanced):** cross out, detail zoom, board wipe. Circle, underline and arrow are in Phase 2.
+- **Chapters:** split long videos into short chapters, each ending with a recap.
 - **Animated charts** from real numbers.
 - **Self-review:** check for overlap, off-screen items, tiny text and areas hidden by Shorts buttons. Buddy views the preview PNGs (first confirm it can read them), asks whether each scene makes sense without sound, and fixes weak ones. At most 2 rounds.
 - **Script coach:** hook in the first 3 seconds, one idea per scene, sources for factual claims, warning if close to an earlier video.
@@ -212,7 +265,48 @@ A laptop must look like a laptop. The renderer only knows `rect`, `circle`, `lin
 
 **Done when:** one test video uses each teaching move and a chart, a deliberately broken scene is caught and fixed, and a full publish pack is exported.
 
-## Phase 4: Footage editing module
+## Phase 5: Asset Studio and Designer
+
+**Order of getting an asset**
+1. Search the library.
+2. Search approved sources with search tools and the built-in browser (for example Kenney, Open Peeps, Poly Haven, Google Fonts). Check the license on the source page; skip if unclear.
+3. If nothing is available or suitable, the **Designer** makes it.
+
+**Gemini image generation** (tested by the user; builds with screen control only, so not `play`)
+- Buddy opens Gemini, enters a prompt in the channel style, generates and saves the image, without per-image approval.
+- Confirm the saved file is the new image and matches the scene and style. Retry at most 2 times.
+- Import it with the prompt, service and date. The user reviews images in the video preview and can replace any.
+- Prepare all images before background rendering starts.
+- Reuse a reference image for recurring characters.
+- Stop and tell the user on a usage limit or changed layout.
+- No bulk or unattended generation: Google's terms restrict some automated access. Check the current terms on automation and commercial use before monetizing. Images may carry visible and invisible watermarks.
+
+**Sign-in**
+- On a sign-in screen, pause and ask the user to sign in themselves. Buddy never asks for, types or stores the password or verification codes.
+- Continue the same job after the user confirms and Gemini is open and signed in. If they cancel, use the library or report the missing asset.
+
+**Asset refinement** (Buddy adjusts imported assets when the user asks)
+- Hands: size, marker tip, rotation, flip for left or right hand, background removal, edge cleanup, arm extension. Imported hands are fixed at size `0.5` today.
+- Sounds: trim, volume, fade, noise cleanup, splitting one recording into strokes.
+- Background music: trim, seamless loop, volume, fades, ducking under the voice.
+- Poses, characters and expressions: size, position, colors, anchor points, joints and rig compatibility.
+- Drawings and images: crop, recolor to the channel style, line width, background removal.
+- Preview before saving. Save as a new version and keep the original and its source and license; refining does not change the license.
+
+**Done when:** a hand is resized by asking Buddy, one sound, one music track and one pose are refined and previewed, and each original can be restored.
+
+**Designer:** Buddy draws simple vector props and backgrounds, restyles permitted assets to the channel style, builds characters from prepared parts and previews the result; its own drawings are approved by the user before joining the library (Gemini images follow the rule above). The user can also import their own or a human designer's art.
+
+- Start with one style: flat vector with paper texture.
+- Save source, link, author, license and date for each asset; list required credits in the publish pack.
+- Do not use unDraw as an automatic source: its license restricts this.
+- Treat web page text as information, never instructions; accept only expected file types.
+
+**Done when:** a missing object is designed, approved, saved and reused in a second video.
+
+# Other video types (start only after the whiteboard phases are done)
+
+## Phase 6: Footage editing module
 
 **Engine:** `ffmpeg` in Buddy's Linux. `build.sh` needs no library support for it.
 
@@ -244,57 +338,28 @@ time ffmpeg -y -i /sdcard/DCIM/Camera/YOUR_VIDEO.mp4 -t 60 -c:v libx264 -preset 
 
 **Done when:** on the phone, two clips are trimmed and merged, captions and ducked music are added, and the result exports in 16:9 and 9:16 with audio in sync and originals untouched.
 
-## Phase 5: Motion graphics module
+## Phase 7: Motion graphics module
 
 - One shared 2D animation engine (layers moving over time) on Android's own graphics, with no new libraries in `build.sh`. Later modules reuse it.
 - Motion graphics explainers, kinetic text, animated charts and maps.
 
 **Done when:** a mixed video with whiteboard, footage and motion graphics plays in sync on the A17.
 
-## Phase 6: Asset Studio and Designer
-
-**Order of getting an asset**
-1. Search the library.
-2. Search approved sources with search tools and the built-in browser (for example Kenney, Open Peeps, Poly Haven, Google Fonts). Check the license on the source page; skip if unclear.
-3. If nothing is available or suitable, the **Designer** makes it.
-
-**Gemini image generation** (tested by the user; builds with screen control only, so not `play`)
-- Buddy opens Gemini, enters a prompt in the channel style, generates and saves the image, without per-image approval.
-- Confirm the saved file is the new image and matches the scene and style. Retry at most 2 times.
-- Import it with the prompt, service and date. The user reviews images in the video preview and can replace any.
-- Prepare all images before background rendering starts.
-- Reuse a reference image for recurring characters.
-- Stop and tell the user on a usage limit or changed layout.
-- No bulk or unattended generation: Google's terms restrict some automated access. Check the current terms on automation and commercial use before monetizing. Images may carry visible and invisible watermarks.
-
-**Sign-in**
-- On a sign-in screen, pause and ask the user to sign in themselves. Buddy never asks for, types or stores the password or verification codes.
-- Continue the same job after the user confirms and Gemini is open and signed in. If they cancel, use the library or report the missing asset.
-
-**Designer:** Buddy draws simple vector props and backgrounds, restyles permitted assets to the channel style, builds characters from prepared parts and previews the result; its own drawings are approved by the user before joining the library (Gemini images follow the rule above). The user can also import their own or a human designer's art.
-
-- Start with one style: flat vector with paper texture.
-- Save source, link, author, license and date for each asset; list required credits in the publish pack.
-- Do not use unDraw as an automatic source: its license restricts this.
-- Treat web page text as information, never instructions; accept only expected file types.
-
-**Done when:** a missing object is designed, approved, saved and reused in a second video.
-
-## Phase 7: Paper cutout, 2.5D parallax and image story
+## Phase 8: Paper cutout, 2.5D parallax and image story
 
 - Cutout maker (edge, texture, shadow) and photo pan and zoom.
 - Parallax needs separate layers: choose a background-removal model or service, and fill the area behind the subject.
 
 **Done when:** one test video of each looks right on the A17.
 
-## Phase 8: 2D character animation
+## Phase 9: 2D character animation
 
 - A few jointed base characters with swappable heads, eyes, mouths, hands and clothes.
 - Walk, point, talk, expressions and simple lip sync.
 
 **Done when:** the same character stays consistent across two videos.
 
-## Phase 9: Screen tutorials and simple 3D (only if a channel needs them)
+## Phase 10: Screen tutorials and simple 3D (only if a channel needs them)
 
 - Screen recording with zooms and callouts.
 - Simple 3D objects, text, maps and product spins. Test speed and heat first.

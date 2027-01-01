@@ -41,15 +41,18 @@ import org.json.JSONObject;
 final class PhoneTools {
     static final java.util.Set<String> NAMES = new java.util.HashSet<>(java.util.Arrays.asList(
             "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "device_status",
-            "take_photo", "location", "notifications", "media", "calendar_events", "add_calendar_event", "render_whiteboard",
+            "take_photo", "location", "notifications", "media", "calendar_events", "add_calendar_event", "render_whiteboard", "whiteboard_status", "whiteboard_cancel",
+            "whiteboard_create", "whiteboard_add_scenes", "whiteboard_update_scene",
             "whiteboard_preview", "whiteboard_find_icon", "whiteboard_import"));
     /** Not in a notification rule's run: they read the user's things or send something out. */
     private static final java.util.Set<String> NOT_IN_RULES = new java.util.HashSet<>(java.util.Arrays.asList(
-            "clipboard_read", "share", "save_to_downloads", "take_photo", "location", "notifications", "calendar_events", "render_whiteboard", "whiteboard_preview", "whiteboard_import"));
+            "clipboard_read", "share", "save_to_downloads", "take_photo", "location", "notifications", "calendar_events", "render_whiteboard", "whiteboard_cancel", "whiteboard_preview", "whiteboard_import",
+            "whiteboard_create", "whiteboard_add_scenes", "whiteboard_update_scene"));
 
     private final BuddyCore svc;
 
     PhoneTools(BuddyCore svc) {
+        WhiteboardJobs.attach(this::renderWhiteboard);
         this.svc = svc;
     }
 
@@ -108,27 +111,48 @@ final class PhoneTools {
                 "title", "start"));
         t.put(Tools.tool("location", "The phone's current location: latitude, longitude, accuracy and the address "
                 + "when known. Buddy asks the user first, every time.", Tools.props()));
-        t.put(Tools.tool("whiteboard_preview", "Draw one PNG per scene of a whiteboard storyboard, to check it before rendering.",
-                Tools.props().put("storyboard", Tools.strProp("Storyboard JSON string")), "storyboard"));
+        t.put(Tools.tool("whiteboard_create", "Start a project for a long video (over 2 minutes or 12 scenes). Returns project_id.",
+                Tools.props().put("settings", Tools.strProp("Storyboard JSON without scenes: width, height, fps, theme, voice, subtitles, targetSeconds for the whole video")), "settings"));
+        t.put(Tools.tool("whiteboard_add_scenes", "Append 5 to 10 scenes to a project. One video is one project.",
+                Tools.props().put("project_id", Tools.strProp("From whiteboard_create"))
+                        .put("scenes", Tools.strProp("JSON array of scenes")), "project_id", "scenes"));
+        t.put(Tools.tool("whiteboard_update_scene", "Replace one scene of a project.",
+                Tools.props().put("project_id", Tools.strProp("The project"))
+                        .put("scene", Tools.strProp("Scene number, from 1"))
+                        .put("content", Tools.strProp("The new scene as JSON")), "project_id", "scene", "content"));
+        t.put(Tools.tool("whiteboard_preview", "Draw one PNG per scene of a whiteboard storyboard or project, to check it before rendering.",
+                Tools.props().put("storyboard", Tools.strProp("Storyboard JSON string"))
+                        .put("project_id", Tools.strProp("A project, instead of a storyboard"))));
         t.put(Tools.tool("whiteboard_find_icon", "Find icon names for whiteboard 'icon' elements.",
                 Tools.props().put("query", Tools.strProp("Object, e.g. laptop")), "query"));
         t.put(Tools.tool("whiteboard_import", "The user picks their own file for whiteboard videos: a hand PNG, a marker "
-                + "stroke sound, a music loop, or their own SVG drawing to use as an object.",
-                Tools.props().put("kind", Tools.strProp("hand, sfx, music or object"))
+                + "stroke sound, a music loop, their own SVG drawing, or a ZIP pack of these. approve, reject and nib "
+                + "manage one imported pack asset by name.",
+                Tools.props().put("kind", Tools.strProp("hand, sfx, music, object, pack, approve, reject or nib"))
                         .put("tags", Tools.strProp("Object only: comma-separated words that mean this object"))
-                        .put("commercial_use", Tools.strProp("Object only: yes, no or unclear, as the user says"))
-                        .put("name", Tools.strProp("Optional: name for an extra hand, or the object's name"))
-                        .put("nib_x", Tools.strProp("Hand only: marker tip from the left, 0 to 1"))
-                        .put("nib_y", Tools.strProp("Hand only: marker tip from the top, 0 to 1")), "kind"));
+                        .put("commercial_use", Tools.strProp("Object or pack: yes, no or unclear, as the user says"))
+                        .put("source", Tools.strProp("Pack only: where the pack came from (link)"))
+                        .put("license", Tools.strProp("Pack only: its license, as the user says"))
+                        .put("name", Tools.strProp("Hand, object or pack name, or the asset to approve, reject or set"))
+                        .put("nib_x", Tools.strProp("hand or nib: marker tip from the left, 0 to 1"))
+                        .put("nib_y", Tools.strProp("hand or nib: marker tip from the top, 0 to 1")), "kind"));
+        t.put(Tools.tool("whiteboard_status", "Progress and result of a background video render.",
+                Tools.props().put("job_id", Tools.strProp("From render_whiteboard"))));
+        t.put(Tools.tool("whiteboard_cancel", "Cancel a background video render.",
+                Tools.props().put("job_id", Tools.strProp("From render_whiteboard"))));
         t.put(Tools.tool("render_whiteboard",
-                "Render a hardware-accelerated whiteboard explainer MP4 video from a storyboard JSON with "
+                "Queue ONE whole video per call, never in parts (for a long one use whiteboard_create and whiteboard_add_scenes, then pass project_id). Renders one at a time in the background; do not poll. A hardware-accelerated whiteboard explainer MP4 video (returns a job_id) from a storyboard JSON with "
                         + "stroke-by-stroke SVG/shape drawing, pen-tip hand tracking, camera pan/zoom, and synced TTS narration.",
                 Tools.props()
-                        .put("storyboard", Tools.strProp("Storyboard JSON string with width, height, fps, subtitles, and scenes[] (narration, camera, elements[])"))
+                        .put("storyboard", Tools.strProp("Storyboard JSON string with width, height, fps, subtitles, tool (hand, pencil, marker, none), lineStyle (marker, pencil), and scenes[] (narration, camera, elements[])"))
+                        .put("project_id", Tools.strProp("Render a saved video again (its job_id) instead of sending a storyboard"))
+                        .put("voiceVolume", Tools.strProp("Narration volume 0 to 2 (default 1)"))
+                        .put("musicVolume", Tools.strProp("Music volume 0 to 2 (default 1); needs ambientMusic true"))
+                        .put("sfxVolume", Tools.strProp("Marker sound volume 0 to 2 (default 1)"))
+                        .put("ambientMusic", Tools.boolProp("Add background music"))
                         .put("output_name", Tools.strProp("Optional output filename (e.g. \"explainer.mp4\")"))
                         .put("ask_where", Tools.boolProp("Optional: let the user choose storage and folder first (default true)"))
-                        .put("save_to_movies", Tools.boolProp("Optional: save a copy to public Movies/Buddy/ (default true)")),
-                "storyboard"));
+                        .put("save_to_movies", Tools.boolProp("Optional: save a copy to public Movies/Buddy/ (default true)"))));
     }
 
     JSONObject call(String name, JSONObject a, boolean ruleRun) throws Exception {
@@ -157,10 +181,63 @@ final class PhoneTools {
             case "media": return text(media(a.getString("action"), a.optInt("volume", -1)));
             case "calendar_events": return text(calendarEvents(a.optString("from"), a.optInt("days", 1)));
             case "add_calendar_event": return text(addCalendarEvent(a));
-            case "whiteboard_preview": return text(whiteboardPreview(a));
-            case "whiteboard_find_icon": return text("Icons: " + WhiteboardIcons.find(svc, a.getString("query")));
+            case "whiteboard_create":
+                return text(WhiteboardJobs.createProject(svc, new JSONObject(String.valueOf(a.get("settings")))));
+            case "whiteboard_add_scenes":
+                return text(WhiteboardJobs.addScenes(svc, a.getString("project_id"),
+                        new JSONArray(String.valueOf(a.get("scenes")))));
+            case "whiteboard_update_scene":
+                return text(WhiteboardJobs.updateScene(svc, a.getString("project_id"), a.getInt("scene"),
+                        new JSONObject(String.valueOf(a.get("content")))));
+            case "whiteboard_preview":
+                if (!a.has("storyboard") && a.has("project_id")) {
+                    a.put("storyboard", WhiteboardJobs.project(svc, a.getString("project_id")));
+                }
+                return text(whiteboardPreview(a));
+            case "whiteboard_find_icon": {
+                java.util.List<String> found = new java.util.ArrayList<>(WhiteboardPack.search(svc, a.getString("query")));
+                found.addAll(WhiteboardIcons.find(svc, a.getString("query")));
+                return text("Icons: " + found);
+            }
             case "whiteboard_import": return text(whiteboardImport(a));
-            case "render_whiteboard": return text(renderWhiteboard(a));
+            case "render_whiteboard": {
+                try { // fail now, before there is a job
+                    if (!a.has("storyboard") && a.has("project_id")) {
+                        a.put("storyboard", WhiteboardJobs.project(svc, a.getString("project_id")));
+                    }
+                    Object raw = a.get("storyboard");
+                    JSONObject sb = raw instanceof JSONObject ? (JSONObject) raw : new JSONObject(String.valueOf(raw));
+                    WhiteboardRenderer.check(svc, sb);
+                    for (String key : new String[]{"voiceVolume", "musicVolume", "sfxVolume"}) {
+                        if (a.has(key)) sb.put(key, a.getDouble(key));
+                    }
+                    if (a.has("ambientMusic")) sb.put("ambientMusic", a.getBoolean("ambientMusic"));
+                    a.put("storyboard", sb);
+                    String same = WhiteboardJobs.duplicate(svc, sb); // before asking where to save again
+                    if (same != null) return text(same);
+                    // Ask where to save now, while the user is here, not when the video's turn comes
+                    if (a.optBoolean("ask_where", true)) {
+                        try {
+                            Object picked = PhoneToolActivity.pick(svc, new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),
+                                    "Choose where to save the video", McpServer.CALLER_CHAT.get(), 180);
+                            if (picked instanceof Uri) {
+                                svc.getContentResolver().takePersistableUriPermission((Uri) picked,
+                                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                                a.put("folder_uri", picked.toString());
+                            }
+                        } catch (Foreground.NotStarted | SecurityException ignored) {
+                            // keep the default places
+                        }
+                    }
+                } catch (Exception e) {
+                    return text(new JSONObject().put("status", "error").put("success", false)
+                            .put("error", e.getMessage()).toString());
+                }
+                return text(WhiteboardJobs.add(svc, a, a.optString("output_name", "").isEmpty()
+                        ? "Whiteboard video" : a.optString("output_name")));
+            }
+            case "whiteboard_status": return text(WhiteboardJobs.status(svc, a.optString("job_id", "")));
+            case "whiteboard_cancel": return text(WhiteboardJobs.cancel(svc, a.optString("job_id", "")));
             default: throw new IllegalArgumentException("Unknown tool " + name);
         }
     }
@@ -837,16 +914,8 @@ final class PhoneTools {
                 throw new IllegalStateException("not enough free space; about " + wantBytes / 1_000_000 + " MB is needed");
             }
             WhiteboardRenderer.check(svc, storyboard); // fail before asking anything
-            Uri folder = null;
-            if (a.optBoolean("ask_where", true)) {
-                try {
-                    Object picked = PhoneToolActivity.pick(svc, new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),
-                            "Choose where to save the video", McpServer.CALLER_CHAT.get(), 180);
-                    if (picked instanceof Uri) folder = (Uri) picked;
-                } catch (Foreground.NotStarted ignored) {
-                    // the picker couldn't open: keep the default places
-                }
-            }
+            String picked = a.optString("folder_uri", "");
+            Uri folder = picked.isEmpty() ? null : Uri.parse(picked);
             if (folder != null && freeBytes(folder) < wantBytes) {
                 throw new IllegalStateException("not enough free space in the chosen folder; about "
                         + wantBytes / 1_000_000 + " MB is needed");
@@ -967,6 +1036,11 @@ final class PhoneTools {
 
     private String whiteboardImport(JSONObject a) throws Exception {
         String kind = a.getString("kind");
+        if ("approve".equals(kind) || "reject".equals(kind) || "nib".equals(kind)) {
+            return WhiteboardPack.change(svc, kind, a.optString("name", "").trim().toLowerCase(Locale.ROOT),
+                    a.optDouble("nib_x", -1), a.optDouble("nib_y", -1));
+        }
+        if ("pack".equals(kind)) return importPack(a);
         boolean hand = "hand".equals(kind), object = "object".equals(kind);
         if (!hand && !object && !"sfx".equals(kind) && !"music".equals(kind)) return "kind must be hand, sfx, music or object";
         String id = a.optString("name", "").trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "-");
@@ -1007,6 +1081,34 @@ final class PhoneTools {
                 }
             }
             return "Imported the " + kind + " file.";
+        } finally {
+            raw.delete();
+        }
+    }
+
+    private String importPack(JSONObject a) throws Exception {
+        String pack = a.optString("name", "").trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "-");
+        if (pack.isEmpty()) return "Give the pack a name.";
+        String use = a.optString("commercial_use", "unclear");
+        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed"});
+        Object r = PhoneToolActivity.pick(svc, pick, "Choose a ZIP pack", McpServer.CALLER_CHAT.get(), 180);
+        if (!(r instanceof Uri)) return "No file chosen.";
+        File raw = new File(svc.getCacheDir(), "wb_pack.zip");
+        try {
+            try (InputStream in = svc.getContentResolver().openInputStream((Uri) r);
+                 OutputStream out = new java.io.FileOutputStream(raw)) {
+                byte[] buf = new byte[65536];
+                long total = 0;
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > 200L << 20) return "The ZIP is over 200 MB.";
+                    out.write(buf, 0, n);
+                }
+            }
+            return WhiteboardPack.add(svc, raw, pack, a.optString("source", ""), a.optString("license", ""),
+                    "yes".equals(use) || "no".equals(use) ? use : "unclear");
         } finally {
             raw.delete();
         }
