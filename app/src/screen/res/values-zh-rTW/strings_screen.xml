@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-zh-rTW/strings_full.xml. -->
+<resources>
+    <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
+    <string name="menu_resume">繼續</string>
+    <string name="control_title">Buddy 正在操作你的手機</string>
+    <!-- "Stop" is the notification's button (control_stop): use the same word. -->
+    <string name="control_text">完成前請不要觸碰螢幕，或點按「停止」來接管。</string>
+    <string name="pause_call_ended_title">通話已結束 · Buddy 已暫停</string>
+    <string name="pause_call_ended_text">點按即可繼續任務</string>
+
+    <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
+    <!-- Note in the chat when the user pauses the agent. -->
+    <string name="service_paused_note">已暫停：在你繼續之前，手機由你使用</string>
+    <string name="service_paused_toast">已暫停。你可以使用手機，之後點按氣泡旁的「已暫停」即可繼續。</string>
+    <string name="service_autopaused_touch">你觸碰了螢幕，已暫停。點按氣泡旁的「已暫停」即可繼續。</string>
+    <string name="service_autopaused_call">因來電或通話，已暫停。點按氣泡旁的「已暫停」即可繼續。</string>
+
+    <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
+    <string name="first_app_question">代理程式第一次在 %1$s 中操作。讓它自行操作，還是先問你？之後可在「%2$s」中更改。</string>
+    <string name="first_app_trust">%1$s：自行操作</string>
+    <string name="first_app_hard">%1$s：先問我</string>
+
+    <!-- ===== Approvals and app permissions, tool cards, dictation (AppPermissionsActivity, Guard, Tools, Reviewer, dictation) ===== -->
+    <string name="background_brought">已移到你的螢幕：這一步需要你來做。這個對話的背景模式現已關閉。</string>
+    <string name="tool_read_screen">讀取螢幕</string>
+    <string name="tool_read_screen_info">讀取螢幕上的文字、按鈕和輸入框</string>
+    <string name="tool_screenshot">螢幕擷取畫面</string>
+    <string name="tool_screenshot_info">給螢幕拍張圖，用於圖片、地圖和遊戲</string>
+    <string name="tool_tap">點按</string>
+    <string name="tool_tap_info">點按按鈕、輸入框或螢幕上的某個位置</string>
+    <string name="tool_long_press">長按</string>
+    <string name="tool_long_press_info">按住不放，例如用來開啟選單</string>
+    <string name="tool_type_text">輸入</string>
+    <string name="tool_type_text_info">在輸入框中輸入文字</string>
+    <string name="tool_scroll">滾動</string>
+    <string name="tool_scroll_info">滾動列表或頁面</string>
+    <string name="tool_swipe">滑動</string>
+    <string name="tool_swipe_info">用手指在螢幕上拖動</string>
+    <string name="tool_press">系統按鍵</string>
+    <string name="tool_press_info">返回、主螢幕、最近任務和鍵盤的 Enter</string>
+    <string name="tool_find">在螢幕上查詢</string>
+    <string name="tool_find_info">一直滾動，直到出現某段文字</string>
+    <string name="tool_collect">讀取長列表</string>
+    <string name="tool_collect_info">滾動列表或對話並收集其中的文字</string>
+    <string name="tool_do_steps">一次多個步驟</string>
+    <string name="tool_do_steps_info">一次完成點按、輸入和滾動，例如填寫表單</string>
+    <string name="tool_wait_for">等待出現</string>
+    <string name="tool_wait_for_info">等到某段文字或某個畫面出現</string>
+    <string name="tool_point_out">標出位置</string>
+    <string name="tool_point_out_info">用方框、圓圈或箭頭為你標出螢幕上的位置</string>
+    <string name="tool_open_app">開啟應用程式</string>
+    <string name="tool_open_app_info">按名稱開啟已安裝的應用程式</string>
+    <string name="tool_open_url">開啟連結</string>
+    <string name="tool_open_url_info">像點按連結一樣開啟它</string>
+    <string name="routines_intro">代理程式可以把做過的任務儲存為例行任務：順利完成後，讓它「把這個存為例行任務」。例行任務不必代理程式，幾秒內重做相同的步驟，審批卡片照常出現。它輸入的文字是每次由你填寫的空白。</string>
+    <string name="routines_none">還沒有例行任務。</string>
+    <string name="routines_blanks">空白：%1$s</string>
+    <string name="routines_last_run">%1$s執行過</string>
+    <string name="routines_stopped_at">在第 %1$d 步停止</string>
+    <string name="routines_card_waiting">有一張卡片在等你回答：回答後例行任務就會開始。</string>
+    <string name="routines_hidden">在隱藏螢幕上執行</string>
+    <string name="routines_hidden_info">從這裡啟動的例行任務在單獨的螢幕上執行，你可以繼續使用手機。卡片和問題仍會顯示給你。</string>
+    <string name="routines_run">執行</string>
+    <string name="routines_running">執行中…</string>
+    <string name="routines_delete">刪除</string>
+    <string name="routines_delete_title">刪除「%1$s」？</string>
+    <string name="routines_delete_text">它的步驟將永久刪除。代理程式以後可以再次儲存。</string>
+    <string name="routines_step_open">開啟 %1$s</string>
+    <string name="routines_step_tap">點按 %1$s</string>
+    <string name="routines_step_hold">長按 %1$s</string>
+    <string name="routines_step_type">輸入 %1$s%2$s</string>
+    <string name="routines_step_scroll">滾動</string>
+    <string name="routines_step_swipe">滑動</string>
+    <string name="routines_step_back">按返回</string>
+    <string name="routines_step_press">按一個按鈕</string>
+    <string name="routines_step_find">滾動到「%1$s」</string>
+    <string name="routines_step_wait">等待</string>
+    <string name="routines_blanks_info">這次要輸入什麼？</string>
+    <string name="routines_blanks_need">請填寫每個空白。</string>
+    <string name="routines_need_access">Buddy 的無障礙服務已關閉，因此無法使用螢幕。</string>
+    <string name="routines_done_title">「%1$s」已完成</string>
+    <string name="routines_done_text">所有步驟都已完成。</string>
+    <string name="routines_stopped_title">「%1$s」已停止</string>
+    <string name="routines_finish">讓代理程式完成剩餘部分</string>
+    <string name="shortcut_routine_gone">此例行任務已刪除。</string>
+    <string name="routines_home">新增到主螢幕</string>
+    <string name="routines_started">正在執行「%1$s」…</string>
+    <string name="routines_busy">「%1$s」正在執行：一次只能執行一個例行任務。</string>
+    <string name="routines_agent_title">執行「%1$s」？</string>
+    <string name="routines_agent_text">有代理程式正在使用手機。例行任務會和它共用螢幕。</string>
+    <string name="routines_changed">你把這個例行任務放到主螢幕後，它已被更改。現在的步驟：</string>
+    <string name="routine_saved_note">已儲存例行任務「%1$s」（設定 → 例行任務）</string>
+    <string name="activity_routine">正在執行「%1$s」</string>
+    <string name="tool_routine">例行任務</string>
+    <string name="tool_routine_info">儲存任務的步驟，不必重新摸索即可重做</string>
+    <plurals name="routines_steps">
+        <item quantity="other">%d 個步驟</item>
+    </plurals>
+</resources>
