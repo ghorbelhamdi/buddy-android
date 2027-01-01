@@ -277,7 +277,20 @@ final class Prefs {
     }
 
     static void setPhoneControl(Context c, boolean on) {
-        sp(c).edit().putBoolean("phone_control_off", !on).putBoolean("a11y_wanted", on).remove("phone_control_off_listed").commit();
+        sp(c).edit().putBoolean("phone_control_off", !on).putBoolean("a11y_wanted", on).remove("phone_control_off_listed")
+                .remove("a11y_off_outside").commit();
+    }
+
+    /**
+     * Buddy's service was running and ended without an Off in Buddy: in Android's settings, or by the phone itself
+     * (issue #255). Buddy can't tell those apart, so it only says that it wasn't done here.
+     */
+    static boolean offOutside(Context c) {
+        return !accessWanted(c) && sp(c).getBoolean("a11y_off_outside", false);
+    }
+
+    static void setOffOutside(Context c, boolean on) {
+        if (sp(c).getBoolean("a11y_off_outside", false) != on) sp(c).edit().putBoolean("a11y_off_outside", on).commit();
     }
 
     /**
@@ -1445,6 +1458,18 @@ final class Prefs {
     }
 
     /** The rules screen's main switch: off pauses every rule. */
+    /**
+     * Buddy keeps its own service up also while phone control is on. That one's service is enough on most phones; some
+     * (Infinix, issue #248) freeze or close the app all the same once it isn't in front, and paired devices lose it.
+     */
+    static boolean staysUp(Context c) {
+        return !Edition.ON_DEMAND_SERVICE && sp(c).getBoolean("stays_up", false);
+    }
+
+    static void setStaysUp(Context c, boolean on) {
+        sp(c).edit().putBoolean("stays_up", on).apply();
+    }
+
     static boolean rulesOn(Context c) {
         return sp(c).getBoolean("rules_on", true);
     }

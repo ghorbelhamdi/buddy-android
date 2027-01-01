@@ -25,6 +25,11 @@
 HELPER_VERSION=80
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Antigravity's Google sign-in is a file here (no keyring); a new one goes into the second since 1.6.2, which it finds
+# only when told to keep to files (issue #254)
+export AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true
+AGY_TOKENS="antigravity-oauth-token antigravity-oauth-token-unified"
+agy_signed() { local t; for t in $AGY_TOKENS; do [ -s "$HOME/.gemini/antigravity-cli/$t" ] && return 0; done; return 1; }
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
 unset BUN_OPTIONS
 D=$HOME/.buddy
@@ -295,7 +300,7 @@ case "$CMD" in
     # (or a service saved in Buddy that the agent can use: $D/providers, without the keys)
     signed=$({ { [ -s "$HOME/.claude/.credentials.json" ] || grep -qs '"anthropic":true' "$D"/providers/*.json; } && echo claude
       { [ -s "$HOME/.codex/auth.json" ] || grep -qs '"openai":"responses"' "$D"/providers/*.json; } && echo codex
-      have opencode && echo opencode; [ -s "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ] && echo agy
+      have opencode && echo opencode; agy_signed && echo agy
       [ -s "$HOME/.grok/auth.json" ] && echo grok; [ -x "$COPILOT" ] && copilot_signed && echo copilot
       have pi && { pi_signed || pi_service; } && echo pi; [ -x "$VIBE" ] && vibe_signed && echo vibe
       [ -x "$MUSE" ] && muse_signed && echo muse; [ -x "$HERMES" ] && { hermes_signed || pi_service; } && echo hermes; } | paste -sd, -)
@@ -322,7 +327,7 @@ case "$CMD" in
     have opencode && npm_settled opencode && timeout 30 opencode models $(oc2 && echo --standalone) >"$D/opencode-models.new" 2>/dev/null \
       && [ -s "$D/opencode-models.new" ] && mv "$D/opencode-models.new" "$D/opencode-models"
     # Antigravity's models ("id<TAB>name" lines; the list depends on the account's plan)
-    if have agy && [ -s "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ] && agy_ready >/dev/null; then
+    if have agy && agy_signed && agy_ready >/dev/null; then
       timeout 30 agy models >"$D/agy-models.new" 2>/dev/null && grep -q "$(printf '\t')" "$D/agy-models.new" \
         && mv "$D/agy-models.new" "$D/agy-models"
     fi
@@ -1541,13 +1546,13 @@ run_opencode() {
   # Lite mode (Buddy's Lite, for small models): a short prompt, and the phone tools come a dozen at first (Buddy's
   # server gives this chat those, more_tools loads others); OpenCode's own tools, its skills and the user's other
   # MCP servers are left out. A small model reads its whole prompt again at every step.
-  # Qwen4 on the phone's own engine: one fixed tool list, never changed during a chat (the engine starts every chat and
+  # Qwen4 or MiniCPM5 on the phone's own engine: one fixed tool list, never changed during a chat (the engine starts every chat and
   # every step from a saved state of the prompt, and a list that grew by more_tools made it read ~9K tokens again:
   # longer than the 15 minutes a request gets).
   # With Linux tools on, OpenCode's shell and file tools are part of every lite chat's list: without them the chat said
   # Linux tools were on while its model had no command line, and looked for a terminal app on the screen instead.
   local FIXED=0 BUILD=0
-  [ "${LITE:-0}" = 1 ] && [ "${SVC:-}" = onphone ] && [ "${SVCM:-}" = qwen4-35b-a3b ] && FIXED=1
+  [ "${LITE:-0}" = 1 ] && [ "${SVC:-}" = onphone ] && [[ "${SVCM:-}" = qwen4-35b-a3b || "${SVCM:-}" = minicpm5-15b ]] && FIXED=1
   [ "${LITE:-0}" = 1 ] && [ "$DEV" = 1 ] && BUILD=1
   # (building an Android app takes the skill, read as a file since OpenCode 2.6.7 has no skill tool here, and a way to hand the app over: lite-install.md says which, as this app does
   # it. Its tools are in the fixed list; the other models on the phone load them first)
@@ -1800,7 +1805,9 @@ stream_opencode() {
 run_agy() {
   local h=$S/agy-home g=$HOME/.gemini/antigravity-cli f list tools sigs
   mkdir -p "$h/.gemini/config" "$h/.gemini/antigravity-cli" "$g" "$HOME/.gemini/config"
-  keep_login "$h/.gemini/antigravity-cli/antigravity-oauth-token" "$g/antigravity-oauth-token"
+  for f in $AGY_TOKENS; do keep_login "$h/.gemini/antigravity-cli/$f" "$g/$f"; done
+  # (a link to one that is gone, after a sign-out)
+  for f in $AGY_TOKENS; do [ -e "$g/$f" ] || rm -f "$h/.gemini/antigravity-cli/$f"; done
   for f in "$g"/* "$g"/.[!.]*; do
     [ -e "$f" ] || continue
     case "${f##*/}" in settings.json|brain) continue ;; esac
@@ -1858,8 +1865,10 @@ $h/.gemini/antigravity-cli/mcp/phone/<tool>.json.$(mcp_extra_note)"
   local status=$?
   kill $(descendants "$wpid") 2>/dev/null
   # a token refresh that replaced the link with a file: keep the new token in the real folder
-  f=$h/.gemini/antigravity-cli/antigravity-oauth-token
-  [ -f "$f" ] && [ ! -L "$f" ] && mv -f "$f" "$g/antigravity-oauth-token" && ln -sfn "$g/antigravity-oauth-token" "$f"
+  for list in $AGY_TOKENS; do
+    f=$h/.gemini/antigravity-cli/$list
+    [ -f "$f" ] && [ ! -L "$f" ] && mv -f "$f" "$g/$list" && ln -sfn "$g/$list" "$f"
+  done
   return $status
 }
 
@@ -1869,8 +1878,15 @@ $h/.gemini/antigravity-cli/mcp/phone/<tool>.json.$(mcp_extra_note)"
 # Google's words; on the first failed try agy is stopped (free models are often overloaded: no waiting a minute for
 # agy's own retry) and agy-capacity names the model, and the run carries on one level lower (see agy_lower).
 agy_capacity_watch() {
-  local log=$1 pid=$2 line m
+  local log=$1 pid=$2 line m told=""
   tail -n +1 -F "$log" 2>/dev/null | while IFS= read -r line; do
+    # which model a chat on Default is on is in no event, only here, by its name ("Gemini Helium (High)")
+    if [ -z "${MODEL:-}$told" ] && [[ "$line" == *'selected model override to backend: label="'* ]]; then
+      m=${line##*label=\"}; m=${m%%\"*}
+      m=$(awk -F '\t' -v n="$m" '$2 == n {print $1; exit}' "$D/agy-models" 2>/dev/null)
+      [ -z "$m" ] || { told=1; jq -cn --arg s "$SID" --arg m "$m" '{type:"system", subtype:"model", model:$m, buddy_session:$s}' | post; }
+      continue
+    fi
     case "$line" in *"attempt "*" failed"*"No capacity available for model "*) ;; *) continue ;; esac
     m=$(sed -n 's/.*No capacity available for model \([A-Za-z0-9._-]*\).*/\1/p' <<<"$line")
     [ -n "$m" ] || continue

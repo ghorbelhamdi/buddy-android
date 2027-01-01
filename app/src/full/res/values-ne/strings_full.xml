@@ -155,6 +155,7 @@
     <string name="phone_control_short">एजेन्टहरूले तपाईंका लागि पढ्न, ट्याप गर्न र टाइप गर्न सक्छन्</string>
     <string name="chat_only">च्याट मात्र प्रयोग गरेर जारी राख्नुहोस्</string>
     <string name="phone_control_off">Buddy का सेटिङमा फोन नियन्त्रण बन्द छ।</string>
+    <string name="phone_control_off_outside">फोन नियन्त्रण Buddy बाहिरबाट बन्द गरियो।</string>
     <string name="phone_control_off_title">फोन नियन्त्रण बन्द छ</string>
     <string name="phone_control_off_notice">च्याट अझै चल्छन्।</string>
     <string name="aside_title">Buddy बन्द हुनुपर्ने एपहरू</string>

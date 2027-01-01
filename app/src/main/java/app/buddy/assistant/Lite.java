@@ -159,7 +159,7 @@ final class Lite {
     }
 
     /**
-     * Qwen4 on the phone's own engine gets one fixed list (see buddy-run): the core without more_tools, and what
+     * Qwen4 (or MiniCPM5) on the phone's own engine gets one fixed list (see buddy-run): the core without more_tools, and what
      * installing a built app takes (liteFixed, see ToolProvider.list; where Buddy can't install one, the tool that saves
      * it for the user). The engine starts every step from a saved state of the prompt; a list that grows during a chat
      * made it read the whole prompt again.
@@ -167,7 +167,7 @@ final class Lite {
     static boolean fixed(Sessions.Session ses) {
         String ref = Models.effective(ses);
         Providers.P p = Providers.of(ref);
-        return p != null && OnPhone.ID.equals(p.id) && BuddyEngine.ID.equals(Providers.model(ref));
+        return p != null && OnPhone.ID.equals(p.id) && BuddyEngine.runs(Providers.model(ref));
     }
 
     /** What a lite chat's agent sees of all: the core, the groups it loaded, more_tools; read_screen without "screen". */

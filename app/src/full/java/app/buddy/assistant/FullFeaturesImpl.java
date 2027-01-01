@@ -110,7 +110,7 @@ final class FullFeaturesImpl implements FullFeatures {
     public String screenOff(Context c) {
         if (Aside.away()) return Aside.closed("read_screen"); // (a call that was under way: the next one waits)
         return Prefs.accessWanted(c) ? c.getString(R.string.hub_accessibility_dead)
-                : c.getString(R.string.phone_control_off);
+                : c.getString(Prefs.offOutside(c) ? R.string.phone_control_off_outside : R.string.phone_control_off);
     }
 
     @Override
@@ -126,13 +126,20 @@ final class FullFeaturesImpl implements FullFeatures {
     @Override
     public String controlOff(Context c, Notification.Builder n) {
         String title = c.getString(R.string.phone_control_off_title), text = c.getString(R.string.phone_control_off_notice);
+        if (Prefs.offOutside(c)) text = c.getString(R.string.phone_control_off_outside) + " " + text;
         if (n != null) {
             Notification.Action.Builder on = new Notification.Action.Builder(null, c.getString(R.string.rules_access_turn_on),
                     HiddenNotice.button(c, HiddenNotice.ACTION_CONTROL_ON, 5));
             if (Build.VERSION.SDK_INT >= 31) on.setAuthenticationRequired(true); // (only unlocked, as from the tile)
             n.setContentTitle(title).setContentText(text).addAction(on.build());
+            if (Prefs.offOutside(c)) n.setStyle(new Notification.BigTextStyle().bigText(text)); // (two sentences)
         }
         return title + "\n" + text;
+    }
+
+    @Override
+    public String controlGone(Context c) {
+        return c.getString(R.string.check_a11y_bad);
     }
 
     @Override

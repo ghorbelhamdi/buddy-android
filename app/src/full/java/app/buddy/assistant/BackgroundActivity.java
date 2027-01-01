@@ -344,6 +344,8 @@ public class BackgroundActivity extends Screen {
                 }));
 
         LinearLayout keep = section(R.string.background_keep);
+        keep.addView(switchRow(this, getString(R.string.stay_up), getString(R.string.stay_up_info), Prefs.staysUp(this),
+                on -> BuddyCore.get().stayUp(on)));
         // after a restart of the phone Buddy starts the helper again itself, where the phone lets it switch Wireless
         // debugging on (it says so where it doesn't: the switch can't do anything there)
         Toggle restart = on -> Background.setRestart(this, on);

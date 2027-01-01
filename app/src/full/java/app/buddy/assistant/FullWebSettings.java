@@ -92,6 +92,7 @@ final class FullWebSettings {
                 break;
             case "check phone control":
                 if (Prefs.accessWanted(p.c)) p.result(R.string.check_a11y, BuddyCore.get().screen() != null || Aside.away(), p.t(R.string.check_a11y_bad));
+                else if (Prefs.offOutside(p.c)) p.result(R.string.check_a11y, false, p.t(R.string.phone_control_off_outside));
                 break;
             case "check background":
                 if (Hidden.setUp(p.c)) p.row(p.t(R.string.background_title), p.t(Hidden.alive(p.c) ? R.string.background_ready

@@ -2290,7 +2290,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (helpersCards == null || helpersChevron == null) return;
         boolean folded = helpersFolded || keyboardUp;
         helpersCards.setVisibility(folded ? View.GONE : View.VISIBLE);
-        helpersChevron.setImageResource(folded ? R.drawable.ms_expand_more : R.drawable.ms_expand_less);
+        helpersChevron.setImageResource(folded ? R.drawable.ms_expand_less : R.drawable.ms_expand_more);
     }
 
     private void renderHelpers() {
@@ -2319,7 +2319,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             LinearLayout head = row(this);
             head.setGravity(Gravity.CENTER_VERTICAL);
             head.addView(sectionLabel(this, getString(R.string.helpers_title)), weight1());
-            helpersChevron = icon(this, R.drawable.ms_expand_less, MUTED, 18);
+            helpersChevron = icon(this, R.drawable.ms_expand_more, MUTED, 18); // (the box is at the bottom: it opens upwards)
             head.addView(helpersChevron);
             head.setOnClickListener(v -> {
                 helpersFolded = !helpersFolded;

@@ -51,6 +51,8 @@ public final class EngineTurnTest {
         }
         // (what each engine writes, and what else has the port's number in it)
         check("llama.cpp's server has the port", EngineTurn.listens("load: done\n0.04.716.781 I srv  server_on_li: listening on http://127.0.0.1:8772\n", 8772), true);
+        check("a newer server has it", EngineTurn.listens("0.00.890.108 I srv  server_on_li: listening on http://localhost:8772\n", 8772), true);
+        check("a newer server, another port", EngineTurn.listens("srv  server_on_li: listening on http://localhost:18772\n", 8772), false);
         check("the Buddy Engine has it", EngineTurn.listens("buddy-engine listening 127.0.0.1:8772\nthermal status=0\n", 8772), true);
         check("another port", EngineTurn.listens("buddy-engine listening 127.0.0.1:87721\n", 8772), false);
         check("it couldn't have it", EngineTurn.listens("couldn't bind HTTP server socket, hostname: 127.0.0.1, port: 8772\n", 8772), false);

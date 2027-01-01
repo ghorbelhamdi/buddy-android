@@ -894,7 +894,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         // (in Buddy Code the engine is Buddy's own, part of the app)
         boolean engine = Edition.DOWNLOADED_NATIVE ? OnPhone.engineReady(this) : OnPhone.buddyEngine(this, OnPhone.model(BuddyEngine.ID));
         List<String> onPhone = new ArrayList<>();
-        for (OnPhone.Model m : OnPhone.downloaded(this)) onPhone.add(m.name);
+        for (OnPhone.Model m : OnPhone.downloaded(this)) {
+            onPhone.add(m.name);
+            engine |= OnPhone.backendReady(this, m); // (one on Buddy's own engine needs no llama.cpp)
+        }
         if (!onPhone.isEmpty()) {
             String lite = getString(R.string.agents_runs_in_lite, Account.nameOf("opencode"));
             out.add(new Object[]{iconTile(this, R.drawable.ms_memory), onPhone.size() == 1 ? getString(R.string.agents_on_phone, onPhone.get(0))

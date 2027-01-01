@@ -254,11 +254,14 @@ final class LiveCalls {
     }
 
     /**
-     * A call as Qwen writes one, made into the JSON of its input: {@code <tool_call><function=write><parameter=path>…}.
+     * A call as Qwen writes one, made into the JSON of its input: {@code <tool_call><function=write><parameter=path>…},
+     * or as MiniCPM5 does: {@code <function name="write"><param name="path"><![CDATA[…]]></param>…}.
      * A text goes on as it comes, but for its last letters while they could be the beginning of its end.
      */
     private final class Raw {
-        private static final String END = "</parameter>";
+        private static final String QWEN = "</parameter>", CDATA = "<![CDATA[", CDATA_END = "]]></param>", PLAIN = "</param>";
+        /** What ends the text it is in. */
+        private String end = QWEN;
         private final StringBuilder left = new StringBuilder();
         private final String ids;
         private int at = -1;
@@ -299,6 +302,22 @@ final class LiveCalls {
                 if (left.charAt(to + 1) == '\n') to++;
                 c.next.append(any ? "," : "").append(JSONObject.quote(tag.substring(11, tag.length() - 1))).append(":\"");
                 any = text = true;
+            } else if (tag.matches("<function name=\"[^\"]*\">")) {
+                calls.add(c = new Call());
+                chat.call(c.id = ids + ++at);
+                c.name = name(tag.substring(16, to - 1));
+                c.next.append('{');
+                any = false;
+            } else if (tag.matches("<param name=\"[^\"]*\">") && c != null) {
+                String value = left.substring(to + 1, Math.min(left.length(), to + 1 + CDATA.length()));
+                if (value.length() < CDATA.length() && CDATA.startsWith(value)) return false; // (either could follow)
+                boolean cdata = value.equals(CDATA);
+                end = cdata ? CDATA_END : PLAIN;
+                // (a number or a word, without the marks: short, so it is taken whole)
+                if (!cdata && left.indexOf(end, to) < 0) return false;
+                c.next.append(any ? "," : "").append(JSONObject.quote(tag.substring(13, tag.length() - 2))).append(":\"");
+                any = text = true;
+                if (cdata) to += CDATA.length();
             } else if (tag.equals("</function>") && c != null) {
                 c.next.append('}');
                 c = null;
@@ -311,9 +330,10 @@ final class LiveCalls {
         }
 
         private boolean text() {
-            int end = left.indexOf(END);
-            // (the line break before its end isn't the text's either)
-            int to = end < 0 ? Math.max(0, left.length() - END.length()) : end > 0 && left.charAt(end - 1) == '\n' ? end - 1 : end;
+            int end = left.indexOf(this.end);
+            boolean qwen = this.end.equals(QWEN);
+            // (the line break before its end isn't the text's either, with Qwen)
+            int to = end < 0 ? Math.max(0, left.length() - this.end.length()) : qwen && end > 0 && left.charAt(end - 1) == '\n' ? end - 1 : end;
             String q = JSONObject.quote(left.substring(0, to));
             c.next.append(q, 1, q.length() - 1);
             if (end < 0) {
@@ -321,7 +341,8 @@ final class LiveCalls {
                 return false;
             }
             c.next.append('"');
-            left.delete(0, end + END.length());
+            left.delete(0, end + this.end.length());
+            this.end = QWEN;
             text = false;
             return true;
         }

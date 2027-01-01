@@ -172,6 +172,7 @@
     <string name="phone_control_short">Agents kunnen voor je lezen, tikken en typen</string>
     <string name="chat_only">Doorgaan met alleen chat</string>
     <string name="phone_control_off">Telefoonbediening staat uit in de instellingen van Buddy.</string>
+    <string name="phone_control_off_outside">Telefoonbediening is buiten Buddy om uitgezet.</string>
     <string name="phone_control_off_title">Telefoonbediening staat uit</string>
     <string name="phone_control_off_notice">Chats werken nog.</string>
     <string name="aside_title">Apps waarvoor Buddy uit moet</string>

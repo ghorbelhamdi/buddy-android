@@ -612,6 +612,11 @@ final class FullChatUi implements FullFeatures.ChatExtras {
     }
 
     private static boolean phoneControlRow(CheckActivity a, List<CheckActivity.Result> r) {
+        if (Prefs.offOutside(a)) { // (not by the user in Buddy: a report without this row looked as if all was well, issue #255)
+            r.add(new CheckActivity.Result(a.getString(R.string.check_a11y), false, a.getString(R.string.phone_control_off_outside),
+                    a.getString(R.string.check_open_settings), () -> FullUi.openAccessibilitySettings(a, null)));
+            return false;
+        }
         if (!Prefs.accessWanted(a)) return true;
         // (how long the last one took: an app that looks sooner than Buddy is gone still refuses)
         if (Prefs.asideLast(a) != null) r.add(new CheckActivity.Result(a.getString(R.string.aside_title), true,

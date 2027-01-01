@@ -25,8 +25,9 @@ final class BackupKeys {
             "token", "bg_token", "bg_key", "bg_paired", "bg_adb_port", "providers", "tailnet_devices",
             "speech_server", // (where replies go to be read aloud: a backup file can't send them to someone else)
             // (what this phone did after its last restart, and whether its accessibility service is on)
-            "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "phone_control_off", "a11y_consent_v3", "a11y_restored_at",
+            "bg_restart_boot", "bg_restart_tries", "a11y_wanted", "a11y_off_outside", "phone_control_off", "a11y_consent_v3", "a11y_restored_at",
             "bg_why", "bg_why_at", "bg_why_pair", // (why this phone's background mode didn't start)
+            "stays_up", // (this phone closes Buddy in the background)
             "bg_wireless_ours", // (who switched this phone's Wireless debugging on)
             "bg_shared_power", // (how this phone's hidden screens are powered)
             "bg_mute_repaired", // (this phone's apps an older Buddy left silent have been mended, see HiddenMute)

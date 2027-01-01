@@ -232,6 +232,7 @@
     <string name="phone_control_short">Os agentes podem ler, tocar e digitar por você</string>
     <string name="chat_only">Continuar apenas com o chat</string>
     <string name="phone_control_off">O controle do telefone está desativado nas configurações do Buddy.</string>
+    <string name="phone_control_off_outside">O controle do telefone foi desativado fora do Buddy.</string>
     <string name="phone_control_off_title">O controle do telefone está desativado</string>
     <string name="phone_control_off_notice">As conversas continuam funcionando.</string>
     <string name="aside_title">Apps que precisam do Buddy desativado</string>

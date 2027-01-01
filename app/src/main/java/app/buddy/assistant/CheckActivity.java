@@ -275,7 +275,7 @@ public class CheckActivity extends Screen {
 
         boolean battery = SetupState.granted(this, SetupState.BATTERY);
         // with Phone control off nothing else keeps Buddy running in the background: Android's last refusal, if any
-        String kept = Prefs.accessWanted(this) ? null : CoreService.refused();
+        String kept = Prefs.accessWanted(this) && !Prefs.staysUp(this) ? null : CoreService.refused();
         String batteryDetail = battery ? null : getString(R.string.check_battery_bad);
         if (kept != null) batteryDetail = (batteryDetail == null ? "" : batteryDetail + "\n") + "(" + kept + ")";
         // (Buddy Code needs it only for what starts by itself: no row before there is a schedule or a rule)

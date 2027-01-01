@@ -1,0 +1,8 @@
+• MiniCPM5 15B: a new model that runs on your phone (not in the F-Droid build)
+• New look: Models on this phone
+• Preload: a small button on each model, only when you tap it
+• Pick the llama.cpp version for new models
+• Stay reachable: for phones that close Buddy
+• Fixed: signing in to Antigravity
+• Fixed: Antigravity's updates show up again
+• Buddy says when phone control was switched off outside Buddy

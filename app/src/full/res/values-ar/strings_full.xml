@@ -171,6 +171,7 @@
     <string name="phone_control_short">يمكن للوكلاء القراءة والنقر والكتابة نيابةً عنك</string>
     <string name="chat_only">المتابعة بالدردشة فقط</string>
     <string name="phone_control_off">التحكم بالهاتف متوقف في إعدادات Buddy.</string>
+    <string name="phone_control_off_outside">أُوقف التحكم بالهاتف من خارج Buddy.</string>
     <string name="phone_control_off_title">التحكم بالهاتف متوقف</string>
     <string name="phone_control_off_notice">ما زالت الدردشات تعمل.</string>
     <string name="aside_title">تطبيقات تحتاج إلى إيقاف Buddy</string>

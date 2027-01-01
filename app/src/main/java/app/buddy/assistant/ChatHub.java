@@ -1242,7 +1242,6 @@ final class ChatHub {
     void setModel(Sessions.Session ses, String model) {
         leaveAuto(ses); // (a model picked by hand: the chat isn't on Auto any more)
         ses.model = model == null ? "" : model.trim();
-        WarmUp.modelPicked(app, Models.effective(ses));
         if (!ses.effort.isEmpty()) { // (the new model may not have the level the chat had)
             boolean has = false;
             String[][] e = Models.efforts(ses);
@@ -2657,16 +2656,24 @@ final class ChatHub {
         if (lead != null && lead.running) lead.lastEventAt = now;
     }
 
+    /** The latest chat on this model of the phone has Linux tools (false: it hasn't, or there is none). */
+    boolean usedWithLinux(String model) {
+        synchronized (sessions) {
+            for (Sessions.Session s : sessions.all) if (Lite.on(s) && ("@" + OnPhone.ID + "/" + model).equals(Models.effective(s))) return s.dev;
+        }
+        return false;
+    }
+
     /** The latest OpenCode chat on a model on this phone (lite): what the warm-up copies its model and settings from. */
     Sessions.Session warmTemplate() {
-        Sessions.Session any = null; // (one on Qwen4 first: its effort is the first line of the prompt the warm-up reads)
+        Sessions.Session any = null; // (one on Buddy's engine first: its effort is the first line of the prompt the warm-up reads)
         synchronized (sessions) {
             for (Sessions.Session s : sessions.all) {
                 if (!Lite.on(s)) continue;
                 String ref = Models.effective(s);
                 Providers.P p = Providers.of(ref);
                 if (p == null || !OnPhone.ID.equals(p.id)) continue;
-                if (BuddyEngine.ID.equals(Providers.model(ref))) return s;
+                if (BuddyEngine.runs(Providers.model(ref))) return s;
                 if (any == null) any = s;
             }
         }

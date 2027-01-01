@@ -31,6 +31,7 @@ public class BuddyService extends ScreenService {
             Prefs.setPhoneControl(this, true);
         }
         Prefs.setAccessWanted(this, true); // the user has it on (see restoreAccess)
+        Prefs.setOffOutside(this, false);
         orientation = getResources().getConfiguration().orientation;
         bubble = new Bubble(this); // (before the layer connects: cards ask for it from then on)
         super.onServiceConnected();
@@ -125,7 +126,10 @@ public class BuddyService extends ScreenService {
     @Override
     public boolean onUnbind(Intent intent) {
         boolean on = get() == this;
-        if (on) Prefs.setAccessWanted(this, false); // (before it is gone: restoreAccess goes by it)
+        if (on) {
+            Prefs.setOffOutside(this, !Prefs.phoneControlOff(this)); // (an Off in Buddy is recorded before it ends the service)
+            Prefs.setAccessWanted(this, false); // (before it is gone: restoreAccess goes by it)
+        }
         boolean again = super.onUnbind(intent);
         if (on) PhoneControl.changed();
         return again;

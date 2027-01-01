@@ -6,12 +6,14 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Buddy's own engine, the only one that runs Qwen4: a program packaged in the APK. A build without it doesn't offer
- * Qwen4 (see OnPhone.offered).
+ * Buddy's own engine, the only one that runs Qwen4 and MiniCPM5: a program packaged in the APK. A build without it
+ * doesn't offer them (see OnPhone.offered).
  */
 final class BuddyEngine {
     /** Qwen4's model id: in the model list, the engine's command line and the chats that use it. */
     static final String ID = "qwen4-35b-a3b";
+    /** MiniCPM5's: one file, everything on the GPU, nothing beside it to download. */
+    static final String MINICPM = "minicpm5-15b";
     /** The window the engine gives a chat (its own limit: Reference::context in forward.hpp). */
     static final int CONTEXT = 32768;
     static final String BINARY = "libbuddyengine.so";
@@ -27,17 +29,15 @@ final class BuddyEngine {
 
     /** Live progress the engine rewrites after every step (see OnPhone.workLine), in the on-phone folder. */
     static final String STATUS = "engine-status";
+    static final String MINICPM_CACHE = "engine-cache-minicpm5";
 
-    /**
-     * The free memory a start nobody asked for needs (WarmUp), in bytes: the smallest expert cache of 2 GiB, about
-     * 3.5 GiB beside it (measured while a long prompt is read), and 1 GiB that stays for the other apps, which Android
-     * would close otherwise.
-     */
-    static final long ROOM = (2048L + 3584 + 1024) << 20;
+    /** The folder of this model's saved starts, and the log of its requests' shapes (in the on-phone folder). */
+    static String cache(String model) {
+        return MINICPM.equals(model) ? MINICPM_CACHE : "engine-cache";
+    }
 
-    /** free: as Android reports it (0: it doesn't say). */
-    static boolean hasRoom(long free) {
-        return free <= 0 || free >= ROOM;
+    static String prompts(String model) {
+        return MINICPM.equals(model) ? "engine-prompts-minicpm5.log" : "engine-prompts.log";
     }
 
     static boolean hasOverlay(File models) {
@@ -60,7 +60,45 @@ final class BuddyEngine {
     }
 
     static boolean available(String model, File nativeDir) {
-        return ID.equals(model) && new File(nativeDir, BINARY).isFile();
+        return runs(model) && new File(nativeDir, BINARY).isFile();
+    }
+
+    /** It is one of the models this engine runs. */
+    static boolean runs(String model) {
+        return ID.equals(model) || MINICPM.equals(model);
+    }
+
+    /**
+     * MiniCPM5: its file as the makers publish it. As many of its experts in memory as fit beside 1.6 GB for the other
+     * apps (all of them take 5.5 GB), the others read from storage when a token needs them.
+     */
+    static ProcessBuilder launchMiniCpm(File nativeDir, File model, int port, boolean think, String key) {
+        return launchMiniCpm(nativeDir, model, port, think, key, 0);
+    }
+
+    /** experts: the memory for them in MiB (see experts()), or 0: as much as is free, within limits. */
+    static ProcessBuilder launchMiniCpm(File nativeDir, File model, int port, boolean think, String key, int experts) {
+        if (key == null || key.isEmpty()) throw new IllegalArgumentException("Missing local model key.");
+        File dir = model.getParentFile().getParentFile();
+        List<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/linker64",
+                new File(nativeDir, BINARY).getAbsolutePath(), "--thermal", "--gpu-layers",
+                "--cache-mib", experts > 0 ? "" + experts : "1800", "--cache-max-mib", experts > 0 ? "" + experts : "5568", "--readers", "8", "--shards", "1",
+                model.getAbsolutePath(), "serve", Integer.toString(port), MINICPM));
+        ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(nativeDir);
+        java.util.Map<String, String> env = pb.environment();
+        env.put("LD_LIBRARY_PATH", nativeDir.getAbsolutePath() + ":/system/lib64:/vendor/lib64");
+        env.put("BUDDY_ENGINE_KEY", key);
+        env.put("BUDDY_THINK", think ? "1" : "0");
+        env.put("BUDDY_KEEP_TOOLS", "1");
+        env.put("BUDDY_LOOKUP", "1");
+        // (a folder of its own: the saved states in the other one are Qwen4's, and its card counts them)
+        env.put("BUDDY_SYSTEM_CACHE_DIR", new File(dir, MINICPM_CACHE).getAbsolutePath());
+        env.put("BUDDY_SYSTEM_CACHE_CUT", "\nToday's date: \n" + CHAT_FOLDERS);
+        env.put("BUDDY_STATUS_FILE", new File(dir, STATUS).getAbsolutePath());
+        env.put("BUDDY_SKIN_LIMIT_FILE", new File(dir, LIMIT).getAbsolutePath());
+        env.put("BUDDY_ERROR_LOG", new File(dir, "engine-errors.log").getAbsolutePath());
+        env.put("BUDDY_PROMPT_LOG", new File(dir, prompts(MINICPM)).getAbsolutePath());
+        return pb;
     }
 
     static boolean hasDsp(File nativeDir, String soc) {
@@ -77,6 +115,26 @@ final class BuddyEngine {
 
     static ProcessBuilder launch(File nativeDir, File first, File second, int port, String target,
                                  boolean think, String key) {
+        return launch(nativeDir, first, second, port, target, think, key, 0);
+    }
+
+    /** What the user may pick for the experts, in MiB. The last one holds all of MiniCPM5's. */
+    static final int[] EXPERTS = {2048, 3072, 4096, 5120, 5568};
+
+    /**
+     * The memory for the experts when the user picked an amount: that, or what is free (MiB; 0: unknown) beside the rest of
+     * the engine and a little for the phone, and never less than the model's least. 0: nothing was picked.
+     */
+    static int experts(String model, int picked, long free) {
+        if (picked <= 0) return 0;
+        boolean mini = MINICPM.equals(model);
+        int least = mini ? 1800 : 2048, most = mini ? 5568 : 5120;
+        long fits = free <= 0 ? most : free - (mini ? 1300 : 4600) - 600;
+        return (int) Math.max(least, Math.min(Math.min(picked, most), fits));
+    }
+
+    static ProcessBuilder launch(File nativeDir, File first, File second, int port, String target,
+                                 boolean think, String key, int experts) {
         if (key == null || key.isEmpty()) throw new IllegalArgumentException("Missing local model key.");
         boolean adaptive = "adaptive".equals(target);
         boolean npu = adaptive || "npu".equals(target);
@@ -86,7 +144,7 @@ final class BuddyEngine {
             if (!overlay.isFile()) throw new IllegalArgumentException("Missing expert overlay.");
             List<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/linker64",
                     new File(nativeDir, BINARY).getAbsolutePath(), "--gguf-dot", "--mtp", "--thermal",
-                    "--cache-mib", "2048", "--cache-max-mib", "4096", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
+                    "--cache-mib", experts > 0 ? "" + experts : "2048", "--cache-max-mib", experts > 0 ? "" + experts : "4096", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
                     first.getAbsolutePath(), second.getAbsolutePath(), "serve", Integer.toString(port), ID));
             ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(nativeDir);
             pb.environment().put("LD_LIBRARY_PATH", nativeDir.getAbsolutePath() + ":/system/lib64:/vendor/lib64");
@@ -144,7 +202,7 @@ final class BuddyEngine {
     }
 
     static boolean orphan(String cmd, int port) {
-        return cmd.contains("/" + BINARY + " ") && cmd.endsWith(" serve " + port + " " + ID + " ");
+        return cmd.contains("/" + BINARY + " ") && (cmd.endsWith(" serve " + port + " " + ID + " ") || cmd.endsWith(" serve " + port + " " + MINICPM + " "));
     }
 
     private BuddyEngine() {}

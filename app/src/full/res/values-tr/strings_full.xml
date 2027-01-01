@@ -172,6 +172,7 @@
     <string name="phone_control_short">Ajanlar sizin yerinize okuyabilir, dokunabilir ve yazabilir</string>
     <string name="chat_only">Yalnızca sohbetle devam et</string>
     <string name="phone_control_off">Buddy ayarlarında telefon kontrolü kapalı.</string>
+    <string name="phone_control_off_outside">Telefon kontrolü Buddy dışından kapatıldı.</string>
     <string name="phone_control_off_title">Telefon kontrolü kapalı</string>
     <string name="phone_control_off_notice">Sohbetler çalışmaya devam eder.</string>
     <string name="aside_title">Buddy\'nin kapalı olmasını isteyen uygulamalar</string>

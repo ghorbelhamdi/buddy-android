@@ -232,6 +232,7 @@
     <string name="phone_control_short">Агенти можуть читати, натискати й друкувати за вас</string>
     <string name="chat_only">Продовжити лише з чатом</string>
     <string name="phone_control_off">Керування телефоном вимкнено в налаштуваннях Buddy.</string>
+    <string name="phone_control_off_outside">Керування телефоном було вимкнено не в Buddy.</string>
     <string name="phone_control_off_title">Керування телефоном вимкнено</string>
     <string name="phone_control_off_notice">Чати й далі працюють.</string>
     <string name="aside_title">Застосунки, яким потрібен вимкнений Buddy</string>

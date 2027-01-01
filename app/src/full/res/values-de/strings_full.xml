@@ -172,6 +172,7 @@
     <string name="phone_control_short">Agenten können für dich lesen, tippen und schreiben</string>
     <string name="chat_only">Nur mit Chat fortfahren</string>
     <string name="phone_control_off">Die Handysteuerung ist in den Einstellungen von Buddy ausgeschaltet.</string>
+    <string name="phone_control_off_outside">Die Handysteuerung wurde außerhalb von Buddy ausgeschaltet.</string>
     <string name="phone_control_off_title">Die Handysteuerung ist aus</string>
     <string name="phone_control_off_notice">Chats gehen weiterhin.</string>
     <string name="aside_title">Apps, für die Buddy aus sein muss</string>

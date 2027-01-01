@@ -172,6 +172,7 @@
     <string name="phone_control_short">エージェントが代わりに画面を読み、タップし、入力できます</string>
     <string name="chat_only">チャットのみで続ける</string>
     <string name="phone_control_off">Buddy の設定でスマートフォンの操作がオフになっています。</string>
+    <string name="phone_control_off_outside">スマートフォンの操作が Buddy 以外からオフにされました。</string>
     <string name="phone_control_off_title">スマートフォンの操作はオフです</string>
     <string name="phone_control_off_notice">チャットは引き続き使えます。</string>
     <string name="aside_title">Buddy をオフにする必要があるアプリ</string>

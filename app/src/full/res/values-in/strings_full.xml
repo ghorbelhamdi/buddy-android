@@ -232,6 +232,7 @@
     <string name="phone_control_short">Agen bisa membaca, mengetuk, dan mengetik untuk Anda</string>
     <string name="chat_only">Lanjutkan hanya dengan chat</string>
     <string name="phone_control_off">Kontrol ponsel dinonaktifkan di setelan Buddy.</string>
+    <string name="phone_control_off_outside">Kontrol ponsel dinonaktifkan dari luar Buddy.</string>
     <string name="phone_control_off_title">Kontrol ponsel nonaktif</string>
     <string name="phone_control_off_notice">Chat tetap berfungsi.</string>
     <string name="aside_title">Aplikasi yang perlu Buddy nonaktif</string>

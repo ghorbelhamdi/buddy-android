@@ -68,6 +68,7 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
             Providers.rewrite(this); // fields added by this build, before any run reads them
             OnPhone.sync(this); // models on this phone as this build lists them (a context size changed)
             OnPhone.killOrphans(); // an engine left by Buddy's earlier process holds GBs
+            OnPhone.installedAt(this); // (noted before this Buddy's engine saves anything: what is older isn't its)
             McpServers.rewrite(this);
             Providers.refresh(this);
         }, "providers").start();
@@ -123,7 +124,9 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         // one in another app keeps nothing of this one alive and holds nothing for it: all goes on as without a screen
         if (!layer.local()) return;
         inline.handOffsGo();
-        if (!Edition.ON_DEMAND_SERVICE) CoreService.release(); // (Buddy Code's service runs for its reasons, screen or not)
+        // (kept up by the user's switch: it may have ended with the process, and nothing else would start it again)
+        if (!Edition.ON_DEMAND_SERVICE && Prefs.staysUp(this)) keepRunning();
+        else if (!Edition.ON_DEMAND_SERVICE) CoreService.release(); // (Buddy Code's service runs for its reasons, screen or not)
         Cards cards = layer.cards();
         if (cards != null) {
             inline.moveTo(cards);
@@ -161,7 +164,8 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
     void awaitScreen() {
         if (localScreen() != null) return;
         stopSchedules();
-        if (!Edition.ON_DEMAND_SERVICE) CoreService.release();
+        if (!Edition.ON_DEMAND_SERVICE && !Prefs.staysUp(this)) CoreService.release();
+        main.post(workNotice::update); // (one that stays no longer says that phone control is off)
     }
 
     /**
@@ -237,7 +241,15 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
      */
     void keepRunning() {
         if (Edition.ON_DEMAND_SERVICE) CoreService.retry(this);
-        else if (localScreen() == null && (!Prefs.accessWanted(this) || SetupState.aside())) CoreService.ensure(this);
+        else if (Prefs.staysUp(this) || localScreen() == null && (!Prefs.accessWanted(this) || SetupState.aside())) CoreService.ensure(this);
+    }
+
+    /** The user's switch for phones that close Buddy in the background (they are in Buddy now, so its service may start). */
+    void stayUp(boolean on) {
+        Prefs.setStaysUp(this, on);
+        if (on) keepRunning();
+        else if (localScreen() != null || Prefs.accessWanted(this) && !SetupState.aside()) CoreService.release(); // (as CoreService decides)
+        workNotice.update();
     }
 
     void runOnMain(Runnable r) {

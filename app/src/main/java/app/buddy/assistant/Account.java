@@ -582,7 +582,7 @@ final class Account {
                     // (first its glibc, should a new Linux around the old home folder lack it; at once when it's there)
                     String out = Linux.exec(app, "[ -x " + AGY_BIN + " ] || { echo NOTINSTALLED; exit 0; }; "
                             + "[ ! -x /root/bin/buddy-agy ] || /root/bin/buddy-agy --buddy-ready >/dev/null 2>&1; "
-                            + "[ -s " + AGY_TOKEN + " ] && echo AGY_SIGNED; echo VER=$(" + AGY_BIN + " --version 2>/dev/null)", 180);
+                            + AGY_SIGNED + "; echo VER=$(" + AGY_BIN + " --version 2>/dev/null)", 180);
                     version = verOr(out);
                     if (out.contains("NOTINSTALLED")) {
                         settle(then, Step.NEED_INSTALL, "");
@@ -1149,7 +1149,7 @@ final class Account {
                 npm + "@opencode/.cli-*", npm + "opencode-ai", bin + "opencode", bin + "opencode2",
                 home + ".cache/opencode", home + ".local/share/opencode/auth.json"};
         // (the glibc it came with stays: a few MB in the system's folders, and other programs may use it by now)
-        if (agy()) return new String[]{AGY_BIN, bin + "agy", home + ".cache/buddy-agy", AGY_TOKEN};
+        if (agy()) return new String[]{AGY_BIN, bin + "agy", home + ".cache/buddy-agy", AGY_TOKEN, AGY_TOKEN_NEW};
         // (its program is in downloads, bin only links to it)
         if (grok()) return new String[]{GROK_BIN, bin + "grok", home + ".grok/bin", home + ".grok/downloads", home + ".grok/auth.json"};
         if (copilot()) return new String[]{npm + "@github/copilot", npm + "@github/copilot.old", npm + "@github/copilot.gone.*",
@@ -1191,7 +1191,10 @@ final class Account {
     private static final String AGY_BIN = "/root/.local/bin/agy";
     private static volatile boolean agyModelsBusy;
     private static volatile long agyModelsAt;
-    private static final String AGY_TOKEN = "/root/.gemini/antigravity-cli/antigravity-oauth-token";
+    /** Its Google sign-in, a file as Buddy's Linux has no keyring: since 1.6.2 a new one goes into the second (issue #254). */
+    private static final String AGY_TOKEN = "/root/.gemini/antigravity-cli/antigravity-oauth-token", AGY_TOKEN_NEW = AGY_TOKEN + "-unified";
+    /** Says AGY_SIGNED when there is one. */
+    private static final String AGY_SIGNED = "{ [ -s " + AGY_TOKEN + " ] || [ -s " + AGY_TOKEN_NEW + " ]; } && echo AGY_SIGNED";
 
     private static final String GROK_BIN = "/root/.local/bin/grok";
     private static final String GROK_AUTH = "/root/.grok/auth.json";
@@ -1645,7 +1648,9 @@ final class Account {
                 Process p = (claude()
                         ? Linux.builder(app, "/root/.local/bin/claude", "auth", "login", "--claudeai")
                         : agy() ? Linux.builder(app, "/bin/sh", "-c", "command -v script >/dev/null || " + Linux.apk(120) + "add -q util-linux-misc;"
-                                + " exec script -qec \"" + AGY_BIN + " -p 'Reply with just: ok'\" /dev/null")
+                                + " if " + AGY_BIN + " login --help 2>&1 | grep -q -e --no-browser; then c='login --no-browser'; else c='-p ok'; fi;"
+                                // (a message sent signed out asked for the sign-in too, until 1.6.7 only refused it)
+                                + " exec script -qec \"" + AGY_BIN + " $c\" /dev/null")
                         : grok() ? Linux.builder(app, GROK_BIN, "login", "--device-auth")
                         // (needs no terminal: it prints the code and the link, and waits for the approval)
                         : opencode() ? Linux.builder(app, "opencode", "auth", "login", "opencode", "--method", "device", "--standalone")
@@ -1668,7 +1673,7 @@ final class Account {
                         while (p.isAlive()) {
                             Thread.sleep(3000);
                             if (step == Step.FINISHING && System.currentTimeMillis() - codeSentAt > 20_000
-                                    && Linux.exec(app, "[ -s " + AGY_TOKEN + " ] && echo AGY_SIGNED", 20).contains("AGY_SIGNED")) {
+                                    && Linux.exec(app, AGY_SIGNED, 20).contains("AGY_SIGNED")) {
                                 Linux.killTree(p);
                             }
                         }
@@ -1874,7 +1879,9 @@ final class Account {
     /** Removes the saved sign-in in Buddy's Linux. Used by sign-out and by uninstall (before the program goes). */
     private void clearCredentials(Context app) {
         try {
-            if (agy()) Linux.exec(app, "rm -f " + AGY_TOKEN, 60); // agy only signs out from its own screen (/logout)
+            // agy only signs out from its own screen (/logout). (A chat's run that was stopped may have left its own copy.)
+            if (agy()) Linux.exec(app, "rm -f " + AGY_TOKEN + " " + AGY_TOKEN_NEW
+                    + " /root/.buddy/sessions/*/agy-home/.gemini/antigravity-cli/antigravity-oauth-token*", 60);
             else if (grok()) Linux.exec(app, GROK_BIN + " logout", 60);
             // (every provider: its sign-ins and its keys in Hermes's .env; what else is there, memory, skills and chats stay)
             else if (hermes()) {

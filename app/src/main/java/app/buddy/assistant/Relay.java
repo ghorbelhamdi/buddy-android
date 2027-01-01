@@ -465,6 +465,7 @@ final class Relay {
                 error(out, OnPhone.passes(c, err) ? 503 : 422, "api_error", err);
                 return;
             }
+            if (rest.startsWith("/chat/completions")) OnPhone.tells(c, model, ses);
             // near the end of the model's window the oldest tool results go, in this and every later request of the run
             if (body != null && !Lite.WARM_ID.equals(chat) && Lite.on(ses) && rest.startsWith("/chat/completions")) {
                 String talk = headers.get("x-opencode-session-id"); // (each message of a lite chat is one of its own)

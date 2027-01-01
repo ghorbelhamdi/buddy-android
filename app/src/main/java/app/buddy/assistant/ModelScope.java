@@ -28,6 +28,8 @@ final class ModelScope {
             {"419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4", QWEN4 + "Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf"},
             {"90806094f7050db6c351288ac29b1a9f30496e02c2668cdfdf073bc90d61950c", ABROAD
                     + "ghorbelhamdi/Qwen4-35B-A3B-buddy-experts/resolve/1192087418e7fcca7e20b8a392820a7bc2d0e12e/experts-q8-2bit.bme"},
+            {"eaf2ebe86871055a18785b2dc2ab57879db6da36bf6d01bf0a5742aef5870e17",
+                    "OpenBMB/MiniCPM5-15B-A2.5B-Q3_gud-LCO-GGUF/resolve/3b438effed91d75f2d8ef64cb37d58ffd6560738/MiniCPM5-15B-A2_5B-Q3_gud-LCO.gguf"},
             {"fde0fabf9b595f32952dc02e6a2906a192e7c7e4e64e1e5ff0a4dc07ab5e146b", ABROAD
                     + "ghorbelhamdi/gemma-4-E2B-buddy-GGUF/resolve/5fff2f30296281ae5abd42c226fc63804d3eb597/gemma-4-E2B-buddy-Q6_K.gguf"},
             {"d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d", PARAKEET + "tokens.txt"},

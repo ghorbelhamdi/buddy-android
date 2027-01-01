@@ -464,12 +464,33 @@ check tools-listed-agy "$(allowed) $(grep -o 'one): .*browser_read()' "$H/agy-pr
 rm -f "$H/tools.json"
 check tools-last-answer "$(names)" 'phone_ prefix: phone_ask and phone_share. Always call them by these exact names'
 check tools-last-answer-agy "$(allowed)" 'mcp(phone/ask) mcp(phone/share) mcp(phone/browser_open) mcp(phone/browser_read)'
+# Antigravity's sign-in file has another name since 1.6.2 (issue #254): seen under both, there for a run, kept when a run
+# writes a new one, and gone from the runs after a sign-out
+G=$H/.gemini/antigravity-cli; mkdir -p "$G"
+seen() { HOME=$H bash -c 'eval "$(sed -n "/^AGY_TOKENS=/p; /^agy_signed()/p" ../buddy-run)"; agy_signed && echo in || echo out'; }
+tok=$(cat "$G/antigravity-oauth-token" 2>/dev/null); rm -f "$G/antigravity-oauth-token"
+check agy-signed-out "$(seen)" out
+echo old > "$G/antigravity-oauth-token"; check agy-signed-old "$(seen)" in
+rm -f "$G/antigravity-oauth-token"; echo new > "$G/antigravity-oauth-token-unified"; check agy-signed-new "$(seen)" in
+mv "$H/.local/bin/agy" "$H/agy-was"
+printf '#!%s\nt=$HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified; cat "$t" 2>/dev/null > "%s/agy-tok"; echo "$AGY_CLI_FORCE_FILE_TOKEN_STORAGE" >> "%s/agy-tok"; [ ! -e "$t" ] || { rm -f "$t"; echo fresh > "$t"; }\n' "$H/bin/bash" "$H" "$H" > "$H/.local/bin/agy"; chmod +x "$H/.local/bin/agy"
+tools_run agy >/dev/null 2>&1
+check agy-new-token "$(paste -sd' ' "$H/agy-tok") $(cat "$G/antigravity-oauth-token-unified")" 'new true fresh'
+rm -f "$G/antigravity-oauth-token-unified"; tools_run agy >/dev/null 2>&1
+check agy-token-gone "$(paste -sd' ' "$H/agy-tok") $(ls "$G" | grep -c token)" 'true 0'
+# the model a chat on Default is on: only its log says it, by name
+cp "$H/.buddy/agy-models" "$H/agy-models-was" 2>/dev/null; printf 'gemini-x-high\tGemini X (High)\ngemini-x-low\tGemini X (Low)\n' > "$H/.buddy/agy-models"
+printf '#!%s\nwhile [ $# -gt 0 ]; do [ "$1" = --log-file ] && l=$2; shift; done\nfor i in 1 2; do echo "I1 m.go:568] Propagating selected model override to backend: label=\\"Gemini X (Low)\\"" >> "$l"; done; sleep 2\n' "$H/bin/bash" > "$H/.local/bin/agy"; chmod +x "$H/.local/bin/agy"
+rm -f "$H/events-tools"; tools_run agy >/dev/null 2>&1
+check agy-model "$(jq -r 'select(.subtype == "model") | .model' "$H/events-tools" 2>/dev/null | paste -sd' ')" gemini-x-low
+rm -f "$H/.buddy/agy-models"; [ ! -e "$H/agy-models-was" ] || mv "$H/agy-models-was" "$H/.buddy/agy-models"
+mv "$H/agy-was" "$H/.local/bin/agy"; [ -z "$tok" ] || echo "$tok" > "$G/antigravity-oauth-token"
 
 # The build note of a model on the phone ends with how this app installs an app (~/.buddy/lite-install.md), and for one
 # that loads its tools, with the group those are in; a lite chat on another service has none. The command tool goes by the
 # name OpenCode has for it (2: shell, 1: bash). The skill is a file to read: OpenCode 2.6.7 has no skill tool in these
 # chats. A rule's run hears of no browser
-echo '{"name":"This phone","openai":"x","local":true,"models":{"qwen4-35b-a3b":{"name":"Q","window":49152},"gemma":{"name":"G","window":49152}}}' > "$H/.buddy/providers/onphone.json"
+echo '{"name":"This phone","openai":"x","local":true,"models":{"qwen4-35b-a3b":{"name":"Q","window":49152},"minicpm5-15b":{"name":"M","window":32768},"gemma":{"name":"G","window":49152}}}' > "$H/.buddy/providers/onphone.json"
 sed 's/This phone/My PC/' "$H/.buddy/providers/onphone.json" > "$H/.buddy/providers/mypc.json"
 printf 'PHONE\n- phone_more_tools has more.\n- Web: phone_browser_open.\n' > "$H/.buddy/lite-prompt.md"
 echo 'Then hand it over.' > "$H/.buddy/lite-install.md"
@@ -489,6 +510,7 @@ lite_note() { # lite_note <dev> [service/model]: the command tool's name, the sk
 }
 more="inside the folder you start in. Then hand it over. If you don't have a phone tool named here, first call phone_more_tools with the group advanced."
 check lite-note-qwen4 "$(lite_note 1)" 'bash|inside the folder you start in. Then hand it over.|0'
+check lite-note-minicpm5 "$(lite_note 1 onphone/minicpm5-15b)" 'bash|inside the folder you start in. Then hand it over.|0'
 check lite-note-gemma "$(lite_note 1 onphone/gemma)" "bash|$more|1"
 check lite-note-gemma-no-tools "$(lite_note 0 onphone/gemma)" '||1'
 check lite-note-pc "$(lite_note 1 mypc/gemma)" 'bash||1'

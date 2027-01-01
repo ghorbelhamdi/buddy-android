@@ -235,6 +235,7 @@
     <string name="phone_control_short">Agent có thể đọc, nhấn và gõ thay bạn</string>
     <string name="chat_only">Tiếp tục chỉ với tính năng trò chuyện</string>
     <string name="phone_control_off">Tính năng điều khiển điện thoại đang tắt trong phần cài đặt của Buddy.</string>
+    <string name="phone_control_off_outside">Tính năng điều khiển điện thoại đã bị tắt từ bên ngoài Buddy.</string>
     <string name="phone_control_off_title">Tính năng điều khiển điện thoại đang tắt</string>
     <string name="phone_control_off_notice">Các cuộc trò chuyện vẫn dùng được.</string>
     <string name="aside_title">Ứng dụng cần tắt Buddy</string>

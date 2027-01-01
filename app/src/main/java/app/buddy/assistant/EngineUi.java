@@ -85,7 +85,13 @@ final class EngineUi {
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private float[] v = {};
-        private boolean base;
+        private boolean base, area;
+
+        /** With a tint under the line. */
+        Spark area() {
+            area = true;
+            return this;
+        }
 
         Spark(Context c, boolean baseline) {
             super(c);
@@ -123,6 +129,15 @@ final class EngineUi {
             }
             line.setColor(ACCENT);
             c.drawPath(path, line);
+            if (area) {
+                path.lineTo(lx, h);
+                path.lineTo(pad, h);
+                path.close();
+                fill.setColor(0xff000000);
+                fill.setShader(new android.graphics.LinearGradient(0, 0, 0, h, Theme.withAlpha(ACCENT, 0x48), Theme.withAlpha(ACCENT, 0), android.graphics.Shader.TileMode.CLAMP));
+                c.drawPath(path, fill);
+                fill.setShader(null);
+            }
             fill.setColor(ACCENT);
             c.drawCircle(lx, ly, dp(getContext(), 3), fill);
         }
@@ -297,11 +312,12 @@ final class EngineUi {
      * doesn't.)
      */
     static final class Status {
-        final boolean warm;
+        final boolean warm, loading, reading;
         final String note, line;
 
         Status(Context c, OnPhone.Progress p) {
-            boolean loading = "loading".equals(p.phase), reading = !loading && !"writing".equals(p.phase);
+            loading = "loading".equals(p.phase);
+            reading = !loading && !"writing".equals(p.phase);
             warm = p.limit > 0 && !Double.isNaN(p.skin) && p.skin >= p.limit - 6;
             note = p.cooling ? c.getString(R.string.engine_note_cooling) : warm ? c.getString(R.string.engine_note_warm) : "";
             // The slim line uses the ring for progress, leaving room for the rate and heat in both phases.
@@ -365,7 +381,7 @@ final class EngineUi {
             under = text(c, "", 12, MUTED);
             names.addView(under);
             head.addView(names, weight1());
-            foldBtn = iconButton(c, R.drawable.ms_expand_less, c.getString(R.string.work_hide), TEXT2);
+            foldBtn = iconButton(c, R.drawable.ms_expand_more, c.getString(R.string.work_hide), TEXT2);
             foldBtn.setOnClickListener(v -> fold.run());
             head.addView(foldBtn, new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)));
             Button sb = button(c, c.getString(R.string.chat_stop), false);
@@ -448,7 +464,7 @@ final class EngineUi {
             names.setVisibility(on ? View.GONE : View.VISIBLE);
             summary.setVisibility(on ? View.VISIBLE : View.GONE);
             rest.setVisibility(on ? View.GONE : View.VISIBLE);
-            foldBtn.setImageResource(on ? R.drawable.ms_expand_more : R.drawable.ms_expand_less);
+            foldBtn.setImageResource(on ? R.drawable.ms_expand_less : R.drawable.ms_expand_more);
             foldBtn.setContentDescription(c.getString(on ? R.string.work_show : R.string.work_hide));
         }
 
@@ -457,6 +473,13 @@ final class EngineUi {
             return p != null && OnPhone.busy()
                     && !"idle".equals(p.phase) && !"preparing".equals(p.phase)
                     && ("loading".equals(p.phase) || OnPhone.serving(ses.id)) && !next;
+        }
+
+        /** What the model reads now: what the user wrote, or once it has done something in this run, what came of that. */
+        static String readsWhat(Context c, Sessions.Session ses) {
+            for (int i = ses.messages.size() - 1; i >= 0 && ses.messages.get(i).madeAt >= ses.runFrom; i--)
+                if (ses.messages.get(i).work != null) return c.getString(R.string.engine_title_result);
+            return c.getString(R.string.engine_title_reading);
         }
 
         /** What the model writes now: its thoughts, a file, a command, else its answer. */
@@ -500,7 +523,8 @@ final class EngineUi {
             boolean folded = folded(ses.id);
             if (foldedDrawn == null || foldedDrawn != folded) fold(folded); // (folded or opened in the other place)
             if (live) update(p);
-            if (live && "writing".equals(p.phase)) title.setText(writes(c, ses));
+            EngineUi.Status now = live ? status : null;
+            if (now != null && !now.loading) title.setText(now.reading ? readsWhat(c, ses) : writes(c, ses));
             shown = live || kept || (asking && shown);
             // Between requests the slim working line already says what is happening and has Stop.
             view.setVisibility(live || kept && !folded ? View.VISIBLE : View.GONE);
@@ -836,114 +860,432 @@ final class EngineUi {
         }
     }
 
-    // ------------------------------------------------------------------ "Get ready now"
+    // ------------------------------------------------------------------ Preload
+
+    /** How far the preload that runs has read (0 to 1), or -1 while the model is still starting. */
+    private static float preloaded(OnPhone.Progress p) {
+        boolean reading = p != null && ("reading".equals(p.phase) || "preparing".equals(p.phase)) && p.total > 0;
+        return reading ? Math.min(1, (float) p.done / p.total) : -1;
+    }
+
+    /** The thin line between two rows of an open model. */
+    static View line(Context c) {
+        View v = new View(c);
+        v.setBackgroundColor(LINE);
+        v.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(c, 1))));
+        return v;
+    }
+
+    /** The round button at the end of a model's row: an icon on a disc, or how far something is as a ring. */
+    static final class Dot extends FrameLayout {
+        private final Ring ring;
+        private final android.widget.ImageView mark;
+        private final TextView pct;
+
+        Dot(Context c) {
+            super(c);
+            FrameLayout.LayoutParams in = new FrameLayout.LayoutParams(dp(c, 40), dp(c, 40), Gravity.CENTER);
+            ring = new Ring(c).thin(3);
+            addView(ring, in);
+            pct = single(title(c, "", 12));
+            pct.setTextColor(ACCENT_TEXT);
+            addView(pct, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            mark = new android.widget.ImageView(c);
+            mark.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            mark.setPadding(dp(c, 10), dp(c, 10), dp(c, 10), dp(c, 10));
+            addView(mark, in);
+            setForeground(c.getDrawable(ripple(c, true)));
+        }
+
+        void icon(int res, int color, int disc) {
+            turn(false);
+            ring.setVisibility(GONE);
+            pct.setVisibility(GONE);
+            mark.setVisibility(VISIBLE);
+            mark.setImageResource(res);
+            mark.setColorFilter(color);
+            mark.setBackground(rounded(getContext(), disc, 20));
+        }
+
+        /** part < 0: it hasn't begun. */
+        void part(float part) {
+            mark.setVisibility(GONE);
+            ring.setVisibility(VISIBLE);
+            pct.setVisibility(VISIBLE);
+            // (while the model starts there is nothing to count: a short arc goes round)
+            ring.set(0, part < 0 ? 0.22f : part);
+            pct.setText(part < 0 ? "" : String.valueOf((int) Math.floor(100 * part)));
+            turn(part < 0);
+        }
+
+        private android.animation.ObjectAnimator turning;
+
+        private void turn(boolean on) {
+            if (on == (turning != null)) return;
+            if (on) {
+                turning = android.animation.ObjectAnimator.ofFloat(ring, View.ROTATION, 0, 360);
+                turning.setDuration(1400);
+                turning.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+                turning.setInterpolator(new android.view.animation.LinearInterpolator());
+                if (isAttachedToWindow()) turning.start();
+            } else {
+                turning.cancel();
+                turning = null;
+                ring.setRotation(0);
+            }
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (turning != null) turning.start();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (turning != null) turning.cancel(); // (nothing goes on turning on a page that is gone)
+            super.onDetachedFromWindow();
+        }
+    }
+
+    /** Starts this preload; false (and it says why) while the model answers a chat. */
+    private static void preload(Context c, String model, boolean dev) {
+        if (OnPhone.busy()) android.widget.Toast.makeText(c, R.string.ready_busy, android.widget.Toast.LENGTH_LONG).show();
+        else WarmUp.now(c, dev, model);
+    }
+
+    /** A speed: "34 tok/s", "7.1 tok/s". */
+    static String speed(Context c, double tps) {
+        return c.getString(R.string.onphone_work_speed, num(tps, tps < 9.95 ? 1 : 0));
+    }
+
+    private static TextView bigSpeed(Context c, int size) {
+        TextView t = single(title(c, "", size));
+        t.setFontFeatureSettings("tnum"); // (the digits keep their places while it changes)
+        return t;
+    }
+
+    private static void setSpeed(TextView t, double tps) {
+        Context c = t.getContext();
+        t.setText(tps > 0 ? valueUnit(c, num(tps, tps < 9.95 ? 1 : 0), c.getString(R.string.engine_unit_tps)) : "–");
+    }
+
+    /** How fast a model last wrote and read, side by side in its open row; null when neither is known. */
+    static View lastSpeeds(Context c, LastSpeed s) {
+        if (s.writing <= 0 && s.reading <= 0) return null;
+        LinearLayout r = row(c);
+        r.setPaddingRelative(0, dp(c, 6), 0, dp(c, 14));
+        for (int i = 0; i < 2; i++) {
+            LinearLayout one = column(c);
+            TextView t = bigSpeed(c, 22);
+            setSpeed(t, i == 0 ? s.writing : s.reading);
+            one.addView(t);
+            one.addView(text(c, c.getString(i == 0 ? R.string.engine_writing_short : R.string.engine_reading_short), 13, MUTED));
+            r.addView(one, weight1());
+        }
+        return r;
+    }
 
     /**
-     * Qwen4's saved starts on the Models page: one row per kind of chat (the phone tools only, or with Linux tools as
-     * well: the two have different instructions, so each has a saved start of its own), each with its state and a
-     * Preload button; the one being read shows its progress, speed and time left, with Stop.
+     * What a model on the phone does now, in its row: what for and how fast, with the speed of the last minutes; else its
+     * size and how fast it last wrote.
      */
-    static final class ReadyCard {
+    static final class WorkRow {
+        /** Under the row's head: only while it works. */
+        final LinearLayout view;
+        /** In the head, in the Preload button's place while it answers a chat. */
+        final android.widget.Button stop;
+        private final Context c;
+        private final OnPhone.Model model;
+        private final TextView sub, value, caption;
+        private final Spark spark;
+        private final Runnable changed;
+        private String phase = "";
+        private double tps;
+        private long seen;
+        private boolean working;
+
+        /** changed: after every look (what else the row shows depends on it). */
+        WorkRow(Context c, OnPhone.Model model, TextView sub, Runnable changed) {
+            this.c = c;
+            this.model = model;
+            this.sub = sub;
+            this.changed = changed;
+            stop = protect(button(c, c.getString(R.string.chat_stop), false)); // (an agent doesn't stop another's chat)
+            stop.setContentDescription(c.getString(R.string.chat_stop) + ", " + model.name);
+            view = row(c);
+            view.setGravity(Gravity.BOTTOM);
+            view.setPaddingRelative(dp(c, 66), 0, dp(c, 12), dp(c, 14));
+            LinearLayout words = column(c);
+            value = bigSpeed(c, 30);
+            words.addView(value);
+            caption = text(c, "", 13, MUTED);
+            words.addView(caption);
+            view.addView(words, weight1());
+            spark = new Spark(c, false).area();
+            view.addView(spark, new LinearLayout.LayoutParams(dp(c, 150), dp(c, 52)));
+            update(OnPhone.progress(c));
+        }
+
+        boolean working() {
+            return working;
+        }
+
+        void update(OnPhone.Progress p) {
+            boolean preload = WarmUp.running() && model.id.equals(WarmUp.model());
+            boolean now = preload || model.id.equals(OnPhone.atWork());
+            long t = android.os.SystemClock.elapsedRealtime();
+            if (now) seen = t;
+            // (between two requests of a task there are moments without one: the row stays as it is)
+            boolean on = now || working && t - seen < 4000;
+            if (on && now) {
+                String is = p == null ? "" : p.phase;
+                boolean moves = "reading".equals(is) || "preparing".equals(is) || "writing".equals(is);
+                if (moves && !is.equals(phase)) tps = 0;
+                if (moves) phase = is;
+                if ("loading".equals(is)) phase = is;
+                if (moves && p.tps > 0) tps = p.tps;
+                sub.setText(preload ? R.string.preload_going : R.string.onphone_answering);
+                boolean loading = "loading".equals(phase) || phase.isEmpty();
+                if (loading) value.setText("–");
+                else setSpeed(value, tps);
+                caption.setText(p != null && p.cooling ? R.string.engine_note_cooling : loading ? R.string.engine_title_loading
+                        : "writing".equals(phase) ? R.string.engine_writing_short : R.string.engine_reading_short);
+                // (one or two points are no line yet)
+                spark.setVisibility(!loading && p != null && p.speeds.length > 2 ? View.VISIBLE : View.INVISIBLE);
+                if (p != null) spark.set(p.speeds);
+                String chat = preload ? null : OnPhone.servedChat();
+                stop.setVisibility(chat == null ? View.GONE : View.VISIBLE);
+                stop.setOnClickListener(chat == null ? null : v -> {
+                    Sessions.Session s = ChatHub.get(c).sessions.find(chat);
+                    if (s != null) ChatHub.get(c).stop(s);
+                });
+            }
+            if (!on) {
+                double last = OnPhone.lastSpeed(c, model.id).writing;
+                String size = android.text.format.Formatter.formatShortFileSize(c, model.size);
+                sub.setText(last > 0 ? size + " · " + speed(c, last) : size);
+                stop.setVisibility(View.GONE);
+                phase = "";
+                tps = 0;
+            }
+            view.setVisibility(on ? View.VISIBLE : View.GONE);
+            working = on;
+            settle();
+        }
+
+        /** What else the row shows goes by this. */
+        void settle() {
+            if (changed != null) changed.run();
+        }
+    }
+
+    /**
+     * A model's Preload button: a bolt (a tap preloads it for the kind of chat it was last used in), how far it is, or a
+     * tick. While it runs or is done, a tap opens the model's row, where the other kind and Stop are.
+     */
+    static final class ReadyDot {
+        final Dot view;
+        private final Context c;
+        private final OnPhone.Model model;
+        private String shown = "";
+
+        ReadyDot(Context c, OnPhone.Model model, Runnable open) {
+            this.c = c;
+            this.model = model;
+            view = protect(new Dot(c));
+            view.setOnClickListener(v -> {
+                boolean[] has = OnPhone.preloaded(c, model.id);
+                if (WarmUp.running() || has[0] || has[1]) {
+                    open.run();
+                    return;
+                }
+                preload(c, model.id, ChatHub.get(c).usedWithLinux(model.id));
+                update();
+            });
+            update();
+        }
+
+        /** Once a second while the page shows. */
+        void update() {
+            boolean going = WarmUp.running() && model.id.equals(WarmUp.model());
+            boolean[] has = going ? new boolean[2] : OnPhone.preloaded(c, model.id);
+            float part = going ? preloaded(OnPhone.progress(c)) : -1;
+            boolean done = !going && (has[0] || has[1]);
+            String says = done ? c.getString(R.string.preload_yes) : !going ? c.getString(R.string.preload_now)
+                    : c.getString(R.string.preload_going) + (part < 0 ? "" : " " + (int) Math.floor(100 * part) + "%");
+            if (says.equals(shown)) return;
+            shown = says;
+            if (going) view.part(part);
+            else if (done) view.icon(R.drawable.ms_check, OK, Theme.withAlpha(OK, 0x29));
+            else view.icon(R.drawable.bd_bolt, TEXT, CARD2);
+            view.setContentDescription(says + ", " + model.name);
+        }
+    }
+
+    /**
+     * A model's saved starts, in its open row: a line for each kind of chat (the phone tools only, or with Linux tools as
+     * well: the two have different instructions, so each has a saved start of its own). At its end what a tap does, or
+     * that it is there.
+     */
+    static final class ReadyRows {
         final LinearLayout view;
         private final Context c;
-        private final int track;
+        private final String model;
         private String shown = "";
-        private TextView pct, facts;
-        private SegBar bar;
+        private TextView at;
 
-        ReadyCard(Context c, int bg) {
+        ReadyRows(Context c, String model) {
             this.c = c;
-            track = bg == CARD2 ? CARD : CARD2;
+            this.model = model;
             view = column(c);
-            view.setBackground(rounded(c, bg, 18));
-            view.setPaddingRelative(dp(c, 16), dp(c, 16), dp(c, 16), dp(c, 16));
             update();
         }
 
         private void kind(boolean dev, boolean has, int going) {
             boolean mine = going == (dev ? 1 : 0);
-            LinearLayout r = row(c);
+            view.addView(line(c));
+            LinearLayout r = protect(row(c));
             r.setGravity(Gravity.CENTER_VERTICAL);
-            r.addView(tintTile(c, dev ? R.drawable.ms_terminal : R.drawable.ms_smartphone, dev ? AMBER : ACCENT));
-            LinearLayout words = column(c);
-            words.addView(single(title(c, c.getString(dev ? R.string.preload_build : R.string.preload_phone), 15)));
-            TextView state = single(text(c, c.getString(mine ? R.string.preload_going : has ? R.string.preload_yes : R.string.preload_no), 13,
-                    mine ? ACCENT : has ? OK : MUTED));
-            words.addView(state);
-            r.addView(words, weight1());
+            r.setMinimumHeight(dp(c, 48));
+            String kind = c.getString(dev ? R.string.preload_build : R.string.preload_phone);
+            r.addView(text(c, kind, 14, TEXT), weight1());
+            TextView end = single(title(c, c.getString(has ? R.string.preload_yes : R.string.preload_now), 14));
+            end.setTextColor(mine ? ACCENT_TEXT : has ? OK : going < 0 ? TEXT : MUTED);
+            r.addView(end);
             if (mine) {
-                pct = single(text(c, "", 22, TEXT));
-                pct.setTypeface(sans(c, 700));
-                r.addView(pct);
-            } else if (going < 0) {
-                Button go = protect(button(c, c.getString(has ? R.string.preload_again : R.string.preload_now), !has));
-                go.setOnClickListener(v -> {
-                    if (OnPhone.busy()) {
-                        android.widget.Toast.makeText(c, R.string.ready_busy, android.widget.Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    WarmUp.now(c, dev);
-                    view.postDelayed(this::update, 300);
+                at = end;
+                r.setOnClickListener(v -> WarmUp.stop(c));
+            } else if (going < 0 && !has) {
+                r.setOnClickListener(v -> {
+                    preload(c, model, dev);
+                    update();
                 });
-                r.addView(go, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(c, 40)));
             }
-            view.addView(r, gap(c, 14));
-            if (!mine) return;
-            bar = new SegBar(c);
-            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 10));
-            bp.topMargin = dp(c, 12);
-            view.addView(bar, bp);
-            facts = text(c, "", 13, TEXT2); // time left (or that it pauses to cool) · tokens read of all · speed
-            view.addView(facts, gap(c, 10));
-            Button stop = protect(button(c, c.getString(R.string.chat_stop), false));
-            stop.setTextColor(ERR);
-            stop.setBackground(rounded(c, ERR_SOFT, 14));
-            stop.setOnClickListener(v -> WarmUp.stop(c));
-            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 46));
-            sp.topMargin = dp(c, 12);
-            view.addView(stop, sp);
+            if (r.hasOnClickListeners()) r.setBackgroundResource(ripple(c, false));
+            view.addView(r, full());
         }
 
-        /** Once a second while the page shows. */
+        /** Once a second while the row is open. */
         void update() {
-            int going = WarmUp.running() ? (WarmUp.dev() ? 1 : 0) : -1;
-            boolean[] has = OnPhone.preloaded(c);
-            String problem = going < 0 ? WarmUp.problem() : "";
+            boolean mine = model.equals(WarmUp.model());
+            int going = WarmUp.running() ? !mine ? 2 : WarmUp.dev() ? 1 : 0 : -1; // (2: another model's)
+            boolean[] has = OnPhone.preloaded(c, model);
+            String problem = going < 0 && mine ? WarmUp.problem() : "";
             String state = going + " " + has[0] + " " + has[1] + " " + problem;
             if (!state.equals(shown)) {
                 shown = state;
                 view.removeAllViews();
-                pct = null;
-                bar = null;
-                facts = null;
-                view.addView(title(c, c.getString(R.string.preload_title), 16), full());
-                view.addView(text(c, c.getString(R.string.preload_info), 13, TEXT2), gap(c, 6));
+                at = null;
                 kind(false, has[0], going);
                 kind(true, has[1], going);
-                if (!problem.isEmpty()) view.addView(text(c, c.getString(R.string.preload_problem, problem), 13, ERR), gap(c, 14));
-                view.addView(text(c, c.getString(going < 0 ? R.string.preload_auto : R.string.ready_takeover), 12, MUTED), gap(c, 14));
-            }
-            if (going >= 0 && pct != null) {
-                OnPhone.Progress p = OnPhone.progress(c);
-                boolean reading = p != null && ("reading".equals(p.phase) || "preparing".equals(p.phase)) && p.total > 0;
-                if (reading) {
-                    float part = (float) p.done / p.total;
-                    pct.setText(valueUnit(c, String.valueOf((int) Math.floor(100 * part)), "%"));
-                    bar.set(new float[]{part, 1 - part}, new int[]{ACCENT, track});
-                    // (how long it takes first; the tokens and the speed after it show that it goes on)
-                    String f = c.getString(R.string.ready_tokens, whole(p.done), whole(p.total));
-                    if (p.cooling) f = c.getString(R.string.heat_state_pause) + " · " + f;
-                    else if (p.tps > 0) {
-                        f += " · " + num(p.tps, 1) + " " + c.getString(R.string.engine_unit_tps);
-                        int left = (int) Math.round((p.total - p.done) / p.tps);
-                        if (left > 0) f = c.getString(R.string.engine_time_left_short, Rules.Rule.duration(c, left)) + " · " + f;
-                    }
-                    facts.setText(f);
-                } else {
-                    pct.setText("…");
-                    bar.set(new float[]{0, 1}, new int[]{ACCENT, track});
-                    facts.setText(R.string.onphone_prepare_starting);
+                if (!problem.isEmpty()) {
+                    TextView t = text(c, c.getString(R.string.preload_problem, problem), 13, ERR);
+                    t.setPaddingRelative(0, 0, 0, dp(c, 10));
+                    view.addView(t, full());
                 }
+            }
+            if (at == null) return;
+            float part = preloaded(OnPhone.progress(c));
+            at.setText((part < 0 ? "" : (int) Math.floor(100 * part) + "% · ") + c.getString(R.string.chat_stop));
+        }
+    }
+
+    /** How warm the phone may get, as one line and a slider: the mark on it is how warm it is now. */
+    static final class HeatRow {
+        final LinearLayout view;
+        private final Context c;
+        private final TextView value;
+        private final Bar bar;
+        private static final int FROM = 35, LEAST = 45, MOST = 55;
+
+        HeatRow(Context c) {
+            this.c = c;
+            view = column(c);
+            view.setPaddingRelative(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 6));
+            LinearLayout head = row(c);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            head.addView(title(c, c.getString(R.string.onphone_heat), 15));
+            value = text(c, "", 13, TEXT2);
+            value.setGravity(Gravity.END);
+            head.addView(value, weight1());
+            view.addView(lead(head, icon(c, R.drawable.bd_thermo, TEXT2, 22)), full());
+            bar = protect(new Bar(c)); // the user's own setting: an agent never moves it
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 40));
+            p.setMarginStart(dp(c, 34 - 10)); // (the knob's half hangs over the line's ends)
+            p.setMarginEnd(-dp(c, 10));
+            view.addView(bar, p);
+            view.setClipToPadding(false);
+            view.setClipChildren(false);
+            paint();
+        }
+
+        /** p null: no model is loaded, and the temperature isn't known. */
+        void update(OnPhone.Progress p) {
+            bar.now = p == null || p.limit <= 0 ? Double.NaN : p.skin;
+            paint();
+        }
+
+        private void paint() {
+            int limit = OnPhone.skinLimit(c);
+            value.setText(Double.isNaN(bar.now) ? c.getString(R.string.onphone_heat_stop, limit)
+                    : c.getString(R.string.onphone_heat_now, (int) Math.round(bar.now), limit));
+            bar.setContentDescription(c.getString(R.string.onphone_heat) + ", " + value.getText());
+            bar.invalidate();
+        }
+
+        /** 35 to 55 °C; the knob goes no lower than 45. */
+        private final class Bar extends SeekBar {
+            private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            double now = Double.NaN;
+
+            Bar(Context c) {
+                super(c);
+                setMax(MOST - FROM);
+                setProgress(OnPhone.skinLimit(c) - FROM);
+                setProgressDrawable(new android.graphics.drawable.ColorDrawable(0));
+                setBackground(null);
+                android.graphics.drawable.GradientDrawable knob = rounded(c, TEXT, 10);
+                knob.setSize(dp(c, 20), dp(c, 20));
+                setThumb(knob);
+                setThumbOffset(0);
+                setSplitTrack(false);
+                setPadding(0, 0, 0, 0);
+                setOnSeekBarChangeListener(new OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                        if (!fromUser) return;
+                        if (progress < LEAST - FROM) s.setProgress(LEAST - FROM);
+                        OnPhone.setSkinLimit(c, Math.max(LEAST, FROM + progress));
+                        HeatRow.this.paint();
+                    }
+
+                    @Override
+                    public void onStartTrackingTouch(SeekBar s) {
+                    }
+
+                    @Override
+                    public void onStopTrackingTouch(SeekBar s) {
+                    }
+                });
+            }
+
+            @Override
+            protected void onDraw(Canvas g) {
+                float half = dp(c, 10), from = half, to = getWidth() - half, y = getHeight() / 2f, thick = dp(c, 5) / 2f;
+                boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+                paint.setShader(new android.graphics.LinearGradient(rtl ? to : from, 0, rtl ? from : to, 0, ACCENT, AMBER, android.graphics.Shader.TileMode.CLAMP));
+                g.drawRoundRect(new RectF(from, y - thick, to, y + thick), thick, thick, paint);
+                paint.setShader(null);
+                if (!Double.isNaN(now)) {
+                    float at = (float) Math.max(0, Math.min(1, (now - FROM) / (MOST - FROM))), x = rtl ? to - at * (to - from) : from + at * (to - from);
+                    float w = dp(c, 2), h = dp(c, 8), gap = dp(c, 3);
+                    paint.setColor(CARD);
+                    g.drawRect(x - w - gap, y - thick, x + w + gap, y + thick, paint);
+                    paint.setColor(TEXT);
+                    g.drawRoundRect(new RectF(x - w, y - h, x + w, y + h), w, w, paint);
+                }
+                super.onDraw(g);
             }
         }
     }

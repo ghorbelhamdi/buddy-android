@@ -147,6 +147,7 @@
     <string name="phone_control_short">Agenti mohou číst, klepat a psát za vás</string>
     <string name="chat_only">Pokračovat jen s chatem</string>
     <string name="phone_control_off">Ovládání telefonu je v nastavení Buddyho vypnuté.</string>
+    <string name="phone_control_off_outside">Ovládání telefonu bylo vypnuto mimo Buddyho.</string>
     <string name="phone_control_off_title">Ovládání telefonu je vypnuté</string>
     <string name="phone_control_off_notice">Chaty dál fungují.</string>
     <string name="aside_title">Aplikace, které chtějí Buddy vypnutý</string>

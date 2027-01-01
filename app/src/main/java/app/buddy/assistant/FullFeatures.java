@@ -119,6 +119,9 @@ interface FullFeatures {
      */
     String controlOff(Context c, Notification.Builder n);
 
+    /** The notice's text while phone control is on but its service isn't running: no chat can start. */
+    String controlGone(Context c);
+
     // ------------------------------------------------------------------ chats, teams and the other sessions
 
     /** What a chat's screen has only in the full Buddy: one for each screen that opens. */

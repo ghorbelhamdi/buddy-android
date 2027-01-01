@@ -80,7 +80,9 @@ final class WorkNotice implements ChatHub.Listener {
         if (aside != null) want = aside + "\n" + want;
         // nothing at work: chats can start, and with phone control off that is what the notice says (it is why there is one)
         final boolean off = full != null && !Prefs.accessWanted(svc);
-        final String idle = off ? full.controlOff(svc, null) : svc.getString(R.string.conn_status_ready);
+        // (on, but its service isn't there: no chat can start)
+        final boolean gone = full != null && !off && svc.localScreen() == null && !SetupState.aside();
+        final String idle = off ? full.controlOff(svc, null) : gone ? full.controlGone(svc) : svc.getString(R.string.conn_status_ready);
         final String now = want == null && foreground != null ? idle : want;
         if (!fresh && java.util.Objects.equals(now, shown)) return;
         boolean promote = fresh && foreground != null;

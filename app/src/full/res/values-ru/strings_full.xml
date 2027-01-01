@@ -232,6 +232,7 @@
     <string name="phone_control_short">Агенты могут читать, нажимать и печатать за вас</string>
     <string name="chat_only">Продолжить только с чатом</string>
     <string name="phone_control_off">Управление телефоном отключено в настройках Buddy.</string>
+    <string name="phone_control_off_outside">Управление телефоном было отключено не в Buddy.</string>
     <string name="phone_control_off_title">Управление телефоном отключено</string>
     <string name="phone_control_off_notice">Чаты по-прежнему работают.</string>
     <string name="aside_title">Приложения, которым нужно отключение Buddy</string>

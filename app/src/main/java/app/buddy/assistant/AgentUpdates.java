@@ -18,7 +18,7 @@ import java.util.Set;
  * A newer version of a chat's agent than the one installed: the agent chip in the chat says so with a dot, and its menu
  * offers the update (the same as Check for updates on the agent's page, Account.update). Looked up at most once a
  * day, beside Buddy's own update check, over HTTPS from here, never with npm in Buddy's Linux: npm's registry for the
- * agents installed from npm, GitHub's latest release for Hermes. Agents that update themselves, or whose newest
+ * agents installed from npm, GitHub's latest release for Hermes, Google's own list for Antigravity. Agents that update themselves, or whose newest
  * version can't be asked for this cheaply, aren't looked up. Not on a metered network: the next look is the next day
  * on another one. The answers are kept in Buddy's settings ("agent_latest_<agent>"), a few hundred bytes.
  */
@@ -28,7 +28,7 @@ final class AgentUpdates {
 
     private static final long DAY = 24 * 3600_000L;
 
-    /** Where an agent's newest version is asked for: its npm package, or "github:<repo>"; null when it isn't asked. */
+    /** Where an agent's newest version is asked for: its npm package, "github:<repo>", or "json:<address>" (its "version"); null when it isn't asked. */
     static String source(String agent) {
         switch (agent) {
             case "codex": return "@openai/codex";
@@ -36,6 +36,8 @@ final class AgentUpdates {
             case "opencode": return "@opencode/cli";
             case "pi": return "@earendil-works/pi-coding-agent";
             case "hermes": return "github:NousResearch/hermes-agent";
+            // (it updates itself, but one from before 1.6.2 can't any more: see linux/buddy-agy, whose list this is)
+            case "agy": return "json:https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_arm64.json";
             default: return null;
         }
     }
@@ -93,8 +95,8 @@ final class AgentUpdates {
     /** At most once a day, on a network that isn't metered: each installed agent's newest version. */
     static void maybeCheck(Context c) {
         final Context app = c.getApplicationContext();
-        long now = System.currentTimeMillis();
-        if (now - sp(app).getLong("checked_at", 0) < DAY) return;
+        long now = System.currentTimeMillis(); // (_2: Antigravity is among them since, so the first look is at once)
+        if (now - sp(app).getLong("checked_at_2", 0) < DAY) return;
         final android.net.ConnectivityManager cm = app.getSystemService(android.net.ConnectivityManager.class);
         if (cm == null || cm.getActiveNetwork() == null || cm.isActiveNetworkMetered()) return;
         new Thread(() -> {
@@ -104,7 +106,8 @@ final class AgentUpdates {
                 if (from == null || !SetupState.installed(app, a.agent)) continue;
                 if (cm.getActiveNetwork() == null || cm.isActiveNetworkMetered()) break; // (on mobile data since: later)
                 try {
-                    String v = numbers(from.startsWith("github:") ? githubLatest(from.substring(7)) : npmLatest(from));
+                    String v = numbers(from.startsWith("github:") ? githubLatest(from.substring(7))
+                            : from.startsWith("json:") ? new JSONObject(get(from.substring(5), true)).optString("version") : npmLatest(from));
                     if (!v.isEmpty()) {
                         sp(app).edit().putString("agent_latest_" + a.agent, v).apply();
                         any = true;
@@ -112,7 +115,7 @@ final class AgentUpdates {
                 } catch (Exception ignored) { // (offline or refused: the day's look is tried again later)
                 }
             }
-            if (any) sp(app).edit().putLong("checked_at", now).apply();
+            if (any) sp(app).edit().putLong("checked_at_2", now).apply();
             Account.changedNow(); // (the chats' agent chips look again)
         }, "agent-updates").start();
     }

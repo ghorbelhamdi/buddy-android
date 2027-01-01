@@ -29,6 +29,7 @@ public final class ModelScopeTest {
         String code = "";
         for (String f : new String[]{"OnPhone", "Parakeet"})
             code += new String(Files.readAllBytes(Paths.get("app/src/main/java/app/buddy/assistant/" + f + ".java")), StandardCharsets.UTF_8);
+        code = code.replaceAll("(?s)EngineVersion TESTED = .*?;", ""); // (a program, which is on GitHub only)
         code = code.replace("BuddyEngine.OVERLAY + \" ", "\"experts-q8-2bit.bme "); // (its name is in BuddyEngine)
         Set<String> seen = new HashSet<>();
         for (String[] f : ModelScope.FILES) {

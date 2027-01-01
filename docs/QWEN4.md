@@ -17,7 +17,7 @@ Buddy can run **Qwen4 35B-A3B** on the phone itself. Nothing you type or show it
 1. Open **Settings → Agents and models → Add a connection → This phone**, where the models are listed.
 2. Find **Qwen4 35B-A3B** and tap **Get** (**Download** in older versions). Use Wi-Fi: it's 31 GB. If the download stops, tap it again and it goes on from there.
 3. Leave **Runs on** at **Auto**.
-4. Scroll to **Preload** and tap it for the kind of chat you want: **Phone chats** to use your apps, **Chats with Linux tools** to also run commands and build apps. This takes a few minutes, once. Without it, the first answer takes that long instead.
+4. Tap **Preload** on Qwen4 in the list and pick the kind of chat you want: **Phone chats** to use your apps, **Chats with Linux tools** to also run commands and build apps. This takes a few minutes, once. Without it, the first answer takes that long instead.
 
 ## Use it
 

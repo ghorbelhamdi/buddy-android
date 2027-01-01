@@ -172,6 +172,7 @@
     <string name="phone_control_short">Agenci mogą za ciebie czytać, klikać i pisać</string>
     <string name="chat_only">Kontynuuj tylko z czatem</string>
     <string name="phone_control_off">Sterowanie telefonem jest wyłączone w ustawieniach Buddy.</string>
+    <string name="phone_control_off_outside">Sterowanie telefonem zostało wyłączone poza Buddy.</string>
     <string name="phone_control_off_title">Sterowanie telefonem jest wyłączone</string>
     <string name="phone_control_off_notice">Czaty nadal działają.</string>
     <string name="aside_title">Aplikacje, które wymagają wyłączenia Buddy</string>

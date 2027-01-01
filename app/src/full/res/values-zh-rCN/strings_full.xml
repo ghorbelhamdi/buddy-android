@@ -232,6 +232,7 @@
     <string name="phone_control_short">智能体可以替你阅读、点按和输入</string>
     <string name="chat_only">仅使用聊天功能继续</string>
     <string name="phone_control_off">Buddy 设置中的手机控制已关闭。</string>
+    <string name="phone_control_off_outside">手机控制是在 Buddy 之外被关闭的。</string>
     <string name="phone_control_off_title">手机控制已关闭</string>
     <string name="phone_control_off_notice">聊天仍可使用。</string>
     <string name="aside_title">需要关闭 Buddy 的应用</string>

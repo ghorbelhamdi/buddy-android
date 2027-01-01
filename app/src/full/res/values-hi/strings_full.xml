@@ -171,6 +171,7 @@
     <string name="phone_control_short">एजेंट आपके लिए पढ़, टैप और टाइप कर सकते हैं</string>
     <string name="chat_only">सिर्फ़ चैट के साथ जारी रखें</string>
     <string name="phone_control_off">Buddy की सेटिंग में फ़ोन का नियंत्रण बंद है।</string>
+    <string name="phone_control_off_outside">फ़ोन का नियंत्रण Buddy के बाहर से बंद किया गया।</string>
     <string name="phone_control_off_title">फ़ोन का नियंत्रण बंद है</string>
     <string name="phone_control_off_notice">चैट अब भी चलती हैं।</string>
     <string name="aside_title">जिन ऐप के लिए Buddy बंद होना चाहिए</string>

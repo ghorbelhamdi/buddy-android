@@ -121,6 +121,17 @@ public final class LiveCallsTest {
             is("the command after it" + how, new JSONObject(h.at("call_7_1 Bash")).toString(), new JSONObject("{\"command\":\"ls -la\",\"timeout\":\"3000\"}").toString());
             is("both whole at the end" + how, h.order.subList(h.order.size() - 2, h.order.size()), "[whole call_7_0 Write, whole call_7_1 Bash]");
         }
+        // as MiniCPM5 writes them: a text between marks of its own, a number without
+        String mini = "<function name=\"write\"><param name=\"path\"><![CDATA[/root/a b/A.java]]></param><param name=\"content\"><![CDATA[" + code
+                + "]]></param></function>\n<function name=\"shell\"><param name=\"command\"><![CDATA[ls -la]]></param><param name=\"timeout\">3000</param></function>";
+        for (int letters : new int[]{1, 3, 7, 1000}) for (int bytes : new int[]{1, 64, 100000}) {
+            String how = " (MiniCPM5, " + letters + " letters a piece, " + bytes + " bytes a read)";
+            Heard h = run(engine("7", mini, letters) + given + end("tool_calls"), bytes);
+            JSONObject w = new JSONObject(h.at("call_7_0 Write"));
+            is("the file's path" + how, w.optString("path"), "/root/a b/A.java");
+            is("its text" + how, w.optString("content"), code);
+            is("the command after it" + how, new JSONObject(h.at("call_7_1 Bash")).toString(), new JSONObject("{\"command\":\"ls -la\",\"timeout\":\"3000\"}").toString());
+        }
         String half = two.substring(0, two.indexOf("</param>") + 4);
         Heard h = run(engine("7", half, 2), 64);
         is("a text on its way, but for what may be its end", h.at("call_7_0 Write").startsWith("{\"path\":\"\\/root") || h.at("call_7_0 Write").startsWith("{\"path\":\"/root"), true);

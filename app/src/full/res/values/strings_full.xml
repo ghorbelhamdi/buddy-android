@@ -248,6 +248,7 @@
     <string name="phone_control_short">Agents can read, tap and type for you</string>
     <string name="chat_only">Continue with chat only</string>
     <string name="phone_control_off">Phone control is off in Buddy’s settings.</string>
+    <string name="phone_control_off_outside">Phone control was switched off outside Buddy.</string>
     <!-- Buddy's notification while phone control is off: its title and its text. -->
     <string name="phone_control_off_title">Phone control is off</string>
     <string name="phone_control_off_notice">Chats still work.</string>

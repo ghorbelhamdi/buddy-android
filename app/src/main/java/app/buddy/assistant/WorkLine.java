@@ -352,6 +352,9 @@ final class WorkLine {
         // on this phone works), so neither line comes and goes
         EngineUi.Status engineNow = pictured && engineLive ? engine.status : null;
         String what = engineNow == null || stopping(ses) ? line : ses.status.isEmpty() ? a.getString(R.string.chat_working) : ses.status;
+        // (between two steps the chat only knows that its model has the result; the engine knows whether it thinks yet)
+        if (engineNow != null && what.equals(a.getString(R.string.hub_thinking))) what = engineNow.loading ? a.getString(R.string.engine_title_loading)
+                : engineNow.reading ? EngineUi.ChatCard.readsWhat(a, ses) : EngineUi.ChatCard.writes(a, ses);
         say(a, hub, ses, what, engineNow != null ? engineNow.line : timed || pictured ? ran(a, ses) : "", crew, head);
         head.time.setTextColor(engineNow != null && engineNow.warm ? WARN : MUTED);
         if (pictured) live.say(head);

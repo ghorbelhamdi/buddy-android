@@ -202,7 +202,7 @@ final class WebTurns {
             int left = p.tps > 0 ? (int) Math.round((total - p.done) / p.tps) : 0;
             String time = Rules.Rule.duration(c, Math.max(1, (int) p.seconds));
             JSONObject e = new JSONObject().put("summary", status.line).put("note", status.note)
-                    .put("title", loading ? c.getString(R.string.engine_title_loading) : reading ? c.getString(R.string.engine_title_reading) : EngineUi.ChatCard.writes(c, s))
+                    .put("title", loading ? c.getString(R.string.engine_title_loading) : reading ? EngineUi.ChatCard.readsWhat(c, s) : EngineUi.ChatCard.writes(c, s))
                     .put("phase", p.phase).put("percent", (int) Math.floor(100.0 * p.done / total))
                     .put("rate", EngineUi.num(p.tps, 1) + " " + c.getString(R.string.engine_unit_tps))
                     .put("speeds", new JSONArray(p.speeds)).put("elapsed", c.getString(R.string.engine_so_far, time))

@@ -172,6 +172,7 @@
     <string name="phone_control_short">에이전트가 대신 읽고, 탭하고, 입력할 수 있어요</string>
     <string name="chat_only">채팅만 사용하며 계속하기</string>
     <string name="phone_control_off">Buddy 설정에서 휴대전화 제어가 꺼져 있습니다.</string>
+    <string name="phone_control_off_outside">휴대전화 제어가 Buddy 외부에서 꺼졌습니다.</string>
     <string name="phone_control_off_title">휴대전화 제어가 꺼져 있습니다</string>
     <string name="phone_control_off_notice">채팅은 계속 사용할 수 있습니다.</string>
     <string name="aside_title">Buddy를 꺼야 하는 앱</string>
