@@ -148,6 +148,13 @@ If you use Buddy, you don't need Buddy Code or Buddy MCP.
 
 What to expect, from tests on an RTX 2060 Super (8 GB): Qwen3 8B and Qwen3 4B handle simple one-step requests, like the battery level or the phone's status. Multi-step tasks on the screen are another matter: in a calculator test the 4B tapped the wrong buttons and then said it had worked. For real tasks, use a bigger model that's good at tool calling. The first answer of a chat takes longest, since the model first reads about 13k tokens of instructions and tool descriptions.
 
+## Troubleshooting
+
+- **Accessibility is greyed out, or Android says access was denied:** [allow it in a few taps](docs/GUIDE.md#accessibility-is-greyed-out), with pictures and a short recording.
+- **Android blocks the install:** tap **More details → Install anyway**. [No such button?](docs/GUIDE.md#setup-in-detail)
+- **Antigravity doesn't stay signed in:** update to Buddy 3.2.0 or newer, then sign in once more.
+- **Something else:** Settings → **Check Buddy** shows what is wrong, and **Report a bug on GitHub** there fills in the report for you.
+
 ## Updating
 
 Install the new APK over the old one: chats, settings and sign-ins stay (don't uninstall first). You can also ask Buddy to *"update yourself"*, or let [Obtainium](https://obtainium.imranr.dev) or F-Droid do it ([how](docs/GUIDE.md#updating)).

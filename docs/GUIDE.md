@@ -32,6 +32,10 @@ Android 13 and newer block accessibility at first for apps installed from a file
 3. Tap **Allow restricted settings**.
 4. Go back to the accessibility settings and turn on **Buddy assistant**.
 
+The same as a short recording:
+
+<p align="center"><img src="images/restricted-settings.gif" alt="The steps one after the other: the greyed-out Buddy assistant, Android's message, App info with the three dots, Allow restricted settings, and the switch" width="320"></p>
+
 The pictures are from a OnePlus; other phones look a little different. Google explains it [here](https://support.google.com/android/answer/12623953).
 
 ## Updating
