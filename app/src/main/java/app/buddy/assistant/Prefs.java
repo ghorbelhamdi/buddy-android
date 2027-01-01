@@ -592,6 +592,15 @@ final class Prefs {
         sp(c).edit().putBoolean("new_chat_default_agent", on).apply();
     }
 
+    /** The user's groups of chats, in the order they were made (ChatHub changes them). */
+    static java.util.List<ChatGroups.Group> chatGroups(Context c) {
+        return ChatGroups.read(sp(c).getString("chat_groups", ""));
+    }
+
+    static void setChatGroups(Context c, java.util.List<ChatGroups.Group> groups) {
+        sp(c).edit().putString("chat_groups", ChatGroups.write(groups)).apply();
+    }
+
     /** The user agreed to the accessibility disclosure (shown before Android's accessibility settings). */
     static boolean a11yConsent(Context c) {
         return sp(c).getBoolean("a11y_consent_v3", false);

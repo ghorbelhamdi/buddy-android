@@ -11,4 +11,7 @@
     <item name="pill_step" type="id" />
     <!-- the message a view in the bubble's list is of (Bubble.drawing) -->
     <item name="drawn_msg" type="id" />
+    <!-- a group's page: its boxes, so that Android brings back what was typed (GroupActivity) -->
+    <item name="group_name" type="id" />
+    <item name="group_prompt" type="id" />
 </resources>

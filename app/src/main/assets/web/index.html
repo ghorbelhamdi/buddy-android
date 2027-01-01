@@ -1429,8 +1429,10 @@ function drawList() {
   if (filter === 'pinned') chats = chats.filter(c => c.pinned);
   if (filter === 'unread') chats = chats.filter(c => c.unread);
   if (query) chats = chats.filter(c => hits.has(c.id) || ((c.title || '') + ' ' + (c.preview || '') + ' ' + (AGENTS[c.agent] || c.agent)).toLowerCase().includes(query));
+  const own = state.groups || [], rest = c => !c.pinned && !c.running && !c.waiting; // (own: the user's groups of chats)
   const groups = filter === 'all' && !query ? [[T.waiting_title, c => c.waiting], [T.main_section_working, c => c.running && !c.waiting],
-    [T.main_section_pinned, c => c.pinned && !c.running && !c.waiting], [T.main_section_recent, c => !c.pinned && !c.running && !c.waiting]]
+    [T.main_section_pinned, c => c.pinned && !c.running && !c.waiting], ...own.map(g => [g.name, c => rest(c) && c.chatGroup === g.id]),
+    [T.main_section_recent, c => rest(c) && !own.some(g => g.id === c.chatGroup)]]
     : [[query ? fmt(T.search_found,chats.length) : filter === 'archived' ? T.main_archived_title : filter === 'pinned' ? T.main_section_pinned : 'Unread', () => true]];
   for (const [title, f] of groups) {
     const list = chats.filter(f);

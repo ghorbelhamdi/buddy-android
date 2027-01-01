@@ -66,6 +66,7 @@ Buddy is [Apache-2.0](LICENSE). By opening a pull request you agree that your co
 | `.../MainActivity.java`, `ChatActivity.java`, `MonitorActivity.java`, `SetupActivity.java` | Chats, a chat, Sessions, Settings |
 | `.../OnboardingActivity.java` | First-run setup guide |
 | `.../ChatHub.java`, `Sessions.java` | Chat state shared by the app and the bubble |
+| `.../ChatGroups.java`, `GroupActivity.java` | Groups of chats: what is kept of one (plain Java, `tools/chat-groups-test.sh`), and a group's page |
 | `.../Rules.java`, `RulesActivity.java`, `NotificationWatcher.java`, `Triggers.java`, `Waiting.java`, `WaitingActivity.java` | Notification rules: the rules and their screen, notification access, the runs they start, and the replies waiting for your OK |
 | `.../Ui.java`, `Theme.java` | Components and the light/dark/accent theme |
 | `.../Linux.java` | Buddy's Linux: downloads Alpine and runs commands through proot |

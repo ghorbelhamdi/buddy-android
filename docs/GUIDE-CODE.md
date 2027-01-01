@@ -46,6 +46,7 @@ Each agent takes a few hundred MB. You can install more of them later, and switc
 The app has three tabs: **Chats**, **Sessions** and **Settings**.
 
 - **New chat** starts one. Long-press a chat to rename, pin, archive or delete it. Several chats can work at the same time.
+- **Groups of chats:** long-press a chat → **Group** (also in Chat options and on the New chat sheet) puts it into a group with a heading of its own in the list. The sliders on the heading open the group's page: its name, **instructions** that every chat in it gets from its next message on, whichever agent it uses, and the agent, model and effort its new chats start with. Instructions never count as an approval, agents can't change them, and deleting a group keeps its chats.
 - Under a chat's title are its agent (when you have more than one) and **Linux** (its Linux tools); the message box has the model and its effort. Tap one to change it. Another agent takes over with your next message and is given the chat so far as text.
 - **Chat options** has the chat's schedule, the tools its agent may use, **Files**, a **Team**, and **Incognito**: such a chat is deleted when Buddy restarts, with what its agent kept of it.
 - You can write while an agent works: it gets your message with its next step. Until it has it, **Take back** and **Send now** stand under your message. Send now stops what the agent is doing, and the agent gets your message at once and goes on with the task (not in a chat with a team). **Stop** ends the work.

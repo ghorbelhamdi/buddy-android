@@ -242,6 +242,65 @@ final class ChatHub {
         changed();
     }
 
+    // ------------------------------------------------------------------ groups of chats
+
+    /** The group a chat is in (a sub-agent's and a team member's: its chat's), or null. */
+    ChatGroups.Group chatGroup(Sessions.Session ses) {
+        String id = topChat(ses).group;
+        return id.isEmpty() ? null : ChatGroups.find(Prefs.chatGroups(app), id);
+    }
+
+    /** Puts a chat into a group ("": in none). Its next message goes out with that group's instructions. */
+    void setChatGroup(Sessions.Session ses, String id) {
+        ses.group = id;
+        sessions.save(ses);
+        changed();
+    }
+
+    ChatGroups.Group newChatGroup(String name) {
+        ChatGroups.Group g = ChatGroups.make(name);
+        List<ChatGroups.Group> all = Prefs.chatGroups(app);
+        all.add(g);
+        Prefs.setChatGroups(app, all);
+        changed();
+        return g;
+    }
+
+    /** Changes a group, if it is still there. */
+    void editChatGroup(String id, java.util.function.Consumer<ChatGroups.Group> edit) {
+        List<ChatGroups.Group> all = Prefs.chatGroups(app);
+        ChatGroups.Group g = ChatGroups.find(all, id);
+        if (g == null) return;
+        edit.accept(g);
+        Prefs.setChatGroups(app, all);
+        changed();
+    }
+
+    /** The group goes, its chats stay. */
+    void deleteChatGroup(String id) {
+        List<ChatGroups.Group> all = Prefs.chatGroups(app);
+        all.removeIf(g -> g.id.equals(id));
+        Prefs.setChatGroups(app, all);
+        for (Sessions.Session s : sessions.all) {
+            if (!s.group.equals(id)) continue;
+            s.group = "";
+            sessions.save(s);
+        }
+        changed();
+    }
+
+    /** A new chat just made in this group: on the group's own agent it gets the model and the effort picked there. */
+    void joinNew(Sessions.Session ses, ChatGroups.Group g) {
+        ses.group = g.id;
+        if (!ses.auto && ses.backend.equals(g.agent)) {
+            // (a model of a service that was removed since: the agent's default)
+            if (!g.model.isEmpty() && (!g.model.startsWith("@") || Providers.of(g.model) != null)) setModel(ses, g.model);
+            if (TeamEffort.has(g.effort, Models.efforts(ses))) setEffort(ses, g.effort);
+        }
+        sessions.save(ses);
+        changed();
+    }
+
     /** An archived chat leaves the list, the bubble and sharing, and keeps its schedules and history. */
     void setArchived(Sessions.Session ses, boolean on) {
         if (on) endWait(ses); // (Auto's wait for a free agent ends with it)
@@ -1898,7 +1957,7 @@ final class ChatHub {
     private static final int HANDOVER_MAX = 60_000;
 
     /** For an agent that starts anew in the chat (handover, or a reseed): the chat before the message at upTo. */
-    private static String chatSoFar(Sessions.Session ses, int upTo) {
+    private String chatSoFar(Sessions.Session ses, int upTo) {
         return ses.handover != null ? handover(ses, upTo) : reseedText(ses, upTo);
     }
 
@@ -1906,7 +1965,7 @@ final class ChatHub {
      * Who said what in the chat before the message at upTo (left out, with what follows it), oldest first, its end within
      * HANDOVER_MAX; {text, "cut" or ""}.
      */
-    private static String[] transcript(Sessions.Session ses, int upTo) {
+    private String[] transcript(Sessions.Session ses, int upTo) {
         // lite (a small model): never this; its every run gets the chat's words from liteHistory (see liteBefore)
         if (Lite.on(ses)) return new String[]{"", ""};
         ChatWords said = new ChatWords();
@@ -1919,7 +1978,8 @@ final class ChatHub {
                     : m.kind == Kind.USER ? ChatWords.USER + (m.to.isEmpty() || m.toLeader && !m.to.contains(",") ? "" : " (to " + m.to + ")")
                     : m.from.isEmpty() ? ChatWords.AGENT : m.fromName + " (team member)", m.text);
         }
-        return new String[]{said.text(HANDOVER_MAX), said.cut(HANDOVER_MAX) ? "cut" : ""};
+        int most = chatGroup(ses) == null ? HANDOVER_MAX : HANDOVER_MAX - ChatGroups.BYTES; // (its instructions go along)
+        return new String[]{said.text(most), said.cut(most) ? "cut" : ""};
     }
 
     /**
@@ -1981,7 +2041,7 @@ final class ChatHub {
     }
 
     /** A fork's chat so far, or the chat before an edited message, for its agent that starts anew (issue #44). */
-    private static String reseedText(Sessions.Session ses, int upTo) {
+    private String reseedText(Sessions.Session ses, int upTo) {
         String[] t = transcript(ses, upTo);
         if (t[0].isEmpty()) return "";
         return "[This chat starts from an earlier conversation: the user forked it here, edited their message and "
@@ -2068,7 +2128,7 @@ final class ChatHub {
     }
 
     /** The chat so far, for the agent that takes it over: who said what, oldest first, marked as context. */
-    private static String handover(Sessions.Session ses, int upTo) {
+    private String handover(Sessions.Session ses, int upTo) {
         String[] t = transcript(ses, upTo);
         if (t[0].isEmpty()) return "";
         String all = t[0];

@@ -295,6 +295,10 @@ bash ./skills.sh || failed=$((failed + 1))
 n=$((n + 1))
 bash ./memory.sh || failed=$((failed + 1))
 
+# What a group of chats tells its chats: every agent, a group changed, left, and a run without one
+n=$((n + 1))
+bash ./group.sh || failed=$((failed + 1))
+
 # What a project folder may start with Linux tools on and off
 n=$((n + 1))
 bash ./project.sh || failed=$((failed + 1))

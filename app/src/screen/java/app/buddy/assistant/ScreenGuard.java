@@ -553,7 +553,7 @@ final class ScreenGuard {
                 + "Buddy MCP itself, the approval cards, and the screens that decide what agents may do. Only the user " + verb
                 + " those.";
         return "BLOCKED: this part of Buddy stays the user's own, also with \"Let agents tap Buddy's screens\" on: the "
-                + "bubble, approval cards, the agent and Linux tools chips, Chat options and schedules, and the settings screens for "
+                + "bubble, approval cards, the agent and Linux tools chips, Chat options and schedules, groups of chats, and the settings screens for "
                 + "permissions, keys, rules, skills, background mode and backup. Only the user " + verb + " those. Other "
                 + "parts of Buddy (the Chats list, a chat, the main Settings screen) are open to you.";
     }
