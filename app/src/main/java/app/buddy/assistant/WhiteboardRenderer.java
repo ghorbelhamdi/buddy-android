@@ -633,36 +633,40 @@ final class WhiteboardRenderer {
         // Layout validation: off-screen items, subtitle overlap, and unintentional overlaps
         boolean subtitlesEnabled = storyboard.optBoolean("subtitles", true);
         float subtitleTopThreshold = height * 0.80f;
+        Typeface font = textFont(ctx, storyboard);
 
         for (int sIdx = 0; sIdx < scenes.size(); sIdx++) {
             Scene sc = scenes.get(sIdx);
             for (int eIdx = 0; eIdx < sc.elements.size(); eIdx++) {
                 WhiteboardElement el = sc.elements.get(eIdx);
-                // Off-screen check
-                if (el.startX < -width * 0.2f || el.startX > width * 1.2f || el.startY < -height * 0.2f || el.startY > height * 1.2f) {
+                // Off-screen check, on the element's whole box as the camera sees it
+                RectF seen = onScreen(getElementBounds(el, font), sc, width, height);
+                if (seen.left < -8f || seen.right > width + 8f || seen.top < -8f || seen.bottom > height + 8f) {
                     throw new IllegalArgumentException("Scene " + (sIdx + 1) + ", element " + (eIdx + 1)
                             + " ('" + el.type + "') is placed off-screen at (" + (int) el.startX + ", " + (int) el.startY + ").");
                 }
                 // Subtitle area check
-                if (subtitlesEnabled && el.startY > subtitleTopThreshold && !"highlight".equals(el.type)) {
+                if (subtitlesEnabled && seen.bottom > subtitleTopThreshold + 8f && !"highlight".equals(el.type)) {
                     throw new IllegalArgumentException("Scene " + (sIdx + 1) + ", element " + (eIdx + 1)
-                            + " ('" + el.type + "') is in the subtitle area (y=" + (int) el.startY
+                            + " ('" + el.type + "') is in the subtitle area (bottom=" + (int) seen.bottom
                             + " > " + (int) subtitleTopThreshold + "). Place content higher.");
                 }
             }
             // Check for unintentional overlaps between elements in the same scene
             for (int a = 0; a < sc.elements.size(); a++) {
                 WhiteboardElement elA = sc.elements.get(a);
-                RectF boxA = getElementBounds(elA);
+                RectF boxA = getElementBounds(elA, font);
                 for (int b = a + 1; b < sc.elements.size(); b++) {
                     WhiteboardElement elB = sc.elements.get(b);
-                    RectF boxB = getElementBounds(elB);
-                    if (RectF.intersects(boxA, boxB)) {
-                        boolean isContainerA = "rect".equals(elA.type) && boxA.contains(boxB);
-                        boolean isContainerB = "rect".equals(elB.type) && boxB.contains(boxA);
+                    RectF boxB = getElementBounds(elB, font);
+                    // Shapes may cross each other (that is how drawings are built); text and icons may not be crossed.
+                    boolean soloA = "text".equals(elA.type) || "icon".equals(elA.type);
+                    boolean soloB = "text".equals(elB.type) || "icon".equals(elB.type);
+                    if ((soloA || soloB) && RectF.intersects(boxA, boxB)) {
+                        boolean isContainerA = !soloA && boxA.contains(boxB);
+                        boolean isContainerB = !soloB && boxB.contains(boxA);
                         boolean isHighlight = "highlight".equals(elA.type) || "highlight".equals(elB.type);
-                        boolean isIconBackdrop = "icon".equals(elA.type) || "icon".equals(elB.type);
-                        if (!isContainerA && !isContainerB && !isHighlight && !isIconBackdrop) {
+                        if (!isContainerA && !isContainerB && !isHighlight) {
                             throw new IllegalArgumentException("Scene " + (sIdx + 1) + ": element " + (a + 1)
                                     + " ('" + elA.type + "') overlaps with element " + (b + 1)
                                     + " ('" + elB.type + "'). Adjust x/y positions so elements do not collide.");
@@ -696,9 +700,22 @@ final class WhiteboardRenderer {
         }
     }
 
-    private static RectF getElementBounds(WhiteboardElement el) {
+    static Typeface textFont(Context ctx, JSONObject storyboard) {
+        String theme = storyboard.optString("theme", "");
+        return "chalkboard".equals(theme) || "marker".equals(theme)
+                ? Typeface.create("casual", Typeface.BOLD) : loadFont(ctx);
+    }
+
+    private static RectF onScreen(RectF b, Scene s, int width, int height) {
+        float dx = s.offX - s.camX, dy = s.offY - s.camY;
+        return new RectF((b.left + dx) * s.camZoom + width * 0.5f, (b.top + dy) * s.camZoom + height * 0.5f,
+                (b.right + dx) * s.camZoom + width * 0.5f, (b.bottom + dy) * s.camZoom + height * 0.5f);
+    }
+
+    private static RectF getElementBounds(WhiteboardElement el, Typeface font) {
         if ("text".equals(el.type)) {
-            Paint p = new Paint();
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setTypeface(font);
             p.setTextSize(el.fontSize);
             String[] lines = wrapText(el.text, p, el.maxWidth);
             float maxW = 0f;
@@ -707,7 +724,18 @@ final class WhiteboardRenderer {
             float left = el.align == Paint.Align.CENTER ? el.x - maxW * 0.5f : (el.align == Paint.Align.RIGHT ? el.x - maxW : el.x);
             return new RectF(left, el.y, left + maxW, el.y + h);
         }
-        return new RectF(el.startX, el.startY, Math.max(el.startX + 20f, el.endX), Math.max(el.startY + 20f, el.endY));
+        if ("highlight".equals(el.type)) return new RectF(el.x, el.y, el.x + el.w, el.y + el.h);
+        RectF box = new RectF();
+        el.fullPath.computeBounds(box, true);
+        if (el.backdrop != null) {
+            RectF disc = new RectF();
+            el.backdrop.computeBounds(disc, true);
+            box.left = Math.min(box.left, disc.left);
+            box.top = Math.min(box.top, disc.top);
+            box.right = Math.max(box.right, disc.right);
+            box.bottom = Math.max(box.bottom, disc.bottom);
+        }
+        return box;
     }
 
     /** {start, draw, fill fade} of one element; audio and video both use this. */
@@ -756,6 +784,8 @@ final class WhiteboardRenderer {
         List<Scene> list = new ArrayList<>();
         JSONArray arr = storyboard.optJSONArray("scenes");
         if (arr == null) return list;
+        Typeface font = textFont(ctx, storyboard);
+        WhiteboardLayout.apply(storyboard, font); // scenes that name a layout get their elements here
 
         long runningStart = 0L;
         for (int i = 0; i < arr.length(); i++) {
@@ -769,6 +799,13 @@ final class WhiteboardRenderer {
             boolean explicitContinue = obj.optBoolean("continue", false);
 
             JSONObject cam = obj.optJSONObject("camera");
+            if (obj.optBoolean("_board")) { // a layout scene: one board further right than the last
+                try {
+                    cam = new JSONObject().put("x", width * (i + 0.5)).put("y", height * 0.5);
+                } catch (org.json.JSONException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
             if (cam != null) {
                 s.camX = (float) cam.optDouble("x", width * 0.5);
                 s.camY = (float) cam.optDouble("y", height * 0.5);
@@ -787,15 +824,16 @@ final class WhiteboardRenderer {
             } else if (i == 0 || cam == null) {
                 s.fresh = true;
             } else {
-                Scene prevScene = list.get(i - 1);
-                float dx = Math.abs(s.camX - prevScene.camX);
-                float dy = Math.abs(s.camY - prevScene.camY);
+                // Clear unless the camera reached a board that no still-visible scene has drawn on.
                 float viewW = width / Math.max(0.1f, s.camZoom);
                 float viewH = height / Math.max(0.1f, s.camZoom);
-                if (dx < viewW * 0.5f && dy < viewH * 0.5f) {
-                    s.fresh = true; // Board has not moved to a free region: clear to stop pile-up
-                } else {
-                    s.fresh = false;
+                s.fresh = false;
+                for (int k = list.size() - 1; k >= 0 && k >= list.size() - 3; k--) {
+                    Scene seen = list.get(k);
+                    if (Math.abs(s.camX - seen.camX) < viewW * 0.95f && Math.abs(s.camY - seen.camY) < viewH * 0.95f) {
+                        s.fresh = true;
+                    }
+                    if (seen.fresh) break;
                 }
             }
 
@@ -808,7 +846,7 @@ final class WhiteboardRenderer {
                     if (eo == null) continue;
                     WhiteboardElement el;
                     try {
-                        el = parseElement(ctx, eo, autoCursor, width);
+                        el = parseElement(ctx, eo, autoCursor, width, font);
                     } catch (Exception e) {
                         throw new IllegalArgumentException("Scene " + (i + 1) + ", element " + (j + 1) + ": " + e.getMessage());
                     }
@@ -853,7 +891,8 @@ final class WhiteboardRenderer {
         return list;
     }
 
-    private static WhiteboardElement parseElement(Context ctx, JSONObject eo, long defaultOffset, int width) throws Exception {
+    private static WhiteboardElement parseElement(Context ctx, JSONObject eo, long defaultOffset, int width,
+            Typeface font) throws Exception {
         WhiteboardElement el = new WhiteboardElement();
         String typeRaw = eo.optString("type", "path").toLowerCase(java.util.Locale.ROOT);
         if ("rectangle".equals(typeRaw) || "box".equals(typeRaw)) typeRaw = "rect";
@@ -905,6 +944,7 @@ final class WhiteboardRenderer {
             }
 
             Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            tp.setTypeface(font);
             tp.setTextSize(el.fontSize);
             String[] lines = wrapText(el.text, tp, el.maxWidth);
             Paint.FontMetrics fm = tp.getFontMetrics();
@@ -1002,7 +1042,7 @@ final class WhiteboardRenderer {
         return el;
     }
 
-    private static String[] wrapText(String text, Paint paint, float maxWidth) {
+    static String[] wrapText(String text, Paint paint, float maxWidth) {
         if (maxWidth <= 0f) return text.split("\n");
         List<String> out = new ArrayList<>();
         for (String rawLine : text.split("\n")) {

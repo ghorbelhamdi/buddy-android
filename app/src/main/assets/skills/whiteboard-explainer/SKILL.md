@@ -91,65 +91,47 @@ All audio is 100% free (no paid subscriptions):
 - `markerSfx`: Boolean (default `true`) — plays recorded marker strokes while drawing, if the app has them.
 - `ambientMusic`: Boolean (default `false`) — plays the bundled music loop, ducked under the voice, if the app has one.
 
-## 5. Calling `render_whiteboard`
-Pass a JSON string to `render_whiteboard`:
+## 5. High-Level Layout Templates (PREFERRED)
+ALWAYS prefer high-level layout templates over raw manual `x`/`y` element positioning. The layout engine automatically calculates item spacing, font wrapping, icon backdrops, and format adaptation (16:9 vs 9:16 Shorts) with zero collisions:
+
+1. **`title` / `one_big_idea`**: Header text at top, 1 hero icon + label in center.
+2. **`steps`**: 2–4 sequential steps with icons and labels (horizontal layout with arrows in 16:9, vertical list in 9:16 Shorts).
+3. **`compare`**: 2 contrasting items side by side in colored containers (`#E3F2FD` vs `#FFF3E0`).
+4. **`checklist`**: 2–5 item vertical checklist with checkmarks.
+
+### Example Layout Storyboard:
 ```json
 {
   "width": 1920,
   "height": 1080,
-  "fps": 30,
-  "backgroundColor": "#FAF9F6",
-  "paperGrain": true,
-  "showHand": true,
+  "theme": "classic",
   "subtitles": true,
-  "voice": "en-US-AndrewNeural",
-  "markerSfx": true,
-  "ambientMusic": false,
   "scenes": [
     {
-      "narration": "Ever wondered how HTTPS keeps your data safe on public Wi-Fi?",
-      "camera": { "x": 960, "y": 540, "zoom": 1.0, "panMs": 500 },
-      "elements": [
-        {
-          "type": "text",
-          "text": "How HTTPS Works",
-          "x": 960,
-          "y": 180,
-          "maxWidth": 1400,
-          "fontSize": 64,
-          "align": "center",
-          "strokeColor": "#1A1A1A",
-          "drawMs": 1100
-        },
-        {
-          "type": "rect",
-          "x": 180,
-          "y": 320,
-          "w": 600,
-          "h": 320,
-          "rx": 24,
-          "strokeColor": "#1A1A1A",
-          "fillColor": "#E3F2FD",
-          "strokeWidth": 6,
-          "drawMs": 1200,
-          "fillFadeMs": 350
-        },
-        {
-          "type": "path",
-          "d": "M 0 40 L 40 0 L 80 40 L 80 100 L 0 100 Z",
-          "x": 1300,
-          "y": 360,
-          "scale": 3,
-          "strokeColor": "#1565C0",
-          "fillColor": "#90CAF9",
-          "strokeWidth": 5,
-          "drawMs": 1000
-        }
+      "narration": "Here are 3 key habits for student productivity.",
+      "header": "3 Key Productivity Habits",
+      "layout": "steps",
+      "items": [
+        { "icon": "clock", "label": "Time Blocking" },
+        { "icon": "brain", "label": "Deep Focus" },
+        { "icon": "battery-charging", "label": "Nightly Recovery" }
+      ]
+    },
+    {
+      "narration": "Compare passive reading with active recall.",
+      "header": "Passive vs Active Study",
+      "layout": "compare",
+      "items": [
+        { "icon": "book-open", "label": "Passive Reading\n(Low retention)" },
+        { "icon": "zap", "label": "Active Recall\n(High retention)" }
       ]
     }
   ]
 }
 ```
+
+## 6. Calling `render_whiteboard`
+Pass a JSON string to `render_whiteboard`. You can use high-level `layout` scenes or raw `elements`.
 
 ## 6. Strict JSON Schema & Self-Healing Error Recovery Rules
 1. **Board Clearing & Scene Persistence**:
