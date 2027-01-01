@@ -12,6 +12,9 @@ public class BuddyApp extends Application {
         super.onCreate();
         ctx = this;
         Edition.onAppCreate(this); // what starts with the process: each app has its own
+        // Read the chats off the main thread: the hub's first get() loads every chat file, and doing that where the
+        // bubble or a screen first asks would stall the UI when the chat list opens or a model is picked
+        if (!Edition.MCP) new Thread(() -> ChatHub.get(this), "buddy-chat-load").start();
     }
 
     static Context context() {
