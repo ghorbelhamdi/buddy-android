@@ -2033,41 +2033,35 @@ final class ChatHub {
         changed();
     }
 
-    /** Whiteboard Mode for a chat: persist it and add the workflow to this chat's next agent run. */
-    void setWhiteboard(Sessions.Session ses, boolean on) {
+    /** Video Production Mode for a chat: persist it and add the workflow to this chat's next agent run. */
+    void setVideoProduction(Sessions.Session ses, boolean on) {
+        ses.videoProduction = on;
         ses.whiteboard = on;
-        sessions.save(ses);
-        changed();
-    }
-
-    /** Editor Mode for a chat: persist it and add the workflow to this chat's next agent run. */
-    void setEditor(Sessions.Session ses, boolean on) {
         ses.editor = on;
         sessions.save(ses);
         changed();
     }
 
-    private String withWhiteboard(Sessions.Session ses, String forAgent) {
-        if (!ses.whiteboard) return forAgent;
-        String whiteboard = Skills.whiteboardModePrompt(app);
-        return whiteboard.isEmpty()
-                ? forAgent
-                : whiteboard + "\n\n---\n\nUser request:\n" + forAgent;
+    /** Whiteboard Mode for a chat: persist it and add the workflow to this chat's next agent run. */
+    void setWhiteboard(Sessions.Session ses, boolean on) {
+        setVideoProduction(ses, on);
     }
 
-    private String withEditor(Sessions.Session ses, String forAgent) {
-        if (!ses.editor) return forAgent;
-        String editor = Skills.editorModePrompt(app);
-        return editor.isEmpty()
+    /** Editor Mode for a chat: persist it and add the workflow to this chat's next agent run. */
+    void setEditor(Sessions.Session ses, boolean on) {
+        setVideoProduction(ses, on);
+    }
+
+    private String withVideoProduction(Sessions.Session ses, String forAgent) {
+        if (!ses.videoProduction && !ses.whiteboard && !ses.editor) return forAgent;
+        String videoPrompt = Skills.videoDirectorModePrompt(app);
+        return videoPrompt.isEmpty()
                 ? forAgent
-                : editor + "\n\n---\n\nUser request:\n" + forAgent;
+                : videoPrompt + "\n\n---\n\nUser request:\n" + forAgent;
     }
 
     private String withModes(Sessions.Session ses, String forAgent) {
-        String res = forAgent;
-        res = withWhiteboard(ses, res);
-        res = withEditor(ses, res);
-        return res;
+        return withVideoProduction(ses, forAgent);
     }
 
     /** Can this chat's missing start be looked up? Claude Code and Codex keep a record Buddy can read. */

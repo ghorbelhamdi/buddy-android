@@ -203,6 +203,8 @@ final class Sessions {
         boolean background;
         /** Lite mode (see Lite): null = automatic (on for a model on this phone), else the user's pick. */
         Boolean lite;
+        /** Video Production Mode: the agent directs, script, creates and renders videos (whiteboard explainer & footage editing). */
+        boolean videoProduction;
         /** Whiteboard Mode: the agent produces and renders whiteboard explainer videos with browser research. */
         boolean whiteboard;
         /** Whiteboard settings: aspect ratio, voice character, ambient music, marker sfx. */
@@ -752,8 +754,10 @@ final class Sessions {
                 .put("next_agent", s.nextAgent).put("next_model", s.nextModel == null ? JSONObject.NULL : s.nextModel)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
-        o.put("whiteboard", s.whiteboard);
-        o.put("editor", s.editor);
+        boolean vp = s.videoProduction || s.whiteboard || s.editor;
+        o.put("video_production", vp);
+        o.put("whiteboard", vp);
+        o.put("editor", vp);
         o.put("wb_aspect", s.wbAspect);
         o.put("wb_voice", s.wbVoice);
         o.put("wb_music", s.wbMusic);
@@ -820,8 +824,9 @@ final class Sessions {
         s.madeFolder = FilePlaces.isOwnPath(o.optString("made_folder")) ? o.optString("made_folder") : s.ownFolder ? s.folder : "";
         s.background = o.optBoolean("background");
         if (o.has("lite")) s.lite = o.optBoolean("lite");
-        s.whiteboard = o.optBoolean("whiteboard");
-        s.editor = o.optBoolean("editor");
+        s.videoProduction = o.optBoolean("video_production", o.optBoolean("whiteboard") || o.optBoolean("editor"));
+        s.whiteboard = s.videoProduction;
+        s.editor = s.videoProduction;
         s.wbAspect = o.optString("wb_aspect", "16:9");
         s.wbVoice = o.optString("wb_voice", "andrew");
         s.wbMusic = o.optBoolean("wb_music", true);

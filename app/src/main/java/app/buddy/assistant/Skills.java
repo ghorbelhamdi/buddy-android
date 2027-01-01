@@ -300,6 +300,30 @@ final class Skills {
         }
     }
 
+    /** The bundled workflow injected by a chat's Video Production Mode, independent of the Skills settings switch. */
+    static String videoDirectorModePrompt(Context c) {
+        try (InputStream in = c.getAssets().open("skills/video-director/SKILL.md")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            String md = new String(out.toByteArray(), StandardCharsets.UTF_8);
+            String body = SkillText.frontMatter(md)[2];
+            return "[VIDEO PRODUCTION MODE]\n"
+                    + "Follow the Video Production Director workflow for this and every follow-up in this chat. "
+                    + "Discuss and ask for the topic, audience/tone, 16:9 or 9:16 format, scene outline, voice persona, module choice (whiteboard explainer drawings or footage editing), and storage location (Internal Movies, SD Card, External storage, or custom folder using the `ask` tool) before rendering. "
+                    + "AVAILABLE VOICE PERSONAS FOR NARRATION: andrew (US Male Natural), aria (US Female Smooth), jenny (US Female Energetic), christopher (US Male Deep Narrator), guy (US Male Warm Storyteller), eric (US Male Conversational), michelle (US Female Business), sonia (UK Female British), ryan (UK Male British), davis (US Male Deep Trailer), ana (US Female Playful), or elevenlabs (ElevenLabs Pro). Use the `ask` tool to offer voice persona choices or select the ideal persona for the video's niche. "
+                    + "MODULE & LAYOUT TIMELINE: Use Video Production modules (`whiteboard` for drawn explainer scenes and layouts, `footage` for video files). For whiteboard scenes, use high-level layouts (`\"layout\": \"title\"`, `\"steps\"`, `\"compare\"`, `\"checklist\"`, or `\"one_big_idea\"`) with `\"header\"` and `\"items\"` (`icon`, `label`) for collision-free compositions. "
+                    + "STRICT SCHEMA & SELF-HEALING LOOP: Follow Section 6 JSON schema rules (`rect`, `circle`, `text`, `w`, `h`, `r`, `fontSize`, `strokeColor`, 6-digit hex colors `#RRGGBB`). Use `clear: true` to clear the board on new topics or pan `(camera.x, camera.y)` to fresh board space. CRITICAL: If `render_whiteboard` returns `status: \"error\"` or `success: false`, YOU MUST NOT CALL `render_whiteboard` WITH IDENTICAL ARGUMENTS AGAIN. You MUST analyze the returned `error` string, modify your storyboard JSON parameters to fix the error, and ONLY THEN re-call `render_whiteboard` with the updated JSON. "
+                    + "Use Buddy's browser tools for research; never scan local storage unless explicitly asked. "
+                    + "Keep the agent focused on browser_*, ask, whiteboard_preview, whiteboard_find_icon, video_module, video_add_clip, whiteboard_create, whiteboard_add_scenes, render_whiteboard, and share. "
+                    + "Use render_whiteboard only after script review. Verify in the tool result that `success: true` and the file is saved successfully before confirming to the user.\n\n"
+                    + body;
+        } catch (Exception ignored) {
+            return "";
+        }
+    }
+
     /** The bundled workflow injected by a chat's Whiteboard Mode, independent of the Skills settings switch. */
     static String whiteboardModePrompt(Context c) {
         try (InputStream in = c.getAssets().open("skills/whiteboard-explainer/SKILL.md")) {

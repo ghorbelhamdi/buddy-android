@@ -494,6 +494,18 @@ final class Ui {
         chip.setSelected(on); // for TalkBack: on reads as selected
     }
 
+    /** The green badge chip for Video Production Mode beside a chat's model/Linux chips when active. */
+    static LinearLayout videoChip(Context c) {
+        LinearLayout l = row(c);
+        l.setPaddingRelative(dp(c, 6), dp(c, 3), dp(c, 8), dp(c, 3));
+        l.addView(icon(c, R.drawable.ms_edit, OK, 14));
+        TextView t = single(monoText(c, c.getString(R.string.chat_video_production), 12, OK));
+        t.setPaddingRelative(dp(c, 4), 0, 0, 0);
+        l.addView(t);
+        l.setBackground(rounded(c, Theme.withAlpha(OK, 0x24), 14));
+        return l;
+    }
+
     /** The green badge chip for Whiteboard Mode beside a chat's model/Linux chips when active. */
     static LinearLayout whiteboardChip(Context c) {
         LinearLayout l = row(c);
