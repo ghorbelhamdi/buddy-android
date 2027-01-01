@@ -3944,4 +3944,12 @@
     <string name="maint_gap">The last check was too long ago to tell how fast Buddy grows.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Last check</string>
+    <string name="router_task">Last task</string>
+    <string name="router_chat">This chat</string>
+    <string name="router_today">Key today</string>
+    <string name="router_month">Key this month</string>
+    <string name="router_balance">Account credit</string>
+    <string name="router_limit">Key limit left</string>
+    <string name="router_overview">OpenRouter usage and credit</string>
+    <string name="router_missing">%1$d missing</string>
 </resources>

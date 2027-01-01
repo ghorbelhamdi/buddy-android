@@ -3064,4 +3064,12 @@
     <string name="maint_gap">마지막 확인이 너무 오래전이라 얼마나 빨리 느는지 알 수 없어요.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">마지막 확인</string>
+    <string name="router_task">마지막 작업</string>
+    <string name="router_chat">이 채팅</string>
+    <string name="router_today">오늘 키 사용량</string>
+    <string name="router_month">이번 달 키 사용량</string>
+    <string name="router_balance">계정 잔액</string>
+    <string name="router_limit">키 잔여 한도</string>
+    <string name="router_overview">OpenRouter 사용량 및 잔액</string>
+    <string name="router_missing">%1$d건 누락</string>
 </resources>

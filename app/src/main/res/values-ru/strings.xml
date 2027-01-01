@@ -3528,4 +3528,12 @@
     <string name="maint_gap">Последняя проверка была слишком давно, чтобы сказать, как быстро растёт Buddy.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Последняя проверка</string>
+    <string name="router_task">Последняя задача</string>
+    <string name="router_chat">Этот чат</string>
+    <string name="router_today">По ключу за сегодня</string>
+    <string name="router_month">По ключу за месяц</string>
+    <string name="router_balance">Баланс счёта</string>
+    <string name="router_limit">Остаток лимита ключа</string>
+    <string name="router_overview">Расходы и баланс OpenRouter</string>
+    <string name="router_missing">Нет данных по %1$d</string>
 </resources>

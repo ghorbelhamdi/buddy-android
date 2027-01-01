@@ -3570,6 +3570,7 @@ final class ChatHub {
         ses.runErrors.clear();
         ses.heldErrors.clear();
         ses.runStartedAt = System.currentTimeMillis();
+        RouterCosts.start(ses);
         Tools.runStarted(ses.id);
         StepLog.runStarted(app, ses);
         Prefs.setBusy(app, ses.id, true);
@@ -3590,6 +3591,7 @@ final class ChatHub {
     private void runEnded(Sessions.Session ses, boolean handed) {
         // (stopped with Send now: the chat works on at once with what the user added, so nothing says that it stopped)
         final boolean goesOn = goesOnWithNotes(ses, handed);
+        if (!goesOn && !handed) RouterCosts.end(app, ses);
         Prefs.setBusy(app, ses.id, false);
         stepsOver(ses, "stopped".equals(ses.outcome) || "failed".equals(ses.outcome));
         boolean hasStep = false;

@@ -3450,4 +3450,12 @@
     <string name="maint_gap">A última verificação foi há tempo demais para dizer com que rapidez o Buddy cresce.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Última verificação</string>
+    <string name="router_task">Última tarefa</string>
+    <string name="router_chat">Esta conversa</string>
+    <string name="router_today">Chave hoje</string>
+    <string name="router_month">Chave neste mês</string>
+    <string name="router_balance">Saldo da conta</string>
+    <string name="router_limit">Limite restante da chave</string>
+    <string name="router_overview">Uso e saldo do OpenRouter</string>
+    <string name="router_missing">Valores ausentes %1$d</string>
 </resources>

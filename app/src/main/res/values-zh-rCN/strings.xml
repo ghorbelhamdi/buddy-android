@@ -3411,4 +3411,12 @@
     <string name="maint_gap">距离上次检查太久，无法判断 Buddy 的增长速度。</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">上次检查</string>
+    <string name="router_task">上次任务</string>
+    <string name="router_chat">本次对话</string>
+    <string name="router_today">密钥今日用量</string>
+    <string name="router_month">密钥本月用量</string>
+    <string name="router_balance">账户余额</string>
+    <string name="router_limit">密钥剩余额度</string>
+    <string name="router_overview">OpenRouter 用量和余额</string>
+    <string name="router_missing">缺少 %1$d 项</string>
 </resources>

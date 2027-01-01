@@ -3412,4 +3412,12 @@
     <string name="maint_gap">Pemeriksaan terakhir sudah terlalu lama untuk mengetahui seberapa cepat Buddy membesar.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Pemeriksaan terakhir</string>
+    <string name="router_task">Tugas terakhir</string>
+    <string name="router_chat">Chat ini</string>
+    <string name="router_today">Kunci hari ini</string>
+    <string name="router_month">Kunci bulan ini</string>
+    <string name="router_balance">Saldo akun</string>
+    <string name="router_limit">Sisa batas kunci</string>
+    <string name="router_overview">Penggunaan dan saldo OpenRouter</string>
+    <string name="router_missing">%1$d belum tersedia</string>
 </resources>

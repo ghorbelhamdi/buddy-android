@@ -3065,4 +3065,12 @@
     <string name="maint_gap">前回の確認から時間がたちすぎているため、増える速さはわかりません。</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">前回の確認</string>
+    <string name="router_task">前回のタスク</string>
+    <string name="router_chat">このチャット</string>
+    <string name="router_today">キーの本日の利用額</string>
+    <string name="router_month">キーの今月の利用額</string>
+    <string name="router_balance">アカウント残高</string>
+    <string name="router_limit">キーの残り利用枠</string>
+    <string name="router_overview">OpenRouter の利用額と残高</string>
+    <string name="router_missing">%1$d 件未取得</string>
 </resources>
