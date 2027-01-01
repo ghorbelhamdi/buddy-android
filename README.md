@@ -101,7 +101,7 @@ Buddy is a normal Android app with an accessibility service, the kind of permiss
 1. Download [buddy.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy.apk) and open it, or get it from [F-Droid](https://f-droid.org/packages/app.buddy.assistant/).
 2. If Android asks, allow your browser to install apps. If Play Protect stops it, tap **More details → Install anyway** ([no such button?](docs/GUIDE.md#setup-in-detail)).
 3. Open Buddy and follow the setup: pick an agent, sign in, and try a first task.
-4. Is the accessibility switch greyed out ("Restricted setting")? Open Buddy's **App info → ⋮ → Allow restricted settings**, then try again. Or tap **Continue with chat only** to go on without it.
+4. Is the accessibility switch greyed out, or does Android say access was denied? [Here's how to allow it](docs/GUIDE.md#accessibility-is-greyed-out), with pictures. Or tap **Continue with chat only** to go on without it.
 
 **Buddy Code** (Google Play, in testing, Android 11 or newer)
 

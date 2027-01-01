@@ -142,7 +142,7 @@ Qwen4 运行在 Buddy 自己的开源引擎 [Buddy Engine](https://github.com/gh
 1. 下载 [buddy.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy.apk) 并打开，或者从 [F-Droid](https://f-droid.org/packages/app.buddy.assistant/) 安装。
 2. 如果 Android 询问，允许浏览器安装应用。如果被 Google Play 的保护机制拦下，参见[安装说明](docs/GUIDE.md#setup-in-detail)（英文）。
 3. 打开 Buddy，按向导选择智能体并登录，再试一个小任务。想用 DeepSeek 或本机模型，就选 OpenCode，它的免费模型不需要账号。
-4. 如果无障碍开关是灰色的，打开“应用信息 → ⋮ → 允许受限制的设置”，然后再试。暂时不想开启，可以点“仅使用聊天功能继续”。
+4. 如果无障碍开关是灰色的，先点一下它，关闭系统提示，再打开“应用信息 → ⋮ → 允许受限制的设置”，然后再试（[图片说明](docs/GUIDE.md#accessibility-is-greyed-out)，英文）。暂时不想开启，可以点“仅使用聊天功能继续”。
 
 GitHub 版和 F-Droid 版签名相同，可以直接互相覆盖安装。F-Droid 的新版本会晚几天。官方版本只在 [GitHub](https://github.com/ghorbelhamdi/buddy-android/releases) 和 F-Droid 发布，Buddy Code 在 Google Play。
 
