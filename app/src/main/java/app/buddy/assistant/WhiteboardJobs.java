@@ -107,54 +107,90 @@ public final class WhiteboardJobs extends Service {
     }
 
     static synchronized String addScenes(Context ctx, String id, JSONArray batch) throws Exception {
-        JSONObject project = project(ctx, id);
-        checkScenes(ctx, project, batch);
-        JSONArray scenes = project.getJSONArray("scenes");
+        JSONObject timeline = timeline(ctx, id);
+        JSONArray clips = timeline.getJSONArray("clips");
+        JSONObject last = clips.getJSONObject(clips.length() - 1);
+        checkScenes(ctx, timeline, last.getString("module"), batch);
+        int skipped = appendNew(timeline, last.getJSONArray("scenes"), batch);
+        writeProject(ctx, id, timeline);
+        return summary(id, timeline).put("skipped_repeats", skipped).toString();
+    }
+
+    /** Adds the next clip of the timeline, made by any module. */
+    static synchronized String addClip(Context ctx, String id, String module, JSONArray batch) throws Exception {
+        JSONObject timeline = timeline(ctx, id);
+        checkScenes(ctx, timeline, module, batch);
+        JSONArray clips = timeline.getJSONArray("clips");
+        JSONArray own = new JSONArray();
+        int skipped = appendNew(timeline, own, batch);
+        if (own.length() > 0) {
+            int at = clips.length();
+            if (clips.getJSONObject(at - 1).getJSONArray("scenes").length() == 0) at--; // a new project's empty clip
+            clips.put(at, VideoTimeline.clip("c" + (at + 1), module, own));
+            writeProject(ctx, id, timeline);
+        }
+        return summary(id, timeline).put("skipped_repeats", skipped).toString();
+    }
+
+    /** Puts into `to` the scenes the timeline doesn't have yet: a batch sent twice must not lengthen the video. */
+    private static int appendNew(JSONObject timeline, JSONArray to, JSONArray batch) throws Exception {
         java.util.Set<String> have = new java.util.HashSet<>();
-        for (int i = 0; i < scenes.length(); i++) have.add(sceneKey(scenes.getJSONObject(i)));
+        JSONArray clips = timeline.getJSONArray("clips");
+        for (int c = 0; c < clips.length(); c++) {
+            JSONArray scenes = clips.getJSONObject(c).getJSONArray("scenes");
+            for (int i = 0; i < scenes.length(); i++) have.add(sceneKey(scenes.getJSONObject(i)));
+        }
         int skipped = 0;
         for (int i = 0; i < batch.length(); i++) {
             JSONObject scene = batch.getJSONObject(i);
-            if (have.add(sceneKey(scene))) scenes.put(scene);
-            else skipped++; // a batch sent twice must not lengthen the video
+            if (have.add(sceneKey(scene))) to.put(scene);
+            else skipped++;
         }
-        saveProject(ctx, id, new JSONObject().put("storyboard", project));
-        return summary(id, project).put("skipped_repeats", skipped).toString();
+        return skipped;
     }
 
     /** Replaces one scene; the first is 1. */
     static synchronized String updateScene(Context ctx, String id, int number, JSONObject scene) throws Exception {
-        JSONObject project = project(ctx, id);
-        JSONArray scenes = project.getJSONArray("scenes");
-        if (number < 1 || number > scenes.length()) {
-            throw new IllegalArgumentException("there is no scene " + number + "; the project has " + scenes.length());
+        JSONObject timeline = timeline(ctx, id);
+        int total = VideoTimeline.sceneCount(timeline);
+        if (number < 1 || number > total) {
+            throw new IllegalArgumentException("there is no scene " + number + "; the project has " + total);
         }
-        checkScenes(ctx, project, new JSONArray().put(scene));
-        scenes.put(number - 1, scene);
-        saveProject(ctx, id, new JSONObject().put("storyboard", project));
-        return summary(id, project).toString();
+        JSONArray clips = timeline.getJSONArray("clips");
+        int c = 0, at = number - 1;
+        while (at >= clips.getJSONObject(c).getJSONArray("scenes").length()) {
+            at -= clips.getJSONObject(c++).getJSONArray("scenes").length();
+        }
+        JSONObject clip = clips.getJSONObject(c);
+        checkScenes(ctx, timeline, clip.getString("module"), new JSONArray().put(scene));
+        clip.getJSONArray("scenes").put(at, scene);
+        writeProject(ctx, id, timeline);
+        return summary(id, timeline).toString();
     }
 
     /** Checks new scenes with the project's settings, leaving the length for the render to check. */
-    private static void checkScenes(Context ctx, JSONObject project, JSONArray batch) throws Exception {
-        JSONObject part = new JSONObject(project.toString()).put("scenes", batch);
+    private static void checkScenes(Context ctx, JSONObject timeline, String module, JSONArray batch)
+            throws Exception {
+        JSONObject part = new JSONObject(timeline.getJSONObject("settings").toString())
+                .put("scenes", new JSONArray(batch.toString())); // checking expands layouts: keep the saved ones as sent
         part.remove("targetSeconds");
-        WhiteboardRenderer.check(ctx, part);
+        VideoModule.of(module).check(ctx, part);
     }
 
     private static String sceneKey(JSONObject scene) {
-        String narration = scene.optString("narration").trim();
-        return narration.split("\\s+").length >= 8 ? narration : scene.toString();
+        return scene != null ? scene.toString() : "";
     }
 
-    private static JSONObject summary(String id, JSONObject project) throws Exception {
+    private static JSONObject summary(String id, JSONObject timeline) throws Exception {
+        JSONObject project = VideoTimeline.flatten(new JSONObject(timeline.toString()));
         JSONArray scenes = project.getJSONArray("scenes");
         int words = 0;
         for (int i = 0; i < scenes.length(); i++) {
             String n = scenes.getJSONObject(i).optString("narration").trim();
             if (!n.isEmpty()) words += n.split("\\s+").length;
         }
-        JSONObject out = new JSONObject().put("project_id", id).put("scenes", scenes.length()).put("words", words);
+        JSONObject out = new JSONObject().put("project_id", id).put("scenes", scenes.length()).put("words", words)
+                .put("clips", project.getJSONArray("_clips").length());
         int target = project.optInt("targetSeconds", 0);
         if (target > 0) {
             out.put("words_wanted", Math.round(target * 2.5 * project.optDouble("speechRate", 1.0)));
@@ -292,18 +328,29 @@ public final class WhiteboardJobs extends Service {
         return new File(ctx.getFilesDir(), "whiteboard_projects/" + id.replaceAll("[^A-Za-z0-9]", "") + ".json");
     }
 
-    /** The storyboard as it was queued, kept so the same video can be rendered again. */
+    /** The storyboard as it was queued, kept as a timeline so the same video can be rendered again. */
     private static void saveProject(Context ctx, String id, JSONObject args) throws Exception {
+        writeProject(ctx, id, VideoTimeline.fromStoryboard(new JSONObject(String.valueOf(args.get("storyboard")))));
+    }
+
+    private static void writeProject(Context ctx, String id, JSONObject timeline) throws Exception {
         File f = projectFile(ctx, id);
         File dir = f.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("couldn't create the project folder");
-        Files.write(f.toPath(), String.valueOf(args.get("storyboard")).getBytes(StandardCharsets.UTF_8));
+        Files.write(f.toPath(), timeline.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    static JSONObject project(Context ctx, String id) throws Exception {
+    private static JSONObject timeline(Context ctx, String id) throws Exception {
         File f = projectFile(ctx, id);
         if (!f.isFile()) throw new IllegalArgumentException("no saved project " + id);
-        return new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+        JSONObject saved = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
+        // projects saved before timelines are plain storyboards
+        return saved.has("timeline") ? saved : VideoTimeline.fromStoryboard(saved);
+    }
+
+    /** The project as one storyboard, ready to check or render. */
+    static JSONObject project(Context ctx, String id) throws Exception {
+        return VideoTimeline.flatten(timeline(ctx, id));
     }
 
     /** Removes what a killed app left behind. Only safe before anything renders, so load() calls it once. */

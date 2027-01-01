@@ -79,6 +79,9 @@ final class WhiteboardRenderer {
         float startX, startY;
         float endX, endY;
         String text;
+        String role = "body"; // title, header, body, label, caption
+        String emphasis = ""; // bold, italic, uppercase, accent, highlight
+        boolean uppercase;
         float x, y;
         float w = 100f, h = 80f;
         float maxWidth = 0f;
@@ -90,6 +93,7 @@ final class WhiteboardRenderer {
         long drawMs = 1200L;
         long fillFadeMs = 300L;
         long startOffsetMs = 0L;
+        boolean mark; // ring, underline or arrow: meant to touch other elements
     }
 
     private static final class Scene {
@@ -101,6 +105,7 @@ final class WhiteboardRenderer {
         String narration = "";
         boolean fresh;
         long voiceMs;
+        List<long[]> wordTimes = new ArrayList<>();
         List<WhiteboardElement> elements = new ArrayList<>();
     }
 
@@ -537,6 +542,17 @@ final class WhiteboardRenderer {
             float[] penPos, boolean[] hasPen) {
         if (el.text == null || el.text.isEmpty()) return;
         textPaint.setColor(el.strokeColor);
+        int styleFlags = Typeface.NORMAL;
+        if (el.emphasis.contains("bold") || "title".equals(el.role) || "header".equals(el.role)) {
+            styleFlags |= Typeface.BOLD;
+        }
+        if (el.emphasis.contains("italic")) {
+            styleFlags |= Typeface.ITALIC;
+        }
+        if (styleFlags != Typeface.NORMAL) {
+            textPaint.setTypeface(Typeface.create(textPaint.getTypeface(), styleFlags));
+        }
+
         float currentFontSize = el.fontSize;
         textPaint.setTextSize(currentFontSize);
         textPaint.setTextAlign(Paint.Align.LEFT);
@@ -594,8 +610,44 @@ final class WhiteboardRenderer {
     /** Shows the narration a phrase at a time, on at most about two lines. */
     private static void drawSubtitles(Canvas canvas, int width, int height, Scene scene, long elapsed,
             Paint bgPaint, Paint textPaint) {
-        String[] words = scene.narration.trim().split("\\s+");
-        int at = (int) Math.min(words.length - 1, elapsed * words.length / Math.max(1L, scene.voiceMs));
+        String trimmed = scene.narration.trim();
+        if (trimmed.isEmpty()) return;
+        String[] words = trimmed.split("\\s+");
+        if (words.length == 0) return;
+
+        int at = -1;
+        if (scene.wordTimes != null && !scene.wordTimes.isEmpty()) {
+            long charAt = -1;
+            for (long[] wt : scene.wordTimes) {
+                if (wt[1] <= elapsed) {
+                    charAt = wt[0];
+                } else {
+                    break;
+                }
+            }
+            if (charAt >= 0) {
+                int[] wordStarts = new int[words.length];
+                int wordIdx = 0;
+                for (int i = 0; i < trimmed.length() && wordIdx < words.length; i++) {
+                    if (i == 0 || (Character.isWhitespace(trimmed.charAt(i - 1)) && !Character.isWhitespace(trimmed.charAt(i)))) {
+                        wordStarts[wordIdx++] = i;
+                    }
+                }
+                int best = 0;
+                for (int k = 0; k < wordIdx; k++) {
+                    if (wordStarts[k] <= charAt) {
+                        best = k;
+                    } else {
+                        break;
+                    }
+                }
+                at = best;
+            }
+        }
+        if (at < 0) {
+            at = (int) Math.min(words.length - 1, elapsed * words.length / Math.max(1L, scene.voiceMs));
+        }
+
         int from = at / 8 * 8;
         String phrase = android.text.TextUtils.join(" ",
                 java.util.Arrays.copyOfRange(words, from, Math.min(words.length, from + 8)));
@@ -658,6 +710,7 @@ final class WhiteboardRenderer {
                 RectF boxA = getElementBounds(elA, font);
                 for (int b = a + 1; b < sc.elements.size(); b++) {
                     WhiteboardElement elB = sc.elements.get(b);
+                    if (elA.mark || elB.mark) continue;
                     RectF boxB = getElementBounds(elB, font);
                     // Shapes may cross each other (that is how drawings are built); text and icons may not be crossed.
                     boolean soloA = "text".equals(elA.type) || "icon".equals(elA.type);
@@ -837,16 +890,63 @@ final class WhiteboardRenderer {
                 }
             }
 
-            long autoCursor = s.panMs;
+            JSONArray wtArr = obj.optJSONArray("_wordTimes");
+            if (wtArr != null) {
+                for (int k = 0; k < wtArr.length(); k++) {
+                    JSONArray pair = wtArr.optJSONArray(k);
+                    if (pair != null && pair.length() >= 2) {
+                        s.wordTimes.add(new long[]{pair.optLong(0), pair.optLong(1)});
+                    }
+                }
+            }
+
+            boolean cameraMoving = false;
+            if (i > 0 && !s.fresh && cam != null) {
+                Scene prevScene = list.get(i - 1);
+                if (s.panMs > 0 && (Math.abs(s.camX - prevScene.camX) > 0.01f
+                        || Math.abs(s.camY - prevScene.camY) > 0.01f
+                        || Math.abs(s.camZoom - prevScene.camZoom) > 0.01f)) {
+                    cameraMoving = true;
+                }
+            }
+            long autoCursor = cameraMoving ? s.panMs : 0L;
+            try {
+                obj.put("_panMs", autoCursor); // the audio timing waits exactly as long as the video does
+            } catch (org.json.JSONException e) {
+                throw new IllegalStateException(e);
+            }
             long maxElEnd = autoCursor;
             JSONArray els = obj.optJSONArray("elements");
+            java.util.Map<String, WhiteboardElement> byId = new java.util.HashMap<>();
             if (els != null) {
                 for (int j = 0; j < els.length(); j++) {
                     JSONObject eo = els.optJSONObject(j);
                     if (eo == null) continue;
                     WhiteboardElement el;
                     try {
-                        el = parseElement(ctx, eo, autoCursor, width, font);
+                        String cue = eo.optString("cue");
+                        if (!cue.isEmpty() && !s.narration.toLowerCase(java.util.Locale.ROOT)
+                                .contains(cue.toLowerCase(java.util.Locale.ROOT))) {
+                            throw new IllegalArgumentException("cue \"" + cue + "\" is not in the narration");
+                        }
+                        String type = eo.optString("type");
+                        if ("ring".equals(type) || "underline".equals(type) || "arrow".equals(type)) {
+                            JSONObject path = new JSONObject(eo.toString()).put("type", "path")
+                                    .put("d", movePath(type, eo, byId, font));
+                            path.remove("x");
+                            path.remove("y");
+                            path.remove("scale");
+                            el = parseElement(ctx, path, autoCursor, width, font);
+                            el.mark = true;
+                        } else {
+                            el = parseElement(ctx, eo, autoCursor, width, font);
+                            el.mark = eo.optBoolean("_mark"); // a layout's link arrow
+                        }
+                        if ("title".equals(eo.optString("style")) && !eo.has("color")) {
+                            el.strokeColor = Color.parseColor(
+                                    "chalkboard".equals(storyboard.optString("theme")) ? "#FFE082" : "#1565C0");
+                        }
+                        if (!eo.optString("id").isEmpty()) byId.put(eo.optString("id"), el);
                     } catch (Exception e) {
                         throw new IllegalArgumentException("Scene " + (i + 1) + ", element " + (j + 1) + ": " + e.getMessage());
                     }
@@ -891,6 +991,43 @@ final class WhiteboardRenderer {
         return list;
     }
 
+    /** The path for a teaching move, fitted to the elements it names (they must come earlier in the scene). */
+    private static String movePath(String type, JSONObject eo, java.util.Map<String, WhiteboardElement> byId,
+            Typeface font) {
+        WhiteboardElement target = byId.get(eo.optString("target"));
+        if (target == null) throw new IllegalArgumentException(type + " needs \"target\": the id of an earlier element");
+        RectF b = getElementBounds(target, font);
+        if ("underline".equals(type)) {
+            return "M " + b.left + " " + (b.bottom + 6f) + " L " + b.right + " " + (b.bottom + 6f);
+        }
+        if ("ring".equals(type)) {
+            float rx = b.width() * 0.62f + 12f, ry = b.height() * 0.7f + 8f;
+            float l = b.centerX() - rx, r = b.centerX() + rx, cy = b.centerY();
+            String arc = " A " + rx + " " + ry + " 0 1 1 ";
+            return "M " + l + " " + cy + arc + r + " " + cy + arc + l + " " + cy;
+        }
+        WhiteboardElement from = byId.get(eo.optString("from"));
+        if (from == null) throw new IllegalArgumentException("arrow needs \"from\": the id of an earlier element");
+        RectF a = getElementBounds(from, font);
+        float dx = b.centerX() - a.centerX(), dy = b.centerY() - a.centerY();
+        float len = (float) Math.max(1.0, Math.hypot(dx, dy));
+        float ux = dx / len, uy = dy / len;
+        float out = edge(a, ux, uy) + 16f, in = edge(b, ux, uy) + 16f;
+        float x1 = a.centerX() + ux * out, y1 = a.centerY() + uy * out;
+        float x2 = b.centerX() - ux * in, y2 = b.centerY() - uy * in;
+        float h = 22f;
+        return "M " + x1 + " " + y1 + " L " + x2 + " " + y2
+                + " M " + (x2 - h * ux + h * 0.7f * uy) + " " + (y2 - h * uy - h * 0.7f * ux) + " L " + x2 + " " + y2
+                + " L " + (x2 - h * ux - h * 0.7f * uy) + " " + (y2 - h * uy + h * 0.7f * ux);
+    }
+
+    /** Distance from a box's centre to its edge in the direction (ux, uy). */
+    private static float edge(RectF box, float ux, float uy) {
+        float tx = Math.abs(ux) < 0.001f ? Float.MAX_VALUE : box.width() * 0.5f / Math.abs(ux);
+        float ty = Math.abs(uy) < 0.001f ? Float.MAX_VALUE : box.height() * 0.5f / Math.abs(uy);
+        return Math.min(tx, ty);
+    }
+
     private static WhiteboardElement parseElement(Context ctx, JSONObject eo, long defaultOffset, int width,
             Typeface font) throws Exception {
         WhiteboardElement el = new WhiteboardElement();
@@ -904,7 +1041,14 @@ final class WhiteboardRenderer {
         el.w = (float) eo.optDouble("width", eo.optDouble("w", 100.0));
         el.h = (float) eo.optDouble("height", eo.optDouble("h", 80.0));
         el.maxWidth = (float) eo.optDouble("maxWidth", 0.0);
-        el.fontSize = (float) eo.optDouble("font_size", eo.optDouble("fontSize", 48.0));
+        el.role = eo.optString("role", eo.optString("style", "body")).toLowerCase(java.util.Locale.ROOT);
+        el.emphasis = eo.optString("emphasis", eo.optString("fontStyle", "")).toLowerCase(java.util.Locale.ROOT);
+        if (eo.optBoolean("allCaps", eo.optBoolean("uppercase", false))
+                || "uppercase".equals(el.emphasis) || "allcaps".equals(el.emphasis)) {
+            el.uppercase = true;
+        }
+        double styled = "title".equals(el.role) || "header".equals(el.role) ? 72.0 : "label".equals(el.role) ? 36.0 : 48.0;
+        el.fontSize = (float) eo.optDouble("font_size", eo.optDouble("fontSize", styled));
         el.strokeWidth = (float) eo.optDouble("strokeWidth", eo.optDouble("stroke_width", 5.0));
 
         String rawColor = eo.optString("color", eo.optString("strokeColor", "#1A1A1A"));
@@ -928,6 +1072,7 @@ final class WhiteboardRenderer {
         if ("text".equals(el.type)) {
             el.text = eo.optString("text", eo.optString("label", ""));
             if (el.text.trim().isEmpty()) throw new IllegalArgumentException("text is empty");
+            if (el.uppercase) el.text = el.text.toUpperCase(java.util.Locale.ROOT);
 
             float spaceLeft;
             if (el.align == Paint.Align.CENTER) {

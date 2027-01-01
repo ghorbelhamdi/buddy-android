@@ -43,11 +43,11 @@ final class PhoneTools {
             "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "device_status",
             "take_photo", "location", "notifications", "media", "calendar_events", "add_calendar_event", "render_whiteboard", "whiteboard_status", "whiteboard_cancel",
             "whiteboard_create", "whiteboard_add_scenes", "whiteboard_update_scene",
-            "whiteboard_preview", "whiteboard_find_icon", "whiteboard_import"));
+            "whiteboard_preview", "whiteboard_find_icon", "whiteboard_import", "video_module", "video_add_clip"));
     /** Not in a notification rule's run: they read the user's things or send something out. */
     private static final java.util.Set<String> NOT_IN_RULES = new java.util.HashSet<>(java.util.Arrays.asList(
             "clipboard_read", "share", "save_to_downloads", "take_photo", "location", "notifications", "calendar_events", "render_whiteboard", "whiteboard_cancel", "whiteboard_preview", "whiteboard_import",
-            "whiteboard_create", "whiteboard_add_scenes", "whiteboard_update_scene"));
+            "whiteboard_create", "whiteboard_add_scenes", "whiteboard_update_scene", "video_add_clip"));
 
     private final BuddyCore svc;
 
@@ -113,6 +113,14 @@ final class PhoneTools {
                 + "when known. Buddy asks the user first, every time.", Tools.props()));
         t.put(Tools.tool("whiteboard_create", "Start a project for a long video (over 2 minutes or 12 scenes). Returns project_id.",
                 Tools.props().put("settings", Tools.strProp("Storyboard JSON without scenes: width, height, fps, theme, voice, subtitles, targetSeconds for the whole video")), "settings"));
+        t.put(Tools.tool("video_module", "Video Production: load one module's instructions before writing its scenes.",
+                Tools.props().put("module", Tools.strProp("whiteboard (drawn explainer) or footage (edit video files)")),
+                "module"));
+        t.put(Tools.tool("video_add_clip", "Add the next clip (a chapter) to a video project's timeline.",
+                Tools.props().put("project_id", Tools.strProp("From whiteboard_create"))
+                        .put("module", Tools.strProp("The module that renders it: whiteboard"))
+                        .put("scenes", Tools.strProp("JSON array of the clip's scenes, 10 at most")),
+                "project_id", "module", "scenes"));
         t.put(Tools.tool("whiteboard_add_scenes", "Append 5 to 10 scenes to a project. One video is one project.",
                 Tools.props().put("project_id", Tools.strProp("From whiteboard_create"))
                         .put("scenes", Tools.strProp("JSON array of scenes")), "project_id", "scenes"));
@@ -185,6 +193,10 @@ final class PhoneTools {
                 return text(WhiteboardJobs.createProject(svc, new JSONObject(String.valueOf(a.get("settings")))));
             case "whiteboard_add_scenes":
                 return text(WhiteboardJobs.addScenes(svc, a.getString("project_id"),
+                        new JSONArray(String.valueOf(a.get("scenes")))));
+            case "video_module": return text(Skills.videoModuleSkill(svc, a.getString("module")));
+            case "video_add_clip":
+                return text(WhiteboardJobs.addClip(svc, a.getString("project_id"), a.getString("module"),
                         new JSONArray(String.valueOf(a.get("scenes")))));
             case "whiteboard_update_scene":
                 return text(WhiteboardJobs.updateScene(svc, a.getString("project_id"), a.getInt("scene"),
@@ -924,7 +936,7 @@ final class PhoneTools {
             try {
                 File m4a = new File(scratchDir, "narration.m4a");
                 File audioTrack = WhiteboardAudio.prepareAudio(svc, storyboard, scratchDir, m4a);
-                WhiteboardRenderer.RenderResult res = WhiteboardRenderer.render(svc, storyboard, outMp4, audioTrack);
+                WhiteboardRenderer.RenderResult res = VideoTimeline.render(svc, storyboard, outMp4, audioTrack);
 
                 boolean savedSuccessfully = res.outputFile != null && res.outputFile.exists() && res.outputFile.length() > 0;
                 JSONObject result = new JSONObject()

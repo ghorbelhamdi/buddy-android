@@ -46,6 +46,15 @@ Do these in order, before `whiteboard_preview`:
 
 The timing is an estimate. `whiteboard_preview` shows finished scenes only, so it checks layout, not timing.
 
+## 4e. Word Cues, Teaching Moves, Text Styles
+- `"cue": "word"` on an element or layout item draws it when that word is said. The word must be in the scene's narration. Prefer this to `delayMs`, and cue elements in spoken order.
+- When the cue word is said more than once, add `"occurrence": 2` (or 3, and so on) next to `cue`, on an element, layout item or link. Without it, the first one is used.
+- In a scene with any `cue`, the app times every element itself and replaces `delayMs`, so the `delayMs` steps in 4c apply only to scenes without cues.
+- Give an element or item an `"id"`, then add a move after it: `{"type":"ring","target":"id"}`, `{"type":"underline","target":"id"}`, `{"type":"arrow","from":"id1","target":"id2"}`. Moves accept `cue` too.
+- Text `"style"`: `"title"`, `"body"` or `"label"`.
+- People: icons `pose-standing`, `pose-pointing`, `pose-thinking`, `pose-walking`, `pose-celebrating`.
+- `"layout": "slots"`: 2–3 `items`, each with its own `"slot"` (`left`, `center`, `right`), plus optional `"links": [{"from":"left","to":"center","cue":"word"}]` (slot names or item ids). Linked items need an icon. Slots sit side by side in 16:9 and stack in Shorts.
+
 ## 4a. Tools
 - `whiteboard_find_icon` before using an unsure icon name.
 - `whiteboard_preview` to check scenes before `render_whiteboard`; fix overlaps, then render.

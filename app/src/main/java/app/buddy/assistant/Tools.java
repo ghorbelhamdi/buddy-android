@@ -292,7 +292,7 @@ final class Tools {
             "take_photo", "notifications", "media", "calendar_events", "add_calendar_event", "location", "call_log",
             "sms_list",
             "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_screenshot",
-            "browser_back", "browser_tabs", "memory_search", "memory_save", "memory_forget", "render_whiteboard", "whiteboard_status", "whiteboard_cancel", "whiteboard_preview", "whiteboard_find_icon", "whiteboard_import", "whiteboard_create", "whiteboard_add_scenes", "whiteboard_update_scene"};
+            "browser_back", "browser_tabs", "memory_search", "memory_save", "memory_forget", "render_whiteboard", "whiteboard_status", "whiteboard_cancel", "whiteboard_preview", "whiteboard_find_icon", "whiteboard_import", "whiteboard_create", "whiteboard_add_scenes", "whiteboard_update_scene", "video_module", "video_add_clip"};
 
     /** Who has tools on top of the core's own in this app: the full Buddy's (Sideload), and the screen's layer. */
     private static List<ToolProvider> providers() {

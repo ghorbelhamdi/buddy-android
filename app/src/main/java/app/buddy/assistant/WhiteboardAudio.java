@@ -86,10 +86,31 @@ final class WhiteboardAudio {
 
                 File wav = null;
                 long ttsDurMs = 0L;
+                List<long[]> wordTimes = new ArrayList<>(); // {index in narration, ms}
                 if (!narration.isEmpty()) {
                     wav = new File(scratchDir, "scene_" + i + ".wav");
                     boolean ok = false;
-                    if (("elevenlabs".equalsIgnoreCase(sceneVoice) || "eleven".equalsIgnoreCase(sceneVoice)) && ElevenLabs.signedIn(ctx)) {
+                    boolean elevenLabs = "elevenlabs".equalsIgnoreCase(sceneVoice) || "eleven".equalsIgnoreCase(sceneVoice);
+                    String elevenVoiceId = elevenLabs ? Prefs.elevenVoiceId(ctx) : "";
+                    String provider = elevenLabs ? "elevenlabs" : "android".equalsIgnoreCase(sceneVoice) ? "android" : "edge";
+                    String voiceId = elevenLabs ? (elevenVoiceId.isEmpty() ? "default" : elevenVoiceId) : preset.edgeVoice;
+                    File cached = cacheFile(ctx, provider, voiceId, preset.rate, narration);
+                    File times = new File(cached.getPath() + ".tsv");
+                    // A line cached without word times is made again when a cue needs them.
+                    // Only edge-tts saves a times file; expecting one from ElevenLabs would skip its cache.
+                    boolean needTimes = hasCue(s.optJSONArray("elements")) && canUseEdgeTts && "edge".equals(provider);
+                    if (!"android".equalsIgnoreCase(sceneVoice) && cached.isFile()
+                            && (!needTimes || times.isFile())) {
+                        java.nio.file.Files.copy(cached.toPath(), wav.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        cached.setLastModified(System.currentTimeMillis());
+                        if (times.isFile()) {
+                            times.setLastModified(System.currentTimeMillis());
+                            readTimes(times, narration, wordTimes);
+                        }
+                        ok = true;
+                    }
+                    if (!ok && elevenLabs && ElevenLabs.signedIn(ctx)) {
                         try {
                             byte[] mp3Bytes = ElevenLabs.VOICE.audio(ctx, narration);
                             File mp3File = new File(scratchDir, "scene_" + i + ".mp3");
@@ -100,29 +121,65 @@ final class WhiteboardAudio {
                             String res = Linux.exec(ctx, ffmpegCmd, 30);
                             ok = res != null && res.contains("[exit 0]") && wav.isFile() && wav.length() > 44;
                             mp3File.delete();
+                            if (ok) {
+                                try {
+                                    cached.getParentFile().mkdirs();
+                                    java.nio.file.Files.copy(wav.toPath(), cached.toPath(),
+                                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                } catch (java.io.IOException ignored) {}
+                            }
                         } catch (Exception ignored) {}
                     }
-                    if (!ok && canUseEdgeTts && !"android".equalsIgnoreCase(sceneVoice)) {
-                        ok = synthesizeWithEdgeTts(ctx, narration, preset.edgeVoice, wav);
+                    if (!ok && canUseEdgeTts && !"android".equalsIgnoreCase(sceneVoice) && !elevenLabs) {
+                        File newTimes = new File(scratchDir, "scene_" + i + ".tsv");
+                        ok = synthesizeWithEdgeTts(ctx, narration, preset.edgeVoice, preset.rate, wav, newTimes);
+                        if (ok) readTimes(newTimes, narration, wordTimes);
+                        if (ok) {
+                            try {
+                                cached.getParentFile().mkdirs();
+                                java.nio.file.Files.copy(wav.toPath(), cached.toPath(),
+                                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                if (newTimes.isFile()) {
+                                    java.nio.file.Files.copy(newTimes.toPath(), times.toPath(),
+                                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                                }
+                            } catch (java.io.IOException e) {
+                                cached.delete(); // no room: render without the cache
+                            }
+                        }
+                    }
+                    // Offline while re-making word times: the cached line is better than another voice.
+                    if (!ok && !"android".equalsIgnoreCase(sceneVoice) && cached.isFile()) {
+                        java.nio.file.Files.copy(cached.toPath(), wav.toPath(),
+                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        ok = true;
                     }
                     if (!ok) {
                         if (tts == null) tts = initTts(ctx);
                         applyAndroidVoice(tts, preset);
-                        ok = synthesizeToWav(tts, narration, wav, "wb_scene_" + i);
+                        wordTimes.clear();
+                        ok = synthesizeToWav(tts, narration, wav, "wb_scene_" + i, wordTimes);
                     }
                     if (ok) {
                         ttsDurMs = readDurationMs(wav);
+                        if (!wordTimes.isEmpty()) {
+                            JSONArray wtArr = new JSONArray();
+                            for (long[] wt : wordTimes) {
+                                wtArr.put(new JSONArray().put(wt[0]).put(wt[1]));
+                            }
+                            s.put("_wordTimes", wtArr);
+                        }
                     } else {
                         wav = null;
                     }
                 }
 
-                long panMs = s.has("camera") && s.optJSONObject("camera") != null
-                        ? Math.max(0L, s.optJSONObject("camera").optLong("panMs", 500L))
-                        : 500L;
+                long panMs = s.optLong("_panMs", 0L); // set by check(), the same way the video decides it
+                JSONArray els = s.optJSONArray("elements");
+                // Scenes without cues keep their own delayMs, or are stretched to the voice below.
+                if (hasCue(els) && ttsDurMs > 0) applyCues(els, narration, ttsDurMs, panMs, wordTimes);
                 // Stretch drawing so visuals don't finish long before the voice.
                 long endNow = WhiteboardRenderer.elementsEndMs(s, panMs);
-                JSONArray els = s.optJSONArray("elements");
                 boolean timed = false;
                 for (int j = 0; els != null && j < els.length(); j++) {
                     JSONObject e = els.optJSONObject(j);
@@ -220,6 +277,209 @@ final class WhiteboardAudio {
         return outM4a.isFile() ? outM4a : null;
     }
 
+    private static boolean hasCue(JSONArray els) {
+        for (int i = 0; els != null && i < els.length(); i++) {
+            JSONObject e = els.optJSONObject(i);
+            if (e != null && !e.optString("cue").isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** Reads "ms TAB word" lines and finds each word's place in the narration. */
+    private static void readTimes(File f, String narration, List<long[]> out) {
+        if (!f.isFile()) return;
+        String said = narration.toLowerCase(Locale.ROOT);
+        int from = 0;
+        try {
+            for (String line : java.nio.file.Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+                String[] part = line.split("\t", 2);
+                if (part.length < 2) continue;
+                String word = part[1].trim().toLowerCase(Locale.ROOT);
+                int at = said.indexOf(word, from);
+                if (word.isEmpty() || at < 0) continue;
+                out.add(new long[]{at, Long.parseLong(part[0].trim())});
+                from = at + word.length();
+            }
+        } catch (Exception e) {
+            out.clear(); // unreadable: estimate instead
+        }
+    }
+
+    /** The N-th whole-word match, else N-th match, else first match. */
+    private static int findWord(String said, String cue, int occurrence) {
+        int occ = occurrence < 1 ? 1 : occurrence;
+        int count = 0;
+        int firstMatch = -1;
+        for (int at = said.indexOf(cue); at >= 0; at = said.indexOf(cue, at + 1)) {
+            int end = at + cue.length();
+            if ((at == 0 || !Character.isLetterOrDigit(said.charAt(at - 1)))
+                    && (end >= said.length() || !Character.isLetterOrDigit(said.charAt(end)))) {
+                count++;
+                if (count == occ) return at;
+            }
+            if (firstMatch < 0) firstMatch = at;
+        }
+        count = 0;
+        for (int at = said.indexOf(cue); at >= 0; at = said.indexOf(cue, at + 1)) {
+            count++;
+            if (count == occ) return at;
+        }
+        return firstMatch >= 0 ? firstMatch : said.indexOf(cue);
+    }
+
+    private static long getFadeMs(JSONObject eo) {
+        if (eo == null) return 0L;
+        String fill = !eo.isNull("fillColor") ? eo.optString("fillColor", "") : eo.isNull("fill_color") ? "" : eo.optString("fill_color", "");
+        boolean autoFill = "icon".equalsIgnoreCase(eo.optString("type")) && !eo.has("fillColor") && !eo.has("fill_color");
+        boolean colored = (!fill.isEmpty() || autoFill) && !"text".equalsIgnoreCase(eo.optString("type"))
+                && !"highlight".equalsIgnoreCase(eo.optString("type"));
+        return colored ? Math.max(0L, eo.optLong("fillFadeMs", eo.optLong("fill_fade_ms", 700L))) : 0L;
+    }
+
+    /** Starts each cued element when its word is spoken; fits cued groups and headers before next cue. */
+    private static void applyCues(JSONArray els, String narration, long voiceMs, long panMs, List<long[]> wordTimes)
+            throws org.json.JSONException {
+        if (els == null || els.length() == 0) return;
+        String said = narration.toLowerCase(Locale.ROOT);
+
+        class CueTarget {
+            final int index;
+            final JSONObject element;
+            final String cue;
+            final int occurrence;
+            final long rawCueMs;
+
+            CueTarget(int index, JSONObject element, String cue, int occurrence, long rawCueMs) {
+                this.index = index;
+                this.element = element;
+                this.cue = cue;
+                this.occurrence = occurrence;
+                this.rawCueMs = rawCueMs;
+            }
+        }
+
+        List<CueTarget> targets = new ArrayList<>();
+        for (int j = 0; j < els.length(); j++) {
+            JSONObject e = els.optJSONObject(j);
+            if (e == null) continue;
+            String cue = e.optString("cue").trim();
+            int occurrence = e.optInt("occurrence", 1);
+            long rawMs = -1L;
+            if (!cue.isEmpty()) {
+                int at = findWord(said, cue.toLowerCase(Locale.ROOT), occurrence);
+                if (at >= 0) {
+                    long ms = voiceMs * at / Math.max(1, said.length());
+                    for (long[] t : wordTimes) {
+                        if (t[0] > at) break;
+                        ms = t[1];
+                    }
+                    rawMs = Math.max(panMs, ms);
+                }
+            }
+            targets.add(new CueTarget(j, e, cue, occurrence, rawMs));
+        }
+
+        class CueGroup {
+            long startTime;
+            final List<CueTarget> groupElements = new ArrayList<>();
+
+            CueGroup(long startTime) {
+                this.startTime = startTime;
+            }
+        }
+
+        List<CueGroup> groups = new ArrayList<>();
+        CueGroup currentGroup = new CueGroup(panMs);
+        groups.add(currentGroup);
+
+        String lastCue = null;
+        int lastOccurrence = -1;
+
+        for (CueTarget target : targets) {
+            if (target.rawCueMs >= 0) {
+                boolean isSameCueAndOccurrence = lastCue != null
+                        && lastCue.equalsIgnoreCase(target.cue)
+                        && lastOccurrence == target.occurrence;
+
+                if (groups.size() == 1 && currentGroup.groupElements.isEmpty()) {
+                    currentGroup.startTime = target.rawCueMs;
+                    currentGroup.groupElements.add(target);
+                    lastCue = target.cue;
+                    lastOccurrence = target.occurrence;
+                } else if (!isSameCueAndOccurrence && target.rawCueMs > currentGroup.startTime) {
+                    currentGroup = new CueGroup(target.rawCueMs);
+                    groups.add(currentGroup);
+                    currentGroup.groupElements.add(target);
+                    lastCue = target.cue;
+                    lastOccurrence = target.occurrence;
+                } else {
+                    currentGroup.groupElements.add(target);
+                }
+            } else {
+                currentGroup.groupElements.add(target);
+            }
+        }
+
+        for (int i = 0; i < groups.size(); i++) {
+            CueGroup g = groups.get(i);
+            long groupStart = g.startTime;
+            long groupEnd = (i + 1 < groups.size()) ? groups.get(i + 1).startTime : Long.MAX_VALUE;
+
+            int p = g.groupElements.size();
+            if (p == 0) continue;
+
+            if (groupEnd != Long.MAX_VALUE && groupEnd > groupStart) {
+                long window = groupEnd - groupStart;
+                long totalGaps = (p - 1) * 100L;
+
+                long unscaledDrawAndFadeSum = 0L;
+                for (CueTarget ct : g.groupElements) {
+                    long draw = Math.max(100L, ct.element.optLong("drawMs", ct.element.optLong("draw_ms", 1200L)));
+                    long fade = getFadeMs(ct.element);
+                    unscaledDrawAndFadeSum += (draw + fade);
+                }
+
+                long totalNeeded = unscaledDrawAndFadeSum + totalGaps;
+                if (totalNeeded > window) {
+                    long targetAvailable = Math.max(100L * p, window - totalGaps);
+                    if (unscaledDrawAndFadeSum > 0) {
+                        double factor = (double) targetAvailable / unscaledDrawAndFadeSum;
+                        for (CueTarget ct : g.groupElements) {
+                            long draw = Math.max(100L, ct.element.optLong("drawMs", ct.element.optLong("draw_ms", 1200L)));
+                            long fade = getFadeMs(ct.element);
+                            long scaledDraw = Math.max(100L, Math.round(draw * factor));
+                            ct.element.put("drawMs", scaledDraw);
+                            if (fade > 0) {
+                                long scaledFade = Math.max(50L, Math.round(fade * factor));
+                                ct.element.put("fillFadeMs", scaledFade);
+                            }
+                        }
+                    }
+                }
+            }
+
+            long cursor = groupStart;
+            for (CueTarget ct : g.groupElements) {
+                ct.element.put("delayMs", cursor);
+                long draw = Math.max(100L, ct.element.optLong("drawMs", ct.element.optLong("draw_ms", 1200L)));
+                long fade = getFadeMs(ct.element);
+                cursor += draw + fade + 100L;
+            }
+        }
+    }
+
+    /** Where a voice line is kept; lines unused for 30 days are removed. */
+    private static File cacheFile(Context ctx, String provider, String voice, float rate, String text) throws Exception {
+        File dir = new File(ctx.getFilesDir(), "whiteboard_voice");
+        File[] old = dir.listFiles();
+        long limit = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000;
+        if (old != null) for (File f : old) if (f.lastModified() < limit) f.delete();
+        String keyStr = provider + "|" + voice + "|" + String.format(Locale.US, "%.2f", rate) + "|" + text;
+        byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(keyStr.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return new File(dir, new java.math.BigInteger(1, hash).toString(16) + ".wav");
+    }
+
     private static boolean hasEdgeTts(Context ctx) {
         try {
             String out = Linux.exec(ctx, "command -v edge-tts >/dev/null 2>&1 && command -v ffmpeg >/dev/null 2>&1 && echo OK", 5);
@@ -229,18 +489,51 @@ final class WhiteboardAudio {
         }
     }
 
-    private static boolean synthesizeWithEdgeTts(Context ctx, String text, String voice, File outWav) {
+    /** Like the edge-tts command, but also writes each word's start time. */
+    private static final String EDGE_SCRIPT = "import sys, asyncio, edge_tts\n"
+            + "async def main():\n"
+            + "    text = open(sys.argv[1], encoding='utf-8').read()\n"
+            + "    voice = sys.argv[2]\n"
+            + "    rate = sys.argv[3]\n"
+            + "    try:\n"
+            + "        c = edge_tts.Communicate(text, voice, rate=rate, boundary='WordBoundary')\n"
+            + "    except TypeError:\n"
+            + "        try:\n"
+            + "            c = edge_tts.Communicate(text, voice, rate=rate)\n"
+            + "        except TypeError:\n"
+            + "            c = edge_tts.Communicate(text, voice)\n"
+            + "    with open(sys.argv[4], 'wb') as a, open(sys.argv[5], 'w', encoding='utf-8') as t:\n"
+            + "        async for x in c.stream():\n"
+            + "            if x['type'] == 'audio':\n"
+            + "                a.write(x['data'])\n"
+            + "            elif x['type'] == 'WordBoundary':\n"
+            + "                t.write('%d\\t%s\\n' % (x['offset'] // 10000, x['text']))\n"
+            + "asyncio.run(main())\n";
+
+    private static boolean synthesizeWithEdgeTts(Context ctx, String text, String voice, float rate, File outWav, File outTimes) {
         try {
             String safeVoice = voice.replaceAll("[^A-Za-z0-9_-]", "");
             if (safeVoice.isEmpty()) safeVoice = "en-US-AndrewNeural";
+            int pct = Math.round((rate - 1.0f) * 100);
+            String safeRate = (pct >= 0 ? "+" + pct : String.valueOf(pct)) + "%";
+
             // Pass text safely via base64 so quotes/newlines never break shell escaping
             String b64 = android.util.Base64.encodeToString(
                     text.getBytes(java.nio.charset.StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
-            String fullCmd = "echo '" + b64 + "' | base64 -d > /tmp/wb_tts.txt"
-                    + " && edge-tts --voice " + safeVoice + " --file /tmp/wb_tts.txt --write-media /tmp/wb_tts.mp3"
+            String script = android.util.Base64.encodeToString(
+                    EDGE_SCRIPT.getBytes(java.nio.charset.StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
+            // The script runs on edge-tts's own Python; if that fails, the plain command still gives the voice.
+            String fullCmd = "rm -f /tmp/wb_tts.tsv; echo '" + b64 + "' | base64 -d > /tmp/wb_tts.txt"
+                    + " && echo '" + script + "' | base64 -d > /tmp/wb_tts.py"
+                    + " && PY=$(head -n1 \"$(command -v edge-tts)\" | sed 's/^#! *//')"
+                    + " && { $PY /tmp/wb_tts.py /tmp/wb_tts.txt " + safeVoice + " '" + safeRate + "' /tmp/wb_tts.mp3 /tmp/wb_tts.tsv"
+                    + " || { rm -f /tmp/wb_tts.tsv; edge-tts --voice " + safeVoice + " --rate='" + safeRate + "'"
+                    + " --file /tmp/wb_tts.txt --write-media /tmp/wb_tts.mp3; }; }"
                     + " && ffmpeg -y -loglevel error -i /tmp/wb_tts.mp3 -ar 24000 -ac 1 /tmp/wb_tts.wav"
                     + " && cat /tmp/wb_tts.wav > '" + outWav.getAbsolutePath().replace("'", "'\\''") + "'"
-                    + " && rm -f /tmp/wb_tts.txt /tmp/wb_tts.mp3 /tmp/wb_tts.wav";
+                    + " && { [ ! -s /tmp/wb_tts.tsv ] || cat /tmp/wb_tts.tsv > '"
+                    + outTimes.getAbsolutePath().replace("'", "'\\''") + "'; }"
+                    + " && rm -f /tmp/wb_tts.txt /tmp/wb_tts.py /tmp/wb_tts.mp3 /tmp/wb_tts.wav /tmp/wb_tts.tsv";
             String res = Linux.exec(ctx, fullCmd, 35);
             return res != null && res.contains("[exit 0]") && outWav.isFile() && outWav.length() > 44;
         } catch (Exception e) {
@@ -472,7 +765,12 @@ final class WhiteboardAudio {
                 break;
         }
         float finalPitch = pitchOverride > 0f ? Math.max(0.5f, Math.min(1.8f, pitchOverride)) : base.pitch;
-        float finalRate = rateOverride > 0f ? Math.max(0.6f, Math.min(1.6f, rateOverride)) : base.rate;
+        float finalRate;
+        if (rateOverride > 0f && Math.abs(rateOverride - 1.0f) > 0.001f) {
+            finalRate = Math.max(0.6f, Math.min(1.6f, base.rate * rateOverride));
+        } else {
+            finalRate = base.rate;
+        }
         return new VoicePreset(base.edgeVoice, base.genderHint, base.locale, finalPitch, finalRate);
     }
 
@@ -518,12 +816,28 @@ final class WhiteboardAudio {
         }
     }
 
-    private static boolean synthesizeToWav(TextToSpeech tts, String text, File outFile, String uttId) throws Exception {
+    private static boolean synthesizeToWav(TextToSpeech tts, String text, File outFile, String uttId,
+            List<long[]> wordTimes) throws Exception {
         if (outFile.exists()) outFile.delete();
         CountDownLatch latch = new CountDownLatch(1);
         boolean[] ok = new boolean[]{false};
 
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            private int sampleRate;
+
+            @Override
+            public void onBeginSynthesis(String utteranceId, int rateHz, int audioFormat, int channelCount) {
+                sampleRate = rateHz;
+            }
+
+            // Only some engines report this; without it the times are estimated.
+            @Override
+            public void onRangeStart(String utteranceId, int start, int end, int frame) {
+                if (uttId.equals(utteranceId) && sampleRate > 0) {
+                    wordTimes.add(new long[]{start, frame * 1000L / sampleRate});
+                }
+            }
+
             @Override
             public void onStart(String utteranceId) {
             }

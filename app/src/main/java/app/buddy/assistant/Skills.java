@@ -274,6 +274,32 @@ final class Skills {
                 + (rest.isEmpty() ? "Go ahead." : "User message: " + rest);
     }
 
+    /** The Director's instructions, added to every run of a chat in Video Production mode. */
+    static String videoModePrompt(Context c) {
+        String body = assetSkill(c, "video-director");
+        return body.isEmpty() ? "" : "[VIDEO PRODUCTION]\nFollow this for this and every follow-up in this chat.\n\n" + body;
+    }
+
+    /** One module's instructions, which the Director asks for when a video needs that module. */
+    static String videoModuleSkill(Context c, String module) {
+        String name = "whiteboard".equals(module) ? "whiteboard-explainer"
+                : "footage".equals(module) ? "video-editing-studio" : null;
+        if (name == null) return "There is no module \"" + module + "\"; use whiteboard or footage.";
+        return assetSkill(c, name);
+    }
+
+    private static String assetSkill(Context c, String name) {
+        try (InputStream in = c.getAssets().open("skills/" + name + "/SKILL.md")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return SkillText.frontMatter(new String(out.toByteArray(), StandardCharsets.UTF_8))[2];
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /** The bundled workflow injected by a chat's Whiteboard Mode, independent of the Skills settings switch. */
     static String whiteboardModePrompt(Context c) {
         try (InputStream in = c.getAssets().open("skills/whiteboard-explainer/SKILL.md")) {

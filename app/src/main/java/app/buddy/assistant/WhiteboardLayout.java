@@ -9,7 +9,7 @@ import org.json.JSONObject;
 
 /**
  * Turns a scene that only says what to show ("layout", "header", "items") into placed elements, so nothing
- * overlaps. Layouts: title, steps, compare, checklist. Runs once per scene; the "layout" key is removed.
+ * overlaps. Layouts: title, steps, compare, checklist, slots. Runs once per scene; the "layout" key is removed.
  */
 final class WhiteboardLayout {
 
@@ -63,15 +63,15 @@ final class WhiteboardLayout {
         int n = items == null ? 0 : items.length();
         int min = "title".equals(kind) ? 0 : 2;
         int max = "title".equals(kind) ? 1 : "compare".equals(kind) ? 2 : "steps".equals(kind) ? 4
-                : "checklist".equals(kind) ? 5 : -1;
-        if (max < 0) throw new IllegalArgumentException("unknown layout \"" + kind + "\"; use title, steps, compare, checklist or one_big_idea");
+                : "checklist".equals(kind) ? 5 : "slots".equals(kind) ? 3 : -1;
+        if (max < 0) throw new IllegalArgumentException("unknown layout \"" + kind + "\"; use title, steps, compare, checklist, slots or one_big_idea");
         if (n < min || n > max) throw new IllegalArgumentException(kind + " takes " + min + " to " + max + " items, not " + n);
 
         float top = h * 0.07f, bottom = h * 0.77f, left = w * 0.06f, width = w * 0.88f;
         String header = scene.optString("header").trim();
         if (!header.isEmpty()) {
             Fit f = fit(header, width, h * 0.2f, 76 * u, 44 * u, 2);
-            text(header, w / 2, top, width, f.size, "center");
+            text(header, w / 2, top, width, f.size, "center", "title", "bold");
             top += f.height + 48 * u;
         }
         float area = bottom - top;
@@ -96,6 +96,8 @@ final class WhiteboardLayout {
                         && !items.getJSONObject(i + 1).optString("icon").trim().isEmpty();
                 if (bothIcons) arrow(cx + d / 2 + 24 * u, cx + col - d / 2 - 24 * u, cy);
             }
+        } else if ("slots".equals(kind)) {
+            slots(scene, items, top, area, left, width);
         } else if ("compare".equals(kind)) {
             float gap = 48 * u;
             for (int i = 0; i < 2; i++) {
@@ -123,10 +125,109 @@ final class WhiteboardLayout {
         }
     }
 
+    /**
+     * Items placed by meaning ("slot": left, center or right) with arrows for "links". Wide frames put the
+     * slots side by side; Shorts stack them. Each arrow is drawn once both its ends are.
+     */
+    private void slots(JSONObject scene, JSONArray items, float top, float area, float left, float width)
+            throws JSONException {
+        java.util.List<String> order = java.util.Arrays.asList("left", "center", "right");
+        int n = items.length();
+        int[] slot = new int[n];
+        boolean[] used = new boolean[3];
+        for (int i = 0; i < n; i++) {
+            int at = order.indexOf(items.getJSONObject(i).optString("slot").toLowerCase(java.util.Locale.ROOT));
+            if (at < 0 || used[at]) {
+                throw new IllegalArgumentException("each item needs its own \"slot\": left, center or right");
+            }
+            used[at] = true;
+            slot[i] = at;
+        }
+        JSONArray links = scene.optJSONArray("links");
+        int count = links == null ? 0 : links.length();
+        int[][] ends = new int[count][];
+        for (int k = 0; k < count; k++) {
+            JSONObject link = links.getJSONObject(k);
+            int a = find(items, link.optString("from")), b = find(items, link.optString("to"));
+            if (a < 0 || b < 0 || a == b) {
+                throw new IllegalArgumentException("a link needs \"from\" and \"to\": two different item ids or slots");
+            }
+            if (items.getJSONObject(a).optString("icon").trim().isEmpty()
+                    || items.getJSONObject(b).optString("icon").trim().isEmpty()) {
+                throw new IllegalArgumentException("linked items need an icon");
+            }
+            ends[k] = new int[]{a, b};
+        }
+
+        float col = width / 3, gap = 40 * u, textH = 0, rowH = Math.min(area / n, 360 * u);
+        for (int i = 0; !portrait && i < n; i++) {
+            textH = Math.max(textH, fit(items.getJSONObject(i).optString("label").trim(), col - gap, area * 0.4f,
+                    52 * u, 30 * u, 3).height);
+        }
+        float d = portrait ? Math.min(Math.min(rowH * 0.75f, 200 * u), width * 0.25f)
+                : Math.min(Math.min(col * 0.55f, 300 * u), area - textH - 40 * u);
+        float[] x = new float[n], y = new float[n];
+        for (int i = 0; i < n; i++) {
+            if (portrait) {
+                int row = 0;
+                for (int s = 0; s < slot[i]; s++) if (used[s]) row++;
+                float rowTop = top + (area - rowH * n) / 2 + row * rowH;
+                row(items.getJSONObject(i), left, rowTop, width, rowH, null);
+                x[i] = left + 24 * u + d / 2;
+                y[i] = rowTop + rowH / 2;
+            } else {
+                x[i] = left + col * (slot[i] + 0.5f);
+                y[i] = column(items.getJSONObject(i), x[i], top, col - gap, area, textH, d);
+            }
+            for (int k = 0; k < count; k++) {
+                int a = ends[k][0], b = ends[k][1];
+                if (Math.max(a, b) != i) continue;
+                boolean skips = n == 3 && Math.abs(slot[a] - slot[b]) == 2; // go round the middle item
+                link(links.getJSONObject(k), x[a], y[a], x[b], y[b], d / 2, skips, left);
+            }
+        }
+    }
+
+    private static int find(JSONArray items, String name) {
+        for (int i = 0; !name.isEmpty() && i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (name.equals(item.optString("id")) || name.equalsIgnoreCase(item.optString("slot"))) return i;
+        }
+        return -1;
+    }
+
+    private void link(JSONObject link, float ax, float ay, float bx, float by, float r, boolean skips, float left)
+            throws JSONException {
+        float pad = 14 * u;
+        float[] p;
+        if (!portrait) {
+            float s = Math.signum(bx - ax), up = ay - r - 36 * u;
+            p = skips ? new float[]{ax, ay - r - 8 * u, ax, up, bx, up, bx, by - r - 8 * u}
+                    : new float[]{ax + s * (r + pad), ay, bx - s * (r + pad), by};
+        } else {
+            float s = Math.signum(by - ay), side = left * 0.5f;
+            p = skips ? new float[]{ax - r - 8 * u, ay, side, ay, side, by, bx - r - 8 * u, by}
+                    : new float[]{ax, ay + s * (r + pad), bx, by - s * (r + pad)};
+        }
+        StringBuilder path = new StringBuilder("M " + p[0] + " " + p[1]);
+        for (int i = 2; i < p.length; i += 2) path.append(" L ").append(p[i]).append(' ').append(p[i + 1]);
+        float x2 = p[p.length - 2], y2 = p[p.length - 1], dx = x2 - p[p.length - 4], dy = y2 - p[p.length - 3];
+        float len = (float) Math.max(1.0, Math.hypot(dx, dy)), ux = dx / len, uy = dy / len, h = 18 * u;
+        path.append(" M ").append(x2 - h * ux + h * uy).append(' ').append(y2 - h * uy - h * ux)
+                .append(" L ").append(x2).append(' ').append(y2)
+                .append(" L ").append(x2 - h * ux - h * uy).append(' ').append(y2 - h * uy + h * ux);
+        JSONObject el = new JSONObject().put("type", "path").put("drawMs", 600).put("d", path.toString())
+                .put("_mark", true); // allowed to pass close to other elements
+        if (!link.optString("cue").isEmpty()) el.put("cue", link.optString("cue"));
+        if (link.has("occurrence")) el.put("occurrence", link.optInt("occurrence", 1));
+        out.put(el);
+    }
+
     /** Icon above its label, centred on cx. Returns the icon's centre height. */
     private float column(JSONObject item, float cx, float top, float width, float height, float textH, float d)
             throws JSONException {
         String label = item.optString("label").trim(), icon = item.optString("icon").trim();
+        int from = out.length();
         float gap = 40 * u;
         float y = top + Math.max(0, (height - (icon.isEmpty() ? 0 : d + gap) - textH) / 2);
         float cy = y + d / 2;
@@ -137,6 +238,7 @@ final class WhiteboardLayout {
         if (!label.isEmpty()) {
             text(label, cx, y, width, fit(label, width, textH, 56 * u, 30 * u, 3).size, "center");
         }
+        tag(item, from);
         return cy;
     }
 
@@ -145,6 +247,7 @@ final class WhiteboardLayout {
             throws JSONException {
         String label = item.optString("label").trim(), icon = item.optString("icon").trim();
         if (icon.isEmpty() && fallbackIcon != null) icon = fallbackIcon;
+        int from = out.length();
         float pad = 24 * u, d = Math.min(Math.min(height * 0.75f, 200 * u), width * 0.25f);
         float tx = x + pad;
         if (!icon.isEmpty()) {
@@ -156,6 +259,15 @@ final class WhiteboardLayout {
             Fit f = fit(label, tw, height * 0.85f, 54 * u, 30 * u, 3);
             text(label, tx, y + (height - f.height) / 2, tw, f.size, "left");
         }
+        tag(item, from);
+    }
+
+    /** An item's cue goes to its first element; its id to the last (the label), for teaching moves. */
+    private void tag(JSONObject item, int from) throws JSONException {
+        if (out.length() <= from) return;
+        if (!item.optString("cue").isEmpty()) out.getJSONObject(from).put("cue", item.optString("cue"));
+        if (item.has("occurrence")) out.getJSONObject(from).put("occurrence", item.optInt("occurrence", 1));
+        if (!item.optString("id").isEmpty()) out.getJSONObject(out.length() - 1).put("id", item.optString("id"));
     }
 
     private static final class Fit {
@@ -183,8 +295,13 @@ final class WhiteboardLayout {
     }
 
     private void text(String text, float x, float y, float maxW, float size, String align) throws JSONException {
+        text(text, x, y, maxW, size, align, "body", "");
+    }
+
+    private void text(String text, float x, float y, float maxW, float size, String align, String role, String emphasis) throws JSONException {
         out.put(new JSONObject().put("type", "text").put("text", text).put("x", x).put("y", y)
-                .put("maxWidth", maxW).put("fontSize", size).put("align", align));
+                .put("maxWidth", maxW).put("fontSize", size).put("align", align)
+                .put("role", role).put("emphasis", emphasis));
     }
 
     /** d is the whole coloured disc, which is 1.32 times the icon's own size. */

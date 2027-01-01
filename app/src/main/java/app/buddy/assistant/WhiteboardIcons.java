@@ -19,6 +19,23 @@ final class WhiteboardIcons {
 
     private static JSONObject icons;
 
+    private static final String HEAD = "M10 4a2 2 0 1 0 4 0a2 2 0 1 0 -4 0";
+
+    /** Starter people in common poses: name, then the body under the shared head. */
+    private static final String[][] POSES = {
+            {"pose-standing", "M12 6v8M12 8l-4 5M12 8l4 5M12 14l-3 8M12 14l3 8"},
+            {"pose-pointing", "M12 6v8M12 8l-4 5M12 8l5 0l5 -2M12 14l-3 8M12 14l3 8"},
+            {"pose-thinking", "M12 6v8M12 8l-4 5M12 8l2 5l3 -2l-3 -5M12 14l-3 8M12 14l3 8"},
+            {"pose-walking", "M12 6v8M12 8l-4 4M12 8l3 3l3 1M12 14l-2 4l-4 3M12 14l4 3v5"},
+            {"pose-celebrating", "M12 6v8M12 9l-5 -6M12 9l5 -6M12 14l-4 8M12 14l4 8"}};
+
+    private static String[] pose(String key) {
+        for (String[] p : POSES) {
+            if (p[0].equals(key)) return new String[]{HEAD, p[1]};
+        }
+        return null;
+    }
+
     private static final String[][] SYNONYMS = {
             {"notebook", "laptop"}, {"computer", "laptop"}, {"phone", "smartphone"}, {"mobile", "smartphone"},
             {"person", "user"}, {"people", "users"}, {"home", "house"}, {"money", "banknote"},
@@ -38,6 +55,7 @@ final class WhiteboardIcons {
         // The user's own drawing wins, then a detailed one, then the icon sets.
         Path out = WhiteboardLibrary.find(ctx, name.trim().toLowerCase(Locale.ROOT));
         String[] detail = out == null ? WhiteboardDetail.get(key) : null;
+        if (out == null && detail == null) detail = pose(key);
         JSONArray parts = out == null && detail == null ? all.optJSONArray(key) : null;
         if (out == null && detail == null && parts == null) {
             List<String> close = new ArrayList<>();
@@ -67,6 +85,11 @@ final class WhiteboardIcons {
         }
         List<String> found = new ArrayList<>();
         if (all.has(key)) found.add(key);
+        for (String[] p : POSES) {
+            if (!key.isEmpty() && (p[0].contains(key) || "person".equals(query.trim().toLowerCase(Locale.ROOT)))) {
+                found.add(p[0]);
+            }
+        }
         for (Iterator<String> it = all.keys(); it.hasNext() && found.size() < 20; ) {
             String k = it.next();
             if (!key.isEmpty() && !k.equals(key) && k.contains(key)) found.add(k);

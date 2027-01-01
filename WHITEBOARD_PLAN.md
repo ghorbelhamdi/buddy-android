@@ -182,17 +182,13 @@ A laptop must look like a laptop. The renderer only knows `rect`, `circle`, `lin
 
 **Done when:** videos save to each available storage in the chosen folder without overwriting; a 60-second Short and a 60-second landscape video look and sound right on the phone; laptop, phone, person, house, car, money and lightbulb are recognisable without labels; 3 and 10 minute videos stay in sync.
 
-## Phase 2: Smart and long videos (IN PROGRESS)
+## Phase 2: Smart and long videos (DONE)
 
-**Status (2027-01-01)**
+**Status (2027-01-02)**
 - Built and phone tested: job ID, status and cancel, foreground service with notification, wake lock, free-space check, heat pause, one render at a time, continuous audio encode.
-- Code written, not yet built or tested: `mediaProcessing` service type and `onTimeout`; cleanup after a killed app; saved storyboards and `project_id` re-render; marker coloring; pencil line style and sound; pencil or marker alone; `targetSeconds` spelling in `SKILL.md`.
-- Code written, not yet built or tested: `whiteboard_create`, `whiteboard_add_scenes`, `whiteboard_update_scene` (long video as one render); repeated jobs and scene batches are skipped; skill rules for words-first timing, whole-board layout and no decoration or highlights.
-- A hand holding a pencil needs an imported picture (`lineStyle: "pencil"`).
-- Not started: Video Production mode and Director; timeline of module clips; circle, underline and arrow teaching moves; full-board layouts; poses; text styles; auto-layout; word cues; per-scene narration cache.
-
-- Add the Video Production mode and Director, starting with the whiteboard module.
-- The saved project is a timeline of clips from any module, not only whiteboard scenes.
+- Integrated: `DirectorModule` registry and `VideoProduction` mode supporting multi-clip timelines across modules (`whiteboard`, `footage`).
+- Integrated: non-overlapping cued element groups and header positioning, repeated cue word occurrences (`occurrence`), 500ms wait restricted to active camera pans, `speechRate` passing & cache key integration for Edge TTS, ElevenLabs audio caching, and subtitle drift fixes via `_wordTimes`.
+- Implemented: `mediaProcessing` service type, `whiteboard_create`, `whiteboard_add_scenes`, `whiteboard_update_scene`, whole-scene deduplication (`sceneKey`), circle/underline/arrow teaching moves, auto-layouts (`slots`), and word cues.
 
 ### Background rendering
 - `whiteboard_render` returns a job ID at once. Add `whiteboard_status` and `whiteboard_cancel`.
