@@ -2804,6 +2804,7 @@ final class ChatHub {
                             if (!c.optString("text").trim().isEmpty()) ownStepsOver(ses); // (it speaks: it has had their results)
                         }
                         String t = c.optString("text").trim();
+                        if (own && Lite.small(ses) && t.startsWith("Buddy:")) t = t.substring(6).trim(); // (it sometimes begins with its name, as in a script)
                         if (t.contains(QUIET)) { // the agent's "no news" for a quiet scheduled run: not shown
                             ses.quietSaid = true;
                             t = t.replace(QUIET, "").trim();
