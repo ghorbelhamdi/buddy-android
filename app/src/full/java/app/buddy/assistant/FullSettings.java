@@ -202,7 +202,7 @@ final class FullSettings {
         mcp.addView(protect(r), a.topGap(4));
     }
 
-    /** How an animated picture plays on the bubble (issue #68). */
+    /** How Buddy moves on the bubble: its own face, a picture, an animated one (issue #68). */
     private static void faceAnimation(SetupActivity a, LinearLayout ap) {
         ap.addView(a.fieldLabel(a.getString(R.string.setup_face_anim), null), a.topGap(14));
         ap.addView(segmented(a, new String[][]{{"loop", a.getString(R.string.setup_face_anim_loop)},
@@ -212,6 +212,22 @@ final class FullSettings {
                     a.faceChanged();
                 }), a.topGap(8));
         ap.addView(text(a, a.getString(R.string.setup_face_anim_note), 13, MUTED), a.topGap(8));
+        if (!"off".equals(Prefs.faceAnim(a)) && !(Face.picture(a) != null && Face.animated(a))) { // (an animated picture plays as it is)
+            ap.addView(a.fieldLabel(a.getString(R.string.setup_face_style), null), a.topGap(14));
+            ap.addView(segmented(a, new String[][]{{"plain", a.getString(R.string.setup_face_style_plain)},
+                    {"holo", a.getString(R.string.setup_face_style_holo)}}, Prefs.faceStyle(a), false, v -> {
+                        Prefs.setFaceStyle(a, v);
+                        a.faceChanged();
+                    }), a.topGap(8));
+            if ("loop".equals(Prefs.faceAnim(a))) // (when unlocked: only its light, and the line once)
+                ap.addView(text(a, a.getString(R.string.setup_face_style_note), 13, MUTED), a.topGap(8));
+        }
+        LinearLayout ring = switchRow(a, a.getString(R.string.setup_bubble_ring), a.getString(R.string.setup_bubble_ring_info), Prefs.bubbleRing(a), on -> {
+            Prefs.setBubbleRing(a, on);
+            a.faceChanged();
+        });
+        ring.setPaddingRelative(0, dp(a, 14), 0, 0); // (the card has the room at the sides)
+        ap.addView(ring, a.topGap(4));
     }
 
     private static void updates(SetupActivity a, LinearLayout ex) {

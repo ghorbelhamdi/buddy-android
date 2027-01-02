@@ -430,6 +430,12 @@
     <string name="setup_face_anim_loop">Sempre</string>
     <string name="setup_face_anim_off">Desativada</string>
     <string name="setup_face_anim_note">Toca uma vez sempre que você desbloqueia o telefone, o tempo todo ou nunca. O tempo todo gasta mais bateria.</string>
+    <string name="setup_face_style">Estilo</string>
+    <string name="setup_face_style_plain">Simples</string>
+    <string name="setup_face_style_holo">Holograma</string>
+    <string name="setup_face_style_note">Como holograma, o Buddy flutua sobre uma luz azul, com uma linha de varredura e faíscas enquanto um agente trabalha.</string>
+    <string name="setup_bubble_ring">Círculos ao trabalhar</string>
+    <string name="setup_bubble_ring_info">Giram em torno do Buddy no balão enquanto um agente trabalha.</string>
     <string name="tool_call_log">Ler o registro de chamadas</string>
     <string name="tool_call_log_info">Chamadas recentes: quem, quando, quanto tempo; precisa do modo em segundo plano</string>
     <string name="tool_sms_list">Ler SMS</string>

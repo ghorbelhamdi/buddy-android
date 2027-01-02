@@ -338,6 +338,12 @@
     <string name="setup_face_anim_loop">सधैं</string>
     <string name="setup_face_anim_off">बन्द</string>
     <string name="setup_face_anim_note">हरेक पटक फोन अनलक गर्दा एक पटक, सधैं, वा कहिल्यै चल्दैन। सधैं ले बढी ब्याट्री खान्छ।</string>
+    <string name="setup_face_style">शैली</string>
+    <string name="setup_face_style_plain">सादा</string>
+    <string name="setup_face_style_holo">होलोग्राम</string>
+    <string name="setup_face_style_note">होलोग्राममा Buddy नीलो प्रकाशमाथि तैरिन्छ, र एजेन्टले काम गर्दा स्क्यान रेखा र झिल्का देखिन्छन्।</string>
+    <string name="setup_bubble_ring">काम गर्दा घेराहरू</string>
+    <string name="setup_bubble_ring_info">एजेन्टले काम गर्दा यी बबलमा Buddy को वरिपरि घुम्छन्।</string>
     <string name="tool_call_log">कल लग पढ्नुहोस्</string>
     <string name="tool_call_log_info">हालैका कलहरू: को, कहिले, कति लामो; ब्याकग्राउन्ड मोड चाहिन्छ</string>
     <string name="tool_sms_list">SMS पढ्नुहोस्</string>

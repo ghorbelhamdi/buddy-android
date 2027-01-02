@@ -1971,7 +1971,8 @@ final class Bubble extends Cards implements ChatHub.Listener {
         int[] loc = new int[2];
         face.getLocationOnScreen(loc);
         int cx = loc[0] + face.getWidth() / 2, cy = loc[1] + face.getHeight() / 2;
-        ((View) face.getParent()).animate().scaleX(1.12f).scaleY(1.12f).setDuration(160).start();
+        float grow = hologram() && (running || controlling) && !paused ? 1f : 1.12f; // (at work its rings reach the window's edge)
+        ((View) face.getParent()).animate().scaleX(grow).scaleY(grow).setDuration(160).start();
         menuOpen = true;
         radial.open(cx, cy, cx > screen().width() / 2, usable(), acts, () -> {
             ((View) face.getParent()).animate().scaleX(1f).scaleY(1f).setDuration(160).start();
@@ -3945,6 +3946,8 @@ final class Bubble extends Cards implements ChatHub.Listener {
         boolean paused = svc.paused();
         boolean fresh = activity != null && android.os.SystemClock.elapsedRealtime() - activityAt < ACTIVITY_MS;
         boolean browsing = fresh && activityBrowser && !controlling; // only the background browser: the phone is free
+        if (running) workedLast = hub.latestWorking();
+        else if (!working && !browsing) cheer();
         // working, but not on the screen (the background browser, Linux tools, thinking): the phone is the user's, so
         // the pill says so above the status and the ring is calm; on the screen (ControlIndicator) the look stays loud
         boolean background = !paused && !controlling && (running || browsing) && pendingConfirm == null;
@@ -4030,6 +4033,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
             pill.setVisibility(shown == null ? View.GONE : View.VISIBLE);
         }
         ring.setCalm(background);
+        if (liveFace != null) liveFace.setCalm(background);
         // in control: a solid accent pill, so it's clear not to touch the phone
         pill.setTextColor(controlling ? Ui.ON_ACCENT : Ui.TEXT);
         pill.setBackground(rounded(controlling ? Ui.ACCENT : Ui.BG, 18, Ui.ACCENT, 1));
@@ -4515,11 +4519,25 @@ final class Bubble extends Cards implements ChatHub.Listener {
         }
     };
 
-    /** Shows the drawing for this state, or the user's picture (issue #10) in every state, with its own shadow. */
+    /** Buddy's own face, or the user's still picture, moving: what shows unless Animation is off. */
+    private LiveFace liveFace;
+
+    /**
+     * Shows the drawing for this state, or the user's picture (issue #10) in every state, with its own shadow; either
+     * moves, unless Animation is off.
+     */
     private void showFace(int res) {
         faceRes = res;
         android.graphics.drawable.Drawable own = Face.bubble(svc);
-        if (own == null) face.setImageResource(res);
+        String play = Prefs.faceAnim(svc);
+        if (!"off".equals(play) && !(own instanceof android.graphics.drawable.Animatable)) {
+            if (liveFace == null || liveFace.picture != own) liveFace = new LiveFace(svc, own, () -> root.post(this::refreshStatus));
+            liveFace.show(res, "loop".equals(play), "holo".equals(Prefs.faceStyle(svc)), Prefs.bubbleRing(svc));
+            if (face.getDrawable() != liveFace) {
+                face.setImageDrawable(liveFace);
+                liveFace.start();
+            }
+        } else if (own == null) face.setImageResource(res);
         else if (face.getDrawable() != own) {
             face.setImageDrawable(own);
             // an animated picture (issue #68) plays as it comes on: once, or for good (Settings)
@@ -4529,7 +4547,40 @@ final class Bubble extends Cards implements ChatHub.Listener {
         if (face.getOutlineProvider() != outline) face.setOutlineProvider(outline);
     }
 
-    /** An animated picture on the bubble plays again from its start: the phone was just unlocked (issue #68). */
+    /** Buddy moves as a hologram now: at work it floats, with rings of its own. */
+    private boolean hologram() {
+        return liveFace != null && face.getDrawable() == liveFace && liveFace.hologram();
+    }
+
+    /** The chat (or sub-agent) that worked last, to know how it went once nothing works any more; null: seen to. */
+    private Sessions.Session workedLast;
+
+    /** Nothing works any more and the task went well (not stopped, no error): a smile (a picture wiggles) and two small hops. */
+    private void cheer() {
+        final Sessions.Session s = workedLast;
+        workedLast = null;
+        if (s == null) return;
+        root.postDelayed(() -> { // (Auto's next agent, or a message that waited, may go on at once)
+            Sessions.Session top = hub.topChat(s);
+            if (running || s.outcome != null || top.outcome != null || !sessions.all.contains(s) || Team.moreToCome(hub, top)) return;
+            if (faceRes != R.drawable.bubble_face || face.getDrawable() != liveFace || liveFace.still() || !"loop".equals(Prefs.faceAnim(svc))
+                    || expanded || faceDragging() || !face.isShown()) return;
+            liveFace.cheer();
+            ValueAnimator hop = ValueAnimator.ofFloat(0f, 2f);
+            hop.setDuration(720);
+            hop.setInterpolator(new android.view.animation.LinearInterpolator());
+            hop.addUpdateListener(a -> {
+                float t = (float) a.getAnimatedValue(), x = t % 1;
+                face.setTranslationY(t >= 2 ? 0 : -dp(t < 1 ? 7 : 4) * 4 * x * (1 - x));
+            });
+            hop.start();
+        }, 500);
+    }
+
+    /**
+     * The phone was just unlocked: an animated picture on the bubble plays again from its start (issue #68), and any other
+     * Buddy looks around.
+     */
     void replayFace() {
         if (face.getDrawable() instanceof android.graphics.drawable.Animatable) {
             android.graphics.drawable.Animatable a = (android.graphics.drawable.Animatable) face.getDrawable();
@@ -4543,14 +4594,17 @@ final class Bubble extends Cards implements ChatHub.Listener {
         showFace(faceRes);
         replayFace(); // (a new picture, or how it plays: from its start)
         if (!expanded && !showingList) renderCurrent();
+        else refreshStatus(); // (the circles)
     }
 
     private void setWorking(boolean on, boolean force) {
-        ring.setSpinning(on);
         // keep the fired-up / bracing face while the bubble is being dragged
         if (force || !faceDragging()) showFace(on ? R.drawable.bubble_face_thinking
                 : svc.paused() ? R.drawable.bubble_face_paused : R.drawable.bubble_face);
-        if (on && breathing == null) {
+        boolean holo = hologram();
+        ring.setSpinning(on && !holo && Prefs.bubbleRing(svc));
+        boolean breathe = on && !holo;
+        if (breathe && breathing == null) {
             breathing = ValueAnimator.ofFloat(1f, 0.9f);
             breathing.setDuration(750);
             breathing.setRepeatMode(ValueAnimator.REVERSE);
@@ -4561,7 +4615,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
                 face.setScaleY(s);
             });
             breathing.start();
-        } else if (!on && breathing != null) {
+        } else if (!breathe && breathing != null) {
             breathing.cancel();
             breathing = null;
             face.setScaleX(1f);

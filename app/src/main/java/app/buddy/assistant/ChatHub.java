@@ -3512,7 +3512,7 @@ final class ChatHub {
     }
 
     /** The working chat or sub-agent with the latest step: the one whose status the pill shows. */
-    private Sessions.Session latestWorking() {
+    Sessions.Session latestWorking() {
         Sessions.Session latest = null;
         for (Sessions.Session s : sessions.all)
             if (s.running && (latest == null || s.lastEventAt > latest.lastEventAt)) latest = s;

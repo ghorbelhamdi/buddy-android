@@ -355,6 +355,12 @@
     <string name="setup_face_anim_loop">항상</string>
     <string name="setup_face_anim_off">끄기</string>
     <string name="setup_face_anim_note">휴대전화 잠금을 해제할 때마다 한 번, 계속, 또는 재생하지 않습니다. 계속 재생하면 배터리를 더 씁니다.</string>
+    <string name="setup_face_style">스타일</string>
+    <string name="setup_face_style_plain">단순</string>
+    <string name="setup_face_style_holo">홀로그램</string>
+    <string name="setup_face_style_note">홀로그램에서는 Buddy가 푸른 빛 위에 떠 있고, 에이전트가 작업하는 동안 스캔 선과 불꽃이 나타납니다.</string>
+    <string name="setup_bubble_ring">작업 중 원</string>
+    <string name="setup_bubble_ring_info">에이전트가 작업하는 동안 버블의 Buddy 주위를 돕니다.</string>
     <string name="tool_call_log">통화 기록 읽기</string>
     <string name="tool_call_log_info">최근 통화: 누구, 언제, 얼마나; 백그라운드 모드가 필요합니다</string>
     <string name="tool_sms_list">SMS 읽기</string>

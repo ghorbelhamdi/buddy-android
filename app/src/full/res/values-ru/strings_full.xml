@@ -430,6 +430,12 @@
     <string name="setup_face_anim_loop">Всегда</string>
     <string name="setup_face_anim_off">Выкл.</string>
     <string name="setup_face_anim_note">Проигрывается один раз при каждой разблокировке телефона, постоянно или никогда. Постоянно — больше расход батареи.</string>
+    <string name="setup_face_style">Стиль</string>
+    <string name="setup_face_style_plain">Простой</string>
+    <string name="setup_face_style_holo">Голограмма</string>
+    <string name="setup_face_style_note">Как голограмма Buddy парит над синим светом, а пока агент работает, видны линия сканирования и искры.</string>
+    <string name="setup_bubble_ring">Круги во время работы</string>
+    <string name="setup_bubble_ring_info">Вращаются вокруг Buddy на пузырьке, пока агент работает.</string>
     <string name="tool_call_log">Читать журнал звонков</string>
     <string name="tool_call_log_info">Недавние звонки: кто, когда, как долго; нужен фоновый режим</string>
     <string name="tool_sms_list">Читать SMS</string>

@@ -355,6 +355,12 @@
     <string name="setup_face_anim_loop">Her zaman</string>
     <string name="setup_face_anim_off">Kapalı</string>
     <string name="setup_face_anim_note">Telefonun kilidini her açışınızda bir kez, sürekli ya da hiç oynatılır. Sürekli oynatmak daha çok pil harcar.</string>
+    <string name="setup_face_style">Stil</string>
+    <string name="setup_face_style_plain">Sade</string>
+    <string name="setup_face_style_holo">Hologram</string>
+    <string name="setup_face_style_note">Hologram olarak Buddy mavi bir ışığın üzerinde süzülür; bir ajan çalışırken tarama çizgisi ve kıvılcımlar görünür.</string>
+    <string name="setup_bubble_ring">Çalışırken daireler</string>
+    <string name="setup_bubble_ring_info">Bir ajan çalışırken baloncuktaki Buddy\'nin etrafında dönerler.</string>
     <string name="tool_call_log">Arama kaydını okuma</string>
     <string name="tool_call_log_info">Son aramalar: kim, ne zaman, ne kadar; arka plan modu gerekir</string>
     <string name="tool_sms_list">SMS okuma</string>

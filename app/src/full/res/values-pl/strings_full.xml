@@ -355,6 +355,12 @@
     <string name="setup_face_anim_loop">Zawsze</string>
     <string name="setup_face_anim_off">Wyłączona</string>
     <string name="setup_face_anim_note">Odtwarza się raz przy każdym odblokowaniu telefonu, cały czas albo wcale. Cały czas zużywa więcej baterii.</string>
+    <string name="setup_face_style">Styl</string>
+    <string name="setup_face_style_plain">Prosty</string>
+    <string name="setup_face_style_holo">Hologram</string>
+    <string name="setup_face_style_note">Jako hologram Buddy unosi się nad niebieskim światłem, z linią skanowania i iskrami, gdy agent pracuje.</string>
+    <string name="setup_bubble_ring">Kręgi podczas pracy</string>
+    <string name="setup_bubble_ring_info">Obracają się wokół Buddy\'ego na dymku, gdy agent pracuje.</string>
     <string name="tool_call_log">Czytanie rejestru połączeń</string>
     <string name="tool_call_log_info">Ostatnie połączenia: kto, kiedy, jak długo; wymaga trybu w tle</string>
     <string name="tool_sms_list">Czytanie SMS-ów</string>

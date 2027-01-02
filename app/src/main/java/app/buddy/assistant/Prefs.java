@@ -713,9 +713,27 @@ final class Prefs {
         sp(c).edit().putString("face", face).apply();
     }
 
-    /** An animated picture on the bubble (issue #68): "loop" (the default), "once" each time the phone is unlocked, or "off". */
+    /** How Buddy moves on the bubble (its own face, a picture, an animated one of issue #68): "loop" (the default), "once" each time the phone is unlocked, or "off". */
     static String faceAnim(Context c) {
         return sp(c).getString("face_anim", "loop");
+    }
+
+    /** How Buddy looks as it moves on the bubble: "plain" (the default), or "holo", a hologram. */
+    static String faceStyle(Context c) {
+        return sp(c).getString("face_style", "plain");
+    }
+
+    static void setFaceStyle(Context c, String style) {
+        sp(c).edit().putString("face_style", style).apply();
+    }
+
+    /** Circles turn around Buddy on the bubble while an agent works. */
+    static boolean bubbleRing(Context c) {
+        return sp(c).getBoolean("bubble_ring", true);
+    }
+
+    static void setBubbleRing(Context c, boolean on) {
+        sp(c).edit().putBoolean("bubble_ring", on).apply();
     }
 
     static void setFaceAnim(Context c, String play) {

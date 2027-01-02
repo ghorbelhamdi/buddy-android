@@ -430,6 +430,12 @@
     <string name="setup_face_anim_loop">Завжди</string>
     <string name="setup_face_anim_off">Вимк.</string>
     <string name="setup_face_anim_note">Програється один раз під час кожного розблокування телефона, постійно або ніколи. Постійно — більша витрата батареї.</string>
+    <string name="setup_face_style">Стиль</string>
+    <string name="setup_face_style_plain">Простий</string>
+    <string name="setup_face_style_holo">Голограма</string>
+    <string name="setup_face_style_note">Як голограма Buddy ширяє над синім світлом, а поки агент працює, видно лінію сканування й іскри.</string>
+    <string name="setup_bubble_ring">Кола під час роботи</string>
+    <string name="setup_bubble_ring_info">Обертаються навколо Buddy на бульбашці, поки агент працює.</string>
     <string name="tool_call_log">Читати журнал дзвінків</string>
     <string name="tool_call_log_info">Нещодавні дзвінки: хто, коли, як довго; потрібен фоновий режим</string>
     <string name="tool_sms_list">Читати SMS</string>

@@ -609,7 +609,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             change.setOnClickListener(v -> pickFace());
             ap.addView(change, wrap());
         }
-        if (own && Face.animated(this)) fullRows("face", ap); // how an animated picture plays on the bubble
+        fullRows("face", ap); // how it moves on the bubble
         addCard(ap);
         LinearLayout th = card();
         th.addView(switchRow(this, getString(R.string.setup_thinking_open), getString(R.string.setup_thinking_open_info),

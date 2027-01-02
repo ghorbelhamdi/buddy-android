@@ -420,6 +420,12 @@
     <string name="setup_face_anim_loop">Toujours</string>
     <string name="setup_face_anim_off">Désactivée</string>
     <string name="setup_face_anim_note">Se joue une fois à chaque déverrouillage, en continu ou jamais. En continu consomme plus de batterie.</string>
+    <string name="setup_face_style">Style</string>
+    <string name="setup_face_style_plain">Simple</string>
+    <string name="setup_face_style_holo">Hologramme</string>
+    <string name="setup_face_style_note">En hologramme, Buddy flotte au-dessus d\'une lumière bleue, avec une ligne de balayage et des étincelles quand un agent travaille.</string>
+    <string name="setup_bubble_ring">Cercles pendant le travail</string>
+    <string name="setup_bubble_ring_info">Ils tournent autour de Buddy sur la bulle quand un agent travaille.</string>
     <string name="tool_call_log">Lire le journal d\'appels</string>
     <string name="tool_call_log_info">Appels récents : qui, quand, combien de temps ; nécessite le mode arrière-plan</string>
     <string name="tool_sms_list">Lire les SMS</string>
