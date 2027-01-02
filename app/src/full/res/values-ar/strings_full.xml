@@ -235,8 +235,8 @@
     <string name="setup_voice_cards">الرد على البطاقات بالصوت</string>
     <string name="setup_voice_cards_info">بعد قراءة البطاقة بصوت عالٍ يستمع Buddy: قل «موافق» أو «رفض»، أو الخيار الذي تريده. يتطلب تشغيل «قراءة الردود بصوت عالٍ». لا يعمل والهاتف مقفل. يمكن لأي شخص على مسمع أن يجيب.</string>
     <string name="setup_voice_cards_short">يمكن لأي شخص يسمعك أن يجيب</string>
-    <string name="voice_card_approval">يحتاج Buddy إلى موافقتك. %1$s</string>
-    <string name="voice_card_question">يسأل Buddy: %1$s الخيارات: %2$s</string>
+    <string name="voice_card_approval">يحتاج %2$s إلى موافقتك. %1$s</string>
+    <string name="voice_card_question">يسأل %3$s: %1$s الخيارات: %2$s</string>
     <string name="voice_card_hint">قل موافق أو رفض.</string>
     <string name="voice_card_yes">موافق,أوافق,نعم,تمام,أوكي,نفّذ,نفذ</string>
     <string name="voice_card_no">رفض,أرفض,لا,توقف,إلغاء,ألغِ</string>

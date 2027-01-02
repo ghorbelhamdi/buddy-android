@@ -236,8 +236,8 @@
     <string name="setup_voice_cards">Odpowiadaj na karty głosem</string>
     <string name="setup_voice_cards_info">Po odczytaniu karty na głos Buddy słucha: powiedz „zatwierdź” albo „odrzuć”, albo wybraną opcję. Wymaga opcji „Czytaj odpowiedzi na głos”. Nie działa przy zablokowanym telefonie. Odpowiedzieć może każdy, kto jest w zasięgu głosu.</string>
     <string name="setup_voice_cards_short">Odpowiedzieć może każdy, kto jest w pobliżu</string>
-    <string name="voice_card_approval">Buddy potrzebuje twojej zgody. %1$s</string>
-    <string name="voice_card_question">Buddy pyta: %1$s Opcje: %2$s</string>
+    <string name="voice_card_approval">%2$s potrzebuje twojej zgody. %1$s</string>
+    <string name="voice_card_question">%3$s pyta: %1$s Opcje: %2$s</string>
     <string name="voice_card_hint">Powiedz zatwierdź albo odrzuć.</string>
     <string name="voice_card_yes">zatwierdź,zatwierdzam,tak,okej,ok,dobrze,zrób to</string>
     <string name="voice_card_no">odrzuć,odrzucam,nie,stop,anuluj</string>

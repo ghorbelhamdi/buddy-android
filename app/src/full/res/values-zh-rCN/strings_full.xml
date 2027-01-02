@@ -307,8 +307,8 @@
     <string name="setup_voice_cards">用语音回答卡片</string>
     <string name="setup_voice_cards_info">朗读卡片后，Buddy 会聆听：说“批准”或“拒绝”，或者说出你要的选项。需要开启“朗读回复”。手机锁定时不可用。听得到的人都可以回答。</string>
     <string name="setup_voice_cards_short">听得到的人都可以回答</string>
-    <string name="voice_card_approval">Buddy 需要你的确认。%1$s</string>
-    <string name="voice_card_question">Buddy 问：%1$s 选项：%2$s</string>
+    <string name="voice_card_approval">%2$s 需要你的确认。%1$s</string>
+    <string name="voice_card_question">%3$s 问：%1$s 选项：%2$s</string>
     <string name="voice_card_hint">请说批准或拒绝。</string>
     <string name="voice_card_yes">批准,同意,是,好,好的,可以,ok</string>
     <string name="voice_card_no">拒绝,不,不要,不行,停,取消</string>

@@ -137,7 +137,7 @@
     <string name="main_empty_title">Чатов пока нет</string>
     <!-- "New chat" = the button (main_new_chat). -->
     <string name="main_empty_text">Нажмите «Новый чат» и напишите, что нужно сделать, например: спланируй выходные в Лиссабоне.</string>
-    <string name="main_empty_lead">Скажите Buddy своими словами, что вам нужно.</string>
+    <string name="main_empty_lead">Скажите своими словами, что вам нужно, и %1$s возьмётся за дело.</string>
     <string name="main_empty_try">Попробуйте, например</string>
     <string name="main_try_calendar">Что у меня завтра в календаре?</string>
     <string name="main_try_quiet">Включи режим «Не беспокоить» до 8</string>
@@ -250,7 +250,7 @@
     <string name="control_channel_description">Показывается в строке состояния, пока агент управляет телефоном.</string>
     <!-- Notification button, verb: stops the agent and gives the phone back to the user. -->
     <string name="control_stop">Остановить</string>
-    <string name="work_title">Buddy работает в фоне</string>
+    <string name="work_title">%1$s работает в фоне</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -326,7 +326,7 @@
     <string name="chat_allowed_kept">Сохраняются для расписания этого чата: эти приложения остаются разрешёнными для запусков по расписанию, пока вы не удалите их или расписание.</string>
     <string name="chat_allowed_add">Добавить приложение</string>
     <string name="chat_allowed_remove">Убрать %1$s</string>
-    <string name="run_end_done">%1$s закончил</string>
+    <string name="run_end_done">%1$s: готово</string>
     <string name="run_end_stopped">%1$s остановлен</string>
     <string name="run_end_failed">У %1$s возникла проблема</string>
     <string name="notice_reply">Ответить</string>
@@ -392,7 +392,7 @@
     <!-- Read by TalkBack for the paperclip button. -->
     <string name="chat_attach_description">Прикрепить фото или файл</string>
     <!-- Hint in the message box. %1$s = agent name (Claude Code, Codex, OpenCode). -->
-    <string name="chat_input_hint">Спросите %1$s…</string>
+    <string name="chat_input_hint">Сообщение: %1$s…</string>
     <plurals name="chat_input_hint_team">
         <item quantity="one">Спросите %d участника…</item>
         <item quantity="few">Спросите %d участников…</item>
@@ -440,7 +440,7 @@
     <!-- "Settings → Voice" = the Voice section of Buddy's Settings tab; use the same names as there. -->
     <string name="chat_speak_in_help">Выберите языки в разделе «Настройки» → «Голос».</string>
     <string name="live_option">Живой голос</string>
-    <string name="live_option_sub">Говорите с %1$s вслух. Он отвечает голосом ChatGPT и действует на телефоне в этом чате.</string>
+    <string name="live_option_sub">Разговор вслух: %1$s отвечает голосом ChatGPT и действует на телефоне в этом чате.</string>
     <string name="live_label">В эфире</string>
     <string name="live_end">Завершить</string>
     <string name="live_connecting">Подключение…</string>
@@ -450,9 +450,9 @@
     <string name="live_ended_screen_off">экран погас</string>
     <string name="live_ended_paused">Buddy приостановлен</string>
     <string name="live_ended_idle">5 минут ничего не было сказано</string>
-    <string name="live_notification_title">Живой голос с %1$s</string>
+    <string name="live_notification_title">Живой голос: %1$s</string>
     <string name="live_mic_busy">Живой голос использует микрофон. Сначала завершите его.</string>
-    <string name="live_hint">Новое: говорите с %1$s вживую</string>
+    <string name="live_hint">Новое: живой разговор, отвечает %1$s</string>
     <string name="live_status_listening">Слушаю…</string>
     <string name="live_status_thinking">Думаю…</string>
     <string name="live_status_working">Работаю над этим…</string>
@@ -1071,6 +1071,8 @@
     <string name="setup_surface">Фон</string>
     <!-- "Warm" and "Black" are options of the Surface picker: use the same words as those options. -->
     <string name="setup_surface_note">«Тёплый» — исходный оттенок Buddy. «Чёрный» (настоящий чёрный) действует только в тёмной теме.</string>
+    <string name="setup_name">Как вы называете Buddy</string>
+    <string name="setup_name_info">Это имя используют чаты, голос и уведомления. Само приложение по-прежнему называется Buddy.</string>
     <string name="setup_face">Внешний вид Buddy</string>
     <string name="setup_face_buddy">Оригинал</string>
     <string name="setup_face_picture">Своё изображение</string>
@@ -1187,7 +1189,7 @@
     <string name="voice_server_save">Сохранить и прослушать</string>
     <string name="voice_server_failed">Ваш сервер речи не смог это прочитать: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
-    <string name="setup_voice_sample">Hello! Привет, я Buddy. Вот так звучит мой голос.</string>
+    <string name="setup_voice_sample">Hello! Привет, я %1$s. Вот так звучит мой голос.</string>
     <string name="setup_languages">Ваши языки</string>
     <string name="setup_languages_default">Язык по умолчанию</string>
     <string name="setup_languages_pick">Выберите языки, на которых вы говорите.</string>

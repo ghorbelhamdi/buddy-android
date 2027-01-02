@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Reanudar</string>
-    <string name="control_title">Buddy está usando tu teléfono</string>
+    <string name="control_title">%1$s está usando tu teléfono</string>
     <!-- "Stop" is the notification's button (control_stop): use the same word. -->
     <string name="control_text">No toques la pantalla hasta que termine, o toca Detener para tomar el control.</string>
     <string name="pause_call_ended_title">Llamada finalizada · Buddy está en pausa</string>

@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Devam et</string>
-    <string name="control_title">Buddy telefonunuzu kullanıyor</string>
+    <string name="control_title">%1$s telefonunuzu kullanıyor</string>
     <string name="control_text">İşlem bitene kadar ekrana dokunmayın ya da kontrolü almak için Durdur düğmesine dokunun.</string>
     <string name="pause_call_ended_title">Arama bitti · Buddy duraklatıldı</string>
     <string name="pause_call_ended_text">Göreve devam etmek için dokunun</string>

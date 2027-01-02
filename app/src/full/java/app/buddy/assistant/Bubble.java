@@ -368,7 +368,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
         titles.setPaddingRelative(dp(4), dp(2), dp(4), dp(2));
         titles.setOnClickListener(v -> toggleSessionList());
         header = new TextView(svc);
-        header.setText("Buddy");
+        header.setText(Prefs.assistant(svc));
         header.setTextColor(Ui.TEXT);
         header.setTypeface(Ui.sans(svc, 600));
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
@@ -704,7 +704,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
         Ui.caret(field);
         field.onImages(this::pasteImages); // from the keyboard's clipboard, say (issue #6)
         input = field;
-        input.setHint(svc.getString(R.string.chat_input_hint, "Buddy")); // (the chat's, once it is loaded: paintHint)
+        input.setHint(svc.getString(R.string.chat_input_hint, Prefs.assistantShown(svc))); // (the chat's, once it is loaded: paintHint)
         input.setHintTextColor(Ui.MUTED);
         input.setTextColor(Ui.TEXT);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -3597,8 +3597,9 @@ final class Bubble extends Cards implements ChatHub.Listener {
             }, 500);
             return;
         }
-        String said = card.options == null ? svc.getString(R.string.voice_card_approval, card.text)
-                : svc.getString(R.string.voice_card_question, card.text, android.text.TextUtils.join(", ", card.options));
+        String said = card.options == null ? svc.getString(R.string.voice_card_approval, card.text, Prefs.assistant(svc))
+                : svc.getString(R.string.voice_card_question, card.text, android.text.TextUtils.join(", ", card.options),
+                        Prefs.assistant(svc));
         final boolean answer = Prefs.voiceCards(svc);
         if (answer && card.options == null) said += " " + svc.getString(R.string.voice_card_hint);
         Voice.speak(svc, said);

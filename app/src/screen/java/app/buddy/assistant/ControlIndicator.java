@@ -105,7 +105,7 @@ final class ControlIndicator {
         extras.putBoolean("android.requestPromotedOngoing", true);
         Notification.Builder b = new Notification.Builder(svc, RunNotices.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(svc.getString(R.string.control_title))
+                .setContentTitle(svc.getString(R.string.control_title, Prefs.assistantShown(svc)))
                 .setContentText(svc.getString(R.string.control_text))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -113,7 +113,8 @@ final class ControlIndicator {
                 .setContentIntent(open)
                 .addExtras(extras)
                 .addAction(new Notification.Action.Builder(null, svc.getString(R.string.control_stop), stop).build());
-        if (android.os.Build.VERSION.SDK_INT >= 36) b.setShortCriticalText("Buddy");
+        String name = Prefs.assistant(svc); // (the chip has room for about seven letters)
+        if (android.os.Build.VERSION.SDK_INT >= 36) b.setShortCriticalText(name.length() > 7 ? "Buddy" : name);
         svc.onChipNotice(b);
         try {
             nm.notify(NOTIFICATION_ID, b.build());

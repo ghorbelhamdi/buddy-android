@@ -107,7 +107,7 @@
     <string name="main_card_answer">Antworten</string>
     <string name="main_empty_title">Noch keine Chats</string>
     <string name="main_empty_text">Tippe auf „Neuer Chat“ und sag, was erledigt werden soll, zum Beispiel: Plane ein Wochenende in Lissabon.</string>
-    <string name="main_empty_lead">Sag Buddy in deinen eigenen Worten, was du brauchst.</string>
+    <string name="main_empty_lead">Sag %1$s in deinen eigenen Worten, was du brauchst.</string>
     <string name="main_empty_try">Probier etwas davon</string>
     <string name="main_try_calendar">Was steht morgen in meinem Kalender?</string>
     <string name="main_try_quiet">Schalte „Bitte nicht stören“ bis 8 Uhr ein</string>
@@ -196,7 +196,7 @@
     <string name="control_channel_name">Buddy bedient dein Smartphone</string>
     <string name="control_channel_description">Wird in der Statusleiste angezeigt, während ein Agent das Smartphone bedient.</string>
     <string name="control_stop">Stoppen</string>
-    <string name="work_title">Buddy arbeitet im Hintergrund</string>
+    <string name="work_title">%1$s arbeitet im Hintergrund</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -831,6 +831,8 @@
     <string name="setup_accent">Akzentfarbe</string>
     <string name="setup_surface">Hintergrund</string>
     <string name="setup_surface_note">Warm ist der ursprüngliche Farbton von Buddy. Schwarz (echtes Schwarz) gilt nur im dunklen Modus.</string>
+    <string name="setup_name">So nennst du Buddy</string>
+    <string name="setup_name_info">Chats, Stimme und Benachrichtigungen verwenden diesen Namen. Die App selbst heißt weiter Buddy.</string>
     <string name="setup_face">Buddys Aussehen</string>
     <string name="setup_face_buddy">Original</string>
     <string name="setup_face_picture">Eigenes Bild</string>
@@ -940,7 +942,7 @@
     <string name="voice_server_remove_title">Deinen Sprachserver entfernen?</string>
     <string name="voice_server_save">Speichern und anhören</string>
     <string name="voice_server_failed">Dein Sprachserver konnte das nicht vorlesen: %1$s</string>
-    <string name="setup_voice_sample">Bonjour ! Hallo, ich bin Buddy. So klinge ich.</string>
+    <string name="setup_voice_sample">Bonjour ! Hallo, ich bin %1$s. So klinge ich.</string>
     <string name="setup_languages">Deine Sprachen</string>
     <string name="setup_languages_default">Standardsprache</string>
     <string name="setup_languages_pick">Wähle die Sprachen, die du sprichst.</string>

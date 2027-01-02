@@ -141,7 +141,7 @@
     <string name="main_empty_title">Chưa có cuộc trò chuyện nào</string>
     <!-- "New chat" = the button (main_new_chat). -->
     <string name="main_empty_text">Nhấn Trò chuyện mới và nói việc bạn muốn làm, ví dụ: lên kế hoạch cho một cuối tuần ở Lisbon.</string>
-    <string name="main_empty_lead">Hãy nói với Buddy điều bạn cần, bằng lời của bạn.</string>
+    <string name="main_empty_lead">Hãy nói với %1$s điều bạn cần, bằng lời của bạn.</string>
     <string name="main_empty_try">Thử một trong những câu này</string>
     <string name="main_try_calendar">Ngày mai lịch của tôi có gì?</string>
     <string name="main_try_quiet">Bật Không làm phiền đến 8 giờ</string>
@@ -254,7 +254,7 @@
     <string name="control_channel_description">Hiện trên thanh trạng thái khi agent đang điều khiển điện thoại.</string>
     <!-- Notification button, verb: stops the agent and gives the phone back to the user. -->
     <string name="control_stop">Dừng</string>
-    <string name="work_title">Buddy đang làm việc trong nền</string>
+    <string name="work_title">%1$s đang làm việc trong nền</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -1103,6 +1103,8 @@
     <string name="setup_surface">Nền</string>
     <!-- "Warm" and "Black" are options of the Surface picker: use the same words as those options. -->
     <string name="setup_surface_note">Ấm là tông màu gốc của Buddy. Đen (đen tuyền) chỉ áp dụng ở chế độ tối.</string>
+    <string name="setup_name">Tên bạn gọi Buddy</string>
+    <string name="setup_name_info">Các cuộc trò chuyện, giọng nói và thông báo dùng tên này. Bản thân ứng dụng vẫn tên là Buddy.</string>
     <!-- Setting: Buddy's face on the floating bubble and next to its replies. Title above two short choices. -->
     <string name="setup_face">Diện mạo của Buddy</string>
     <!-- Choice: Buddy's own drawn face. Keep it short. -->
@@ -1222,7 +1224,7 @@
     <string name="voice_server_save">Lưu và nghe thử</string>
     <string name="voice_server_failed">Máy chủ giọng nói của bạn không đọc được nội dung này: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
-    <string name="setup_voice_sample">Bonjour ! Xin chào, mình là Buddy. Giọng mình nghe thế này đây.</string>
+    <string name="setup_voice_sample">Bonjour ! Xin chào, mình là %1$s. Giọng mình nghe thế này đây.</string>
     <string name="setup_languages">Ngôn ngữ của bạn</string>
     <string name="setup_languages_default">Ngôn ngữ mặc định</string>
     <string name="setup_languages_pick">Chọn các ngôn ngữ bạn nói.</string>

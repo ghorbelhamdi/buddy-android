@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Tiếp tục</string>
-    <string name="control_title">Buddy đang dùng điện thoại của bạn</string>
+    <string name="control_title">%1$s đang dùng điện thoại của bạn</string>
     <!-- "Stop" is the notification's button (control_stop): use the same word. -->
     <string name="control_text">Đừng chạm vào màn hình cho đến khi xong, hoặc nhấn Dừng để tự làm.</string>
     <string name="pause_call_ended_title">Cuộc gọi đã kết thúc · Buddy đang tạm dừng</string>

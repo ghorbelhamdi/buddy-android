@@ -236,8 +236,8 @@
     <string name="setup_voice_cards">Kaarten met je stem beantwoorden</string>
     <string name="setup_voice_cards_info">Nadat een kaart is voorgelezen, luistert Buddy: zeg ‘goedkeuren’ of ‘weigeren’, of de optie die je wilt. Vereist ‘Antwoorden voorlezen’. Niet als de telefoon vergrendeld is. Iedereen binnen gehoorsafstand kan antwoorden.</string>
     <string name="setup_voice_cards_short">Iedereen binnen gehoorsafstand kan antwoorden</string>
-    <string name="voice_card_approval">Buddy heeft je OK nodig. %1$s</string>
-    <string name="voice_card_question">Buddy vraagt: %1$s Opties: %2$s</string>
+    <string name="voice_card_approval">%2$s heeft je OK nodig. %1$s</string>
+    <string name="voice_card_question">%3$s vraagt: %1$s Opties: %2$s</string>
     <string name="voice_card_hint">Zeg goedkeuren of weigeren.</string>
     <string name="voice_card_yes">goedkeuren,goedgekeurd,ja,oké,ok,ga door,doe maar</string>
     <string name="voice_card_no">weigeren,geweigerd,nee,stop,annuleren,niet doen</string>

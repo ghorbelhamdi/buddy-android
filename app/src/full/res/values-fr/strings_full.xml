@@ -297,8 +297,8 @@
     <string name="setup_voice_cards">Répondre aux cartes à la voix</string>
     <string name="setup_voice_cards_info">Après la lecture d\'une carte, Buddy écoute : dites « approuver » ou « refuser », ou l\'option voulue. Nécessite « Lire les réponses à voix haute ». Pas quand le téléphone est verrouillé. Toute personne à portée de voix pourrait répondre.</string>
     <string name="setup_voice_cards_short">Toute personne à portée de voix pourrait répondre</string>
-    <string name="voice_card_approval">Buddy a besoin de votre accord. %1$s</string>
-    <string name="voice_card_question">Buddy demande : %1$s Options : %2$s</string>
+    <string name="voice_card_approval">%2$s a besoin de votre accord. %1$s</string>
+    <string name="voice_card_question">%3$s demande : %1$s Options : %2$s</string>
     <string name="voice_card_hint">Dites approuver ou refuser.</string>
     <string name="voice_card_yes">approuver,approuve,approuvé,oui,ok,d\'accord,vas-y,oui s\'il te plaît,oui s\'il vous plaît</string>
     <string name="voice_card_no">refuser,refuse,refusé,non,stop,annuler,annule</string>

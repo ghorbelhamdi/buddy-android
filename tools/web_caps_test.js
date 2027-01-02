@@ -314,7 +314,8 @@ function phone(app, t) {
       tools: [link(t.tools_title, '', 'toolList'), link(t.skills_title, '', 'skills'), link(t.mcp_title, '', 'servers'),
         link(t.web_title, t.web_row, 'devices'), act('Turn off', 'disconnect')],
       skills: [form('Write one', 'skill')], servers: [form('Add one', 'server'), form('Key', 'server', 's1')],
-      appearance: [pick(t.setup_theme_mode, 'mode', ['dark', 'light']), row('Colour', '#4F8BFF', {form: 'colour', id: 'hex'})],
+      appearance: [pick(t.setup_theme_mode, 'mode', ['dark', 'light']), row('Colour', '#4F8BFF', {form: 'colour', id: 'hex'}),
+        row('What you call Buddy', 'Buddy', {form: 'name', id: 'name', name: ''})],
       about: [link(t.backup_title, t.backup_row, 'backup'), link(t.storage_title, t.storage_row, 'storage'),
         row('Guide', '', {url: 'https://example.org'}), row('Buddy', '2.9.1')],
       backup: [act(t.backup_title, 'make')], storage: [link('Compare the moons', '1 MB', 'space.moons')]

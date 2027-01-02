@@ -460,6 +460,11 @@ final class Sessions {
             return Account.nameOf(backend);
         }
 
+        /** Who the user talks to here: the name they gave the assistant, else its agent's (a member of a team has its own). */
+        String calledName(Context c) {
+            return parent.isEmpty() && !Prefs.assistantName(c).isEmpty() ? Prefs.assistantShown(c) : brainName();
+        }
+
         String label() {
             return title.isEmpty() ? BuddyApp.str(R.string.session_new_chat, brainName()) : title;
         }

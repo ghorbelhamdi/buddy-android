@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Lanjutkan</string>
-    <string name="control_title">Buddy sedang menggunakan ponsel Anda</string>
+    <string name="control_title">%1$s sedang menggunakan ponsel Anda</string>
     <!-- "Stop" is the notification's button (control_stop): use the same word. -->
     <string name="control_text">Jangan sentuh layar sampai selesai, atau ketuk Hentikan untuk mengambil alih.</string>
     <string name="pause_call_ended_title">Panggilan berakhir · Buddy dijeda</string>

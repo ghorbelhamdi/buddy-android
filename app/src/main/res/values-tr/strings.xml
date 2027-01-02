@@ -110,7 +110,7 @@
     <string name="main_card_answer">Yanıtla</string>
     <string name="main_empty_title">Henüz sohbet yok</string>
     <string name="main_empty_text">Yeni sohbet düğmesine dokunun ve ne yapılmasını istediğinizi yazın, örneğin: Lizbon\'da bir hafta sonu planla.</string>
-    <string name="main_empty_lead">Neye ihtiyacınız olduğunu Buddy\'ye kendi sözlerinizle anlatın.</string>
+    <string name="main_empty_lead">Neye ihtiyacınız olduğunu kendi sözlerinizle anlatın, %1$s ilgilensin.</string>
     <string name="main_empty_try">Bunlardan birini deneyin</string>
     <string name="main_try_calendar">Yarın takvimimde ne var?</string>
     <string name="main_try_quiet">Saat 8\'e kadar Rahatsız Etme\'yi aç</string>
@@ -199,7 +199,7 @@
     <string name="control_channel_name">Buddy telefonunuzu kullanıyor</string>
     <string name="control_channel_description">Bir ajan telefonu kullanırken durum çubuğunda görünür.</string>
     <string name="control_stop">Durdur</string>
-    <string name="work_title">Buddy arka planda çalışıyor</string>
+    <string name="work_title">%1$s arka planda çalışıyor</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -834,6 +834,8 @@
     <string name="setup_accent">Vurgu rengi</string>
     <string name="setup_surface">Yüzey</string>
     <string name="setup_surface_note">Sıcak, Buddy\'nin orijinal tonudur. Siyah (tam siyah) yalnızca koyu modda uygulanır.</string>
+    <string name="setup_name">Buddy\'ye verdiğiniz ad</string>
+    <string name="setup_name_info">Sohbetler, ses ve bildirimler bu adı kullanır. Uygulamanın adı yine Buddy\'dir.</string>
     <string name="setup_face">Buddy\'nin görünümü</string>
     <string name="setup_face_buddy">Orijinal</string>
     <string name="setup_face_picture">Kendi resmin</string>
@@ -943,7 +945,7 @@
     <string name="voice_server_remove_title">Konuşma sunucunuz kaldırılsın mı?</string>
     <string name="voice_server_save">Kaydet ve dinle</string>
     <string name="voice_server_failed">Konuşma sunucunuz bunu okuyamadı: %1$s</string>
-    <string name="setup_voice_sample">Bonjour ! Merhaba, ben Buddy. Sesim böyle.</string>
+    <string name="setup_voice_sample">Bonjour ! Merhaba, ben %1$s. Sesim böyle.</string>
     <string name="setup_languages">Dilleriniz</string>
     <string name="setup_languages_default">Varsayılan dil</string>
     <string name="setup_languages_pick">Konuştuğunuz dilleri seçin.</string>

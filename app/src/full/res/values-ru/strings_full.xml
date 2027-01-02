@@ -307,8 +307,8 @@
     <string name="setup_voice_cards">Отвечать на карточки голосом</string>
     <string name="setup_voice_cards_info">После того как карточка прочитана вслух, Buddy слушает: скажите «одобрить» или «отклонить» либо нужный вариант. Требуется «Читать ответы вслух». Не работает на заблокированном телефоне. Ответить может любой, кто находится рядом.</string>
     <string name="setup_voice_cards_short">Ответить сможет любой, кто рядом и слышит</string>
-    <string name="voice_card_approval">Buddy нужно ваше подтверждение. %1$s</string>
-    <string name="voice_card_question">Buddy спрашивает: %1$s Варианты: %2$s</string>
+    <string name="voice_card_approval">%2$s ждёт вашего подтверждения. %1$s</string>
+    <string name="voice_card_question">%3$s спрашивает: %1$s Варианты: %2$s</string>
     <string name="voice_card_hint">Скажите одобрить или отклонить.</string>
     <string name="voice_card_yes">одобрить,одобряю,да,окей,ок,хорошо,давай</string>
     <string name="voice_card_no">отклонить,отклоняю,нет,стоп,отмена,отменить</string>

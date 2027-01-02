@@ -156,13 +156,21 @@ final class Helper {
 
     /**
      * What goes in at the marks of the agents' instructions (PromptParts): what the screen's layer says while agents can
-     * use the screen (screen false: as if they couldn't), and the address of this app's guide.
+     * use the screen (screen false: as if they couldn't), the address of this app's guide, and the user's name for the
+     * assistant.
      */
     private static Map<String, String> parts(Context c, boolean screen) {
         BuddyCore core = BuddyCore.get();
         ScreenLayer layer = core == null ? null : core.screen();
         Map<String, String> parts = PromptParts.blocks(screen && layer != null && layer.ready() ? layer.prompt(c) : null);
         parts.put("guide", Edition.GUIDE_URL);
+        String name = Prefs.assistantName(c);
+        if (!name.isEmpty()) {
+            parts.put("name", name);
+            parts.put("called", "- The user named you " + name + ": answer to that name and use it for yourself (a member of a team "
+                    + "keeps the name it has there). The app you run in is still called Buddy; what these instructions say "
+                    + "Buddy does, the app does.");
+        }
         // (a lite chat is told of the browser's tools only while it has them)
         if (!Browser.available(c) && !parts.containsKey("lite-browser")) parts.put("lite-browser", "");
         return parts;
@@ -191,6 +199,10 @@ final class Helper {
             if (Browser.available(c)) screen += "\n" + PromptParts.added(asset(c, "linux/browser-prompt.md"), with, without);
             put(c, "root/.buddy/screen-prompt.md", screen + "\n", 0600);
         }
+        // (the user's name for the assistant, for those same agents)
+        String name = Prefs.assistantName(c);
+        if (name.isEmpty()) LinuxPath.delete(Linux.root(c), "root/.buddy/called");
+        else put(c, "root/.buddy/called", name, 0600);
         // (the full Buddy without phone control has no tool that installs an app: the user taps the file in the chat)
         String how = Edition.FULL && !Edition.screenReady() ? "install-off.md" : "install.md";
         put(c, "root/.buddy/lite-install.md", asset(c, EDITION + "lite-" + how), 0600);

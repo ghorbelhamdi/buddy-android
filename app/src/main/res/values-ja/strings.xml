@@ -107,7 +107,7 @@
     <string name="main_card_answer">回答</string>
     <string name="main_empty_title">チャットはまだありません</string>
     <string name="main_empty_text">「新しいチャット」をタップして、やってほしいことを伝えてください。例：リスボンでの週末の計画を立てて。</string>
-    <string name="main_empty_lead">やってほしいことを、自分の言葉で Buddy に伝えてください。</string>
+    <string name="main_empty_lead">やってほしいことを、自分の言葉で %1$s に伝えてください。</string>
     <string name="main_empty_try">たとえば</string>
     <string name="main_try_calendar">明日のカレンダーの予定は？</string>
     <string name="main_try_quiet">8 時までサイレント モードをオンにして</string>
@@ -192,7 +192,7 @@
     <string name="control_channel_name">Buddy がスマートフォンを操作中</string>
     <string name="control_channel_description">エージェントがスマートフォンを操作している間、ステータスバーに表示されます。</string>
     <string name="control_stop">停止</string>
-    <string name="work_title">Buddy がバックグラウンドで作業中です</string>
+    <string name="work_title">%1$s がバックグラウンドで作業中です</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -822,6 +822,8 @@
     <string name="setup_accent">アクセントカラー</string>
     <string name="setup_surface">背景</string>
     <string name="setup_surface_note">「ウォーム」は Buddy 本来のトーンです。「ブラック」（完全な黒）はダークモードでのみ適用されます。</string>
+    <string name="setup_name">Buddy の呼び名</string>
+    <string name="setup_name_info">チャット、音声、通知でこの名前を使います。アプリの名前は Buddy のままです。</string>
     <string name="setup_face">Buddy の見た目</string>
     <string name="setup_face_buddy">オリジナル</string>
     <string name="setup_face_picture">自分の画像</string>
@@ -931,7 +933,7 @@
     <string name="voice_server_remove_title">音声サーバーを削除しますか？</string>
     <string name="voice_server_save">保存して聞く</string>
     <string name="voice_server_failed">音声サーバーはこれを読み上げられませんでした: %1$s</string>
-    <string name="setup_voice_sample">Bonjour ! こんにちは、Buddy です。こんな声で話します。</string>
+    <string name="setup_voice_sample">Bonjour ! こんにちは、%1$s です。こんな声で話します。</string>
     <string name="setup_languages">話す言語</string>
     <string name="setup_languages_default">デフォルトの言語</string>
     <string name="setup_languages_pick">話す言語を選んでください。</string>

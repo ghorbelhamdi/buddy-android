@@ -106,7 +106,7 @@
     <string name="main_card_answer">إجابة</string>
     <string name="main_empty_title">لا توجد محادثات بعد</string>
     <string name="main_empty_text">انقر على «محادثة جديدة» واكتب ما تريد إنجازه، مثلًا: خطّط لعطلة نهاية أسبوع في لشبونة.</string>
-    <string name="main_empty_lead">أخبر Buddy بما تحتاجه، بكلماتك.</string>
+    <string name="main_empty_lead">أخبر %1$s بما تحتاجه، بكلماتك.</string>
     <string name="main_empty_try">جرّب أحد هذه</string>
     <string name="main_try_calendar">ماذا في تقويمي غدًا؟</string>
     <string name="main_try_quiet">فعّل وضع عدم الإزعاج حتى الثامنة</string>
@@ -205,7 +205,7 @@
     <string name="control_channel_name">يستخدم Buddy هاتفك</string>
     <string name="control_channel_description">يظهر في شريط الحالة أثناء تحكّم أحد الوكلاء في الهاتف.</string>
     <string name="control_stop">إيقاف</string>
-    <string name="work_title">Buddy يعمل في الخلفية</string>
+    <string name="work_title">%1$s يعمل في الخلفية</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -858,6 +858,8 @@
     <string name="setup_accent">لون التمييز</string>
     <string name="setup_surface">الخلفية</string>
     <string name="setup_surface_note">«دافئ» هو اللون الأصلي لـ Buddy. ويُطبَّق «أسود» (أسود حقيقي) في الوضع الداكن فقط.</string>
+    <string name="setup_name">الاسم الذي تنادي به Buddy</string>
+    <string name="setup_name_info">تستخدم المحادثات والصوت والإشعارات هذا الاسم. يبقى اسم التطبيق نفسه Buddy.</string>
     <string name="setup_face">مظهر Buddy</string>
     <string name="setup_face_buddy">الأصلي</string>
     <string name="setup_face_picture">صورتك</string>
@@ -967,7 +969,7 @@
     <string name="voice_server_remove_title">إزالة خادم الكلام الخاص بك؟</string>
     <string name="voice_server_save">حفظ واستماع</string>
     <string name="voice_server_failed">تعذّر على خادم الصوت الخاص بك قراءة هذا: %1$s</string>
-    <string name="setup_voice_sample">Bonjour ! مرحبًا، أنا Buddy. هكذا يبدو صوتي.</string>
+    <string name="setup_voice_sample">Bonjour ! مرحبًا، أنا %1$s. هكذا يبدو صوتي.</string>
     <string name="setup_languages">لغاتك</string>
     <string name="setup_languages_default">اللغة الافتراضية</string>
     <string name="setup_languages_pick">اختر اللغات التي تتحدث بها.</string>

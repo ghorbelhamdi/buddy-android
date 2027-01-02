@@ -713,6 +713,26 @@ final class Prefs {
         sp(c).edit().putString("face", face).apply();
     }
 
+    /** What the user calls the assistant, "" for Buddy. Cleaned on reading too: a backup is a file from outside. */
+    static String assistantName(Context c) {
+        return AssistantName.clean(sp(c).getString("assistant_name", ""));
+    }
+
+    static void setAssistantName(Context c, String name) {
+        sp(c).edit().putString("assistant_name", AssistantName.clean(name)).apply();
+    }
+
+    /** What the assistant is called: the user's name for it, or Buddy. (The app is Buddy either way.) */
+    static String assistant(Context c) {
+        String name = assistantName(c);
+        return name.isEmpty() ? "Buddy" : name;
+    }
+
+    /** That for a text on the screen: a name in a script of the other direction doesn't turn the sentence around it. */
+    static String assistantShown(Context c) {
+        return android.text.BidiFormatter.getInstance(Ui.locale(c)).unicodeWrap(assistant(c));
+    }
+
     /** An animated picture on the bubble (issue #68): "loop" (the default), "once" each time the phone is unlocked, or "off". */
     static String faceAnim(Context c) {
         return sp(c).getString("face_anim", "loop");

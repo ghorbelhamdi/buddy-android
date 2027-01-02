@@ -29,7 +29,7 @@
     <string name="chat_empty_hint">새 %1$s 채팅이에요. 궁금한 것을 묻거나 웹에서 찾아봐 달라고 해 보세요.</string>
     <string name="chat_empty_hint_dev">Linux 도구가 켜진 새 %1$s 채팅이에요. 무언가를 만들거나 웹에서 찾아봐 달라고 해 보세요.</string>
     <string name="chat_keep_awake_short">이 채팅이 열려 있는 동안에는 작업이 끝날 때까지 화면이 켜져 있고, 결과를 알림으로 알려 줘요. 휴대폰을 잠그면 화면은 꺼져요.</string>
-    <string name="live_option_sub">%1$s와 소리 내어 대화하세요. ChatGPT 목소리로 답하고 이 채팅에서 작업해요.</string>
+    <string name="live_option_sub">%1$s에게 소리 내어 말해 보세요. ChatGPT 목소리로 답하고 이 채팅에서 작업해요.</string>
     <string name="helpers_title">하위 에이전트</string>
     <string name="chat_linux_tools_risk">악성 메시지나 웹페이지가 에이전트를 속여 명령을 실행하게 할 수 있어요. 웹페이지에서의 보내기, 게시, 구매, 삭제는 여전히 승인 카드로 보호돼요.</string>
     <string name="schedule_info">설정한 시간에 Buddy가 직접 입력한 것처럼 이 메시지를 채팅에 보내요. 에이전트와 옵션은 이 채팅 그대로예요. 승인 카드는 여전히 기다려요. 알람 설정처럼 다른 앱을 여는 단계는 직접 탭해야 해요.</string>

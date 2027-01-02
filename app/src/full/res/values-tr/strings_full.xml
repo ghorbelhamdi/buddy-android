@@ -236,8 +236,8 @@
     <string name="setup_voice_cards">Kartları sesle yanıtla</string>
     <string name="setup_voice_cards_info">Bir kart sesli okunduktan sonra Buddy dinler: “onayla” veya “reddet” ya da istediğiniz seçeneği söyleyin. “Yanıtları sesli oku” açık olmalıdır. Telefon kilitliyken çalışmaz. Duyabilecek mesafedeki herkes yanıt verebilir.</string>
     <string name="setup_voice_cards_short">Sesinizi duyabilen herkes yanıtlayabilir</string>
-    <string name="voice_card_approval">Buddy onayınızı bekliyor. %1$s</string>
-    <string name="voice_card_question">Buddy soruyor: %1$s Seçenekler: %2$s</string>
+    <string name="voice_card_approval">%2$s onayınızı bekliyor. %1$s</string>
+    <string name="voice_card_question">%3$s soruyor: %1$s Seçenekler: %2$s</string>
     <string name="voice_card_hint">Onayla veya reddet deyin.</string>
     <string name="voice_card_yes">onayla,onaylıyorum,evet,tamam,olur,devam et</string>
     <string name="voice_card_no">reddet,reddediyorum,hayır,dur,iptal</string>

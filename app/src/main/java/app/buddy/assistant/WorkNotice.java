@@ -71,9 +71,9 @@ final class WorkNotice implements ChatHub.Listener {
             return;
         }
         String key = first != null ? first.id : outside.isEmpty() ? "" : outside.get(0);
-        // (which sessions too: two computers can have the same name, and Stop must stop the ones named now)
+        // (which sessions too: two computers can have the same name, and Stop must stop the ones named now; the name in the title too)
         String want = names.isEmpty() ? null : key + "\n" + android.text.TextUtils.join(", ", names) + "\n"
-                + android.text.TextUtils.join(",", outside);
+                + android.text.TextUtils.join(",", outside) + "\n" + Prefs.assistant(svc);
         // Buddy is off for an app the user has open: this notice says so, and when it comes back
         FullFeatures full = Edition.full();
         final String aside = full == null ? null : full.asideNotice(svc, null);
@@ -106,7 +106,7 @@ final class WorkNotice implements ChatHub.Listener {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder n = new Notification.Builder(svc, RunNotices.CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(svc.getString(want == null ? R.string.app_name : R.string.work_title))
+                .setContentTitle(want == null ? svc.getString(R.string.app_name) : svc.getString(R.string.work_title, Prefs.assistantShown(svc)))
                 .setContentText(want == null ? idle : android.text.TextUtils.join(", ", names))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

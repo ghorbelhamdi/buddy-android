@@ -29,7 +29,7 @@
     <string name="chat_empty_hint">Novo chat com o %1$s. Faça uma pergunta ou peça para ele procurar algo na web.</string>
     <string name="chat_empty_hint_dev">Novo chat com o %1$s e as ferramentas do Linux. Peça para ele criar algo ou procurar algo na web.</string>
     <string name="chat_keep_awake_short">Enquanto este chat estiver aberto, a tela fica acesa até o trabalho terminar; uma notificação diz como foi. Bloquear ainda desliga a tela.</string>
-    <string name="live_option_sub">Fale com o %1$s em voz alta. Ele responde com a voz do ChatGPT e trabalha neste chat.</string>
+    <string name="live_option_sub">Fale com %1$s em voz alta. Ele responde com a voz do ChatGPT e trabalha neste chat.</string>
     <string name="helpers_title">Subagentes</string>
     <string name="chat_linux_tools_risk">Uma mensagem ou página da web maliciosa pode tentar enganá-lo para executar comandos. Os cartões de aprovação continuam protegendo envios, publicações, compras e exclusões em páginas da web.</string>
     <string name="schedule_info">No horário definido, o Buddy envia esta mensagem no chat como se você tivesse digitado, com o agente e as opções deste chat. Os cartões de aprovação continuam esperando você. Uma etapa que abre outro app, como definir um alarme, precisa do seu toque.</string>

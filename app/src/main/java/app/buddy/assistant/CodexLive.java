@@ -88,6 +88,8 @@ final class CodexLive {
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static Context app;
     private static Sessions.Session ses;
+    /** The call's notice: its title, as it was when the call began (CoreService keeps it as its reason until the end). */
+    private static String title;
     private static WebView web;
     private static volatile String thread;
     private static boolean connected;
@@ -205,6 +207,7 @@ final class CodexLive {
         logStartNew();
         log("start: chat " + s.id);
         ses = s;
+        title = app.getString(R.string.live_notification_title, s.calledName(app));
         connected = sent = awaiting = audible = false;
         started = lastActivity = SystemClock.elapsedRealtime();
         heard.setLength(0);
@@ -230,7 +233,7 @@ final class CodexLive {
         app.registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         notifyLive();
         main.postDelayed(watchdog, 250);
-        ChatHub.get(app).note(s, Kind.STEP, app.getString(R.string.live_started, s.brainName()));
+        ChatHub.get(app).note(s, Kind.STEP, app.getString(R.string.live_started, s.calledName(app)));
         status();
         return null;
     }
@@ -344,7 +347,7 @@ final class CodexLive {
 
     /** The call's notice: its title. */
     static String title() {
-        return app.getString(R.string.live_notification_title, ses.brainName());
+        return title;
     }
 
     /** When the call began (wall clock), for the notice's timer. */
@@ -820,7 +823,8 @@ final class CodexLive {
                     .put("voice", Prefs.speechVoice(app))
                     .put("clientManagedHandoffs", true) // Codex's own turn is stopped: the chat does the work
                     .put("delegationAckFiller", false)
-                    .put("prompt", Edition.screenReady() ? PROMPT : NO_SCREEN)
+                    .put("prompt", (Edition.screenReady() ? PROMPT : NO_SCREEN)
+                            .replace("voice of Buddy", "voice of " + Prefs.assistant(app)))
                     .put("includeStartupContext", false), 30_000);
             log("call: start -> " + clip(r.toString(), 300));
             if (r.has("error")) throw new Exception(r.getJSONObject("error").optString("message"));

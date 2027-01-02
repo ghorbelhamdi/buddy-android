@@ -136,7 +136,7 @@
     <string name="main_empty_title">Nenhum chat ainda</string>
     <!-- "New chat" = the button (main_new_chat). -->
     <string name="main_empty_text">Toque em Novo chat e diga o que você quer, por exemplo: planeje um fim de semana em Lisboa.</string>
-    <string name="main_empty_lead">Diga ao Buddy o que você precisa, com suas próprias palavras.</string>
+    <string name="main_empty_lead">Diga a %1$s o que você precisa, com suas próprias palavras.</string>
     <string name="main_empty_try">Experimente uma destas</string>
     <string name="main_try_calendar">O que tenho na agenda amanhã?</string>
     <string name="main_try_quiet">Ative o Não perturbe até as 8</string>
@@ -243,7 +243,7 @@
     <string name="control_channel_description">Aparece na barra de status enquanto um agente opera o telefone.</string>
     <!-- Notification button, verb: stops the agent and gives the phone back to the user. -->
     <string name="control_stop">Parar</string>
-    <string name="work_title">O Buddy está trabalhando em segundo plano</string>
+    <string name="work_title">%1$s está trabalhando em segundo plano</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -385,7 +385,7 @@
     <!-- Read by TalkBack for the paperclip button. -->
     <string name="chat_attach_description">Anexar uma foto ou um arquivo</string>
     <!-- Hint in the message box. %1$s = agent name (Claude Code, Codex, OpenCode). -->
-    <string name="chat_input_hint">Peça ao %1$s…</string>
+    <string name="chat_input_hint">Peça a %1$s…</string>
     <plurals name="chat_input_hint_team">
         <item quantity="one">Peça a %d membro…</item>
         <item quantity="other">Peça a %d membros…</item>
@@ -431,19 +431,19 @@
     <!-- "Settings → Voice" = the Voice section of Buddy's Settings tab; use the same names as there. -->
     <string name="chat_speak_in_help">Escolha seus idiomas em Ajustes → Voz.</string>
     <string name="live_option">Voz ao vivo</string>
-    <string name="live_option_sub">Fale com o %1$s em voz alta. Ele responde com a voz do ChatGPT e age no telefone neste chat.</string>
+    <string name="live_option_sub">Fale com %1$s em voz alta. Ele responde com a voz do ChatGPT e age no telefone neste chat.</string>
     <string name="live_label">Ao vivo</string>
     <string name="live_end">Encerrar</string>
     <string name="live_connecting">Conectando…</string>
-    <string name="live_started">Voz ao vivo ativada. Fale: o %1$s ouve você, responde em voz alta e faz o que você pede neste chat.</string>
+    <string name="live_started">Voz ao vivo ativada. Fale: %1$s ouve você, responde em voz alta e faz o que você pede neste chat.</string>
     <string name="live_ended">Voz ao vivo encerrada.</string>
     <string name="live_ended_why">Voz ao vivo encerrada: %1$s</string>
     <string name="live_ended_screen_off">a tela apagou</string>
     <string name="live_ended_paused">o Buddy foi pausado</string>
     <string name="live_ended_idle">nada foi dito por 5 minutos</string>
-    <string name="live_notification_title">Voz ao vivo com o %1$s</string>
+    <string name="live_notification_title">Voz ao vivo com %1$s</string>
     <string name="live_mic_busy">A voz ao vivo está usando o microfone. Encerre-a primeiro.</string>
-    <string name="live_hint">Novo: fale ao vivo com o %1$s</string>
+    <string name="live_hint">Novo: fale ao vivo com %1$s</string>
     <string name="live_status_listening">Ouvindo…</string>
     <string name="live_status_thinking">Pensando…</string>
     <string name="live_status_working">Trabalhando nisso…</string>
@@ -1054,6 +1054,8 @@
     <string name="setup_surface">Fundo</string>
     <!-- "Warm" and "Black" are options of the Surface picker: use the same words as those options. -->
     <string name="setup_surface_note">Quente é o tom original do Buddy. Preto (preto puro) só se aplica ao modo escuro.</string>
+    <string name="setup_name">Como você chama o Buddy</string>
+    <string name="setup_name_info">Os chats, a voz e as notificações usam este nome. O app em si continua se chamando Buddy.</string>
     <string name="setup_face">Visual do Buddy</string>
     <string name="setup_face_buddy">Original</string>
     <string name="setup_face_picture">Sua imagem</string>
@@ -1170,7 +1172,7 @@
     <string name="voice_server_save">Salvar e ouvir</string>
     <string name="voice_server_failed">Seu servidor de voz não conseguiu ler isto: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
-    <string name="setup_voice_sample">Bonjour ! Oi, eu sou o Buddy. Esta é a minha voz.</string>
+    <string name="setup_voice_sample">Bonjour ! Oi, eu sou %1$s. Esta é a minha voz.</string>
     <string name="setup_languages">Seus idiomas</string>
     <string name="setup_languages_default">Idioma padrão</string>
     <string name="setup_languages_pick">Escolha os idiomas que você fala.</string>

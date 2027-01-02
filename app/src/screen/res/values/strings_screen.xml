@@ -3,7 +3,8 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Resume</string>
-    <string name="control_title">Buddy is using your phone</string>
+    <!-- %1$s as in work_title. -->
+    <string name="control_title">%1$s is using your phone</string>
     <!-- "Stop" is the notification's button (control_stop): use the same word. -->
     <string name="control_text">Don\'t touch the screen until it\'s done, or tap Stop to take over.</string>
     <string name="pause_call_ended_title">Call ended · Buddy is paused</string>

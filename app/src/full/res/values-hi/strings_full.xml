@@ -235,8 +235,8 @@
     <string name="setup_voice_cards">कार्ड का जवाब आवाज़ से दें</string>
     <string name="setup_voice_cards_info">कार्ड ज़ोर से पढ़े जाने के बाद Buddy सुनता है: “मंज़ूर” या “अस्वीकार” कहें, या अपना विकल्प बोलें। इसके लिए “जवाब ज़ोर से पढ़ें” चालू होना चाहिए। फ़ोन लॉक होने पर नहीं। आसपास का कोई भी व्यक्ति जवाब दे सकता है।</string>
     <string name="setup_voice_cards_short">आस-पास मौजूद कोई भी जवाब दे सकता है</string>
-    <string name="voice_card_approval">Buddy को आपकी मंज़ूरी चाहिए। %1$s</string>
-    <string name="voice_card_question">Buddy पूछ रहा है: %1$s विकल्प: %2$s</string>
+    <string name="voice_card_approval">%2$s को आपकी मंज़ूरी चाहिए। %1$s</string>
+    <string name="voice_card_question">%3$s पूछ रहा है: %1$s विकल्प: %2$s</string>
     <string name="voice_card_hint">मंज़ूर या अस्वीकार कहें।</string>
     <string name="voice_card_yes">मंज़ूर,मंजूर,हाँ,हां,ठीक है,ओके,करो</string>
     <string name="voice_card_no">अस्वीकार,नहीं,रुको,रद्द,मत करो</string>

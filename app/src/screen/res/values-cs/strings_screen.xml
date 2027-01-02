@@ -2,7 +2,7 @@
 <!-- The texts of the screen layer (app/src/screen), from app/src/full/res/values-cs/strings_full.xml. -->
 <resources>
     <string name="menu_resume">Pokračovat</string>
-    <string name="control_title">Buddy používá váš telefon</string>
+    <string name="control_title">%1$s používá váš telefon</string>
     <string name="control_text">Nedotýkejte se obrazovky, dokud Buddy neskončí, nebo klepněte na Zastavit a převezměte ji.</string>
     <string name="pause_call_ended_title">Hovor ukončen · Buddy je pozastaven</string>
     <string name="pause_call_ended_text">Klepnutím budete v úkolu pokračovat</string>

@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Riprendi</string>
-    <string name="control_title">Buddy sta usando il telefono</string>
+    <string name="control_title">%1$s sta usando il telefono</string>
     <!-- "Stop" is the notification's button (control_stop): use the same word. -->
     <string name="control_text">Non toccare lo schermo finché non ha finito, oppure tocca Interrompi per riprendere il controllo.</string>
     <string name="pause_call_ended_title">Chiamata terminata · Buddy è in pausa</string>

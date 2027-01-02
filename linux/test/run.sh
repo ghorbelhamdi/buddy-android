@@ -295,6 +295,10 @@ bash ./skills.sh || failed=$((failed + 1))
 n=$((n + 1))
 bash ./memory.sh || failed=$((failed + 1))
 
+# What the user calls the assistant, told to the agents that have their instructions from the first message only
+n=$((n + 1))
+bash ./name.sh || failed=$((failed + 1))
+
 # What a project folder may start with Linux tools on and off
 n=$((n + 1))
 bash ./project.sh || failed=$((failed + 1))

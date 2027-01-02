@@ -310,8 +310,8 @@
     <string name="setup_voice_cards">Trả lời thẻ bằng giọng nói</string>
     <string name="setup_voice_cards_info">Sau khi đọc to một thẻ, Buddy sẽ lắng nghe: hãy nói “đồng ý” hoặc “từ chối”, hoặc lựa chọn bạn muốn. Cần bật “Đọc to câu trả lời”. Không hoạt động khi điện thoại bị khóa. Bất kỳ ai trong tầm nghe đều có thể trả lời.</string>
     <string name="setup_voice_cards_short">Bất kỳ ai nghe thấy cũng có thể trả lời</string>
-    <string name="voice_card_approval">Buddy cần bạn đồng ý. %1$s</string>
-    <string name="voice_card_question">Buddy hỏi: %1$s Lựa chọn: %2$s</string>
+    <string name="voice_card_approval">%2$s cần bạn đồng ý. %1$s</string>
+    <string name="voice_card_question">%3$s hỏi: %1$s Lựa chọn: %2$s</string>
     <string name="voice_card_hint">Hãy nói đồng ý hoặc từ chối.</string>
     <string name="voice_card_yes">đồng ý,chấp thuận,có,được,ok,làm đi</string>
     <string name="voice_card_no">từ chối,không,dừng,hủy,đừng</string>

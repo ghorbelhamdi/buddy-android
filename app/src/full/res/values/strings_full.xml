@@ -334,8 +334,9 @@
     <string name="setup_voice_cards">Answer cards by voice</string>
     <string name="setup_voice_cards_info">After a card is read aloud, Buddy listens: say “approve” or “deny”, or the option you want. Needs “Read replies aloud”. Not while the phone is locked. Anyone within earshot could answer.</string>
     <string name="setup_voice_cards_short">Anyone within earshot could answer</string>
-    <string name="voice_card_approval">Buddy needs your OK. %1$s</string>
-    <string name="voice_card_question">Buddy asks: %1$s Options: %2$s</string>
+    <!-- Read aloud. voice_card_approval: %2$s as in work_title, %1$s the card's text; voice_card_question: %3$s as in work_title. -->
+    <string name="voice_card_approval">%2$s needs your OK. %1$s</string>
+    <string name="voice_card_question">%3$s asks: %1$s Options: %2$s</string>
     <string name="voice_card_hint">Say approve or deny.</string>
     <string name="voice_card_yes">approve,approved,yes,okay,ok,go ahead,do it,yes please</string>
     <string name="voice_card_no">deny,denied,no,stop,cancel,don\'t</string>
