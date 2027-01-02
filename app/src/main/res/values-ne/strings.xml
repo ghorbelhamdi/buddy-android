@@ -1612,6 +1612,8 @@
     <string name="onphone_npu_too_big">मोडेल NPU का लागि धेरै ठूलो हुन सक्छ: %1$s मा, %2$s लाई %3$s मा राख्नुहोस्।</string>
     <string name="onphone_runs_on_own">Qwen4 का लागि: स्वतः ले पहिले GPU, त्यसपछि CPU प्रयास गर्छ। यो फोनमा अरू मोडेलहरू CPU मा चल्छन्।</string>
     <string name="onphone_not_snapdragon">यो फोनमा मोडेलहरू CPU मा चल्छन्: NPU र GPU इन्जिन Snapdragon फोनका लागि हो।</string>
+    <string name="onphone_tensor">यो फोनमा Gemma 4 E2B (Pixel) NPU मा चल्छ, र अरू मोडेलहरू CPU मा चल्छन्: ती यो चिपको NPU का लागि बनेका होइनन्, र यसको GPU मा गलत जवाफ दिन्छन्।</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) को यो फोनको AI चिपका लागि आफ्नै इन्जिन छ: Google को LiteRT-LM, Google को Maven सर्भरबाट।</string>
     <string name="onphone_old_driver">यो फोनमा मोडेलहरू CPU मा चल्छन्: यसको ग्राफिक्स ड्राइभर NPU र GPU इन्जिनका लागि धेरै पुरानो छ।</string>
     <string name="onphone_old_snapdragon">यो फोनमा मोडेलहरू CPU मा चल्छन्: NPU र GPU इन्जिनलाई Snapdragon 8 Gen 1, 7 Gen 1 वा नयाँ चाहिन्छ।</string>
     <string name="onphone_work_loading">%2$s मा %1$s लोड गर्दै · %3$s</string>
@@ -1745,6 +1747,7 @@
     <string name="onphone_source">इन्जिन GitHub बाट llama.cpp को आधिकारिक Android बिल्ड (%s) हो; डाउनलोड गर्ने मोडेलहरू Hugging Face बाट आउँछन्। Buddy ले हरेक डाउनलोड यसको चेकसमसँग जाँच्छ।</string>
     <string name="onphone_service">यो फोनमा</string>
     <string name="onphone_note_gemma_e2b">Snapdragon NPU मा छिटो: सजिला, एक चरणका अनुरोधका लागि।</string>
+    <string name="onphone_note_gemma_tpu">Pixel को आफ्नै AI चिपमा चल्छ। छोटा प्रश्न, अलार्म, क्यालेन्डर जस्ता कामका लागि: यसले स्क्रिन प्रयोग गर्न सक्दैन, र पछिल्ला केही सन्देश मात्र सम्झन्छ।</string>
     <string name="onphone_note_gemma_e2b_buddy">तपाईंको फोन चलाउन तालिम दिइएको: तपाईंका एपका कामका लागि।</string>
     <string name="onphone_note_gemma_e4b">ठूलो र E2B भन्दा करिब आधा गतिको। धेरै खाली मेमोरी चाहिन्छ।</string>
     <string name="onphone_note_qwen_2b">सबैभन्दा सानो डाउनलोड, र जवाफ दिन सबैभन्दा छिटो।</string>

@@ -2069,6 +2069,8 @@
     <string name="onphone_npu_too_big">Возможно, модель слишком велика для NPU: в разделе %1$s выберите для %2$s значение %3$s.</string>
     <string name="onphone_runs_on_own">Для Qwen4: «Авто» пробует GPU, затем CPU. Остальные модели на этом телефоне работают на CPU.</string>
     <string name="onphone_not_snapdragon">На этом телефоне модели работают на CPU: движок для NPU и GPU — для телефонов на Snapdragon.</string>
+    <string name="onphone_tensor">На этом телефоне Gemma 4 E2B (Pixel) работает на NPU, а остальные модели — на CPU: они не рассчитаны на NPU этого чипа, а на его GPU дают неверные ответы.</string>
+    <string name="onphone_tensor_engine">У Gemma 4 E2B (Pixel) свой движок для ИИ-чипа этого телефона: LiteRT-LM от Google, с Maven-сервера Google.</string>
     <string name="onphone_old_driver">На этом телефоне модели работают на CPU: его графический драйвер слишком стар для движка NPU и GPU.</string>
     <string name="onphone_old_snapdragon">На этом телефоне модели работают на CPU: движку NPU и GPU нужен Snapdragon 8 Gen 1, 7 Gen 1 или новее.</string>
     <string name="onphone_work_loading">Загрузка %1$s на %2$s · %3$s</string>
@@ -2202,6 +2204,7 @@
     <string name="onphone_source">Движок — официальная сборка llama.cpp для Android (%s) с GitHub; модели для загрузки берутся с Hugging Face. Buddy проверяет каждую загрузку по контрольной сумме.</string>
     <string name="onphone_service">На этом телефоне</string>
     <string name="onphone_note_gemma_e2b">Быстрая на NPU Snapdragon: для простых просьб в один шаг.</string>
+    <string name="onphone_note_gemma_tpu">Работает на собственном ИИ-чипе Pixel. Для коротких вопросов, будильников, календаря и подобного: не умеет работать с экраном и помнит лишь несколько последних сообщений.</string>
     <string name="onphone_note_gemma_e2b_buddy">Обучена работать с телефоном: для задач в ваших приложениях.</string>
     <string name="onphone_note_gemma_e4b">Больше и примерно вдвое медленнее E2B. Нужно много свободной памяти.</string>
     <string name="onphone_note_qwen_2b">Самая маленькая загрузка и самые быстрые ответы.</string>

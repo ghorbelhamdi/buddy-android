@@ -1701,6 +1701,8 @@
     <string name="onphone_npu_too_big">Das Modell ist vielleicht zu groß für die NPU: Stelle in %1$s %2$s auf %3$s.</string>
     <string name="onphone_runs_on_own">Für Qwen4: Auto versucht erst die GPU, dann die CPU. Die anderen Modelle laufen auf diesem Telefon auf der CPU.</string>
     <string name="onphone_not_snapdragon">Auf diesem Telefon laufen Modelle auf der CPU: Die NPU- und GPU-Engine ist für Snapdragon-Telefone.</string>
+    <string name="onphone_tensor">Auf diesem Telefon läuft Gemma 4 E2B (Pixel) auf der NPU und die anderen Modelle auf der CPU: Sie sind nicht für die NPU dieses Chips gemacht und geben auf seiner GPU falsche Antworten.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) hat eine eigene Engine für den KI-Chip dieses Telefons: LiteRT-LM von Google, von Googles Maven-Server.</string>
     <string name="onphone_old_driver">Auf diesem Handy laufen Modelle auf der CPU: Sein Grafiktreiber ist zu alt für die NPU- und GPU-Engine.</string>
     <string name="onphone_old_snapdragon">Auf diesem Handy laufen Modelle auf der CPU: Die NPU- und GPU-Engine braucht einen Snapdragon 8 Gen 1, 7 Gen 1 oder neuer.</string>
     <string name="onphone_work_loading">%1$s wird auf der %2$s geladen · %3$s</string>
@@ -1834,6 +1836,7 @@
     <string name="onphone_source">Die Engine ist der offizielle Android-Build von llama.cpp (%s) von GitHub; die Modelle zum Herunterladen kommen von Hugging Face. Buddy prüft jeden Download anhand seiner Prüfsumme.</string>
     <string name="onphone_service">Auf diesem Telefon</string>
     <string name="onphone_note_gemma_e2b">Schnell auf einer Snapdragon-NPU: für einfache Anfragen in einem Schritt.</string>
+    <string name="onphone_note_gemma_tpu">Läuft auf dem eigenen KI-Chip des Pixel. Für kurze Fragen, Wecker, den Kalender und Ähnliches: Es kann den Bildschirm nicht bedienen und merkt sich nur die letzten paar Nachrichten.</string>
     <string name="onphone_note_gemma_e2b_buddy">Darauf trainiert, dein Handy zu bedienen: für Aufgaben in deinen Apps.</string>
     <string name="onphone_note_gemma_e4b">Größer und etwa halb so schnell wie E2B. Braucht viel freien Speicher.</string>
     <string name="onphone_note_qwen_2b">Der kleinste Download, und antwortet am schnellsten.</string>

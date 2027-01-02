@@ -2034,6 +2034,8 @@
     <string name="onphone_npu_too_big">Model mungkin terlalu besar untuk NPU: di %1$s, atur %2$s ke %3$s.</string>
     <string name="onphone_runs_on_own">Untuk Qwen4: Otomatis mencoba GPU, lalu CPU. Model lain berjalan di CPU di ponsel ini.</string>
     <string name="onphone_not_snapdragon">Di ponsel ini model berjalan di CPU: mesin NPU dan GPU untuk ponsel Snapdragon.</string>
+    <string name="onphone_tensor">Di ponsel ini Gemma 4 E2B (Pixel) berjalan di NPU, sedangkan model lainnya di CPU: model lain tidak dibuat untuk NPU chip ini, dan memberikan jawaban yang salah di GPU-nya.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) punya mesin sendiri untuk chip AI ponsel ini: LiteRT-LM dari Google, dari server Maven Google.</string>
     <string name="onphone_old_driver">Di ponsel ini model berjalan di CPU: driver grafisnya terlalu lama untuk mesin NPU dan GPU.</string>
     <string name="onphone_old_snapdragon">Di ponsel ini model berjalan di CPU: mesin NPU dan GPU butuh Snapdragon 8 Gen 1, 7 Gen 1, atau yang lebih baru.</string>
     <string name="onphone_work_loading">Memuat %1$s di %2$s · %3$s</string>
@@ -2167,6 +2169,7 @@
     <string name="onphone_source">Mesinnya adalah build Android resmi llama.cpp (%s) dari GitHub; model yang diunduh berasal dari Hugging Face. Buddy memeriksa setiap unduhan dengan checksum-nya.</string>
     <string name="onphone_service">Di ponsel ini</string>
     <string name="onphone_note_gemma_e2b">Cepat di NPU Snapdragon: untuk permintaan sederhana satu langkah.</string>
+    <string name="onphone_note_gemma_tpu">Berjalan di chip AI milik Pixel sendiri. Untuk pertanyaan singkat, alarm, kalender, dan semacamnya: tidak bisa memakai layar, dan hanya mengingat beberapa pesan terakhir.</string>
     <string name="onphone_note_gemma_e2b_buddy">Dilatih untuk memakai ponsel Anda: untuk tugas di aplikasi Anda.</string>
     <string name="onphone_note_gemma_e4b">Lebih besar dan kira-kira setengah kecepatan E2B. Butuh banyak memori kosong.</string>
     <string name="onphone_note_qwen_2b">Unduhan terkecil dan paling cepat menjawab.</string>

@@ -137,6 +137,10 @@ If you use Buddy, you don't need Buddy Code or Buddy MCP.
 
 **On the phone itself:** Settings → Agents and models → Add a connection → **This phone**. Download Gemma 4 or Qwen3.5 (1.2–5.2 GB) and Buddy runs it with llama.cpp on the phone's NPU (Snapdragon 8 Gen 2 and newer), GPU or CPU, offline. Chats with it use lite mode: a short prompt and a dozen phone tools, more when needed. On a OnePlus 12, Gemma 4 E2B on the NPU reads about 2,000 tokens/s and writes about 24/s: fine for simple requests like the battery or a timer, not reliable for long tasks.
 
+**On a Pixel 10 (Tensor G5):** **Gemma 4 E2B (Pixel)** runs on the phone's own AI chip (the TPU). Measured on a Pixel 10 Pro Fold, it reads a request at about 1,100 tokens/s and writes at about 20 tokens/s. A short answer takes about 7 seconds once the model is loaded, most of it OpenCode starting. It's a 3.2 GB download for short requests: alarms, timers, the calendar, notifications, media. It has room for only 4,096 tokens, so it remembers the last few messages and can't use the screen, files or Linux tools. The models llama.cpp runs are on the CPU there, on its six fast cores: on a Pixel 10 Pro Fold, Qwen3.5 2B writes about 20 tokens/s. They don't use the phone's GPU, because they gave wrong answers on it.
+
+**Keep screen on** (on by default) keeps the phone awake while any model on it works on an answer, since a locked phone slows the model down.
+
 **Qwen4 35B-A3B on the phone:** a much bigger model on Buddy's own engine, which runs it on the phone's GPU and reads most of it from storage as it needs it. It can work through longer tasks offline, such as building and installing an app. It's a 31 GB download, tested only on a Snapdragon 8 Gen 3 with 16 GB of memory, where it reads about 55 tokens/s (58 at best) and writes 9 (13 at best). **[How to set it up](docs/QWEN4.md)**. (F-Droid's version of Buddy comes without it.)
 
 <p align="center">

@@ -1551,9 +1551,18 @@ run_opencode() {
   # longer than the 15 minutes a request gets).
   # With Linux tools on, OpenCode's shell and file tools are part of every lite chat's list: without them the chat said
   # Linux tools were on while its model had no command line, and looked for a terminal app on the screen instead.
-  local FIXED=0 BUILD=0
+  local FIXED=0 BUILD=0 SMALL=0 LP=$D/lite-prompt.md
   [ "${LITE:-0}" = 1 ] && [ "${SVC:-}" = onphone ] && [[ "${SVCM:-}" = qwen4-35b-a3b || "${SVCM:-}" = minicpm5-15b ]] && FIXED=1
   [ "${LITE:-0}" = 1 ] && [ "$DEV" = 1 ] && BUILD=1
+  # the model on the AI chip of a Pixel has room for 4,096 tokens in all: a prompt of its own, a few phone tools (Lite.SMALL)
+  # and never the command tools, whose descriptions alone would fill it
+  [ "${LITE:-0}" = 1 ] && [ "${SVC:-}" = onphone ] && [ "${SVCM:-}" = gemma-4-e2b-tpu ] && { SMALL=1 FIXED=1 BUILD=0 LP=$D/small-prompt.md; }
+  [ "$SMALL" = 1 ] && MSG=${MSG/"Open them with your Read tool (images show as pictures)"/You can\'t open files in this chat: say so if the request needs them}
+  # (this model gave plain questions to a phone tool, most of them to ask, as a card for the user: "Which is bigger, Spain or
+  # Germany?". Its instructions say so too, but alone they didn't help: it has to be the last thing it reads)
+  [ "$SMALL" = 1 ] && MSG="$MSG
+
+(Use a tool only for something on this phone. Answer everything else from what you know, right away.)"
   # (building an Android app takes the skill, read as a file since OpenCode 2.6.7 has no skill tool here, and a way to hand the app over: lite-install.md says which, as this app does
   # it. Its tools are in the fixed list; the other models on the phone load them first)
   local app="" install sh=bash
@@ -1568,12 +1577,13 @@ run_opencode() {
 "
   if [ "${LITE:-0}" = 1 ]; then
     # (the fixed list has no more_tools, and a notification rule's run no browser)
-    { if [ "$FIXED" = 1 ]; then grep -v 'phone_more_tools' "$D/lite-prompt.md"; else cat "$D/lite-prompt.md"; fi \
+    { if [ "$FIXED" = 1 ]; then grep -v 'phone_more_tools' "$LP"; else cat "$LP"; fi \
         | { if [ "$DEV" = rule ]; then grep -v 'phone_browser_'; else cat; fi; }
       [ "$BUILD" = 1 ] && printf '\n%s\n' "Files and commands:
 - $sh runs a command in Buddy's Linux (not on Android); read, write and edit work on files there. Your folder is the one you start in.
 ${app}- After a command, read its output before the next step. If a build fails, fix what the error names and build again."
-      [ -n "$PERMS" ] && printf '\n%s\n' "$PERMS"
+      # (nor what the user lets it do on the screen, which it can't use: a long list of apps would fill its window)
+      [ -n "$PERMS" ] && [ "$SMALL" = 0 ] && printf '\n%s\n' "$PERMS"
       # (a small model gets no notes, but its list of skills has memory)
       case "$MEMORY" in
         incognito) printf '\n%s\n' "$MEMNOTE" ;;
@@ -1594,8 +1604,9 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   # without Linux tools the project's own config and plugins stay out (see project_dirs), and OpenCode then leaves its
   # AGENTS.md out too: those go in with Buddy's own instructions, the nearest first, as OpenCode has them
   local own=() notes=() d f
-  if [ "$DEV" != 1 ]; then
-    own=(env OPENCODE_DISABLE_PROJECT_CONFIG=1)
+  # (the small window has no place for one of any length, nor, with Linux tools on, for what a project's plugins add)
+  if [ "$DEV" != 1 ] || [ "$SMALL" = 1 ]; then own=(env OPENCODE_DISABLE_PROJECT_CONFIG=1); fi
+  if [ "$DEV" != 1 ] && [ "$SMALL" = 0 ]; then
     while IFS= read -r d; do
       for f in "$d/AGENTS.md" "$d/CLAUDE.md"; do
         [ -f "$f" ] && { f=$(in_work "$f") && notes=("$f" "${notes[@]}"); break; }
@@ -1646,7 +1657,7 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   [ "${LITE:-0}" = 1 ] && x='[]'
   cfg=$(BUDDY_AUTH="Bearer $TOKEN" jq -cn --arg url "$URL/mcp?chat=$SID" --arg base "$URL/mcpx/" \
     --argjson sys "$(printf '%s\n' "${notes[@]}" "$sysfile" | jq -Rnc '[inputs | select(. != "")]')" \
-    --arg dev "$DEV" --arg v2 "$v2" --arg v23 "$v23" --arg lite "${LITE:-0}" --arg att "${#ATT[@]}" --arg build "$BUILD" --argjson x "$x" \
+    --arg dev "$DEV" --arg v2 "$v2" --arg v23 "$v23" --arg lite "${LITE:-0}" --arg att "${#ATT[@]}" --arg build "$BUILD" --arg small "$SMALL" --argjson x "$x" \
     --arg mem "$([ "$MEMORY" = on ] && [ "${LITE:-0}" != 1 ] && printf %s "$MEM")" --arg skill "$HOME/.agents/skills/memory" \
     --arg skills "$HOME/.agents/skills" --arg work "$W" --arg notes "$MEM" '
     {type:"remote", url:$url, headers:{Authorization:$ENV.BUDDY_AUTH}, oauth:false} as $phone
@@ -1661,7 +1672,7 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
     # The last matching entry wins, so "*" goes first. (It takes the skill tool too, measured on 2.6.7; 2.3 kept it. With the tool comes the list of all skills, 14,000 characters of prompt, so it stays off.)
     + (if $lite == "1" or $dev == "rule" then {tools:({"*":false, "phone_*":true}
         + (if $build == "1" then {bash:true, read:true, write:true, edit:true} else {} end)
-        + (if $att == "0" or $dev == "rule" then {} else {read:true} end))} else {} end) # (attachments are opened with read; the run of a rule reads no files)
+        + (if $att == "0" or $dev == "rule" or $small == "1" then {} else {read:true} end))} else {} end) # (attachments are opened with read; the run of a rule reads no files)
     # Qwen4 with Linux tools: the worktree_remove of OpenCode 2.3 goes by the edit permission, so the list above keeps it
     # (576 characters of prompt for a tool these chats never need). Its plugin goes instead: the other tools it brings
     # are left out above already, and so goes its line on moving to a worktree at the end of the prompt. The phone
@@ -1680,6 +1691,8 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
     # The "*" in the list of tools of a lite chat refuses every place outside the folder of the chat too (measured on
     # 2.6.7), and with it the skill for Android apps that the note above says to read, and the other projects of the
     # user: with Linux tools these are allowed. Not the memory notes in the workspace, which these chats do without.
+    # the model with the small window: "ask" keeps the command and file tools in its list (4,300 characters), "deny" takes them out
+    | if $small == "1" then .permission += {bash:"deny", edit:"deny"} | (if $v23 == "1" then .plugins = ["-opencode.tools"] else . end) else . end
     | if $build == "1" then .permission.external_directory = (([$skills, $work | (., . + "/*")] | map({(.):"allow"}) | add)
         + ([$notes | (., . + "/*")] | map({(.):"deny"}) | add)) else . end')
   # a service saved in Buddy: a provider of its own, pointed at the relay (OpenAI-style when it has that address)

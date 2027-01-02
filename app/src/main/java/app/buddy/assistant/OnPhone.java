@@ -25,7 +25,8 @@ import java.util.List;
  * same code, and the NPU part needs Qualcomm's SDK to build, which F-Droid doesn't have.
  *
  * Qwen4 is the exception: Buddy's own engine runs it, a program in the APK (see BuddyEngine). A build without that
- * program doesn't offer Qwen4.
+ * program doesn't offer Qwen4. Gemma 4 E2B (Pixel) is another: on a Tensor G5's TPU Google's LiteRT-LM runs it, in a
+ * program beside Buddy and outside its Linux (see TpuEngine), and no other phone is offered it.
  *
  * Buddy Code downloads no program (Edition.DOWNLOADED_NATIVE): there Buddy's own engine is the only one, and Qwen4 the
  * only model.
@@ -113,6 +114,8 @@ final class OnPhone {
         String[] parts = {};
         /** Run by Buddy's own engine only (Qwen4), never by llama.cpp's: offered only where the APK has that engine. */
         boolean forBuddyEngine;
+        /** Run on the Pixel's TPU only (TpuEngine): offered only on a phone with that chip. */
+        boolean forTpu;
         /** Added by the user (OwnModels): from a file (url is "": it can't be downloaded, and its licence isn't known) or by a link. */
         final boolean own;
         /** False for one added by a link until its files are here and their headers were read: nothing runs it before. */
@@ -122,6 +125,11 @@ final class OnPhone {
         Model forBuddyEngine(String... parts) {
             this.parts = parts;
             this.forBuddyEngine = true;
+            return this;
+        }
+
+        Model forTpu() {
+            this.forTpu = true;
             return this;
         }
 
@@ -181,10 +189,11 @@ final class OnPhone {
     /**
      * Is this model offered in the list? Not Qwen4 in a build without Buddy's own engine (nothing else runs it), and
      * not one fetched from a file server on this phone (nobody else has that server) unless it's downloaded already.
-     * In Buddy Code only Qwen4.
+     * The one for the Pixel's TPU only on a phone with that chip, or where its file is. In Buddy Code only Qwen4.
      */
     static boolean offered(android.content.Context c, Model m) {
         if (!Edition.DOWNLOADED_NATIVE && !BuddyEngine.ID.equals(m.id)) return false;
+        if (m.forTpu && !TpuEngine.chip()) return downloaded(c, m); // (moved here from another phone: it can be removed)
         // (on its way, or here; one with a link stays in the list until the user removes it)
         if (m.own) return !m.url.isEmpty() || downloaded(c, m) || m.id.equals(OnPhonePanel.busy);
         // (without Buddy's engine Qwen4 isn't offered, unless its files are here: listed, they can be removed)
@@ -213,6 +222,11 @@ final class OnPhone {
     }
 
     static final Model[] MODELS = {
+            // the same Gemma 4 E2B, compiled by Google for the Tensor G5's TPU (only there is it offered)
+            new Model(TpuEngine.ID, "Gemma 4 E2B (Pixel)", "litert-community/gemma-4-E2B-it-litert-lm",
+                    "c6a1202a829ddd234650c1adaebfa7215c935c8b", "gemma-4-E2B-it_Google_Tensor_G5.litertlm", 3206299658L,
+                    "72d056066f34362adcecf6b76995de67ad899f6f33dfe9079593c1acd2984191", "Google · Apache-2.0",
+                    R.string.onphone_note_gemma_tpu, TpuEngine.CONTEXT).forTpu(),
             new Model("gemma-4-e2b", "Gemma 4 E2B", "google/gemma-4-E2B-it-qat-q4_0-gguf",
                     "675cff42a74c774d6cb76f76d8eacb49b48c9b93", "gemma-4-E2B_q4_0-it.gguf", 3349516256L,
                     "fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634", "Google · Apache-2.0",
@@ -344,6 +358,28 @@ final class OnPhone {
         return "QTI".equalsIgnoreCase(soc) || "Qualcomm".equalsIgnoreCase(soc) || Build.HARDWARE.startsWith("qcom");
     }
 
+    /** The Tensor G5, of the Pixel 10: the only one of Google's chips that what is here for it was measured on. */
+    static boolean tensor() {
+        return Build.VERSION.SDK_INT >= 31 && "Google".equalsIgnoreCase(Build.SOC_MANUFACTURER) && "Tensor G5".equals(Build.SOC_MODEL);
+    }
+
+    /** The cores a llama.cpp model works on (CpuPlan): only on the chips it was measured on, else null. */
+    private static CpuPlan cpuPlan() {
+        if (!tensor()) return null;
+        int n = 0;
+        while (new File("/sys/devices/system/cpu/cpu" + n).isDirectory()) n++;
+        long[] capacity = new long[n];
+        for (int i = 0; i < n; i++) {
+            try {
+                byte[] b = java.nio.file.Files.readAllBytes(new File("/sys/devices/system/cpu/cpu" + i + "/cpu_capacity").toPath());
+                capacity[i] = Long.parseLong(new String(b, java.nio.charset.StandardCharsets.US_ASCII).trim());
+            } catch (java.io.IOException | NumberFormatException | SecurityException e) {
+                return null;
+            }
+        }
+        return CpuPlan.of(capacity);
+    }
+
     private static Boolean i8mm;
 
     /** Every core of the CPU has the i8mm instructions (the kernel's "Features" lines). */
@@ -455,6 +491,15 @@ final class OnPhone {
             n += part.isFile() ? part.length() : done.isFile() ? done.length() : 0;
         }
         return n;
+    }
+
+    /** The engine this model needs, in bytes: all of it, and what has come so far. */
+    static long engineSize(Model m) {
+        return m.forTpu ? TpuEngine.size() : engineSize();
+    }
+
+    static long engineProgress(Context c, Model m) {
+        return engineProgress(c) + (m.forTpu ? TpuEngine.fetched : 0);
     }
 
     static long engineProgress(Context c) {
@@ -624,7 +669,7 @@ final class OnPhone {
         final Context app = c.getApplicationContext();
         new Thread(() -> {
             boolean needed = false;
-            for (Model m : downloaded(app)) needed |= !m.forBuddyEngine;
+            for (Model m : downloaded(app)) needed |= !m.forBuddyEngine && !m.forTpu;
             if (!needed || engineReady(app) || !Linux.installed(app) || !Browser.unmetered(app)
                     || dir(app).getUsableSpace() < 300L * 1024 * 1024) return;
             if (!ENGINE_GET.tryLock()) return; // (it's being fetched for a screen or a chat)
@@ -716,10 +761,27 @@ final class OnPhone {
         return Build.VERSION.SDK_INT >= 31 && BuddyEngine.hasDsp(nativeDir, Build.SOC_MODEL);
     }
 
-    /** The engine this model runs on is there: Buddy's own (in the APK) for Qwen4, llama.cpp's for the others. */
+    /** The engine this model runs on is there: Buddy's own (in the APK) for Qwen4, the TPU's for its one, llama.cpp's for the others. */
     static boolean backendReady(Context c, Model m) {
-        return m.forBuddyEngine ? buddyEngine(c, m) : engineReady(c);
+        return m.forBuddyEngine ? buddyEngine(c, m) : m.forTpu ? TpuEngine.ready(c) : engineReady(c);
     }
+
+    /** Fetches the TPU's libraries if they're missing: null when they're there. screen: as in getEngine. */
+    private static String getTpu(Context c, boolean screen) {
+        if (!TpuEngine.chip()) return NO_TPU;
+        ENGINE_GET.lock(); // (it is fetched to the same place as llama.cpp)
+        try {
+            if (screen && cancelled) return CANCELLED;
+            if (TpuEngine.ready(c)) return null;
+            String err = TpuEngine.fetch(c, new File(dir(c), "tmp/engine.tgz"), (url, sha) ->
+                    screen && cancelled ? CANCELLED : get(c, "engine", url, sha)); // (Cancel finds no download to end between two of them)
+            return screen && cancelled && err != null ? CANCELLED : err;
+        } finally {
+            ENGINE_GET.unlock();
+        }
+    }
+
+    private static final String NO_TPU = "This model runs only on the AI chip of a Pixel with a Tensor G5.";
 
     /** What download() returns when the user cancelled it (not a failure to show, and not done either). */
     static final String CANCELLED = "cancelled";
@@ -769,7 +831,8 @@ final class OnPhone {
         if (!Edition.DOWNLOADED_NATIVE && !m.forBuddyEngine) return getEngine(c); // (why not)
         String err;
         synchronized (DOWNLOADS) {
-            err = cancelled ? CANCELLED : backendReady(c, m) ? null : m.forBuddyEngine ? NO_BUDDY_ENGINE : getEngine(c, true, null);
+            err = cancelled ? CANCELLED : backendReady(c, m) ? null : m.forBuddyEngine ? NO_BUDDY_ENGINE
+                    : m.forTpu ? getTpu(c, true) : getEngine(c, true, null);
             List<String[]> files = new ArrayList<>(); // {address, SHA-256, name}
             files.add(new String[]{m.url, m.sha256, m.file});
             for (String p : m.parts) {
@@ -810,7 +873,8 @@ final class OnPhone {
             return;
         }
         final Context app = c.getApplicationContext();
-        final boolean engine = fetchingVersion || !engineReady(c);
+        final Model now = model(String.valueOf(OnPhonePanel.busy));
+        final boolean engine = fetchingVersion || !(now == null ? engineReady(c) : backendReady(c, now));
         new Thread(() -> {
             try { // curl first, then the script; the [x] keeps each pattern from matching this command's own shell
                 Linux.exec(app, (engine ? "pkill -f '[c]url -sSfL --retry 3 .*/onphone/tmp/engine[.]tgz' ;"
@@ -841,6 +905,7 @@ final class OnPhone {
             sp(c).edit().remove(startedOn(m)).apply();
         }
         sp(c).edit().remove(speedKey(m.id)).apply();
+        if (m.forTpu) TpuEngine.delete(c);
         if (m.forBuddyEngine) { // (the chats' starts it kept: hundreds of MB, and of no use without it)
             Linux.deleteTree(new File(dir(c), BuddyEngine.cache(m.id)));
             //noinspection ResultOfMethodCallIgnored
@@ -1202,7 +1267,7 @@ final class OnPhone {
         }
     }
 
-    // ---- the screen stays on while Qwen4 works on an answer (EngineScreen); main thread
+    // ---- the screen stays on while a model on this phone works on an answer (EngineScreen); main thread
 
     private static final EngineScreen SCREEN = new EngineScreen();
 
@@ -1217,13 +1282,14 @@ final class OnPhone {
     }
 
     /**
-     * Is the screen to stay on for a chat Qwen4 or MiniCPM5 works for? Not for a preload, which is no chat's run, nor for the small
-     * models: they answer in seconds, and the switch and what it says are Qwen4's. free: see EngineScreen.hold.
+     * Is the screen to stay on for a chat that a model on this phone works for? A locked phone slows them all: Buddy's
+     * engine to half its speed, and llama.cpp's loses the fast cores. Not for a preload, which is no chat's run. free: see
+     * EngineScreen.hold.
      */
     static boolean holdsScreen(Context c, boolean free) {
         boolean runs = false, works = false;
         for (Sessions.Session s : ChatHub.get(c).sessions.all) {
-            if (!s.running || !chat(s) || !BuddyEngine.runs(Providers.model(Models.effective(s)))) continue;
+            if (!s.running || !chat(s)) continue;
             runs = true;
             works |= worksFor(s.id);
         }
@@ -1442,7 +1508,7 @@ final class OnPhone {
                 byte[] b = java.nio.file.Files.readAllBytes(new File(p, "cmdline").toPath());
                 String cmd = new String(b, java.nio.charset.StandardCharsets.UTF_8).replace('\0', ' ');
                 if ((cmd.contains("llama-server") && cmd.contains("--port " + PORT + " "))
-                        || BuddyEngine.orphan(cmd, PORT)) android.os.Process.killProcess(pid);
+                        || BuddyEngine.orphan(cmd, PORT) || TpuEngine.orphan(cmd, PORT)) android.os.Process.killProcess(pid);
             } catch (Exception ignored) { // another app's process, or gone
             }
         }
@@ -1511,6 +1577,7 @@ final class OnPhone {
         if (!Edition.DOWNLOADED_NATIVE && !m.forBuddyEngine) return getEngine(c); // (why not)
         if (!downloaded(c, m)) return m.name + " isn't downloaded. Download it again in Buddy's Settings → Models on this phone.";
         if (m.forBuddyEngine && !buddyEngine(c, m)) return NO_BUDDY_ENGINE; // (before another chat's model is stopped for it)
+        if (m.forTpu && !TpuEngine.chip()) return NO_TPU;
         // running with it: used as it is (a health check can be slow while it answers another request)
         if (proc != null && proc.isAlive() && m.id.equals(running)) return null;
         if (mustWait(c)) return hot;
@@ -1523,6 +1590,7 @@ final class OnPhone {
         stop();
         killOrphans();
         if (m.forBuddyEngine) return buddyEngine(c, m) ? startBuddy(c, m) : NO_BUDDY_ENGINE; // (never llama.cpp's)
+        if (m.forTpu) return startTpu(c, m);
         EngineVersion v = engine(c); // (one pick for the whole of it: the user may pick another meanwhile)
         clearEngines(c, v);
         String err = startOn(c, m, v, hot);
@@ -1691,6 +1759,31 @@ final class OnPhone {
         }
     }
 
+    private static String startTpu(Context c, Model m) {
+        if (!TpuEngine.ready(c)) {
+            String err = getTpu(c, false);
+            if (err != null) return NO_ENGINE_YET + err;
+        }
+        String key = Secrets.get(c, Providers.secretName(ID));
+        if (key == null || key.isEmpty()) return "The model's key is missing. Open Buddy's Settings → Models on this phone.";
+        File log = new File(c.getCacheDir(), "onphone.log");
+        loadingOwn = false;
+        lastSpeed = null;
+        loading = m.name;
+        loadingOn = "npu";
+        loadingSince = android.os.SystemClock.elapsedRealtime();
+        try {
+            String err = startAndWait(c, m, TpuEngine.launch(c, new File(dir(c), "models/" + m.file), PORT, key).redirectOutput(log), log);
+            if (err != null) return PRELOAD_STOPPED.equals(err) || c.getString(R.string.onphone_too_hot).equals(err) ? err
+                    : "The model didn't start on this phone.\nTPU: " + err;
+            sp(c).edit().putString("ran_on", "npu").apply();
+            brake(c.getApplicationContext(), proc);
+            return null;
+        } finally {
+            loading = null;
+        }
+    }
+
     private static String start(Context c, Model m, String device, EngineVersion v) {
         File engine = engineDir(c, v);
         String dev = "none";
@@ -1719,6 +1812,8 @@ final class OnPhone {
         // "no backends are loaded" on a Pixel)
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(new File(engine, "lib"));
         java.util.Collections.addAll(pb.command(), "-dev", dev, "-ngl", "none".equals(dev) ? "0" : "99");
+        CpuPlan plan = "none".equals(dev) ? cpuPlan() : null;
+        if (plan != null) pb.command().addAll(plan.args());
         String lib = new File(engine, "lib").getAbsolutePath();
         // /vendor/lib64 has the GPU's and the NPU's libraries (libOpenCL, libcdsprpc). The system's own folder comes
         // before it: some phones keep an older libc++.so in /vendor/lib64, and with that folder first the system's
@@ -1889,11 +1984,11 @@ final class OnPhone {
     private static boolean slotsWatched;
     /** When a screen last asked for llama.cpp's progress (elapsedRealtime). */
     private static volatile long slotsAsked;
-    private static final long SLOTS_MS = 500, SLOTS_UNSEEN_MS = 3000;
+    private static final long SLOTS_MS = 500, SLOTS_UNSEEN_MS = EngineScreen.LOOK_MS + 2000; // (the screen's hold asks that often)
 
     /**
      * Asks llama.cpp's server twice a second what it is doing, while it answers a request and a screen shows it (one that
-     * does asks again and again: nobody for three seconds, and this ends). It answers between two batches, so a slow
+     * does asks again and again: nobody for some seconds, and this ends). It answers between two batches, so a slow
      * phone's answer can take a while: off the screens' thread.
      */
     private static void watchSlots(Context c) {

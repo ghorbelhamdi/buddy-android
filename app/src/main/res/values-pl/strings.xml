@@ -1726,6 +1726,8 @@
     <string name="onphone_npu_too_big">Model może być za duży dla NPU: w %1$s ustaw %2$s na %3$s.</string>
     <string name="onphone_runs_on_own">Dla Qwen4: Auto próbuje GPU, potem CPU. Pozostałe modele działają na tym telefonie na CPU.</string>
     <string name="onphone_not_snapdragon">Na tym telefonie modele działają na CPU: silnik dla NPU i GPU jest dla telefonów ze Snapdragonem.</string>
+    <string name="onphone_tensor">Na tym telefonie Gemma 4 E2B (Pixel) działa na NPU, a pozostałe modele na CPU: nie są zrobione pod NPU tego układu, a na jego GPU dają błędne odpowiedzi.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) ma własny silnik dla układu AI tego telefonu: LiteRT-LM od Google, z serwera Maven firmy Google.</string>
     <string name="onphone_old_driver">Na tym telefonie modele działają na CPU: jego sterownik grafiki jest za stary dla silnika NPU i GPU.</string>
     <string name="onphone_old_snapdragon">Na tym telefonie modele działają na CPU: silnik NPU i GPU wymaga Snapdragona 8 Gen 1, 7 Gen 1 lub nowszego.</string>
     <string name="onphone_work_loading">Wczytywanie %1$s na %2$s · %3$s</string>
@@ -1859,6 +1861,7 @@
     <string name="onphone_source">Silnik to oficjalna wersja llama.cpp na Androida (%s) z GitHuba; modele do pobrania pochodzą z Hugging Face. Buddy sprawdza każde pobranie sumą kontrolną.</string>
     <string name="onphone_service">Na tym telefonie</string>
     <string name="onphone_note_gemma_e2b">Szybki na NPU Snapdragon: do prostych próśb w jednym kroku.</string>
+    <string name="onphone_note_gemma_tpu">Działa na własnym układzie AI Pixela. Do krótkich pytań, budzików, kalendarza i podobnych: nie potrafi korzystać z ekranu i pamięta tylko kilka ostatnich wiadomości.</string>
     <string name="onphone_note_gemma_e2b_buddy">Wytrenowany do obsługi telefonu: do zadań w twoich aplikacjach.</string>
     <string name="onphone_note_gemma_e4b">Większy i mniej więcej o połowę wolniejszy od E2B. Potrzebuje dużo wolnej pamięci.</string>
     <string name="onphone_note_qwen_2b">Najmniejszy do pobrania i najszybciej odpowiada.</string>

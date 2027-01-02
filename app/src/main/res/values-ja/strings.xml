@@ -1687,6 +1687,8 @@
     <string name="onphone_npu_too_big">モデルがNPUには大きすぎる可能性があります。%1$s で %2$s を %3$s にしてください。</string>
     <string name="onphone_runs_on_own">Qwen4 の場合、自動では GPU、次に CPU を試します。ほかのモデルは、このスマホでは CPU で動きます。</string>
     <string name="onphone_not_snapdragon">このスマホではモデルは CPU で動きます。NPU と GPU 用のエンジンは Snapdragon のスマホ向けです。</string>
+    <string name="onphone_tensor">このスマホでは Gemma 4 E2B (Pixel) が NPU で動き、ほかのモデルは CPU で動きます。ほかのモデルはこのチップの NPU 向けではなく、GPU では誤った答えを返します。</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) には、このスマホの AI チップ用の専用エンジンがあります。Google の LiteRT-LM で、Google の Maven サーバーから取得します。</string>
     <string name="onphone_old_driver">このスマートフォンではモデルはCPUで動きます。グラフィックドライバーが古く、NPU・GPU用エンジンを使えません。</string>
     <string name="onphone_old_snapdragon">このスマートフォンではモデルはCPUで動きます。NPU・GPU用エンジンにはSnapdragon 8 Gen 1、7 Gen 1以降が必要です。</string>
     <string name="onphone_work_loading">%1$s を%2$sで読み込み中 · %3$s</string>
@@ -1820,6 +1822,7 @@
     <string name="onphone_source">エンジンは GitHub にある llama.cpp の公式 Android ビルド（%s）、ダウンロードするモデルは Hugging Face から取得します。Buddy は各ダウンロードをチェックサムで確認します。</string>
     <string name="onphone_service">このスマホ</string>
     <string name="onphone_note_gemma_e2b">Snapdragon の NPU で速く、1 ステップの簡単な依頼向け。</string>
+    <string name="onphone_note_gemma_tpu">Pixel 独自の AI チップで動きます。短い質問、アラーム、カレンダーなど向け。画面は使えず、直近の数件のメッセージしか覚えません。</string>
     <string name="onphone_note_gemma_e2b_buddy">スマートフォンを操作できるように学習済み：アプリでの作業に。</string>
     <string name="onphone_note_gemma_e4b">E2B より大きく、速度はおよそ半分。空きメモリが多く必要です。</string>
     <string name="onphone_note_qwen_2b">いちばん小さなダウンロードで、返答もいちばん速い。</string>

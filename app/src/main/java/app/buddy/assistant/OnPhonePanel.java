@@ -135,7 +135,7 @@ final class OnPhonePanel {
         models(false);
         if (!any) settings();
         if (shown && (heat != null || !ready.isEmpty() || !work.isEmpty())) main.postDelayed(live, 1000);
-        quiet(downloadNote(a, Mirrors.source(a, a.getString(R.string.onphone_source, OnPhone.engine(a).tag))), 16);
+        quiet(downloadNote(a, Mirrors.source(a, withTpu(a, a.getString(R.string.onphone_source, OnPhone.engine(a).tag)))), 16);
     }
 
     private void quiet(String s, int top) {
@@ -338,7 +338,7 @@ final class OnPhonePanel {
                 icon(a, R.drawable.bd_gpu, TEXT2, 22)), full());
         g.addView(lead(switchRow(a, a.getString(R.string.onphone_think), null, OnPhone.think(a), on -> OnPhone.setThink(a, on)),
                 icon(a, R.drawable.ms_auto_awesome, TEXT2, 22)), full());
-        if (own) g.addView(lead(protect(switchRow(a, a.getString(R.string.onphone_keep_on), null, OnPhone.keepsScreen(a),
+        if (!OnPhone.downloaded(a).isEmpty()) g.addView(lead(protect(switchRow(a, a.getString(R.string.onphone_keep_on), null, OnPhone.keepsScreen(a),
                 on -> OnPhone.setKeepsScreen(a, on))), icon(a, R.drawable.ms_smartphone, TEXT2, 22)), full());
         if (own && Edition.FULL) g.addView(freeRow(), full()); // (closing other apps takes background mode's helper)
         if (Edition.DOWNLOADED_NATIVE) g.addView(llamaRow(), full());
@@ -382,7 +382,7 @@ final class OnPhonePanel {
         final EngineVersion v = OnPhone.engine(a);
         final boolean tested = OnPhone.tested(v), newest = OnPhone.newestPicked(a);
         LinearLayout c = column(a);
-        sheetTitle(c, a.getString(R.string.onphone_llama), a.getString(R.string.onphone_llama_info));
+        sheetTitle(c, a.getString(R.string.onphone_llama), withTpu(a, a.getString(R.string.onphone_llama_info)));
         LinearLayout g = sheetGroup(a, c, null, 16);
         final android.app.Dialog[] d = new android.app.Dialog[1];
         g.addView(llamaChoice(a.getString(R.string.onphone_llama_tested), a.getString(R.string.onphone_llama_tested_sub, OnPhone.TESTED.tag), tested, () -> {
@@ -534,10 +534,15 @@ final class OnPhonePanel {
         });
     }
 
-    /** Why the NPU and GPU are off: an old graphics driver, an older Snapdragon, or not a Snapdragon. */
+    /** Why the NPU and GPU are off: a Pixel (only one model is made for its chip), an old graphics driver, an older Snapdragon, or not a Snapdragon. */
     private static int whyCpu() {
-        return OnPhone.plainOnly() ? R.string.onphone_old_driver
+        return TpuEngine.chip() ? R.string.onphone_tensor : OnPhone.plainOnly() ? R.string.onphone_old_driver
                 : OnPhone.qualcomm() && !OnPhone.i8mm() ? R.string.onphone_old_snapdragon : R.string.onphone_not_snapdragon;
+    }
+
+    /** What is said of the other models' engine, and on a Pixel with the chip for it that one model has another. */
+    static String withTpu(android.content.Context c, String said) {
+        return TpuEngine.chip() ? said + " " + c.getString(R.string.onphone_tensor_engine) : said;
     }
 
     /**
@@ -558,7 +563,7 @@ final class OnPhonePanel {
     private void deviceSheet(String picked) {
         boolean sd = Edition.DOWNLOADED_NATIVE && OnPhone.snapdragon(), own = ownEngine();
         LinearLayout c = column(a);
-        String info = a.getString(own ? R.string.onphone_runs_on_own : sd ? R.string.onphone_runs_on_info : whyCpu());
+        String info = own ? withTpu(a, a.getString(R.string.onphone_runs_on_own)) : a.getString(sd ? R.string.onphone_runs_on_info : whyCpu());
         sheetTitle(c, a.getString(R.string.onphone_runs_on), info);
         LinearLayout g = sheetGroup(a, c, null, 50);
         final android.app.Dialog[] d = new android.app.Dialog[1];
@@ -640,7 +645,7 @@ final class OnPhonePanel {
         if (going) {
             // (the engine comes first when it isn't there yet: that download's progress then)
             boolean engine = !copying && !OnPhone.backendReady(a, m);
-            int part = engine ? pct(OnPhone.engineProgress(a), OnPhone.engineSize()) : pct(OnPhone.progress(a, m), m.size);
+            int part = engine ? pct(OnPhone.engineProgress(a, m), OnPhone.engineSize(m)) : pct(OnPhone.progress(a, m), m.size);
             done = part / 100f;
             line = a.getString(copying ? R.string.onphone_copying : engine ? R.string.onphone_engine_downloading : R.string.onphone_downloading, part);
         } else if (bad) line = a.getString(R.string.onphone_failed, failed.get(m.id));

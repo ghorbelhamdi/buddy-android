@@ -2042,6 +2042,8 @@
     <string name="onphone_npu_too_big">Il modello potrebbe essere troppo grande per la NPU: in %1$s, imposta %2$s su %3$s.</string>
     <string name="onphone_runs_on_own">Per Qwen4: Auto prova la GPU, poi la CPU. Gli altri modelli su questo telefono girano sulla CPU.</string>
     <string name="onphone_not_snapdragon">Su questo telefono i modelli girano sulla CPU: il motore per NPU e GPU è per i telefoni Snapdragon.</string>
+    <string name="onphone_tensor">Su questo telefono Gemma 4 E2B (Pixel) gira sulla NPU e gli altri modelli sulla CPU: non sono fatti per la NPU di questo chip, e sulla sua GPU danno risposte sbagliate.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) ha un motore tutto suo per il chip IA di questo telefono: LiteRT-LM di Google, dal server Maven di Google.</string>
     <string name="onphone_old_driver">Su questo telefono i modelli girano sulla CPU: il suo driver grafico è troppo vecchio per il motore NPU e GPU.</string>
     <string name="onphone_old_snapdragon">Su questo telefono i modelli girano sulla CPU: il motore NPU e GPU richiede uno Snapdragon 8 Gen 1, 7 Gen 1 o successivo.</string>
     <string name="onphone_work_loading">Caricamento di %1$s sulla %2$s · %3$s</string>
@@ -2175,6 +2177,7 @@
     <string name="onphone_source">Il motore è la build Android ufficiale di llama.cpp (%s) da GitHub; i modelli da scaricare arrivano da Hugging Face. Buddy controlla ogni download con il suo checksum.</string>
     <string name="onphone_service">Su questo telefono</string>
     <string name="onphone_note_gemma_e2b">Veloce su una NPU Snapdragon: per richieste semplici, in un passaggio.</string>
+    <string name="onphone_note_gemma_tpu">Gira sul chip IA del Pixel. Per domande brevi, sveglie, il calendario e simili: non può usare lo schermo e ricorda solo gli ultimi messaggi.</string>
     <string name="onphone_note_gemma_e2b_buddy">Addestrato a usare il telefono: per attività nelle tue app.</string>
     <string name="onphone_note_gemma_e4b">Più grande e circa la metà veloce di E2B. Serve molta memoria libera.</string>
     <string name="onphone_note_qwen_2b">Il download più piccolo e il più rapido a rispondere.</string>

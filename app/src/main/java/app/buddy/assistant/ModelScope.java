@@ -15,6 +15,8 @@ final class ModelScope {
 
     /** SHA-256, and the file's place there: in SITE, or its whole address. */
     static final String[][] FILES = {
+            {"72d056066f34362adcecf6b76995de67ad899f6f33dfe9079593c1acd2984191",
+                    "litert-community/gemma-4-E2B-it-litert-lm/resolve/83ef95024c0011fde0f1cfe3d524b545ee5becf4/gemma-4-E2B-it_Google_Tensor_G5.litertlm"},
             {"fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634",
                     "google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/2c2aec4a9e2e68356e3cfaab5d244f8e1bea825b/gemma-4-E2B_q4_0-it.gguf"},
             {"676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",

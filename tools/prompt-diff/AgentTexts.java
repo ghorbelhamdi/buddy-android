@@ -57,7 +57,9 @@ final class AgentTexts {
             if (Files.exists(f) && full && screen) parts = parts == null ? PromptParts.join(read(f)) : PromptParts.join(parts, read(f));
         }
         String edition = "app/src/" + (full ? "full" : "play") + "/assets/linux-edition/";
-        for (String n : new String[]{"system-prompt.md", "lite-prompt.md", "browser-prompt.md"}) write(n, fill(read(root.resolve("linux/" + n)), parts));
+        for (String n : new String[]{"system-prompt.md", "lite-prompt.md", "small-prompt.md", "browser-prompt.md"}) {
+            if (Files.exists(root.resolve("linux/" + n))) write(n, fill(read(root.resolve("linux/" + n)), parts)); // (an older commit has fewer)
+        }
         String off = full && !screen ? "-off" : "";
         Path install = root.resolve(edition + "android-app-install" + off + ".md");
         write("SKILL.md", read(root.resolve("linux/android-app/SKILL.md")) + (Files.exists(install) ? read(install) : ""));

@@ -2,7 +2,8 @@
 # Models on this phone (Buddy's OnPhone) and Parakeet's speech to text: fetches llama.cpp's engine, the models,
 # sherpa-onnx's libraries and the speech model, each checked against its SHA-256.
 #   onphone-get engine <url> <sha256>              llama.cpp's official Android build → $D/tmp/engine.tgz, which
-#                                                  Buddy takes out of its Linux and unpacks (OnPhone.takeEngine)
+#                                                  Buddy takes out of its Linux and unpacks (OnPhone.takeEngine).
+#                                                  Also each of the three archives of the Pixel's TPU engine (TpuEngine)
 #   onphone-get model <url> <sha256> <file> [<bytes>]   a model → $D/models/<file>; with bytes it is one the user added
 #                                                  by a link: over https alone, and no more than that many
 #   onphone-get stt-lib <url> <sha256> <version>   sherpa-onnx's Android libraries → $D/stt/lib (+ VERSION)
@@ -46,7 +47,8 @@ case "${1:-}" in
     ;;
   model)
     # (.bme: Qwen4's expert file for Buddy's own engine)
-    [[ "${4:-}" =~ ^[A-Za-z0-9._-]+\.(gguf|bme)$ ]] || { echo "Bad file name."; exit 2; }
+    # (.litertlm: the one compiled for the Pixel's TPU)
+    [[ "${4:-}" =~ ^[A-Za-z0-9._-]+\.(gguf|bme|litertlm)$ ]] || { echo "Bad file name."; exit 2; }
     [[ "${5:-}" =~ ^[0-9]*$ ]] || { echo "Bad size."; exit 2; }
     fetch "$2" "$3" "$D/models/$4.part" "${5:-}" || exit 1
     mv "$D/models/$4.part" "$D/models/$4" && echo "OK"

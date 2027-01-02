@@ -26,7 +26,10 @@ library, GPL-3.0-or-later with the GCC Runtime Library Exception), from https://
 https://snapshot.debian.org, which have their sources too. Only when the user downloads Parakeet
 (Settings → Voice): sherpa-onnx 2.0.1's Android libraries (Apache-2.0) with ONNX Runtime (MIT), from k2-fsa/sherpa-onnx's
 GitHub release, and NVIDIA's Parakeet TDT 0.6B v3 speech model (CC BY 4.0) in sherpa-onnx's format, from Hugging Face
-(csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8).
+(csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8). Only when the user downloads Gemma 4 E2B (Pixel), on a phone with
+a Tensor G5: three libraries of Google's, each Apache-2.0 as its Maven entry states, from
+https://dl.google.com/android/maven2: litertlm-android 0.21.0 (LiteRT-LM, whose Java interface Buddy declares in
+`app/src/full/java/com/google/ai/edge/litertlm`), litert-ynnpack 2.5.0 and litert-npu-runtime-google-tensor 2.5.0 (LiteRT).
 
 Fonts: Geist and Geist Mono (SIL Open Font License, `app/src/main/assets/fonts/OFL-Geist.txt`).
 Icons: Material Symbols (Apache-2.0).

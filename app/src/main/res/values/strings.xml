@@ -2394,6 +2394,9 @@
     <string name="onphone_npu_too_big">The model may be too big for the NPU: in %1$s, set %2$s to %3$s.</string>
     <string name="onphone_runs_on_own">For Qwen4: Auto tries the GPU, then the CPU. The other models run on the CPU on this phone.</string>
     <string name="onphone_not_snapdragon">On this phone models run on the CPU: the NPU and GPU engine is for Snapdragon phones.</string>
+    <!-- "Gemma 4 E2B (Pixel)" is a model's name. -->
+    <string name="onphone_tensor">On this phone Gemma 4 E2B (Pixel) runs on the NPU, and the other models on the CPU: they aren\'t made for this chip\'s NPU, and give wrong answers on its GPU.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) has an engine of its own for this phone\'s AI chip: Google\'s LiteRT-LM, from Google\'s Maven server.</string>
     <string name="onphone_old_driver">On this phone models run on the CPU: its graphics driver is too old for the NPU and GPU engine.</string>
     <string name="onphone_old_snapdragon">On this phone models run on the CPU: the NPU and GPU engine needs a Snapdragon 8 Gen 1, 7 Gen 1 or newer.</string>
     <string name="onphone_work_loading">Loading %1$s on the %2$s · %3$s</string>
@@ -2558,6 +2561,8 @@
     <string name="onphone_source">The engine is llama.cpp\'s official Android build (%s) from GitHub; the models to download come from Hugging Face. Buddy checks each download against its checksum.</string>
     <string name="onphone_service">On this phone</string>
     <string name="onphone_note_gemma_e2b">Quick on a Snapdragon NPU: for simple, one-step requests.</string>
+    <!-- Gemma 4 E2B on the AI chip of a Pixel 10. -->
+    <string name="onphone_note_gemma_tpu">Runs on the Pixel\'s own AI chip. For short questions, alarms, the calendar and the like: it can\'t use the screen, and remembers only the last few messages.</string>
     <string name="onphone_note_gemma_e2b_buddy">Trained to use your phone: for tasks in your apps.</string>
     <string name="onphone_note_gemma_e4b">Bigger and about half as fast as E2B. Needs plenty of free memory.</string>
     <string name="onphone_note_qwen_2b">The smallest download, and the quickest to answer.</string>

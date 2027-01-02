@@ -66,6 +66,10 @@ Qwen4 运行在 Buddy 自己的开源引擎 [Buddy Engine](https://github.com/gh
 
 也有小一些的模型：Gemma 4 和 Qwen3.5（1.2～5.2 GB），用 llama.cpp 在 NPU（骁龙 8 Gen 2 及更新的芯片）、GPU 或 CPU 上运行。它们适合查看电量、定个计时器这类简单请求，做长任务不可靠。你还可以添加自己的 GGUF 模型。
 
+**Pixel 10（Tensor G5）：** **Gemma 4 E2B (Pixel)** 在手机自己的 AI 芯片（TPU）上运行。在 Pixel 10 Pro Fold 上实测，读取请求约 1,100 token/s，生成约 20 token/s。模型加载后，一个简短的回答约需 7 秒，其中大部分是 OpenCode 的启动时间。下载约 3.2 GB，适合简短的请求，比如闹钟、定时器、日历、通知和媒体播放。它的上下文只有 4,096 token，所以只记得最近几条消息，也不能操作屏幕、文件或 Linux 工具。由 llama.cpp 运行的模型在这款手机上使用 CPU 的六个高速核心：在 Pixel 10 Pro Fold 上，Qwen3.5 2B 生成约 20 token/s。它们不使用这款手机的 GPU，因为在上面会给出错误的回答。
+
+本机模型回答时，屏幕默认保持常亮，因为手机锁屏后会降速，模型也会跟着变慢。
+
 ## 使用 DeepSeek 或其他服务
 
 如果你有 DeepSeek 的 API 密钥，可以在 OpenCode 里使用它的模型：

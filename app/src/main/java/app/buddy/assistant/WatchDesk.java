@@ -623,7 +623,7 @@ final class WatchDesk {
                     .put("modelName", s == null || next.model.isEmpty() ? "" : Models.label(next.agent, next.model))
                     .put("efforts", efforts).put("effort", s == null ? "" : next.effort)
                     .put("pinned", s != null && s.pinned).put("archived", s != null && s.archived)
-                    .put("dev", s != null ? s.dev : Prefs.devMode(c)).put("linux", Linux.installed(c))
+                    .put("dev", s != null ? s.dev : Prefs.devMode(c)).put("linux", Linux.installed(c) && (s == null || !Lite.small(s)))
                     .put("background", s != null ? s.background : Prefs.backgroundPaired(c) && Prefs.backgroundDefault(c))
                     .put("canBackground", Prefs.backgroundPaired(c));
             if (s != null && WebDevices.asksInApps() && ChatHub.get(c).approvalsEditable(s)) o.put("approvals", s.approvals);

@@ -2044,6 +2044,8 @@
     <string name="onphone_npu_too_big">O modelo pode ser grande demais para a NPU: em %1$s, defina %2$s como %3$s.</string>
     <string name="onphone_runs_on_own">Para o Qwen4: Auto tenta a GPU, depois a CPU. Os outros modelos rodam na CPU neste telefone.</string>
     <string name="onphone_not_snapdragon">Neste telefone os modelos rodam na CPU: o motor de NPU e GPU é para telefones Snapdragon.</string>
+    <string name="onphone_tensor">Neste telefone, o Gemma 4 E2B (Pixel) roda na NPU e os outros modelos na CPU: eles não são feitos para a NPU deste chip e dão respostas erradas na GPU dele.</string>
+    <string name="onphone_tensor_engine">O Gemma 4 E2B (Pixel) tem um motor próprio para o chip de IA deste telefone: o LiteRT-LM do Google, do servidor Maven do Google.</string>
     <string name="onphone_old_driver">Neste telefone os modelos rodam na CPU: o driver gráfico dele é antigo demais para o motor de NPU e GPU.</string>
     <string name="onphone_old_snapdragon">Neste telefone os modelos rodam na CPU: o motor de NPU e GPU precisa de um Snapdragon 8 Gen 1, 7 Gen 1 ou mais novo.</string>
     <string name="onphone_work_loading">Carregando %1$s na %2$s · %3$s</string>
@@ -2177,6 +2179,7 @@
     <string name="onphone_source">O motor é a versão oficial do llama.cpp para Android (%s), do GitHub; os modelos para download vêm do Hugging Face. O Buddy confere cada download com seu checksum.</string>
     <string name="onphone_service">Neste telefone</string>
     <string name="onphone_note_gemma_e2b">Rápido numa NPU Snapdragon: para pedidos simples, de um passo.</string>
+    <string name="onphone_note_gemma_tpu">Roda no chip de IA do próprio Pixel. Para perguntas curtas, alarmes, a agenda e afins: não consegue usar a tela e lembra só das últimas mensagens.</string>
     <string name="onphone_note_gemma_e2b_buddy">Treinado para usar seu celular: para tarefas nos seus apps.</string>
     <string name="onphone_note_gemma_e4b">Maior e cerca de metade da velocidade do E2B. Precisa de bastante memória livre.</string>
     <string name="onphone_note_qwen_2b">O menor download e o mais rápido para responder.</string>
