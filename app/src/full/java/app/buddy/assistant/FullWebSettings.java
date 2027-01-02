@@ -216,7 +216,7 @@ final class FullWebSettings {
                     faceChanged();
                 });
         if (!"off".equals(Prefs.faceAnim(c)) && !(Face.picture(c) != null && Face.animated(c))) p.choice("style", p.t(R.string.setup_face_style),
-                p.t(R.string.setup_face_style_note), Prefs.faceStyle(c), new String[][]{{"plain", p.t(R.string.setup_face_style_plain)},
+                "loop".equals(Prefs.faceAnim(c)) ? p.t(R.string.setup_face_style_note) : "", Prefs.faceStyle(c), new String[][]{{"plain", p.t(R.string.setup_face_style_plain)},
                         {"holo", p.t(R.string.setup_face_style_holo)}}, v -> {
                     Prefs.setFaceStyle(c, v);
                     faceChanged();

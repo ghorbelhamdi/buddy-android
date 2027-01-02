@@ -1971,7 +1971,8 @@ final class Bubble extends Cards implements ChatHub.Listener {
         int[] loc = new int[2];
         face.getLocationOnScreen(loc);
         int cx = loc[0] + face.getWidth() / 2, cy = loc[1] + face.getHeight() / 2;
-        ((View) face.getParent()).animate().scaleX(1.12f).scaleY(1.12f).setDuration(160).start();
+        float grow = hologram() && (running || controlling) && !paused ? 1f : 1.12f; // (at work its rings reach the window's edge)
+        ((View) face.getParent()).animate().scaleX(grow).scaleY(grow).setDuration(160).start();
         menuOpen = true;
         radial.open(cx, cy, cx > screen().width() / 2, usable(), acts, () -> {
             ((View) face.getParent()).animate().scaleX(1f).scaleY(1f).setDuration(160).start();
@@ -4530,7 +4531,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
         android.graphics.drawable.Drawable own = Face.bubble(svc);
         String play = Prefs.faceAnim(svc);
         if (!"off".equals(play) && !(own instanceof android.graphics.drawable.Animatable)) {
-            if (liveFace == null || liveFace.picture != own) liveFace = new LiveFace(svc, own);
+            if (liveFace == null || liveFace.picture != own) liveFace = new LiveFace(svc, own, () -> root.post(this::refreshStatus));
             liveFace.show(res, "loop".equals(play), "holo".equals(Prefs.faceStyle(svc)), Prefs.bubbleRing(svc));
             if (face.getDrawable() != liveFace) {
                 face.setImageDrawable(liveFace);
@@ -4544,6 +4545,11 @@ final class Bubble extends Cards implements ChatHub.Listener {
         }
         android.view.ViewOutlineProvider outline = own != null ? null : BODY;
         if (face.getOutlineProvider() != outline) face.setOutlineProvider(outline);
+    }
+
+    /** Buddy moves as a hologram now: at work it floats, with rings of its own. */
+    private boolean hologram() {
+        return liveFace != null && face.getDrawable() == liveFace && liveFace.hologram();
     }
 
     /** The chat (or sub-agent) that worked last, to know how it went once nothing works any more; null: seen to. */
@@ -4588,13 +4594,14 @@ final class Bubble extends Cards implements ChatHub.Listener {
         showFace(faceRes);
         replayFace(); // (a new picture, or how it plays: from its start)
         if (!expanded && !showingList) renderCurrent();
+        else refreshStatus(); // (the circles)
     }
 
     private void setWorking(boolean on, boolean force) {
         // keep the fired-up / bracing face while the bubble is being dragged
         if (force || !faceDragging()) showFace(on ? R.drawable.bubble_face_thinking
                 : svc.paused() ? R.drawable.bubble_face_paused : R.drawable.bubble_face);
-        boolean holo = liveFace != null && face.getDrawable() == liveFace && liveFace.hologram(); // (floats, with rings of its own)
+        boolean holo = hologram();
         ring.setSpinning(on && !holo && Prefs.bubbleRing(svc));
         boolean breathe = on && !holo;
         if (breathe && breathing == null) {

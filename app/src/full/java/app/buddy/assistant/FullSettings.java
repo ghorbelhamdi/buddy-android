@@ -219,12 +219,15 @@ final class FullSettings {
                         Prefs.setFaceStyle(a, v);
                         a.faceChanged();
                     }), a.topGap(8));
-            ap.addView(text(a, a.getString(R.string.setup_face_style_note), 13, MUTED), a.topGap(8));
+            if ("loop".equals(Prefs.faceAnim(a))) // (when unlocked: only its light, and the line once)
+                ap.addView(text(a, a.getString(R.string.setup_face_style_note), 13, MUTED), a.topGap(8));
         }
-        ap.addView(switchRow(a, a.getString(R.string.setup_bubble_ring), a.getString(R.string.setup_bubble_ring_info), Prefs.bubbleRing(a), on -> {
+        LinearLayout ring = switchRow(a, a.getString(R.string.setup_bubble_ring), a.getString(R.string.setup_bubble_ring_info), Prefs.bubbleRing(a), on -> {
             Prefs.setBubbleRing(a, on);
             a.faceChanged();
-        }), a.topGap(8));
+        });
+        ring.setPaddingRelative(0, dp(a, 14), 0, 0); // (the card has the room at the sides)
+        ap.addView(ring, a.topGap(4));
     }
 
     private static void updates(SetupActivity a, LinearLayout ex) {

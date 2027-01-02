@@ -41,11 +41,14 @@ final class LiveFace extends Drawable implements Animatable {
     private long due = FaceMoves.NONE;
     private int alpha = 255;
     private boolean rings;
+    /** Told when a moving hologram stands still for the battery saver: something else has to show that an agent works. */
+    private final Runnable stilled;
     private final Paint beam = new Paint(Paint.ANTI_ALIAS_FLAG), light = new Paint(Paint.ANTI_ALIAS_FLAG), scan = new Paint(),
             arc = new Paint(Paint.ANTI_ALIAS_FLAG), spark = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    LiveFace(Context c, Drawable picture) {
+    LiveFace(Context c, Drawable picture, Runnable stilled) {
         this.picture = picture;
+        this.stilled = stilled;
         power = c.getSystemService(PowerManager.class);
         body = picture != null ? picture : c.getDrawable(R.drawable.bubble_face_blank).mutate();
         line.setStyle(Paint.Style.STROKE);
@@ -116,7 +119,10 @@ final class LiveFace extends Drawable implements Animatable {
         unscheduleSelf(tick);
         long now = now(), next = FaceMoves.NONE;
         if (running && isVisible() && !still()) next = moves.frame(now, pose);
-        else moves.rest(pose);
+        else {
+            if (due != FaceMoves.NONE && running && isVisible() && moves.holo() && moves.loops()) stilled.run();
+            moves.rest(pose);
+        }
         due = next == FaceMoves.NONE ? next : now + next;
         invalidateSelf();
     }
@@ -189,7 +195,7 @@ final class LiveFace extends Drawable implements Animatable {
         save = c.save();
         c.translate(b.exactCenterX(), b.exactCenterY());
         c.scale(unit, unit);
-        float turn = now() % 36_000 / 100f; // (degrees: once round in 3.6 s, and whole again every 36 s)
+        float turn = now() % 36_000 / 10f; // (degrees: once round in 3.6 s, and whole again every 36 s)
         arc.setAlpha(Math.round(alpha * 0.9f * work));
         arc.setStrokeWidth(1.5f);
         for (int i = 0; i < 2; i++) c.drawArc(-34, -34, 34, 34, turn + 180 * i, 62, false, arc);
