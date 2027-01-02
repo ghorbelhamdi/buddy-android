@@ -344,6 +344,28 @@ final class OnPhone {
         return "QTI".equalsIgnoreCase(soc) || "Qualcomm".equalsIgnoreCase(soc) || Build.HARDWARE.startsWith("qcom");
     }
 
+    /** The Tensor G5, of the Pixel 10: the only one of Google's chips that what is here for it was measured on. */
+    static boolean tensor() {
+        return Build.VERSION.SDK_INT >= 31 && "Google".equalsIgnoreCase(Build.SOC_MANUFACTURER) && "Tensor G5".equals(Build.SOC_MODEL);
+    }
+
+    /** The cores a llama.cpp model works on (CpuPlan): only on the chips it was measured on, else null. */
+    private static CpuPlan cpuPlan() {
+        if (!tensor()) return null;
+        int n = 0;
+        while (new File("/sys/devices/system/cpu/cpu" + n).isDirectory()) n++;
+        long[] capacity = new long[n];
+        for (int i = 0; i < n; i++) {
+            try {
+                byte[] b = java.nio.file.Files.readAllBytes(new File("/sys/devices/system/cpu/cpu" + i + "/cpu_capacity").toPath());
+                capacity[i] = Long.parseLong(new String(b, java.nio.charset.StandardCharsets.US_ASCII).trim());
+            } catch (java.io.IOException | NumberFormatException | SecurityException e) {
+                return null;
+            }
+        }
+        return CpuPlan.of(capacity);
+    }
+
     private static Boolean i8mm;
 
     /** Every core of the CPU has the i8mm instructions (the kernel's "Features" lines). */
@@ -1719,6 +1741,8 @@ final class OnPhone {
         // "no backends are loaded" on a Pixel)
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(new File(engine, "lib"));
         java.util.Collections.addAll(pb.command(), "-dev", dev, "-ngl", "none".equals(dev) ? "0" : "99");
+        CpuPlan plan = "none".equals(dev) ? cpuPlan() : null;
+        if (plan != null) pb.command().addAll(plan.args());
         String lib = new File(engine, "lib").getAbsolutePath();
         // /vendor/lib64 has the GPU's and the NPU's libraries (libOpenCL, libcdsprpc). The system's own folder comes
         // before it: some phones keep an older libc++.so in /vendor/lib64, and with that folder first the system's
