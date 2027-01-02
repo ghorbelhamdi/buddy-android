@@ -257,8 +257,17 @@ final class Hindsight {
         return l;
     }
 
+    /** How many turns wait, without those a switch just turned off left, which are on their way out. */
     static int queued(Context c) {
-        return waiting(c).length;
+        int n = 0, now = epoch(c);
+        for (File f : waiting(c)) if (of(f, now)) n++;
+        return n;
+    }
+
+    /** This turn waits for the server and the switch of that count (see epoch). */
+    private static boolean of(File f, int epoch) {
+        String[] name = f.getName().split("\\.");
+        return name.length > 1 && name[1].equals(String.valueOf(epoch));
     }
 
     /** A turn of this chat is over: it goes to the server, now or once that can be reached. */
@@ -339,12 +348,9 @@ final class Hindsight {
 
     /** What waited for a server or a switch before the ones now is deleted. (SENDER's thread.) */
     private static void tidy(Context c) {
-        String now = String.valueOf(epoch(c));
-        for (File f : waiting(c)) {
-            String[] name = f.getName().split("\\.");
-            if (name.length < 2 || !now.equals(name[1])) //noinspection ResultOfMethodCallIgnored
-                f.delete();
-        }
+        int now = epoch(c);
+        for (File f : waiting(c)) if (!of(f, now)) //noinspection ResultOfMethodCallIgnored
+            f.delete();
     }
 
     /**
