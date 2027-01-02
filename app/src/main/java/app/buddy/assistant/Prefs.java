@@ -713,7 +713,7 @@ final class Prefs {
         sp(c).edit().putString("face", face).apply();
     }
 
-    /** Buddy's own face, or an animated picture (issue #68), on the bubble: "loop" (the default), "once" each time the phone is unlocked, or "off". */
+    /** How Buddy moves on the bubble (its own face, a picture, an animated one of issue #68): "loop" (the default), "once" each time the phone is unlocked, or "off". */
     static String faceAnim(Context c) {
         return sp(c).getString("face_anim", "loop");
     }

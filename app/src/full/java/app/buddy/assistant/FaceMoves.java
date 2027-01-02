@@ -1,9 +1,10 @@
 package app.buddy.assistant;
 
 /**
- * When and how Buddy's own face moves on the bubble (LiveFace draws it). Plain Java: tools/face-moves-test.sh.
+ * When and how Buddy moves on the bubble (LiveFace draws it): its own face, or a still picture of the user's, which
+ * leans and sways as a whole. Plain Java: tools/face-moves-test.sh.
  *
- * At rest the face is exactly the still drawing, and between two moves it asks for no frames at all: a phone shows the
+ * At rest it is exactly the still drawing, and between two moves it asks for no frames at all: a phone shows the
  * bubble all day. Idle, it opens its eyes and looks around for a second or two, ever more rarely. Only while an agent
  * works, or a finger drags it, does it move all the time, at FRAME_MS (or CALM_MS) instead of the display's own rate.
  */
@@ -16,11 +17,14 @@ final class FaceMoves {
         /** Where the open eyes look, the mouth's height (1: as drawn), the whole expression's shift, the dots' rise. */
         float lookX, lookY, mouth, shake;
         final float[] dots = new float[3];
+        /** A picture of the user's: how far it leans, in degrees, and its height (1: as it is). */
+        float tilt, tall;
 
         void rest(Mood mood) {
             eyes[0] = eyes[1] = mood == Mood.PAUSED ? 1 : 0;
             lookX = lookY = shake = 0;
-            mouth = 1;
+            tilt = 0;
+            mouth = tall = 1;
             dots[0] = dots[1] = dots[2] = 0;
         }
     }
@@ -49,6 +53,9 @@ final class FaceMoves {
     private Act act;
     private long since, actAt, nextAt = NEVER;
     private int turn;
+    /** How far it leaned last, and then when its mood changed: it straightens up over EASE_MS. */
+    private float leaned, left;
+    private static final long EASE_MS = 250;
 
     Mood mood() {
         return mood;
@@ -60,6 +67,7 @@ final class FaceMoves {
         mood = m;
         loop = loops;
         act = null;
+        left = loop ? leaned : 0;
         since = now;
         nextAt = loop ? now + gap(now) : NEVER;
         return true;
@@ -73,6 +81,7 @@ final class FaceMoves {
     /** The phone was unlocked, or the face came on: a look around now. */
     void greet(long now) {
         since = now;
+        left = 0;
         act = null;
         nextAt = now;
     }
@@ -86,6 +95,19 @@ final class FaceMoves {
 
     /** Fills in how the face is now; returns when it has to be drawn again, in ms, or NONE. */
     long frame(long now, Pose p) {
+        long next = pose(now, p);
+        if (left != 0) {
+            float still = 1 - (now - since) / (float) EASE_MS;
+            if (still > 0) {
+                p.tilt += left * still;
+                if (next == NONE || next > FRAME_MS) next = FRAME_MS;
+            } else left = 0;
+        }
+        leaned = p.tilt;
+        return next;
+    }
+
+    private long pose(long now, Pose p) {
         p.rest(mood);
         if (act != null && now - actAt >= act.ms) {
             act = null;
@@ -103,9 +125,11 @@ final class FaceMoves {
             switch (mood) {
                 case WORKING: // one after the other, as in a chat where someone types
                     for (int i = 0; i < 3; i++) p.dots[i] = 2.4f * Math.max(0, (float) Math.sin(2 * Math.PI * (t / 1.2f - i * 0.15f)));
+                    p.tilt += 4 * (float) Math.sin(2 * Math.PI * t / 2.4f);
                     return moving || !calm ? FRAME_MS : CALM_MS;
                 case DRAGGED:
                     p.mouth = 1 + 0.1f * (float) Math.sin(2 * Math.PI * t / 0.5f);
+                    p.tilt = 6 * (float) Math.sin(2 * Math.PI * t / 0.8f);
                     return FRAME_MS;
                 case BRACED:
                     p.shake = 0.8f * (float) Math.sin(2 * Math.PI * t / 0.15f);
@@ -142,16 +166,20 @@ final class FaceMoves {
                 open = swell(t, act.ms, 180) * blink(t, 1000);
                 p.eyes[0] = p.eyes[1] = open;
                 p.lookX = 2f * (swell(t - 200, 800, 120) - swell(t - 1000, 800, 120));
+                p.tilt = 7 * (swell(t - 100, 900, 250) - swell(t - 1000, 900, 250));
                 break;
             case BLINK:
                 p.eyes[0] = p.eyes[1] = swell(t, act.ms, 180) * blink(t, 550) * blink(t, 850);
+                p.tall = 1 - 0.07f * swell(t, act.ms, 150) * (float) Math.abs(Math.sin(Math.PI * t / 500f)); // (nods)
                 break;
             case GIGGLE:
                 p.mouth = 1 + 0.3f * swell(t, act.ms, 150) * (float) Math.abs(Math.sin(Math.PI * t / 300f));
+                p.tilt = 5 * swell(t, act.ms, 150) * (float) Math.sin(2 * Math.PI * t / 300f);
                 break;
             case WINK: // one eye opens, the other stays closed
                 p.eyes[0] = swell(t, act.ms, 150);
                 p.mouth = 1 + 0.15f * swell(t, act.ms, 150);
+                p.tilt = -8 * swell(t, act.ms, 250);
                 break;
             case LOOK_UP:
                 p.eyes[0] = p.eyes[1] = swell(t, act.ms, 180) * blink(t, 900);

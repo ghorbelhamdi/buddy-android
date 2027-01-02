@@ -4518,26 +4518,26 @@ final class Bubble extends Cards implements ChatHub.Listener {
         }
     };
 
-    /** Buddy's own face, moving: what shows in place of the drawings unless Animation is off. */
+    /** Buddy's own face, or the user's still picture, moving: what shows unless Animation is off. */
     private LiveFace liveFace;
 
     /**
-     * Shows the drawing for this state (moving, unless Animation is off), or the user's picture (issue #10) in every
-     * state, with its own shadow.
+     * Shows the drawing for this state, or the user's picture (issue #10) in every state, with its own shadow; either
+     * moves, unless Animation is off.
      */
     private void showFace(int res) {
         faceRes = res;
         android.graphics.drawable.Drawable own = Face.bubble(svc);
         String play = Prefs.faceAnim(svc);
-        if (own == null && "off".equals(play)) face.setImageResource(res);
-        else if (own == null) {
-            if (liveFace == null) liveFace = new LiveFace(svc);
+        if (!"off".equals(play) && !(own instanceof android.graphics.drawable.Animatable)) {
+            if (liveFace == null || liveFace.picture != own) liveFace = new LiveFace(svc, own);
             liveFace.show(res, "loop".equals(play));
             if (face.getDrawable() != liveFace) {
                 face.setImageDrawable(liveFace);
                 liveFace.start();
             }
-        } else if (face.getDrawable() != own) {
+        } else if (own == null) face.setImageResource(res);
+        else if (face.getDrawable() != own) {
             face.setImageDrawable(own);
             // an animated picture (issue #68) plays as it comes on: once, or for good (Settings)
             if (own instanceof android.graphics.drawable.Animatable) ((android.graphics.drawable.Animatable) own).start();
@@ -4549,7 +4549,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
     /** The chat (or sub-agent) that worked last, to know how it went once nothing works any more; null: seen to. */
     private Sessions.Session workedLast;
 
-    /** Nothing works any more and the task went well (not stopped, no error): a smile and two small hops. */
+    /** Nothing works any more and the task went well (not stopped, no error): a smile (a picture wiggles) and two small hops. */
     private void cheer() {
         final Sessions.Session s = workedLast;
         workedLast = null;
@@ -4572,8 +4572,8 @@ final class Bubble extends Cards implements ChatHub.Listener {
     }
 
     /**
-     * The phone was just unlocked: an animated picture on the bubble plays again from its start (issue #68), and Buddy's
-     * own face looks around.
+     * The phone was just unlocked: an animated picture on the bubble plays again from its start (issue #68), and any other
+     * Buddy looks around.
      */
     void replayFace() {
         if (face.getDrawable() instanceof android.graphics.drawable.Animatable) {

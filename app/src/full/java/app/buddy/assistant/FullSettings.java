@@ -202,7 +202,7 @@ final class FullSettings {
         mcp.addView(protect(r), a.topGap(4));
     }
 
-    /** How Buddy's own face, or an animated picture (issue #68), moves on the bubble. */
+    /** How Buddy moves on the bubble: its own face, a picture, an animated one (issue #68). */
     private static void faceAnimation(SetupActivity a, LinearLayout ap) {
         ap.addView(a.fieldLabel(a.getString(R.string.setup_face_anim), null), a.topGap(14));
         ap.addView(segmented(a, new String[][]{{"loop", a.getString(R.string.setup_face_anim_loop)},

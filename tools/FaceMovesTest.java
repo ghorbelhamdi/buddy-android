@@ -3,6 +3,8 @@ package app.buddy.assistant;
 /** See tools/face-moves-test.sh. */
 public final class FaceMovesTest {
     private static int bad;
+    /** The biggest step of the lean in the last run, in degrees. */
+    private static float lean;
 
     private static void check(String what, boolean ok) {
         System.out.println((ok ? "ok    " : "WRONG ") + what);
@@ -16,11 +18,16 @@ public final class FaceMovesTest {
         int frames = 0;
         boolean sound = true;
         float last = -1;
+        float lastTilt = 0;
+        lean = 0;
         double step = 0;
         while (t < from + ms) {
             long next = f.frame(t, p);
             frames++;
             for (float e : p.eyes) sound &= e >= 0 && e <= 1;
+            sound &= Math.abs(p.tilt) <= 12 && p.tall > 0.9f && p.tall <= 1;
+            if (last >= 0) lean = Math.max(lean, Math.abs(p.tilt - lastTilt));
+            lastTilt = p.tilt;
             for (float d : p.dots) sound &= d >= 0 && d <= 2.5f;
             sound &= Math.abs(p.lookX) <= 2.1f && Math.abs(p.lookY) <= 2.1f && p.mouth > 0.8f && p.mouth < 1.35f && Math.abs(p.shake) <= 1;
             if (last >= 0) step = Math.max(step, Math.abs(p.eyes[0] - last));
@@ -37,7 +44,7 @@ public final class FaceMovesTest {
         FaceMoves.Pose p = new FaceMoves.Pose(), r = new FaceMoves.Pose();
         f.frame(t, p);
         r.rest(m);
-        return p.eyes[0] == r.eyes[0] && p.eyes[1] == r.eyes[1] && p.lookX == 0 && p.lookY == 0 && p.mouth == 1 && p.shake == 0
+        return p.eyes[0] == r.eyes[0] && p.eyes[1] == r.eyes[1] && p.lookX == 0 && p.lookY == 0 && p.mouth == 1 && p.shake == 0 && p.tilt == 0 && p.tall == 1
                 && p.dots[0] == 0 && p.dots[1] == 0 && p.dots[2] == 0;
     }
 
@@ -49,6 +56,7 @@ public final class FaceMovesTest {
         check("idle moves in the first minute, " + (int) r[0] + " frames, and waits without frames in between", r[0] > 100 && r[0] < 500 && r[1] >= 5_900);
         check("every pose is sound", r[2] == 1);
         check("eyes never jump (biggest step " + String.format("%.2f", r[3]) + ")", r[3] < 0.45);
+        check("a picture never jerks (biggest step " + String.format("%.1f", lean) + " degrees)", lean < 5.5);
         r = run(f, 61_000, 3600_000);
         check("an hour idle: " + (int) r[0] + " frames (a display at 120 Hz draws 432000)", r[0] < 6_000 && r[1] >= 29_000);
 
@@ -59,7 +67,17 @@ public final class FaceMovesTest {
         f.set(FaceMoves.Mood.WORKING, true, 0);
         f.calm(true);
         r = run(f, 0, 6_000);
-        check("working in the background: 15 a second (" + (int) r[0] + " in 6 s)", r[0] <= 92);
+        check("working in the background: 15 a second (" + (int) r[0] + " in 6 s, the first 0.25 s straightening up)", r[0] <= 96);
+
+        FaceMoves w = new FaceMoves();
+        FaceMoves.Pose q = new FaceMoves.Pose();
+        w.set(FaceMoves.Mood.WORKING, true, 0);
+        w.frame(600, q);
+        float was = q.tilt;
+        w.set(FaceMoves.Mood.IDLE, true, 600);
+        long soon = w.frame(600, q);
+        check("work ends while it leans " + Math.round(was) + " degrees: it straightens up, then waits", was > 3 && Math.abs(q.tilt - was) < 0.01f
+                && soon == FaceMoves.FRAME_MS && w.frame(725, q) == FaceMoves.FRAME_MS && q.tilt < was && w.frame(900, q) > 1000 && q.tilt == 0);
 
         for (FaceMoves.Mood m : FaceMoves.Mood.values()) {
             FaceMoves g = new FaceMoves();

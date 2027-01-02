@@ -14,13 +14,15 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 
 /**
- * Buddy's own face on the bubble, moving (see FaceMoves for when). Its body and cheeks are a drawing
- * (bubble_face_blank); eyes, mouth and dots are drawn here, at rest exactly as in bubble_face and its sisters, which
- * everything else goes on showing. Each frame is asked for by the drawing of the one before, so nothing runs while the
+ * Buddy on the bubble, moving (see FaceMoves for when): its own face, or a still picture of the user's, which moves as a
+ * whole. Its own face's body and cheeks are a drawing (bubble_face_blank); eyes, mouth and dots are drawn here, at rest
+ * exactly as in bubble_face and its sisters, which everything else goes on showing. Each frame is asked for by the drawing of the one before, so nothing runs while the
  * bubble is hidden or the screen is off. With the phone's animations off, or its battery saver on, it stands still.
  */
 final class LiveFace extends Drawable implements Animatable {
     private static final int DARK = 0xFF4A3228, ACCENT = 0xFFE07850, TONGUE = 0xFFF07864;
+    /** The user's picture, or null for Buddy's own face. */
+    final Drawable picture;
     private final Drawable body;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -33,9 +35,10 @@ final class LiveFace extends Drawable implements Animatable {
     private long due = FaceMoves.NONE;
     private int alpha = 255;
 
-    LiveFace(Context c) {
+    LiveFace(Context c, Drawable picture) {
+        this.picture = picture;
         power = c.getSystemService(PowerManager.class);
-        body = c.getDrawable(R.drawable.bubble_face_blank).mutate();
+        body = picture != null ? picture : c.getDrawable(R.drawable.bubble_face_blank).mutate();
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeCap(Paint.Cap.ROUND);
         line.setStrokeJoin(Paint.Join.ROUND);
@@ -121,8 +124,18 @@ final class LiveFace extends Drawable implements Animatable {
         }
         Rect b = getBounds();
         int save = alpha == 255 ? c.save() : c.saveLayerAlpha(b.left, b.top, b.right, b.bottom, alpha);
+        if (picture != null) { // (its shadow goes with it)
+            float x = b.exactCenterX(), y = b.bottom - b.height() * 0.1f;
+            c.translate(pose.shake * b.width() / 56f, 0);
+            c.rotate(pose.tilt, x, y);
+            c.scale(1, pose.tall, x, y);
+        }
         body.setBounds(b);
         body.draw(c);
+        if (picture != null) {
+            c.restoreToCount(save);
+            return;
+        }
         c.translate(b.left, b.top);
         c.scale(b.width() / 56f, b.height() / 56f);
         c.translate(-26 + pose.shake, -29); // (the drawings' own coordinates)

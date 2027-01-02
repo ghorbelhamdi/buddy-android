@@ -61,7 +61,7 @@ Buddy is [Apache-2.0](LICENSE). By opening a pull request you agree that your co
 | `.../Routines.java`, `RoutinesActivity.java`, `HomeShortcuts.java` | Tasks saved as their steps, their screen, and their buttons on the home screen |
 | `app/src/full/java/app/buddy/assistant/BuddyService.java` | The full Buddy's service, built on `ScreenService`: the bubble, sign-in codes read from the screen, switching phone control on and off |
 | `.../Bubble.java` | The floating bubble and its chat panel |
-| `.../LiveFace.java`, `FaceMoves.java` | Buddy's own face on the bubble, moving: its drawing, and when it moves and how often it is drawn. The second has no Android in it, so `tools/face-moves-test.sh` runs it |
+| `.../LiveFace.java`, `FaceMoves.java` | Buddy on the bubble, moving: its drawing, and when it moves and how often it is drawn. The second has no Android in it, so `tools/face-moves-test.sh` runs it |
 | `app/src/main/java/app/buddy/assistant/Tools.java` | The phone tools: the list and the checks every call goes through |
 | `.../McpServer.java` | Minimal MCP server (streamable HTTP, JSON responses) |
 | `.../MainActivity.java`, `ChatActivity.java`, `MonitorActivity.java`, `SetupActivity.java` | Chats, a chat, Sessions, Settings |
