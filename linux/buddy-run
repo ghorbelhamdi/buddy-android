@@ -22,7 +22,7 @@
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # (-: the token comes as the first line of the input, where no other program can read it as it could a command line)
 # Every event sent to the app carries "buddy_session" so the app can route it.
-HELPER_VERSION=80
+HELPER_VERSION=81
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Antigravity's Google sign-in is a file here (no keyring); a new one goes into the second since 1.6.2, which it finds
@@ -326,6 +326,11 @@ case "$CMD" in
     # (not while it is being updated: the same for Copilot's and Pi's below)
     have opencode && npm_settled opencode && timeout 30 opencode models $(oc2 && echo --standalone) >"$D/opencode-models.new" 2>/dev/null \
       && [ -s "$D/opencode-models.new" ] && mv "$D/opencode-models.new" "$D/opencode-models"
+    # OpenCode's effort levels: the variants of each model in the catalogue it keeps itself (opencode-variants.js; none
+    # from an older OpenCode, and then its models have no third column)
+    ov='{}'
+    [ -s "$D/opencode-models" ] && ov=$(timeout 20 node "$HOME/bin/opencode-variants.js" "$D/opencode-models" 2>/dev/null) || ov='{}'
+    [ -n "$ov" ] || ov='{}'
     # Antigravity's models ("id<TAB>name" lines; the list depends on the account's plan)
     if have agy && agy_signed && agy_ready >/dev/null; then
       timeout 30 agy models >"$D/agy-models.new" 2>/dev/null && grep -q "$(printf '\t')" "$D/agy-models.new" \
@@ -338,7 +343,7 @@ case "$CMD" in
         && mv "$D/grok-models.new" "$D/grok-models"
     fi
     gm=$(jq -Rsc 'split("\n") | map(capture("^\\s*[*-]\\s+(?<id>[A-Za-z0-9._-]+)") | [.id, .id])' "$D/grok-models" 2>/dev/null)
-    om=$(jq -Rsc 'split("\n") | map(select(test("^[A-Za-z0-9._-]+/\\S+$"))) | map([., (split("/") | .[1:] | join("/"))])' "$D/opencode-models" 2>/dev/null)
+    om=$(jq -Rsc --argjson v "$ov" '($v // {}) as $levels | split("\n") | map(select(test("^[A-Za-z0-9._-]+/\\S+$"))) | map([., (split("/") | .[1:] | join("/")), ($levels[.] // "")])' "$D/opencode-models" 2>/dev/null)
     # Copilot's: the model ids its settings accept (`copilot help config`), the same for every plan; a model the
     # plan doesn't have fails with Copilot's own message
     if [ -x "$COPILOT" ] && npm_settled copilot; then
@@ -1706,6 +1711,9 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   # lite: a new conversation at every message, and OpenCode would first have the (on-phone) model write it a title
   [ "${LITE:-0}" = 1 ] && [ "$v23" = 1 ] && [ ! -s "$S/opencode-session" ] && args+=(--title Buddy)
   [ -n "$SVC" ] && MODEL="buddy-$SVC/$SVCM"
+  # OpenCode takes an effort level as a variant of the model id (provider/model#variant; see ping's
+  # opencode-variants.js). A model of a service saved in Buddy declares no variants, so none is set there.
+  [ -n "${EFFORT:-}" ] && [ -z "$SVC" ] && [ -n "${MODEL:-}" ] && MODEL="$MODEL#$EFFORT"
   [ -n "${MODEL:-}" ] && args+=(-m "$MODEL")
   for f in "${ATT[@]}"; do args+=(-f "$f"); done
   cd "$CWD" && OPENCODE_CONFIG_CONTENT=$cfg "${own[@]}" opencode "${args[@]}" -- "$MSG" </dev/null 2>"$S/last-error.log"

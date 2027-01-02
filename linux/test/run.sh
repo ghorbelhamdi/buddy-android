@@ -240,15 +240,15 @@ mkdir -p "$OC/bin"
 echo '{"name":"@opencode/cli","version":"2.3.0"}' > "$OC/package.json"
 cat > "$OC/bin/opencode" <<EOF
 #!$H/bin/bash
-sid="" title=-
+sid="" title=- model=-
 args=("\$@")
 for ((i = 0; i < \${#args[@]}; i++)); do
-  case \${args[i]} in -s) sid=\${args[i+1]} ;; --title) title=\${args[i+1]} ;; esac
+  case \${args[i]} in -s) sid=\${args[i+1]} ;; --title) title=\${args[i+1]} ;; -m) model=\${args[i+1]} ;; esac
 done
 n=\$(( \$(cat "$H/oc-calls" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$H/oc-calls"
 [ -n "\$sid" ] || sid=ses_new\$n
-jq -cn --arg s "\$sid" --arg t "\$title" --arg c "\$OPENCODE_CONFIG_CONTENT" \
-  '{resumed:\$s, title:\$t, config:(\$c | fromjson? // "invalid")}' >> "$H/oc-log"
+jq -cn --arg s "\$sid" --arg t "\$title" --arg m "\$model" --arg c "\$OPENCODE_CONFIG_CONTENT" \
+  '{resumed:\$s, title:\$t, model:\$m, config:(\$c | fromjson? // "invalid")}' >> "$H/oc-log"
 echo '{"type":"step_start","sessionID":"'"\$sid"'"}'
 if [ -n "\${OC_FAIL:-}" ]; then echo "Error: session ended" >&2; exit 1; fi
 echo '{"type":"text","sessionID":"'"\$sid"'","part":{"text":"done"}}'
@@ -257,9 +257,9 @@ EOF
 chmod +x "$OC/bin/opencode"
 ln -sf "$OC/bin/opencode" "$H/.local/bin/opencode"
 for t in sort dirname readlink; do p=$(command -v "$t") && ln -sf "$p" "$H/bin/$t"; done
-oc_run() { # oc_run <chat> [lite]: one message; prints the stand-in's log line for it
+oc_run() { # oc_run <chat> [lite] [model] [effort]: one message; prints the stand-in's log line for it
   : > "$H/oc-log"
-  HOME=$H BUDDY_TEST_EVENTS="$H/events-oc" bash ../buddy-run test ask "$1" opencode 0 hi "" "" "" "" "${2:-}" >/dev/null 2>&1
+  HOME=$H BUDDY_TEST_EVENTS="$H/events-oc" bash ../buddy-run test ask "$1" opencode 0 hi "${3:-}" "" "${4:-}" "" "${2:-}" >/dev/null 2>&1
   cat "$H/oc-log"
 }
 oc_check() { # oc_check <case> <got> <want>
@@ -277,15 +277,25 @@ oc_check opencode-full-first "$(oc_run runfull | jq -r "$q")" 'ses_new3 - null p
 oc_check opencode-full-second "$(oc_run runfull | jq -r "$q")" 'ses_new3 - null phone'
 oc_check opencode-full-ids "$(cat "$H/.buddy/sessions/runfull/opencode-session") $([ -e "$H/.buddy/sessions/runfull/opencode-session.old" ] && echo old || echo none)" \
   'ses_new3 none'
+# an effort level goes on the model id as OpenCode's variant (provider/model#variant); without one the id is as it was
+oc_check opencode-effort "$(oc_run runeffort "" opencode-go/deepseek-v4.1-flash high | jq -r .model)" \
+  'opencode-go/deepseek-v4.1-flash#high'
+oc_check opencode-no-effort "$(oc_run runnoeffort "" opencode-go/deepseek-v4.1-flash "" | jq -r .model)" \
+  'opencode-go/deepseek-v4.1-flash'
 # a failed run whose error names a session: tried again as a new conversation, but never in lite (that one was new)
 oc_run runlite lite >/dev/null
 oc_check opencode-lite-failed-once "$(OC_FAIL=1 oc_run runlite lite | wc -l | tr -d ' ')" 1
 oc_check opencode-full-failed-retried "$(OC_FAIL=1 oc_run runfull | jq -r .resumed | paste -sd, -)" "ses_new3,ses_new$(( $(cat "$H/oc-calls") ))"
-rm -rf "$H/.local/bin/opencode" "$H/.local/lib" "$H/oc-log" "$H/oc-calls" "$H/.buddy/sessions/runlite" "$H/.buddy/sessions/runfull"
+rm -rf "$H/.local/bin/opencode" "$H/.local/lib" "$H/oc-log" "$H/oc-calls" "$H/.buddy/sessions/runlite" "$H/.buddy/sessions/runfull" \
+  "$H/.buddy/sessions/runeffort" "$H/.buddy/sessions/runnoeffort"
 
 # OpenCode's database for backups, without its sign-ins (linux/opencode-db.js)
 n=$((n + 1))
 bash ./opencode-db.sh || failed=$((failed + 1))
+
+# OpenCode's effort levels from its catalogue (linux/opencode-variants.js, and ping's model list with them)
+n=$((n + 1))
+bash ./opencode-variants.sh || failed=$((failed + 1))
 
 # Claude Code's links to the shared skills, with one switched off (link_skills)
 n=$((n + 1))
