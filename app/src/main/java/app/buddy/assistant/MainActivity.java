@@ -387,12 +387,21 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             list.addView(sectionLabel(this, getString(R.string.main_section_pinned)));
             list.addView(chatGroup(pinned), inset(this));
         }
+        boolean none = recent.isEmpty();
+        List<ChatGroups.Group> groups = Prefs.chatGroups(this);
+        for (ChatGroups.Group g : groups) {
+            List<Sessions.Session> in = new ArrayList<>();
+            for (Sessions.Session ses : recent) if (ses.group.equals(g.id)) in.add(ses);
+            recent.removeAll(in);
+            list.addView(groupHead(g, in), full());
+            if (!g.folded && !in.isEmpty()) list.addView(chatGroup(in), inset(this));
+        }
         if (!recent.isEmpty()) {
             // (alone on the page they need no heading)
-            if (!cards.isEmpty() || !working.isEmpty() || !pinned.isEmpty())
-                list.addView(sectionLabel(this, getString(R.string.main_section_recent)));
+            boolean alone = cards.isEmpty() && working.isEmpty() && pinned.isEmpty() && groups.isEmpty();
+            if (!alone) list.addView(sectionLabel(this, getString(R.string.main_section_recent)));
             LinearLayout.LayoutParams rp = inset(this);
-            if (cards.isEmpty() && working.isEmpty() && pinned.isEmpty()) rp.topMargin = dp(this, 16);
+            if (alone) rp.topMargin = dp(this, 16);
             list.addView(chatGroup(recent), rp);
         }
         if (!archived.isEmpty()) { // one row at the end that opens them (as the archive button at the top does)
@@ -403,7 +412,34 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             ap.topMargin = dp(this, 12);
             list.addView(g, ap);
         }
-        if (cards.isEmpty() && working.isEmpty() && pinned.isEmpty() && recent.isEmpty() && archived.isEmpty()) firstSteps();
+        if (cards.isEmpty() && working.isEmpty() && pinned.isEmpty() && none && archived.isEmpty()) firstSteps();
+    }
+
+    /** A group's heading: a tap folds its chats (in: the ones listed here) open or shut; its settings, and a new chat in it. */
+    private View groupHead(ChatGroups.Group g, List<Sessions.Session> in) {
+        LinearLayout r = row(this);
+        r.setPaddingRelative(dp(this, 20), dp(this, 8), dp(this, 10), 0);
+        LinearLayout fold = folds(row(this), !g.folded);
+        fold.setGravity(Gravity.CENTER_VERTICAL);
+        fold.setMinimumHeight(dp(this, 44));
+        fold.setBackgroundResource(ripple(this, false));
+        fold.setAccessibilityHeading(true);
+        TextView t = single(sectionLabel(this, in.isEmpty() ? g.name : g.name + " · " + in.size()));
+        t.setPaddingRelative(0, 0, dp(this, 4), 0);
+        fold.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        boolean unread = false;
+        for (Sessions.Session s : in) unread |= s.unread;
+        if (g.folded && unread) fold.addView(dot(this, ACCENT, 8));
+        fold.addView(icon(this, g.folded ? R.drawable.ms_expand_more : R.drawable.ms_expand_less, MUTED, 20));
+        fold.setOnClickListener(v -> hub.editChatGroup(g.id, x -> x.folded = !x.folded));
+        r.addView(fold, weight1());
+        android.widget.ImageButton set = iconButton(this, R.drawable.ms_tune, getString(R.string.groups_settings, g.name), MUTED);
+        set.setOnClickListener(v -> GroupActivity.open(this, g.id));
+        r.addView(set, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
+        android.widget.ImageButton add = iconButton(this, R.drawable.ms_add, getString(R.string.groups_new_chat, g.name), MUTED);
+        add.setOnClickListener(v -> newChatIn(g));
+        r.addView(add, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
+        return r;
     }
 
     /** "Ready", or while something goes on "1 needs you · 1 working". */
@@ -534,6 +570,10 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             d[0].dismiss();
             hub.setPinned(ses, !ses.pinned);
         }), full());
+        c.addView(menuRow(getString(R.string.groups_title), TEXT, () -> {
+            d[0].dismiss();
+            GroupActivity.pick(this, ses.group, true, id -> hub.setChatGroup(ses, id));
+        }), full());
         c.addView(menuRow(getString(ses.archived ? R.string.chat_menu_unarchive : R.string.chat_menu_archive), TEXT, () -> {
             d[0].dismiss();
             hub.setArchived(ses, !ses.archived);
@@ -610,6 +650,26 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         return lead(r[0], icon(this, R.drawable.ms_folder, MUTED, 22));
     }
 
+    /** New chat: the group it goes into, if any. */
+    private View groupRow(final String[] into) {
+        final ListRow[] r = new ListRow[1];
+        final Runnable say = () -> {
+            ChatGroups.Group g = ChatGroups.find(Prefs.chatGroups(this), into[0]);
+            r[0].value(g == null ? getString(R.string.groups_none) : g.name);
+        };
+        r[0] = linkRow(this, getString(R.string.groups_title), null, null, v -> GroupActivity.pick(this, into[0], false, id -> {
+            into[0] = id;
+            say.run();
+        }));
+        say.run();
+        return lead(r[0], icon(this, R.drawable.ms_layers, MUTED, 22));
+    }
+
+    private void join(Sessions.Session made, String group) {
+        ChatGroups.Group g = ChatGroups.find(Prefs.chatGroups(this), group);
+        if (g != null) hub.joinNew(made, g);
+    }
+
     /** A folder of its own, or one of the workspace's projects to continue. */
     private void whereSheet(final String now, final java.util.function.Consumer<String> pick) {
         LinearLayout c = column(this);
@@ -681,7 +741,27 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         else newChatSheet(draft);
     }
 
-    private void newChatSheet(final String draft) {
+    /** New chat in a group: with what the group's chats start with, or as above where that is open or not set up now. */
+    private void newChatIn(ChatGroups.Group g) {
+        String free = ChatGroups.AUTO.equals(g.agent) ? Auto.firstAgent(this) : null;
+        String agent = free != null ? free : SetupState.signedIn(this, g.agent) ? g.agent : SetupState.onlyReady(this);
+        if (agent == null && Prefs.newChatDefaultAgent(this) && SetupState.signedIn(this, Prefs.backend(this))) agent = Prefs.backend(this);
+        if (agent == null) {
+            newChatSheet(null, g.id);
+            return;
+        }
+        Sessions.Session made = hub.create(agent, true, Prefs.devMode(this));
+        if (free != null) hub.setAuto(made, true);
+        hub.joinNew(made, g);
+        open(made, null);
+    }
+
+    private void newChatSheet(String draft) {
+        newChatSheet(draft, "");
+    }
+
+    /** group: the one the chat goes into, as the sheet opens. */
+    private void newChatSheet(final String draft, String group) {
         LinearLayout c = column(this);
         sheetTitle(c, getString(R.string.main_new_chat), null);
         final Dialog[] d = new Dialog[1];
@@ -690,6 +770,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         // where the chat works: a folder of its own unless the user continues a project (null: its own)
         final String[] where = {null};
         how.addView(worksInRow(where));
+        final String[] into = {group};
+        how.addView(groupRow(into));
         // Linux tools for the new chat: the Settings default to start with; agents can't flip it, as in Settings
         final boolean[] dev = {Prefs.devMode(this)};
         how.addView(protect(lead(switchRow(this, getString(R.string.chat_linux_tools),
@@ -704,6 +786,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
                         Sessions.Session made = hub.create(autoAgent, true, dev[0]);
                         hub.setAuto(made, true);
                         if (where[0] != null) hub.setFolder(made, where[0]);
+                        join(made, into[0]);
                         open(made, draft);
                     }));
         // the ones that can start a chat, the default first; the others behind one row, or all shown when none can
@@ -717,6 +800,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
                     d[0].dismiss();
                     Sessions.Session made = hub.create(acc.agent, true, dev[0]);
                     if (where[0] != null) hub.setFolder(made, where[0]);
+                    join(made, into[0]);
                     open(made, draft);
                 }));
         final Runnable showOthers = () -> {

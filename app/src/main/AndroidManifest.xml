@@ -241,6 +241,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".GroupActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".RulesActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

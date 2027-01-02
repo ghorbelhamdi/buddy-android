@@ -251,6 +251,8 @@ final class Sessions {
         boolean cut;
         /** Pinned to the top of the chat list. */
         boolean pinned;
+        /** The group the user put it in (ChatGroups), "" for none. One that was deleted since counts as none. */
+        String group = "";
         /** Archived: out of the chat list (it has an Archived section), the bubble and sharing; its schedules still run. */
         boolean archived;
         /** A helper (see Helpers): the id of the chat whose agent started it; "" for every other chat. */
@@ -526,7 +528,7 @@ final class Sessions {
 
     /**
      * A new chat that is a copy of src with its first count messages (issue #44): same agent, model, effort, Linux
-     * tools, project folder, background and incognito; nothing of its schedule, approvals choice, allowed apps, pin or archive.
+     * tools, project folder, group, background and incognito; nothing of its schedule, approvals choice, allowed apps, pin or archive.
      * Placed just after src in the list (a fork then moves to the top with its first note, as any chat with a new
      * message does). Its agent starts fresh with the chat so far (reseed).
      */
@@ -862,7 +864,7 @@ final class Sessions {
                 .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("auto_named", s.autoNamed).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
                 .put("next_agent", s.nextAgent).put("next_model", s.nextModel == null ? JSONObject.NULL : s.nextModel).put("next_effort", s.nextEffort == null ? JSONObject.NULL : s.nextEffort)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
-                .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
+                .put("pinned", s.pinned).put("group", s.group).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
         if (s.team != null) o.put("team", s.team.json());
         if (s.lastTeam != null) o.put("last_team", s.lastTeam.json());
         synchronized (s.apps) {
@@ -944,6 +946,7 @@ final class Sessions {
         JSONArray apps = o.optJSONArray("apps");
         for (int i = 0; apps != null && i < apps.length(); i++) s.apps.add(apps.optString(i));
         s.pinned = o.optBoolean("pinned");
+        s.group = o.optString("group");
         s.archived = o.optBoolean("archived");
         s.parent = o.optString("parent");
         s.slot = o.optInt("slot");

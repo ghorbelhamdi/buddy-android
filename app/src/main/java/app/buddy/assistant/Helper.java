@@ -98,7 +98,9 @@ final class Helper {
         if (!Linux.installed(app)) {
             throw new IllegalStateException(app.getString(R.string.helper_linux_missing)); // shown to the user
         }
-        final String[] cmd = new String[args.length + 3];
+        final String group = groupText(app, chat, args);
+        final String[] cmd = new String[group.isEmpty() ? args.length + 3 : GROUP_ARG + 1];
+        java.util.Arrays.fill(cmd, "");
         cmd[0] = "/bin/bash";
         cmd[1] = "/root/bin/buddy-run";
         final String runToken = chat == null ? null : McpServer.grant(chat, RunKind.of(args, Triggers.ruleRun(chat)));
@@ -106,6 +108,7 @@ final class Helper {
         final String shown = runToken != null ? runToken : McpServer.job("/event");
         cmd[2] = "-"; // (the token goes in on its input: every program in the Linux can see a command line)
         System.arraycopy(args, 0, cmd, 3, args.length);
+        if (!group.isEmpty()) cmd[GROUP_ARG] = group;
         // (last before it goes: from here on its end is seen below, which settles it)
         final Object wait = chat != null && !Lite.WARM_ID.equals(chat) && onPhone(args) ? OnPhone.expect(chat, Providers.model(model(args))) : null;
         pool.execute(() -> {
@@ -152,6 +155,21 @@ final class Helper {
                 if (gone != null && (p == null || !p.isAlive())) gone.accept(p != null ? p.exitValue() : port ? -1 : NO_PORT);
             }
         });
+    }
+
+    /** Where buddy-run's ask takes a group's instructions: after all its other arguments. */
+    private static final int GROUP_ARG = 15;
+
+    /**
+     * The instructions of the group this run's chat is in (ChatGroups), "" for none. Not for a notification rule's run:
+     * it works on someone else's message, by the rule alone.
+     */
+    private static String groupText(Context app, String chat, String[] args) {
+        if (chat == null || !"ask".equals(args[0]) || "rule".equals(args[3])) return "";
+        ChatHub hub = ChatHub.get(app);
+        Sessions.Session s = hub.sessions.find(chat);
+        ChatGroups.Group g = s == null ? null : hub.chatGroup(s);
+        return g == null ? "" : ChatGroups.fit(Untrusted.defuse(g.prompt), Lite.on(s) ? ChatGroups.LITE_BYTES : ChatGroups.BYTES).trim();
     }
 
     /**
@@ -280,7 +298,7 @@ final class Helper {
                     + "Settings. So, unlike the rule above, you may open Buddy and use its screens when the user asks: "
                     + "the Chats list, a chat, and the main Settings screen. These parts stay the user's own, and a tap "
                     + "there answers BLOCKED: the bubble and its cards, approval cards, a chat's Linux tools chip and "
-                    + "Chat options (with its scheduled task), and the screens for App permissions, Add a connection, a "
+                    + "Chat options (with its scheduled task), a group of chats, and the screens for App permissions, Add a connection, a "
                     + "service's own screen (its key, addresses and models), MCP servers, Notification rules, "
                     + "Scheduled, Skills, Background mode, Backup, GitHub and sign-in. "
                     + "When the user asks for something there, say it's theirs to do; that isn't them asking you to "

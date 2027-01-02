@@ -85,7 +85,7 @@ final class BackupKeys {
         taken(Long.class, "helper_at", "left_chat_at", "update_checked_at", "voice_max_ms", "voice_pause_ms", "watch_until");
         taken(Float.class, "term_font", "thumb_scale", "thumb_x", "thumb_y");
         taken(Set.class, "aside_apps", "busy_chats");
-        taken(String.class, "agents", "agy_models", "assist_mode", "backend", "claude_default", "claude_models",
+        taken(String.class, "agents", "agy_models", "assist_mode", "backend", "chat_groups", "claude_default", "claude_models",
                 "codex_models", "connection_tab", "copilot_models", "eleven_voice", "eleven_voice_name", "face", "face_anim",
                 "grok_models", "guard_ask", "guard_seen", "helper", "hermes_models", "left_chat", "live_agent",
                 "muse_models", "panel_size", "pi_models", "recent_allowed", "remote_name", "rule_chats", "rule_known", "rules",

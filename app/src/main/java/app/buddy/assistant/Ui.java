@@ -1225,22 +1225,27 @@ final class Ui {
 
     /** services: also the models of the services saved in Buddy (not for runs outside a chat, like the reviewer's). */
     static void modelSheet(Activity a, String backend, String current, String defaultHint, boolean services, Pick l) {
-        modelSheet(a, a.getString(R.string.chat_model_title, Account.nameOf(backend)), null, backend, current, defaultHint, services, l);
+        modelSheet(a, a.getString(R.string.chat_model_title, Account.nameOf(backend)), null, backend, current, defaultHint, services, false, l);
+    }
+
+    /** The same for what only the user may choose: off-limits to agents, even when they may tap Buddy's screens. */
+    static void ownModelSheet(Activity a, String backend, String current, String defaultHint, Pick l) {
+        modelSheet(a, a.getString(R.string.chat_model_title, Account.nameOf(backend)), null, backend, current, defaultHint, true, true, l);
     }
 
     /** The same for the safety checks' model: a title of its own, as the chats keep theirs. */
     static void reviewerModelSheet(Activity a, String backend, String current, Pick l) {
         modelSheet(a, a.getString(R.string.agents_small_title), a.getString(R.string.agents_small_sub), backend, current,
-                a.getString("claude".equals(backend) ? R.string.reviewer_default_claude : R.string.reviewer_default_codex), false, l);
+                a.getString("claude".equals(backend) ? R.string.reviewer_default_claude : R.string.reviewer_default_codex), false, false, l);
     }
 
     private static void modelSheet(Activity a, String title, String sub, String backend, String current, String defaultHint,
-                                   boolean services, Pick l) {
+                                   boolean services, boolean own, Pick l) {
         final Dialog[] d = new Dialog[1];
         Models.refresh(a, () -> { // a service's list changed meanwhile: the sheet again, with it
             if (d[0] == null || !d[0].isShowing() || a.isFinishing()) return;
             d[0].dismiss();
-            modelSheet(a, title, sub, backend, current, defaultHint, services, l);
+            modelSheet(a, title, sub, backend, current, defaultHint, services, own, l);
         });
         LinearLayout c = column(a);
         sheetTitle(c, title, sub);
@@ -1298,7 +1303,7 @@ final class Ui {
             l.onPick(et.getText().toString().trim());
         });
         c.addView(other, full());
-        d[0] = bottomSheet(a, c);
+        d[0] = bottomSheet(a, own ? protect(c) : c);
         d[0].show();
     }
 

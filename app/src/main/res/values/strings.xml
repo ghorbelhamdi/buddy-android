@@ -2384,6 +2384,24 @@
     <string name="chat_rename_title">Rename chat</string>
     <string name="chat_rename_hint">Empty: its first message</string>
     <string name="chat_rename_save">Save</string>
+    <!-- Groups of chats: the sheet that puts a chat into one, a group's page (its name, its instructions, what new chats in it
+         start with) and its heading in the chat list. %1$s = the group's name, as the user typed it. -->
+    <string name="groups_title">Group</string>
+    <string name="groups_none">None</string>
+    <string name="groups_new">New group</string>
+    <string name="groups_about">Chats in a group are listed together, and their agents get the group\'s instructions.</string>
+    <string name="groups_name">Name</string>
+    <string name="groups_prompt">Instructions</string>
+    <string name="groups_prompt_hint">For example: Keep answers short. Prices in euros.</string>
+    <string name="groups_prompt_info">Every chat in this group gets them from its next message on, whichever agent it uses. A small model gets only the start of long ones.</string>
+    <string name="groups_new_chats">New chats in this group</string>
+    <string name="groups_agent_usual">As usual</string>
+    <string name="groups_agent_usual_info">As New chat does outside a group</string>
+    <string name="groups_settings">Settings of “%1$s”</string>
+    <string name="groups_new_chat">New chat in “%1$s”</string>
+    <string name="groups_delete">Delete group</string>
+    <string name="groups_delete_title">Delete “%1$s”?</string>
+    <string name="groups_delete_text">Its chats stay in the list. They no longer get its instructions.</string>
     <string name="onphone_title">Models on this phone</string>
     <string name="onphone_runs_on">Runs on</string>
     <string name="onphone_dev_auto">Auto</string>

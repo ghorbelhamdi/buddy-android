@@ -1009,10 +1009,12 @@ final class WebDevices {
                         .put("running", s.running).put("waiting", bubble != null && bubble.waitingIn(s))
                         .put("model", Models.shownModel(s)).put("scheduled", s.schedule != null).put("status", s.running ? s.status : "")
                         .put("ago", MainActivity.ago(s.updated))
-                        .put("pinned", s.pinned).put("archived", s.archived).put("unread", s.unread).put("updated", s.updated)
+                        .put("pinned", s.pinned).put("chatGroup", s.group).put("archived", s.archived).put("unread", s.unread).put("updated", s.updated)
                         .put("preview", ChatHub.clip(preview, 160)));
             }
-            JSONObject o = new JSONObject().put("v", ver).put("chats", chats).put("palette", WebSettings.palette(c));
+            JSONArray groups = new JSONArray();
+            for (ChatGroups.Group g : Prefs.chatGroups(c)) groups.put(new JSONObject().put("id", g.id).put("name", g.name));
+            JSONObject o = new JSONObject().put("v", ver).put("chats", chats).put("groups", groups).put("palette", WebSettings.palette(c));
             // the page says one waits on the phone, without what it says; a step that the user's tap on the phone starts
             // (Cards.Card.handOff) shows so too, beside a card the page may answer
             if (bubble != null && (hidden(bubble) || bubble.handOffWaits())) o.put("phoneCard", true);

@@ -202,6 +202,8 @@ final class Connections {
             if (s.teamDraft != null) s.teamDraft.team.dropModels(id); // (never saved)
             if (had) hub.sessions.save(s);
         }
+        for (ChatGroups.Group g : Prefs.chatGroups(c)) // (what their new chats start with)
+            if (id.equals(Providers.idOf(g.model))) hub.editChatGroup(g.id, x -> x.model = x.effort = "");
         for (Sessions.Session s : new ArrayList<>(hub.sessions.all)) {
             if (s.nextModel != null && id.equals(Providers.idOf(s.nextModel))) { // (picked for the agent that waits)
                 if (s.nextAgent.equals(s.backend)) hub.switchLater(s, s.backend, null);

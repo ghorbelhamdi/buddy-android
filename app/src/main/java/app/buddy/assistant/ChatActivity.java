@@ -2877,6 +2877,13 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 else teamSetup();
             }), icon(this, R.drawable.ms_forum, MUTED, 22)), full());
         }
+        if (ses.parent.isEmpty()) { // the user's group of chats it is in (see ChatGroups)
+            ChatGroups.Group in = hub.chatGroup(ses);
+            gChat.addView(lead(linkRow(this, getString(R.string.groups_title), null, in == null ? getString(R.string.groups_none) : in.name, v -> {
+                if (sheet[0] != null) sheet[0].dismiss();
+                GroupActivity.pick(this, ses.group, true, id -> hub.setChatGroup(ses, id));
+            }), icon(this, R.drawable.ms_layers, MUTED, 22)), full());
+        }
         // the schedule: what's set and when it next runs, or that there is none
         String runs = ses.schedule == null ? getString(R.string.schedule_set_info) : ses.schedule.summary(this) + "\n"
                 + (ses.schedule.timed ? getString(R.string.schedule_next, Schedules.when(this, ses.schedule.next(System.currentTimeMillis())))

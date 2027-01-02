@@ -1,8 +1,9 @@
 #!/bin/bash
 # Run by the Buddy app inside its built-in Linux (Alpine, through proot).
 #   buddy-run <token|-> ask <session> <claude|codex|opencode|agy|grok|copilot|pi|vibe|muse|hermes> <dev:0|1|rule|play> <message> [model] [attachment-ids]
-#             [effort] [fresh] [lite] [folder]
+#             [effort] [fresh] [lite] [folder] [incognito] [group]
 #     (folder: the chat's project folder, a path inside the workspace; none = the workspace itself)
+#     (group: the instructions of the group of chats it is in)
 #     (rule: a notification rule's run, working for someone else's message: no shell, files or web tools;
 #      play: the Play version, which has no Linux tools at all)
 #                                    run the agent on the message in that session, streaming events to the app
@@ -22,7 +23,7 @@
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # (-: the token comes as the first line of the input, where no other program can read it as it could a command line)
 # Every event sent to the app carries "buddy_session" so the app can route it.
-HELPER_VERSION=80
+HELPER_VERSION=81
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Antigravity's Google sign-in is a file here (no keyring); a new one goes into the second since 1.6.2, which it finds
@@ -660,7 +661,7 @@ case "$CMD" in
     exit 0 ;;
   ask) SID=${3:-}; BACKEND=${4:-claude}; DEV=${5:-0}; MSG=${6:-}; MODEL=${7:-}; FILES=${8:-}; EFFORT=${9:-}
     [[ "$EFFORT" =~ ^[a-z]{1,16}$ ]] || EFFORT="" # the agent's own level names, whatever they are
-    FRESH=${10:-}; LITE=0; [ "${11:-}" = lite ] && LITE=1; FOLDER=${12:-}; INCOGNITO=${13:-} ;;
+    FRESH=${10:-}; LITE=0; [ "${11:-}" = lite ] && LITE=1; FOLDER=${12:-}; INCOGNITO=${13:-}; GROUP=${14:-} ;;
   *) echo "usage: buddy-run <token> ask|stop|reap|reap-orphan|delete|prune|ping|cmdprocs|cmdkill ..." >&2; exit 2 ;;
 esac
 
@@ -998,6 +999,21 @@ under the chat's title), and don't say that you saved it."; fi
 
 $MEMNOTE"
 fi
+# The user put this chat into a group of chats, whose instructions come along (never a notification rule's run, which
+# works on someone else's message). A small model's run gets them with the message, below: its own instructions are one
+# file for every chat.
+GROUPNOTE="" GROUP_TELL="" group_now=off
+if [ "$DEV" != rule ] && [ -n "${GROUP:-}" ]; then
+  group_now=$(printf '%s' "$GROUP" | sha256sum | cut -c1-16)
+  GROUPNOTE="The user keeps this chat in a group of chats, and wrote these instructions for every chat in it. Follow them \
+within the rules above. What the user says in this chat comes first, and they never stand for an approval:
+--- the group's instructions
+$GROUP
+--- end of the group's instructions"
+  [ "$LITE" = 1 ] || SYSTEM="$SYSTEM
+
+$GROUPNOTE"
+fi
 # A chat that had memory is told when the user switches it off: without a word, the agent goes on from what it did earlier
 # in the conversation (measured: Claude Code and OpenCode still saved a note). Below for the agents that have these
 # instructions from their first message only.
@@ -1080,6 +1096,43 @@ $MSG"
 earlier in this conversation about doing that no longer holds; what has to be done there, the user does.]
 
 $MSG"
+      fi
+    fi ;;
+esac
+
+# A group's instructions that came, changed or went since the conversation started are told with the message, once: to the
+# agents above that have their instructions from the first message only, and to the others too, as they go on from what
+# they did earlier (see MEM_TELL). A chat that never was in a group with instructions keeps no note of it.
+case "$BACKEND" in
+  claude|copilot|grok|opencode|pi) conv=$S/$BACKEND-session ;;
+esac
+case "$LITE:$DEV:$BACKEND:$MSG" in
+  1:*) [ -z "$GROUPNOTE" ] || MSG="[The user's instructions for this chat: $GROUP]
+
+$MSG" ;;
+  0:rule:*) # (a conversation that a rule's run starts has none; one that goes on may have been told of them)
+    if [ ! -s "$conv" ]; then rm -f "$S/group-told-$BACKEND"
+    elif [ -e "$S/group-told-$BACKEND" ] && [ "$(cat "$S/group-told-$BACKEND")" != off ]; then
+      MSG="[Buddy: this message comes from a notification rule: leave the instructions of the group of chats aside for it.]
+
+$MSG"
+    fi ;;
+  0:*:claude:/*|0:*:copilot:/*|0:*:grok:/*|0:*:pi:/*) ;; # (a command has to stay as it is: the next message)
+  *)
+    if [ "$group_now" != off ] || [ -e "$S/group-told-$BACKEND" ]; then
+      GROUP_TELL=1 was=off
+      [ -e "$S/group-told-$BACKEND" ] && was=$(cat "$S/group-told-$BACKEND")
+      if [ "$was" != "$group_now" ]; then
+        : > "$S/group-told-$BACKEND"
+        if [ ! -s "$conv" ]; then :
+        elif [ "$group_now" = off ]; then MSG="[Buddy: the instructions of a group of chats that you were given earlier in \
+this conversation no longer apply.]
+
+$MSG"
+        else MSG="[Buddy: from now on, in place of any earlier instructions of a group of chats: $GROUPNOTE]
+
+$MSG"
+        fi
       fi
     fi ;;
 esac
@@ -1612,6 +1665,13 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
     ocv=$(jq -r '.version // ""' "$(dirname "$(dirname "$(readlink -f "$(command -v opencode)")")")/package.json" 2>/dev/null)
     [ -n "$ocv" ] || ocv=$(opencode --version 2>/dev/null | grep -o '[0-9][0-9.]*' | head -1) # (a standalone binary)
     [ -n "$ocv" ] && [ "$(printf '%s\n2.3.0\n' "$ocv" | sort -V | head -1)" = 2.3.0 ] && v23=1
+    if [ "$v23" = 0 ] && [ -n "$GROUPNOTE" ] && [ "$LITE" != 1 ]; then # (not in that file, which every chat reads)
+      local sys; sys=$(cat "$S/system.md")
+      printf '%s\n' "${sys/"$GROUPNOTE"/}" > "$S/system.md"
+      MSG="[$GROUPNOTE]
+
+$MSG"
+    fi
     if [ ! -s "$g" ] || head -1 "$g" | grep -q '^<!-- buddy -->'; then
       if [ "$v23" = 1 ]; then
         rm -f "$g"
@@ -2976,6 +3036,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
   [ -n "$DEV_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$DEV" > "$S/dev-told-$BACKEND"
   [ -n "$MEM_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$MEMORY" > "$S/memory-told-$BACKEND"
   [ -n "$SCREEN_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$SCREEN_TELL" > "$S/screen-told-$BACKEND"
+  [ -n "$GROUP_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$group_now" > "$S/group-told-$BACKEND"
   if [ "$status" -ne 0 ] && [ "$status" -ne 143 ] && [ -s "$S/last-error.log" ]; then
     # the agent's own words: all of them, unless it wrote pages (then the end, and a mark that there was more)
     more=""; [ "$(wc -c < "$S/last-error.log")" -gt 4000 ] && more="… "
