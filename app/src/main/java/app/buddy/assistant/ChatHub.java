@@ -1022,11 +1022,13 @@ final class ChatHub {
         if (fresh) forAgent = chatSoFar(ses, ses.messages.size()) + forAgent;
         // lite: the chat so far in words, before this message. Continue, and the leader carrying on by itself, go on with
         // the task liteAsk tells again: they get the words its run got, without that task (it isn't one of the earlier,
-        // done ones). A rule's run works for someone else's message: none
+        // done ones). A rule's run works for someone else's message: none. The small model gets them made anew: those kept
+        // may be another model's, which had room for more than its whole window
         final boolean goesOn = (resuming || sendingOwn) && !ses.liteAsk.isEmpty();
-        final String earlier = !lite || rule ? "" : goesOn ? ses.liteEarlier : liteHistory(ses, ses.messages.size(), null);
+        final String earlier = !lite || rule ? "" : goesOn && !Lite.small(ses) ? ses.liteEarlier
+                : liteHistory(ses, goesOn ? askedAt(ses) : ses.messages.size(), null);
         // a chat with a team: its agent leads it, and hears what was said past it since its last turn
-        final Team team = rule || !ses.parent.isEmpty() ? null : ses.team;
+        final Team team = rule || !ses.parent.isEmpty() || Lite.small(ses) ? null : ses.team; // (the small model has neither the tool for it nor the room)
         if (team == null) forAgent = earlier + forAgent;
         else {
             forAgent = Team.brief(team, ses) + earlier + Team.digest(ses, heardNow)
@@ -1931,7 +1933,7 @@ final class ChatHub {
      * isn't a new task: what came after it belongs to the task it carried on.
      */
     private String liteHistory(Sessions.Session ses, int upTo, java.util.Set<Sessions.Msg> skip) {
-        boolean leader = ses.team != null && ses.parent.isEmpty();
+        boolean leader = ses.team != null && ses.parent.isEmpty() && !Lite.small(ses); // (the small model gets no digest)
         String[] noted = app.getString(R.string.hub_note_added, "\u0000").split("\u0000", -1);
         String resumed = app.getString(R.string.hub_resume_message).trim();
         List<Sessions.Msg> msgs = new ArrayList<>(ses.messages);
@@ -1971,7 +1973,26 @@ final class ChatHub {
             items.add(new LiteHistory.Item(k, who, k == LiteHistory.Kind.STEP || k == LiteHistory.Kind.RULE ? "" : m.text,
                     files.toString()));
         }
-        return LiteHistory.of(items, Edition.screenReady());
+        return Lite.small(ses) ? LiteHistory.of(items, false, TpuEngine.HISTORY, TpuEngine.HISTORY / 3) : LiteHistory.of(items, Edition.screenReady());
+    }
+
+    /**
+     * Lite: where the message is that liteAsk tells again (the chat's end when it isn't there): the user's last one, but for
+     * Continue's own and a note that came while its run worked.
+     */
+    private int askedAt(Sessions.Session ses) {
+        String[] noted = app.getString(R.string.hub_note_added, "\u0000").split("\u0000", -1);
+        String resumed = app.getString(R.string.hub_resume_message).trim();
+        List<Sessions.Msg> msgs = new ArrayList<>(ses.messages);
+        for (int i = msgs.size() - 1; i >= 0; i--) {
+            Sessions.Msg m = msgs.get(i);
+            String t = m.text == null ? "" : m.text.trim();
+            if (m.kind != Kind.USER || !m.toLeader || t.equals(resumed)) continue;
+            // (a late note had a run of its own: liteAsk is that note then)
+            if (i + 1 < msgs.size() && noteLine(msgs.get(i + 1), noted) && !ses.liteAsk.contains(t)) continue;
+            return i;
+        }
+        return msgs.size();
     }
 
     /** Buddy's "Added while working" line after a note of the user's (noted: that line's text around the name). */
@@ -3199,7 +3220,7 @@ final class ChatHub {
             return;
         }
         final int[] run = {-1}; // this run's id, once it has started (as in send)
-        boolean team = ses.team != null && ses.parent.isEmpty();
+        boolean team = ses.team != null && ses.parent.isEmpty() && !Lite.small(ses);
         String earlier = "";
         if (Lite.on(ses)) { // (a conversation of its own too, with the chat in words: see liteBefore)
             ses.liteGroups.clear();

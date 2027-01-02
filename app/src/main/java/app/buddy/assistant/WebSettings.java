@@ -431,7 +431,7 @@ final class WebSettings {
         if (sd) devices.add(new String[]{"npu", t(R.string.onphone_dev_npu)});
         if (sd || own) devices.add(new String[]{"gpu", t(R.string.onphone_dev_gpu)});
         devices.add(new String[]{"cpu", t(R.string.onphone_dev_cpu)});
-        choice("device", t(R.string.onphone_runs_on), t(own ? R.string.onphone_runs_on_own : R.string.onphone_runs_on_info),
+        choice("device", t(R.string.onphone_runs_on), OnPhonePanel.withTpu(c, t(own ? R.string.onphone_runs_on_own : R.string.onphone_runs_on_info)),
                 sd || own ? OnPhone.device(c) : "cpu", devices.toArray(new String[0][]), v -> OnPhone.setDevice(c, v));
         toggle("think", R.string.onphone_think, R.string.onphone_think_short, OnPhone.think(c), on -> OnPhone.setThink(c, on));
         heading(R.string.onphone_models);
@@ -1056,7 +1056,7 @@ final class WebSettings {
         full("phone commands", s);
         toggle("awake", R.string.chat_keep_awake, s.background && Prefs.backgroundSharedPower(c)
                 ? R.string.chat_keep_awake_bg_info : R.string.chat_keep_awake_short, s.awake, on -> hub.setAwake(s, on));
-        if ("opencode".equals(s.backend)) toggle("lite", R.string.chat_lite, Lite.fixed(s)
+        if ("opencode".equals(s.backend) && !Lite.small(s)) toggle("lite", R.string.chat_lite, Lite.fixed(s)
                 ? R.string.chat_lite_short_fixed : R.string.chat_lite_short, Lite.on(s), on -> hub.setLite(s, on), "false");
         link(R.string.tools_chat_title, R.string.tools_chat_intro, "chatTools." + s.id);
         if (Linux.installed(c)) {

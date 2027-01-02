@@ -1743,6 +1743,8 @@
     <string name="onphone_npu_too_big">قد يكون النموذج أكبر من أن يعمل على وحدة NPU: في %1$s، اضبط %2$s على %3$s.</string>
     <string name="onphone_runs_on_own">مع Qwen4: «تلقائي» يجرّب GPU ثم CPU. أما النماذج الأخرى فتعمل على CPU في هذا الهاتف.</string>
     <string name="onphone_not_snapdragon">على هذا الهاتف تعمل النماذج على المعالج CPU: محرّك NPU وGPU مخصّص لهواتف Snapdragon.</string>
+    <string name="onphone_tensor">على هذا الهاتف يعمل Gemma 4 E2B (Pixel) على NPU، وتعمل النماذج الأخرى على CPU: فهي ليست مصممة لوحدة NPU في هذه الشريحة، وتعطي إجابات خاطئة على GPU فيها.</string>
+    <string name="onphone_tensor_engine">ولنموذج Gemma 4 E2B (Pixel) محرّك خاص به لشريحة الذكاء الاصطناعي في هذا الهاتف: LiteRT-LM من Google، من خادم Maven التابع لـ Google.</string>
     <string name="onphone_old_driver">على هذا الهاتف تعمل النماذج على المعالج: برنامج تشغيل الرسوميات فيه أقدم من أن يشغّل محرك NPU وGPU.</string>
     <string name="onphone_old_snapdragon">على هذا الهاتف تعمل النماذج على المعالج: محرك NPU وGPU يحتاج إلى Snapdragon 8 Gen 1 أو 7 Gen 1 أو أحدث.</string>
     <string name="onphone_work_loading">جارٍ تحميل %1$s على %2$s · %3$s</string>
@@ -1876,6 +1878,7 @@
     <string name="onphone_source">المحرّك هو إصدار llama.cpp الرسمي لأندرويد (%s) من GitHub؛ والنماذج التي تنزّلها من Hugging Face. يتحقق Buddy من كل تنزيل بمجموعه الاختباري.</string>
     <string name="onphone_service">على هذا الهاتف</string>
     <string name="onphone_note_gemma_e2b">سريع على وحدة NPU في Snapdragon: للطلبات البسيطة ذات الخطوة الواحدة.</string>
+    <string name="onphone_note_gemma_tpu">يعمل على شريحة الذكاء الاصطناعي الخاصة بهاتف Pixel. للأسئلة القصيرة والمنبّهات والتقويم ونحوها: لا يمكنه استخدام الشاشة، ولا يتذكّر إلا آخر بضع رسائل.</string>
     <string name="onphone_note_gemma_e2b_buddy">مدرَّب على استخدام هاتفك: للمهام في تطبيقاتك.</string>
     <string name="onphone_note_gemma_e4b">أكبر وأبطأ بنحو النصف من E2B. يحتاج إلى ذاكرة حرة كثيرة.</string>
     <string name="onphone_note_qwen_2b">أصغر تنزيل وأسرع في الرد.</string>

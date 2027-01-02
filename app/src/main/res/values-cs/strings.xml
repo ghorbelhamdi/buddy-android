@@ -1591,6 +1591,8 @@
     <string name="onphone_npu_too_big">Model může být pro NPU příliš velký: v části %1$s nastavte %2$s na %3$s.</string>
     <string name="onphone_runs_on_own">U Qwen4: Auto zkusí GPU, pak CPU. Ostatní modely na tomto telefonu běží na CPU.</string>
     <string name="onphone_not_snapdragon">Na tomto telefonu běží modely na CPU: modul pro NPU a GPU je určený pro telefony se Snapdragonem.</string>
+    <string name="onphone_tensor">Na tomto telefonu běží Gemma 4 E2B (Pixel) na NPU a ostatní modely na CPU: nejsou dělané pro NPU tohoto čipu a na jeho GPU odpovídají špatně.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) má vlastní modul pro AI čip tohoto telefonu: LiteRT-LM od Googlu, ze serveru Maven společnosti Google.</string>
     <string name="onphone_old_driver">Na tomto telefonu běží modely na CPU: jeho ovladač grafiky je pro modul NPU a GPU příliš starý.</string>
     <string name="onphone_old_snapdragon">Na tomto telefonu běží modely na CPU: modul pro NPU a GPU potřebuje Snapdragon 8 Gen 1, 7 Gen 1 nebo novější.</string>
     <string name="onphone_work_loading">Načítá se %1$s na %2$s · %3$s</string>
@@ -1724,6 +1726,7 @@
     <string name="onphone_source">Modul je oficiální sestavení llama.cpp pro Android (%s) z GitHubu; modely ke stažení pocházejí z Hugging Face. Buddy ověří každé stažení podle kontrolního součtu.</string>
     <string name="onphone_service">Na tomto telefonu</string>
     <string name="onphone_note_gemma_e2b">Na NPU Snapdragonu rychlý: pro jednoduché požadavky na jeden krok.</string>
+    <string name="onphone_note_gemma_tpu">Běží na vlastním AI čipu Pixelu. Na krátké otázky, budíky, kalendář a podobně: neumí ovládat obrazovku a pamatuje si jen pár posledních zpráv.</string>
     <string name="onphone_note_gemma_e2b_buddy">Vycvičený k ovládání telefonu: pro úkoly ve vašich aplikacích.</string>
     <string name="onphone_note_gemma_e4b">Větší než E2B a asi o polovinu pomalejší. Potřebuje hodně volné paměti.</string>
     <string name="onphone_note_qwen_2b">Nejmenší stahování a nejrychlejší odpovědi.</string>

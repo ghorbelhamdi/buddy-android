@@ -1695,6 +1695,8 @@
     <string name="onphone_npu_too_big">मॉडल शायद NPU के लिए बहुत बड़ा है: %1$s में %2$s को %3$s पर सेट करें।</string>
     <string name="onphone_runs_on_own">Qwen4 के लिए: ऑटो पहले GPU आज़माता है, फिर CPU। बाकी मॉडल इस फ़ोन पर CPU पर चलते हैं।</string>
     <string name="onphone_not_snapdragon">इस फ़ोन पर मॉडल CPU पर चलते हैं: NPU और GPU इंजन Snapdragon फ़ोन के लिए है।</string>
+    <string name="onphone_tensor">इस फ़ोन पर Gemma 4 E2B (Pixel) NPU पर चलता है और बाकी मॉडल CPU पर: वे इस चिप के NPU के लिए नहीं बने हैं और इसके GPU पर गलत जवाब देते हैं।</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) का इस फ़ोन की AI चिप के लिए अपना इंजन है: Google का LiteRT-LM, Google के Maven सर्वर से।</string>
     <string name="onphone_old_driver">इस फ़ोन पर मॉडल CPU पर चलते हैं: इसका ग्राफ़िक्स ड्राइवर NPU और GPU इंजन के लिए बहुत पुराना है।</string>
     <string name="onphone_old_snapdragon">इस फ़ोन पर मॉडल CPU पर चलते हैं: NPU और GPU इंजन के लिए Snapdragon 8 Gen 1, 7 Gen 1 या नया चाहिए।</string>
     <string name="onphone_work_loading">%1$s को %2$s पर लोड किया जा रहा है · %3$s</string>
@@ -1828,6 +1830,7 @@
     <string name="onphone_source">इंजन GitHub से llama.cpp का आधिकारिक Android बिल्ड (%s) है; डाउनलोड होने वाले मॉडल Hugging Face से आते हैं। Buddy हर डाउनलोड को उसके चेकसम से जाँचता है।</string>
     <string name="onphone_service">इस फ़ोन पर</string>
     <string name="onphone_note_gemma_e2b">Snapdragon NPU पर तेज़: आसान, एक-कदम वाले अनुरोधों के लिए।</string>
+    <string name="onphone_note_gemma_tpu">Pixel की अपनी AI चिप पर चलता है। छोटे सवालों, अलार्म, कैलेंडर जैसे कामों के लिए: यह स्क्रीन इस्तेमाल नहीं कर सकता और सिर्फ़ आखिरी कुछ संदेश याद रखता है।</string>
     <string name="onphone_note_gemma_e2b_buddy">आपका फ़ोन इस्तेमाल करने के लिए प्रशिक्षित: आपके ऐप में कामों के लिए.</string>
     <string name="onphone_note_gemma_e4b">बड़ा और E2B से लगभग आधी गति। काफ़ी खाली मेमोरी चाहिए।</string>
     <string name="onphone_note_qwen_2b">सबसे छोटा डाउनलोड, और सबसे जल्दी जवाब देता है।</string>

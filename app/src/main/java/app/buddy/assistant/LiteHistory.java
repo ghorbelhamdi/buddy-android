@@ -64,6 +64,11 @@ final class LiteHistory {
 
     /** The history to put before the new message, or "" when there is none. screen: the agent can use the phone's screen. */
     static String of(List<Item> items, boolean screen) {
+        return of(items, screen, MAX_BYTES, MAX_MESSAGE);
+    }
+
+    /** As above, for a model with room for less: at most so many bytes of it, and characters of one message. */
+    static String of(List<Item> items, boolean screen, int maxBytes, int maxMessage) {
         // exchanges: each user's message with what follows it, up to the next one (anything before the first is
         // Buddy's own and stays out)
         List<List<Item>> ex = new ArrayList<>();
@@ -75,10 +80,10 @@ final class LiteHistory {
             if (!ex.isEmpty() && !(it.kind == Kind.NOTE && it.text.isEmpty())) ex.get(ex.size() - 1).add(it);
         }
         List<String> parts = new ArrayList<>();
-        for (List<Item> e : ex) parts.add(exchange(e));
+        for (List<Item> e : ex) parts.add(exchange(e, maxMessage));
         int total = parts.size(), from = Math.max(0, total - MAX_EXCHANGES), bytes = 0;
         for (int i = from; i < total; i++) bytes += utf8(parts.get(i));
-        while (from < total - 1 && bytes > MAX_BYTES) bytes -= utf8(parts.get(from++));
+        while (from < total - 1 && bytes > maxBytes) bytes -= utf8(parts.get(from++));
         if (from >= total) return "";
         StringBuilder b = new StringBuilder("[Earlier in this chat, oldest first: the user's messages and your answers, "
                 + "in words only");
@@ -95,7 +100,7 @@ final class LiteHistory {
     }
 
     /** One exchange: the user's message, then the members' answers and the agent's own, as the chat had them. */
-    private static String exchange(List<Item> e) {
+    private static String exchange(List<Item> e, int most) {
         Item user = e.get(0);
         int lastStep = -1;
         for (int i = 1; i < e.size(); i++) if (e.get(i).kind == Kind.STEP) lastStep = i;
@@ -104,10 +109,10 @@ final class LiteHistory {
             b.append("(A notification rule of the user's ran here, on a message someone else sent: that message is left out.)\n");
         } else {
             b.append("User").append(user.who.isEmpty() ? "" : " (to " + user.who + ")").append(": ")
-                    .append(words(head(user.text), user.files)).append("\n");
+                    .append(words(head(user.text, most), user.files)).append("\n");
         }
         for (int i = 1; i < e.size(); i++) {
-            if (e.get(i).kind == Kind.NOTE) b.append("User (added while you worked): ").append(head(e.get(i).text)).append("\n");
+            if (e.get(i).kind == Kind.NOTE) b.append("User (added while you worked): ").append(head(e.get(i).text, most)).append("\n");
         }
         StringBuilder said = new StringBuilder();
         String saidFiles = "";
@@ -116,7 +121,7 @@ final class LiteHistory {
             Item it = e.get(i);
             if (it.kind == Kind.MEMBER && (!it.text.isEmpty() || !it.files.isEmpty())) {
                 b.append(it.who.isEmpty() ? "A team member" : it.who).append(" (team member): ")
-                        .append(words(head(it.text), it.files)).append("\n");
+                        .append(words(head(it.text, most), it.files)).append("\n");
                 answered = true;
             } else if (it.kind == Kind.AGENT && i > lastStep && (!it.text.isEmpty() || !it.files.isEmpty())) {
                 if (!it.text.isEmpty()) said.append(said.length() > 0 ? "\n" : "").append(it.text);
@@ -124,7 +129,7 @@ final class LiteHistory {
             }
         }
         if (said.length() > 0 || !saidFiles.isEmpty()) {
-            b.append("You: ").append(words(end(said.toString()), saidFiles)).append("\n");
+            b.append("You: ").append(words(end(said.toString(), most), saidFiles)).append("\n");
         } else if (!answered) {
             b.append("You: (no answer: that task ended without one)\n");
         }
@@ -143,9 +148,9 @@ final class LiteHistory {
     }
 
     /** The start of a long message. */
-    private static String head(String s) {
-        if (s.length() <= MAX_MESSAGE) return lines(s);
-        int n = MAX_MESSAGE;
+    private static String head(String s, int most) {
+        if (s.length() <= most) return lines(s);
+        int n = most;
         if (Character.isHighSurrogate(s.charAt(n - 1))) n--;
         return lines(s.substring(0, n)) + " […]";
     }
@@ -156,9 +161,9 @@ final class LiteHistory {
     }
 
     /** The end of a long message. */
-    private static String end(String s) {
-        if (s.length() <= MAX_MESSAGE) return lines(s);
-        int n = s.length() - MAX_MESSAGE;
+    private static String end(String s, int most) {
+        if (s.length() <= most) return lines(s);
+        int n = s.length() - most;
         if (Character.isLowSurrogate(s.charAt(n))) n++;
         return "[…] " + lines(s.substring(n));
     }

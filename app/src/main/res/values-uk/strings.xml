@@ -2069,6 +2069,8 @@
     <string name="onphone_npu_too_big">Можливо, модель завелика для NPU: у розділі %1$s виберіть для %2$s значення %3$s.</string>
     <string name="onphone_runs_on_own">Для Qwen4: «Авто» пробує GPU, потім CPU. Інші моделі на цьому телефоні працюють на CPU.</string>
     <string name="onphone_not_snapdragon">На цьому телефоні моделі працюють на CPU: рушій для NPU та GPU — для телефонів на Snapdragon.</string>
+    <string name="onphone_tensor">На цьому телефоні Gemma 4 E2B (Pixel) працює на NPU, а інші моделі — на CPU: вони не розраховані на NPU цього чипа, а на його GPU дають неправильні відповіді.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) має власний рушій для ШІ-чипа цього телефона: LiteRT-LM від Google, з Maven-сервера Google.</string>
     <string name="onphone_old_driver">На цьому телефоні моделі працюють на CPU: його графічний драйвер застарий для рушія NPU і GPU.</string>
     <string name="onphone_old_snapdragon">На цьому телефоні моделі працюють на CPU: рушію NPU і GPU потрібен Snapdragon 8 Gen 1, 7 Gen 1 або новіший.</string>
     <string name="onphone_work_loading">Завантаження %1$s на %2$s · %3$s</string>
@@ -2202,6 +2204,7 @@
     <string name="onphone_source">Рушій — офіційна збірка llama.cpp для Android (%s) з GitHub; моделі для завантаження надходять із Hugging Face. Buddy перевіряє кожне завантаження за контрольною сумою.</string>
     <string name="onphone_service">На цьому телефоні</string>
     <string name="onphone_note_gemma_e2b">Швидка на NPU Snapdragon: для простих прохань в один крок.</string>
+    <string name="onphone_note_gemma_tpu">Працює на власному ШІ-чипі Pixel. Для коротких запитань, будильників, календаря тощо: не вміє користуватися екраном і пам\'ятає лише кілька останніх повідомлень.</string>
     <string name="onphone_note_gemma_e2b_buddy">Навчена користуватися телефоном: для завдань у ваших застосунках.</string>
     <string name="onphone_note_gemma_e4b">Більша і приблизно вдвічі повільніша за E2B. Потрібно багато вільної пам\'яті.</string>
     <string name="onphone_note_qwen_2b">Найменше завантаження і найшвидші відповіді.</string>

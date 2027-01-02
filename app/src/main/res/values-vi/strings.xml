@@ -2167,6 +2167,8 @@
     <string name="onphone_npu_too_big">Mô hình có thể quá lớn cho NPU: trong %1$s, đặt %2$s thành %3$s.</string>
     <string name="onphone_runs_on_own">Với Qwen4: Tự động thử GPU trước, rồi CPU. Các mô hình khác chạy bằng CPU trên điện thoại này.</string>
     <string name="onphone_not_snapdragon">Trên điện thoại này mô hình chạy bằng CPU: bộ máy NPU và GPU dành cho điện thoại Snapdragon.</string>
+    <string name="onphone_tensor">Trên điện thoại này, Gemma 4 E2B (Pixel) chạy trên NPU, còn các mô hình khác chạy trên CPU: chúng không được làm cho NPU của chip này và trả lời sai trên GPU của nó.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) có bộ máy riêng cho chip AI của điện thoại này: LiteRT-LM của Google, từ máy chủ Maven của Google.</string>
     <string name="onphone_old_driver">Trên điện thoại này, mô hình chạy trên CPU: trình điều khiển đồ họa quá cũ cho bộ máy NPU và GPU.</string>
     <string name="onphone_old_snapdragon">Trên điện thoại này, mô hình chạy trên CPU: bộ máy NPU và GPU cần Snapdragon 8 Gen 1, 7 Gen 1 trở lên.</string>
     <string name="onphone_work_loading">Đang tải %1$s trên %2$s · %3$s</string>
@@ -2300,6 +2302,7 @@
     <string name="onphone_source">Bộ máy là bản Android chính thức của llama.cpp (%s) trên GitHub; các mô hình để tải về lấy từ Hugging Face. Buddy kiểm tra mỗi lần tải bằng mã checksum.</string>
     <string name="onphone_service">Trên điện thoại này</string>
     <string name="onphone_note_gemma_e2b">Nhanh trên NPU Snapdragon: cho yêu cầu đơn giản, một bước.</string>
+    <string name="onphone_note_gemma_tpu">Chạy trên chip AI riêng của Pixel. Hợp cho câu hỏi ngắn, báo thức, lịch và tương tự: không dùng được màn hình và chỉ nhớ vài tin nhắn gần nhất.</string>
     <string name="onphone_note_gemma_e2b_buddy">Được huấn luyện để dùng điện thoại: cho các việc trong ứng dụng của bạn.</string>
     <string name="onphone_note_gemma_e4b">Lớn hơn và chậm khoảng một nửa so với E2B. Cần nhiều bộ nhớ trống.</string>
     <string name="onphone_note_qwen_2b">Tải nhỏ nhất và trả lời nhanh nhất.</string>

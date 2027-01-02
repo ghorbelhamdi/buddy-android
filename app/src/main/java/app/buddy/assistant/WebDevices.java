@@ -826,7 +826,7 @@ final class WebDevices {
                     .put("agent", s.backend).put("agents", agents).put("model", next.model).put("models", models)
                     .put("effort", next.effort).put("efforts", efforts).put("title", s.label()).put("pinned", s.pinned).put("archived", s.archived)
                     .put("running", s.running).put("dev", s.dev).put("folder", s.folder)
-                    .put("background", s.background).put("canBackground", Prefs.backgroundPaired(c)).put("linux", Linux.installed(c));
+                    .put("background", s.background).put("canBackground", Prefs.backgroundPaired(c)).put("linux", Linux.installed(c) && !Lite.small(s));
         });
         return out == null ? new JSONObject().put("error", "no such chat") : out;
     }
@@ -1118,7 +1118,7 @@ final class WebDevices {
             return new JSONObject().put("id", s.id).put("title", s.label()).put("agent", Account.cliOf(s.backend))
                     .put("running", s.running).put("status", s.running && s.status != null ? s.status : "")
                     .put("model", Models.chip(s)).put("dev", s.dev).put("background", s.background).put("archived", s.archived)
-                    .put("canBackground", Prefs.backgroundPaired(c)).put("linux", Linux.installed(c))
+                    .put("canBackground", Prefs.backgroundPaired(c)).put("linux", Linux.installed(c) && !Lite.small(s))
                     .put("screen", Prefs.webScreens(c) && Hidden.displayOf(s.id) != android.view.Display.DEFAULT_DISPLAY)
                     .put("activity", WebTurns.activity(c, s)).put("hint", ChatActivity.inputHint(c, s))
                     .put("approvals", asksInApps() && ChatHub.get(c).approvalsEditable(s) ? s.approvals : null)

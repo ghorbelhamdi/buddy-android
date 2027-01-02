@@ -774,7 +774,9 @@ final class Team {
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> carryOn(hub, parent), 5000);
             return;
         }
-        if (parent.team == null) { // (turned off meanwhile: a scheduled run whose end waited for the team is over)
+        // (turned off meanwhile, or the chat is on the small model, which can't lead one: a scheduled run whose end waited
+        // for the team is over)
+        if (parent.team == null || Lite.small(parent)) {
             endScheduled(hub, parent);
             return;
         }
@@ -819,7 +821,7 @@ final class Team {
      * scheduled run's end is told when the team is, see ChatHub.runEnded.) Not when it won't carry on anyway.
      */
     static boolean moreToCome(ChatHub hub, Sessions.Session parent) {
-        if (parent.team == null || "stopped".equals(parent.outcome) || "failed".equals(parent.outcome)
+        if (parent.team == null || Lite.small(parent) || "stopped".equals(parent.outcome) || "failed".equals(parent.outcome)
                 || parent.carriedOn >= MAX_CARRY_ON) return false;
         for (Sessions.Session h : all(hub, parent.id)) if (h.running && !h.toldBy.isEmpty()) return true;
         synchronized (parent.messages) {

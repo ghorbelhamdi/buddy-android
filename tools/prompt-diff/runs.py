@@ -17,6 +17,7 @@ import sys
 TOOLS = """bash cat sed sort paste find rm mv mkdir tail head grep sleep wc pgrep tr readlink ln env date basename dirname cut awk
 ls touch chmod cp id rmdir timeout stat xargs sha256sum md5sum diff git cmp flock mktemp uniq ps kill comm tee jq seq""".split()
 AGENTS = ["claude", "codex", "opencode", "agy", "grok", "copilot", "pi", "vibe", "muse", "hermes"]
+SMALL = "gemma-4-e2b-tpu" # the model with the small window, and a prompt of its own
 # What a stand-in writes down: how it was called, and each file it was given by name (a prompt goes to some that way,
 # and is gone once they end). It answers as the agent did in a recorded run.
 STAND_IN = r"""#!%(bash)s
@@ -68,7 +69,7 @@ def main():
     b = h / ".buddy"
     (b / "providers").mkdir(parents=True)
     (b / "work").mkdir()
-    for f in ("system-prompt.md", "lite-prompt.md", "browser-prompt.md", "lite-install.md", "screen-prompt.md", "GUIDE.md"):
+    for f in ("system-prompt.md", "lite-prompt.md", "small-prompt.md", "browser-prompt.md", "lite-install.md", "screen-prompt.md", "GUIDE.md"):
         if os.path.exists(texts + "/" + f):
             shutil.copy(texts + "/" + f, b / f)
     (b / "browser-on").touch()
@@ -81,7 +82,8 @@ def main():
     (b / "muse-models").write_text("muse-spark-1.3\n")
     (b / "mcp-servers.json").write_text('[{"name":"notes","tools":["find"],"sigs":"find(text)"}]')
     (b / "providers/onphone.json").write_text(json.dumps({"name": "This phone", "anthropic": "", "openai": "x", "local": True,
-                                                         "models": {m: {"name": m, "window": 49152} for m in ("qwen4-35b-a3b", "another")}}))
+                                                         "models": {m: {"name": m, "window": 4096 if m == SMALL else 49152}
+                                                                    for m in ("qwen4-35b-a3b", "another", SMALL)}}))
 
     # each agent in an ordinary chat, one with Linux tools and a notification rule's run, the first message and the next;
     # a project's folder; the lite chats
@@ -89,6 +91,7 @@ def main():
     cases += [("project-" + a, a, "1", "", "", "games/maze") for a in ("claude", "codex", "hermes")]
     cases += [("lite-%s-%s" % (m[:4], dev), "opencode", dev, "@onphone/" + m, "lite", "") for m in ("qwen4-35b-a3b", "another")
               for dev in ("0", "1", "rule")]
+    cases += [("small-" + dev, "opencode", dev, "@onphone/" + SMALL, "lite", "") for dev in ("0", "1", "rule")]
 
     def run(case):
         chat, agent, dev, model, lite, folder = case

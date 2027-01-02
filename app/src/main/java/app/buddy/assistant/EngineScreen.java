@@ -1,10 +1,11 @@
 package app.buddy.assistant;
 
 /**
- * When the screen is kept on for Qwen4: a locked phone caps its processor's clocks, and Buddy's engine then runs at
- * about half its speed. While it works on a chat's answer the screen stays on, and is dimmed once nobody has touched it
- * for a while. Plain rules, without Android: tools/enginescreen-test.sh runs them. OnPhone.holdsScreen asks on the main
- * thread, again every LOOK_MS while the screen is held. Times are elapsedRealtime.
+ * When the screen is kept on for a model on this phone: a locked phone caps its processor's clocks, and Buddy's engine
+ * then runs at about half its speed (llama.cpp's far below that, without the fast cores). While it works on a chat's
+ * answer the screen stays on, and is dimmed once nobody has touched it for a while. Plain rules, without Android:
+ * tools/enginescreen-test.sh runs them. OnPhone.holdsScreen asks on the main thread, again every LOOK_MS while the
+ * screen is held. Times are elapsedRealtime.
  */
 final class EngineScreen {
     static final long LOOK_MS = 5_000;
@@ -26,8 +27,8 @@ final class EngineScreen {
 
     /**
      * Is the screen held now? free: the switch is on, the phone is unlocked and nothing is paused or stopped. runs: a
-     * chat with Qwen4 is running. works: the engine has its request, or gets ready for it. step: where the engine is, a
-     * text that changes as it moves.
+     * chat with such a model is running. works: the engine has its request, or gets ready for it. step: where the engine
+     * is, a text that changes as it moves.
      */
     boolean hold(boolean free, boolean runs, boolean works, String step, long now) {
         this.free = free;

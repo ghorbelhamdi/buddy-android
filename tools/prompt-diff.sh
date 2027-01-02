@@ -4,8 +4,8 @@
 #   tools/prompt-diff.sh [<ref>]        (HEAD~1 without one; give a stage's base when it has several commits)
 #
 # 1. Texts. Compiles the github app at <ref> (in a scratch git worktree) and here, and has a program put out what its
-#    agents get (tools/prompt-diff/AgentTexts.java, with stand-ins for Android): the system, lite and browser prompts put
-#    together from their parts, the Android app skill with its install part, the guide, AGENTS.md, the server's
+#    agents get (tools/prompt-diff/AgentTexts.java, with stand-ins for Android): the system, lite, small and browser
+#    prompts put together from their parts, the Android app skill with its install part, the guide, AGENTS.md, the server's
 #    instructions, the live voice's prompt, and the lists of tools, for a chat as for the small models' lite chats.
 # 2. Runs. Runs both commits' linux/buddy-run with stand-ins for every agent (tools/prompt-diff/runs.py) on those texts,
 #    and compares the arguments, environment and files each agent gets.
@@ -31,6 +31,8 @@ trap 'rm -rf "$WORK"' EXIT
 # that a release has Buddy MCP's APK too. An app's mode Hard is called Ask first, the approvals
 # choice Ask is App by app, and a countdown is stopped with Wait for me.
 # The guide tells of the memory skill (what agents are told while it is off stays the same: runs.py puts it there, off).
+# The chats with the Pixel's model for its AI chip (the last ones runs.py has) are new, and the guide tells of it and of
+# Keep screen on for every model on the phone.
 # The guide follows the pages for agents and models: the plan question, Get, what is set up last, Install another.
 DECLARED='s/(phone tools are named with a phone_ prefix: ).*\. Always call them/\1<names>. Always call them/
 s/(tool_name "phone__<tool>", e\.g\. phone__)[a-z_]+,/\1<tool>,/
@@ -44,6 +46,9 @@ s/(with what you send, and one button)( \(the ones already set up come last, [^)
 s/tap one to (install, sign in, update or remove it|update it, sign in or remove it)(; [^)]*\))(, \*\*Install another\*\* has the rest)?/tap one to <manage it>\2/
 /^- \*\*Memory \(Settings/d
 s/ With the \*\*memory\*\* skill on, [^.]*\.//
+/^#### small-/,$d
+/^  - \*\*(Pixel 10 \(Tensor G5\):|Keep screen on)\*\*/d
+s/ Gemma 4 E2B \(Pixel\) on a Pixel 10 \(see below\),//
 s/^3\. (Each release has two identical APKs|In the app.s settings in Obtainium, set).*/3. <the APK to pick>/'
 
 failed=0

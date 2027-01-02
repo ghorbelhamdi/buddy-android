@@ -522,6 +522,26 @@ ln -s "$H/.local/lib/node_modules/@opencode/cli/bin/opencode" "$H/.local/bin/ope
 check lite-note-gemma-2 "$(lite_note 1 onphone/gemma)" "shell|$more|1"
 check lite-note-pc-2 "$(lite_note 1 mypc/gemma)" 'shell||1'
 check lite-note-qwen4-2 "$(lite_note 1)" 'shell|inside the folder you start in. Then hand it over.|0'
+# the model on a Pixel's AI chip: its own short prompt, no word of files or commands also with Linux tools on, and a config
+# that takes the command and file tools out of its list
+jq -c '.models["gemma-4-e2b-tpu"] = {"name":"P","window":4096}' "$H/.buddy/providers/onphone.json" > "$H/onphone-small" && mv "$H/onphone-small" "$H/.buddy/providers/onphone.json"
+printf 'SMALL\n' > "$H/.buddy/small-prompt.md"
+printf '#!%s\ncat "$(jq -r ".instructions[0]" <<<"$OPENCODE_CONFIG_CONTENT")" > "%s/oc-got"\nprintf %%s "$OPENCODE_CONFIG_CONTENT" > "%s/oc-config"\necho "${OPENCODE_DISABLE_PROJECT_CONFIG:-0}" > "%s/oc-own"\n' "$H/bin/bash" "$H" "$H" "$H" > "$H/.local/lib/node_modules/@opencode/cli/bin/opencode"
+small() { # small [service/model]: its prompt, whether the note on commands is there, and what it may do
+  local t; t=$(lite_run 1 "$@")
+  echo "$(grep -oE 'SMALL|PHONE' <<<"$t" | head -1) $(grep -c 'runs a command' <<<"$t") $(jq -r '[.permission.bash, .permission.edit | if type == "string" then . else "-" end] | join(" ")' "$H/oc-config")"
+}
+check lite-small "$(small onphone/gemma-4-e2b-tpu)" 'SMALL 0 deny deny'
+check lite-not-small "$(small onphone/gemma | cut -d' ' -f1,2)" 'PHONE 1'
+# a project's own config and plugins stay out of its chats whatever Linux tools are set to, and its AGENTS.md is in none
+echo 'PROJECT' > "$H/.buddy/work/AGENTS.md"
+small_own() { # small_own <dev> [service/model]: whether the project's config stays out, and how many of its notes go in
+  lite_run "$@" >/dev/null
+  echo "$(cat "$H/oc-own") $(jq '[.instructions[] | select(endswith("AGENTS.md"))] | length' "$H/oc-config")"
+}
+check lite-small-own "$(small_own 0 onphone/gemma-4-e2b-tpu)/$(small_own 1 onphone/gemma-4-e2b-tpu)/$(small_own rule onphone/gemma-4-e2b-tpu)" '1 0/1 0/1 0'
+check lite-not-small-own "$(small_own 0 onphone/gemma)/$(small_own 1 onphone/gemma)" '1 1/0 0'
+rm -f "$H/.buddy/small-prompt.md" "$H/oc-config" "$H/oc-own" "$H/.buddy/work/AGENTS.md"
 rm -rf "$H/.local/lib" "$H/.buddy/providers/mypc.json"
 rm -rf "$H/bin/curl" "$H/.local/bin/opencode" "$H/.local/bin/agy" "$H/.buddy/providers/onphone.json" "$H/.buddy/screen-prompt.md" "$H/.buddy/system-prompt.md"
 # Stop, Delete and what an earlier run left, before and beside a run's pid file. The stand-in for Claude Code leaves a

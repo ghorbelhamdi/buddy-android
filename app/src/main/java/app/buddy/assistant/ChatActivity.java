@@ -899,7 +899,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     /** The empty-chat hint mentions Linux tools when the chat has them. */
     static String emptyHint(android.content.Context c, Sessions.Session ses) {
-        return c.getString(ses.dev ? R.string.chat_empty_hint_dev : R.string.chat_empty_hint, ses.brainName());
+        return c.getString(ses.dev && !Lite.small(ses) ? R.string.chat_empty_hint_dev : R.string.chat_empty_hint, ses.brainName());
     }
 
     /**
@@ -2813,8 +2813,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         gWork.addView(lead(infoSwitchRow(this, getString(R.string.chat_keep_awake), getString(R.string.chat_keep_awake_line),
                 getString(ses.background && Prefs.backgroundSharedPower(this) ? R.string.chat_keep_awake_bg_info : R.string.chat_keep_awake_short),
                 ses.awake, on -> hub.setAwake(ses, on)), icon(this, R.drawable.ms_smartphone, MUTED, 22)), full());
-        // Linux tools here too, by name (the header's pill is short)
-        if (ses.parent.isEmpty()) {
+        // Linux tools here too, by name (the header's pill is short); the small model never has them
+        if (ses.parent.isEmpty() && !Lite.small(ses)) {
             gMay.addView(lead(switchRow(this, getString(R.string.chat_linux_tools), getString(R.string.chat_linux_tools_info), ses.dev, on -> {
                 if (on == ses.dev) return;
                 if (!on) {
@@ -2853,7 +2853,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             say.run();
             gMay.addView(allowed[0], full());
         }
-        if ("opencode".equals(ses.backend)) { // lite mode, for small models (on by itself for a model on this phone)
+        if ("opencode".equals(ses.backend) && !Lite.small(ses)) { // lite mode, for small models (on by itself for a model on this phone)
             gModel.addView(lead(switchRow(this, getString(R.string.chat_lite),
                     getString(Lite.fixed(ses) ? R.string.chat_lite_short_fixed : R.string.chat_lite_short) + (ses.lite == null && onPhoneChat() ? " " + getString(R.string.chat_lite_auto) : ""),
                     Lite.on(ses), on -> hub.setLite(ses, on)), icon(this, R.drawable.ms_speed, MUTED, 22)), full());
@@ -2866,7 +2866,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             sentSize(size -> files.value(size));
             gChat.addView(lead(files, icon(this, R.drawable.ms_folder, MUTED, 22)), full());
         }
-        if (ses.parent.isEmpty()) { // a team: this chat's agent leads other agents (see Team); turning it on asks how
+        // a team: this chat's agent leads other agents (see Team); turning it on asks how. The small model can't lead one
+        if (ses.parent.isEmpty() && (ses.team != null || !Lite.small(ses))) {
             final Team team = ses.team;
             String about = team == null ? getString(R.string.chat_team_info) : getString(Team.structureName(team.structure)) + " · "
                     + getResources().getQuantityString(R.plurals.team_members, team.members.size() + 1, team.members.size() + 1);
@@ -3887,7 +3888,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /**
      * Without phone control nothing keeps the phone's screen on over other apps (KeepAwake), so the chat's own window
      * does while it is open: while Buddy listens, during this chat's live call, while the chat works if it is to keep the
-     * screen on, and while Qwen4 works for any chat (not dimmed: the window can't hear every touch). Main thread.
+     * screen on, and while a model on this phone works for any chat (not dimmed: the window can't hear every touch). Main thread.
      */
     private void holdScreen() {
         boolean alone = BuddyCore.get().localScreen() == null, atWork = !RunControl.paused() && RunControl.revoked() == null;
@@ -4182,6 +4183,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             });
         }
         usageRan = ses.running;
+        linux.setVisibility(Lite.small(ses) ? View.GONE : View.VISIBLE); // (the small model never has them)
         paintPill(this, linux, ses.dev);
         // (the choice is about steps in other apps: without a way to their screens there is nothing to choose)
         approvals.setVisibility((Edition.FULL || Edition.screenReady()) && hub.approvalsEditable(ses) ? View.VISIBLE : View.GONE);

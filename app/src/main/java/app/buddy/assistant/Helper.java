@@ -181,7 +181,7 @@ final class Helper {
      */
     private static synchronized void writePrompts(Context c) throws IOException {
         Map<String, String> with = parts(c, true), without = parts(c, false);
-        for (String name : new String[]{"system-prompt.md", "lite-prompt.md", "browser-prompt.md"}) {
+        for (String name : new String[]{"system-prompt.md", "lite-prompt.md", "small-prompt.md", "browser-prompt.md"}) {
             put(c, "root/.buddy/" + name, PromptParts.fill(asset(c, "linux/" + name), with), 0600);
         }
         String screen = PromptParts.added(asset(c, "linux/system-prompt.md"), with, without);

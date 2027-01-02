@@ -93,6 +93,6 @@ Buddy is [Apache-2.0](LICENSE). By opening a pull request you agree that your co
 | `app/src/main/jniLibs/arm64-v8a/` | proot and its libraries (see [third_party](third_party/README.md)) |
 | `linux/buddy-run` | Runs the agent with the phone tools and streams events back |
 | `linux/codex-remote` | Codex's app-server with remote control and the phone tools; makes pairing codes in the same proot |
-| `linux/system-prompt.md`, `lite-prompt.md`, `browser-prompt.md` | Buddy's instructions for the agents, with a mark where a part goes in (`PromptParts.java`): `app/src/screen/res/raw/screen_prompt.md` while agents can use the phone's screen, `app/src/full/res/raw/full_prompt.md` for what only the full Buddy has. `tools/prompt-diff.sh <commit>` shows what a change does to what agents are told |
+| `linux/system-prompt.md`, `lite-prompt.md`, `small-prompt.md`, `browser-prompt.md` | Buddy's instructions for the agents, with a mark where a part goes in (`PromptParts.java`): `app/src/screen/res/raw/screen_prompt.md` while agents can use the phone's screen, `app/src/full/res/raw/full_prompt.md` for what only the full Buddy has. `tools/prompt-diff.sh <commit>` shows what a change does to what agents are told |
 | `linux/android-app/` | The skill for building Android apps: toolchain setup and `build-apk.sh`. How the app gets installed is each app's own: `app/src/full/assets/linux-edition/`, `app/src/play/assets/linux-edition/` |
 | `app/src/main/assets/linux` | Symlink to `linux/`, so the helper ships inside the APK |

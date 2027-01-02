@@ -114,6 +114,7 @@ final class Lite {
      */
     static boolean on(Sessions.Session ses) {
         if (ses == null || !"opencode".equals(ses.backend)) return false;
+        if (small(ses)) return true; // (everything else is many times its window)
         if (ses.lite != null) return ses.lite;
         Providers.P p = Providers.of(Models.effective(ses));
         return p != null && OnPhone.ID.equals(p.id);
@@ -162,12 +163,40 @@ final class Lite {
      * Qwen4 (or MiniCPM5) on the phone's own engine gets one fixed list (see buddy-run): the core without more_tools, and what
      * installing a built app takes (liteFixed, see ToolProvider.list; where Buddy can't install one, the tool that saves
      * it for the user). The engine starts every step from a saved state of the prompt; a list that grows during a chat
-     * made it read the whole prompt again.
+     * made it read the whole prompt again. The one on the Pixel's TPU has a fixed list too, a shorter one (SMALL).
      */
     static boolean fixed(Sessions.Session ses) {
         String ref = Models.effective(ses);
         Providers.P p = Providers.of(ref);
-        return p != null && OnPhone.ID.equals(p.id) && BuddyEngine.runs(Providers.model(ref));
+        return p != null && OnPhone.ID.equals(p.id) && (BuddyEngine.runs(Providers.model(ref)) || TpuEngine.runs(Providers.model(ref)));
+    }
+
+    /**
+     * All that a chat on the Pixel's TPU gets: its model's window (4,096 tokens) also holds the instructions, the earlier
+     * chat and the answer, so there is no room for reading screens or web pages. What the phone does in one call stays.
+     */
+    private static final Set<String> SMALL = new HashSet<>(Arrays.asList("ask", "confirm", "device_status", "notifications", "calendar_events",
+            "add_calendar_event", "set_alarm", "set_timer", "media", "open_app", "clipboard_write"));
+
+    /** This chat's model is the one with the small window (TpuEngine). */
+    static boolean small(Sessions.Session ses) {
+        String ref = Models.effective(ses);
+        Providers.P p = Providers.of(ref);
+        return p != null && OnPhone.ID.equals(p.id) && TpuEngine.runs(Providers.model(ref));
+    }
+
+    /** The same tool in few words, for the small window: these two come with a page of them. */
+    private static JSONObject brief(JSONObject tool) throws JSONException {
+        String n = tool.optString("name");
+        if (!"ask".equals(n) && !"confirm".equals(n)) return tool;
+        JSONObject t = new JSONObject(tool.toString());
+        JSONObject props = t.getJSONObject("inputSchema").getJSONObject("properties");
+        if ("ask".equals(n)) {
+            t.put("description", "Ask the user a question and wait for the answer: 2 to 4 answer buttons, or the user types their own.");
+            props.remove("highlight");
+            props.remove("browser_highlight");
+        } else t.put("description", "Ask the user to approve an action and wait. Returns APPROVED, DENIED or CHANGES REQUESTED.");
+        return t;
     }
 
     /** What a lite chat's agent sees of all: the core, the groups it loaded, more_tools; read_screen without "screen". */
@@ -180,6 +209,13 @@ final class Lite {
                 if (!all.getJSONObject(i).optString("name").startsWith("browser_")) some.put(all.getJSONObject(i));
             }
             all = some;
+        }
+        if (small(ses)) {
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject t = all.getJSONObject(i);
+                if (SMALL.contains(t.optString("name"))) out.put(brief(t));
+            }
+            return out;
         }
         if (fixed(ses)) {
             boolean team = ses.team != null, installs = Edition.FULL && screen;

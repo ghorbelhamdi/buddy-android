@@ -1702,6 +1702,8 @@
     <string name="onphone_npu_too_big">Model NPU için fazla büyük olabilir: %1$s bölümünde %2$s ayarını %3$s yapın.</string>
     <string name="onphone_runs_on_own">Qwen4 için: Otomatik önce GPU\'yu, sonra CPU\'yu dener. Diğer modeller bu telefonda CPU\'da çalışır.</string>
     <string name="onphone_not_snapdragon">Bu telefonda modeller CPU\'da çalışır: NPU ve GPU motoru Snapdragon telefonlar içindir.</string>
+    <string name="onphone_tensor">Bu telefonda Gemma 4 E2B (Pixel) NPU\'da, diğer modeller ise CPU\'da çalışır: onlar bu çipin NPU\'su için yapılmadı ve GPU\'sunda yanlış yanıtlar verir.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) için bu telefonun yapay zekâ çipine özel bir motor vardır: Google\'ın LiteRT-LM\'i, Google\'ın Maven sunucusundan.</string>
     <string name="onphone_old_driver">Bu telefonda modeller CPU\'da çalışır: grafik sürücüsü NPU ve GPU motoru için fazla eski.</string>
     <string name="onphone_old_snapdragon">Bu telefonda modeller CPU\'da çalışır: NPU ve GPU motoru Snapdragon 8 Gen 1, 7 Gen 1 veya daha yenisini gerektirir.</string>
     <string name="onphone_work_loading">%1$s, %2$s üzerinde yükleniyor · %3$s</string>
@@ -1835,6 +1837,7 @@
     <string name="onphone_source">Motor, llama.cpp\'nin GitHub\'daki resmi Android sürümüdür (%s); indirilen modeller Hugging Face\'ten gelir. Buddy her indirmeyi sağlama toplamıyla kontrol eder.</string>
     <string name="onphone_service">Bu telefonda</string>
     <string name="onphone_note_gemma_e2b">Snapdragon NPU\'da hızlı: basit, tek adımlı istekler için.</string>
+    <string name="onphone_note_gemma_tpu">Pixel\'in kendi yapay zekâ çipinde çalışır. Kısa sorular, alarmlar, takvim ve benzerleri için: ekranı kullanamaz ve yalnızca son birkaç mesajı hatırlar.</string>
     <string name="onphone_note_gemma_e2b_buddy">Telefonunuzu kullanmak üzere eğitildi: uygulamalarınızdaki işler için.</string>
     <string name="onphone_note_gemma_e4b">Daha büyük ve E2B\'nin yaklaşık yarı hızında. Bolca boş bellek ister.</string>
     <string name="onphone_note_qwen_2b">En küçük indirme ve en hızlı yanıt veren.</string>

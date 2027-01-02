@@ -2041,6 +2041,8 @@
     <string name="onphone_npu_too_big">Puede que el modelo sea demasiado grande para la NPU: en %1$s, pon %2$s en %3$s.</string>
     <string name="onphone_runs_on_own">Para Qwen4: Auto prueba la GPU y luego la CPU. Los demás modelos se ejecutan en la CPU en este teléfono.</string>
     <string name="onphone_not_snapdragon">En este teléfono los modelos se ejecutan en la CPU: el motor para NPU y GPU es para teléfonos Snapdragon.</string>
+    <string name="onphone_tensor">En este teléfono, Gemma 4 E2B (Pixel) se ejecuta en la NPU y los demás modelos en la CPU: no están hechos para la NPU de este chip y en su GPU dan respuestas erróneas.</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) tiene su propio motor para el chip de IA de este teléfono: LiteRT-LM de Google, del servidor Maven de Google.</string>
     <string name="onphone_old_driver">En este teléfono los modelos funcionan en la CPU: su controlador gráfico es demasiado antiguo para el motor de NPU y GPU.</string>
     <string name="onphone_old_snapdragon">En este teléfono los modelos funcionan en la CPU: el motor de NPU y GPU necesita un Snapdragon 8 Gen 1, 7 Gen 1 o posterior.</string>
     <string name="onphone_work_loading">Cargando %1$s en la %2$s · %3$s</string>
@@ -2174,6 +2176,7 @@
     <string name="onphone_source">El motor es la versión oficial de llama.cpp para Android (%s), de GitHub; los modelos para descargar vienen de Hugging Face. Buddy comprueba cada descarga con su suma de verificación.</string>
     <string name="onphone_service">En este teléfono</string>
     <string name="onphone_note_gemma_e2b">Rápido en una NPU Snapdragon: para peticiones sencillas de un paso.</string>
+    <string name="onphone_note_gemma_tpu">Funciona en el chip de IA del propio Pixel. Para preguntas cortas, alarmas, el calendario y cosas así: no puede usar la pantalla y solo recuerda los últimos mensajes.</string>
     <string name="onphone_note_gemma_e2b_buddy">Entrenado para usar tu teléfono: para tareas en tus apps.</string>
     <string name="onphone_note_gemma_e4b">Más grande y aproximadamente la mitad de rápido que E2B. Necesita bastante memoria libre.</string>
     <string name="onphone_note_qwen_2b">La descarga más pequeña y el que responde más rápido.</string>

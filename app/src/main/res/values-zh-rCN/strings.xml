@@ -2033,6 +2033,8 @@
     <string name="onphone_npu_too_big">模型可能太大，无法在 NPU 上运行：请在%1$s中将%2$s设为%3$s。</string>
     <string name="onphone_runs_on_own">对于 Qwen4，自动会先试 GPU，再试 CPU。其他模型在这台手机上使用 CPU 运行。</string>
     <string name="onphone_not_snapdragon">这台手机上模型在 CPU 上运行：NPU 和 GPU 引擎适用于骁龙手机。</string>
+    <string name="onphone_tensor">在这台手机上，Gemma 4 E2B (Pixel) 在 NPU 上运行，其他模型在 CPU 上运行：它们不是为这颗芯片的 NPU 打造的，在其 GPU 上会给出错误回答。</string>
+    <string name="onphone_tensor_engine">Gemma 4 E2B (Pixel) 有专用于这台手机 AI 芯片的引擎：Google 的 LiteRT-LM，来自 Google 的 Maven 服务器。</string>
     <string name="onphone_old_driver">此手机上模型在 CPU 上运行：其图形驱动太旧，无法使用 NPU 和 GPU 引擎。</string>
     <string name="onphone_old_snapdragon">此手机上模型在 CPU 上运行：NPU 和 GPU 引擎需要骁龙 8 Gen 1、7 Gen 1 或更新的芯片。</string>
     <string name="onphone_work_loading">正在%2$s上加载 %1$s · %3$s</string>
@@ -2166,6 +2168,7 @@
     <string name="onphone_source">引擎是 GitHub 上 llama.cpp 的官方 Android 版本（%s），可下载的模型来自 Hugging Face。Buddy 会用校验和检查每次下载。</string>
     <string name="onphone_service">本机</string>
     <string name="onphone_note_gemma_e2b">在骁龙 NPU 上很快：适合简单的一步请求。</string>
+    <string name="onphone_note_gemma_tpu">在 Pixel 自己的 AI 芯片上运行。适合简短提问、闹钟、日历等：无法操作屏幕，只记住最近几条消息。</string>
     <string name="onphone_note_gemma_e2b_buddy">专为使用手机而训练：适合在你的应用中完成任务。</string>
     <string name="onphone_note_gemma_e4b">比 E2B 大，速度约为一半。需要较多空闲内存。</string>
     <string name="onphone_note_qwen_2b">下载最小，回答最快。</string>
