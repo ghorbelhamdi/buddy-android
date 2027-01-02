@@ -59,7 +59,7 @@
     <!-- Under the switch chat_keep_awake ("Keep the screen on while it works"). The screen stays on only while the chat
          is the one showing. -->
     <string name="chat_keep_awake_short">While this chat is open, the screen stays on until the work is done; a notification says how it went. Locking still turns the screen off.</string>
-    <!-- Under "Live voice", a spoken conversation with the chat's agent. %1$s = agent name. -->
+    <!-- Under "Live voice", a spoken conversation with the chat's agent. %1$s = agent name, or the user's own for the assistant: no ending on it. -->
     <string name="live_option_sub">Talk with %1$s out loud. It answers in ChatGPT\'s voice and works in this chat.</string>
     <!-- Heading over the cards of the chat's sub-agents (helpers its agent started), each with a picture of its browser page. -->
     <string name="helpers_title">Sub-agents</string>

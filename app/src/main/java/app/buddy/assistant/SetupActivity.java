@@ -557,7 +557,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     }
 
-    /** Appearance: light or dark, the accent, the surface, Buddy's look, the agent's thinking in full or folded. */
+    /** Appearance: light or dark, the accent, the surface, Buddy's look and name, the agent's thinking in full or folded. */
     private void appearanceSection() {
         LinearLayout ap = card();
         ap.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 16));
@@ -611,6 +611,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         }
         if (own && Face.animated(this)) fullRows("face", ap); // how an animated picture plays on the bubble
         addCard(ap);
+        LinearLayout nm = card();
+        nm.addView(valueRow(getString(R.string.setup_name), Prefs.assistant(this), v -> nameSheet()), full());
+        addCard(nm);
         LinearLayout th = card();
         th.addView(switchRow(this, getString(R.string.setup_thinking_open), getString(R.string.setup_thinking_open_info),
                 Prefs.thinkingOpen(this), on -> Prefs.setThinkingOpen(this, on)), full());
@@ -1546,7 +1549,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     /** A sentence in the voice just chosen. */
     private void sample() {
         Voice.stopSpeaking();
-        Voice.speak(this, getString(R.string.setup_voice_sample));
+        Voice.speak(this, getString(R.string.setup_voice_sample, Prefs.assistant(this)));
     }
 
     /** Pausing media was switched on: Buddy sees what plays through notification access, so that comes next if it's off. */
@@ -1920,6 +1923,27 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         d.show();
     }
 
+    /** What the user calls the assistant: a name of their own, or none for Buddy. */
+    private void nameSheet() {
+        LinearLayout c = protect(column(this)); // (it goes into the agents' instructions: only the user writes there)
+        c.addView(title(this, getString(R.string.setup_name), 18));
+        final EditText et = mirrorField(Prefs.assistantName(this), "Buddy");
+        et.setTypeface(sans(this, 400));
+        et.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        et.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(AssistantName.MAX)});
+        labelled(c, R.string.setup_name_info, et);
+        Button save = button(this, getString(R.string.rules_save), true);
+        c.addView(save, topGap(12));
+        final Dialog d = bottomSheet(this, c);
+        save.setOnClickListener(v -> {
+            Prefs.setAssistantName(this, et.getText().toString());
+            WebDevices.changed();
+            d.dismiss();
+            render();
+        });
+        d.show();
+    }
+
     // ------------------------------------------------------- download server
 
     /** "Default", "USTC · Mainland China", or the user's own address. */
@@ -2148,7 +2172,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             }
             d.dismiss();
             render();
-            Voice.speak(this, getString(R.string.setup_voice_sample));
+            Voice.speak(this, getString(R.string.setup_voice_sample, Prefs.assistant(this)));
         });
         remove.setOnClickListener(v -> confirmSheet(this, getString(R.string.voice_server_remove_title), now[0],
                 getString(R.string.setup_remove), true, true, () -> {

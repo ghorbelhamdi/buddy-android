@@ -83,7 +83,7 @@ final class RunNotices {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b = new Notification.Builder(c, ses.answerNotice ? ReplyNotices.CHANNEL : CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(c.getString(title, ses.brainName()))
+                .setContentTitle(c.getString(title, title == R.string.run_end_done ? ses.calledName(c) : ses.brainName()))
                 .setContentText(ses.incognito ? null : text)
                 .setStyle(ses.incognito ? null : new Notification.BigTextStyle().bigText(reply ? NoticeReply.end(text, NoticeReply.TEXT_MAX) : text))
                 .setLocalOnly(ses.incognito)

@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">फिर शुरू करें</string>
-    <string name="control_title">Buddy आपका फ़ोन इस्तेमाल कर रहा है</string>
+    <string name="control_title">%1$s आपका फ़ोन इस्तेमाल कर रहा है</string>
     <string name="control_text">काम पूरा होने तक स्क्रीन को न छुएं, या कंट्रोल वापस लेने के लिए “रोकें” पर टैप करें.</string>
     <string name="pause_call_ended_title">कॉल खत्म · Buddy पॉज़ है</string>
     <string name="pause_call_ended_text">काम फिर शुरू करने के लिए टैप करें</string>

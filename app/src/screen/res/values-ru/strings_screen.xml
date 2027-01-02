@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Продолжить</string>
-    <string name="control_title">Buddy управляет телефоном</string>
+    <string name="control_title">%1$s управляет телефоном</string>
     <!-- "Stop" is the notification's button (control_stop): use the same word. -->
     <string name="control_text">Не касайтесь экрана, пока он не закончит, или нажмите «Остановить», чтобы взять управление на себя.</string>
     <string name="pause_call_ended_title">Звонок завершён · Buddy на паузе</string>

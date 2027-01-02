@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">再開</string>
-    <string name="control_title">Buddy がスマートフォンを操作中</string>
+    <string name="control_title">%1$s がスマートフォンを操作中</string>
     <string name="control_text">完了するまで画面に触れないでください。自分で操作する場合は「停止」をタップしてください。</string>
     <string name="pause_call_ended_title">通話終了 · Buddy は一時停止中</string>
     <string name="pause_call_ended_text">タップしてタスクを再開</string>

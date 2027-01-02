@@ -1384,7 +1384,8 @@ final class Triggers implements ChatHub.Listener {
         Notification n = new Notification.Builder(app, RESULTS)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(secret ? app.getString(failed(j, s) ? R.string.run_end_failed : R.string.run_end_done,
-                        Account.nameOf(j.rule.backend)) : app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
+                        s == null || failed(j, s) ? Account.nameOf(j.rule.backend) : s.calledName(app))
+                        : app.getString(R.string.rules_result_title, j.note.who(), j.note.app))
                 .setContentText(secret ? null : text)
                 .setStyle(secret ? null : new Notification.BigTextStyle().bigText(text))
                 .setLocalOnly(secret)

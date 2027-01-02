@@ -29,7 +29,7 @@
     <string name="chat_empty_hint">Nowy czat z %1$s. Zadaj pytanie albo poproś o znalezienie czegoś w sieci.</string>
     <string name="chat_empty_hint_dev">Nowy czat z %1$s i narzędziami Linux. Poproś, by coś zbudował albo znalazł w sieci.</string>
     <string name="chat_keep_awake_short">Dopóki ten czat jest otwarty, ekran świeci się aż do końca pracy; powiadomienie powie, jak poszło. Zablokowanie nadal wyłącza ekran.</string>
-    <string name="live_option_sub">Rozmawiaj z %1$sem na głos. Odpowiada głosem ChatGPT i pracuje w tym czacie.</string>
+    <string name="live_option_sub">Rozmowa na głos: %1$s odpowiada głosem ChatGPT i pracuje w tym czacie.</string>
     <string name="helpers_title">Podagenci</string>
     <string name="chat_linux_tools_risk">Złośliwa wiadomość lub strona internetowa może próbować nakłonić go do uruchomienia poleceń. Karty zatwierdzenia nadal chronią wysyłanie, publikowanie, kupowanie i usuwanie na stronach internetowych.</string>
     <string name="schedule_info">O ustalonej porze Buddy wysyła tę wiadomość do czatu, jakbyś ją wpisał, z agentem i opcjami tego czatu. Karty zgody nadal czekają na ciebie. Krok, który otwiera inną aplikację, np. ustawienie alarmu, wymaga twojego kliknięcia.</string>

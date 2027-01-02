@@ -211,8 +211,8 @@
     <string name="setup_voice_cards">Odpovídat na karty hlasem</string>
     <string name="setup_voice_cards_info">Po přečtení karty nahlas Buddy poslouchá: řekněte „schválit“ nebo „odmítnout“, nebo možnost, kterou chcete. Vyžaduje možnost „Číst odpovědi nahlas“. Nefunguje, když je telefon zamčený. Odpovědět může kdokoli v doslechu.</string>
     <string name="setup_voice_cards_short">Odpovědět by mohl kdokoli v doslechu</string>
-    <string name="voice_card_approval">Buddy potřebuje vaše OK. %1$s</string>
-    <string name="voice_card_question">Buddy se ptá: %1$s Možnosti: %2$s</string>
+    <string name="voice_card_approval">%2$s potřebuje vaše OK. %1$s</string>
+    <string name="voice_card_question">%3$s se ptá: %1$s Možnosti: %2$s</string>
     <string name="voice_card_hint">Řekněte schválit nebo odmítnout.</string>
     <string name="voice_card_yes">schválit,schvaluji,schváleno,ano,okej,ok,pokračuj,udělej to</string>
     <string name="voice_card_no">odmítnout,odmítám,odmítnuto,zamítnout,zamítám,neschvaluji,neschválit,ne,nechci,není,stop,zastavit,zrušit</string>

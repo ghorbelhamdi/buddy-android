@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Hervatten</string>
-    <string name="control_title">Buddy bedient je telefoon</string>
+    <string name="control_title">%1$s bedient je telefoon</string>
     <string name="control_text">Raak het scherm niet aan tot Buddy klaar is, of tik op Stoppen om het over te nemen.</string>
     <string name="pause_call_ended_title">Gesprek beëindigd · Buddy is gepauzeerd</string>
     <string name="pause_call_ended_text">Tik om de taak te hervatten</string>

@@ -236,8 +236,8 @@
     <string name="setup_voice_cards">カードに声で答える</string>
     <string name="setup_voice_cards_info">カードを読み上げたあと、Buddy が聞き取ります。「承認」か「拒否」、または選びたい選択肢を言ってください。「返信を読み上げる」がオンのときに使えます。スマートフォンがロック中は使えません。声の届く範囲にいる人なら誰でも答えられます。</string>
     <string name="setup_voice_cards_short">声が届く範囲の人なら誰でも答えられます</string>
-    <string name="voice_card_approval">Buddy が承認を求めています。%1$s</string>
-    <string name="voice_card_question">Buddy からの質問：%1$s 選択肢：%2$s</string>
+    <string name="voice_card_approval">%2$s が承認を求めています。%1$s</string>
+    <string name="voice_card_question">%3$s からの質問：%1$s 選択肢：%2$s</string>
     <string name="voice_card_hint">承認か拒否と言ってください。</string>
     <string name="voice_card_yes">承認,しょうにん,はい,オーケー,ok,お願い</string>
     <string name="voice_card_no">拒否,きょひ,いいえ,だめ,ストップ,キャンセル</string>

@@ -307,8 +307,8 @@
     <string name="setup_voice_cards">Jawab kartu dengan suara</string>
     <string name="setup_voice_cards_info">Setelah kartu dibacakan, Buddy mendengarkan: ucapkan “setujui” atau “tolak”, atau opsi yang Anda inginkan. Memerlukan “Bacakan balasan”. Tidak saat ponsel terkunci. Siapa pun yang berada dalam jangkauan suara bisa menjawab.</string>
     <string name="setup_voice_cards_short">Siapa pun yang mendengar bisa menjawab</string>
-    <string name="voice_card_approval">Buddy memerlukan persetujuan Anda. %1$s</string>
-    <string name="voice_card_question">Buddy bertanya: %1$s Opsi: %2$s</string>
+    <string name="voice_card_approval">%2$s memerlukan persetujuan Anda. %1$s</string>
+    <string name="voice_card_question">%3$s bertanya: %1$s Opsi: %2$s</string>
     <string name="voice_card_hint">Ucapkan setujui atau tolak.</string>
     <string name="voice_card_yes">setujui,setuju,ya,oke,ok,lanjutkan,lakukan</string>
     <string name="voice_card_no">tolak,tidak,jangan,berhenti,batal,batalkan</string>

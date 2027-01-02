@@ -136,7 +136,7 @@
     <string name="main_empty_title">Aún no hay chats</string>
     <!-- "New chat" = the button (main_new_chat). -->
     <string name="main_empty_text">Toca Nuevo chat y di lo que quieres hacer, por ejemplo: planea un fin de semana en Lisboa.</string>
-    <string name="main_empty_lead">Dile a Buddy lo que necesitas, con tus propias palabras.</string>
+    <string name="main_empty_lead">Dile a %1$s lo que necesitas, con tus propias palabras.</string>
     <string name="main_empty_try">Prueba una de estas</string>
     <string name="main_try_calendar">¿Qué tengo mañana en el calendario?</string>
     <string name="main_try_quiet">Activa No molestar hasta las 8</string>
@@ -243,7 +243,7 @@
     <string name="control_channel_description">Aparece en la barra de estado mientras un agente controla el teléfono.</string>
     <!-- Notification button, verb: stops the agent and gives the phone back to the user. -->
     <string name="control_stop">Detener</string>
-    <string name="work_title">Buddy está trabajando en segundo plano</string>
+    <string name="work_title">%1$s está trabajando en segundo plano</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -1054,6 +1054,8 @@
     <string name="setup_surface">Fondo</string>
     <!-- "Warm" and "Black" are options of the Surface picker: use the same words as those options. -->
     <string name="setup_surface_note">Cálido es el tono original de Buddy. Negro (negro puro) solo se aplica en modo oscuro.</string>
+    <string name="setup_name">Cómo llamas a Buddy</string>
+    <string name="setup_name_info">Los chats, la voz y las notificaciones usan este nombre. La aplicación se sigue llamando Buddy.</string>
     <string name="setup_face">Aspecto de Buddy</string>
     <string name="setup_face_buddy">Original</string>
     <string name="setup_face_picture">Tu imagen</string>
@@ -1170,7 +1172,7 @@
     <string name="voice_server_save">Guardar y escuchar</string>
     <string name="voice_server_failed">Tu servidor de voz no pudo leer esto: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
-    <string name="setup_voice_sample">Bonjour ! Hola, soy Buddy. Así suena mi voz.</string>
+    <string name="setup_voice_sample">Bonjour ! Hola, soy %1$s. Así suena mi voz.</string>
     <string name="setup_languages">Tus idiomas</string>
     <string name="setup_languages_default">Idioma predeterminado</string>
     <string name="setup_languages_pick">Elige los idiomas que hablas.</string>

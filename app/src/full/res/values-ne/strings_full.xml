@@ -219,8 +219,8 @@
     <string name="setup_voice_cards">कार्डहरूको जवाफ आवाजले दिनुहोस्</string>
     <string name="setup_voice_cards_info">कार्ड ठूलो स्वरमा पढिएपछि Buddy सुन्छ: “स्वीकार” वा “अस्वीकार”, वा चाहेको विकल्प भन्नुहोस्। “जवाफहरू ठूलो स्वरमा पढ्नुहोस्” चाहिन्छ। फोन लक हुँदा चल्दैन। सुन्ने दूरीमा भएको जोसुकैले जवाफ दिन सक्छ।</string>
     <string name="setup_voice_cards_short">आवाज सुन्न सक्ने जो कोहीले जवाफ दिन सक्छ</string>
-    <string name="voice_card_approval">Buddy लाई तपाईंको स्वीकृति चाहिन्छ। %1$s</string>
-    <string name="voice_card_question">Buddy सोध्छ: %1$s विकल्पहरू: %2$s</string>
+    <string name="voice_card_approval">%2$s लाई तपाईंको स्वीकृति चाहिन्छ। %1$s</string>
+    <string name="voice_card_question">%3$s सोध्छ: %1$s विकल्पहरू: %2$s</string>
     <string name="voice_card_hint">स्वीकार वा अस्वीकार भन्नुहोस्।</string>
     <string name="voice_card_yes">स्वीकार,स्वीकृत,हो,हुन्छ,ठीक छ,गर,approve,yes,ok</string>
     <string name="voice_card_no">अस्वीकार,अस्वीकृत,होइन,हुँदैन,रोक,रद्द,deny,no,stop</string>

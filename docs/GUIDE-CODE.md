@@ -163,7 +163,7 @@ By itself Buddy doesn't see your screen or use your other apps. A separate app f
 | Safety and approvals | Button rules, notification rules, Reply from notifications, Linux tools in new chats, Files |
 | Background and automation | Scheduled messages, the background browser |
 | Tools and connections | Which phone tools agents may use, MCP servers, skills, Buddy in a browser on your computer (Other devices), computers over SSH, phone tools for your own terminals, Remote Control, SSH from Termux, and the app that lends the phone's screen, if you have it |
-| Appearance | Light or dark, colours, Buddy's face, thinking in full |
+| Appearance | Light or dark, colours, Buddy's face, what you call Buddy (a name agents answer to and the chats, voice and notices use; the app itself stays Buddy), thinking in full |
 | Backup and about | Backup and move, storage, Check Buddy, this guide |
 
 Buddy is in 20 languages and follows the phone's; Android's Settings → Apps → Buddy Code → Language picks another.

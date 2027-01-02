@@ -416,7 +416,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
 
     /** No chats yet: what Buddy is for, and a few requests to start with, each in a new chat's message box to send. */
     private void firstSteps() {
-        TextView lead = text(this, getString(R.string.main_empty_lead), 15, TEXT2);
+        TextView lead = text(this, getString(R.string.main_empty_lead, Prefs.assistantShown(this)), 15, TEXT2);
         lead.setPaddingRelative(dp(this, 20), dp(this, 16), dp(this, 20), 0);
         list.addView(lead, full());
         list.addView(sectionLabel(this, getString(R.string.main_empty_try)));

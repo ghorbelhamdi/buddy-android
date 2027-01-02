@@ -307,8 +307,8 @@
     <string name="setup_voice_cards">Відповідати на картки голосом</string>
     <string name="setup_voice_cards_info">Після того як картку прочитано вголос, Buddy слухає: скажіть «схвалити» або «відхилити» чи потрібний варіант. Потрібно ввімкнути «Читати відповіді вголос». Не працює на заблокованому телефоні. Відповісти може будь-хто поруч.</string>
     <string name="setup_voice_cards_short">Відповісти зможе будь-хто, хто поруч і чує</string>
-    <string name="voice_card_approval">Buddy потрібне ваше підтвердження. %1$s</string>
-    <string name="voice_card_question">Buddy запитує: %1$s Варіанти: %2$s</string>
+    <string name="voice_card_approval">%2$s чекає на ваше підтвердження. %1$s</string>
+    <string name="voice_card_question">%3$s запитує: %1$s Варіанти: %2$s</string>
     <string name="voice_card_hint">Скажіть схвалити або відхилити.</string>
     <string name="voice_card_yes">схвалити,схвалюю,так,окей,ок,добре,давай</string>
     <string name="voice_card_no">відхилити,відхиляю,ні,стоп,скасувати</string>

@@ -159,8 +159,8 @@
     <string name="main_empty_title">No chats yet</string>
     <!-- "New chat" = the button (main_new_chat). -->
     <string name="main_empty_text">Tap New chat and say what you want done, for example: plan a weekend in Lisbon.</string>
-    <!-- No chats yet, on the chat list: this line, then main_empty_try and examples; a tap puts one in a new chat to send. -->
-    <string name="main_empty_lead">Tell Buddy what you need, in your own words.</string>
+    <!-- No chats yet, on the chat list: this line, then main_empty_try and examples; a tap puts one in a new chat to send. %1$s as in work_title. -->
+    <string name="main_empty_lead">Tell %1$s what you need, in your own words.</string>
     <string name="main_empty_try">Try one of these</string>
     <string name="main_try_calendar">What is on my calendar tomorrow?</string>
     <string name="main_try_quiet">Turn on Do Not Disturb until 8</string>
@@ -281,7 +281,8 @@
     <string name="control_channel_description">Shows in the status bar while an agent operates the phone.</string>
     <!-- Notification button, verb: stops the agent and gives the phone back to the user. -->
     <string name="control_stop">Stop</string>
-    <string name="work_title">Buddy is working in the background</string>
+    <!-- Notification title. %1$s is what the user calls the assistant, Buddy or a name of theirs: put it where it needs no ending. -->
+    <string name="work_title">%1$s is working in the background</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -381,7 +382,8 @@
     <string name="chat_allowed_add">Add an app</string>
     <!-- Read by TalkBack for the X beside an allowed app; %1$s = the app's name. -->
     <string name="chat_allowed_remove">Remove %1$s</string>
-    <!-- Notification title when a long-task chat's run ends; %1$s = the agent's name (Claude Code, Codex…). -->
+    <!-- Notification title when a long-task chat's run ends; %1$s = the agent's name (Claude Code, Codex…),
+         in this one also the user's own name for the assistant: see work_title. -->
     <string name="run_end_done">%1$s finished</string>
     <!-- As above, when the user stopped it. -->
     <string name="run_end_stopped">%1$s stopped</string>
@@ -484,7 +486,7 @@
     <!-- Chat screen: composer and empty chat -->
     <!-- Read by TalkBack for the paperclip button. -->
     <string name="chat_attach_description">Attach a photo or file</string>
-    <!-- Hint in the message box. %1$s = agent name (Claude Code, Codex, OpenCode, Antigravity, Grok). -->
+    <!-- Hint in the message box. %1$s = agent name (Claude Code, Codex, OpenCode, Antigravity, Grok), or the user's own for the assistant: see work_title. -->
     <string name="chat_input_hint">Ask %1$s…</string>
     <!-- The message box in a chat with a team, when several members are ticked to get the message. -->
     <plurals name="chat_input_hint_team">
@@ -532,7 +534,7 @@
     <string name="chat_speak_in">Speak in</string>
     <!-- "Settings → Voice" = the Voice section of Buddy's Settings tab; use the same names as there. -->
     <string name="chat_speak_in_help">Choose your languages in Settings → Voice.</string>
-    <!-- Live voice (CodexLive): a two-way ChatGPT voice call (through Codex) in any agent's chat; %1$s is the chat's agent (Claude, Codex…). live_label is the bar's short tag. -->
+    <!-- Live voice (CodexLive): a two-way ChatGPT voice call (through Codex) in any agent's chat; %1$s is the chat's agent (Claude, Codex…), or the user's own name for the assistant: see work_title. live_label is the bar's short tag. -->
     <string name="live_option">Live voice</string>
     <string name="live_option_sub">Talk with %1$s out loud. It answers in ChatGPT\'s voice and works on the phone in this chat.</string>
     <string name="live_label">Live</string>
@@ -1241,6 +1243,9 @@
     <string name="setup_surface">Surface</string>
     <!-- "Warm" and "Black" are options of the Surface picker: use the same words as those options. -->
     <string name="setup_surface_note">Warm is Buddy\'s original tone. Black (true black) applies in dark mode only.</string>
+    <!-- Setting, a row in Appearance: the name the user gives the assistant, shown beside it. Keep short. setup_name_info is under the title of its sheet. -->
+    <string name="setup_name">What you call Buddy</string>
+    <string name="setup_name_info">Chats, voice and notices use this name. The app itself is still called Buddy.</string>
     <!-- Setting: Buddy's face on the floating bubble and next to its replies. Title above two short choices. -->
     <string name="setup_face">Buddy\'s look</string>
     <!-- Choice: Buddy's own drawn face. Keep it short. -->
@@ -1382,8 +1387,8 @@
     <string name="voice_server_save">Save and listen</string>
     <!-- %1$s = the server's own error message, in its own language. -->
     <string name="voice_server_failed">Your speech server couldn’t read this: %1$s</string>
-    <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
-    <string name="setup_voice_sample">Bonjour ! Hi, I\'m Buddy. This is how I sound.</string>
+    <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. %1$s as in work_title. -->
+    <string name="setup_voice_sample">Bonjour ! Hi, I\'m %1$s. This is how I sound.</string>
     <string name="setup_languages">Your languages</string>
     <string name="setup_languages_default">Default language</string>
     <string name="setup_languages_pick">Pick the languages you speak.</string>

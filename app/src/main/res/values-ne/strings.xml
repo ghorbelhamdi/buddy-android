@@ -98,7 +98,7 @@
     <string name="main_card_answer">जवाफ दिनुहोस्</string>
     <string name="main_empty_title">अझै कुनै च्याट छैन</string>
     <string name="main_empty_text">नयाँ च्याट ट्याप गरेर के गर्नुपर्ने हो भन्नुहोस्, जस्तै: लिस्बनमा सप्ताहन्तको योजना बनाऊ।</string>
-    <string name="main_empty_lead">तपाईंलाई के चाहिएको छ, आफ्नै शब्दमा Buddy लाई भन्नुहोस्।</string>
+    <string name="main_empty_lead">तपाईंलाई के चाहिएको छ, आफ्नै शब्दमा %1$s लाई भन्नुहोस्।</string>
     <string name="main_empty_try">यीमध्ये एउटा प्रयास गर्नुहोस्</string>
     <string name="main_try_calendar">भोलि मेरो क्यालेन्डरमा के छ?</string>
     <string name="main_try_quiet">८ बजेसम्म बाधा नपुर्‍याउनुहोस् मोड अन गर</string>
@@ -178,7 +178,7 @@
     <string name="control_channel_name">Buddy ले तपाईंको फोन चलाउँदैछ</string>
     <string name="control_channel_description">एजेन्टले फोन चलाउँदा स्टेटस बारमा देखिन्छ।</string>
     <string name="control_stop">रोक्नुहोस्</string>
-    <string name="work_title">Buddy ब्याकग्राउन्डमा काम गर्दैछ</string>
+    <string name="work_title">%1$s ब्याकग्राउन्डमा काम गर्दैछ</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
     <string name="chat_back">पछाडि</string>
@@ -779,6 +779,8 @@
     <string name="setup_accent">एक्सेन्ट</string>
     <string name="setup_surface">सतह</string>
     <string name="setup_surface_note">न्यानो Buddy को मूल रङ हो। कालो (पूरै कालो) अँध्यारो मोडमा मात्र लागू हुन्छ।</string>
+    <string name="setup_name">तपाईं Buddy लाई के भन्नुहुन्छ</string>
+    <string name="setup_name_info">च्याट, आवाज र सूचनाहरूले यही नाम प्रयोग गर्छन्। एपको नाम भने Buddy नै रहन्छ।</string>
     <string name="setup_face">Buddy को रूप</string>
     <string name="setup_face_buddy">मूल</string>
     <string name="setup_face_picture">तपाईंको तस्बिर</string>
@@ -882,7 +884,7 @@
     <string name="voice_server_remove_title">तपाईंको स्पिच सर्भर हटाउने?</string>
     <string name="voice_server_save">सेभ गरेर सुन्नुहोस्</string>
     <string name="voice_server_failed">तपाईंको स्पिच सर्भरले यो पढ्न सकेन: %1$s</string>
-    <string name="setup_voice_sample">Hello! नमस्ते, म Buddy हुँ। मेरो आवाज यस्तो सुनिन्छ।</string>
+    <string name="setup_voice_sample">Hello! नमस्ते, म %1$s हुँ। मेरो आवाज यस्तो सुनिन्छ।</string>
     <string name="setup_languages">तपाईंका भाषाहरू</string>
     <string name="setup_languages_default">पूर्वनिर्धारित भाषा</string>
     <string name="setup_languages_pick">तपाईंले बोल्ने भाषाहरू छान्नुहोस्।</string>

@@ -1012,7 +1012,8 @@ final class WebDevices {
                         .put("pinned", s.pinned).put("archived", s.archived).put("unread", s.unread).put("updated", s.updated)
                         .put("preview", ChatHub.clip(preview, 160)));
             }
-            JSONObject o = new JSONObject().put("v", ver).put("chats", chats).put("palette", WebSettings.palette(c));
+            JSONObject o = new JSONObject().put("v", ver).put("chats", chats).put("palette", WebSettings.palette(c))
+                    .put("assistant", Prefs.assistant(c));
             // the page says one waits on the phone, without what it says; a step that the user's tap on the phone starts
             // (Cards.Card.handOff) shows so too, beside a card the page may answer
             if (bubble != null && (hidden(bubble) || bubble.handOffWaits())) o.put("phoneCard", true);
@@ -1344,7 +1345,7 @@ final class WebDevices {
             R.string.settings_tools, R.string.settings_tools_sub, R.string.settings_voice_sub, R.string.setup_accent,
             R.string.setup_agents_tap, R.string.setup_agents_tap_info, R.string.setup_app_permissions,
             R.string.setup_app_permissions_info, R.string.setup_appearance, R.string.setup_mirror_custom_alpine,
-            R.string.setup_mirror_custom_npm, R.string.setup_open_guide,
+            R.string.setup_mirror_custom_npm, R.string.setup_name_info, R.string.setup_open_guide,
             R.string.setup_remove, R.string.setup_rules, R.string.setup_rules_info, R.string.setup_settings_subtitle,
             R.string.setup_settings_title, R.string.setup_step_name_background,
             R.string.setup_step_name_install, R.string.setup_step_signin_title, R.string.setup_step_try_title,

@@ -641,7 +641,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         pp.leftMargin = pp.rightMargin = dp(this, 12);
         pp.bottomMargin = dp(this, 10);
         pp.topMargin = dp(this, 4);
-        liveHint = text(this, getString(R.string.live_hint, ses.brainName()), 13, ACCENT_TEXT);
+        liveHint = text(this, getString(R.string.live_hint, ses.calledName(this)), 13, ACCENT_TEXT);
         liveHint.setBackground(rounded(this, ACCENT_SOFT, 12));
         liveHint.setPaddingRelative(dp(this, 12), dp(this, 6), dp(this, 12), dp(this, 6));
         liveHint.setOnClickListener(v -> liveHint.setVisibility(View.GONE));
@@ -2758,7 +2758,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                     Prefs.setSpeechEngine(this, v);
                     Voice.stopSpeaking();
                     if (sheet[0] != null) sheet[0].dismiss();
-                    if ("phone".equals(v)) Voice.speak(this, getString(R.string.setup_voice_sample));
+                    if ("phone".equals(v)) Voice.speak(this, getString(R.string.setup_voice_sample, Prefs.assistant(this)));
                     refresh();
                 }, noVoice, v -> { // a voice not set up yet: its setup is where that is done
                     if (sheet[0] != null) sheet[0].dismiss();
@@ -3994,7 +3994,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             LinearLayout t = column(this);
             t.setPaddingRelative(dp(this, 14), 0, 0, 0);
             t.addView(title(this, getString(R.string.live_option), 15));
-            t.addView(text(this, getString(R.string.live_option_sub, ses.brainName()), 13, MUTED));
+            t.addView(text(this, getString(R.string.live_option_sub, ses.calledName(this)), 13, MUTED));
             r.addView(t, weight1());
             r.setOnClickListener(v -> {
                 d[0].dismiss();
@@ -4097,13 +4097,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /**
      * Who the message box says gets the next message: the chat's agent, or in a chat on Auto the agent Auto would send
      * it to now (as its chip says). It said "Ask Antigravity…" under "Auto · GitHub Copilot" once Antigravity was unticked.
+     * With a name of the user's own for the assistant, that.
      */
     static String hintName(android.content.Context c, Sessions.Session ses) {
-        if (!ses.running && Auto.applies(c, ses)) {
+        if (Prefs.assistantName(c).isEmpty() && !ses.running && Auto.applies(c, ses)) {
             AutoPlan.Route r = Auto.pick(c, ses);
             if (r != null) return r.name;
         }
-        return ses.brainName();
+        return ses.calledName(c);
     }
 
     /** The message box's hint (the bubble's too): who gets the next message, or that it goes to the run at work. */

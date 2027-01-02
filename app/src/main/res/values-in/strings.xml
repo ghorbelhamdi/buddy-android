@@ -137,7 +137,7 @@
     <string name="main_empty_title">Belum ada chat</string>
     <!-- "New chat" = the button (main_new_chat). -->
     <string name="main_empty_text">Ketuk Chat baru dan katakan apa yang ingin dikerjakan, misalnya: rencanakan akhir pekan di Lisbon.</string>
-    <string name="main_empty_lead">Beri tahu Buddy apa yang kamu perlukan, dengan kata-katamu sendiri.</string>
+    <string name="main_empty_lead">Beri tahu %1$s apa yang kamu perlukan, dengan kata-katamu sendiri.</string>
     <string name="main_empty_try">Coba salah satu</string>
     <string name="main_try_calendar">Apa saja di kalenderku besok?</string>
     <string name="main_try_quiet">Aktifkan Jangan Ganggu sampai jam 8</string>
@@ -241,7 +241,7 @@
     <string name="control_channel_description">Muncul di status bar saat agen mengoperasikan ponsel.</string>
     <!-- Notification button, verb: stops the agent and gives the phone back to the user. -->
     <string name="control_stop">Hentikan</string>
-    <string name="work_title">Buddy sedang bekerja di latar belakang</string>
+    <string name="work_title">%1$s sedang bekerja di latar belakang</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -1047,6 +1047,8 @@
     <string name="setup_surface">Latar</string>
     <!-- "Warm" and "Black" are options of the Surface picker: use the same words as those options. -->
     <string name="setup_surface_note">Hangat adalah nuansa asli Buddy. Hitam (hitam pekat) hanya berlaku dalam mode gelap.</string>
+    <string name="setup_name">Nama panggilan Buddy</string>
+    <string name="setup_name_info">Chat, suara, dan notifikasi memakai nama ini. Aplikasinya sendiri tetap bernama Buddy.</string>
     <string name="setup_face">Tampilan Buddy</string>
     <string name="setup_face_buddy">Asli</string>
     <string name="setup_face_picture">Gambar Anda</string>
@@ -1163,7 +1165,7 @@
     <string name="voice_server_save">Simpan dan dengarkan</string>
     <string name="voice_server_failed">Server suara Anda tidak bisa membacakan ini: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
-    <string name="setup_voice_sample">Bonjour ! Halo, saya Buddy. Beginilah suara saya.</string>
+    <string name="setup_voice_sample">Bonjour ! Halo, saya %1$s. Beginilah suara saya.</string>
     <string name="setup_languages">Bahasa Anda</string>
     <string name="setup_languages_default">Bahasa default</string>
     <string name="setup_languages_pick">Pilih bahasa yang Anda gunakan.</string>

@@ -236,8 +236,8 @@
     <string name="setup_voice_cards">음성으로 카드에 답하기</string>
     <string name="setup_voice_cards_info">카드를 소리 내어 읽은 뒤 Buddy가 듣습니다. “승인” 또는 “거부”, 아니면 원하는 선택지를 말하세요. “답변 소리 내어 읽기”가 켜져 있어야 합니다. 휴대전화가 잠겨 있으면 작동하지 않습니다. 들리는 거리에 있는 누구나 답할 수 있습니다.</string>
     <string name="setup_voice_cards_short">목소리가 들리는 곳의 누구나 답할 수 있어요</string>
-    <string name="voice_card_approval">Buddy가 승인을 기다립니다. %1$s</string>
-    <string name="voice_card_question">Buddy의 질문: %1$s 선택지: %2$s</string>
+    <string name="voice_card_approval">%2$s: 승인을 기다립니다. %1$s</string>
+    <string name="voice_card_question">%3$s의 질문: %1$s 선택지: %2$s</string>
     <string name="voice_card_hint">승인 또는 거부라고 말하세요.</string>
     <string name="voice_card_yes">승인,승인해,네,예,응,오케이,ok,좋아</string>
     <string name="voice_card_no">거부,거부해,아니,아니요,아니오,멈춰,취소</string>

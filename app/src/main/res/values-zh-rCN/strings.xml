@@ -137,7 +137,7 @@
     <string name="main_empty_title">还没有对话</string>
     <!-- "New chat" = the button (main_new_chat). -->
     <string name="main_empty_text">点按“新对话”，说出你想做的事，例如：规划一个里斯本周末之旅。</string>
-    <string name="main_empty_lead">用你自己的话告诉 Buddy 你需要什么。</string>
+    <string name="main_empty_lead">用你自己的话告诉 %1$s 你需要什么。</string>
     <string name="main_empty_try">试试这些</string>
     <string name="main_try_calendar">我明天的日历上有什么？</string>
     <string name="main_try_quiet">开启勿扰模式，直到 8 点</string>
@@ -241,7 +241,7 @@
     <string name="control_channel_description">智能体操作手机时显示在状态栏中。</string>
     <!-- Notification button, verb: stops the agent and gives the phone back to the user. -->
     <string name="control_stop">停止</string>
-    <string name="work_title">Buddy 正在后台工作</string>
+    <string name="work_title">%1$s 正在后台工作</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
 
@@ -1047,6 +1047,8 @@
     <string name="setup_surface">背景色调</string>
     <!-- "Warm" and "Black" are options of the Surface picker: use the same words as those options. -->
     <string name="setup_surface_note">“暖色”是 Buddy 的原始色调。“纯黑”仅在深色模式下生效。</string>
+    <string name="setup_name">你对 Buddy 的称呼</string>
+    <string name="setup_name_info">对话、语音和通知都会使用这个名字。应用本身仍叫 Buddy。</string>
     <string name="setup_face">Buddy 的形象</string>
     <string name="setup_face_buddy">原版</string>
     <string name="setup_face_picture">你的图片</string>
@@ -1163,7 +1165,7 @@
     <string name="voice_server_save">保存并试听</string>
     <string name="voice_server_failed">你的语音服务器无法朗读这段内容：%1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
-    <string name="setup_voice_sample">Bonjour ! 你好，我是 Buddy。这就是我的声音。</string>
+    <string name="setup_voice_sample">Bonjour ! 你好，我是 %1$s。这就是我的声音。</string>
     <string name="setup_languages">你的语言</string>
     <string name="setup_languages_default">默认语言</string>
     <string name="setup_languages_pick">选择你说的语言。</string>

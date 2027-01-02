@@ -1084,6 +1084,31 @@ $MSG"
     fi ;;
 esac
 
+# The same agents have what the user calls the assistant from that first message too: a name given, changed or taken back
+# since comes with the message. Nothing is kept for a conversation that never had one. (The file says "?", which is no name,
+# while a run is under way that tells a new one: one that is stopped or fails may have told it or not.)
+NAME_TELL=""
+case "$BACKEND" in
+  codex|agy|vibe|muse|hermes)
+    called=$(cat "$D/called" 2>/dev/null)
+    was=$(cat "$S/name-told-$BACKEND" 2>/dev/null)
+    if [ "$was" != "$called" ]; then
+      NAME_TELL=1
+      printf '?' > "$S/name-told-$BACKEND"
+      if [ -s "$conv" ] && [ -n "$called" ]; then
+        MSG="[Buddy: from now on the user calls you $called: answer to that name and use it for yourself (a member of \
+a team keeps the name it has there). The app you run in is still called Buddy.]
+
+$MSG"
+      elif [ -s "$conv" ]; then
+        MSG="[Buddy: the user no longer calls you by a name of their own: from now on your name is Buddy again (a member of a \
+team keeps the name it has there).]
+
+$MSG"
+      fi
+    fi ;;
+esac
+
 # An npm agent's update cut off as it went in place (the phone restarted midway): the version before it comes back
 # first (linux/buddy-update; nothing when none was cut off). Not settled (one still runs, or putting back failed): no run.
 case "$BACKEND" in
@@ -2970,12 +2995,13 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     fi
     name="Claude Code"
   fi
-  # the agent has its message, and with it what it was told of Linux tools (see DEV_TELL), of the screen (SCREEN_TELL)
-  # and of memory (MEM_TELL): only when the run went through, not one whose failure was already said (its status is 0
-  # then, so nothing is said twice)
+  # the agent has its message, and with it what it was told of Linux tools (see DEV_TELL), of the screen (SCREEN_TELL),
+  # of memory (MEM_TELL) and of its name (NAME_TELL): only when the run went through, not one whose failure was already
+  # said (its status is 0 then, so nothing is said twice)
   [ -n "$DEV_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$DEV" > "$S/dev-told-$BACKEND"
   [ -n "$MEM_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$MEMORY" > "$S/memory-told-$BACKEND"
   [ -n "$SCREEN_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$SCREEN_TELL" > "$S/screen-told-$BACKEND"
+  [ -n "$NAME_TELL" ] && [ "$status" -eq 0 ] && [ -z "${FAILED_SAID:-}" ] && printf '%s' "$called" > "$S/name-told-$BACKEND"
   if [ "$status" -ne 0 ] && [ "$status" -ne 143 ] && [ -s "$S/last-error.log" ]; then
     # the agent's own words: all of them, unless it wrote pages (then the end, and a mark that there was more)
     more=""; [ "$(wc -c < "$S/last-error.log")" -gt 4000 ] && more="… "

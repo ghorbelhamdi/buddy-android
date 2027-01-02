@@ -307,8 +307,8 @@
     <string name="setup_voice_cards">Responder aos cartões por voz</string>
     <string name="setup_voice_cards_info">Depois de ler um cartão em voz alta, o Buddy escuta: diga “aprovar” ou “negar”, ou a opção que quiser. Requer “Ler respostas em voz alta”. Não funciona com o telefone bloqueado. Qualquer pessoa por perto poderia responder.</string>
     <string name="setup_voice_cards_short">Qualquer pessoa por perto poderia responder</string>
-    <string name="voice_card_approval">O Buddy precisa da sua aprovação. %1$s</string>
-    <string name="voice_card_question">O Buddy pergunta: %1$s Opções: %2$s</string>
+    <string name="voice_card_approval">%2$s precisa da sua aprovação. %1$s</string>
+    <string name="voice_card_question">%3$s pergunta: %1$s Opções: %2$s</string>
     <string name="voice_card_hint">Diga aprovar ou negar.</string>
     <string name="voice_card_yes">aprovar,aprovado,aprovo,sim,ok,pode,vai em frente</string>
     <string name="voice_card_no">negar,negado,nego,não,nao,pare,cancelar,cancela</string>

@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">जारी राख्नुहोस्</string>
-    <string name="control_title">Buddy ले तपाईंको फोन चलाउँदैछ</string>
+    <string name="control_title">%1$s ले तपाईंको फोन चलाउँदैछ</string>
     <string name="control_text">काम नसकिएसम्म स्क्रिन नछुनुहोस्, वा आफैं चलाउन रोक्नुहोस् ट्याप गर्नुहोस्।</string>
     <string name="pause_call_ended_title">कल सकियो · Buddy रोकिएको छ</string>
     <string name="pause_call_ended_text">काम जारी राख्न ट्याप गर्नुहोस्</string>

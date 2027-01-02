@@ -3,7 +3,7 @@
 <resources>
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
     <string name="menu_resume">Fortsetzen</string>
-    <string name="control_title">Buddy bedient dein Smartphone</string>
+    <string name="control_title">%1$s bedient dein Smartphone</string>
     <string name="control_text">Berühre den Bildschirm nicht, bis Buddy fertig ist, oder tippe auf „Stoppen“, um selbst zu übernehmen.</string>
     <string name="pause_call_ended_title">Anruf beendet · Buddy ist pausiert</string>
     <string name="pause_call_ended_text">Tippe, um die Aufgabe fortzusetzen</string>

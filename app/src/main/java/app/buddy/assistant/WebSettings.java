@@ -168,6 +168,13 @@ final class WebSettings {
                 return new JSONObject().put("ok", true);
             });
         }
+        if ("name".equals(section)) {
+            return WebDevices.onMain(() -> {
+                Prefs.setAssistantName(c, value);
+                WebDevices.changed();
+                return new JSONObject().put("ok", true);
+            });
+        }
         if ("licences".equals(section) || "updates".equals(section) || "check".equals(section)) return failed(c);
         if ("storage".equals(section) || "backup".equals(section) || section.startsWith("space.")) {
             Change action = new WebSettings(c, section).changes.get(id);
@@ -705,9 +712,9 @@ final class WebSettings {
                 .put("credential", "voice:elevenlabs");
         if (eleven) link(R.string.voice_elevenlabs_voice, R.string.voice_elevenlabs_pick, "eleven");
         else phone(t(R.string.voice_elevenlabs_sign_in), t(R.string.voice_elevenlabs_not_signed_in));
-        action("sample", t(R.string.setup_voice), t(R.string.setup_voice_sample), R.string.chat_read_reply, v -> {
+        action("sample", t(R.string.setup_voice), t(R.string.setup_voice_sample, Prefs.assistant(c)), R.string.chat_read_reply, v -> {
             Voice.stopSpeaking();
-            Voice.speak(c, t(R.string.setup_voice_sample));
+            Voice.speak(c, t(R.string.setup_voice_sample, Prefs.assistant(c)));
         }, false);
         if (eleven) action("signout", "ElevenLabs", t(R.string.voice_elevenlabs_sign_out_info), R.string.voice_elevenlabs_sign_out,
                 v -> ElevenLabs.signOut(c), false);
@@ -1260,6 +1267,7 @@ final class WebSettings {
                 });
         phone(t(R.string.setup_face_change), t(Face.picture(c) == null ? R.string.setup_face_buddy : R.string.setup_face_picture));
         full("face");
+        row(t(R.string.setup_name), Prefs.assistant(c)).put("form", "name").put("id", "name").put("name", Prefs.assistantName(c));
         toggle("thinking", R.string.setup_thinking_open, R.string.setup_thinking_open_info, Prefs.thinkingOpen(c),
                 on -> Prefs.setThinkingOpen(c, on));
     }

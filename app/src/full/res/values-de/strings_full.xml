@@ -236,8 +236,8 @@
     <string name="setup_voice_cards">Karten per Stimme beantworten</string>
     <string name="setup_voice_cards_info">Nachdem eine Karte vorgelesen wurde, hört Buddy zu: Sag „genehmigen“ oder „ablehnen“ oder die gewünschte Option. Benötigt „Antworten vorlesen“. Nicht bei gesperrtem Handy. Jeder in Hörweite könnte antworten.</string>
     <string name="setup_voice_cards_short">Jeder in Hörweite könnte antworten</string>
-    <string name="voice_card_approval">Buddy braucht dein OK. %1$s</string>
-    <string name="voice_card_question">Buddy fragt: %1$s Optionen: %2$s</string>
+    <string name="voice_card_approval">%2$s braucht dein OK. %1$s</string>
+    <string name="voice_card_question">%3$s fragt: %1$s Optionen: %2$s</string>
     <string name="voice_card_hint">Sag genehmigen oder ablehnen.</string>
     <string name="voice_card_yes">genehmigen,genehmigt,ja,okay,ok,mach das,in ordnung,ja bitte</string>
     <string name="voice_card_no">ablehnen,abgelehnt,nein,stopp,abbrechen,nicht</string>

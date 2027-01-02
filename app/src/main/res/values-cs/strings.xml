@@ -94,7 +94,7 @@
     <string name="main_card_answer">Odpovědět</string>
     <string name="main_empty_title">Zatím žádné chaty</string>
     <string name="main_empty_text">Klepněte na „Nový chat“ a napište, co chcete udělat, například: naplánuj víkend v Lisabonu.</string>
-    <string name="main_empty_lead">Řekněte Buddymu vlastními slovy, co potřebujete.</string>
+    <string name="main_empty_lead">Řekněte vlastními slovy, co potřebujete, a %1$s se do toho pustí.</string>
     <string name="main_empty_try">Zkuste třeba</string>
     <string name="main_try_calendar">Co mám zítra v kalendáři?</string>
     <string name="main_try_quiet">Zapni režim Nerušit do osmi</string>
@@ -175,7 +175,7 @@
     <string name="control_channel_name">Buddy používá váš telefon</string>
     <string name="control_channel_description">Zobrazuje se ve stavovém řádku, když agent obsluhuje telefon.</string>
     <string name="control_stop">Zastavit</string>
-    <string name="work_title">Buddy pracuje na pozadí</string>
+    <string name="work_title">%1$s pracuje na pozadí</string>
     <string name="chat_back">Zpět</string>
     <string name="chat_read_aloud">Číst odpovědi nahlas</string>
     <string name="chat_read_aloud_on">Odpovědi se budou číst nahlas</string>
@@ -290,7 +290,7 @@
     <string name="chat_cant_reach">%1$s není k dispozici</string>
     <string name="chat_cant_reach_vpn">%1$s není k dispozici: VPN je vypnutá</string>
     <string name="chat_attach_description">Připojit fotografii nebo soubor</string>
-    <string name="chat_input_hint">Zpráva pro %1$s…</string>
+    <string name="chat_input_hint">Zpráva: %1$s…</string>
     <plurals name="chat_input_hint_team">
         <item quantity="one">Zpráva pro %d člena…</item>
         <item quantity="few">Zpráva pro %d členy…</item>
@@ -776,6 +776,8 @@
     <string name="setup_accent">Barva zvýraznění</string>
     <string name="setup_surface">Pozadí</string>
     <string name="setup_surface_note">Teplý je Buddyho původní tón. Černý (skutečná černá) platí jen v tmavém režimu.</string>
+    <string name="setup_name">Jak Buddymu říkáte</string>
+    <string name="setup_name_info">Toto jméno používají chaty, hlas a oznámení. Samotná aplikace se dál jmenuje Buddy.</string>
     <string name="setup_face">Vzhled Buddyho</string>
     <string name="setup_face_buddy">Původní</string>
     <string name="setup_face_picture">Váš obrázek</string>
@@ -879,7 +881,7 @@
     <string name="voice_server_remove_title">Odebrat váš řečový server?</string>
     <string name="voice_server_save">Uložit a poslechnout</string>
     <string name="voice_server_failed">Váš řečový server to nedokázal přečíst: %1$s</string>
-    <string name="setup_voice_sample">Bonjour! Ahoj, já jsem Buddy. Takhle zním.</string>
+    <string name="setup_voice_sample">Bonjour! Ahoj, já jsem %1$s. Takhle zním.</string>
     <string name="setup_languages">Vaše jazyky</string>
     <string name="setup_languages_default">Výchozí jazyk</string>
     <string name="setup_languages_pick">Vyberte jazyky, kterými mluvíte.</string>

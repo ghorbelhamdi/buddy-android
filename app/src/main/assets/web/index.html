@@ -952,6 +952,7 @@ const T = /*phone*/null || {
   "setup_chat_bubble_info": "Floats over other apps. Drag it onto the ✕ to hide it; approval cards still pop up when an agent needs your OK.",
   "setup_mirror_custom_alpine": "Alpine mirror address",
   "setup_mirror_custom_npm": "npm registry (optional)",
+  "setup_name_info": "Chats, voice and notices use this name. The app itself is still called Buddy.",
   "setup_open_guide": "Open the step-by-step guide",
   "setup_remove": "Remove",
   "setup_rules": "Notification rules",
@@ -1170,9 +1171,12 @@ function agentTile(id) {
   return el('span',{class:'agenttile',style:'--ink:'+ink+';--day:'+day},name);
 }
 
+/** What the user calls the assistant. */
+function called() { return state?.assistant || 'Buddy'; }
+
 function start() {
   app.textContent = '';
-  const ta = el('textarea', {rows: '1', placeholder: 'Ask Buddy something', id: 'msg'});
+  const ta = el('textarea', {rows: '1', placeholder: fmt(T.chat_input_hint,called()), id: 'msg'});
   const send = el('button', {class: 'send', id: 'send', 'aria-label': T.chat_send, disabled: true, onclick: () => sendIt()}, icon(I.up));
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendIt(); } });
   ta.addEventListener('input', () => { grow(ta); canSend(); });
@@ -1788,7 +1792,7 @@ function drawChat() {
   }
   $('model').hidden = !d || !d.model || !!d.memberOf; // (a member's model is the team's: tell the leader)
   if (d && d.model) { $('model').textContent = ''; $('model').append(el('span', {}, d.model), icon(I.chev, 14)); }
-  $('msg').placeholder = d ? d.running ? T.chat_input_hint_running : d.hint : fmt(T.chat_input_hint,'Buddy');
+  $('msg').placeholder = d ? d.running ? T.chat_input_hint_running : d.hint : fmt(T.chat_input_hint,called());
   document.title = d && d.title ? d.title + ' · Buddy' : 'Buddy';
   const approval = $('approvals');
   approval.hidden = !d || d.approvals == null;
@@ -2707,7 +2711,7 @@ function drawRun() {
   if (!box) return;
   box.textContent = '';
   if (!runOpen) return;
-  const agent = AGENTS[chatData?.agent] || chatData?.agent || 'Buddy';
+  const agent = AGENTS[chatData?.agent] || chatData?.agent || called();
   const r = runData, card = el('div', {class: 'card run', role: 'group', 'aria-label': T.monitor_running_now},
     el('div', {class: 'row', style: 'align-items:center'}, el('span', {class: 'lab', style: 'flex:1'}, T.cmd_sheet_title),
       el('button', {class: 'btn small', onclick: () => { runOpen = false; fetchRun(); }}, T.common_close)));
@@ -3205,6 +3209,15 @@ async function settingsForm(r) {
       const field = el('input',{type:'color',value:r.info,'aria-label':r.title});
       box.append(el('h2',{},r.title),field,el('button',{class:'btn primary',onclick:() => {
         close(); saveSetting(r,{value:field.value},'colour');
+      }},T.rules_save));
+    });
+    return;
+  }
+  if (r.form === 'name') {
+    sheet((box,close) => {
+      const field = el('input',{value:r.name,placeholder:'Buddy',maxlength:24,'aria-label':r.title});
+      box.append(el('h2',{},r.title),el('label',{class:'settingfield'},T.setup_name_info,field),el('button',{class:'btn primary',onclick:() => {
+        close(); saveSetting(r,{value:field.value},'name');
       }},T.rules_save));
     });
     return;
