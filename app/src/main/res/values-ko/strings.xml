@@ -1398,6 +1398,7 @@
     <string name="rules_in_chat">채팅 “%1$s”에서</string>
     <string name="hub_tool_list_scheduled">예약된 메시지 확인 중</string>
     <string name="hub_tool_cancel_scheduled">예약된 메시지 취소 중</string>
+    <string name="hub_tool_rename_chat">채팅 이름 변경 중</string>
     <string name="later_title">%1$s 에이전트 메시지</string>
     <string name="later_cancel">메시지 취소</string>
     <string name="later_cancel_reminder">알림 취소</string>
@@ -1921,6 +1922,8 @@
     <string name="tool_list_scheduled_info">채팅의 예약된 메시지를 나열해요</string>
     <string name="tool_cancel_scheduled">예약된 메시지 취소</string>
     <string name="tool_cancel_scheduled_info">채팅의 예약된 메시지 하나를 취소해요</string>
+    <string name="tool_rename_chat">채팅 이름 변경</string>
+    <string name="tool_rename_chat_info">요청하면 채팅 이름을 바꿔요</string>
     <string name="tool_add_notification_rule">알림 규칙 추가</string>
     <string name="tool_add_notification_rule_info">조건에 맞는 알림을 지시와 함께 채팅으로 가져와요</string>
     <string name="tool_delegate">하위 에이전트</string>

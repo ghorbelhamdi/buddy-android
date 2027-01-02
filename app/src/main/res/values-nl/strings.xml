@@ -1411,6 +1411,7 @@
     <string name="rules_in_chat">In de chat ‘%1$s’</string>
     <string name="hub_tool_list_scheduled">Bekijkt geplande berichten</string>
     <string name="hub_tool_cancel_scheduled">Annuleert een gepland bericht</string>
+    <string name="hub_tool_rename_chat">Wijzigt de naam van de chat</string>
     <string name="later_title">Bericht van de agent voor %1$s</string>
     <string name="later_cancel">Bericht annuleren</string>
     <string name="later_cancel_reminder">Herinnering annuleren</string>
@@ -1935,6 +1936,8 @@
     <string name="tool_list_scheduled_info">Toont de geplande berichten van de chat</string>
     <string name="tool_cancel_scheduled">Gepland bericht annuleren</string>
     <string name="tool_cancel_scheduled_info">Annuleert een van de geplande berichten van de chat</string>
+    <string name="tool_rename_chat">Chat een andere naam geven</string>
+    <string name="tool_rename_chat_info">Geeft de chat een andere naam als je erom vraagt</string>
     <string name="tool_add_notification_rule">Meldingsregel toevoegen</string>
     <string name="tool_add_notification_rule_info">Brengt passende meldingen naar de chat, met een instructie</string>
     <string name="tool_delegate">Subagents</string>

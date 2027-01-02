@@ -1435,6 +1435,7 @@
     <string name="rules_in_chat">W czacie „%1$s”</string>
     <string name="hub_tool_list_scheduled">Sprawdza zaplanowane wiadomości</string>
     <string name="hub_tool_cancel_scheduled">Anuluje zaplanowaną wiadomość</string>
+    <string name="hub_tool_rename_chat">Zmienia nazwę czatu</string>
     <string name="later_title">Wiadomość agenta na %1$s</string>
     <string name="later_cancel">Anuluj wiadomość</string>
     <string name="later_cancel_reminder">Anuluj przypomnienie</string>
@@ -1961,6 +1962,8 @@
     <string name="tool_list_scheduled_info">Pokazuje zaplanowane wiadomości czatu</string>
     <string name="tool_cancel_scheduled">Anulowanie zaplanowanej wiadomości</string>
     <string name="tool_cancel_scheduled_info">Anuluje jedną z zaplanowanych wiadomości czatu</string>
+    <string name="tool_rename_chat">Zmiana nazwy czatu</string>
+    <string name="tool_rename_chat_info">Nadaje czatowi inną nazwę, gdy o to poprosisz</string>
     <string name="tool_add_notification_rule">Dodawanie reguły powiadomień</string>
     <string name="tool_add_notification_rule_info">Przenosi pasujące powiadomienia do czatu, z poleceniem</string>
     <string name="tool_delegate">Podagenci</string>

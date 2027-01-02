@@ -1413,6 +1413,7 @@
     <string name="rules_in_chat">“%1$s” sohbetinde</string>
     <string name="hub_tool_list_scheduled">Planlanmış mesajlara bakıyor</string>
     <string name="hub_tool_cancel_scheduled">Planlanmış bir mesajı iptal ediyor</string>
+    <string name="hub_tool_rename_chat">Sohbeti yeniden adlandırıyor</string>
     <string name="later_title">%1$s için ajanın mesajı</string>
     <string name="later_cancel">Mesajı iptal et</string>
     <string name="later_cancel_reminder">Hatırlatıcıyı iptal et</string>
@@ -1937,6 +1938,8 @@
     <string name="tool_list_scheduled_info">Sohbetin planlanmış mesajlarını listeler</string>
     <string name="tool_cancel_scheduled">Planlanmış mesajı iptal etme</string>
     <string name="tool_cancel_scheduled_info">Sohbetin planlanmış mesajlarından birini iptal eder</string>
+    <string name="tool_rename_chat">Sohbeti yeniden adlandırma</string>
+    <string name="tool_rename_chat_info">İstediğinizde sohbete başka bir ad verir</string>
     <string name="tool_add_notification_rule">Bildirim kuralı ekleme</string>
     <string name="tool_add_notification_rule_info">Eşleşen bildirimleri bir talimatla birlikte sohbete getirir</string>
     <string name="tool_delegate">Alt ajanlar</string>

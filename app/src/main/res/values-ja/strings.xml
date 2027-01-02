@@ -1399,6 +1399,7 @@
     <string name="rules_in_chat">チャット「%1$s」で</string>
     <string name="hub_tool_list_scheduled">予約メッセージを確認中</string>
     <string name="hub_tool_cancel_scheduled">予約メッセージを取り消し中</string>
+    <string name="hub_tool_rename_chat">チャットの名前を変更中</string>
     <string name="later_title">%1$s のエージェントのメッセージ</string>
     <string name="later_cancel">メッセージを取り消す</string>
     <string name="later_cancel_reminder">リマインダーを取り消す</string>
@@ -1922,6 +1923,8 @@
     <string name="tool_list_scheduled_info">チャットのスケジュールしたメッセージを一覧表示します</string>
     <string name="tool_cancel_scheduled">スケジュールしたメッセージを取り消す</string>
     <string name="tool_cancel_scheduled_info">チャットのスケジュールしたメッセージを 1 件取り消します</string>
+    <string name="tool_rename_chat">チャットの名前を変更する</string>
+    <string name="tool_rename_chat_info">頼まれたときにチャットの名前を変更します</string>
     <string name="tool_add_notification_rule">通知ルールを追加</string>
     <string name="tool_add_notification_rule_info">条件に合う通知を、指示と一緒にチャットに取り込みます</string>
     <string name="tool_delegate">サブエージェント</string>

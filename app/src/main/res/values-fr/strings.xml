@@ -1753,6 +1753,7 @@
     <string name="rules_in_chat">Dans la discussion « %1$s »</string>
     <string name="hub_tool_list_scheduled">Vérification des messages programmés</string>
     <string name="hub_tool_cancel_scheduled">Annulation d’un message programmé</string>
+    <string name="hub_tool_rename_chat">Changement du nom de la discussion</string>
     <string name="later_title">Message de l’agent pour %1$s</string>
     <string name="later_cancel">Annuler le message</string>
     <string name="later_cancel_reminder">Annuler le rappel</string>
@@ -2277,6 +2278,8 @@
     <string name="tool_list_scheduled_info">Liste les messages programmés de la discussion</string>
     <string name="tool_cancel_scheduled">Annuler un message programmé</string>
     <string name="tool_cancel_scheduled_info">Annule l\'un des messages programmés de la discussion</string>
+    <string name="tool_rename_chat">Renommer la discussion</string>
+    <string name="tool_rename_chat_info">Donne un autre nom à la discussion quand vous le demandez</string>
     <string name="tool_add_notification_rule">Ajouter une règle de notification</string>
     <string name="tool_add_notification_rule_info">Amène les notifications correspondantes dans la discussion, avec une consigne</string>
     <string name="tool_delegate">Sous-agents</string>

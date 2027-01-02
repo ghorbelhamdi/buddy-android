@@ -1315,6 +1315,7 @@
     <string name="rules_in_chat">च्याट “%1$s” मा</string>
     <string name="hub_tool_list_scheduled">तालिकामा राखिएका सन्देश जाँच गर्दै</string>
     <string name="hub_tool_cancel_scheduled">तालिकामा राखिएको सन्देश रद्द गर्दै</string>
+    <string name="hub_tool_rename_chat">च्याटको नाम बदल्दै</string>
     <string name="later_title">%1$s का लागि एजेन्टको सन्देश</string>
     <string name="later_cancel">सन्देश रद्द गर्नुहोस्</string>
     <string name="later_cancel_reminder">रिमाइन्डर रद्द गर्नुहोस्</string>
@@ -1847,6 +1848,8 @@
     <string name="tool_list_scheduled_info">च्याटका तालिकामा राखिएका सन्देशहरूको सूची बनाउँछ</string>
     <string name="tool_cancel_scheduled">तालिकामा राखिएको सन्देश रद्द गर्नुहोस्</string>
     <string name="tool_cancel_scheduled_info">च्याटको तालिकामा राखिएको एउटा सन्देश रद्द गर्छ</string>
+    <string name="tool_rename_chat">च्याटको नाम बदल्नुहोस्</string>
+    <string name="tool_rename_chat_info">तपाईंले भन्दा च्याटलाई अर्को नाम दिन्छ</string>
     <string name="tool_add_notification_rule">सूचना नियम थप्नुहोस्</string>
     <string name="tool_add_notification_rule_info">मिल्ने सूचनाहरू निर्देशनसहित च्याटमा ल्याउँछ</string>
     <string name="tool_delegate">सब-एजेन्टहरू</string>

@@ -249,6 +249,8 @@ final class Tools {
         t.put(tool("list_scheduled", "List the messages scheduled in this chat with schedule_message.", props()));
         t.put(tool("cancel_scheduled", "Cancel a message scheduled with schedule_message.",
                 props().put("id", strProp("Its id, from schedule_message or list_scheduled")), "id"));
+        t.put(tool("rename_chat", "Give this chat another name in the user's list of chats. Only when the user asks for it.",
+                props().put("title", strProp("The new name: a few words, at most 40 characters, in the language of the chat")), "title"));
         PhoneTools.list(t); // the clipboard, alarms, sharing, Downloads, status, camera, location
         if (Browser.available(svc)) BrowserTools.list(t); // the background browser (Settings)
         return merged(t);
@@ -262,7 +264,7 @@ final class Tools {
             "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "list_apps", "open_url",
             "screenshot", "wait", "wait_for", "do_steps", "run_on_computer", "routine", "collect", "find", "confirm", "ask",
             "point_out", "return_to_background", "notify", "reply_notification", "team", "team_start", "team_change", "schedule_message",
-            "add_notification_rule", "list_scheduled", "cancel_scheduled", "phone_shell", "install_apk", "update_buddy",
+            "add_notification_rule", "list_scheduled", "cancel_scheduled", "rename_chat", "phone_shell", "install_apk", "update_buddy",
             "wait_for_install",
             "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "device_status",
             "take_photo", "notifications", "media", "calendar_events", "add_calendar_event", "location", "call_log",
@@ -830,6 +832,8 @@ final class Tools {
             case "list_scheduled":
             case "cancel_scheduled":
                 return text(Schedules.agentTool(svc, McpServer.CALLER_CHAT.get(), name, a));
+            case "rename_chat":
+                return text(ChatHub.get(svc).agentRename(McpServer.CALLER_CHAT.get(), a.optString("title")));
             case "notify": {
                 svc.showStatus(a.getString("text"));
                 return text("Shown.");
@@ -915,9 +919,9 @@ final class Tools {
     }
 
     /** Tools that need the screen: they can't work while the phone is locked or its screen is off. */
-    /** The agent's own scheduled messages (see Schedules.agentTool): no phone, so no pause either. */
+    /** The agent's own scheduled messages (see Schedules.agentTool) and the chat's name: no phone, so no pause either. */
     static final java.util.Set<String> SCHEDULING = new java.util.HashSet<>(java.util.Arrays.asList(
-            "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"));
+            "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule", "rename_chat"));
 
     /** Not steps on a screen, but they open something over the app in front, in a background chat too. */
     private static final java.util.Set<String> OPENS_ON_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -1022,7 +1026,7 @@ final class Tools {
 
     /** What a working helper (which works like its chat, see Helpers) still may not: what belongs to the chat itself. */
     private static final java.util.Set<String> WORKER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
-            "team", "team_change", "team_start", "schedule_message", "add_notification_rule", "cancel_scheduled", "update_buddy",
+            "team", "team_change", "team_start", "schedule_message", "add_notification_rule", "cancel_scheduled", "rename_chat", "update_buddy",
             // (what opens on the user's own screen or reaches the user: the installer, the camera, the share sheet)
             "install_apk", "wait_for_install", "take_photo", "share", "notify", "point_out", "reply_notification"));
 
@@ -1030,7 +1034,7 @@ final class Tools {
     private static final java.util.Set<String> HELPER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
             "team", "team_change", "team_start", "phone_shell", "run_on_computer", "install_apk", "update_buddy", "wait_for_install", "schedule_message",
             "add_notification_rule",
-            "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm",
+            "cancel_scheduled", "rename_chat", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm",
             "set_timer", "take_photo", "clipboard_write", "save_to_downloads"));
 
     /** The calling chat is a notification rule's run (see Triggers.ruleRun). */
