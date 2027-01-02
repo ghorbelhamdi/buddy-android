@@ -199,8 +199,8 @@ final class Helper {
             if (Browser.available(c)) screen += "\n" + PromptParts.added(asset(c, "linux/browser-prompt.md"), with, without);
             put(c, "root/.buddy/screen-prompt.md", screen + "\n", 0600);
         }
-        // (the user's name for the assistant, for those same agents)
-        String name = Prefs.assistantName(c);
+        // (the user's name for the assistant, for those same agents: the one in the prompts above, also when it just changed)
+        String name = with.getOrDefault("name", "");
         if (name.isEmpty()) LinuxPath.delete(Linux.root(c), "root/.buddy/called");
         else put(c, "root/.buddy/called", name, 0600);
         // (the full Buddy without phone control has no tool that installs an app: the user taps the file in the chat)
