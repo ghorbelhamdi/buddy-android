@@ -29,6 +29,26 @@ public final class TpuWireTest {
         return m.getJSONArray("content").getJSONObject(0).getString("text");
     }
 
+    /** An answer in these pieces: the call it comes out as, or its words; and why it ended. */
+    private static String inWords(JSONObject request, String... pieces) throws JSONException {
+        TpuWire w = wire(request, msg("user", "x"));
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i <= pieces.length; i++) {
+            JSONObject d = i < pieces.length ? w.piece(new JSONObject().put("content", pieces[i]).toString()) : w.rest();
+            if (d == null) continue;
+            b.append(d.optString("content"));
+            JSONArray c = d.optJSONArray("tool_calls");
+            if (c == null) continue;
+            for (int j = 0; j < c.length(); j++) {
+                JSONObject f = c.getJSONObject(j).getJSONObject("function"), a = new JSONObject(f.getString("arguments"));
+                b.append(f.getString("name"));
+                for (String k : new java.util.TreeSet<>(a.keySet())) if (!"b".equals(k) && !"n".equals(k)) b.append(' ').append(a.get(k));
+                for (String k : new String[]{"n", "b"}) if (a.has(k)) b.append(' ').append(a.get(k));
+            }
+        }
+        return b + " | " + w.reason(null, 1, 10, 4096);
+    }
+
     public static void main(String[] a) throws Exception {
         JSONObject none = new JSONObject();
         // a plain question
@@ -83,6 +103,51 @@ public final class TpuWireTest {
         check("a call", d.getJSONArray("tool_calls").getJSONObject(0).getInt("index") + " " + d.getJSONArray("tool_calls").getJSONObject(0).getJSONObject("function").getString("arguments"), "0 {\"q\":1}");
         check("ends in a call", w.reason(null, 3, 4096, 4096), "tool_calls");
         check("its speed, as the models' page reads it", LastSpeed.none().after(TpuWire.speed(TpuWire.usage(2600, 200), 1_200_000_000L, 2_500_000_000L) + "\n").keep(), "80.00 2000.00");
+        // a call the model wrote without the mark before it, which the library takes for words
+        JSONObject own = new JSONObject("{\"tools\":[{\"function\":{\"name\":\"phone_set_timer\",\"parameters\":{\"required\":[\"seconds\"]}}},"
+                + "{\"function\":{\"name\":\"phone_set_alarm\",\"parameters\":{\"required\":[\"time\"]}}},{\"function\":{\"name\":\"phone_ask\",\"parameters\":{}}},"
+                + "{\"function\":{\"name\":\"phone_device_status\"}}]}");
+        check("in words", inWords(own, "phone_set_timer", "{label:<|\"|>10 min, {ok}<|\"|>,", "seconds:600}"), "phone_set_timer 10 min, {ok} 600 | tool_calls");
+        check("in words, brackets", inWords(own, "pho", "ne_set_alarm(time=", "\"07:\\\"00\")", "\n"), "phone_set_alarm 07:\"00 | tool_calls");
+        check("in words, a list", inWords(own, "phone_ask{options:[<|\"|>tea<|\"|>,<|\"|>coffee<|\"|>],question: \"Which?\", n:-1.5, b : true}"), "phone_ask [\"tea\",\"coffee\"] Which? -1.5 true | tool_calls");
+        check("in words, its name alone", inWords(own, "phone_device", "_status"), "phone_device_status | tool_calls");
+        check("in words, after a new line", inWords(own, "\n", "phone_set_timer", "{seconds:600}"), "phone_set_timer 600 | tool_calls");
+        check("in words, two", inWords(own, "phone_set_timer{seconds:600}", "\n", "phone_set_alarm(time=\"07:00\")"), "phone_set_timer 600phone_set_alarm 07:00 | tool_calls");
+        check("only a new line", inWords(own, "\n"), "\n | stop");
+        check("no call after it", inWords(own, "\n", "Hi"), "\nHi | stop");
+        check("the second not ended", inWords(own, "phone_set_timer{seconds:6}phone_set_timer{sec"), "phone_set_timer{seconds:6}phone_set_timer{sec | stop");
+        // what only looks like one stays what it is, and is told as soon as that is clear
+        check("one without what it needs", inWords(own, "phone_set_timer", "{label:\"x\"}"), "phone_set_timer{label:\"x\"} | stop");
+        check("its name alone, without what it needs", inWords(own, "phone_set_timer"), "phone_set_timer | stop");
+        check("not ended", inWords(own, "phone_set_timer{seconds:6"), "phone_set_timer{seconds:6 | stop");
+        check("a text not ended", inWords(own, "phone_set_alarm{time:\"07\\"), "phone_set_alarm{time:\"07\\ | stop");
+        check("words after it", inWords(own, "phone_set_timer{seconds:6}", " sets a timer"), "phone_set_timer{seconds:6} sets a timer | stop");
+        check("of no tool", inWords(own, "phone_call{to:\"x\"}"), "phone_call{to:\"x\"} | stop");
+        check("no tools", inWords(new JSONObject(), "phone_device_status"), "phone_device_status | stop");
+        check("within words", inWords(own, "Use ", "phone_device_status"), "Use phone_device_status | stop");
+        check("deep", inWords(own, "phone_ask{a:" + new String(new char[5000]).replace((char) 0, '[')).endsWith("| stop"), true);
+        w = wire(own, msg("user", "x"));
+        check("kept back", w.piece("{\"content\":\"ph\"}") + " " + w.holds(), "null true");
+        check("told again", w.piece("{\"content\":\"ew\"}") + " " + w.holds() + " " + w.rest(), "{\"content\":\"phew\"} false null");
+        w = wire(own, msg("user", "x"));
+        w.piece("{\"content\":\"phone_set_timer{seconds:600}\"}");
+        d = w.piece("{\"tool_calls\":[{\"function\":{\"name\":\"phone_set_timer\",\"arguments\":{\"seconds\":1200}}}]}");
+        check("a call in words, then one as one", d.optString("content") + d.getJSONArray("tool_calls").length() + d.getJSONArray("tool_calls").getJSONObject(1).getInt("index"), "21");
+        w = wire(own, msg("user", "x"));
+        w.piece("{\"content\":\"phone_set_timer{seconds:600}\"}");
+        check("the same one twice", w.piece("{\"tool_calls\":[{\"function\":{\"name\":\"phone_set_timer\",\"arguments\":{\"seconds\":600}}}]}").getJSONArray("tool_calls").length(), 1);
+        w = wire(own, msg("user", "x"));
+        w.piece("{\"content\":\"phone_ask (a tool)\"}");
+        check("an error meanwhile: as words", w.words() + " " + w.words(), "{\"content\":\"phone_ask (a tool)\"} null");
+        w = wire(own, msg("user", "x"));
+        w.piece("{\"content\":\"phone_ask\"}");
+        d = w.piece("{\"tool_calls\":[{\"function\":{\"name\":\"phone_ask\",\"arguments\":{}}}]}");
+        check("words, then a call as one", d.getString("content") + " " + d.getJSONArray("tool_calls").length() + " " + w.rest(), "phone_ask 1 null");
+        w = wire(own, msg("user", "x"));
+        w.piece("{\"content\":\"Hi\"}");
+        check("its tokens, without a call", w.uncounted, 0);
+        w.piece("{\"tool_calls\":[{\"function\":{\"name\":\"phone_set_timer\",\"arguments\":{\"seconds\":600}}}]}");
+        check("with one", w.uncounted > 10 && w.uncounted < 25, true);
         // what it is doing, as the screens read it
         SlotProgress now = new SlotProgress();
         now.look(SlotProgress.parse(TpuWire.slots(0, true, 0)), null, 1000, 0);

@@ -264,14 +264,23 @@ final class ChatHub {
         boolean was = userSend;
         userSend = true; // (the user's tap: in a chat set to Auto, Auto picks the route, and a limit hands it on)
         resuming = true;
+        // (cut off on a model that isn't a small one, which needs no liteAsk, and the chat was put on the small one since)
+        if (Lite.small(ses) && ses.liteAsk.isEmpty()) {
+            int at = askedAt(ses);
+            Sessions.Msg m = at < ses.messages.size() ? ses.messages.get(at) : null;
+            if (m != null && m.text != null && !othersWords(m)) ses.liteAsk = m.text.trim();
+        }
         // (lite: the agent starts a conversation of its own, with no record of the task: it is told the task again)
         boolean lite = Lite.on(ses) && !ses.liteAsk.isEmpty();
+        // (the small model, told all that before its task, asked what it should do)
+        String go = lite && Lite.small(ses) ? again(ses)
+                : "(From Buddy, not the user) Android closed Buddy "
+                + "in the middle of your last task, and stopped you with it. Check what is already done ("
+                + (Edition.screenReady() ? "the screen, the " : "the ") + (lite ? "files" : "files, the conversation so far") + "), then carry on from where you stopped. Don't "
+                + "redo steps that already happened, such as sending a message again."
+                + (lite ? "\n\nThe task you were doing:\n\n" + ses.liteAsk : "");
         try {
-            return send(ses, app.getString(R.string.hub_resume_message), null, "(From Buddy, not the user) Android closed Buddy "
-                    + "in the middle of your last task, and stopped you with it. Check what is already done ("
-                    + (Edition.screenReady() ? "the screen, the " : "the ") + (lite ? "files" : "files, the conversation so far") + "), then carry on from where you stopped. Don't "
-                    + "redo steps that already happened, such as sending a message again."
-                    + (lite ? "\n\nThe task you were doing:\n\n" + ses.liteAsk : ""), false, false);
+            return send(ses, app.getString(R.string.hub_resume_message), null, go, false, false);
         } finally {
             userSend = was;
             resuming = false;
@@ -1993,6 +2002,26 @@ final class ChatHub {
             return i;
         }
         return msgs.size();
+    }
+
+    /** The small model's tools that only look or ask. The others must not run twice: an alarm set again is a second alarm. */
+    private static final java.util.Set<String> LOOKS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "ask", "confirm", "device_status", "notifications", "calendar_events"));
+
+    /**
+     * The small model's Continue: its task again. When it had done something of it already, which it has no record of, it only
+     * says what: given the task too, it set the alarm again, also when it was told not to.
+     */
+    private String again(Sessions.Session ses) {
+        StringBuilder did = new StringBuilder();
+        List<Sessions.Msg> msgs = new ArrayList<>(ses.messages);
+        for (int i = askedAt(ses) + 1; i < msgs.size(); i++) {
+            Sessions.Msg m = msgs.get(i);
+            if (m.kind == Kind.STEP && m.work != null && !LOOKS.contains(m.work.tool) && !m.work.draft && !m.notDone && m.text != null) did.append("\n- ").append(m.text);
+        }
+        return did.length() == 0 ? ses.liteAsk + "\n\n(Buddy was closed before you answered this. Answer it now.)"
+                : "Buddy was closed just now. What did you get done of what I asked?\n\n(You did this:" + did + "\nThe request was: \""
+                + ses.liteAsk + "\". Say what is done and what is left. Don't do anything now.)";
     }
 
     /** Buddy's "Added while working" line after a note of the user's (noted: that line's text around the name). */

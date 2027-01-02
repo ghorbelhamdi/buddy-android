@@ -1558,6 +1558,11 @@ run_opencode() {
   # and never the command tools, whose descriptions alone would fill it
   [ "${LITE:-0}" = 1 ] && [ "${SVC:-}" = onphone ] && [ "${SVCM:-}" = gemma-4-e2b-tpu ] && { SMALL=1 FIXED=1 BUILD=0 LP=$D/small-prompt.md; }
   [ "$SMALL" = 1 ] && MSG=${MSG/"Open them with your Read tool (images show as pictures)"/You can\'t open files in this chat: say so if the request needs them}
+  # (this model gave plain questions to a phone tool, most of them to ask, as a card for the user: "Which is bigger, Spain or
+  # Germany?". Its instructions say so too, but alone they didn't help: it has to be the last thing it reads)
+  [ "$SMALL" = 1 ] && MSG="$MSG
+
+(Use a tool only for something on this phone. Answer everything else from what you know, right away.)"
   # (building an Android app takes the skill, read as a file since OpenCode 2.6.7 has no skill tool here, and a way to hand the app over: lite-install.md says which, as this app does
   # it. Its tools are in the fixed list; the other models on the phone load them first)
   local app="" install sh=bash

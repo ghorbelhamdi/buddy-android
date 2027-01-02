@@ -110,14 +110,21 @@ final class TpuWire {
 
     private final StringBuilder said = new StringBuilder(), thought = new StringBuilder();
     private final JSONArray calls = new JSONArray();
+    /**
+     * About how many tokens the calls have that came as one piece. The library tells of a call once it is whole, and on this
+     * chip not how many tokens it wrote: how long those took isn't known, so such an answer says nothing of the speed.
+     */
+    int uncounted;
+    /** The answer so far while it may still be a call in words (see written). */
+    private final StringBuilder held = new StringBuilder();
 
     /** A piece of the answer, as the delta of a streamed chunk; null when there is nothing in it to tell. */
     JSONObject piece(String json) throws JSONException {
         JSONObject m = new JSONObject(json), delta = new JSONObject();
         String t = text(m.opt("content"));
         if (!t.isEmpty()) {
-            said.append(t);
-            delta.put("content", t);
+            held.append(t);
+            if (said.length() > 0 || calls.length() > 0 || !mayBeCall(held.toString())) tell(delta);
         }
         JSONObject channels = m.optJSONObject("channels");
         if (channels != null) {
@@ -132,14 +139,192 @@ final class TpuWire {
         for (int i = 0; made != null && i < made.length(); i++) {
             JSONObject f = made.getJSONObject(i).optJSONObject("function");
             if (f == null) continue;
-            int at = calls.length();
-            JSONObject c = new JSONObject().put("id", "call_" + Integer.toHexString(System.identityHashCode(this)) + "_" + at).put("type", "function")
-                    .put("function", new JSONObject().put("name", f.optString("name")).put("arguments", arguments(f.opt("arguments")).toString()));
-            calls.put(c);
-            out.put(new JSONObject(c.toString()).put("index", at));
+            JSONObject args = arguments(f.opt("arguments"));
+            if (held.length() > 0) { // (what came before a call that came as one: a call without its mark, or words)
+                String before = held.toString().trim();
+                JSONArray own = before.indexOf('{') < 0 && before.indexOf('(') < 0 ? null : written(before);
+                if (own == null) tell(delta);
+                else {
+                    held.setLength(0);
+                    for (int j = 0; j < own.length(); j++) {
+                        JSONObject o = own.getJSONObject(j);
+                        if (!o.getString("name").equals(f.optString("name")) || !o.getJSONObject("arguments").toString().equals(args.toString()))
+                            out.put(call(o.getString("name"), o.getJSONObject("arguments"))); // (not the same one twice)
+                    }
+                }
+            }
+            JSONObject c = call(f.optString("name"), args);
+            uncounted += Math.max(1, c.getJSONObject("function").toString().length() / 4);
+            out.put(c);
         }
         if (out.length() > 0) delta.put("tool_calls", out);
         return delta.length() == 0 ? null : delta;
+    }
+
+    /** Part of the answer is kept back for now. */
+    boolean holds() {
+        return held.length() > 0;
+    }
+
+    /** The answer is over: what was kept back, as the call it is or as words; null when nothing was. */
+    JSONObject rest() throws JSONException {
+        if (held.length() == 0) return null;
+        JSONArray own = written(held.toString().trim()), out = new JSONArray();
+        if (own == null) return words();
+        held.setLength(0);
+        for (int i = 0; i < own.length(); i++) out.put(call(own.getJSONObject(i).getString("name"), own.getJSONObject(i).getJSONObject("arguments")));
+        return new JSONObject().put("tool_calls", out);
+    }
+
+    /** What was kept back, as words; null when nothing was. */
+    JSONObject words() throws JSONException {
+        if (held.length() == 0) return null;
+        JSONObject delta = new JSONObject();
+        tell(delta);
+        return delta;
+    }
+
+    private void tell(JSONObject delta) throws JSONException {
+        said.append(held);
+        delta.put("content", held.toString());
+        held.setLength(0);
+    }
+
+    private JSONObject call(String name, JSONObject arguments) throws JSONException {
+        int at = calls.length();
+        JSONObject c = new JSONObject().put("id", "call_" + Integer.toHexString(System.identityHashCode(this)) + "_" + at).put("type", "function")
+                .put("function", new JSONObject().put("name", name).put("arguments", arguments.toString()));
+        calls.put(c);
+        return new JSONObject(c.toString()).put("index", at);
+    }
+
+    private String tool(int i) {
+        JSONObject f = tools.optJSONObject(i) == null ? null : tools.optJSONObject(i).optJSONObject("function");
+        return f == null ? "" : f.optString("name");
+    }
+
+    /** An answer that begins like this can still turn out to be one of the request's tools, called in words. */
+    private boolean mayBeCall(String s) {
+        s = s.trim();
+        for (int i = 0; i < tools.length(); i++) {
+            String n = tool(i);
+            if (n.isEmpty()) continue;
+            if (n.startsWith(s)) return true; // (also nothing but a space or a new line yet)
+            if (s.startsWith(n) && "{(".indexOf(s.substring(n.length()).trim().charAt(0)) >= 0) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The model now and then leaves out the mark before a call, mostly when the request isn't in English, and the library
+     * then takes it for words: phone_set_timer{label:<|"|>Tea<|"|>,seconds:600}, phone_set_alarm(time="07:00"), or only a
+     * tool's name. The calls, each {name, arguments}, when the whole answer reads as calls of tools of the request, with
+     * all the arguments they have to have; else null.
+     */
+    private JSONArray written(String s) throws JSONException {
+        for (int i = 0; i < tools.length(); i++) {
+            String n = tool(i);
+            if (n.isEmpty() || !s.startsWith(n)) continue;
+            String r = s.substring(n.length()).trim();
+            if (!r.isEmpty() && "{(".indexOf(r.charAt(0)) < 0) continue; // (another tool's name begins with this one's)
+            JSONObject a = new JSONObject();
+            JSONArray more = null;
+            if (!r.isEmpty()) {
+                Written w = new Written(r);
+                try {
+                    a = w.object(0);
+                } catch (JSONException e) {
+                    return null;
+                }
+                r = r.substring(w.at).trim();
+                if (!r.isEmpty() && (more = written(r)) == null) return null;
+            }
+            JSONObject p = tools.getJSONObject(i).getJSONObject("function").optJSONObject("parameters");
+            JSONArray must = p == null ? null : p.optJSONArray("required");
+            for (int j = 0; must != null && j < must.length(); j++) if (!a.has(must.getString(j))) return null;
+            JSONArray all = new JSONArray().put(new JSONObject().put("name", n).put("arguments", a));
+            for (int j = 0; more != null && j < more.length(); j++) all.put(more.get(j));
+            return all;
+        }
+        return null;
+    }
+
+    /** Reads a call's arguments as the model writes them: {key:value,…} or (key=value,…), a text in <|"|> or in quotes. */
+    private static final class Written {
+        private static final String MARK = "<|\"|>";
+        private final String s;
+        int at;
+
+        Written(String s) {
+            this.s = s;
+        }
+
+        /** The next character that isn't a space; 0 at the end. */
+        private char next() {
+            while (at < s.length() && Character.isWhitespace(s.charAt(at))) at++;
+            return at < s.length() ? s.charAt(at) : 0;
+        }
+
+        private static JSONException no() {
+            return new JSONException("not a call");
+        }
+
+        JSONObject object(int deep) throws JSONException {
+            char end = next() == '(' ? ')' : '}';
+            at++;
+            JSONObject o = new JSONObject();
+            while (next() != end) {
+                String key = next() == '"' || s.startsWith(MARK, at) ? String.valueOf(value(deep)) : word();
+                if (key.isEmpty() || next() != ':' && next() != '=') throw no();
+                at++;
+                o.put(key, value(deep));
+                if (next() == ',') at++;
+                else if (next() != end) throw no();
+            }
+            at++;
+            return o;
+        }
+
+        private String word() {
+            int from = at;
+            while (at < s.length() && (Character.isLetterOrDigit(s.charAt(at)) || "_-.+".indexOf(s.charAt(at)) >= 0)) at++;
+            return s.substring(from, at);
+        }
+
+        private Object value(int deep) throws JSONException {
+            char c = next();
+            if (c == 0 || deep > 8) throw no();
+            if (s.startsWith(MARK, at)) {
+                int from = at + MARK.length(), to = s.indexOf(MARK, from);
+                if (to < 0) throw no();
+                at = to + MARK.length();
+                return s.substring(from, to);
+            }
+            if (c == '"') {
+                int from = at++;
+                while (at < s.length() && s.charAt(at) != '"') at += s.charAt(at) == '\\' ? 2 : 1;
+                if (at >= s.length()) throw no();
+                return new JSONArray("[" + s.substring(from, ++at) + "]").getString(0);
+            }
+            if (c == '{') return object(deep + 1);
+            if (c == '[') {
+                at++;
+                JSONArray a = new JSONArray();
+                while (next() != ']') {
+                    a.put(value(deep + 1));
+                    if (next() == ',') at++;
+                    else if (next() != ']') throw no();
+                }
+                at++;
+                return a;
+            }
+            String w = word();
+            if ("true".equals(w) || "false".equals(w)) return "true".equals(w);
+            if ("null".equals(w)) return JSONObject.NULL;
+            if (w.matches("-?\\d{1,15}")) return Long.parseLong(w);
+            if (w.matches("-?\\d{1,15}\\.\\d{1,15}")) return Double.parseDouble(w);
+            throw no();
+        }
     }
 
     /**
@@ -147,7 +332,7 @@ final class TpuWire {
      * conversation now, of the window's.
      */
     String reason(String end, int written, int all, int window) {
-        if (calls.length() > 0) return "tool_calls";
+        if (calls.length() > 0) return "tool_calls"; // (rest first: it may be one)
         if (window > 0 && all >= window - 8) return "length"; // (full)
         if (most > 0 && written >= most) return "length"; // (the library calls that an ordinary end)
         String why = "";

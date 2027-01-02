@@ -92,15 +92,18 @@ public final class TpuServer {
             }
             byte[] body = new byte[length];
             for (int n = 0, r; n < length; n += r) if ((r = in.read(body, n, length - n)) < 0) throw new EOFException();
-            if ("POST".equals(first[0]) && path.matches("(/v1)?/chat/completions")) chat(in, out, c, new JSONObject(new String(body, StandardCharsets.UTF_8)));
-            else if ("/slots".equals(path)) answer(out, 200, TpuWire.slots(task, working, wrote));
+            if ("POST".equals(first[0]) && path.matches("(/v1)?/chat/completions")) {
+                TpuWire w;
+                try {
+                    w = new TpuWire(new JSONObject(new String(body, StandardCharsets.UTF_8)));
+                } catch (JSONException e) { // (told here: below the connection is closed)
+                    answer(out, 400, TpuWire.error(400, String.valueOf(e.getMessage()), 0, 0));
+                    return;
+                }
+                chat(in, out, c, w); // (temperature and thinking are the model's own: the library's settings for them aren't set)
+            } else if ("/slots".equals(path)) answer(out, 200, TpuWire.slots(task, working, wrote));
             else answer(out, 404, TpuWire.error(404, "Not here.", 0, 0));
-        } catch (JSONException e) {
-            try {
-                answer(c.getOutputStream(), 400, TpuWire.error(400, String.valueOf(e.getMessage()), 0, 0));
-            } catch (IOException | JSONException ignored) {
-            }
-        } catch (IOException | RuntimeException e) { // (who asked hung up, or sent something that isn't a request)
+        } catch (IOException | JSONException | RuntimeException e) { // (who asked hung up, or sent something that isn't a request)
             System.out.println("request: " + e);
         }
     }
@@ -114,8 +117,7 @@ public final class TpuServer {
     private static volatile int task = -1, wrote;
     private static volatile boolean working;
 
-    private static void chat(InputStream in, OutputStream out, Socket c, JSONObject request) throws IOException, JSONException {
-        TpuWire w = new TpuWire(request); // (temperature and thinking are the model's own: the library's settings for them aren't set)
+    private static void chat(InputStream in, OutputStream out, Socket c, TpuWire w) throws IOException, JSONException {
         synchronized (TURN) { // (the TPU takes one conversation at a time)
             final LinkedBlockingQueue<String[]> events = new LinkedBlockingQueue<>(); // {kind, text}
             long talk = 0;
@@ -159,13 +161,15 @@ public final class TpuServer {
                     }
                     if ("error".equals(e[0])) {
                         over = true;
+                        JSONObject left = w.words();
+                        if (begun && left != null) event(out, TpuWire.chunk(id, model, left, null));
                         fail(out, begun, e[1], w);
                         return;
                     }
                     if ("piece".equals(e[0])) {
                         if (first == 0) first = System.nanoTime();
                         JSONObject delta = w.piece(e[1]);
-                        if (delta == null) continue;
+                        if (delta == null && !w.holds()) continue;
                         wrote = ++pieces;
                         if (!w.stream) continue;
                         if (!begun) {
@@ -173,18 +177,21 @@ public final class TpuServer {
                             out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
                             event(out, TpuWire.chunk(id, model, new JSONObject().put("role", "assistant"), null));
                         }
-                        event(out, TpuWire.chunk(id, model, delta, null));
+                        // (kept back, as it may be a call: an empty piece, or a Stop meanwhile wouldn't be noticed)
+                        event(out, TpuWire.chunk(id, model, delta == null ? new JSONObject() : delta, null));
                         continue;
                     }
                     over = true;
-                    JSONObject usage = TpuWire.usage(LiteRtLmJni.nativeConversationGetTokenCount(talk), pieces);
-                    if (first != 0) System.out.println(TpuWire.speed(usage, first - from, System.nanoTime() - first));
+                    JSONObject rest = w.rest();
+                    JSONObject usage = TpuWire.usage(LiteRtLmJni.nativeConversationGetTokenCount(talk), pieces + w.uncounted);
+                    if (first != 0 && w.uncounted == 0) System.out.println(TpuWire.speed(usage, first - from, System.nanoTime() - first));
                     String why = w.reason(e[1], pieces, LiteRtLmJni.nativeConversationGetTokenCount(talk), window);
                     if (!w.stream) {
                         answer(out, 200, w.whole(id, model, why, usage));
                         return;
                     }
                     if (!begun) out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                    if (rest != null) event(out, TpuWire.chunk(id, model, rest, null));
                     event(out, TpuWire.chunk(id, model, new JSONObject(), why));
                     if (w.usage) event(out, TpuWire.chunk(id, model, new JSONObject(), null).put("choices", new org.json.JSONArray()).put("usage", usage));
                     out.write("data: [DONE]\n\n".getBytes(StandardCharsets.US_ASCII));
