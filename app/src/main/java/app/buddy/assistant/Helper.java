@@ -93,6 +93,14 @@ final class Helper {
      * its events (McpServer.job).
      */
     static void runFor(Context c, String chat, final java.util.function.IntConsumer gone, String... args) {
+        runFor(c, chat, null, gone, args);
+    }
+
+    /**
+     * remember: the user's message this run is for, when what their Hindsight server remembers about it may go along (at the
+     * end, so a command at its start stays one); null for every other run.
+     */
+    static void runFor(Context c, String chat, String remember, final java.util.function.IntConsumer gone, String... args) {
         final Context app = c.getApplicationContext();
         if (chat != null && !Lite.WARM_ID.equals(chat) && onPhone(args)) WarmUp.giveWay(app); // (the user's chat takes the engine)
         if (!Linux.installed(app)) {
@@ -121,6 +129,8 @@ final class Helper {
                 writePermissions(app);
                 writePrompts(app);
                 if (args.length > 2 && "ask".equals(args[0]) && "hermes".equals(args[2])) HermesServer.start(app);
+                if (args.length > 9 && "fresh".equals(args[8])) Hindsight.anew(chat);
+                if (remember != null && Hindsight.on(app)) cmd[7] += Hindsight.recall(app, chat, remember, "lite".equals(args[9]));
                 p = Linux.builder(app, cmd).start();
                 try (OutputStream o = p.getOutputStream()) {
                     o.write(((McpServer.ready(0) ? shown : "") + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));

@@ -1,6 +1,6 @@
 # Run Qwen4 on your phone
 
-Buddy can run **Qwen4 35B-A3B** on the phone itself. Nothing you type or show it leaves the phone, and it works in airplane mode. It can use your apps, run commands and build small Android apps. It's much slower than an agent in the cloud, so it's for when you want to stay offline or private, not for speed.
+Buddy can run **Qwen4 35B-A3B** on the phone itself. Nothing you type or show it leaves the phone (unless you turn on Hindsight, which sends your messages to your own server), and it works in airplane mode. It can use your apps, run commands and build small Android apps. It's much slower than an agent in the cloud, so it's for when you want to stay offline or private, not for speed.
 
 ## Before you start
 

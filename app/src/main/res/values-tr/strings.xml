@@ -3107,4 +3107,43 @@
     <string name="maint_gap">Son kontrol çok eski, Buddy\'nin ne kadar hızlı büyüdüğü söylenemiyor.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Son kontrol</string>
+    <string name="memory_title">Bellek</string>
+    <string name="memory_row">Hindsight ve Rüya, ikisi de kapalı</string>
+    <string name="memory_intro">Bellek becerisi buradaki hiçbir şey olmadan da çalışır: notları bu telefonda tutar. Bu ikisi ona eklenir.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Kendi Hindsight sunucunuzda sohbetler arası bellek. Mesajlarınız, onlara uyanları bulmak için oraya gönderilir. Bu, bu telefondaki bir modeli kullanan sohbetler için de geçerlidir.</string>
+    <string name="hindsight_server">Hindsight sunucusu</string>
+    <string name="hindsight_server_info">API\'sinin adresi; telefonunuzun buna erişebilmesi gerekir. Buddy kaydetmeden önce dener.</string>
+    <string name="hindsight_bank">Bellek bankası</string>
+    <string name="hindsight_bank_bad">Banka adında harf, rakam, - ve _ olabilir</string>
+    <string name="hindsight_save">Dene ve kaydet</string>
+    <string name="hindsight_trying">Deneniyor…</string>
+    <string name="hindsight_failed">Kaydedilmedi. Sunucunun yanıtı: %1$s</string>
+    <string name="hindsight_bad_key">Bu API anahtarını kabul etmiyor</string>
+    <string name="hindsight_live">Sohbet ederken kaydet</string>
+    <string name="hindsight_live_info">Her yanıttan sonra mesajınız ve yanıt sunucuya gider. Kapalıyken Buddy yalnızca oradan okur, Rüya da oraya kaydeder.</string>
+    <string name="hindsight_keeps">Gizli sohbetler, bildirim kuralları ve zamanlanmış mesajlar oraya asla gitmez. Buddy\'de bir sohbeti silmek, sunucunun ondan hatırladıklarını silmez.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d yanıt, sunucuya ulaşılabilene kadar bekliyor.</item>
+        <item quantity="other">%1$d yanıt, sunucuya ulaşılabilene kadar bekliyor.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Hindsight sunucunuz kaldırılsın mı?</string>
+    <string name="hindsight_remove_info">Buddy adresini ve anahtarını unutur. Sunucunun hatırladıkları onda kalır.</string>
+    <string name="dream_title">Rüya</string>
+    <string name="dream_info">Geceleri, telefon şarj olurken ve siz kullanmazken, bu telefondaki bir model sohbetlerinizde yazdıklarınızı okur ve sizinle ilgili kalıcı bir şey söyleyenleri kendi sözlerinizle saklar.</string>
+    <string name="dream_failed">Açılamadı: Android görevi kabul etmedi.</string>
+    <string name="dream_no_model">Önce Bu telefondaki modeller bölümünden bir model indirin. Buddy\'nin kendi motoruna ait olanlar bunun için fazla büyük.</string>
+    <string name="dream_to_both">Hindsight sunucunuza, sunucuya ulaşılamadığında ise Bellek becerisinin notlarına kaydeder.</string>
+    <string name="dream_to_server">Hindsight sunucunuza kaydeder. Ona ulaşılamazsa başka bir gece yeniden dener.</string>
+    <string name="dream_to_notes">Bu telefondaki Bellek becerisinin notlarına kaydeder.</string>
+    <string name="dream_no_place">Kaydedilecek bir yer yok: Beceriler\'den Bellek becerisini ya da yukarıdan Hindsight\'ı açın.</string>
+    <string name="dream_now">Şimdi rüya gör</string>
+    <string name="dream_running">Rüya görüyor…</string>
+    <string name="dream_last_none">Son sefer: %1$s, hatırlanacak yeni bir şey yok.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Son sefer: %2$s, %1$d şey hatırlandı.</item>
+        <item quantity="other">Son sefer: %2$s, %1$d şey hatırlandı.</item>
+    </plurals>
+    <string name="dream_error">Erken durdu: %1$s</string>
+    <string name="dream_odd">%1$s, Rüya\'nın ihtiyaç duyduğu gibi tek kelimeyle yanıt vermiyor. Başka bir model seçin.</string>
 </resources>

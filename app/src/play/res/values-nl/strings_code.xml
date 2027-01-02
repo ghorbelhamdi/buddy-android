@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">Gepauzeerd omdat je het scherm aanraakte. Tik op ‘Doorgaan’ om verder te gaan.</string>
     <string name="lent_paused_call">Gepauzeerd vanwege een oproep. Tik op ‘Doorgaan’ om verder te gaan.</string>
     <string name="lent_paused">Gepauzeerd: de telefoon is van jou tot je op ‘Doorgaan’ tikt.</string>
+    <string name="hindsight_live_info">Na elk antwoord gaan je bericht en het antwoord naar de server. Uit: Buddy leest er alleen uit.</string>
 </resources>

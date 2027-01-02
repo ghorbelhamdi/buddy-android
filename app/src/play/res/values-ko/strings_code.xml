@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">화면을 터치해서 일시중지했어요. ‘계속’을 탭하면 다시 진행해요.</string>
     <string name="lent_paused_call">전화 때문에 일시중지했어요. ‘계속’을 탭하면 다시 진행해요.</string>
     <string name="lent_paused">일시중지됨: ‘계속’을 탭할 때까지 휴대전화를 직접 쓸 수 있어요.</string>
+    <string name="hindsight_live_info">답변할 때마다 내 메시지와 답변이 서버로 가요. 꺼짐: Buddy는 읽기만 해요.</string>
 </resources>

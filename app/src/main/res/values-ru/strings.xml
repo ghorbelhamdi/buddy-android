@@ -3528,4 +3528,47 @@
     <string name="maint_gap">Последняя проверка была слишком давно, чтобы сказать, как быстро растёт Buddy.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Последняя проверка</string>
+    <string name="memory_title">Память</string>
+    <string name="memory_row">Hindsight и «Сон» — оба выключены</string>
+    <string name="memory_intro">Навык «Память» работает и без настроек ниже: он хранит заметки на этом телефоне. Эти две возможности дополняют его.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Память между чатами на вашем сервере Hindsight. Ваши сообщения отправляются туда, чтобы находить то, что к ним подходит. Это касается и чатов с моделью на этом телефоне.</string>
+    <string name="hindsight_server">Сервер Hindsight</string>
+    <string name="hindsight_server_info">Адрес его API, который должен быть доступен с этого телефона. Buddy проверит его перед сохранением.</string>
+    <string name="hindsight_bank">Банк памяти</string>
+    <string name="hindsight_bank_bad">В названии банка допустимы только буквы, цифры, - и _</string>
+    <string name="hindsight_save">Проверить и сохранить</string>
+    <string name="hindsight_trying">Проверка…</string>
+    <string name="hindsight_failed">Не сохранено. Сервер ответил: %1$s</string>
+    <string name="hindsight_bad_key">Он не принимает этот API-ключ</string>
+    <string name="hindsight_live">Сохранять по ходу чата</string>
+    <string name="hindsight_live_info">После каждого ответа ваше сообщение и ответ отправляются на сервер. Выключено: Buddy только читает с него, а «Сон» сохраняет туда.</string>
+    <string name="hindsight_keeps">Чаты инкогнито, правила уведомлений и запланированные сообщения туда никогда не попадают. Удаление чата в Buddy не удаляет то, что сервер уже запомнил из него.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d ответ ждёт, пока сервер станет доступен.</item>
+        <item quantity="few">%1$d ответа ждут, пока сервер станет доступен.</item>
+        <item quantity="many">%1$d ответов ждут, пока сервер станет доступен.</item>
+        <item quantity="other">%1$d ответа ждёт, пока сервер станет доступен.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Удалить ваш сервер Hindsight?</string>
+    <string name="hindsight_remove_info">Buddy забудет его адрес и ключ. То, что сервер уже запомнил, останется на нём.</string>
+    <string name="dream_title">Сон</string>
+    <string name="dream_info">Ночью, пока телефон заряжается и вы им не пользуетесь, модель на этом телефоне читает, что вы писали в чатах, и сохраняет вашими же словами то, что важно о вас помнить надолго.</string>
+    <string name="dream_failed">Не удалось включить: Android не принял задачу.</string>
+    <string name="dream_no_model">Сначала скачайте модель в разделе «Модели на этом телефоне». Модели для собственного движка Buddy для этого слишком велики.</string>
+    <string name="dream_to_both">Сохраняет на ваш сервер Hindsight, а если сервер недоступен — в заметки навыка «Память».</string>
+    <string name="dream_to_server">Сохраняет на ваш сервер Hindsight. Если сервер недоступен, попробует снова другой ночью.</string>
+    <string name="dream_to_notes">Сохраняет в заметки навыка «Память» на этом телефоне.</string>
+    <string name="dream_no_place">Некуда сохранять: включите навык «Память» в разделе «Навыки» или Hindsight выше.</string>
+    <string name="dream_now">Запустить «Сон»</string>
+    <string name="dream_running">Идёт «Сон»…</string>
+    <string name="dream_last_none">Последний раз: %1$s, ничего нового для запоминания.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Последний раз: %2$s, запомнен %1$d факт.</item>
+        <item quantity="few">Последний раз: %2$s, запомнено %1$d факта.</item>
+        <item quantity="many">Последний раз: %2$s, запомнено %1$d фактов.</item>
+        <item quantity="other">Последний раз: %2$s, запомнено %1$d факта.</item>
+    </plurals>
+    <string name="dream_error">Остановлено раньше времени: %1$s</string>
+    <string name="dream_odd">%1$s не отвечает одним словом, как нужно «Сну». Выберите другую модель.</string>
 </resources>

@@ -1,6 +1,6 @@
 # Buddy Code privacy policy
 
-*Last updated: 27 December 2026*
+*Last updated: 2 January 2027*
 
 Buddy Code is an open-source Android app (Apache 2.0) by Hamdi Ghorbel, on Google Play as `app.buddy.code`. In the app it is called Buddy. It runs AI agents of your choice in chats on your phone. This policy says what data it handles, where that data goes and why. The source code is public at https://github.com/ghorbelhamdi/buddy-android, so every statement here can be checked.
 
@@ -102,6 +102,8 @@ Your chats, settings, sign-ins, keys, rules and the agents' files are in the app
 
 With the **memory** skill on (off until you turn it on), the main note of what you asked to remember goes with your messages to the service of the chat's agent, and a topic note when the agent opens it. Not in incognito chats. The notes are files in Buddy Code's workspace; you can delete them there.
 
+With **Hindsight** on (Settings → Memory, off until you turn it on), your messages, and with **Save as you chat** the answers, go to the Hindsight server whose address you entered, with its key if you gave one. What that server remembers about your message then goes with it to the service of the chat's agent. Never from incognito chats, notification rules or scheduled messages. Lines that look like passwords, keys, codes or card numbers are left out. What can't be sent yet waits on your phone. What the server keeps, and which services it uses itself, is up to that server; deleting a chat in Buddy Code doesn't delete it there.
+
 A backup is a file you make yourself, in Downloads/Buddy. It holds your chats, settings and the agents' projects, but not your sign-ins or the API keys Buddy holds. Passwords and keys saved in your projects' files are in it. Files you save to Downloads stay there until you delete them.
 
 ## Downloads
@@ -110,7 +112,7 @@ Buddy Code downloads programs and models when you set them up: a small Linux fro
 
 About once a day, on a network that isn't metered, Buddy Code also asks npm (registry.npmjs.org) and GitHub (github.com) for the newest version of some of the agents you installed, to tell you about updates. They see your IP address and which agent is asked about. Some agents look for their own updates with their makers too.
 
-With **a model on this phone**, chats don't leave the phone.
+With **a model on this phone**, chats don't leave the phone, unless Hindsight is on: then your messages, and with **Save as you chat** the answers, go to your server.
 
 ## Permissions
 

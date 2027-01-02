@@ -3545,4 +3545,41 @@
     <string name="maint_gap">Lần kiểm tra trước đã quá lâu nên không biết Buddy tăng nhanh đến đâu.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Lần kiểm tra gần nhất</string>
+    <string name="memory_title">Bộ nhớ</string>
+    <string name="memory_row">Hindsight và Mơ, cả hai đều tắt</string>
+    <string name="memory_intro">Kỹ năng Bộ nhớ vẫn hoạt động mà không cần gì ở đây: nó giữ ghi chú trên điện thoại này. Hai mục dưới đây bổ sung cho nó.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Bộ nhớ giữa các cuộc trò chuyện trên máy chủ Hindsight của riêng bạn. Tin nhắn của bạn được gửi tới đó để tìm nội dung phù hợp. Điều này cũng áp dụng cho các cuộc trò chuyện dùng mô hình trên điện thoại này.</string>
+    <string name="hindsight_server">Máy chủ Hindsight</string>
+    <string name="hindsight_server_info">Địa chỉ API của máy chủ, mà điện thoại của bạn phải kết nối được. Buddy thử trước khi lưu.</string>
+    <string name="hindsight_bank">Kho bộ nhớ</string>
+    <string name="hindsight_bank_bad">Tên kho chỉ được gồm chữ cái, chữ số, - và _</string>
+    <string name="hindsight_save">Thử và lưu</string>
+    <string name="hindsight_trying">Đang thử…</string>
+    <string name="hindsight_failed">Chưa lưu. Máy chủ phản hồi: %1$s</string>
+    <string name="hindsight_bad_key">Máy chủ không chấp nhận khóa API này</string>
+    <string name="hindsight_live">Lưu trong lúc trò chuyện</string>
+    <string name="hindsight_live_info">Sau mỗi câu trả lời, tin nhắn của bạn và câu trả lời được gửi tới máy chủ. Tắt: Buddy chỉ đọc từ đó, còn Mơ lưu vào đó.</string>
+    <string name="hindsight_keeps">Cuộc trò chuyện ẩn danh, quy tắc thông báo và tin nhắn đã lên lịch không bao giờ được gửi tới đó. Xóa một cuộc trò chuyện trong Buddy không xóa những gì máy chủ đã nhớ từ đó.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="other">%1$d câu trả lời đang chờ đến khi kết nối được với máy chủ.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Gỡ máy chủ Hindsight của bạn?</string>
+    <string name="hindsight_remove_info">Buddy quên địa chỉ và khóa của máy chủ. Những gì máy chủ đã nhớ vẫn ở lại trên đó.</string>
+    <string name="dream_title">Mơ</string>
+    <string name="dream_info">Vào ban đêm, khi điện thoại đang sạc và bạn không dùng, một mô hình trên điện thoại này đọc những gì bạn viết trong các cuộc trò chuyện và giữ lại những điều lâu dài về bạn, bằng chính lời của bạn.</string>
+    <string name="dream_failed">Không bật được: Android không chấp nhận tác vụ.</string>
+    <string name="dream_no_model">Hãy tải một mô hình trước trong Mô hình trên điện thoại này. Các mô hình cho bộ máy riêng của Buddy quá lớn cho việc này.</string>
+    <string name="dream_to_both">Lưu vào máy chủ Hindsight của bạn, hoặc vào ghi chú của kỹ năng Bộ nhớ khi không kết nối được với máy chủ.</string>
+    <string name="dream_to_server">Lưu vào máy chủ Hindsight của bạn. Khi không kết nối được, nó sẽ thử lại vào đêm khác.</string>
+    <string name="dream_to_notes">Lưu vào ghi chú của kỹ năng Bộ nhớ trên điện thoại này.</string>
+    <string name="dream_no_place">Không có nơi để lưu: hãy bật kỹ năng Bộ nhớ trong Kỹ năng, hoặc bật Hindsight ở trên.</string>
+    <string name="dream_now">Mơ ngay</string>
+    <string name="dream_running">Đang mơ…</string>
+    <string name="dream_last_none">Lần gần nhất: %1$s, không có gì mới để ghi nhớ.</string>
+    <plurals name="dream_last">
+        <item quantity="other">Lần gần nhất: %2$s, đã ghi nhớ %1$d điều.</item>
+    </plurals>
+    <string name="dream_error">Đã dừng sớm: %1$s</string>
+    <string name="dream_odd">%1$s không trả lời bằng một từ như Mơ cần. Hãy chọn mô hình khác.</string>
 </resources>

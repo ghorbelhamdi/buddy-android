@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">你触碰了屏幕，已暂停。点按“继续”即可接着进行。</string>
     <string name="lent_paused_call">因来电或通话，已暂停。点按“继续”即可接着进行。</string>
     <string name="lent_paused">已暂停：在你点按“继续”之前，手机由你使用。</string>
+    <string name="hindsight_live_info">每次回答后，你的消息和回答都会发送到服务器。已关闭：Buddy 只从中读取。</string>
 </resources>

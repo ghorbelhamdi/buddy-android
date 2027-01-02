@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">Ekrana dokunduğunuz için duraklatıldı. Sürdürmek için “Devam” düğmesine dokunun.</string>
     <string name="lent_paused_call">Bir arama nedeniyle duraklatıldı. Sürdürmek için “Devam” düğmesine dokunun.</string>
     <string name="lent_paused">Duraklatıldı: “Devam” düğmesine dokunana kadar telefon sizde.</string>
+    <string name="hindsight_live_info">Her yanıttan sonra mesajınız ve yanıt sunucuya gider. Kapalıyken Buddy yalnızca oradan okur.</string>
 </resources>

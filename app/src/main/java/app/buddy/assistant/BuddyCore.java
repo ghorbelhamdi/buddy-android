@@ -84,6 +84,8 @@ final class BuddyCore extends ContextWrapper implements McpServer.Handler {
         // control on they wait for the screen service, as runs do.
         if (!Prefs.accessWanted(this) || SetupState.aside()) startSchedules();
         Maintenance.ensure(this); // the automatic cleanup's jobs, if Android dropped them
+        Dream.ensure(this);
+        Hindsight.flush(this); // what waited to be saved there
         WarmUp.start(this); // the on-phone engine reads an agent's saved instructions again after an update
         Edition.onCoreStart(this);
         Edition.checkOffList(this); // an Off saved while Android still listed the service: watched while it stands

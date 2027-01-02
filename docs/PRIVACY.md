@@ -1,6 +1,6 @@
 # Buddy privacy policy
 
-*Last updated: 29 December 2026*
+*Last updated: 2 January 2027*
 
 Buddy is an open-source Android app (Apache 2.0) by Hamdi Ghorbel. It lets an AI agent of your choice (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code or Hermes) use your phone's apps for you. This policy is for the Buddy app from GitHub and F-Droid (`app.buddy.assistant`). It explains what data Buddy handles. The source code is public at https://github.com/ghorbelhamdi/buddy-android, so every statement here can be checked.
 
@@ -48,6 +48,10 @@ The agent runs inside the app and talks directly to its own provider. What you t
 - **Hermes:** the provider you connect to it (ChatGPT, Claude or a service you added), under that account or key. See that provider's policy.
 
 With the **memory** skill on (off until you turn it on), the main note of what you asked to remember goes with your messages to the service of the chat's agent, and a topic note when the agent opens it. Not in incognito chats. The notes are files in Buddy's workspace; you can delete them there.
+
+With **Hindsight** on (Settings → Memory, off until you turn it on), your messages, and with **Save as you chat** the answers, go to the Hindsight server whose address you entered, with its key if you gave one. What that server remembers about your message then goes with it to the service of the chat's agent. Never from incognito chats, notification rules or scheduled messages. Lines that look like passwords, keys, codes or card numbers are left out. What can't be sent yet waits on your phone. What the server keeps, and which services it uses itself, is up to that server; deleting a chat in Buddy doesn't delete it there.
+
+With **Dream** on (off until you turn it on), a model on your phone reads the messages you wrote, at night, and keeps some of them in the memory skill's notes or on your Hindsight server. Nothing goes anywhere else for it.
 
 You sign in with these services yourself; Buddy never sees your passwords. Their own privacy policies apply to what they receive. A service or model server you add yourself gets the same data in place of the agent's own.
 

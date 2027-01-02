@@ -3411,4 +3411,41 @@
     <string name="maint_gap">距离上次检查太久，无法判断 Buddy 的增长速度。</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">上次检查</string>
+    <string name="memory_title">记忆</string>
+    <string name="memory_row">Hindsight 和做梦，均已关闭</string>
+    <string name="memory_intro">不设置这里的任何内容，记忆技能也能正常工作：它会在本机保存笔记。下面两项是它的补充。</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">在你自己的 Hindsight 服务器上保存跨对话记忆。你的消息会发送到那里，以查找相关内容。使用本机模型的对话也是如此。</string>
+    <string name="hindsight_server">Hindsight 服务器</string>
+    <string name="hindsight_server_info">它的 API 地址，需要这部手机能够访问。Buddy 会在保存前先测试连接。</string>
+    <string name="hindsight_bank">记忆库</string>
+    <string name="hindsight_bank_bad">记忆库名称只能包含字母、数字、- 和 _</string>
+    <string name="hindsight_save">测试并保存</string>
+    <string name="hindsight_trying">正在测试…</string>
+    <string name="hindsight_failed">未保存。服务器返回：%1$s</string>
+    <string name="hindsight_bad_key">服务器不接受此 API 密钥</string>
+    <string name="hindsight_live">对话时保存</string>
+    <string name="hindsight_live_info">每次回答后，你的消息和回答都会发送到服务器。已关闭：Buddy 只从中读取，由做梦保存到那里。</string>
+    <string name="hindsight_keeps">无痕对话、通知规则和定时消息绝不会发送到那里。在 Buddy 中删除对话不会删除服务器已经记住的内容。</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="other">有 %1$d 条回答正在等待服务器恢复可访问。</item>
+    </plurals>
+    <string name="hindsight_remove_title">移除你的 Hindsight 服务器？</string>
+    <string name="hindsight_remove_info">Buddy 会忘掉它的地址和密钥。服务器记住的内容仍保留在服务器上。</string>
+    <string name="dream_title">做梦</string>
+    <string name="dream_info">夜间手机充电且你不使用时，本机模型会阅读你在对话中写下的内容，并用你的原话记下关于你的长期信息。</string>
+    <string name="dream_failed">无法开启：Android 没有接受此任务。</string>
+    <string name="dream_no_model">请先在“本机模型”中下载一个模型。Buddy 自己的引擎所用的模型太大，不适合此功能。</string>
+    <string name="dream_to_both">保存到你的 Hindsight 服务器；服务器无法访问时，保存到记忆技能的笔记中。</string>
+    <string name="dream_to_server">保存到你的 Hindsight 服务器。无法访问时，会在另一个夜晚重试。</string>
+    <string name="dream_to_notes">保存到本机上记忆技能的笔记中。</string>
+    <string name="dream_no_place">没有地方可保存：请在“技能”中开启记忆技能，或在上方开启 Hindsight。</string>
+    <string name="dream_now">立即做梦</string>
+    <string name="dream_running">正在做梦…</string>
+    <string name="dream_last_none">上次：%1$s，没有新内容需要记住。</string>
+    <plurals name="dream_last">
+        <item quantity="other">上次：%2$s，记住了 %1$d 条内容。</item>
+    </plurals>
+    <string name="dream_error">提前停止：%1$s</string>
+    <string name="dream_odd">%1$s 没有按做梦的要求用一个词回答。请选择其他模型。</string>
 </resources>

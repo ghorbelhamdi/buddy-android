@@ -267,15 +267,26 @@ final class ChatHub {
         // (lite: the agent starts a conversation of its own, with no record of the task: it is told the task again)
         boolean lite = Lite.on(ses) && !ses.liteAsk.isEmpty();
         try {
-            return send(ses, app.getString(R.string.hub_resume_message), null, "(From Buddy, not the user) Android closed Buddy "
+            String err = send(ses, app.getString(R.string.hub_resume_message), null, "(From Buddy, not the user) Android closed Buddy "
                     + "in the middle of your last task, and stopped you with it. Check what is already done ("
                     + (Edition.screenReady() ? "the screen, the " : "the ") + (lite ? "files" : "files, the conversation so far") + "), then carry on from where you stopped. Don't "
                     + "redo steps that already happened, such as sending a message again."
                     + (lite ? "\n\nThe task you were doing:\n\n" + ses.liteAsk : ""), false, false);
+            if (err == null) buddysLine(ses);
+            return err;
         } finally {
             userSend = was;
             resuming = false;
         }
+    }
+
+    /** What was just sent in the user's place is Buddy's line: Hindsight and Dream leave it out. */
+    private void buddysLine(Sessions.Session ses) {
+        int i = ses.messages.size() - 1;
+        while (i > 0 && ses.messages.get(i).kind != Kind.USER) i--; // (a note has its line after it)
+        if (i < 0) return;
+        ses.messages.get(i).byBuddy = true;
+        sessions.save(ses);
     }
 
     /** While Continue sends (main thread): in a chat on Auto, the route it was on carries on when it can. */
@@ -449,6 +460,7 @@ final class ChatHub {
         Sessions.Session top = s.parent.isEmpty() ? s : sessions.find(s.parent);
         final boolean hidden = s.incognito || top != null && top.incognito;
         final boolean forgetAll = forget || hidden;
+        Hindsight.forget(app, s.id);
         List<String> privateFolders = new ArrayList<>(), inUse = new ArrayList<>();
         if (hidden) {
             // its own folder, only that: one an incognito fork still works in is handed to the fork (it goes with the
@@ -758,6 +770,7 @@ final class ChatHub {
             changed();
             return err;
         }
+        buddysLine(ses);
         // (the chat isn't named after this line: its first own message names it, as in any chat)
         if (untitled && !ses.title.isEmpty()) {
             ses.title = "";
@@ -789,10 +802,10 @@ final class ChatHub {
                     setTeam(ses, team, null); // still working: on all the same, its next turn's brief says so
                     // (another agent or model for it can't be set while it works: said so)
                     // (a note comes in a tool's answer, with no brief: the kickoff names the team itself there)
-                    if (ask != null && ses.running) addNote(ses, Team.KICKOFF.equals(ask)
+                    if (ask != null && ses.running && addNote(ses, Team.KICKOFF.equals(ask)
                             ? "[The user set up the team you proposed and started it. " + Team.brief(team, ses).trim()
                             + " Carry on now with what they asked for before the setup, with the team: they won't say it again.]"
-                            : ask);
+                            : ask) == null) buddysLine(ses);
                     boolean other = !agent.equals(ses.backend) || !model.equals(ses.model == null ? "" : ses.model);
                     if (other) note(ses, Kind.NOTE, app.getString(R.string.team_started_busy_agent));
                     return;
@@ -1042,7 +1055,10 @@ final class ChatHub {
         final int[] run = {-1}; // this run's id, once it has started
         try {
             // a rule's run works for someone else's message: no shell, files or web, even with Linux tools on
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            // (a prompt of Buddy's own: nothing is looked up for it, but for the user's message with where its files are)
+            boolean asks = !scheduled && !sendingOwn && (prompt == null || userSend && sendingLinux != null);
+            Helper.runFor(app, ses.id, asks ? remember(ses, text, null) : null,
+                    code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, rule ? "rule" : devArg(ses), forAgent,
                     model(ses), hasFiles ? android.text.TextUtils.join(",", files) : "", ses.effort, fresh ? "fresh" : "",
                     lite ? "lite" : "", ses.folder, ses.incognito ? "incognito" : "");
@@ -1753,8 +1769,10 @@ final class ChatHub {
     private String autoLaunch(final Sessions.Session ses, String forAgent, boolean fresh, boolean hold) {
         if (AgentUpdates.updating(ses.backend)) return AgentUpdates.wait(app, ses.backend);
         final int[] run = {-1};
+        final Sessions.Msg um = autoAt(ses) < ses.messages.size() ? ses.messages.get(autoAt(ses)) : null;
         try {
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            Helper.runFor(app, ses.id, um == null ? null : remember(ses, um.text, um),
+                    code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, devArg(ses), forAgent, model(ses),
                     android.text.TextUtils.join(",", ses.autoFiles), ses.effort, fresh ? "fresh" : "",
                     Lite.on(ses) ? "lite" : "", ses.folder, ses.incognito ? "incognito" : "");
@@ -1765,8 +1783,7 @@ final class ChatHub {
         ses.liteEarlier = Lite.on(ses) ? liteHistory(ses, autoAt(ses), null) : ""; // (the words autoText gave with it)
         ses.interrupted = false;
         startRun(ses);
-        int at = autoAt(ses);
-        ses.asked = new Sessions.Asked(autoTask(ses), ses.autoFiles, at < ses.messages.size() ? ses.messages.get(at) : null);
+        ses.asked = new Sessions.Asked(autoTask(ses), ses.autoFiles, um);
         ses.autoRun = true;
         ses.autoHold = hold;
         run[0] = ses.runId;
@@ -2132,6 +2149,7 @@ final class ChatHub {
         for (Sessions.Session h : all) {
             h.incognito = on;
             if (on) {
+                Hindsight.forget(app, h.id);
                 StepLog.deleteChat(app, h.id); // (what was kept of its steps goes, and a run under way keeps no more)
                 Triggers.hide(app, h.id);
             } else if (!h.folder.isEmpty()) PrivateLeft.keep(app, h.folder);
@@ -3222,7 +3240,8 @@ final class ChatHub {
         int at0 = indexOf(ses.messages, from);
         String soFar = anew ? chatSoFar(ses, at0 < 0 ? ses.messages.size() : at0) : "";
         try {
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            Helper.runFor(app, ses.id, remember(ses, plain, from),
+                    code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, devArg(ses),
                     (team ? Team.brief(ses.team, ses) + earlier + Team.digest(ses, heardNow) : earlier)
                             + soFar + lead + text, model(ses), android.text.TextUtils.join(",", files), ses.effort,
@@ -3576,6 +3595,40 @@ final class ChatHub {
     }
 
     /**
+     * What Hindsight is asked about before this message goes to the agent: the user's own words in an ordinary chat; else null.
+     * m: the message they are from, null: it isn't made yet.
+     */
+    private String remember(Sessions.Session ses, String text, Sessions.Msg m) {
+        if (text == null || m != null && m.byBuddy || text.startsWith("/") || !ses.parent.isEmpty() || topChat(ses).incognito || !Hindsight.on(app)) return null;
+        return text;
+    }
+
+    /** A turn the user began is answered: what they said and the answer go to Hindsight, when it is on (Hindsight.turn). */
+    private void remembered(Sessions.Session ses) {
+        if (ses.outcome != null || ses.lastReply == null || ses.lastReply.isEmpty() || !ses.parent.isEmpty() || topChat(ses).incognito
+                || ses.scheduledRun || ses.asked == null || ses.asked.msg == null || !Hindsight.on(app) || !Hindsight.live(app)) return;
+        List<Sessions.Msg> later; // (added while it worked, and not taken note of: the next run answers them)
+        synchronized (ses.notes) {
+            later = new ArrayList<>(ses.noteMsgs);
+            if (ses.handId != null) later.addAll(ses.handMsgs);
+        }
+        List<String> said = new ArrayList<>();
+        int at = indexOf(ses.messages, ses.asked.msg);
+        // (Continue: the answer is to the message whose run was cut off)
+        if (ses.asked.msg.byBuddy && app.getString(R.string.hub_resume_message).equals(ses.asked.msg.text))
+            while (at > 0 && (ses.messages.get(at).kind != Kind.USER || ses.messages.get(at).byBuddy)) at--;
+        for (int i = at; i >= 0 && i < ses.messages.size(); i++) {
+            Sessions.Msg m = ses.messages.get(i);
+            if (!Dream.own(m) || m.dreamt || !m.toLeader || m.text == null || m.text.trim().isEmpty() || indexOf(later, m) >= 0) continue;
+            said.add(m.text);
+            m.dreamt = true; // (Dream needn't read it too, and a second try of it isn't sent again)
+        }
+        if (said.isEmpty()) return;
+        Hindsight.turn(app, ses.id, said, ses.lastReply);
+        sessions.saveSoon(ses);
+    }
+
+    /**
      * A chat's run is over (finished, stopped or failed): what was allowed without asking ends with it, and in
      * long-task mode or a scheduled task's run (nobody may be watching) a notification says how it went.
      */
@@ -3628,6 +3681,7 @@ final class ChatHub {
         if (!handed) CodexLive.agentDone(ses, goesOn ? null : ses.outcome, goesOn || !ses.lastReply.isEmpty());
         if (!handed) switchSoon(ses);
         if (!handed && !goesOn) nameNow(ses);
+        if (!handed && !goesOn) remembered(ses);
         // a quiet scheduled run that found nothing new ends without a notification (a failed one always says so)
         boolean quiet = ses.quietRun && ses.quietSaid && ses.outcome == null;
         // nobody is looking: the phone is locked, or the chat worked in the background and isn't the one on screen.

@@ -3256,4 +3256,51 @@
     <string name="maint_gap">مضى وقت طويل على آخر فحص، فلا يمكن معرفة سرعة نمو Buddy.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">آخر فحص</string>
+    <string name="memory_title">الذاكرة</string>
+    <string name="memory_row">Hindsight والحُلم، كلاهما متوقف</string>
+    <string name="memory_intro">تعمل مهارة الذاكرة دون أي شيء هنا: فهي تحفظ ملاحظات على هذا الهاتف. وهاتان الميزتان تُضافان إليها.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">ذاكرة بين المحادثات على خادم Hindsight الخاص بك. تُرسَل رسائلك إليه للعثور على ما يناسبها. وينطبق ذلك أيضًا على المحادثات التي تستخدم نموذجًا على هذا الهاتف.</string>
+    <string name="hindsight_server">خادم Hindsight</string>
+    <string name="hindsight_server_info">عنوان واجهة API الخاصة به، ويجب أن يتمكّن هاتفك من الوصول إليه. يجرّبه Buddy قبل الحفظ.</string>
+    <string name="hindsight_bank">بنك الذاكرة</string>
+    <string name="hindsight_bank_bad">يمكن أن يحتوي اسم البنك على أحرف وأرقام و- و_</string>
+    <string name="hindsight_save">تجربة وحفظ</string>
+    <string name="hindsight_trying">تجري التجربة…</string>
+    <string name="hindsight_failed">لم يُحفظ. ردّ الخادم: %1$s</string>
+    <string name="hindsight_bad_key">لا يقبل مفتاح API هذا</string>
+    <string name="hindsight_live">الحفظ أثناء المحادثة</string>
+    <string name="hindsight_live_info">بعد كل إجابة، تُرسَل رسالتك والإجابة إلى الخادم. عند الإيقاف: يقرأ Buddy منه فقط، ويحفظ الحُلم فيه.</string>
+    <string name="hindsight_keeps">لا تُرسَل المحادثات المتخفية وقواعد الإشعارات والرسائل المجدولة إليه أبدًا. وحذف محادثة في Buddy لا يحذف ما يتذكّره الخادم منها بالفعل.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="zero">تنتظر %1$d إجابة حتى يمكن الوصول إلى الخادم.</item>
+        <item quantity="one">تنتظر إجابة واحدة حتى يمكن الوصول إلى الخادم.</item>
+        <item quantity="two">تنتظر إجابتان حتى يمكن الوصول إلى الخادم.</item>
+        <item quantity="few">تنتظر %1$d إجابات حتى يمكن الوصول إلى الخادم.</item>
+        <item quantity="many">تنتظر %1$d إجابة حتى يمكن الوصول إلى الخادم.</item>
+        <item quantity="other">تنتظر %1$d إجابة حتى يمكن الوصول إلى الخادم.</item>
+    </plurals>
+    <string name="hindsight_remove_title">إزالة خادم Hindsight الخاص بك؟</string>
+    <string name="hindsight_remove_info">ينسى Buddy عنوانه ومفتاحه. ويبقى عليه ما يتذكّره الخادم.</string>
+    <string name="dream_title">الحُلم</string>
+    <string name="dream_info">في الليل، بينما يُشحن الهاتف ولا تستخدمه، يقرأ نموذج على هذا الهاتف ما كتبته في محادثاتك ويحفظ ما يدل على شيء دائم عنك، بكلماتك أنت.</string>
+    <string name="dream_failed">تعذّر التفعيل: لم يقبل Android المهمة.</string>
+    <string name="dream_no_model">نزّل نموذجًا أولًا من «النماذج على هذا الهاتف». النماذج المخصصة لمحرّك Buddy الخاص كبيرة جدًا لهذا الغرض.</string>
+    <string name="dream_to_both">يحفظ في خادم Hindsight الخاص بك، أو في ملاحظات مهارة الذاكرة عندما يتعذّر الوصول إلى الخادم.</string>
+    <string name="dream_to_server">يحفظ في خادم Hindsight الخاص بك. وعندما يتعذّر الوصول إليه، يحاول مجددًا في ليلة أخرى.</string>
+    <string name="dream_to_notes">يحفظ في ملاحظات مهارة الذاكرة على هذا الهاتف.</string>
+    <string name="dream_no_place">لا يوجد مكان للحفظ فيه: فعّل مهارة الذاكرة في المهارات، أو فعّل Hindsight أعلاه.</string>
+    <string name="dream_now">احلم الآن</string>
+    <string name="dream_running">جارٍ الحُلم…</string>
+    <string name="dream_last_none">آخر مرة: %1$s، لا شيء جديدًا لتذكّره.</string>
+    <plurals name="dream_last">
+        <item quantity="zero">آخر مرة: %2$s، تم تذكّر %1$d معلومة.</item>
+        <item quantity="one">آخر مرة: %2$s، تم تذكّر معلومة واحدة.</item>
+        <item quantity="two">آخر مرة: %2$s، تم تذكّر معلومتين.</item>
+        <item quantity="few">آخر مرة: %2$s، تم تذكّر %1$d معلومات.</item>
+        <item quantity="many">آخر مرة: %2$s، تم تذكّر %1$d معلومة.</item>
+        <item quantity="other">آخر مرة: %2$s، تم تذكّر %1$d معلومة.</item>
+    </plurals>
+    <string name="dream_error">توقف مبكرًا: %1$s</string>
+    <string name="dream_odd">لا يجيب %1$s بكلمة واحدة كما يحتاج الحُلم. اختر نموذجًا آخر.</string>
 </resources>

@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">Dijeda karena Anda menyentuh layar. Ketuk “Lanjutkan” untuk meneruskan.</string>
     <string name="lent_paused_call">Dijeda karena ada panggilan. Ketuk “Lanjutkan” untuk meneruskan.</string>
     <string name="lent_paused">Dijeda: ponsel bisa Anda pakai sampai Anda mengetuk “Lanjutkan”.</string>
+    <string name="hindsight_live_info">Setelah setiap jawaban, pesan Anda dan jawabannya dikirim ke server. Nonaktif: Buddy hanya membacanya.</string>
 </resources>

@@ -13,7 +13,7 @@ Helpful details: which app (Buddy, Buddy Code or Buddy MCP), its version and whe
 - An agent (or a web page, message or notification it reads) gets a risky action done without an approval card, or with an approval meant for something else.
 - Another app on the phone uses Buddy's phone tools server (127.0.0.1:8765) or its events without the per-install token.
 - A notification rule's run acts outside what its rule allows.
-- Private data (chats, screen text, sign-ins) leaves the phone other than to the AI service you chose.
+- Private data (chats, screen text, sign-ins) leaves the phone other than to the AI service you chose or a server you entered yourself.
 
 The files that decide what an agent may do without asking are `Guard.java`, `ScreenGuard.java`, `Reviewer.java`, `Approvals.java`, the approval cards (`Cards.java` and the classes built on it), and the agents' instructions: `linux/system-prompt.md` with `app/src/screen/res/raw/screen_prompt.md`.
 

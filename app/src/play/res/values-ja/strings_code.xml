@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">画面に触れたため一時停止しました。「続行」をタップすると再開します。</string>
     <string name="lent_paused_call">通話のため一時停止しました。「続行」をタップすると再開します。</string>
     <string name="lent_paused">一時停止中：「続行」をタップするまでスマートフォンを自由に使えます。</string>
+    <string name="hindsight_live_info">回答のたびに、あなたのメッセージと回答がサーバーに送られます。オフ：Buddy は読み取るだけです。</string>
 </resources>

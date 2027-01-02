@@ -3065,4 +3065,41 @@
     <string name="maint_gap">前回の確認から時間がたちすぎているため、増える速さはわかりません。</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">前回の確認</string>
+    <string name="memory_title">メモリ</string>
+    <string name="memory_row">Hindsight と夢、どちらもオフ</string>
+    <string name="memory_intro">メモリスキルはここを設定しなくても動きます。このスマホにメモを残します。下の 2 つはそれに機能を追加します。</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">自分の Hindsight サーバーでチャットをまたいだメモリを管理します。合う記憶を探すため、メッセージがサーバーに送られます。このスマホのモデルを使うチャットでも同じです。</string>
+    <string name="hindsight_server">Hindsight サーバー</string>
+    <string name="hindsight_server_info">このスマホから届く API のアドレスを入力します。保存する前に Buddy が接続を試します。</string>
+    <string name="hindsight_bank">メモリバンク</string>
+    <string name="hindsight_bank_bad">バンク名に使えるのは英字、数字、-、_ です</string>
+    <string name="hindsight_save">試して保存</string>
+    <string name="hindsight_trying">試しています…</string>
+    <string name="hindsight_failed">保存できませんでした。サーバーの応答：%1$s</string>
+    <string name="hindsight_bad_key">この API キーは受け付けられませんでした</string>
+    <string name="hindsight_live">チャットしながら保存</string>
+    <string name="hindsight_live_info">回答のたびに、あなたのメッセージと回答がサーバーに送られます。オフ：Buddy は読み取るだけで、夢がそこに保存します。</string>
+    <string name="hindsight_keeps">シークレットチャット、通知ルール、予約メッセージは一切送られません。Buddy でチャットを削除しても、サーバーがすでに覚えている内容は消えません。</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="other">サーバーにつながるまで、%1$d 件の回答が待機中です。</item>
+    </plurals>
+    <string name="hindsight_remove_title">Hindsight サーバーを削除しますか？</string>
+    <string name="hindsight_remove_info">Buddy はアドレスとキーを忘れます。サーバーが覚えている内容はサーバーに残ります。</string>
+    <string name="dream_title">夢</string>
+    <string name="dream_info">夜、スマホを充電していて使っていない間に、このスマホのモデルがチャットであなたが書いた内容を読み、あなたについて長く役立つことをあなたの言葉のまま残します。</string>
+    <string name="dream_failed">オンにできませんでした。Android がタスクを受け付けませんでした。</string>
+    <string name="dream_no_model">先に「このスマホのモデル」でモデルをダウンロードしてください。Buddy 独自のエンジン向けのモデルは大きすぎて使えません。</string>
+    <string name="dream_to_both">Hindsight サーバーに保存します。サーバーにつながらないときは、メモリスキルのメモに保存します。</string>
+    <string name="dream_to_server">Hindsight サーバーに保存します。つながらないときは、別の夜にもう一度試します。</string>
+    <string name="dream_to_notes">このスマホにあるメモリスキルのメモに保存します。</string>
+    <string name="dream_no_place">保存先がありません。「スキル」でメモリスキルをオンにするか、上の Hindsight をオンにしてください。</string>
+    <string name="dream_now">今すぐ夢を見る</string>
+    <string name="dream_running">夢を見ています…</string>
+    <string name="dream_last_none">前回：%1$s、新しく覚えることはありませんでした。</string>
+    <plurals name="dream_last">
+        <item quantity="other">前回：%2$s、%1$d 件を覚えました。</item>
+    </plurals>
+    <string name="dream_error">途中で止まりました：%1$s</string>
+    <string name="dream_odd">%1$s は、夢に必要な一語での回答をしません。別のモデルを選んでください。</string>
 </resources>

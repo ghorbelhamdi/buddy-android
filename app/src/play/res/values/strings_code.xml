@@ -218,4 +218,6 @@
     <string name="lent_paused_touch">Paused because you touched the screen. Tap Continue to go on.</string>
     <string name="lent_paused_call">Paused because of a call. Tap Continue to go on.</string>
     <string name="lent_paused">Paused: the phone is yours until you tap Continue.</string>
+    <!-- Buddy Code has no Dream, which the main wording names. -->
+    <string name="hindsight_live_info">After each answer, your message and the answer go to the server. Off: Buddy only reads from it.</string>
 </resources>

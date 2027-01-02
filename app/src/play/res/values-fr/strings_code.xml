@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">En pause, car vous avez touché l’écran. Appuyez sur « Continuer » pour reprendre.</string>
     <string name="lent_paused_call">En pause à cause d’un appel. Appuyez sur « Continuer » pour reprendre.</string>
     <string name="lent_paused">En pause : le téléphone est à vous jusqu’à ce que vous appuyiez sur « Continuer ».</string>
+    <string name="hindsight_live_info">Après chaque réponse, votre message et la réponse sont envoyés au serveur. Désactivé : Buddy ne fait qu\'y lire.</string>
 </resources>

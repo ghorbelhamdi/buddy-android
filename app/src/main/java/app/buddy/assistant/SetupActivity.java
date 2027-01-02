@@ -1618,6 +1618,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         ex.addView(mcpRow(), full());
         if (Edition.PLAY) Edition.toolProviderRow(this, ex);
         ex.addView(skillsRow(), full());
+        ex.addView(toolLink(R.drawable.ms_memory, getString(R.string.memory_title), MemoryActivity.state(this), MemoryActivity.class), full());
         // (watches come in over Bluetooth, also with the switch for browsers off)
         int watches = WatchLink.watches(this).size(), paired = watches + (WebDevices.on(this) ? WebDevices.devices(this).size() : 0);
         boolean others = WebDevices.on(this) || watches > 0;
