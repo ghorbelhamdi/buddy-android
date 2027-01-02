@@ -31,6 +31,7 @@ final class Helper {
             {"linux/buddy-hermes.py", "/root/bin/buddy-hermes.py", "644"},
             {"linux/buddy-update", "/root/bin/buddy-update", "700"}, // updates an npm agent beside the one in use (Account.update)
             {"linux/buddy-progress", "/root/bin/buddy-progress", "700"}, // what an update has downloaded, of how much
+            {"linux/opencode-variants.js", "/root/bin/opencode-variants.js", "644"}, // OpenCode's model variants (buddy-run's ping)
             {"linux/profile.sh", "/etc/profile.d/buddy.sh", "644"},
             {"linux/arecord", "/usr/local/bin/arecord", "755"},
             {"linux/asound-cards", "/etc/buddy/asound-cards", "644"},

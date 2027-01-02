@@ -421,6 +421,9 @@ final class Models {
         Providers.P p = Providers.of(ref);
         java.util.List<String> levels;
         if (p != null) {
+            // (OpenCode takes an effort level only as a variant of a model of its own catalogue, and Buddy writes no
+            // variants for a service's models: none offered there)
+            if ("opencode".equals(key(backend))) return null;
             // a service's model: what the agent accepts at all, less what the service says the model lacks
             levels = agentEfforts(backend);
             org.json.JSONObject m = p.modelInfo(Providers.model(ref));
@@ -431,6 +434,9 @@ final class Models {
                 levels.retainAll(has);
             }
         } else {
+            // (OpenCode's effort level is a variant of the model's id, which Buddy sets only when a model is picked:
+            // with its own default, buddy-run passes no model and so no variant either)
+            if ("opencode".equals(key(backend)) && ref.isEmpty()) return null;
             // the agent's own: the chat's model, or the one its default is (as far as it has said)
             String id = !ref.isEmpty() ? ref : !actualModel.isEmpty() ? actualModel : defaultId(backend);
             String[] row = row(backend, id);
