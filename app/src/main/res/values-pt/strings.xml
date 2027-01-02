@@ -3450,4 +3450,43 @@
     <string name="maint_gap">A última verificação foi há tempo demais para dizer com que rapidez o Buddy cresce.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Última verificação</string>
+    <string name="memory_title">Memória</string>
+    <string name="memory_row">Hindsight e Sonho, ambos desativados</string>
+    <string name="memory_intro">A skill Memória funciona sem nada aqui: ela guarda anotações neste telefone. Estes dois a complementam.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Memória entre chats no seu próprio servidor Hindsight. Suas mensagens são enviadas para lá para encontrar o que combina com elas. Isso vale também para chats com um modelo neste telefone.</string>
+    <string name="hindsight_server">Servidor Hindsight</string>
+    <string name="hindsight_server_info">O endereço da API dele, que seu telefone precisa conseguir acessar. O Buddy testa antes de salvar.</string>
+    <string name="hindsight_bank">Banco de memória</string>
+    <string name="hindsight_bank_bad">O nome de um banco pode ter letras, números, - e _</string>
+    <string name="hindsight_save">Testar e salvar</string>
+    <string name="hindsight_trying">Testando…</string>
+    <string name="hindsight_failed">Não foi salvo. O servidor disse: %1$s</string>
+    <string name="hindsight_bad_key">Ele não aceita esta chave de API</string>
+    <string name="hindsight_live">Salvar durante o chat</string>
+    <string name="hindsight_live_info">Depois de cada resposta, sua mensagem e a resposta vão para o servidor. Desativado: o Buddy só lê dele, e o Sonho salva lá.</string>
+    <string name="hindsight_keeps">Chats anônimos, regras de notificação e mensagens agendadas nunca vão para lá. Apagar um chat no Buddy não apaga o que o servidor já lembra dele.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d resposta espera até o servidor ficar acessível.</item>
+        <item quantity="other">%1$d respostas esperam até o servidor ficar acessível.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Remover o seu servidor Hindsight?</string>
+    <string name="hindsight_remove_info">O Buddy esquece o endereço e a chave. O que o servidor lembra continua nele.</string>
+    <string name="dream_title">Sonho</string>
+    <string name="dream_info">À noite, enquanto o telefone carrega e você não o usa, um modelo neste telefone lê o que você escreveu nos chats e guarda, com suas palavras, o que diz algo duradouro sobre você.</string>
+    <string name="dream_failed">Não foi possível ativar: o Android não aceitou a tarefa.</string>
+    <string name="dream_no_model">Primeiro baixe um modelo, em Modelos neste telefone. Os do motor do próprio Buddy são grandes demais para isso.</string>
+    <string name="dream_to_both">Salva no seu servidor Hindsight, ou nas anotações da skill Memória quando o servidor não está acessível.</string>
+    <string name="dream_to_server">Salva no seu servidor Hindsight. Quando ele não está acessível, tenta de novo em outra noite.</string>
+    <string name="dream_to_notes">Salva nas anotações da skill Memória neste telefone.</string>
+    <string name="dream_no_place">Não há onde salvar: ative a skill Memória em Skills, ou o Hindsight acima.</string>
+    <string name="dream_now">Sonhar agora</string>
+    <string name="dream_running">Sonhando…</string>
+    <string name="dream_last_none">Última vez: %1$s, nada novo para lembrar.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Última vez: %2$s, %1$d coisa lembrada.</item>
+        <item quantity="other">Última vez: %2$s, %1$d coisas lembradas.</item>
+    </plurals>
+    <string name="dream_error">Parou antes do fim: %1$s</string>
+    <string name="dream_odd">%1$s não responde com uma só palavra, como o Sonho precisa. Escolha outro modelo.</string>
 </resources>

@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">Đã tạm dừng vì bạn chạm vào màn hình. Nhấn “Tiếp tục” để làm tiếp.</string>
     <string name="lent_paused_call">Đã tạm dừng vì có cuộc gọi. Nhấn “Tiếp tục” để làm tiếp.</string>
     <string name="lent_paused">Đã tạm dừng: bạn dùng điện thoại cho đến khi nhấn “Tiếp tục”.</string>
+    <string name="hindsight_live_info">Sau mỗi câu trả lời, tin nhắn của bạn và câu trả lời được gửi tới máy chủ. Tắt: Buddy chỉ đọc từ đó.</string>
 </resources>

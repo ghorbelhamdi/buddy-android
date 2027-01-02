@@ -3448,4 +3448,43 @@
     <string name="maint_gap">La dernière vérification est trop ancienne pour dire à quelle vitesse Buddy grossit.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Dernière vérification</string>
+    <string name="memory_title">Mémoire</string>
+    <string name="memory_row">Hindsight et Rêve, tous deux désactivés</string>
+    <string name="memory_intro">Le skill Mémoire fonctionne sans rien ici : il garde des notes sur ce téléphone. Ces deux fonctions le complètent.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Une mémoire entre les discussions, sur votre propre serveur Hindsight. Vos messages y sont envoyés pour trouver ce qui leur correspond. C\'est aussi le cas des discussions avec un modèle sur ce téléphone.</string>
+    <string name="hindsight_server">Serveur Hindsight</string>
+    <string name="hindsight_server_info">L\'adresse de son API, que votre téléphone doit pouvoir joindre. Buddy l\'essaie avant d\'enregistrer.</string>
+    <string name="hindsight_bank">Banque de mémoire</string>
+    <string name="hindsight_bank_bad">Le nom d\'une banque peut contenir des lettres, des chiffres, - et _</string>
+    <string name="hindsight_save">Tester et enregistrer</string>
+    <string name="hindsight_trying">Test en cours…</string>
+    <string name="hindsight_failed">Non enregistré. Le serveur a répondu : %1$s</string>
+    <string name="hindsight_bad_key">Il n\'accepte pas cette clé API</string>
+    <string name="hindsight_live">Enregistrer au fil des discussions</string>
+    <string name="hindsight_live_info">Après chaque réponse, votre message et la réponse sont envoyés au serveur. Désactivé : Buddy ne fait qu\'y lire, et Rêve y enregistre.</string>
+    <string name="hindsight_keeps">Les discussions incognito, les règles de notification et les messages programmés n\'y vont jamais. Supprimer une discussion dans Buddy n\'efface pas ce que le serveur en a déjà retenu.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d réponse attend que le serveur soit joignable.</item>
+        <item quantity="other">%1$d réponses attendent que le serveur soit joignable.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Supprimer votre serveur Hindsight ?</string>
+    <string name="hindsight_remove_info">Buddy oublie son adresse et sa clé. Ce que le serveur a retenu y reste.</string>
+    <string name="dream_title">Rêve</string>
+    <string name="dream_info">La nuit, pendant que le téléphone charge et que vous ne l\'utilisez pas, un modèle sur ce téléphone lit ce que vous avez écrit dans vos discussions et garde, avec vos mots, ce qui dit quelque chose de durable sur vous.</string>
+    <string name="dream_failed">Activation impossible : Android n\'a pas accepté la tâche.</string>
+    <string name="dream_no_model">Téléchargez d\'abord un modèle dans Modèles sur ce téléphone. Ceux du moteur propre à Buddy sont trop gros pour cela.</string>
+    <string name="dream_to_both">Il enregistre sur votre serveur Hindsight, ou dans les notes du skill Mémoire quand le serveur est injoignable.</string>
+    <string name="dream_to_server">Il enregistre sur votre serveur Hindsight. S\'il est injoignable, il réessaie une autre nuit.</string>
+    <string name="dream_to_notes">Il enregistre dans les notes du skill Mémoire sur ce téléphone.</string>
+    <string name="dream_no_place">Nulle part où enregistrer : activez le skill Mémoire dans Skills, ou Hindsight ci-dessus.</string>
+    <string name="dream_now">Rêver maintenant</string>
+    <string name="dream_running">Rêve en cours…</string>
+    <string name="dream_last_none">Dernière fois : %1$s, rien de nouveau à retenir.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Dernière fois : %2$s, %1$d chose retenue.</item>
+        <item quantity="other">Dernière fois : %2$s, %1$d choses retenues.</item>
+    </plurals>
+    <string name="dream_error">Arrêt prématuré : %1$s</string>
+    <string name="dream_odd">%1$s ne répond pas en un mot, comme Rêve en a besoin. Choisissez un autre modèle.</string>
 </resources>

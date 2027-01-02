@@ -75,6 +75,7 @@ Buddy is [Apache-2.0](LICENSE). By opening a pull request you agree that your co
 | `.../RemoteSession.java` | The Remote Control session |
 | `.../CodexRemote.java` | The Codex session: runs `linux/codex-remote` and passes on pairing requests |
 | `.../Storage.java`, `StorageActivity.java`, `Maintenance.java`, `CachePolicy.java` | What Buddy keeps on the phone and its page; the automatic cleanup's daily job, and which files it may remove |
+| `.../MemoryActivity.java`, `Hindsight.java`, `HindsightWire.java`, `Dream.java`, `DreamWork.java` | Settings → Memory: the user's own Hindsight server, with what goes there and what never does; and Dream, the job at night in which a model on the phone picks what to remember |
 | `.../SshServer.java` | SSH from Termux: the server in Buddy's Linux and the one-time code that lets a key in |
 | `app/src/main/res/values/strings.xml` | The texts every app can show, in English; `values-<language>/` holds the translations |
 | `app/src/screen/res/values/strings_screen.xml` | The same for the texts of the code in `app/src/screen` |

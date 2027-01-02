@@ -1304,6 +1304,7 @@ final class OnPhone {
             WAITING.add(w);
         }
         HOT.remove(chat); // (its run before this one)
+        Dream.giveWay();
         makeRoom(model);
         Voice.screenHold();
         return w;
@@ -1339,7 +1340,21 @@ final class OnPhone {
     /** Guarded by ENGINE_LOCK: the model ensure starts now is for a preload, not for a chat's answer. */
     private static boolean preload;
 
+    /** What this thread's request (Dream's, see ask) is ended by, also while its model loads. */
+    private static final ThreadLocal<java.util.function.BooleanSupplier> QUIT = new ThreadLocal<>();
+
+    private static boolean quits() {
+        java.util.function.BooleanSupplier q = QUIT.get();
+        return q != null && q.getAsBoolean();
+    }
+
     private static boolean givesUp(String model) {
+        if (quits()) { // (unless a chat waits for this very model: it goes on with it)
+            synchronized (WAITING) {
+                for (Wait w : WAITING) if (w.chat != null && model.equals(w.model)) return false;
+            }
+            return true;
+        }
         return EngineTurn.givesUpLoading(model, preload, WarmUp.stopped(), waitingModels());
     }
 
@@ -1483,7 +1498,7 @@ final class OnPhone {
         try {
             synchronized (ENGINE_LOCK) {
                 preload = forPreload;
-                String err = ensure0(c, modelId);
+                String err = quits() ? PRELOAD_STOPPED : ensure0(c, modelId);
                 if (err == null) begin(forPreload);
                 else if (chat != null && err.equals(c.getString(R.string.onphone_too_hot)) && HOT.add(chat)) WatchLink.changed();
                 return err;
@@ -1572,7 +1587,7 @@ final class OnPhone {
                 sp(c).edit().putString("ran_on", d).putString(startedOn(m), d).apply();
                 return null;
             }
-            if (hot.equals(err)) return err;
+            if (hot.equals(err) || PRELOAD_STOPPED.equals(err)) return err; // (given up for a chat: not tried on the next chip)
             why.append(why.length() > 0 ? "\n" : "").append(d.toUpperCase(java.util.Locale.ROOT)).append(": ").append(err);
             // the NPU picked by hand, and the model couldn't be mapped for it (a 6 GB file on a phone's NPU): the
             // engine's own words stay, with what to do under them
@@ -1688,6 +1703,52 @@ final class OnPhone {
             return errors.toString();
         } finally {
             loading = null;
+        }
+    }
+
+    /**
+     * One request of Buddy's own to a model on this phone (Dream's), answered whole: the engine is started for it if need be,
+     * and a chat's request goes before or after it, never beside it. asking: its connection meanwhile, to hang up with.
+     * quit: true ends it, also while the model loads. Not on the main thread.
+     */
+    static String ask(Context c, String model, String request, java.util.concurrent.atomic.AtomicReference<HttpURLConnection> asking,
+                      java.util.function.BooleanSupplier quit) throws java.io.IOException {
+        String err;
+        QUIT.set(quit);
+        try {
+            err = ensure(c, model);
+        } finally {
+            QUIT.remove();
+        }
+        if (err != null) throw new java.io.IOException(err);
+        HttpURLConnection con = null;
+        try {
+            con = (HttpURLConnection) new URL("http://127.0.0.1:" + PORT + "/v1/chat/completions").openConnection();
+            asking.set(con);
+            if (quit.getAsBoolean()) throw new java.io.IOException(PRELOAD_STOPPED); // (before it could be hung up on)
+            con.setRequestMethod("POST");
+            con.setDoOutput(true);
+            con.setConnectTimeout(5_000);
+            con.setReadTimeout(5 * 60_000);
+            con.setRequestProperty("Content-Type", "application/json");
+            con.setRequestProperty("Authorization", "Bearer " + Secrets.get(c, Providers.secretName(ID)));
+            con.setRequestProperty("Connection", "close");
+            connect(con);
+            try (java.io.OutputStream o = con.getOutputStream()) {
+                o.write(request.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            int code = con.getResponseCode();
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            try (InputStream in = code >= 400 ? con.getErrorStream() : con.getInputStream()) {
+                byte[] buf = new byte[8192];
+                for (int n; in != null && (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+            }
+            if (code != 200) throw new java.io.IOException(code + ": " + b.toString("UTF-8"));
+            return b.toString("UTF-8");
+        } finally {
+            asking.set(null);
+            if (con != null) con.disconnect();
+            endIfBegun();
         }
     }
 

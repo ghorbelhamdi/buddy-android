@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">तपाईंले स्क्रिन छोएकाले रोकियो। अघि बढ्न “जारी राख्नुहोस्” ट्याप गर्नुहोस्।</string>
     <string name="lent_paused_call">कल आएकाले रोकियो। अघि बढ्न “जारी राख्नुहोस्” ट्याप गर्नुहोस्।</string>
     <string name="lent_paused">रोकिएको: तपाईंले “जारी राख्नुहोस्” ट्याप नगरेसम्म फोन तपाईंको हो।</string>
+    <string name="hindsight_live_info">हरेक जवाफपछि, तपाईंको सन्देश र जवाफ सर्भरमा जान्छन्। बन्द: Buddy ले त्यसबाट मात्र पढ्छ।</string>
 </resources>

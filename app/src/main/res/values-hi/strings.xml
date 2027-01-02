@@ -3100,4 +3100,43 @@
     <string name="maint_gap">पिछली जाँच बहुत पहले हुई थी, इसलिए पता नहीं कि Buddy कितनी तेज़ी से बढ़ रहा है.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">पिछली जाँच</string>
+    <string name="memory_title">मेमोरी</string>
+    <string name="memory_row">Hindsight और सपना, दोनों बंद</string>
+    <string name="memory_intro">मेमोरी स्किल यहाँ कुछ किए बिना भी काम करती है: यह इस फ़ोन पर नोट रखती है। ये दोनों उसमें और जोड़ते हैं।</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">आपके अपने Hindsight सर्वर पर, एक चैट से दूसरी चैट तक की मेमोरी। आपके संदेश वहाँ भेजे जाते हैं ताकि उनसे जुड़ी बातें मिल सकें। इस फ़ोन पर मौजूद मॉडल वाली चैट में भी ऐसा होता है।</string>
+    <string name="hindsight_server">Hindsight सर्वर</string>
+    <string name="hindsight_server_info">इसके API का पता, जहाँ तक आपका फ़ोन पहुँच सके। Buddy सहेजने से पहले इसे आज़माता है।</string>
+    <string name="hindsight_bank">मेमोरी बैंक</string>
+    <string name="hindsight_bank_bad">बैंक के नाम में अक्षर, अंक, - और _ हो सकते हैं</string>
+    <string name="hindsight_save">आज़माकर सहेजें</string>
+    <string name="hindsight_trying">आज़माया जा रहा है…</string>
+    <string name="hindsight_failed">सहेजा नहीं गया। सर्वर ने कहा: %1$s</string>
+    <string name="hindsight_bad_key">वह यह API कुंजी स्वीकार नहीं करता</string>
+    <string name="hindsight_live">चैट करते हुए सहेजें</string>
+    <string name="hindsight_live_info">हर जवाब के बाद आपका संदेश और जवाब सर्वर पर जाते हैं। बंद: Buddy उससे सिर्फ़ पढ़ता है, और सपना वहाँ सहेजता है।</string>
+    <string name="hindsight_keeps">इनकॉग्निटो चैट, सूचनाओं के नियम और शेड्यूल किए गए संदेश वहाँ कभी नहीं जाते। Buddy में चैट हटाने से वह नहीं मिटता जो सर्वर उसमें से पहले ही याद रख चुका है।</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d जवाब सर्वर तक पहुँच होने का इंतज़ार कर रहा है।</item>
+        <item quantity="other">%1$d जवाब सर्वर तक पहुँच होने का इंतज़ार कर रहे हैं।</item>
+    </plurals>
+    <string name="hindsight_remove_title">अपना Hindsight सर्वर हटाएँ?</string>
+    <string name="hindsight_remove_info">Buddy उसका पता और कुंजी भूल जाता है। सर्वर को जो याद है, वह उसी पर रहता है।</string>
+    <string name="dream_title">सपना</string>
+    <string name="dream_info">रात में, जब फ़ोन चार्ज हो रहा हो और आप उसे इस्तेमाल न कर रहे हों, इस फ़ोन का एक मॉडल आपकी चैट में लिखी आपकी बातें पढ़ता है और आपके बारे में कोई स्थायी बात बताने वाली चीज़ें आपके ही शब्दों में रख लेता है।</string>
+    <string name="dream_failed">चालू नहीं हो सका: Android ने यह काम स्वीकार नहीं किया।</string>
+    <string name="dream_no_model">पहले “इस फ़ोन पर मॉडल” में कोई मॉडल डाउनलोड करें। Buddy के अपने इंजन वाले मॉडल इसके लिए बहुत बड़े हैं।</string>
+    <string name="dream_to_both">यह आपके Hindsight सर्वर पर सहेजता है, या सर्वर तक न पहुँच पाने पर मेमोरी स्किल के नोट में।</string>
+    <string name="dream_to_server">यह आपके Hindsight सर्वर पर सहेजता है। उस तक न पहुँच पाने पर किसी और रात फिर कोशिश करता है।</string>
+    <string name="dream_to_notes">यह इस फ़ोन पर मेमोरी स्किल के नोट में सहेजता है।</string>
+    <string name="dream_no_place">सहेजने की कोई जगह नहीं है: “स्किल” में मेमोरी स्किल चालू करें, या ऊपर Hindsight।</string>
+    <string name="dream_now">अभी सपना देखें</string>
+    <string name="dream_running">सपना देख रहा है…</string>
+    <string name="dream_last_none">पिछली बार: %1$s, याद रखने लायक कुछ नया नहीं।</string>
+    <plurals name="dream_last">
+        <item quantity="one">पिछली बार: %2$s, %1$d बात याद रखी।</item>
+        <item quantity="other">पिछली बार: %2$s, %1$d बातें याद रखीं।</item>
+    </plurals>
+    <string name="dream_error">जल्दी रुक गया: %1$s</string>
+    <string name="dream_odd">%1$s एक शब्द में जवाब नहीं देता, जैसा सपना को चाहिए। कोई और मॉडल चुनें।</string>
 </resources>

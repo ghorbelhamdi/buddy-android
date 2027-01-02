@@ -3944,4 +3944,51 @@
     <string name="maint_gap">The last check was too long ago to tell how fast Buddy grows.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Last check</string>
+    <!-- Settings → Memory: what Buddy may remember between chats. "Hindsight" is a product's name. "Dream" is Buddy's name for going through the chats at night. -->
+    <string name="memory_title">Memory</string>
+    <string name="memory_row">Hindsight and Dream, both off</string>
+    <string name="memory_intro">The Memory skill works without anything here: it keeps notes on this phone. These two add to it.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Memory between chats on your own Hindsight server. Your messages are sent there to find what fits them. That goes for chats with a model on this phone too.</string>
+    <string name="hindsight_server">Hindsight server</string>
+    <string name="hindsight_server_info">The address of its API, which your phone has to be able to reach. Buddy tries it before saving.</string>
+    <!-- Hindsight keeps memories in "banks", each separate from the others. -->
+    <string name="hindsight_bank">Memory bank</string>
+    <string name="hindsight_bank_bad">A bank\'s name can have letters, digits, - and _</string>
+    <string name="hindsight_save">Try and save</string>
+    <string name="hindsight_trying">Trying…</string>
+    <!-- %1$s: the reason, from the server or the phone -->
+    <string name="hindsight_failed">Not saved. The server said: %1$s</string>
+    <string name="hindsight_bad_key">It doesn\'t accept this API key</string>
+    <string name="hindsight_live">Save as you chat</string>
+    <string name="hindsight_live_info">After each answer, your message and the answer go to the server. Off: Buddy only reads from it, and Dream saves there.</string>
+    <string name="hindsight_keeps">Incognito chats, notification rules and scheduled messages never go there. Deleting a chat in Buddy doesn\'t delete what the server already remembers from it.</string>
+    <!-- Turns of chats that are on the phone until the server can be reached -->
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d answer waits until the server can be reached.</item>
+        <item quantity="other">%1$d answers wait until the server can be reached.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Remove your Hindsight server?</string>
+    <string name="hindsight_remove_info">Buddy forgets its address and key. What the server remembers stays on it.</string>
+    <string name="dream_title">Dream</string>
+    <string name="dream_info">At night, while the phone charges and you don\'t use it, a model on this phone reads what you wrote in your chats and keeps what says something lasting about you, in your own words.</string>
+    <string name="dream_failed">Couldn\'t turn it on: Android didn\'t accept the task.</string>
+    <string name="dream_no_model">Download a model first, in Models on this phone. The ones for Buddy\'s own engine are too big for this.</string>
+    <string name="dream_to_both">It saves to your Hindsight server, or to the Memory skill\'s notes when the server can\'t be reached.</string>
+    <string name="dream_to_server">It saves to your Hindsight server. When that can\'t be reached, it tries again another night.</string>
+    <string name="dream_to_notes">It saves to the Memory skill\'s notes on this phone.</string>
+    <string name="dream_no_place">There\'s nowhere to save to: turn on the Memory skill in Skills, or Hindsight above.</string>
+    <string name="dream_now">Dream now</string>
+    <string name="dream_running">Dreaming…</string>
+    <!-- %1$s: when, as "3 hours ago" -->
+    <string name="dream_last_none">Last time: %1$s, nothing new to remember.</string>
+    <!-- %1$d: how many facts it noted; %2$s: when, as "3 hours ago" -->
+    <plurals name="dream_last">
+        <item quantity="one">Last time: %2$s, %1$d thing remembered.</item>
+        <item quantity="other">Last time: %2$s, %1$d things remembered.</item>
+    </plurals>
+    <!-- %1$s: the reason, in the engine's words -->
+    <string name="dream_error">It stopped early: %1$s</string>
+    <!-- %1$s: the name of a model on this phone. Shown after dream_error. Dream asks it about each message; it is to answer with one word. -->
+    <string name="dream_odd">%1$s doesn\'t answer with one word, as Dream needs. Pick another model.</string>
 </resources>

@@ -3064,4 +3064,41 @@
     <string name="maint_gap">마지막 확인이 너무 오래전이라 얼마나 빨리 느는지 알 수 없어요.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">마지막 확인</string>
+    <string name="memory_title">메모리</string>
+    <string name="memory_row">Hindsight와 꿈꾸기, 둘 다 꺼짐</string>
+    <string name="memory_intro">메모리 스킬은 여기 설정 없이도 작동해요. 이 휴대폰에 메모를 남겨요. 아래 두 기능은 여기에 덧붙여 쓰는 거예요.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">내 Hindsight 서버에 두는 채팅 간 메모리예요. 어울리는 기억을 찾기 위해 메시지가 그곳으로 전송돼요. 이 휴대폰의 모델을 쓰는 채팅도 마찬가지예요.</string>
+    <string name="hindsight_server">Hindsight 서버</string>
+    <string name="hindsight_server_info">이 휴대폰에서 닿을 수 있는 API 주소예요. Buddy가 저장하기 전에 먼저 연결해 봐요.</string>
+    <string name="hindsight_bank">메모리 뱅크</string>
+    <string name="hindsight_bank_bad">뱅크 이름에는 글자, 숫자, -, _만 쓸 수 있어요</string>
+    <string name="hindsight_save">시험하고 저장</string>
+    <string name="hindsight_trying">시험 중…</string>
+    <string name="hindsight_failed">저장하지 못했어요. 서버 응답: %1$s</string>
+    <string name="hindsight_bad_key">이 API 키를 받아들이지 않아요</string>
+    <string name="hindsight_live">채팅하면서 저장</string>
+    <string name="hindsight_live_info">답변할 때마다 내 메시지와 답변이 서버로 가요. 꺼짐: Buddy는 읽기만 하고, 꿈꾸기가 거기에 저장해요.</string>
+    <string name="hindsight_keeps">시크릿 채팅, 알림 규칙, 예약된 메시지는 절대 가지 않아요. Buddy에서 채팅을 지워도 서버가 이미 기억한 내용은 지워지지 않아요.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="other">서버에 연결될 때까지 답변 %1$d개가 기다리고 있어요.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Hindsight 서버를 제거할까요?</string>
+    <string name="hindsight_remove_info">Buddy가 서버 주소와 키를 잊어요. 서버가 기억하고 있는 내용은 그대로 남아요.</string>
+    <string name="dream_title">꿈꾸기</string>
+    <string name="dream_info">밤에 휴대폰이 충전 중이고 쓰지 않을 때, 이 휴대폰의 모델이 채팅에 쓴 글을 읽고 나에 대해 오래 남길 만한 내용을 내가 쓴 말 그대로 적어 둬요.</string>
+    <string name="dream_failed">켤 수 없어요. Android가 작업을 받아들이지 않았어요.</string>
+    <string name="dream_no_model">먼저 ‘이 휴대폰의 모델’에서 모델을 내려받으세요. Buddy 자체 엔진용 모델은 이 작업에 너무 커요.</string>
+    <string name="dream_to_both">Hindsight 서버에 저장해요. 서버에 연결할 수 없을 때는 메모리 스킬의 메모에 저장해요.</string>
+    <string name="dream_to_server">Hindsight 서버에 저장해요. 연결할 수 없을 때는 다른 밤에 다시 시도해요.</string>
+    <string name="dream_to_notes">이 휴대폰에 있는 메모리 스킬의 메모에 저장해요.</string>
+    <string name="dream_no_place">저장할 곳이 없어요. 스킬에서 메모리 스킬을 켜거나 위의 Hindsight를 켜세요.</string>
+    <string name="dream_now">지금 꿈꾸기</string>
+    <string name="dream_running">꿈꾸는 중…</string>
+    <string name="dream_last_none">마지막 실행: %1$s, 새로 기억할 내용 없음.</string>
+    <plurals name="dream_last">
+        <item quantity="other">마지막 실행: %2$s, %1$d개 기억함.</item>
+    </plurals>
+    <string name="dream_error">중간에 멈췄어요: %1$s</string>
+    <string name="dream_odd">%1$s 모델이 꿈꾸기에 필요한 한 단어 답변을 하지 않아요. 다른 모델을 고르세요.</string>
 </resources>

@@ -143,15 +143,15 @@ Without *Nearby devices* a watch is no reason to run. While the user is adding a
 
 ## Data safety
 
-Play counts as "collected" what the app sends off the phone. Everything goes out encrypted, started by the user, to the AI service the user chose; the exception is a report, which comes to the developer. The daily look for newer versions of installed agents (npm, GitHub) sends no user data. Data the user sends to a service of their choice by their own action isn't "shared" in the form's sense.
+Play counts as "collected" what the app sends off the phone. Everything goes out encrypted, started by the user, to the AI service the user chose and, with Hindsight on, to the memory server whose address they entered; the exception is a report, which comes to the developer. The daily look for newer versions of installed agents (npm, GitHub) sends no user data. Data the user sends to a service of their choice by their own action isn't "shared" in the form's sense.
 
 - Does the app collect or share data: **yes**, collects. Shared: **no**.
-- Encrypted in transit: **yes**. (A model or speech server of the user's own on their network is their set-up; the policy says so.)
+- Encrypted in transit: **yes**. (A model, speech or Hindsight server of the user's own on their network is their set-up; the policy says so.)
 - Can users ask for deletion: **yes**, reports by email, and they are deleted after 90 days. Everything else is on the phone, and there are no accounts.
 
 | Data type | Collected | Required or optional | Purpose | Where in the app |
 |---|---|---|---|---|
-| Messages → other in-app messages | Yes | Required | App functionality | What the user writes to an agent; the text of notifications for rules and the notifications tool (optional); messages that show on the screen while an agent uses it (optional, only with an app connected that lends the screen) |
+| Messages → other in-app messages | Yes | Required | App functionality | What the user writes to an agent, with Hindsight on also the answers (optional, to the user's own server); the text of notifications for rules and the notifications tool (optional); messages that show on the screen while an agent uses it (optional, only with an app connected that lends the screen) |
 | App activity → other user-generated content | Yes | Optional | App functionality; for reports also fraud prevention, security and compliance | Files of a project an agent works on; the text on the screen, only with an app connected that lends it; a report: the reason, a note, the start of the reply and, only if switched on, of the user's message |
 | Location → precise and approximate | Yes | Optional | App functionality | The location tool, allowed on a card every time |
 | Photos and videos → photos | Yes | Optional | App functionality | Photos the user attaches or takes for an agent; pictures of the screen, only with an app connected that lends it |

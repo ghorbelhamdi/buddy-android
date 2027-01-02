@@ -3105,4 +3105,43 @@
     <string name="maint_gap">De laatste controle is te lang geleden om te zeggen hoe snel Buddy groeit.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Laatste controle</string>
+    <string name="memory_title">Geheugen</string>
+    <string name="memory_row">Hindsight en Dromen, allebei uit</string>
+    <string name="memory_intro">De skill Geheugen werkt ook zonder iets hier: die bewaart notities op deze telefoon. Deze twee vullen dat aan.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Geheugen tussen chats op je eigen Hindsight-server. Je berichten worden daarheen gestuurd om te vinden wat erbij past. Dat geldt ook voor chats met een model op deze telefoon.</string>
+    <string name="hindsight_server">Hindsight-server</string>
+    <string name="hindsight_server_info">Het adres van de API, dat je telefoon moet kunnen bereiken. Buddy probeert het voor het opslaan.</string>
+    <string name="hindsight_bank">Geheugenbank</string>
+    <string name="hindsight_bank_bad">De naam van een bank mag letters, cijfers, - en _ bevatten</string>
+    <string name="hindsight_save">Proberen en opslaan</string>
+    <string name="hindsight_trying">Proberen…</string>
+    <string name="hindsight_failed">Niet opgeslagen. De server zei: %1$s</string>
+    <string name="hindsight_bad_key">Deze API-sleutel wordt niet geaccepteerd</string>
+    <string name="hindsight_live">Opslaan tijdens het chatten</string>
+    <string name="hindsight_live_info">Na elk antwoord gaan je bericht en het antwoord naar de server. Uit: Buddy leest er alleen uit, en Dromen slaat er op.</string>
+    <string name="hindsight_keeps">Incognitochats, meldingsregels en geplande berichten gaan er nooit heen. Een chat in Buddy verwijderen wist niet wat de server er al van onthoudt.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d antwoord wacht tot de server bereikbaar is.</item>
+        <item quantity="other">%1$d antwoorden wachten tot de server bereikbaar is.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Je Hindsight-server verwijderen?</string>
+    <string name="hindsight_remove_info">Buddy vergeet het adres en de sleutel. Wat de server onthoudt, blijft erop staan.</string>
+    <string name="dream_title">Dromen</string>
+    <string name="dream_info">\'s Nachts, terwijl de telefoon oplaadt en je hem niet gebruikt, leest een model op deze telefoon wat je in je chats hebt geschreven en bewaart het, in je eigen woorden, wat iets blijvends over je zegt.</string>
+    <string name="dream_failed">Kan het niet aanzetten: Android accepteerde de taak niet.</string>
+    <string name="dream_no_model">Download eerst een model, in Modellen op deze telefoon. Die voor Buddy\'s eigen engine zijn hiervoor te groot.</string>
+    <string name="dream_to_both">Slaat op in je Hindsight-server, of in de notities van de skill Geheugen als de server niet bereikbaar is.</string>
+    <string name="dream_to_server">Slaat op in je Hindsight-server. Is die niet bereikbaar, dan wordt het een andere nacht opnieuw geprobeerd.</string>
+    <string name="dream_to_notes">Slaat op in de notities van de skill Geheugen op deze telefoon.</string>
+    <string name="dream_no_place">Er is geen plek om in op te slaan: zet de skill Geheugen aan in Skills, of Hindsight hierboven.</string>
+    <string name="dream_now">Nu dromen</string>
+    <string name="dream_running">Aan het dromen…</string>
+    <string name="dream_last_none">Laatste keer: %1$s, niets nieuws om te onthouden.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Laatste keer: %2$s, %1$d ding onthouden.</item>
+        <item quantity="other">Laatste keer: %2$s, %1$d dingen onthouden.</item>
+    </plurals>
+    <string name="dream_error">Voortijdig gestopt: %1$s</string>
+    <string name="dream_odd">%1$s antwoordt niet met één woord, zoals Dromen nodig heeft. Kies een ander model.</string>
 </resources>

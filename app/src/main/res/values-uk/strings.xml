@@ -3528,4 +3528,47 @@
     <string name="maint_gap">Остання перевірка була надто давно, щоб сказати, як швидко зростає Buddy.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Остання перевірка</string>
+    <string name="memory_title">Пам\'ять</string>
+    <string name="memory_row">Hindsight і «Сон» — обидва вимкнено</string>
+    <string name="memory_intro">Навичка «Пам\'ять» працює й без налаштувань нижче: вона зберігає нотатки на цьому телефоні. Ці дві можливості доповнюють її.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Пам\'ять між чатами на вашому сервері Hindsight. Ваші повідомлення надсилаються туди, щоб знаходити те, що до них підходить. Це стосується й чатів із моделлю на цьому телефоні.</string>
+    <string name="hindsight_server">Сервер Hindsight</string>
+    <string name="hindsight_server_info">Адреса його API, яка має бути доступна з цього телефона. Buddy перевірить її перед збереженням.</string>
+    <string name="hindsight_bank">Банк пам\'яті</string>
+    <string name="hindsight_bank_bad">У назві банку можуть бути лише літери, цифри, - і _</string>
+    <string name="hindsight_save">Перевірити й зберегти</string>
+    <string name="hindsight_trying">Перевірка…</string>
+    <string name="hindsight_failed">Не збережено. Сервер відповів: %1$s</string>
+    <string name="hindsight_bad_key">Він не приймає цей API-ключ</string>
+    <string name="hindsight_live">Зберігати під час чату</string>
+    <string name="hindsight_live_info">Після кожної відповіді ваше повідомлення та відповідь надсилаються на сервер. Вимкнено: Buddy лише читає з нього, а «Сон» зберігає туди.</string>
+    <string name="hindsight_keeps">Чати інкогніто, правила сповіщень і заплановані повідомлення туди ніколи не потрапляють. Видалення чату в Buddy не видаляє те, що сервер уже запам\'ятав із нього.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d відповідь чекає, доки сервер стане доступним.</item>
+        <item quantity="few">%1$d відповіді чекають, доки сервер стане доступним.</item>
+        <item quantity="many">%1$d відповідей чекають, доки сервер стане доступним.</item>
+        <item quantity="other">%1$d відповіді чекає, доки сервер стане доступним.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Вилучити ваш сервер Hindsight?</string>
+    <string name="hindsight_remove_info">Buddy забуде його адресу й ключ. Те, що сервер уже запам\'ятав, залишиться на ньому.</string>
+    <string name="dream_title">Сон</string>
+    <string name="dream_info">Уночі, поки телефон заряджається й ви ним не користуєтеся, модель на цьому телефоні читає, що ви писали в чатах, і зберігає вашими ж словами те, що варто пам\'ятати про вас надовго.</string>
+    <string name="dream_failed">Не вдалося ввімкнути: Android не прийняв завдання.</string>
+    <string name="dream_no_model">Спершу завантажте модель у розділі «Моделі на цьому телефоні». Моделі для власного рушія Buddy для цього завеликі.</string>
+    <string name="dream_to_both">Зберігає на ваш сервер Hindsight, а коли сервер недоступний — у нотатки навички «Пам\'ять».</string>
+    <string name="dream_to_server">Зберігає на ваш сервер Hindsight. Коли сервер недоступний, спробує знову іншої ночі.</string>
+    <string name="dream_to_notes">Зберігає в нотатки навички «Пам\'ять» на цьому телефоні.</string>
+    <string name="dream_no_place">Немає куди зберігати: увімкніть навичку «Пам\'ять» у розділі «Навички» або Hindsight вище.</string>
+    <string name="dream_now">Запустити «Сон»</string>
+    <string name="dream_running">Триває «Сон»…</string>
+    <string name="dream_last_none">Востаннє: %1$s, нічого нового для запам\'ятовування.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Востаннє: %2$s, запам\'ятано %1$d факт.</item>
+        <item quantity="few">Востаннє: %2$s, запам\'ятано %1$d факти.</item>
+        <item quantity="many">Востаннє: %2$s, запам\'ятано %1$d фактів.</item>
+        <item quantity="other">Востаннє: %2$s, запам\'ятано %1$d факту.</item>
+    </plurals>
+    <string name="dream_error">Зупинено завчасно: %1$s</string>
+    <string name="dream_odd">%1$s не відповідає одним словом, як потрібно «Сну». Виберіть іншу модель.</string>
 </resources>

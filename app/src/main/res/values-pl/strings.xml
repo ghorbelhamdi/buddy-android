@@ -3185,4 +3185,47 @@
     <string name="maint_gap">Ostatnie sprawdzenie było zbyt dawno, by ocenić, jak szybko rośnie Buddy.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Ostatnie sprawdzenie</string>
+    <string name="memory_title">Pamięć</string>
+    <string name="memory_row">Hindsight i Sen, oba wyłączone</string>
+    <string name="memory_intro">Skill Pamięć działa bez niczego tutaj: trzyma notatki na tym telefonie. Te dwie funkcje go uzupełniają.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Pamięć między czatami na twoim serwerze Hindsight. Twoje wiadomości są tam wysyłane, żeby znaleźć to, co do nich pasuje. Dotyczy to też czatów z modelem na tym telefonie.</string>
+    <string name="hindsight_server">Serwer Hindsight</string>
+    <string name="hindsight_server_info">Adres jego API, z którym telefon musi mieć połączenie. Buddy sprawdza go przed zapisaniem.</string>
+    <string name="hindsight_bank">Bank pamięci</string>
+    <string name="hindsight_bank_bad">Nazwa banku może zawierać litery, cyfry, - i _</string>
+    <string name="hindsight_save">Sprawdź i zapisz</string>
+    <string name="hindsight_trying">Sprawdzanie…</string>
+    <string name="hindsight_failed">Nie zapisano. Serwer odpowiedział: %1$s</string>
+    <string name="hindsight_bad_key">Nie przyjmuje tego klucza API</string>
+    <string name="hindsight_live">Zapisuj w trakcie czatu</string>
+    <string name="hindsight_live_info">Po każdej odpowiedzi twoja wiadomość i odpowiedź trafiają na serwer. Wyłączone: Buddy tylko z niego czyta, a Sen tam zapisuje.</string>
+    <string name="hindsight_keeps">Czaty incognito, reguły powiadomień i zaplanowane wiadomości nigdy tam nie trafiają. Usunięcie czatu w Buddy nie usuwa tego, co serwer już z niego zapamiętał.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d odpowiedź czeka, aż serwer będzie dostępny.</item>
+        <item quantity="few">%1$d odpowiedzi czekają, aż serwer będzie dostępny.</item>
+        <item quantity="many">%1$d odpowiedzi czeka, aż serwer będzie dostępny.</item>
+        <item quantity="other">%1$d odpowiedzi czeka, aż serwer będzie dostępny.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Usunąć twój serwer Hindsight?</string>
+    <string name="hindsight_remove_info">Buddy zapomni jego adres i klucz. To, co serwer pamięta, na nim zostaje.</string>
+    <string name="dream_title">Sen</string>
+    <string name="dream_info">W nocy, gdy telefon się ładuje i go nie używasz, model na tym telefonie czyta to, co piszesz w czatach, i zachowuje twoimi słowami to, co mówi o tobie coś trwałego.</string>
+    <string name="dream_failed">Nie udało się włączyć: Android nie przyjął zadania.</string>
+    <string name="dream_no_model">Najpierw pobierz model w sekcji Modele na tym telefonie. Te dla własnego silnika Buddy\'ego są do tego za duże.</string>
+    <string name="dream_to_both">Zapisuje na twoim serwerze Hindsight albo w notatkach skilla Pamięć, gdy serwer jest niedostępny.</string>
+    <string name="dream_to_server">Zapisuje na twoim serwerze Hindsight. Gdy jest niedostępny, próbuje znowu innej nocy.</string>
+    <string name="dream_to_notes">Zapisuje w notatkach skilla Pamięć na tym telefonie.</string>
+    <string name="dream_no_place">Nie ma gdzie zapisywać: włącz skill Pamięć w sekcji Skille albo Hindsight powyżej.</string>
+    <string name="dream_now">Śnij teraz</string>
+    <string name="dream_running">Śni…</string>
+    <string name="dream_last_none">Ostatnio: %1$s, nic nowego do zapamiętania.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Ostatnio: %2$s, zapamiętano %1$d rzecz.</item>
+        <item quantity="few">Ostatnio: %2$s, zapamiętano %1$d rzeczy.</item>
+        <item quantity="many">Ostatnio: %2$s, zapamiętano %1$d rzeczy.</item>
+        <item quantity="other">Ostatnio: %2$s, zapamiętano %1$d rzeczy.</item>
+    </plurals>
+    <string name="dream_error">Przerwano przed końcem: %1$s</string>
+    <string name="dream_odd">%1$s nie odpowiada jednym słowem, jak wymaga tego Sen. Wybierz inny model.</string>
 </resources>

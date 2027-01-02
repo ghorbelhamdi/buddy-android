@@ -2921,4 +2921,45 @@
     <string name="maint_gap">Poslední kontrola byla příliš dávno, takže nejde říct, jak rychle Buddy roste.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Poslední kontrola</string>
+    <string name="memory_title">Paměť</string>
+    <string name="memory_row">Hindsight a Snění, obojí vypnuto</string>
+    <string name="memory_intro">Dovednost Paměť funguje i bez čehokoli tady: ukládá poznámky do tohoto telefonu. Tyto dvě funkce ji doplňují.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Paměť mezi chaty na vašem vlastním serveru Hindsight. Vaše zprávy se tam posílají, aby se našlo, co se k nim hodí. Platí to i pro chaty s modelem na tomto telefonu.</string>
+    <string name="hindsight_server">Server Hindsight</string>
+    <string name="hindsight_server_info">Adresa jeho API, na kterou se váš telefon musí dostat. Buddy ji před uložením vyzkouší.</string>
+    <string name="hindsight_bank">Banka paměti</string>
+    <string name="hindsight_bank_bad">Název banky může obsahovat písmena, číslice, - a _</string>
+    <string name="hindsight_save">Vyzkoušet a uložit</string>
+    <string name="hindsight_trying">Zkouší se…</string>
+    <string name="hindsight_failed">Neuloženo. Server odpověděl: %1$s</string>
+    <string name="hindsight_bad_key">Tento klíč API nepřijímá</string>
+    <string name="hindsight_live">Ukládat během chatu</string>
+    <string name="hindsight_live_info">Po každé odpovědi se vaše zpráva i odpověď pošlou na server. Vypnuto: Buddy z něj jen čte a ukládá tam Snění.</string>
+    <string name="hindsight_keeps">Chaty v režimu inkognito, pravidla pro oznámení a naplánované zprávy se tam nikdy neposílají. Smazáním chatu v Buddym se nesmaže to, co si z něj server už pamatuje.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d odpověď čeká, až bude server dostupný.</item>
+        <item quantity="few">%1$d odpovědi čekají, až bude server dostupný.</item>
+        <item quantity="other">%1$d odpovědí čeká, až bude server dostupný.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Odebrat váš server Hindsight?</string>
+    <string name="hindsight_remove_info">Buddy zapomene jeho adresu i klíč. Co si server pamatuje, na něm zůstane.</string>
+    <string name="dream_title">Snění</string>
+    <string name="dream_info">V noci, když se telefon nabíjí a nepoužíváte ho, si model na tomto telefonu přečte, co jste psali v chatech, a vašimi slovy si uchová to, co o vás říká něco trvalého.</string>
+    <string name="dream_failed">Nepodařilo se zapnout: Android úlohu nepřijal.</string>
+    <string name="dream_no_model">Nejprve si stáhněte model v části Modely na tomto telefonu. Ty pro vlastní modul Buddyho jsou na to příliš velké.</string>
+    <string name="dream_to_both">Ukládá na váš server Hindsight, a když není dostupný, do poznámek dovednosti Paměť.</string>
+    <string name="dream_to_server">Ukládá na váš server Hindsight. Když není dostupný, zkusí to znovu jinou noc.</string>
+    <string name="dream_to_notes">Ukládá do poznámek dovednosti Paměť na tomto telefonu.</string>
+    <string name="dream_no_place">Není kam ukládat: zapněte dovednost Paměť v části Dovednosti, nebo Hindsight výše.</string>
+    <string name="dream_now">Snít teď</string>
+    <string name="dream_running">Sní…</string>
+    <string name="dream_last_none">Naposledy: %1$s, nic nového k zapamatování.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Naposledy: %2$s, zapamatována %1$d věc.</item>
+        <item quantity="few">Naposledy: %2$s, zapamatovány %1$d věci.</item>
+        <item quantity="other">Naposledy: %2$s, zapamatováno %1$d věcí.</item>
+    </plurals>
+    <string name="dream_error">Skončilo předčasně: %1$s</string>
+    <string name="dream_odd">%1$s neodpovídá jedním slovem, jak Snění potřebuje. Vyberte jiný model.</string>
 </resources>

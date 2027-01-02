@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">पॉज़ किया गया, क्योंकि आपने स्क्रीन छुई. आगे बढ़ने के लिए “जारी रखें” पर टैप करें.</string>
     <string name="lent_paused_call">कॉल की वजह से पॉज़ किया गया. आगे बढ़ने के लिए “जारी रखें” पर टैप करें.</string>
     <string name="lent_paused">पॉज़ किया गया: जब तक आप “जारी रखें” पर टैप नहीं करते, फ़ोन आपके हाथ में है.</string>
+    <string name="hindsight_live_info">हर जवाब के बाद आपका संदेश और जवाब सर्वर पर जाते हैं। बंद: Buddy उससे सिर्फ़ पढ़ता है।</string>
 </resources>

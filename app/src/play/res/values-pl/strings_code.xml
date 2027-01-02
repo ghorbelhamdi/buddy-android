@@ -111,4 +111,5 @@
     <string name="lent_paused_touch">Wstrzymano, bo dotknięto ekranu. Kliknij „Kontynuuj”, by wznowić.</string>
     <string name="lent_paused_call">Wstrzymano z powodu połączenia. Kliknij „Kontynuuj”, by wznowić.</string>
     <string name="lent_paused">Wstrzymano: telefon jest twój, dopóki nie klikniesz „Kontynuuj”.</string>
+    <string name="hindsight_live_info">Po każdej odpowiedzi twoja wiadomość i odpowiedź trafiają na serwer. Wyłączone: Buddy tylko z niego czyta.</string>
 </resources>

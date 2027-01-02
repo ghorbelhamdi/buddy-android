@@ -38,6 +38,15 @@ final class Sessions {
         boolean rule;
         /** A message the agent had scheduled for itself (schedule_message), not the user's words. Saved. */
         boolean byAgent;
+        /** Gone through for what to remember: by Dream, or sent to Hindsight with its answer. A copy of the chat keeps it. */
+        boolean dreamt;
+        /** Buddy's own line, sent as the user's by a tap (Continue, a team's start): not their words. Saved. */
+        boolean byBuddy;
+        /**
+         * A user's message: when it was written (ms since 1970). Saved. Below 0: not known (it is from before Buddy kept
+         * it), but not after -at, when its chat was last used then.
+         */
+        long at;
         /**
          * An error that ended the agent's run (its engine's, or Buddy giving up on it): what the agent said just before
          * it narrated a step it never got to, not an answer (a lite chat's history leaves it out). Saved.
@@ -640,6 +649,7 @@ final class Sessions {
             s.cut = true; // the chat says so, and offers the agent's own record of the start where there is one
         }
         s.updated = System.currentTimeMillis();
+        if (kind == Kind.USER) m.at = s.updated;
         if (kind == Kind.USER && s.title.isEmpty()) s.title = autoTitle(text, files);
         // keep most recently used first
         all.remove(s);
@@ -843,6 +853,9 @@ final class Sessions {
             if (m.scheduled) mo.put("s", true);
             if (m.rule) mo.put("r", true);
             if (m.byAgent) mo.put("ag", true);
+            if (m.dreamt) mo.put("dr", true);
+            if (m.byBuddy) mo.put("bb", true);
+            if (m.at != 0) mo.put("at", m.at);
             if (m.cut) mo.put("ct", true);
             if (m.edited) mo.put("e", true);
             if (m.notDone) mo.put("nd", true);
@@ -999,6 +1012,9 @@ final class Sessions {
             msg.scheduled = m.optBoolean("s");
             msg.rule = m.optBoolean("r");
             msg.byAgent = m.optBoolean("ag");
+            msg.dreamt = m.optBoolean("dr");
+            msg.byBuddy = m.optBoolean("bb");
+            if (msg.kind == Kind.USER) msg.at = m.optLong("at", -s.updated);
             msg.cut = m.optBoolean("ct");
             msg.edited = m.optBoolean("e");
             msg.notDone = m.optBoolean("nd");

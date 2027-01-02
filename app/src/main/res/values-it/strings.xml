@@ -3448,4 +3448,43 @@
     <string name="maint_gap">L\'ultimo controllo è troppo lontano per dire quanto in fretta cresce Buddy.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Ultimo controllo</string>
+    <string name="memory_title">Memoria</string>
+    <string name="memory_row">Hindsight e Sogno, entrambi disattivati</string>
+    <string name="memory_intro">La skill Memoria funziona anche senza impostare nulla qui: tiene appunti su questo telefono. Queste due funzioni la arricchiscono.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Memoria tra una chat e l\'altra sul tuo server Hindsight. I tuoi messaggi vengono inviati lì per trovare ciò che è pertinente. Vale anche per le chat con un modello su questo telefono.</string>
+    <string name="hindsight_server">Server Hindsight</string>
+    <string name="hindsight_server_info">L\'indirizzo della sua API, che il telefono deve poter raggiungere. Buddy lo prova prima di salvare.</string>
+    <string name="hindsight_bank">Banca di memoria</string>
+    <string name="hindsight_bank_bad">Il nome di una banca può contenere lettere, cifre, - e _</string>
+    <string name="hindsight_save">Prova e salva</string>
+    <string name="hindsight_trying">Prova in corso…</string>
+    <string name="hindsight_failed">Non salvato. Il server ha risposto: %1$s</string>
+    <string name="hindsight_bad_key">Non accetta questa chiave API</string>
+    <string name="hindsight_live">Salva mentre chatti</string>
+    <string name="hindsight_live_info">Dopo ogni risposta, il tuo messaggio e la risposta vanno al server. Se è disattivato, Buddy legge soltanto, e Sogno salva lì.</string>
+    <string name="hindsight_keeps">Le chat in incognito, le regole per le notifiche e i messaggi programmati non ci finiscono mai. Eliminare una chat in Buddy non elimina ciò che il server ne ricorda già.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="one">%1$d risposta aspetta che il server sia raggiungibile.</item>
+        <item quantity="other">%1$d risposte aspettano che il server sia raggiungibile.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Rimuovere il tuo server Hindsight?</string>
+    <string name="hindsight_remove_info">Buddy dimentica indirizzo e chiave. Ciò che il server ricorda rimane lì.</string>
+    <string name="dream_title">Sogno</string>
+    <string name="dream_info">Di notte, mentre il telefono è in carica e non lo usi, un modello su questo telefono legge ciò che hai scritto nelle chat e conserva, con parole tue, ciò che dice qualcosa di duraturo su di te.</string>
+    <string name="dream_failed">Impossibile attivarlo: Android non ha accettato l\'attività.</string>
+    <string name="dream_no_model">Prima scarica un modello, in Modelli su questo telefono. Quelli per il motore di Buddy sono troppo grandi per questo.</string>
+    <string name="dream_to_both">Salva sul tuo server Hindsight, o negli appunti della skill Memoria quando il server non è raggiungibile.</string>
+    <string name="dream_to_server">Salva sul tuo server Hindsight. Se non è raggiungibile, riprova un\'altra notte.</string>
+    <string name="dream_to_notes">Salva negli appunti della skill Memoria su questo telefono.</string>
+    <string name="dream_no_place">Non c\'è un posto dove salvare: attiva la skill Memoria in Skill, o Hindsight qui sopra.</string>
+    <string name="dream_now">Sogna ora</string>
+    <string name="dream_running">Sta sognando…</string>
+    <string name="dream_last_none">Ultima volta: %1$s, niente di nuovo da ricordare.</string>
+    <plurals name="dream_last">
+        <item quantity="one">Ultima volta: %2$s, %1$d cosa ricordata.</item>
+        <item quantity="other">Ultima volta: %2$s, %1$d cose ricordate.</item>
+    </plurals>
+    <string name="dream_error">Si è fermato prima della fine: %1$s</string>
+    <string name="dream_odd">%1$s non risponde con una sola parola, come serve a Sogno. Scegli un altro modello.</string>
 </resources>

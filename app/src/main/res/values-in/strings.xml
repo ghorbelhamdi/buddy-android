@@ -3412,4 +3412,41 @@
     <string name="maint_gap">Pemeriksaan terakhir sudah terlalu lama untuk mengetahui seberapa cepat Buddy membesar.</string>
     <!-- Before a date and the size Buddy had then: the last time it was measured. -->
     <string name="maint_read">Pemeriksaan terakhir</string>
+    <string name="memory_title">Memori</string>
+    <string name="memory_row">Hindsight dan Mimpi, keduanya nonaktif</string>
+    <string name="memory_intro">Skill Memori tetap bekerja tanpa apa pun di sini: skill ini menyimpan catatan di ponsel ini. Kedua fitur ini melengkapinya.</string>
+    <string name="hindsight_title">Hindsight</string>
+    <string name="hindsight_info">Memori antar-chat di server Hindsight Anda sendiri. Pesan Anda dikirim ke sana untuk menemukan hal yang relevan. Ini juga berlaku untuk chat dengan model di ponsel ini.</string>
+    <string name="hindsight_server">Server Hindsight</string>
+    <string name="hindsight_server_info">Alamat API-nya, yang harus bisa dijangkau ponsel Anda. Buddy akan mencobanya sebelum menyimpan.</string>
+    <string name="hindsight_bank">Bank memori</string>
+    <string name="hindsight_bank_bad">Nama bank hanya boleh berisi huruf, angka, -, dan _</string>
+    <string name="hindsight_save">Coba dan simpan</string>
+    <string name="hindsight_trying">Mencoba…</string>
+    <string name="hindsight_failed">Tidak tersimpan. Server menjawab: %1$s</string>
+    <string name="hindsight_bad_key">Kunci API ini tidak diterima</string>
+    <string name="hindsight_live">Simpan saat chat</string>
+    <string name="hindsight_live_info">Setelah setiap jawaban, pesan Anda dan jawabannya dikirim ke server. Nonaktif: Buddy hanya membacanya, dan Mimpi yang menyimpan ke sana.</string>
+    <string name="hindsight_keeps">Chat penyamaran, aturan notifikasi, dan pesan terjadwal tidak pernah dikirim ke sana. Menghapus chat di Buddy tidak menghapus hal yang sudah diingat server darinya.</string>
+    <plurals name="hindsight_waiting">
+        <item quantity="other">%1$d jawaban menunggu hingga server bisa dijangkau.</item>
+    </plurals>
+    <string name="hindsight_remove_title">Hapus server Hindsight Anda?</string>
+    <string name="hindsight_remove_info">Buddy melupakan alamat dan kuncinya. Yang diingat server tetap ada di sana.</string>
+    <string name="dream_title">Mimpi</string>
+    <string name="dream_info">Di malam hari, saat ponsel diisi daya dan tidak Anda pakai, model di ponsel ini membaca apa yang Anda tulis di chat dan menyimpan hal yang bertahan lama tentang Anda, dengan kata-kata Anda sendiri.</string>
+    <string name="dream_failed">Tidak bisa diaktifkan: Android tidak menerima tugasnya.</string>
+    <string name="dream_no_model">Unduh model terlebih dahulu di Model di ponsel ini. Model untuk mesin milik Buddy terlalu besar untuk ini.</string>
+    <string name="dream_to_both">Menyimpan ke server Hindsight Anda, atau ke catatan skill Memori saat server tidak bisa dijangkau.</string>
+    <string name="dream_to_server">Menyimpan ke server Hindsight Anda. Jika server tidak bisa dijangkau, akan dicoba lagi di malam lain.</string>
+    <string name="dream_to_notes">Menyimpan ke catatan skill Memori di ponsel ini.</string>
+    <string name="dream_no_place">Tidak ada tempat untuk menyimpan: aktifkan skill Memori di Skill, atau aktifkan Hindsight di atas.</string>
+    <string name="dream_now">Bermimpi sekarang</string>
+    <string name="dream_running">Sedang bermimpi…</string>
+    <string name="dream_last_none">Terakhir kali: %1$s, tidak ada hal baru untuk diingat.</string>
+    <plurals name="dream_last">
+        <item quantity="other">Terakhir kali: %2$s, %1$d hal diingat.</item>
+    </plurals>
+    <string name="dream_error">Berhenti lebih awal: %1$s</string>
+    <string name="dream_odd">%1$s tidak menjawab dengan satu kata, seperti yang dibutuhkan Mimpi. Pilih model lain.</string>
 </resources>

@@ -992,6 +992,7 @@ final class WebSettings {
         if (Linux.installed(c)) for (Skills.Skill skill : Skills.enabled(c)) skills.add("/" + skill.name);
         for (McpServers.S server : McpServers.all()) if (server.on) servers.add(server.id);
         row(t(R.string.skills_title), skills.isEmpty() ? t(R.string.skills_row_none) : String.join(" ", skills)).put("page", "skills");
+        phone(t(R.string.memory_title), MemoryActivity.state(c));
         row(t(R.string.mcp_title), servers.isEmpty() ? t(R.string.mcp_row_none) : String.join(", ", servers)).put("page", "servers");
         link(R.string.web_title, R.string.web_row, "devices");
         String url = WebDevices.url(c);

@@ -58,6 +58,8 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 | **Background browser** | Web pages in a browser inside Buddy, without taking over your screen, even while the phone is locked. Watch and use it live in the chat; it marks what you need to do (sign in, a captcha) and never types your passwords. |
 | **Routines** | "Save that as a routine": the steps of a task the agent did, run again in seconds from Settings, with blanks for what changes (a name, a time). Same checks and cards as the agent. |
 | **Memory** | "Remember this", and later chats know it. Off until you turn it on; plain text notes you can read, change and delete. |
+| **Hindsight** | Memory between all your chats, on a [Hindsight](https://github.com/vectorize-io/hindsight) server of your own. Optional, and off until you turn it on: [more](#memory-between-chats). |
+| **Dream** | At night, while the phone charges, a model on the phone goes through your chats and remembers what matters about you. Optional, and off until you turn it on: [more](#memory-between-chats). |
 | **On your computer** | Your chats, cards, files and the phone's screens in a browser on your computer, straight from the phone over Tailscale: no account, no server. Agents can also run commands on your computer over SSH, each one approved first. |
 | **On your watch** | Talk to Buddy from a Wear OS watch, follow a chat, stop it and answer its questions, over Bluetooth to your own phone. Get [buddy-watch.apk](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk); with Buddy Code, the watch app is also on Google Play, in a closed test: [how to set it up](docs/WATCH.md). |
 | **Files** | Browse Buddy's Linux, upload files of any size from the phone or your computer, and take out what agents made. Give a chat a project folder to work in. |
@@ -148,6 +150,22 @@ If you use Buddy, you don't need Buddy Code or Buddy MCP.
 
 What to expect, from tests on an RTX 2060 Super (8 GB): Qwen3 8B and Qwen3 4B handle simple one-step requests, like the battery level or the phone's status. Multi-step tasks on the screen are another matter: in a calculator test the 4B tapped the wrong buttons and then said it had worked. For real tasks, use a bigger model that's good at tool calling. The first answer of a chat takes longest, since the model first reads about 13k tokens of instructions and tool descriptions.
 
+## Memory between chats
+
+Three ways to have Buddy remember, each off until you turn it on. They work alone or together.
+
+| | What it does | Where it's kept |
+|---|---|---|
+| **Memory skill** | Remembers what you ask it to: "remember this" | Plain text notes on the phone |
+| **Hindsight** | Looks up what fits your message before the agent answers, and saves your chats as you go. Works with every agent, also in lite mode | A [Hindsight](https://github.com/vectorize-io/hindsight) server of your own |
+| **Dream** | Between 22:00 and 7:00, while the phone charges and you don't use it, a model on the phone picks out which of your messages say something lasting about you, and keeps them in your own words | Your Hindsight server, or the memory skill's notes when there is none or it can't be reached |
+
+**Set up Hindsight:** Settings → Tools and connections → **Memory**. Enter the server's address, a memory bank and its API key if it has one. The phone has to reach that address, on your home network or over a VPN such as Tailscale.
+
+**Set up Dream:** on the same page. It needs a model from **This phone** and either Hindsight or the memory skill. **Dream now** runs it at once. Small models pick wrongly now and then: in a test with 50 messages on a computer, Gemma 4 E2B found 20 of the 23 worth keeping and also kept 7 of the others; Qwen3.5 2B found 15 and kept 4.
+
+Hindsight and Dream never use incognito chats, and leave out lines that look like passwords, keys or card numbers (don't count on that for every secret). Deleting a chat in Buddy doesn't delete what your server remembers from it. More in the [guide](docs/GUIDE.md).
+
 ## Troubleshooting
 
 - **Accessibility is greyed out, or Android says access was denied:** [allow it in a few taps](docs/GUIDE.md#accessibility-is-greyed-out), with pictures and a short recording.
@@ -167,7 +185,7 @@ An accessibility service is powerful, so please read this.
 - **Buddy enforces the approvals, not the agent.** Messaging, shopping and money apps start on Ask first: Buddy itself stops on buttons like Send, Pay and Delete until you OK them.
 - **Prompt injection is the main risk.** A message or web page could try to give the agent orders. On-screen text is treated as content, and the approval card is the backstop, so read it.
 - **No passwords.** Buddy never types passwords, codes or payment details; it hands those to you.
-- **What leaves the phone:** only what the agent sends to its provider (Anthropic, OpenAI, Google, xAI, OpenCode's service or the provider you connected) to answer you.
+- **What leaves the phone:** only what the agent sends to its provider (Anthropic, OpenAI, Google, xAI, OpenCode's service or the provider you connected) to answer you. With Hindsight on, your messages also go to the server you entered, and so do the answers while **Save as you chat** is on.
 
 More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem? Please open a private security advisory instead of a public issue.
 

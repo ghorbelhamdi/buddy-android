@@ -184,6 +184,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".MemoryActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".SchedulesActivity"
             android:exported="false" />
 
@@ -306,6 +310,9 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+        <service android:name=".Dream"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true" />
         <service android:name=".Maintenance"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="true" />
