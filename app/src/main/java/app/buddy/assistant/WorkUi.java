@@ -342,6 +342,18 @@ final class WorkUi {
             return WorkView.has(w) || livePicture(w);
         }
 
+        /** Words of an older step without details that its line cuts (it shows six lines): a tap shows them all. */
+        private static boolean longWords(String s) {
+            return s.length() > 300 || s.split("\n", 8).length > 6;
+        }
+
+        /** A tap on it shows something: its panel, or in words what it asked and got (while it runs: what a member was told). */
+        static boolean opens(Sessions.Msg m) {
+            Work w = m.work;
+            if (w == null) return longWords(m.text.trim());
+            return visual(w) || !w.running || w.has("message");
+        }
+
         /** Its kept picture, finished (a tap shows it in the picture viewer). */
         private static java.io.File picture(Work w) {
             if (w == null || w.running) return null;
@@ -384,6 +396,15 @@ final class WorkUi {
                 TextView v = text(c, w.noPicture(), 13, w.failed || msg.notDone ? tint(0, true)[1] : MUTED);
                 more.addView(v, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                 String took = time(c, w.ms);
+                if (!took.isEmpty()) pair(R.string.work_took, took, TEXT);
+                return;
+            }
+            if (w == null) return; // (its line shows all its words while it is open)
+            if (w.has("message")) { // (told to a member of the team, whose answer is in the chat under its name)
+                whole(w.detail("message"));
+                String why = w.untold();
+                if (!why.isEmpty()) pair(R.string.work_came_back, why, tint(0, true)[1]);
+                String took = w.running ? "" : time(c, w.ms);
                 if (!took.isEmpty()) pair(R.string.work_took, took, TEXT);
                 return;
             }
@@ -454,9 +475,11 @@ final class WorkUi {
         }
 
         /** As its step is now; live: it is the run's running step (it opens by itself, once). */
-        void sync(boolean live) {
-            this.live = live;
+        void sync(boolean running) {
             Work w = msg.work;
+            // (one with nothing for the live panel, a member told something, opens its own details meanwhile)
+            boolean live = running && visual(w);
+            this.live = live;
             boolean failed = msg.notDone || w != null && w.failed, now = w != null && w.running;
             // (its screen or page is in the running card: nothing to open here until it is over)
             boolean still = livePicture(w) && !host.opensLive(w);
@@ -487,7 +510,7 @@ final class WorkUi {
                 said.setSpan(new android.text.style.ForegroundColorSpan(now ? ACCENT_TEXT : ink(w)), from, said.length(), 0);
             }
             title.setText(said);
-            title.setMaxLines(w == null ? 6 : 1);
+            title.setMaxLines(w != null ? 1 : opened || !longWords(s) ? Integer.MAX_VALUE : 6);
             sub.setText(below ? under : "");
             sub.setMaxLines(opened ? Integer.MAX_VALUE : 3);
             sub.setVisibility(below ? View.VISIBLE : View.GONE);
@@ -519,22 +542,23 @@ final class WorkUi {
             }
             boolean visual = visual(w);
             thumb.setVisibility(opened && visual ? View.GONE : f != null ? View.VISIBLE : waits ? View.INVISIBLE : View.GONE);
-            arrow.setVisibility(still ? View.INVISIBLE : View.VISIBLE);
+            boolean opens = !still && opens(msg), open = opened && opens;
+            arrow.setVisibility(opens ? View.VISIBLE : View.INVISIBLE);
             boolean shows = live ? host.liveShown() : opened;
             arrow.setImageResource(shows ? R.drawable.ms_expand_less : R.drawable.ms_expand_more);
             // open: its work in the panel; with nothing of that kind, what it asked and got (not while it runs)
-            boolean showPanel = opened && visual && !live && !still, showMore = opened && !visual && !now && !live;
+            boolean showPanel = opened && visual && !live && !still, showMore = open && w != null && !visual && !live;
             if (showPanel && failed && w.buddysPhone()) showMore = true; // show the reason with the picture too
             if (showPanel) paintPanel(w);
             else if (work != null) drop();
             panel.setVisibility(showPanel ? View.VISIBLE : View.GONE);
             if (showMore) details(w, s);
             more.setVisibility(showMore ? View.VISIBLE : View.GONE);
-            view.setBackground(opened ? rounded(c, CARD, 14) : null);
-            line.setForeground(still ? null : c.getDrawable(ripple(c, false)));
-            line.setClickable(!still);
+            view.setBackground(open ? rounded(c, CARD, 14) : null);
+            line.setForeground(opens ? c.getDrawable(ripple(c, false)) : null);
+            line.setClickable(opens);
             line.setContentDescription(s + (under.isEmpty() ? "" : ", " + under));
-            line.setStateDescription(still ? null : c.getString((live ? host.liveShown() : opened) ? R.string.work_details_open : R.string.work_details_closed));
+            line.setStateDescription(!opens ? null : c.getString((live ? host.liveShown() : opened) ? R.string.work_details_open : R.string.work_details_closed));
         }
 
         /** The panel as the step is now: its work view (made when it opens), sized, and its footer. */
@@ -768,16 +792,19 @@ final class WorkUi {
         final TextView view;
         private String drawn;
         private boolean live, whole;
+        /** The thoughts the user opened or closed: a chat drawn again shows them as they were. */
+        private static final java.util.Map<Sessions.Msg, Boolean> OPENED = new java.util.WeakHashMap<>();
 
         Thought(Context c, Sessions.Msg msg, Runnable copied) {
             this.msg = msg;
-            whole = Prefs.thinkingOpen(c);
+            Boolean was = OPENED.get(msg);
+            whole = was != null ? was : Prefs.thinkingOpen(c);
             view = text(c, "", 15, MUTED);
             view.setLineSpacing(0, 1.15f);
             view.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
             view.setEllipsize(android.text.TextUtils.TruncateAt.END);
             view.setOnClickListener(v -> {
-                whole = !whole;
+                OPENED.put(msg, whole = !whole);
                 drawn = null;
                 sync();
             });

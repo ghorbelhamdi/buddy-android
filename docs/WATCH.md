@@ -3,7 +3,7 @@
 **Buddy Watch** is a small app for your watch. Tap Buddy's face and say what you want, follow a chat while its agent works, stop it, and answer its questions, with the phone in your pocket. The agents run on the phone as before: the watch talks only to your own phone, over Bluetooth.
 
 - [Before you start](#before-you-start)
-- [Install it](#install-it)
+- [Install it](#install-it): [with Buddy Code, from Google Play](#with-buddy-code-google-play), or [with Buddy, the APK](#with-buddy-the-apk)
 - [Connect it](#connect-it)
 - [What you can do from the watch](#what-you-can-do-from-the-watch)
 - [What stays on the phone](#what-stays-on-the-phone)
@@ -16,15 +16,41 @@
 
 | | |
 |---|---|
-| **Watch** | Wear OS (Android Wear, as it was first called) with Android 6 or newer. It was tried on one watch: a first Moto 360 with Android 6. Any other is untested, and reports from newer watches are welcome. Watches with another system can't run it |
+| **Watch** | Wear OS (Android Wear, as it was first called) with Android 6 or newer. It was tried on two watches: a first Moto 360 with Android 6 and a Galaxy Watch 8 Classic, both with `buddy-watch.apk`. Any other is untested, and reports are welcome. Watches with another system can't run it |
 | **Phone** | Buddy or Buddy Code 3.1.0 or newer, with **Add a watch** on its Other devices page. The watch must be paired with this phone over Bluetooth |
-| **To install it** | [adb](https://developer.android.com/tools/releases/platform-tools), version 30 or newer, on a computer or [on the phone itself](#without-a-computer) |
+| **To install it** | With Buddy Code: Google Play on the watch. With Buddy: [adb](https://developer.android.com/tools/releases/platform-tools), version 30 or newer, on a computer or [on the phone itself](#without-a-computer) |
 
 ## Install it
 
-The same file, `buddy-watch.apk`, works with Buddy and with Buddy Code. It is called **Buddy** on the watch.
+Which one depends on the app on your phone:
 
-Download [`buddy-watch.apk`](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk) to the computer. It isn't on Google Play. Then, in the watch's **Settings → System → About** (on some watches **Settings → About**), tap **Build number** seven times, and in **Settings → Developer options**, turn on **ADB debugging**. On a Galaxy Watch, tap **Software version** five times instead, in **Settings → About watch → Software information**.
+| On your phone | On your watch |
+|---|---|
+| **Buddy**, from GitHub or F-Droid | `buddy-watch.apk` from GitHub: [with adb](#with-buddy-the-apk). It is called **Buddy** there |
+| **Buddy Code**, from Google Play | **Buddy Code**, from Google Play: [as a tester](#with-buddy-code-google-play) |
+
+They do the same. Keep only one of the two on the watch, unless you use both apps on the phone: each app on the phone knows only one app on a watch, and forgets the one before when you add another.
+
+### With Buddy Code: Google Play
+
+The watch app is in a closed test. The watch needs Google Play on it, so Wear OS 2 or newer.
+
+1. Join the [testers group](https://groups.google.com/g/buddy-code-testers) with the Google account that the watch's Play Store uses.
+2. Open the [test page](https://play.google.com/apps/testing/app.buddy.code) with that account and tap **Become a tester**. If you're in the test already, skip this.
+3. Update Buddy Code on the phone to 3.1.0 or newer.
+4. Install it in one of two ways:
+   - **On the phone,** open [Buddy Code's page](https://play.google.com/store/apps/details?id=app.buddy.code) in the Play Store, tap the arrow next to the button and tick your watch.
+   - **On the watch,** open **Play Store → Apps on your phone → Buddy Code** and tap **Install**.
+
+Searching in the Play Store doesn't find it while it is in a closed test. It can take a while to show after you joined.
+
+Updates come from Google Play. Now [connect it](#connect-it).
+
+No Google Play on the watch? The APK below works with Buddy Code too.
+
+### With Buddy: the APK
+
+Download [`buddy-watch.apk`](https://github.com/ghorbelhamdi/buddy-android/releases/latest/download/buddy-watch.apk) to the computer. Then, in the watch's **Settings → System → About** (on some watches **Settings → About**), tap **Build number** seven times, and in **Settings → Developer options**, turn on **ADB debugging**. On a Galaxy Watch, tap **Software version** five times instead, in **Settings → About watch → Software information**.
 
 **Watches with Wi-Fi debugging.** The watch and the computer must be on the same Wi-Fi: join it in the watch's own settings first. While a watch is connected to its phone, it may turn its Wi-Fi off. If its Developer options have **Turn off automatic Wi-Fi**, turn that on.
 
@@ -60,12 +86,14 @@ adb -s 127.0.0.1:4444 install buddy-watch.apk
 
 Turn ADB debugging off again.
 
-**To update it,** install the newer file the same way, with `install -r` in place of `install`. The connection and your settings stay. It can't look for updates itself.
+**To update the APK,** install the newer file the same way, with `install -r` in place of `install`. The connection and your settings stay. It can't look for updates itself.
+
+**To change from the APK to Google Play,** or back, choose **Forget this phone** in the app's settings on the watch, uninstall it, install the other one and connect it again. Android sees two different apps.
 
 ## Connect it
 
 1. **On the phone,** open Buddy or Buddy Code → **Settings → Tools and connections → Other devices** and tap **Add a watch**. Android may ask for *Nearby devices* and to turn on Bluetooth. You have three minutes, and leaving this page ends the try.
-2. **On the watch,** open Buddy and tap the phone button. Newer watches then ask for *Nearby devices*. If the watch knows several phones, pick yours.
+2. **On the watch,** open the app and tap the phone button. Newer watches then ask for *Nearby devices*. If the watch knows several phones, pick yours.
 3. **Compare the code.** Each shows six digits, and they must be the same. If they differ, tap **Deny** on the phone.
 4. **If they are the same,** tap **Approve** on the phone and the check mark (*Same code*) on the watch.
 

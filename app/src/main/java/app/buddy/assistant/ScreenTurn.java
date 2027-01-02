@@ -1,8 +1,10 @@
 package app.buddy.assistant;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -92,8 +94,81 @@ final class ScreenTurn {
         return open && (!offScreen || chat == null || waits.test(chat));
     }
 
+    // ------------------------------------------------------------------ back to its hidden screen
+
+    /**
+     * What an agent is told whose app the user sent back from their own screen to its hidden one: a tap meant for that
+     * app would land on whatever the user looks at now.
+     */
+    static final String MOVED = "MOVED: the user sent your app back from their own screen to your hidden background screen. "
+            + "Nothing was done. You work on that hidden screen again: call read_screen, then carry on with the task (open "
+            + "your app again if it isn't there).";
+
+    /** Chats (and outside sessions) whose app is on its way back now, and those not told of it yet. */
+    private static final Set<String> LEAVING = new HashSet<>(), UNTOLD = new HashSet<>();
+    /** How often each went back: a step that began before knows by it that it must not touch the phone's screen. */
+    private static final Map<String, Integer> MOVES = new HashMap<>();
+
+    /**
+     * Its app is to go back: from now on none of its steps touches the phone's screen (moving), and once those under way
+     * are over (busy) the app can go. left must follow.
+     */
+    static synchronized void leave(String key) {
+        LEAVING.add(key);
+    }
+
+    static synchronized boolean leaving(String key) {
+        return LEAVING.contains(key);
+    }
+
+    /** A step of it is under way on the phone's screen (one can wait for an approval). */
+    static synchronized boolean busy(String key) {
+        Use u = USES.get(key);
+        return u != null && u.steps > 0;
+    }
+
+    /** The app is back on the hidden screen (gone), or it stays where it was. */
+    static synchronized void left(String key, boolean gone) {
+        LEAVING.remove(key);
+        if (!gone) return;
+        MOVES.merge(key, 1, Integer::sum);
+        UNTOLD.add(key);
+        USES.remove(key); // (nobody waits for it any more)
+    }
+
+    /** Its step got the turn only after its app had gone: it has no claim on the screen. */
+    static synchronized void drop(String key) {
+        Use u = USES.get(key);
+        if (u != null && u.steps == 0) USES.remove(key);
+    }
+
+    /** Is anyone at work using the phone's screen: a step under way, or one not long ago? */
+    static synchronized boolean inUse(long now, Predicate<String> works) {
+        for (Map.Entry<String, Use> e : USES.entrySet()) {
+            Use u = e.getValue();
+            if ((u.steps > 0 || now - u.last < KEEP_MS) && works.test(e.getKey())) return true;
+        }
+        return false;
+    }
+
+    static synchronized int moves(String key) {
+        Integer n = MOVES.get(key);
+        return n == null ? 0 : n;
+    }
+
+    /** For a step that began when moves was that: its app is going back, or went. */
+    static synchronized boolean moving(String key, int moves) {
+        return LEAVING.contains(key) || moves(key) != moves;
+    }
+
+    /** Has its agent yet to hear that its app went back? Asked by the step that then says so (once). */
+    static synchronized boolean tell(String key) {
+        return UNTOLD.remove(key);
+    }
+
     /** A new run of the chat: what its last one did on the screen is over. */
     static synchronized void forget(String key) {
         USES.remove(key);
+        UNTOLD.remove(key);
     }
 }

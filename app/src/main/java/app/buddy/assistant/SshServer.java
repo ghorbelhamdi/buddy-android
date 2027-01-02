@@ -199,9 +199,10 @@ final class SshServer {
                 + "PermitRootLogin prohibit-password\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n"
                 + "AuthorizedKeysFile .ssh/authorized_keys\nAllowTcpForwarding yes\nPrintMotd no\nPidFile none\n"
                 + "Subsystem sftp internal-sftp\n"
-                // sessions get a fresh environment: Buddy's PATH (Claude Code lives in ~/.local/bin) and UTF-8
+                // sessions get a fresh environment: Buddy's PATH (Claude Code lives in ~/.local/bin) and UTF-8;
+                // Antigravity finds its sign-in only when told to keep to files (issue #254)
                 + "SetEnv PATH=/root/.local/bin:/root/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-                + " LANG=C.UTF-8 COLORTERM=truecolor\n", 0600);
+                + " LANG=C.UTF-8 COLORTERM=truecolor AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true\n", 0600);
     }
 
     /** A fresh one-time code for the Termux command: it lets one key in, within ten minutes. */

@@ -504,6 +504,37 @@ body{font-family:Roboto,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1
 .thought .summary{padding-inline:6px}
 .thought .inside{padding:0 16px 10px;white-space:pre-wrap}
 .step .inside{padding:0 10px 10px 38px}
+/* What an agent searched and read on the web: a line under its answer that opens the list. */
+.webline{background:var(--card);border-radius:22px;margin-top:2px}
+.webline>.summary{border-radius:22px;padding:6px 14px 6px 12px;flex-wrap:nowrap}
+.webline>.summary .grow{overflow-wrap:anywhere}
+.webline>.summary>svg:last-child,.webmore>.summary>svg:last-child{transform:rotate(180deg)}
+.webline>.summary[aria-expanded=true]>svg:last-child,.webmore>.summary[aria-expanded=true]>svg:last-child{transform:none}
+.webline>.inside{padding:12px 14px 14px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.webline+.acts{margin-top:0}
+.sites{display:flex;flex:none}
+.sites .site+.site{margin-inline-start:-5px;box-shadow:0 0 0 2px var(--card)}
+.site{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;font-size:12px;font-weight:600;line-height:1}
+.s0{background:#24361F;color:#A6D39B}.s1{background:#40222D;color:#F3A3BE}.s2{background:#43291E;color:#F0B49A}
+.s3{background:#3A3018;color:#E8C46A}.s4{background:#262D47;color:#9DB3FF}.s5{background:#1C3538;color:#7FCBD2}
+:root[data-tone=light] .s0{background:#DDF0D6;color:#2C6420}:root[data-tone=light] .s1{background:#FADFE8;color:#97305A}
+:root[data-tone=light] .s2{background:#FAE2D7;color:#8F431E}:root[data-tone=light] .s3{background:#F8E9C4;color:#7A5600}
+:root[data-tone=light] .s4{background:#DFE5FC;color:#3448A3}:root[data-tone=light] .s5{background:#D8EEF0;color:#12616A}
+.websearch{display:flex;align-items:flex-start;gap:10px;font-size:14px}
+.websearch>svg{flex:none;width:22px;color:var(--soft);margin-top:1px}
+.websearch b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.webpage{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 0;color:inherit;text-decoration:none;font-size:14px;border-radius:10px}
+.webpage .grow{min-width:0}
+.webpage .grow>span{display:block;overflow-wrap:anywhere}
+.webpage.small .grow>span:first-child{color:var(--soft);font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.webpage small,.webnote{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.webnote{margin-inline-start:32px}
+.webpage .reason,.webnote.reason{color:var(--err);font-size:13px;white-space:pre-wrap}
+.webmore>.summary{padding:6px 0;font-size:12px;color:var(--muted);margin-inline-start:32px;width:calc(100% - 32px)}
+.webmore pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-family:inherit;font-size:13px;color:var(--soft)}
+.linewhat .websays{white-space:normal;display:grid;gap:1px;padding:6px 0;line-height:1.35}
+.websays b{font-weight:600;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.websays small{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .thumb{width:44px;height:29px;object-fit:cover;object-position:top;border-radius:6px}
 .stepimage{max-height:250px;max-width:100%;display:block;cursor:zoom-in;border-radius:10px}
 .terminal,.fulltext{background:#0b0a09;color:#f3efe8;overflow:hidden;border-radius:12px}
@@ -1259,7 +1290,8 @@ async function show(id, match = -1) {
         if (open !== id) return;
         const hit = chatData.messages.find(m => m.i === match);
         if (hit) {
-          if (hit.fold != null) unfolded.add('done' + hit.fold);
+          // (a turn that searched the web has no card that would fold it again: only the message found shows)
+          if (hit.fold != null) unfolded.add(chatData.messages.find(m => m.i === hit.fold && !m.old)?.done ? 'done' + hit.fold : 'hit' + match);
           unfolded.add('u' + match);
           if (hit.fn) {
             const list = rows(chatData);
@@ -1448,7 +1480,7 @@ function clearSteps() {
 }
 
 function stepRow(r) {
-  if (r.k === 'thought') return disclosure('t' + r.at, 'thought',
+  if (r.k === 'thought') return disclosure('t' + (r.own ?? r.at), 'thought',
     [r.thinking ? el('span', {class: 'spin'}) : icon(I.auto_awesome, 17), el('span', {class: 'grow'}, r.title)],
     body => markdown(body, r.t), r.open);
   const url = '?id=' + encodeURIComponent(open) + '&index=' + r.at + '&at=' + encodeURIComponent(r.stamp);
@@ -1457,6 +1489,7 @@ function stepRow(r) {
     r.sub && !r.failed ? el('span', {class: 'muted'}, ' · ' + r.sub) : null),
     r.failed ? el('span', {class: 'reason'}, r.sub) : null);
   const label = [mark(r.kind), heading, thumb, el('small', {class: 'muted'}, r.time)];
+  if (r.opens === false) return el('div', {class: 'step' + (r.failed ? ' failed' : '')}, el('div', {class: 'summary'}, ...label));
   const data = which => {
     const k = which + url + ':' + r.stamp + ':' + r.version + ':' + r.title;
     if (!contents.has(k)) {
@@ -1504,15 +1537,81 @@ function rows(d) {
   const out = [], list = d.messages.map(m => ({...m, at:m.i}));
   for (let i = 0; i < list.length; i++) {
     const m = list[i];
-    if (m.done) out.push({k:'done', at:m.at, ...m.done});
-    if (m.fold != null && !unfolded.has('done' + m.fold)) continue;
+    if (m.done && !m.old) out.push({k:'done', at:m.at, ...m.done});
+    // a turn's search of the web: under its answer (row), or after its last row, also when that one isn't shown
+    const web = m.web && (m.k !== 'buddy' || m.fold != null) ? {k:'web', at:m.at, ...m.web} : null;
+    if (m.hide) { if (web) out.push(web); continue; }
+    if (web) {
+      if (m.fold == null || unfolded.has('hit' + m.at)) out.push(m);
+      out.push(web);
+      continue;
+    }
+    if (m.fold != null && !unfolded.has('done' + m.fold) && !unfolded.has('hit' + m.at)) continue;
     if (m.repeat) {
       out.push({k:'repeat', at:m.at, title:m.repeat, kind:m.kind, failed:m.failed});
-      if (!unfolded.has('repeat' + m.at)) { i += m.count - 1; continue; }
+      if (!unfolded.has('repeat' + m.at)) {
+        i += m.count - 1;
+        if (list[i] && list[i].web) out.push({k:'web', at:list[i].at, ...list[i].web});
+        continue;
+      }
     }
     out.push(m);
   }
   return out;
+}
+
+// the last list each line has shown, until a newer one has come: {line: items}
+const webShown = {};
+
+/** What a turn searched and read on the web, in a line that opens all of it (asked for only then). */
+function webLine(w) {
+  const label = [w.sites.length ? el('span', {class:'sites', 'aria-hidden':'true'}, ...w.sites.map(site)) : null,
+    el('span', {class:'grow'}, w.title, w.title && w.failed ? ' · ' : null, w.failed ? el('span', {class:'reason'}, w.failed) : null),
+    w.time ? el('small', {class:'muted'}, w.time) : null].filter(Boolean);
+  const id = 'web' + w.first, chat = open, key = 'web?id=' + encodeURIComponent(open) + '&index=' + w.first + '&at=' + encodeURIComponent(w.stamp) + '&web=1';
+  return disclosure(id, 'webline', label, async body => {
+    const old = webShown[key];
+    if (old) webItems(body, old, id);
+    else body.append(el('span', {class:'spin'}));
+    const now = key + ':' + w.v;
+    if (!contents.has(now)) {
+      for (const k of [...contents.keys()]) if (k.startsWith(key + ':')) contents.delete(k);
+      contents.set(now, api('/web/step' + key.slice(3)).catch(() => null)
+        .then(d => { if (!d || !d.items) contents.delete(now); return d; })); // (an answer without them isn't kept: asked again)
+    }
+    const d = await contents.get(now);
+    if (open !== chat) return;
+    if (d && d.items) {
+      const y = $('pane').scrollTop;
+      webItems(body, webShown[key] = d.items, id);
+      if (old) $('pane').scrollTop = y;
+    } else if (!old) body.replaceChildren(T.web_unchanged);
+  });
+}
+
+const site = s => el('span', {class:'site s' + (+s.c || 0), 'aria-hidden':'true'}, s.l);
+
+function webItems(body, items, id) {
+  body.replaceChildren(...items.map((x, i) => {
+    if (x.at != null) { // (another step of the turn: its own row, when the page has it)
+      const m = chatData.messages.find(m => m.i === x.at);
+      return m ? stepRow({...m, at:x.at}) : x.title ? el('div', {class:'webnote'}, x.title) : null;
+    }
+    if (x.said) { const b = el('div', {class:'buddy'}); markdown(b, x.said); return b; }
+    if (x.page) return webPage(x.page);
+    return el('div', {}, el('div', {class:'websearch'}, icon(I.search, 19), el('b', {dir:'auto'}, x.words), x.time ? el('small', {class:'muted'}, x.time) : null),
+      x.why ? el('div', {class:'webnote reason'}, x.why) : null, ...x.pages.map(webPage),
+      x.rest ? disclosure(id + 'rest' + i, 'webmore', [el('span', {class:'grow'}, x.rest)], b => b.append(...x.more.map(webPage))) : null,
+      x.note ? el('div', {class:'webnote'}, x.note) : null,
+      x.text ? disclosure(id + 'text' + i, 'webmore', [el('span', {class:'grow'}, x.came)], b => b.append(el('pre', {dir:'auto'}, x.text))) : null);
+  }).filter(Boolean));
+}
+
+/** A page: its title is the page's own word, so its real site always stands with it. Only http and https open. */
+function webPage(p) {
+  const inside = [site(p), el('span', {class:'grow'}, el('span', {dir:'auto'}, p.title), p.about ? el('small', {}, p.about) : null,
+    p.why ? el('span', {class:'reason'}, p.why) : null)], cls = 'webpage' + (p.large ? '' : ' small');
+  return /^https?:\/\//i.test(p.url) ? el('a', {class:cls, href:p.url, target:'_blank', rel:'noopener noreferrer'}, ...inside) : el('div', {class:cls}, ...inside);
 }
 
 function groupRow(r) {
@@ -1640,7 +1739,10 @@ function activity(d, a) {
     onclick: () => { if (e) { engineOpen = !engineOpen; activity(d,a); } else $('runbtn').click(); }},
     e ? el('span', {class:'ring',style:'--part:' + (e.phase === 'reading' ? e.percent : 100) + '%'},
       el('b',{},full && e.phase === 'reading' ? e.percent + '%' : '')) : el('span',{class:'spin'}),
+    !e && a.words ? el('span', {class:'grow websays'}, el('small', {}, a.label), el('b', {dir:'auto'}, a.words), // (a search of the web)
+      a.reading || a.found ? el('small', {}, [a.reading, a.found].filter(Boolean).join(' · ')) : null) :
     el('span',{class:'grow' + (e && e.note && !full ? ' warm' : '')},e ? full ? e.title : e.summary : a.line),
+    !e && a.words && a.ran ? el('small', {class:'muted'}, a.ran) : null,
     e ? icon(I.chev,20) : null);
   $('stopbtn').textContent = a.stop;
   $('runbtn').hidden = !d.running || !!e;
@@ -2043,6 +2145,8 @@ async function teamSetup(from, draft) {
         ag.value = m.agent;
         const mo = el('select', {'aria-label': m.name + '’s model', onchange: e => { m.model = e.target.value; draw(); }},
           ...(ms.models || []).map(x => x.heading ? el('option', {disabled: true}, '— ' + x.heading + ' —') : el('option', {value: x.id}, x.name)));
+        // (a model already picked that the list leaves out)
+        if (m.model && !(ms.models || []).some(x => x.id === m.model)) mo.append(el('option', {value: m.model}, m.model.replace(/^@[^/]*\//, '')));
         mo.value = m.model || '';
         // its effort, where its model has levels: a level the model lacks is dropped, and one never picked shows what
         // the member gets (the leader's, on the leader's agent and model)
@@ -2105,6 +2209,7 @@ function from(r, body) {
 
 function row(r, live) {
   if (r.k === 'step' || r.k === 'thought') return stepRow(r);
+  if (r.k === 'web') return webLine(r);
   if (r.k === 'done' || r.k === 'repeat') return groupRow(r);
   if (r.k === 'user' && editing && editing.chat === open && editing.at === r.at) return editor(r);
   if (r.k === 'user') {
@@ -2134,7 +2239,9 @@ function row(r, live) {
     const fs = msgFiles(r);
     if (fs) b.append(fs);
     const f = document.createDocumentFragment();
-    f.append(r.fn ? from(r, b) : b, el('div', {class: 'acts',hidden:r.fold != null},
+    f.append(r.fn ? from(r, b) : b);
+    if (r.web && r.fold == null) f.append(webLine(r.web));
+    f.append(el('div', {class: 'acts',hidden:r.fold != null},
       el('button', {'aria-label': T.chat_copy, title: T.chat_copy, onclick: e => copy(r.t, e.currentTarget)}, icon(I.copy, 18)),
       'speechSynthesis' in window ? el('button',{title:T.chat_read_reply,'aria-label':T.chat_read_reply,onclick:e => aloud(b.innerText,e.currentTarget)},icon(I.volume_up,18)) : null,
       el('button', {'aria-label': T.chat_quote, title: T.chat_quote, onclick: () => setQuote(r.t)}, icon(I.quote, 18)),
@@ -3167,7 +3274,10 @@ async function settingsForm(r) {
           const result = await agentModels(id);
           if (agent.value !== id) return;
           for (const m of result.models || []) if (m.id && !m.heading) model.append(new Option(m.name || m.id,m.id));
-          if (id === f.backend && f.model) model.value = f.model;
+          if (id === f.backend && f.model) { // (one the list leaves out stays the rule's)
+            if (![...model.options].some(o => o.value === f.model)) model.append(new Option(f.model.replace(/^@[^/]*\//,''),f.model));
+            model.value = f.model;
+          }
         }
         agent.onchange = models;
         models();
@@ -3759,7 +3869,8 @@ function showSample() {
     ['team','Review the field guide','codex','GPT-5.5','The maps and captions are nearly ready.'],
     ['reply','Goodbye in five languages','opencode','Qwen4 35B-A3B','Goodbye! ¡Adiós! Au revoir! Auf Wiedersehen! 再见！'],
     ['files','Organize my photos','pi',T.models_default,'I sorted the pictures into albums by date.'],
-    ['old','Shopping list','agy','Gemini','Apples, bread and coffee.']
+    ['old','Shopping list','agy','Gemini','Apples, bread and coffee.'],
+    ['moons','How many moons does Mars have?','claude-code','Sonnet 5.5','Mars has two moons, Phobos and Deimos.']
   ].map(([id,title,agent,model,preview],i) => ({id,title,agent,model,preview,updated:Date.now()-i*930000,
     running:i<5,waiting:i===2 || i===3,pinned:i===5,archived:i===7})).filter(c => caps.phoneControl || c.id !== 'clock');
   state = {chats};
@@ -3803,7 +3914,8 @@ function sample(path, body) {
     case '/web/options':
     case '/web/new': return {agents,models,auto:u.pathname === '/web/new',agent:u.searchParams.get('agent') || 'claude',model:'sonnet 5.5',dev:true,linux:true,canBackground:true,
       effort:'Auto',efforts:['Auto','Low','Med','High','XHigh','Max'].map(name => ({id:name,name}))};
-    case '/web/step': return {text:sampleSteps[+u.searchParams.get('index')] || 'Clock'};
+    case '/web/step': if (u.searchParams.get('web')) return {items:sampleWeb};
+      return {text:sampleSteps[+u.searchParams.get('index')] || 'Clock'};
     case '/web/run': return {running:true,cmd:'curl -I example.org',since:12,procs:[]};
     case '/web/devices': return {devices:[{name:'Home computer',me:true,seen:Date.now()}],computers:[]};
     case '/web/plans': return {exact:true,min:1,max:20,cap:5,bluetooth:true,location:true,
@@ -3832,7 +3944,7 @@ function sample(path, body) {
   if (id === 'notes') {
     d.messages.push({k:'thought',title:'Thought for 8 s',t:'I’ll check the two counts and save a short comparison.',fold:1,
       done:{title:'Done in 36 s',many:'5 steps',kinds:[0,3,2]}},
-      step(0,'Searched the web for “moons of Mars”','','5 s',{fold:1}),
+      step(0,'Read the notes','','5 s',{fold:1}),
       step(3,'Ran curl','','2 s',{fold:1,repeat:'Ran curl ×2',count:2}),
       step(3,'Ran curl','','1 s',{fold:1}),step(2,'Wrote mars.txt','+3','',{fold:1}),
       step(2,'Wrote jupiter.txt','+4','',{fold:1}),
@@ -3843,6 +3955,11 @@ function sample(path, body) {
       step(3,'Ran curl','The server took too long to respond.','8 s',{failed:true}),
       step(3,'Checked the files','2 files','1 s'),
       {...user('Please include the date, too.'),pending:'1',now:true});
+  } else if (id === 'moons') {
+    d.messages.push(step(0,'Searched the web for “moons of Mars”','','4 s',{fold:1,hide:true}),
+      step(0,'Opened example.org','example.org','3 s',{fold:1,hide:true}), step(3,'Ran curl','','2 s',{fold:1}),
+      {...reply(c.preview),web:{title:'2 searches, 1 page read',failed:'',time:'21 s',first:1,stamp:'1',v:'1',
+        sites:[{l:'E',c:4},{l:'M',c:1},{l:'S',c:0}]}});
   } else if (id === 'clock') {
     d.messages.push(step(4,'Opened Clock','Clock','6 s',{picture:true,live:true}),step(4,'Looked at the screen','Clock','',{picture:true}));
     d.activity = {line:'Reading',stop:T.chat_stop,engine:{phase:'reading',summary:'Reading · 46 tok/s · 52 °C',title:'Reading your request',
@@ -3860,6 +3977,11 @@ function sample(path, body) {
   d.messages.forEach((m,i) => m.i=i);
   return d;
 }
+const samplePage = (l,c,title,about,large) => ({l,c,title,about,large,url:'https://example.org/',why:''});
+const sampleWeb = [{words:'how many moons does Mars have',time:'4 s',why:'',note:'',text:'',came:'',rest:'example.com and 6 more',
+  pages:[samplePage('E',4,'Mars: a planet with two small moons','Read · example.org · 3 s',true),samplePage('M',1,'Phobos and Deimos','moons.example · linked in the answer')],
+  more:[samplePage('S',0,'The planets, one by one','example.com')]},{at:3,title:'Ran curl'},
+  {words:'when were Phobos and Deimos discovered',time:'2 s',why:'',note:'Nothing found',text:'',came:'',rest:'',pages:[],more:[]}];
 const sampleSteps = {2:'moons of Mars',3:'$ curl -I example.org\n\nHTTP 200',4:'$ curl -I example.org\n\nHTTP 200',
   5:'mars.txt\n+ Phobos\n+ Deimos',6:'jupiter.txt\n+ Europa\n+ Ganymede',10:'example.org',11:'$ curl example.org\n\nConnection timed out.',
   12:'$ ls -1 planets/\n\njupiter.txt\nmars.txt'};

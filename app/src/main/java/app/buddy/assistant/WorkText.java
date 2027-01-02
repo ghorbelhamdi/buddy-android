@@ -395,7 +395,7 @@ final class WorkText {
             SETS = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*=.*", Pattern.DOTALL);
     private static final Set<String> BEFORE = set("sudo", "time", "nohup", "env", "command", "exec", "nice", "stdbuf", "then", "do", "!"),
             QUIET = set("cd", "export", "set", "echo", "true", "sleep", "source", ".", "unset", "printf", "mkdir", "pushd", "popd", "trap", "umask", "wait", "test", "[", "pwd", "date", "which", "exit", "fi", "done", "for", "while", "if", "else", "read"),
-            GONE = set("rm", "rmdir", "mv"), MINOR = set("cp", "mv", "rm", "chmod", "touch", "ln", "rmdir", "install", "chown"),
+            TELLS = set("echo", "printf"), GONE = set("rm", "rmdir", "mv"), MINOR = set("cp", "mv", "rm", "chmod", "touch", "ln", "rmdir", "install", "chown"),
             SCRIPTS = set("bash", "sh", "zsh", "dash", "python", "python3", "node", "ruby", "perl", "php", "deno", "bun", "npx", "java"),
             TWO = set("git", "npm", "pnpm", "yarn", "gh", "cargo", "go", "docker", "pip", "pip3", "apk", "apt", "apt-get", "pkg", "brew", "uv", "poetry",
                     "kubectl", "terraform", "systemctl", "adb", "make", "gradle", "gradlew", "mvn", "dotnet", "flutter", "dart", "bundle", "composer", "conda"),
@@ -415,8 +415,9 @@ final class WorkText {
         boolean looks = true;
         for (List<List<String>> pipe : parts(c)) {
             List<String> w = words(pipe.get(0));
-            if (w.isEmpty() || QUIET.contains(base(w.get(0)))) continue;
-            Command one = one(w);
+            if (w.isEmpty()) continue;
+            Command one = TELLS.contains(base(w.get(0))) ? said(pipe) : QUIET.contains(base(w.get(0))) ? null : one(w);
+            if (one == null) continue;
             boolean ahead = true;
             for (int i = 1; i < pipe.size(); i++) {
                 List<String> p = words(pipe.get(i));
@@ -444,6 +445,17 @@ final class WorkText {
         return look != null ? look : new Command("run", minor);
     }
 
+    /** An echo or printf that writes a file, itself or through tee; null for one that only says something. */
+    private static Command said(List<List<String>> pipe) {
+        for (List<String> p : pipe) {
+            List<String> w = words(p);
+            if (w.isEmpty()) continue;
+            Command c = one(w);
+            if (c.kind.equals("write") && !c.name.contains("$")) return c; // (a variable's name says nothing to the user)
+        }
+        return null;
+    }
+
     private static String join(List<String> l) {
         return l.size() == 1 ? l.get(0) : l.get(0) + ", " + l.get(1) + (l.size() > 2 ? "…" : "");
     }
@@ -461,7 +473,10 @@ final class WorkText {
     private static Command one(List<String> w) {
         String p = base(w.get(0));
         List<String> args = new ArrayList<>();
-        for (int i = 1; i < w.size(); i++) if (!w.get(i).startsWith("-") && !w.get(i).matches("\\d*[<>].*|&>.*")) args.add(w.get(i));
+        for (int i = 1; i < w.size(); i++) {
+            if (w.get(i).matches("(\\d*|&)>>?")) i++; // (and the file after it)
+            else if (!w.get(i).startsWith("-") && !w.get(i).matches("\\d*[<>].*|&>.*")) args.add(w.get(i));
+        }
         boolean writes = false;
         String into = null;
         for (int i = 1; i < w.size(); i++) {
@@ -469,12 +484,12 @@ final class WorkText {
             if (!x.matches("1?>>?.*") || x.contains("/dev/null")) continue;
             String f = x.replaceFirst("^1?>>?", "");
             if (f.isEmpty() && i + 1 < w.size()) f = w.get(i + 1);
-            if (f.equals("/dev/null")) continue;
+            if (f.startsWith("/dev/") || f.startsWith("&")) continue; // (>&2 is no file, nor is the terminal)
             writes = true;
             into = f;
         }
-        if (writes && (p.equals("cat") || p.equals("tee")) && into != null && !into.isEmpty()) return new Command("write", clip(base(into)));
-        if (p.equals("tee") && !args.isEmpty()) return new Command("write", clip(base(args.get(0))));
+        if (writes && (p.equals("cat") || p.equals("tee") || TELLS.contains(p)) && into != null && !into.isEmpty()) return new Command("write", clip(base(into)));
+        if (p.equals("tee") && !args.isEmpty() && !args.get(0).startsWith("/dev/")) return new Command("write", clip(base(args.get(0))));
         if (p.equals("sed") && !args.isEmpty()) for (String x : w) if (x.startsWith("-i")) return new Command("write", clip(base(args.get(args.size() - 1))));
         if (MINOR.contains(p)) return new Command("minor", clip(p));
         if (!writes) {
@@ -566,6 +581,8 @@ final class WorkText {
                 }
             }
             if (x == '\'' || x == '"') {
+                // (a quoted ">>> Building" is a text, not a file to write to: set off from the signs of the shell)
+                if (!in && w.length() == 0 && (c.startsWith(">", i + 1) || c.startsWith("<", i + 1) || c.startsWith("1>", i + 1))) w.append(' ');
                 q = x;
                 in = true;
                 continue;
@@ -573,6 +590,7 @@ final class WorkText {
             if (x == '\\' && i + 1 < c.length()) {
                 char y = c.charAt(++i);
                 if (y != '\n') {
+                    if (!in && w.length() == 0 && (y == '>' || y == '<')) w.append(' ');
                     w.append(y);
                     in = true;
                 }

@@ -737,7 +737,7 @@ final class Ui {
      * A switch row whose short line is not the whole story: an (i) before the switch opens a sheet with the full text
      * (what it costs, what it opens up). A sentence the user must know before they turn it on belongs in the short line.
      */
-    static LinearLayout infoSwitchRow(Activity a, String title, String sub, String full, boolean on, Toggle l) {
+    static SwitchRow infoSwitchRow(Activity a, String title, String sub, String full, boolean on, Toggle l) {
         SwitchRow r = new SwitchRow(a, title, sub, on, l);
         r.addView(infoButton(a, title, full), 1);
         return r;
@@ -774,6 +774,7 @@ final class Ui {
     static final class SwitchRow extends LinearLayout {
         private final FrameLayout track;
         private final View knob;
+        private TextView line;
         private boolean on;
 
         private SwitchRow(Context c, String title, String sub, boolean on, Toggle l) {
@@ -784,9 +785,9 @@ final class Ui {
             LinearLayout texts = column(c);
             texts.addView(title(c, title, 15));
             if (sub != null && !sub.isEmpty()) {
-                TextView s = text(c, sub, 13, MUTED);
-                s.setPaddingRelative(0, dp(c, 2), dp(c, 12), 0);
-                texts.addView(s);
+                line = text(c, sub, 13, MUTED);
+                line.setPaddingRelative(0, dp(c, 2), dp(c, 12), 0);
+                texts.addView(line);
             }
             addView(texts, weight1());
             track = new FrameLayout(c);
@@ -810,6 +811,11 @@ final class Ui {
                     Gravity.CENTER_VERTICAL | (on ? Gravity.END : Gravity.START));
             kp.leftMargin = kp.rightMargin = dp(c, 4);
             knob.setLayoutParams(kp);
+        }
+
+        /** Another short line under the title of a row that has one (how it stands has changed). */
+        void line(int text) {
+            line.setText(text);
         }
 
         @Override
@@ -1240,7 +1246,7 @@ final class Ui {
         sheetTitle(c, title, sub);
         c.addView(new View(a), new LinearLayout.LayoutParams(1, dp(a, 8)));
         boolean known = false;
-        java.util.List<String[]> options = Models.options(backend, services);
+        java.util.List<String[]> options = Models.options(backend, services, current);
         Rows rows = new Rows(a, c, options.size(), 0);
         for (final String[] o : options) {
             if (o[0] == null) { // a service's models
@@ -2101,6 +2107,8 @@ final class Ui {
      */
     private static final class SheetBox extends LinearLayout {
         Dialog dialog;
+        /** How much of the screen's height it may take (see lowSheet). */
+        float share = 1;
         private final int slop;
         private float downX, downY;
         private boolean dragging;
@@ -2110,6 +2118,16 @@ final class Ui {
             super(c);
             setOrientation(VERTICAL);
             slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            if (share < 1) {
+                int most = (int) (getResources().getDisplayMetrics().heightPixels * share);
+                if (MeasureSpec.getMode(h) != MeasureSpec.UNSPECIFIED) most = Math.min(most, MeasureSpec.getSize(h));
+                h = MeasureSpec.makeMeasureSpec(most, MeasureSpec.AT_MOST);
+            }
+            super.onMeasure(w, h);
         }
 
         /** Does something under this point still have content above to scroll to? */
@@ -2264,6 +2282,34 @@ final class Ui {
         return bottomSheet(a, content, null);
     }
 
+    /** Keeps the sheet this content is in to a share of the screen's height, and fades what scrolls out of it. */
+    static void lowSheet(View content, float share) {
+        ScrollView scroll = (ScrollView) content.getParent();
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength(dp(content.getContext(), 24));
+        ((SheetBox) scroll.getParent()).share = share;
+    }
+
+    /** Buddy's face on its orange tile (the user's own picture, if one was picked). */
+    static FrameLayout faceTile(Context c, int sizeDp) {
+        FrameLayout tile = new FrameLayout(c);
+        tile.setBackgroundResource(R.drawable.header_ground);
+        tile.setClipToOutline(true);
+        tile.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getWidth() / 3f);
+            }
+        });
+        ImageView face = new ImageView(c);
+        Face.set(face, R.drawable.bubble_face);
+        int in = dp(c, Face.size(c, sizeDp * 3 / 4, sizeDp * 8 / 9));
+        tile.addView(face, new FrameLayout.LayoutParams(in, in, Gravity.CENTER));
+        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        tile.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        return tile;
+    }
+
     /**
      * A bottom sheet whose footer (its buttons, see sheetButtons) stays in sight under the content, which scrolls.
      * protect: agents can't touch the content nor the footer (see protect); each is marked, as neither is in the other.
@@ -2362,6 +2408,22 @@ final class Ui {
     }
 
     /**
+     * Starts a big download the user asked for (go); when it would go over mobile data, only after a question. what: what
+     * it is and how big. With no network at all it starts too, and says itself what is wrong (to Android that is a
+     * metered network as well). Only the user answers it: it may cost them money.
+     */
+    static void askMetered(Activity a, String what, String action, Runnable go) {
+        if (!metered(a)) go.run();
+        else confirmSheet(a, a.getString(R.string.onphone_metered_title), what, action, false, true, go);
+    }
+
+    /** What is downloaded now may cost the user: there is a network, and it counts what goes over it. */
+    static boolean metered(Context c) {
+        android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+        return cm != null && cm.getActiveNetwork() != null && cm.isActiveNetworkMetered();
+    }
+
+    /**
      * A sheet showing a long text someone else wrote (a message an agent scheduled), with one action: the text sits in
      * its own card, and long web addresses are shortened to "site/…/last part" links, since whole ones wrap into
      * ragged lines that are hard to read. "Close" leaves it as it is.
@@ -2445,12 +2507,15 @@ final class Ui {
 
     static final int NAV_CHATS = 0, NAV_SESSIONS = 1, NAV_SETTINGS = 2;
 
-    /** Chats · Sessions · Settings as a floating pill; the active item is a filled capsule with its label. */
+    /**
+     * Chats · Sessions · Settings, an icon over its name each, the active one filled; and New chat beside them, in the
+     * same place on all three screens (it lay over the last chat of the list as a floating button).
+     */
     static LinearLayout bottomNav(Activity a, int active, int sessionsBadge) {
         LinearLayout bar = row(a);
         bar.setGravity(Gravity.CENTER);
-        bar.setPaddingRelative(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
-        bar.setBackground(DARK ? rounded(a, NAV, 34) : outlined(a, NAV, 34, LINE, 1));
+        bar.setPaddingRelative(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5));
+        bar.setBackground(DARK ? rounded(a, NAV, 27) : outlined(a, NAV, 27, LINE, 1));
         bar.setElevation(dp(a, DARK ? 8 : 4));
         Object[][] items = {
                 {R.drawable.ms_chat_bubble, a.getString(R.string.ui_nav_chats), MainActivity.class},
@@ -2460,51 +2525,110 @@ final class Ui {
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
             boolean on = i == active;
-            LinearLayout it = row(a);
-            it.setGravity(Gravity.CENTER);
-            it.setPaddingRelative(dp(a, 8), 0, dp(a, 8), 0);
-            it.setMinimumHeight(dp(a, 56));
-            if (on) it.setBackground(rounded(a, Theme.withAlpha(ACCENT, 0x29), 28));
-            else it.setBackgroundResource(ripple(a, true));
-            FrameLayout iconBox = new FrameLayout(a);
-            iconBox.addView(icon(a, (Integer) items[i][0], on ? TEXT : MUTED, 20),
-                    new FrameLayout.LayoutParams(dp(a, 20), dp(a, 20), Gravity.CENTER));
-            it.addView(iconBox, new LinearLayout.LayoutParams(dp(a, 28), dp(a, 28)));
-            TextView label = single(text(a, (String) items[i][1], 14, on ? TEXT : MUTED));
-            label.setTypeface(sans(a, on ? 600 : 500));
-            label.setPaddingRelative(dp(a, 6), 0, 0, 0);
-            it.addView(label);
-            if (i == NAV_SESSIONS && sessionsBadge > 0) {
+            FrameLayout it = new FrameLayout(a);
+            LinearLayout in = column(a);
+            in.setGravity(Gravity.CENTER);
+            in.addView(icon(a, (Integer) items[i][0], on ? TEXT : MUTED, 22));
+            in.addView(navLabel(a, (String) items[i][1], on ? TEXT : MUTED, on ? 600 : 500, 12), navText(a));
+            it.addView(in, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            if (i == NAV_SESSIONS && sessionsBadge > 0) { // over the icon's corner
                 TextView b = text(a, String.valueOf(sessionsBadge), 11, ON_ACCENT);
+                b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11); // (a number in a small box: not with the font size)
                 b.setTypeface(sans(a, 700));
                 b.setGravity(Gravity.CENTER);
                 b.setMinWidth(dp(a, 18));
                 b.setBackground(rounded(a, ACCENT, 9));
                 b.setPaddingRelative(dp(a, 5), 0, dp(a, 5), 0);
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 18));
-                bp.setMarginStart(dp(a, 6));
+                FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 18),
+                        Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                bp.topMargin = dp(a, 3);
                 it.addView(b, bp);
+                b.setTranslationX(dp(a, rtl(a) ? -16 : 16));
             }
+            if (on) it.setBackground(rounded(a, Theme.withAlpha(ACCENT, 0x29), 22));
+            else it.setBackgroundResource(ripple(a, true));
             it.setSelected(on);
             it.setOnClickListener(v -> {
                 if (idx == active) return;
-                Intent in = new Intent(a, (Class<?>) items[idx][2]).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                Intent go = new Intent(a, (Class<?>) items[idx][2]).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
                 // Chats is the root: go back to it instead of stacking another copy
-                if (idx == NAV_CHATS) in.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                a.startActivity(in);
+                if (idx == NAV_CHATS) go.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                a.startActivity(go);
                 a.overridePendingTransition(0, 0);
                 if (!(a instanceof MainActivity)) a.finish();
             });
-            // its own text's width and an equal share of the rest, so a long word gets the room short ones leave
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(a, 56), 1);
-            if (i > 0) ip.setMarginStart(dp(a, 4));
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, dp(a, 56), 1);
+            if (i > 0) ip.setMarginStart(dp(a, 2));
             bar.addView(it, ip);
         }
+
+        LinearLayout fresh = column(a); // New chat; a long press: which agent, and where
+        fresh.setGravity(Gravity.CENTER);
+        fresh.setPaddingRelative(dp(a, 6), 0, dp(a, 6), 0);
+        fresh.setBackground(rounded(a, ACCENT, 27));
+        fresh.setElevation(dp(a, DARK ? 8 : 4));
+        fresh.addView(icon(a, R.drawable.ms_add, ON_ACCENT, 26));
+        String name = a.getString(R.string.main_new_chat);
+        TextView label = navLabel(a, name, ON_ACCENT, 600, 13);
+        LinearLayout.LayoutParams np = navText(a);
+        android.graphics.Paint ten = new android.graphics.Paint(label.getPaint());
+        ten.setTextSize(dp(a, 10));
+        if (name.trim().indexOf(' ') > 0 && ten.measureText(name) > dp(a, 74)) { // (a long translation: two lines)
+            label.setMaxLines(2);
+            np.height = dp(a, 28);
+        }
+        fresh.addView(label, np);
+        fresh.setContentDescription(name);
+        fresh.setOnClickListener(v -> newChat(a, false));
+        fresh.setOnLongClickListener(v -> {
+            newChat(a, true);
+            return true;
+        });
+
+        LinearLayout both = row(a);
+        both.addView(bar, weight1());
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(dp(a, 88), dp(a, 66));
+        fp.setMarginStart(dp(a, 8));
+        both.addView(fresh, fp);
         LinearLayout wrap = column(a);
         wrap.setBackgroundColor(BG);
         wrap.setPaddingRelative(dp(a, 16), dp(a, 8), dp(a, 16), dp(a, 14));
         wrap.setClipToPadding(false);
-        wrap.addView(bar, full());
+        both.setClipToPadding(false);
+        both.setClipChildren(false);
+        wrap.setClipChildren(false);
+        wrap.addView(both, full());
         return wrap;
+    }
+
+    /** A name in the bottom bar: one line, which shrinks when a translation or a large font doesn't fit. */
+    private static TextView navLabel(Context c, String name, int color, int weight, int maxSp) {
+        TextView t = text(c, name, maxSp, color);
+        t.setTypeface(sans(c, weight));
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(1);
+        // (down to 7dp, whatever the font size: its box doesn't grow with that)
+        t.setAutoSizeTextTypeUniformWithConfiguration(dp(c, 7), Math.max(dp(c, 8), Math.round(t.getTextSize())), 1,
+                TypedValue.COMPLEX_UNIT_PX);
+        return t;
+    }
+
+    /** (a height of its own: the shrinking needs both sides fixed) */
+    private static LinearLayout.LayoutParams navText(Context c) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 18));
+        p.topMargin = dp(c, 2);
+        return p;
+    }
+
+    /** New chat from the bottom bar: made by the chat list, which the other two screens go back to for it. */
+    private static void newChat(Activity a, boolean pick) {
+        if (a instanceof MainActivity) {
+            ((MainActivity) a).newChat(pick);
+            return;
+        }
+        a.startActivity(new Intent(a, MainActivity.class).putExtra(pick ? "pickChat" : "newChat", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        a.overridePendingTransition(0, 0);
+        a.finish();
     }
 }

@@ -197,6 +197,15 @@ final class Prefs {
         sp(c).edit().putBoolean("bg_fixed", on).apply();
     }
 
+    /** Buddy switched Wireless debugging on itself: it may switch it off again (see DebugLock.release). */
+    static boolean wirelessOurs(Context c) {
+        return sp(c).getBoolean("bg_wireless_ours", false);
+    }
+
+    static void setWirelessOurs(Context c, boolean ours) {
+        if (wirelessOurs(c) != ours) sp(c).edit().putBoolean("bg_wireless_ours", ours).apply();
+    }
+
     /** Background mode: Wireless debugging goes back on when the phone switches it off (see DebugLock). */
     static boolean debugLock(Context c) {
         return sp(c).getBoolean("debug_lock", true);
@@ -268,7 +277,20 @@ final class Prefs {
     }
 
     static void setPhoneControl(Context c, boolean on) {
-        sp(c).edit().putBoolean("phone_control_off", !on).putBoolean("a11y_wanted", on).remove("phone_control_off_listed").commit();
+        sp(c).edit().putBoolean("phone_control_off", !on).putBoolean("a11y_wanted", on).remove("phone_control_off_listed")
+                .remove("a11y_off_outside").commit();
+    }
+
+    /**
+     * Buddy's service was running and ended without an Off in Buddy: in Android's settings, or by the phone itself
+     * (issue #255). Buddy can't tell those apart, so it only says that it wasn't done here.
+     */
+    static boolean offOutside(Context c) {
+        return !accessWanted(c) && sp(c).getBoolean("a11y_off_outside", false);
+    }
+
+    static void setOffOutside(Context c, boolean on) {
+        if (sp(c).getBoolean("a11y_off_outside", false) != on) sp(c).edit().putBoolean("a11y_off_outside", on).commit();
     }
 
     /**
@@ -290,6 +312,85 @@ final class Prefs {
 
     static void setAccessRestoredAt(Context c, long at) {
         sp(c).edit().putLong("a11y_restored_at", at).apply();
+    }
+
+    /**
+     * "Apps that need Buddy off": their packages. Buddy switches itself off while one is open (Aside). Read at every change
+     * of the windows: what is kept, not a copy.
+     */
+    static java.util.Set<String> asideApps(Context c) {
+        return sp(c).getStringSet("aside_apps", java.util.Collections.emptySet());
+    }
+
+    static void setAsideApp(Context c, String pkg, boolean on) {
+        java.util.Set<String> s = new java.util.HashSet<>(asideApps(c));
+        if (on ? s.add(pkg) : s.remove(pkg)) sp(c).edit().putStringSet("aside_apps", s).apply();
+    }
+
+    /** USB debugging goes off with Buddy for them, where it surely comes back on (AsideRules.debugging). */
+    static boolean asideDebugging(Context c) {
+        return sp(c).getBoolean("aside_debug", false);
+    }
+
+    static void setAsideDebugging(Context c, boolean on) {
+        sp(c).edit().putBoolean("aside_debug", on).apply();
+    }
+
+    /**
+     * When Buddy comes back from such an app, in seconds: after the user left it, after it was closed, and with the screen
+     * off. The user's own, up to an hour; 0: right away.
+     */
+    static int asideLeft(Context c) {
+        return sp(c).getInt("aside_left", 120);
+    }
+
+    static int asideClosed(Context c) {
+        return sp(c).getInt("aside_closed", 10);
+    }
+
+    static int asideDark(Context c) {
+        return sp(c).getInt("aside_dark", 30);
+    }
+
+    /** key: the setting's name, as above. */
+    static void setAsideSeconds(Context c, String key, int seconds) {
+        sp(c).edit().putInt(key, Math.max(0, Math.min(3600, seconds))).apply();
+    }
+
+    /** Buddy is off for such an app now (AsideRules.Visit), or null. At once: Buddy's process may end right after. */
+    static String aside(Context c) {
+        return sp(c).getString("aside_now", null);
+    }
+
+    static void setAside(Context c, String visit) {
+        sp(c).edit().putString("aside_now", visit).commit();
+    }
+
+    /** Accessibility services the helper switched off for one and couldn't switch on again before it ended, or null. */
+    static String asideOwed(Context c) {
+        return sp(c).getString("aside_owed", null);
+    }
+
+    static void setAsideOwed(Context c, String services) {
+        if (!java.util.Objects.equals(asideOwed(c), services)) sp(c).edit().putString("aside_owed", services).apply();
+    }
+
+    /** Services of Buddy's other apps that went off with phone control, and come back with it (Aside.othersOff), or null. */
+    static String asideOffToo(Context c) {
+        return sp(c).getString("aside_off_too", null);
+    }
+
+    static void setAsideOffToo(Context c, String services) {
+        sp(c).edit().putString("aside_off_too", services).apply();
+    }
+
+    /** How long the last time took, for Check Buddy's report (English, without the app's name), or null. */
+    static String asideLast(Context c) {
+        return sp(c).getString("aside_last", null);
+    }
+
+    static void setAsideLast(Context c, String times) {
+        sp(c).edit().putString("aside_last", times).apply();
     }
 
     static int[] bubblePos(Context c) {
@@ -1357,6 +1458,18 @@ final class Prefs {
     }
 
     /** The rules screen's main switch: off pauses every rule. */
+    /**
+     * Buddy keeps its own service up also while phone control is on. That one's service is enough on most phones; some
+     * (Infinix, issue #248) freeze or close the app all the same once it isn't in front, and paired devices lose it.
+     */
+    static boolean staysUp(Context c) {
+        return !Edition.ON_DEMAND_SERVICE && sp(c).getBoolean("stays_up", false);
+    }
+
+    static void setStaysUp(Context c, boolean on) {
+        sp(c).edit().putBoolean("stays_up", on).apply();
+    }
+
     static boolean rulesOn(Context c) {
         return sp(c).getBoolean("rules_on", true);
     }

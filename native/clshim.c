@@ -22,6 +22,9 @@
  *  - clGetKernelSubGroupInfo's error is tolerated (two mamba2 ssm_scan
  *    kernels are dropped); we try clGetKernelSubGroupInfoKHR first.
  *
+ * Beside the functions b12800 imports it has the three more that builds up to b13842 (2026-12-30) do, as the user can
+ * pick a newer one (EngineVersion).
+ *
  * Build (NDK; Termux clang works too but adds a Termux RUNPATH, see build.sh):
  *   $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang \
  *     -O2 -fPIC -shared -fvisibility=hidden -Wall -Wextra \
@@ -60,6 +63,7 @@ typedef cl_ulong cl_mem_properties;
 #define CL_INVALID_OPERATION (-59)
 #define CL_INVALID_PROPERTY (-64)
 #define CL_PLATFORM_NOT_FOUND_KHR (-1001)
+#define CL_QUEUE_PROPERTIES 0x1093
 
 #define EXPORT __attribute__((visibility("default")))
 
@@ -68,7 +72,8 @@ static pthread_once_t g_once = PTHREAD_ONCE_INIT;
 
 #define CL_FUNCS(X)                                                            \
     X(clBuildProgram) X(clCreateBuffer) X(clCreateBufferWithProperties)        \
-    X(clCreateCommandQueue) X(clCreateContext) X(clCreateImage)                \
+    X(clCreateCommandQueue) X(clCreateCommandQueueWithProperties)              \
+    X(clCreateContext) X(clCreateImage)                                        \
     X(clCreateKernel) X(clCreateProgramWithBinary)                             \
     X(clCreateProgramWithSource) X(clCreateSubBuffer)                          \
     X(clEnqueueBarrierWithWaitList) X(clEnqueueCopyBuffer)                     \
@@ -76,9 +81,11 @@ static pthread_once_t g_once = PTHREAD_ONCE_INIT;
     X(clEnqueueMarkerWithWaitList) X(clEnqueueNDRangeKernel)                   \
     X(clEnqueueReadBuffer) X(clEnqueueUnmapMemObject) X(clEnqueueWriteBuffer)  \
     X(clFinish) X(clFlush) X(clGetDeviceIDs) X(clGetDeviceInfo)                \
+    X(clGetExtensionFunctionAddressForPlatform)                                \
     X(clGetKernelSubGroupInfo) X(clGetKernelSubGroupInfoKHR)                   \
     X(clGetKernelWorkGroupInfo) X(clGetPlatformIDs) X(clGetPlatformInfo)       \
-    X(clGetProgramBuildInfo) X(clGetProgramInfo) X(clReleaseEvent)             \
+    X(clGetProgramBuildInfo) X(clGetProgramInfo)                               \
+    X(clReleaseCommandQueue) X(clReleaseEvent)                                 \
     X(clReleaseKernel) X(clReleaseMemObject) X(clReleaseProgram)               \
     X(clSetKernelArg) X(clWaitForEvents)
 
@@ -187,6 +194,25 @@ FWD_OBJ(cl_command_queue, clCreateCommandQueue,
         (cl_context context, cl_device_id device, cl_bitfield properties, cl_int *errcode_ret),
         (context, device, properties, errcode_ret))
 
+/* OpenCL 2.0's way to make a queue (llama.cpp's builds after b12800 ask for a recordable one with it). */
+EXPORT cl_command_queue clCreateCommandQueueWithProperties(cl_context context, cl_device_id device,
+                                                           const cl_ulong *properties, cl_int *errcode_ret) {
+    INIT();
+    if (p_clCreateCommandQueueWithProperties)
+        return ((cl_command_queue(*)(cl_context, cl_device_id, const cl_ulong *, cl_int *))
+                    p_clCreateCommandQueueWithProperties)(context, device, properties, errcode_ret);
+    /* An older driver: the older call takes the plain properties; anything else is unsupported. */
+    cl_bitfield plain = 0;
+    for (const cl_ulong *p = properties; p && *p; p += 2) {
+        if (*p != CL_QUEUE_PROPERTIES) {
+            if (errcode_ret) *errcode_ret = CL_INVALID_PROPERTY;
+            return NULL;
+        }
+        plain = p[1];
+    }
+    return clCreateCommandQueue(context, device, plain, errcode_ret);
+}
+
 FWD_OBJ(cl_context, clCreateContext,
         (const cl_context_properties *properties, cl_uint num_devices, const cl_device_id *devices,
          void (*pfn_notify)(const char *, const void *, size_t, void *), void *user_data,
@@ -287,6 +313,13 @@ EXPORT cl_int clGetDeviceInfo(cl_device_id device, cl_uint param_name, size_t pa
     return r;
 }
 
+/* NULL is the answer for a function a platform doesn't have. */
+EXPORT void *clGetExtensionFunctionAddressForPlatform(cl_platform_id platform, const char *name) {
+    INIT();
+    if (!p_clGetExtensionFunctionAddressForPlatform) return NULL;
+    return ((void *(*)(cl_platform_id, const char *))p_clGetExtensionFunctionAddressForPlatform)(platform, name);
+}
+
 #ifndef CLSHIM_OMIT_NEW
 EXPORT cl_int clGetKernelSubGroupInfo(cl_kernel kernel, cl_device_id device, cl_uint param_name,
                                       size_t input_value_size, const void *input_value,
@@ -336,6 +369,7 @@ FWD_INT(clGetProgramInfo,
         (cl_program p, cl_uint name, size_t size, void *value, size_t *size_ret),
         (p, name, size, value, size_ret))
 
+FWD_INT(clReleaseCommandQueue, (cl_command_queue q), (q))
 FWD_INT(clReleaseEvent, (cl_event e), (e))
 FWD_INT(clReleaseKernel, (cl_kernel k), (k))
 FWD_INT(clReleaseMemObject, (cl_mem m), (m))

@@ -678,7 +678,7 @@
     <string name="hub_still_reading_local">Still reading… A model on your own computer can take a few minutes, mostly for the first answer.</string>
     <string name="hub_model_silent">The model didn\'t answer. It may be busy: try again, or pick another model for this chat.</string>
     <string name="hub_helper_gone">This run was cut off: the helper that runs the agent in Buddy\'s Linux stopped. Send your message again.</string>
-    <string name="hub_helper_killed">Android ended the agent\'s processes. Some phones stop an app\'s background processes when there are many of them, for example with several sub-agents. To let them run: Settings → System → Developer options → Disable child process restrictions.</string>
+    <string name="hub_helper_killed">Android ended the agent\'s processes. Some phones stop an app\'s background processes when there are many of them, for example with several sub-agents. To let them run: Developer options → Disable child process restrictions.</string>
     <!-- Status after the user taps Stop. -->
     <string name="hub_stopping">Stopping…</string>
     <!-- Note after the task was stopped. -->
@@ -1258,6 +1258,8 @@
     <string name="setup_mirror">Download server</string>
     <string name="setup_mirror_default">Default</string>
     <string name="setup_mirror_info">Where Buddy\'s Linux, its packages and the agents installed with npm (Codex, OpenCode) are downloaded from. Leave it on Default unless installs fail or crawl where you are. With another server, Buddy\'s Linux also asks your network\'s own DNS servers.</string>
+    <!-- After setup_mirror_info, and under the models. USTC, TUNA and Aliyun are servers to pick there; ModelScope and Hugging Face are websites. -->
+    <string name="setup_mirror_models">With USTC, TUNA or Aliyun, the models for this phone come from ModelScope where it has the same files, otherwise from Hugging Face.</string>
     <string name="setup_mirror_default_sub">Alpine\'s and npm\'s own servers</string>
     <string name="setup_mirror_china">Mainland China</string>
     <string name="setup_mirror_russia">Russia</string>
@@ -2083,10 +2085,6 @@
     <!-- %1$s = file name(s), comma-separated. -->
     <string name="share_linux_text">%1$s: more than the 25 MB an attachment can be. Send it straight to this chat\'s folder in Buddy\'s Linux instead? The agent gets its path, for tools like unzip.</string>
     <string name="share_linux_send">Send to Linux</string>
-    <string name="usage_five">5-hour %1$d%% · resets %2$s</string>
-    <string name="usage_week">weekly %1$d%% · resets %2$s</string>
-    <string name="usage_five_short">5h %1$d%%</string>
-    <string name="usage_week_short">week %1$d%%</string>
     <string name="usage_warn_five">You\'ve used %1$d%% of your plan\'s 5-hour limit. It resets at %2$s.</string>
     <string name="usage_warn_week">You\'ve used %1$d%% of your plan\'s weekly limit. It resets %2$s.</string>
     <string name="usage_window_five">5-hour window: %1$d%% left</string>
@@ -2305,19 +2303,26 @@
     <string name="github_sign_out_text">git and the GitHub CLI in Buddy\'s Linux lose access to your account.</string>
     <string name="backup_title">Backup and move</string>
     <string name="backup_row">Your chats and settings in one file</string>
-    <!-- %1$s: a day, as "20 December". Then: %1$s: a size, as "412 MB". -->
+    <!-- %1$s: a day, as "20 December". -->
     <string name="backup_last">Last backup: %1$s</string>
-    <string name="backup_last_where">%1$s in Downloads/Buddy</string>
-    <!-- Two short lists on the Backup screen: what a backup has in it, and what it has not. -->
+    <!-- The Backup screen's first two lines, then two short lists: what a backup has in it, and what it has not. -->
+    <string name="backup_lead">One file, saved in Downloads/Buddy.</string>
+    <string name="backup_lead_where">Restore it here or on another phone.</string>
     <string name="backup_has">In the backup</string>
-    <string name="backup_has_chats">Chats, pictures and settings</string>
-    <string name="backup_has_rules">Rules and skills</string>
-    <string name="backup_has_agents">The agents\' projects and records</string>
+    <string name="backup_pictures">Pictures</string>
+    <string name="backup_projects">The agents\' projects</string>
+    <string name="backup_kept">What agents keep of each conversation</string>
     <string name="backup_has_not">Not in it</string>
-    <string name="backup_not_keys">Sign-ins and API keys: sign in again after a restore</string>
-    <string name="backup_not_builds">Build folders of your projects</string>
+    <string name="backup_signins">Sign-ins</string>
+    <string name="backup_signins_again">Sign in again after a restore</string>
+    <string name="backup_keys_again">Add them again after a restore</string>
+    <string name="backup_builds">Build folders</string>
+    <string name="backup_builds_out">Left out of projects</string>
     <string name="backup_intro">Saves your chats, settings, rules, pictures, skills, the agents\' projects and what they keep of each conversation into one file in Downloads/Buddy. Restore it here or on another phone.</string>
     <string name="backup_left_out">Sign-ins and API keys aren\'t in it: sign in again and add your keys after a restore. Projects leave out their build folders.</string>
+    <!-- Only shown where Hermes (an agent) is installed, below what isn't in a backup. -->
+    <string name="backup_hermes">Hermes\'s own memory, skills and chat records aren\'t in the backup. Your chats with Hermes are: when you next write in one after a restore, Buddy tells Hermes what was said in that chat.</string>
+    <string name="backup_passwords">Passwords and keys in your projects\' files are in it: share it only with people you trust.</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_restore">Restore from a backup</string>
     <string name="backup_restore_short">Replaces the chats and settings on this phone</string>
@@ -2349,6 +2354,8 @@
     <string name="chat_context_help">When it fills up, %1$s summarizes the older messages on its own to make room.</string>
     <string name="chat_context_compact">Compact now</string>
     <string name="hub_compacting">Compacting the conversation…</string>
+    <!-- %1$d of %2$d = which try; %3$s = the agent's own word for what failed, in English, and the server's number: "overloaded, 529". -->
+    <string name="hub_trying_again">Trying again (%1$d of %2$d): %3$s</string>
     <string name="hub_compacted">Conversation compacted: %1$s → %2$s tokens</string>
     <string name="signin_api_models_none">The service didn\'t list any models.</string>
     <string name="setup_step_signin_api_key">You can also use an API key: tap Sign in.</string>
@@ -2385,9 +2392,7 @@
     <string name="onphone_dev_gpu">GPU</string>
     <string name="onphone_dev_cpu">CPU</string>
     <string name="onphone_runs_on_info">Auto takes the fastest that starts: the NPU, then the GPU, then the CPU.</string>
-    <string name="onphone_auto_sub">Takes the fastest that starts</string>
     <string name="onphone_npu_too_big">The model may be too big for the NPU: in %1$s, set %2$s to %3$s.</string>
-    <string name="onphone_ran_on">Last time: the %s.</string>
     <string name="onphone_runs_on_own">For Qwen4: Auto tries the GPU, then the CPU. The other models run on the CPU on this phone.</string>
     <string name="onphone_not_snapdragon">On this phone models run on the CPU: the NPU and GPU engine is for Snapdragon phones.</string>
     <string name="onphone_old_driver">On this phone models run on the CPU: its graphics driver is too old for the NPU and GPU engine.</string>
@@ -2403,6 +2408,8 @@
     <string name="engine_reading_short">Reading</string>
     <string name="engine_writing_short">Writing</string>
     <string name="engine_title_reading">Reading your request</string>
+    <!-- As the one before, while the model reads what came of its last step: the screen it opened, a command's output. -->
+    <string name="engine_title_result">Reading the result</string>
     <string name="engine_title_between">Between steps · last numbers</string>
     <string name="engine_title_writing">Writing the answer</string>
     <string name="engine_saved">%1$s saved</string>
@@ -2433,28 +2440,16 @@
     <string name="heat_slider">How warm the phone may get</string>
     <string name="heat_cooler">45° · cooler, slower</string>
     <string name="heat_warmer">55° · warmer, faster</string>
-    <string name="preload_title">Preload</string>
-    <string name="preload_info">A preloaded chat skips reading its instructions: the first answer starts in seconds, not minutes.</string>
     <string name="preload_phone">Phone chats</string>
     <string name="preload_build">Chats with Linux tools</string>
     <string name="preload_yes">Preloaded</string>
-    <string name="preload_no">Not preloaded</string>
     <string name="preload_going">Preloading</string>
     <string name="preload_now">Preload</string>
-    <string name="preload_again">Again</string>
     <string name="preload_problem">The preload didn\'t finish: %1$s</string>
-    <string name="preload_auto">Buddy also preloads by itself while the phone charges with the screen off and enough memory is free.</string>
-    <string name="ready_tokens">%1$s of %2$s tokens</string>
-    <string name="ready_takeover">You can start a chat any time: it takes over.</string>
     <string name="ready_busy">The model is answering a chat right now.</string>
     <string name="onphone_lead">They work without internet, and nothing you write leaves the phone. Best for short, simple tasks.</string>
-    <string name="onphone_start_with">Start with this one</string>
-    <string name="onphone_others">Others</string>
-    <string name="onphone_how">How they run</string>
-    <string name="onphone_pick_hint">Pick one in an OpenCode chat\'s model menu, under On this phone.</string>
     <string name="onphone_free_space">%1$s free on the phone</string>
     <string name="onphone_free_short">%1$s free</string>
-    <string name="onphone_qwen_section">Qwen4 on the GPU</string>
     <string name="chat_group_working">While it works</string>
     <string name="chat_group_may">What the agent may do</string>
     <string name="chat_group_model">Model</string>
@@ -2494,16 +2489,79 @@
     <string name="onphone_delete_part">Remove what was downloaded (%1$s)</string>
     <string name="onphone_delete_title">Remove %s?</string>
     <string name="onphone_delete_text">It\'s deleted from the phone. You can download it again any time.</string>
-    <string name="onphone_source">The engine is llama.cpp\'s official Android build (%s) from GitHub; the models come from Hugging Face. Buddy checks each download against its checksum.</string>
+    <!-- The last row in the list of models on this phone: the user adds one from a file. Also the title of the sheet it opens. -->
+    <string name="onphone_add">Add your own model</string>
+    <!-- Under it. GGUF is the name of the file format. -->
+    <string name="onphone_add_sub">From a Hugging Face link or a GGUF file on this phone</string>
+    <!-- The sheet: a field for a link (onphone_link), and a button that opens Android's file picker. -->
+    <string name="onphone_add_text">Paste the link to a model on Hugging Face, or pick a GGUF file on this phone: Buddy makes a copy of it, so you can delete the original afterwards. The model has to be made for chats. Add only models you trust.</string>
+    <!-- Its button. -->
+    <string name="onphone_add_pick">Pick a file</string>
+    <!-- While the file is copied, in place of onphone_downloading. -->
+    <string name="onphone_copying">Copying… %1$d%%</string>
+    <!-- Under the name of a model the user added, where the others say what they are good for. -->
+    <string name="onphone_own_note">Added by you from a file.</string>
+    <!-- In place of onphone_delete_text for a model the user added from a file: Buddy can't download it again. -->
+    <string name="onphone_own_delete">Buddy\'s copy is deleted from the phone. To add the model again, you need its file.</string>
+    <!-- In a chat whose model the user had added and then removed. %1$s = its name in small letters, e.g. qwen3-4b-q4-k-m. -->
+    <string name="onphone_own_gone">The model “%1$s” was removed from this phone. Pick another model for this chat.</string>
+    <!-- The same in a chat whose model is Default. %1$s = as above, %2$s = the agent, e.g. OpenCode. "Default" is models_default, "Default model" api_keys_defaults, the path as in hub_service_off. -->
+    <string name="onphone_own_gone_default">Pick another Default model for %2$s in Settings: “%1$s” was removed.</string>
+    <!-- Why a picked file (or one from a link) wasn't added, under its name (as the next six). %1$s = the name of the model that has the same content. -->
+    <string name="onphone_add_same">This model is already here: %1$s.</string>
+    <string name="onphone_add_not_gguf">This isn\'t a GGUF file Buddy can read.</string>
+    <string name="onphone_add_damaged">This file is incomplete or damaged.</string>
+    <!-- Big models come split into several files. -->
+    <string name="onphone_add_part">This is one part of a split model. Buddy can add a split model only with its Hugging Face link.</string>
+    <!-- A vision projector lets a text model see pictures; an adapter changes a model a little. Both are files of their own. -->
+    <string name="onphone_add_extra">This isn\'t a whole model, only something that goes with one, such as a vision projector or an adapter.</string>
+    <string name="onphone_add_no_chat">This model isn\'t made for chats.</string>
+    <!-- %1$s and %2$s = numbers of tokens, e.g. 8.2K and 16K. -->
+    <string name="onphone_add_small">This model was made for %1$s tokens of context. Buddy needs at least %2$s.</string>
+    <!-- The sheet's field for the address of a model there. -->
+    <string name="onphone_link">Hugging Face link</string>
+    <!-- The sheet's button for it: shows the model's files with their sizes, to pick one. -->
+    <string name="onphone_link_show">Show files</string>
+    <!-- Under the field, as the next three. (It isn't an address there, or it leads to another site.) -->
+    <string name="onphone_link_bad">This isn\'t a link to a model on Hugging Face. For a model from another site, download its file in your browser, then pick it here.</string>
+    <string name="onphone_link_none">Hugging Face has no public model at this link.</string>
+    <!-- Some makers let only people download a model who signed in there and said yes to its terms. -->
+    <string name="onphone_link_gated">Hugging Face asks you to sign in and accept this model\'s terms first. Download it in your browser, then pick the file here.</string>
+    <!-- GGUF is in the name of models that others have put into this format. -->
+    <string name="onphone_link_no_files">There is no GGUF file here that Buddy can use. Look for a version of the model with “GGUF” in its name.</string>
+    <!-- Over the list of files. %1$s = the licence as the site names it, e.g. apache-2.0. -->
+    <string name="onphone_link_license">Licence: %1$s</string>
+    <string name="onphone_link_no_license">The page names no licence.</string>
+    <!-- Under a file that is a model of Buddy's list, or was added before. %1$s = its name in the list. -->
+    <string name="onphone_link_same">Already in the list: %1$s</string>
+    <!-- In place of onphone_own_note for a model added by a link. %1$s = its owner and name there, e.g. unsloth/Qwen3.5-2B-GGUF. -->
+    <string name="onphone_link_note">Added by you from Hugging Face (%1$s).</string>
+    <!-- In place of onphone_delete_text for such a model. -->
+    <string name="onphone_link_delete">It\'s deleted from the phone and leaves this list. To add it again, you need its link.</string>
+    <!-- Which version of llama.cpp (a program's name) runs the models on this phone. %s are versions such as "b12800" -->
+    <string name="onphone_llama">llama.cpp version</string>
+    <string name="onphone_llama_info">llama.cpp runs the models on this phone, except Qwen4 / MiniCPM5. A new model may need a newer version.</string>
+    <string name="onphone_llama_tested">Recommended</string>
+    <string name="onphone_llama_tested_sub">%1$s, tested with Buddy</string>
+    <string name="onphone_llama_newest">Newest</string>
+    <string name="onphone_llama_newest_sub">The latest from GitHub. Not tested with Buddy</string>
+    <!-- %1$s: the version, %2$s: its date -->
+    <string name="onphone_llama_newest_now">%1$s, %2$s. Tap to look for a newer one</string>
+    <string name="onphone_llama_other">Another version</string>
+    <string name="onphone_llama_other_sub">Type its name, such as b12847</string>
+    <string name="onphone_llama_bad">That isn\'t a version. It looks like b12847.</string>
+    <string name="onphone_llama_asking">Asking GitHub…</string>
+    <string name="onphone_llama_none">GitHub has no Android version of %1$s.</string>
+    <!-- Buddy went back by itself. %1$s: the version that didn\'t work, %2$s: the recommended one -->
+    <string name="onphone_llama_back">%1$s didn\'t start on this phone, so Buddy uses %2$s again.</string>
+    <!-- %1$s: the version in use, %2$s: "Newest", %3$s: "llama.cpp version" -->
+    <string name="onphone_llama_needed">This model needs a newer llama.cpp than %1$s. Pick %2$s under %3$s.</string>
+    <string name="onphone_source">The engine is llama.cpp\'s official Android build (%s) from GitHub; the models to download come from Hugging Face. Buddy checks each download against its checksum.</string>
     <string name="onphone_service">On this phone</string>
     <string name="onphone_note_gemma_e2b">Quick on a Snapdragon NPU: for simple, one-step requests.</string>
     <string name="onphone_note_gemma_e2b_buddy">Trained to use your phone: for tasks in your apps.</string>
     <string name="onphone_note_gemma_e4b">Bigger and about half as fast as E2B. Needs plenty of free memory.</string>
     <string name="onphone_note_qwen_2b">The smallest download, and the quickest to answer.</string>
-    <!-- Models page, Qwen4 section: a row to free memory by closing the apps resting in the background. -->
-    <string name="onphone_free_title">Free memory</string>
-    <!-- Under it. %1$s = free memory now (e.g. "1.2 GB"), %2$s = the phone's memory. -->
-    <string name="onphone_free_now">%1$s free of %2$s. Closes the apps resting in the background, for the model and a screen recorder.</string>
     <!-- Its button. -->
     <string name="onphone_free_button">Free up</string>
     <!-- Toast after it. %1$s = memory freed, %2$s = free memory now. -->
@@ -2514,6 +2572,21 @@
     <string name="onphone_untested_chip">Tried only on Snapdragon 8 Gen 3 phones so far. On this phone\'s chip it may not start, or run slowly. If you try it, tell us how it went on GitHub.</string>
     <string name="onphone_untested_memory">Tried only on phones with 16 GB of memory so far. With less it may not start, or run slowly. If you try it, tell us how it went on GitHub.</string>
     <string name="onphone_note_qwen4">Much bigger and slower than the others, for longer tasks such as building an app. Runs on Buddy\'s own engine.</string>
+    <string name="onphone_note_minicpm5">Faster than Qwen4 and a much smaller download. For chats and tasks with several steps. Runs on Buddy\'s own engine.</string>
+    <string name="onphone_settings">Settings</string>
+    <string name="onphone_answering">Answering a chat</string>
+    <string name="onphone_heat">Heat limit</string>
+    <string name="onphone_heat_now">%1$d° now, stops at %2$d°</string>
+    <string name="onphone_heat_stop">stops at %1$d°</string>
+    <!-- Parts of a "mixture of experts" model. The amounts under it are "4 GB" and the like, or onphone_dev_auto. -->
+    <string name="onphone_experts">Memory for the experts</string>
+    <string name="onphone_experts_info">Experts are parts of MiniCPM5 and Qwen4. With more of them in memory the models write faster, and other apps have less. If less is free, they get less.</string>
+    <string name="onphone_experts_auto">As much as is free, with some left for other apps</string>
+    <string name="onphone_experts_all">Holds all of MiniCPM5\'s experts</string>
+    <string name="onphone_keep_on">Keep screen on</string>
+    <string name="onphone_memory">Memory</string>
+    <string name="onphone_memory_free">%1$s of %2$s free</string>
+    <string name="onphone_more">More models</string>
     <string name="onphone_note_qwen_4b">Bigger and about half as fast as the 2B.</string>
     <string name="hub_still_reading_phone">Still working… The model on this phone needs a moment, mostly for the first answer.</string>
     <string name="onphone_too_hot">The phone is too hot to run a model now. Let it cool down for a few minutes, then try again.</string>
@@ -2629,6 +2702,8 @@
     <string name="web_switch_info">Off: no device can open the page, paired or not.</string>
     <string name="web_screens_switch">Screens on paired devices</string>
     <string name="web_screens_info">Paired devices can look at the phone’s screen and the hidden screens agents work on. Never to touch, and never while a money app is in front.</string>
+    <string name="stay_up">Stay reachable</string>
+    <string name="stay_up_info">For phones that close Buddy in the background. A notification then stays.</string>
     <string name="web_address_label">Open this on the other device</string>
     <string name="web_no_tailscale">Tailscale isn’t connected on this phone. Turn it on, signed in to the same account as the other device.</string>
     <string name="web_copy">Copy address</string>
@@ -3636,6 +3711,44 @@
     <string name="work_ran">Ran %1$s</string>
     <string name="work_ran_any">Ran a command</string>
     <string name="work_web_searched">Searched the web for “%1$s”</string>
+    <string name="web_searching">Searching the web</string>
+    <string name="web_searched">Searched the web</string>
+    <!-- What a search of the web came to, in the line under the answer: "3 searches, 2 pages read · 1 failed" (put together with web_and). -->
+    <plurals name="web_searches">
+        <item quantity="one">%d search</item>
+        <item quantity="other">%d searches</item>
+    </plurals>
+    <plurals name="web_pages_read">
+        <item quantity="one">%d page read</item>
+        <item quantity="other">%d pages read</item>
+    </plurals>
+    <plurals name="web_failed">
+        <item quantity="one">%d failed</item>
+        <item quantity="other">%d failed</item>
+    </plurals>
+    <!-- "Found 17 pages in 2 searches": web_found puts the two parts in the language's order. The first is also said alone. -->
+    <plurals name="web_found_pages">
+        <item quantity="one">Found %d page</item>
+        <item quantity="other">Found %d pages</item>
+    </plurals>
+    <plurals name="web_in_searches">
+        <item quantity="one">in %d search</item>
+        <item quantity="other">in %d searches</item>
+    </plurals>
+    <string name="web_found">%1$s %2$s</string>
+    <!-- Two things of a list, one after the other: "3 searches, 2 pages read", "a.com, b.org". -->
+    <string name="web_and">%1$s, %2$s</string>
+    <!-- A web page the agent opened and read, before its site: "Read · example.org · 19 s". Then: one it found, whose link is in its answer. -->
+    <string name="web_read">Read</string>
+    <string name="web_linked">linked in the answer</string>
+    <!-- The sites of the pages a search found, in one line. %1$s = one or two sites, %2$d = how many more pages. -->
+    <plurals name="web_more">
+        <item quantity="one">%1$s and %2$d more</item>
+        <item quantity="other">%1$s and %2$d more</item>
+    </plurals>
+    <!-- For screen readers: the arrow that opens the list of searches and pages, and the one that closes it. -->
+    <string name="web_open_list">Show what was searched and read</string>
+    <string name="web_close_list">Hide what was searched and read</string>
     <string name="work_opening">Opening %1$s</string>
     <string name="work_opened">Opened %1$s</string>
     <string name="work_page_read">Read the page</string>

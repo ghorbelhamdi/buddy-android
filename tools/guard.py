@@ -105,7 +105,7 @@ PLAY_METHODS = ("dispatchGesture", "performGlobalAction", "getRootInActiveWindow
 PLAY_CLASSES = ("BuddyService", "ScreenService", "Bubble", "ScreenTools", "ScreenGuard", "ScreenHost", "Marks",
                 "AutoPause", "ControlIndicator", "TakeOver", "Background", "BackgroundActivity", "Shell", "DebugLock",
                 "HiddenMute", "Updates", "Installs", "SideloadTools", "RoutinesActivity", "WakeActivity",
-                "StepsActivity", "PhoneControl")
+                "StepsActivity", "PhoneControl", "PhoneControlTile")
 # Word-bounded, so the 'pm install' inside 'npm install' (Account, ElevenLabs) passes: not after a letter, a digit,
 # an underscore or a dash.
 PLAY_PATTERNS = (

@@ -1,0 +1,6 @@
+{"type":"system","subtype":"init","session_id":"abc","model":"claude-sonnet-5-5"}
+{"type":"system","subtype":"api_retry","attempt":1,"max_retries":10,"retry_delay_ms":552,"error_status":529,"error":"overloaded","uuid":"u1","session_id":"abc"}
+{"type":"system","subtype":"api_retry","attempt":2,"max_retries":10,"retry_delay_ms":1134,"error_status":null,"error":"unknown","uuid":"u2","session_id":"abc"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hel"}},"session_id":"abc","parent_tool_use_id":null,"uuid":"u3"}
+{"type":"assistant","message":{"id":"m","role":"assistant","content":[{"type":"text","text":"hello"}]},"parent_tool_use_id":null,"session_id":"abc"}
+{"type":"result","subtype":"success","is_error":false,"result":"hello","session_id":"abc"}

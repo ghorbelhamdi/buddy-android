@@ -27,7 +27,7 @@ import java.util.Locale;
 import static app.buddy.assistant.Ui.*;
 
 /**
- * What a step works on, as a picture: a page with its address, a search's hits, a change with its red and green lines,
+ * What a step works on, as a picture: a page with its address, what a search of the web found, a search's hits, a change with its red and green lines,
  * a command and its output, the phone's screen. Dark in both themes, as code blocks are. small: for a tile (the Done
  * card, a team's member), the same with less in it.
  */
@@ -36,7 +36,7 @@ final class WorkView extends FrameLayout {
     private static final int MOST_LINES = 260, SMALL_LINES = 9;
     private static final int ADDED = 0xFF14301F, ADDED_TEXT = 0xFFB4EBCB, TAKEN = 0xFF3A1E1B, TAKEN_TEXT = 0xFFF5BDB4,
             BAD = 0xFFF5A89B, GOOD = 0xFF7DD3A3, PLAIN = 0xFFC9C3B9, DIM = 0xFF8C867D, BRIGHT = 0xFFF3EFE8,
-            PAPER = 0xFFF6F5F2, PAPER_BAR = 0xFFE6E3DD, PAPER_TEXT = 0xFF1E1C1A, PAPER_DIM = 0xFF57524B, WALL = 0xFF22303F;
+            PAPER = 0xFFF6F5F2, PAPER_BAR = 0xFFE6E3DD, PAPER_DIM = 0xFF57524B, WALL = 0xFF22303F;
 
     private final Context c;
     private final boolean small;
@@ -148,7 +148,7 @@ final class WorkView extends FrameLayout {
         switch (w.kind) {
             case Work.WEB:
                 if (w.tool.startsWith("browser_") || w.pictureFile() != null) page(w);
-                else paper(w);
+                else reading(w);
                 break;
             case Work.PHONE:
                 File f = w.pictureFile();
@@ -219,7 +219,7 @@ final class WorkView extends FrameLayout {
     private void page(Work w) {
         File f = w.pictureFile();
         if (f == null) {
-            paper(w);
+            reading(w);
             return;
         }
         // (its address as the browser had it, never the page's own title: that could name any site)
@@ -230,7 +230,7 @@ final class WorkView extends FrameLayout {
     /** The whole picture, in its box; over a finished step's page, its address. */
     private void wholePicture(String url, Bitmap b, int kind) {
         LinearLayout col = column(c);
-        if (!url.isEmpty()) addBar(col, url);
+        if (!url.isEmpty()) addBar(col, url, PAPER_DIM, PAPER_BAR);
         picture = new Fit(c, wholeWide, wholeHigh);
         picture.setImageBitmap(b);
         pictureKind = kind;
@@ -246,7 +246,7 @@ final class WorkView extends FrameLayout {
         LinearLayout col = column(c);
         col.setBackgroundColor(PAPER);
         address = url == null ? "" : url;
-        if (!small) addBar(col, address);
+        if (!small) addBar(col, address, PAPER_DIM, PAPER_BAR);
         if (bar != null && address.isEmpty()) bar.setVisibility(GONE);
         picture = new Top(c);
         picture.setImageBitmap(b);
@@ -255,31 +255,39 @@ final class WorkView extends FrameLayout {
         addView(col, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     }
 
-    private void addBar(LinearLayout col, String s) {
-        bar = single(text(c, Work.shortUrl(s), 12, PAPER_DIM));
+    private void addBar(LinearLayout col, String s, int ink, int fill) {
+        bar = single(text(c, Work.shortUrl(s), 12, ink));
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(PAPER_BAR);
+        bar.setBackgroundColor(fill);
         bar.setPaddingRelative(dp(c, 14), 0, dp(c, 14), 0);
         col.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 34)));
     }
 
-    /** A page read or searched without a picture: its words on paper. */
-    private void paper(Work w) {
+    /** A page read without a picture, or a search: its words, or the pages it found, each with its site (Work.readable). */
+    private void reading(Work w) {
         LinearLayout col = column(c);
-        col.setBackgroundColor(PAPER);
         String at = w.detail("url");
-        if (!small) addBar(col, at.isEmpty() ? w.detail("query") : at);
+        if (!small) addBar(col, at.isEmpty() ? w.words() : at, DIM, 0xFF1C1B19);
         ScrollView sv = new ScrollView(c);
-        TextView t = text(c, "", small ? 11 : 14, PAPER_TEXT);
-        String s = w.detail("out");
+        TextView t = text(c, "", small ? 11 : 14, PLAIN);
+        String s = w.readable();
         if (s.length() > 6000) s = s.substring(0, 6000) + "…";
-        t.setText(s.isEmpty() ? w.title() : markdown(s, null));
+        t.setText(s.isEmpty() ? w.title() : w.isSearch() ? s : onDark(markdown(s, null))); // (titles as they are)
+        t.setLinkTextColor(0xFF8AB4F8);
         t.setLineSpacing(0, 1.15f);
         int p = dp(c, small ? 10 : 16);
         t.setPadding(p, p, p, p);
         sv.addView(t);
         col.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         addView(col, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+    }
+
+    /** Formatted text without the colours it has for the theme's own ground: this one is dark in both themes. */
+    static CharSequence onDark(CharSequence s) {
+        Spannable t = new SpannableStringBuilder(s);
+        for (Object o : t.getSpans(0, t.length(), BackgroundColorSpan.class)) t.removeSpan(o);
+        for (Object o : t.getSpans(0, t.length(), ForegroundColorSpan.class)) t.removeSpan(o);
+        return t;
     }
 
     /** The phone's screen in a phone's frame, from its top. */

@@ -273,8 +273,9 @@ final class ServiceEditor {
         d.show();
     }
 
-    /** Which of the service's models the pickers show: a search box and a tick per model. */
-    static void chooseModels(Activity a, Providers.P p, Runnable after) {
+    /** Which of the service's models the pickers show: a search box and a tick per model. current: the one its chats use. */
+    static void chooseModels(Activity a, Providers.P p, String current, Runnable after) {
+        org.json.JSONArray models = p.choosable(current);
         LinearLayout c = column(a);
         c.addView(title(a, a.getString(R.string.api_keys_choose_title, p.name), 18));
         c.addView(text(a, a.getString(R.string.api_keys_choose_info), 13, MUTED), gap(a, 4));
@@ -287,8 +288,8 @@ final class ServiceEditor {
             list.removeAllViews();
             String q = search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
             int n = 0;
-            for (int i = 0; i < p.models.length() && n < 200; i++) {
-                org.json.JSONObject m = p.models.optJSONObject(i);
+            for (int i = 0; i < models.length() && n < 200; i++) {
+                org.json.JSONObject m = models.optJSONObject(i);
                 String id = m.optString("id"), name = m.optString("name");
                 if (!q.isEmpty() && !id.toLowerCase(java.util.Locale.ROOT).contains(q)
                         && !name.toLowerCase(java.util.Locale.ROOT).contains(q)) continue;

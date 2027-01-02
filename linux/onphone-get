@@ -3,7 +3,8 @@
 # sherpa-onnx's libraries and the speech model, each checked against its SHA-256.
 #   onphone-get engine <url> <sha256>              llama.cpp's official Android build → $D/tmp/engine.tgz, which
 #                                                  Buddy takes out of its Linux and unpacks (OnPhone.takeEngine)
-#   onphone-get model <url> <sha256> <file>        a model → $D/models/<file>
+#   onphone-get model <url> <sha256> <file> [<bytes>]   a model → $D/models/<file>; with bytes it is one the user added
+#                                                  by a link: over https alone, and no more than that many
 #   onphone-get stt-lib <url> <sha256> <version>   sherpa-onnx's Android libraries → $D/stt/lib (+ VERSION)
 #   onphone-get stt-model <url> <sha256> <file>    a file of the speech model → $D/stt/model/<file>
 # A download that stopped goes on where it left off. Prints the reason on failure. Every download goes to an absolute
@@ -12,15 +13,24 @@ set -u
 D=${ONPHONE_DIR:-/root/.buddy/onphone} # (ONPHONE_DIR: for tests only)
 mkdir -p "$D/models" "$D/tmp"
 
-fetch() { # url sha256 target
+fetch() { # url sha256 target [bytes]
   # a partial download of another file (an older engine or model) isn't resumed: it would never match
   if [ -e "$3" ] && [ "$(cat "$3.sha" 2>/dev/null)" != "$2" ]; then rm -f "$3"; fi
   echo "$2" > "$3.sha"
-  # (-sS: errors only, no progress numbers that a check for "416" could match)
-  curl -sSfL --retry 3 --retry-delay 2 -C - -o "$3" "$1" 2>"$3.err" \
-    || { [ -s "$3" ] && grep -q "error: 416" "$3.err"; } \
-    || { echo "Download failed: $(tail -c 300 "$3.err")"; rm -f "$3.err"; return 1; }
-  rm -f "$3.err"
+  # (curl's limit is for one run only, so what is here already is taken off it; with nothing left, the checksum decides)
+  local left=${4:-} code=0
+  if [ -n "$left" ]; then left=$((left - $(stat -c %s "$3" 2>/dev/null || echo 0))); fi
+  # (-sS: errors only, no progress numbers that a check for "416" could match; --connect-timeout: a site that is blocked
+  # says nothing, and without it that took minutes for each try)
+  if [ "${left:-1}" -gt 0 ]; then
+    curl -sSfL --retry 3 --retry-delay 2 --connect-timeout 20 ${left:+--proto =https --proto-redir =https --max-redirs 5 --max-filesize "$left"} \
+      -C - -o "$3" "$1" 2>"$3.err" \
+      || { code=$?; [ -s "$3" ] && grep -q "error: 416" "$3.err"; } \
+      || { echo "Download failed: $(tail -c 300 "$3.err")"; rm -f "$3.err"
+           [ "$code" != 63 ] || rm -f "$3" "$3.sha" # (bigger than it was said to be: it can never match)
+           return 1; }
+    rm -f "$3.err"
+  fi
   if ! echo "$2  $3" | sha256sum -c - >/dev/null 2>&1; then
     rm -f "$3" "$3.sha"
     echo "The download didn't match its checksum. Try again."
@@ -37,7 +47,8 @@ case "${1:-}" in
   model)
     # (.bme: Qwen4's expert file for Buddy's own engine)
     [[ "${4:-}" =~ ^[A-Za-z0-9._-]+\.(gguf|bme)$ ]] || { echo "Bad file name."; exit 2; }
-    fetch "$2" "$3" "$D/models/$4.part" || exit 1
+    [[ "${5:-}" =~ ^[0-9]*$ ]] || { echo "Bad size."; exit 2; }
+    fetch "$2" "$3" "$D/models/$4.part" "${5:-}" || exit 1
     mv "$D/models/$4.part" "$D/models/$4" && echo "OK"
     ;;
   stt-lib) # only the two libraries Buddy's speech helper loads: the C API and ONNX Runtime

@@ -179,6 +179,10 @@ public final class VoiceTest {
             yes("a name of its own: " + l[0], !l[1].trim().isEmpty() && names.add(l[1]));
             same("name of " + l[0], SpokenLanguages.name(l[0]), l[1]);
         }
+        yes("Sinhala on an English phone (#222)",
+                java.util.Arrays.stream(SpokenLanguages.offered("en-US", "en-US")).anyMatch(l -> l[0].equals("si-LK")));
+        same("Norwegian, as Claude knows it", SpokenLanguages.claudeCode("nb-NO") + " " + SpokenLanguages.claudeCode("nn-NO"), "no no");
+        same("the others by their own code", SpokenLanguages.claudeCode("pt-BR") + " " + SpokenLanguages.claudeCode("fil-PH"), "pt fil");
         yes("a name, not a code", !SpokenLanguages.name("sv-SE").isEmpty() && !SpokenLanguages.name("sv-SE").equals("sv-SE"));
         yes("its country tells it apart", !SpokenLanguages.name("en-GB").equals("English"));
         int all = SpokenLanguages.ALL.length;

@@ -98,13 +98,15 @@ final class TakeOver {
      */
     private static final String TASKS = "dumpsys activity activities | grep -E '^Display #|^  \\* Task\\{'";
 
-    /** Each display's standard tasks, front first: {display, task, display, task, …}; null without a helper. */
+    /** Each display's standard tasks, front first: {display, task, its app's uid or -1, 1 for a small
+     * floating window (a video)}; null when that isn't known. */
     private static java.util.List<int[]> tasks(Context c, boolean start) throws Background.Unavailable {
         String[] r = start ? Background.exec(c, TASKS, 20) : Background.execIfRunning(c, TASKS, 20);
         if (r == null) return null;
         java.util.List<int[]> out = new java.util.ArrayList<>();
+        if (!r[1].contains("Display #")) return null; // (Android didn't say: not "no app is open")
         int display = -1;
-        Pattern dm = Pattern.compile("^Display #(\\d+)"), tm = Pattern.compile("^  \\* Task\\{\\S+ #(\\d+) type=standard");
+        Pattern dm = Pattern.compile("^Display #(\\d+)"), tm = Pattern.compile("^  \\* Task\\{\\S+ #(\\d+) type=standard(?: A=(\\d+):)?");
         for (String line : r[1].split("\n")) {
             Matcher d = dm.matcher(line);
             if (d.find()) {
@@ -116,10 +118,21 @@ final class TakeOver {
                 int id = Integer.parseInt(m.group(1));
                 boolean seen = false;
                 for (int[] x : out) seen |= x[1] == id;
-                if (!seen) out.add(new int[]{display, id});
+                if (!seen) out.add(new int[]{display, id, m.group(2) == null ? -1 : Integer.parseInt(m.group(2)),
+                        line.contains(" mode=pinned") ? 1 : 0});
             }
         }
         return out;
+    }
+
+    /** The front app's task on the user's screen, or -1 (none, or not known). */
+    static int frontTask(Context c) {
+        try {
+            java.util.List<int[]> l = tasks(c, false);
+            if (l != null) for (int[] x : l) if (x[0] == Display.DEFAULT_DISPLAY && x[3] == 0) return x[1];
+        } catch (Background.Unavailable ignored) {
+        }
+        return -1;
     }
 
     private static int topTask(Context c, int display) throws Background.Unavailable {
@@ -148,11 +161,38 @@ final class TakeOver {
         return said.isEmpty() ? "the app didn't move (exit " + r[0].trim() + ")" : said;
     }
 
-    /** The task in front on that hidden display to the user's screen (for "Show on my screen"); false when none moved. */
-    static boolean moveToUser(Context c, int display) throws Background.Unavailable {
-        if (display == Display.DEFAULT_DISPLAY) return false;
+    /** The task in front on that hidden display to the user's screen (for "Show on my screen"): its id, -1 when none moved. */
+    static int moveToUser(Context c, int display) throws Background.Unavailable {
+        if (display == Display.DEFAULT_DISPLAY) return -1;
         int task = topTask(c, display);
-        return task >= 0 && move(c, task, Display.DEFAULT_DISPLAY) == null;
+        return task >= 0 && move(c, task, Display.DEFAULT_DISPLAY) == null ? task : -1;
+    }
+
+    /**
+     * An agent's app from the user's screen to a hidden display (ScreenReturn): that task, or when it isn't known (-1) the
+     * front one of that app. Null once it is there, or when it isn't on the user's screen any more (closed meanwhile), else
+     * why not.
+     */
+    static String moveFromUser(Context c, int task, String app, int display) throws Background.Unavailable {
+        java.util.List<int[]> l = tasks(c, true);
+        if (l == null) return c.getString(R.string.background_back_busy); // (not known: not "closed")
+        if (task < 0 && app != null) {
+            int uid = -1;
+            try {
+                uid = c.getPackageManager().getPackageUid(app, 0);
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+            }
+            for (int[] x : l) if (task < 0 && uid >= 0 && x[0] == Display.DEFAULT_DISPLAY && x[2] == uid) task = x[1];
+        }
+        if (task < 0 || displayOfTask(l, task) != Display.DEFAULT_DISPLAY) return null;
+        String err = move(c, task, display);
+        if (err == null) return null;
+        try {
+            Thread.sleep(1500); // (a slow phone: it may still arrive, and closing its display then would end the app)
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return displayOfTask(tasks(c, true), task) == display ? null : err;
     }
 
     /** As below, through the connected service; without one, nothing happens (null). */
@@ -191,7 +231,7 @@ final class TakeOver {
             showBar(svc, s);
             ChatHub.get(svc).changed();
         });
-        watch(svc);
+        watch();
     }
 
     /** As below, through the connected service; without one, nothing happens (null). */
@@ -321,12 +361,13 @@ final class TakeOver {
 
     // ------------------------------------------------------------------ the user opened the app themselves
 
-    private static synchronized void watch(BuddyService svc) {
+    private static synchronized void watch() {
         if (watch != null) return;
         watch = Executors.newSingleThreadScheduledExecutor();
         watch.scheduleWithFixedDelay(() -> {
             try {
-                look(svc);
+                BuddyService svc = BuddyService.get(); // (asked each time: it goes and comes back, see Aside)
+                if (svc != null) look(svc);
             } catch (Throwable ignored) {
             }
         }, 2, 2, TimeUnit.SECONDS);
@@ -334,8 +375,12 @@ final class TakeOver {
 
     /** Started with the first hidden screen of a chat (Background.display). */
     static void watchFrom(Context c) {
-        BuddyService svc = BuddyService.get();
-        if (svc != null) watch(svc);
+        watch();
+    }
+
+    /** The service is there again (main thread): the bar went with the one before, and a chat may still wait for its app. */
+    static void connected(BuddyService svc) {
+        if (!taken.isEmpty()) barForOthers(svc);
     }
 
     private static String appIn(List<AccessibilityWindowInfo> ws, boolean activeOnly) {

@@ -18,6 +18,10 @@ public final class HiddenNotice extends BroadcastReceiver {
     static final String ACTION_SHOW = "app.buddy.assistant.SHOW_BUBBLE";
     /** Resume, on the notice of a bubble hidden while a task was paused (issue #72). */
     static final String ACTION_RESUME = "app.buddy.assistant.RESUME_HIDDEN";
+    /** Turn on now, and Always for this app, on the notice while Buddy is off for an app (Aside). */
+    /** "Turn on" on the notice that says phone control is off (WorkNotice). */
+    static final String ACTION_CONTROL_ON = "app.buddy.assistant.CONTROL_ON";
+    static final String ACTION_ASIDE_ON = "app.buddy.assistant.ASIDE_ON", ACTION_ASIDE_ALWAYS = "app.buddy.assistant.ASIDE_ALWAYS";
 
     static void show(Context c) {
         show(c, false);
@@ -72,6 +76,12 @@ public final class HiddenNotice extends BroadcastReceiver {
         c.getSystemService(NotificationManager.class).cancel(ID);
     }
 
+    /** A button of Buddy's notices that comes here. */
+    static PendingIntent button(Context c, String action, int id) {
+        return PendingIntent.getBroadcast(c, id, new Intent(c, HiddenNotice.class).setAction(action),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     @Override
     public void onReceive(Context c, Intent intent) {
         // a notice an earlier version posted, before CoreNotice took the buttons of Buddy's work, still sends them here
@@ -91,6 +101,21 @@ public final class HiddenNotice extends BroadcastReceiver {
             BuddyService s = BuddyService.get();
             if (s != null && s.paused()) s.resumeFromShade(); // (a pause still on: the one it was shown for)
             show(c, false);
+            return;
+        }
+        if (ACTION_ASIDE_ON.equals(intent.getAction())) {
+            if (Aside.active()) PhoneControl.set(c, true); // (a tap that came late: Buddy may have been switched off for good since)
+            return;
+        }
+        if (ACTION_CONTROL_ON.equals(intent.getAction())) { // (off by the user; a late tap finds it on, or away for an app)
+            if (Prefs.accessWanted(c) || Aside.active()) return;
+            // (before Android 12 the button works on a locked phone too: there Buddy's settings wait for the unlock)
+            if (c.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked()) PhoneControl.continueOnPhone(c);
+            else PhoneControl.set(c, true);
+            return;
+        }
+        if (ACTION_ASIDE_ALWAYS.equals(intent.getAction())) {
+            Aside.always(c);
             return;
         }
         if (!ACTION_SHOW.equals(intent.getAction())) return;

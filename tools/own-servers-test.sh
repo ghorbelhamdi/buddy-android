@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Model servers of the user's own: which hosts count as theirs (Providers.localHost: plain http and no key there), and
 # the context size read from their model lists (Relay.parseModels), and which services' addresses the add sheet folds
-# away (ServiceEditor.known). And the user's own MCP servers that run as a command, with what they need of Android made
+# away (ServiceEditor.known), and which models the lists to pick from leave out (Providers.pickable). And the user's own MCP servers that run as a command, with what they need of Android made
 # up: a pasted list runs nothing, no list and no error holds a value, and when the process starts and ends (McpServers,
 # McpLocal; McpStdio has its own tools/mcpstdio-test.sh). Needs a JDK (javac and java, 8 or newer), and the
 # org.json tools/mcp-wire-test.sh takes from Maven Central, checked by its sha256 and kept in ~/.cache/buddy-tests.
@@ -15,20 +15,69 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 method() { sed -n "/^    \(private \)\?static [a-zA-Z.]* $2(/,/^    }\$/p" "$src/$1.java"; }
 { # only the methods: the rest of their classes needs Android
-  echo 'public class Own {'
+  echo 'import java.util.*; import org.json.*; public class Own {'
   method Providers localHost
   method Providers isLocal | sed 's/android.net.Uri.parse/java.net.URI.create/'
   sed -n '/ PRESETS = {/,/^    };$/p' "$src/Providers.java"
   sed -n '/^    static boolean \(localOnly\|known\)(/,/^    }$/p' "$src/ServiceEditor.java" | sed 's/Providers\.//g'
   method Relay parseModels
   method Relay has
+  method Providers chats
+  method Providers pickable
+  sed -n '/^    static List<String> chatModels(/,/^    }$/p' "$src/Providers.java"
+  echo '    static class OnPhone { static final String ID = "onphone"; }'
+  echo '    static class P { String id = "service"; JSONArray models; String model = ""; Set<String> shown = new LinkedHashSet<>();'
+  sed -n '/^        \(JSONArray \(offered\|choosable\)\|String defaultModel\)(/,/^        }$/p' "$src/Providers.java"
+  echo '    }'
   cat <<'JAVA'
     static int failed;
     static void check(String what, boolean ok) { if (!ok) { failed++; System.out.println("FAIL " + what); } }
     static long window(String model) throws Exception {
         return parseModels("{\"data\":[" + model + "]}", false).getJSONObject(0).getLong("window");
     }
+    static JSONArray list(String... ids) {
+        JSONArray a = new JSONArray();
+        for (String id : ids) a.put(new JSONObject().put("id", id));
+        return a;
+    }
+    static String ids(JSONArray a) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < a.length(); i++) out.add(a.getJSONObject(i).getString("id"));
+        return String.join(" ", out);
+    }
+    static void models() {
+        for (String m : new String[]{"gpt-live-1", "gpt-live", "gemini-live-2.5-flash", "gpt-image-1", "chatgpt-image-latest", "dall-e-3", "gpt-realtime", "gpt-audio",
+                "gpt-4o-transcribe", "gpt-4o-mini-tts", "whisper-1", "sora-2", "omni-moderation-latest", "text-embedding-3-small", "davinci-002",
+                "gpt-3.5-turbo-instruct", "GPT-Live-1"}) check("can't chat: " + m, !chats(m));
+        for (String m : new String[]{"gpt-5.6", "gpt-5.6-luna", "o4-mini", "gpt-3.5-turbo", "olive-7b", "alive2", "deliver-1", "llama-3.3-70b-instruct", "qwen4-35b-a3b",
+                "claude-opus-5-6", "openai/gpt-oss-120b:free"}) check("can: " + m, chats(m));
+        P p = new P();
+        p.models = list("gpt-live-1", "gpt-5.6", "gpt-image-1", "o4-mini");
+        check("the ones that can chat", ids(p.offered()).equals("gpt-5.6 o4-mini") && ids(p.choosable()).equals("gpt-5.6 o4-mini"));
+        check("the default is one of them", p.defaultModel().equals("gpt-5.6"));
+        check("and the one a chat uses", ids(p.offered("gpt-image-1")).equals("gpt-5.6 gpt-image-1 o4-mini"));
+        check("a name the service doesn't list adds nothing", ids(p.offered("mine")).equals("gpt-5.6 o4-mini"));
+        p.model = "gpt-live-1";
+        check("the service's own model stays", ids(p.offered()).equals("gpt-live-1 gpt-5.6 o4-mini"));
+        P own = new P();
+        own.id = OnPhone.ID;
+        own.models = list("own-image-guard-8b", "own-qwen3-4b");
+        check("on this phone a file's name leaves none out", ids(own.offered()).equals("own-image-guard-8b own-qwen3-4b"));
+        check("nor from being the default", own.defaultModel().equals("own-image-guard-8b"));
+        p.model = "";
+        p.shown.add("gpt-image-1");
+        check("one ticked stays", ids(p.offered()).equals("gpt-image-1") && ids(p.choosable()).equals("gpt-5.6 gpt-image-1 o4-mini"));
+        p.shown.clear();
+        p.shown.add("gone");
+        check("ticked ones the service no longer lists", ids(p.offered()).equals("gpt-5.6 o4-mini"));
+        p.shown.clear();
+        p.models = list("gpt-image-1", "whisper-1");
+        check("none can: all of them", ids(p.offered()).equals("gpt-image-1 whisper-1") && ids(p.offered("whisper-1")).equals("gpt-image-1 whisper-1"));
+        p.models = new JSONArray();
+        check("no list", p.offered().length() == 0 && p.defaultModel().isEmpty());
+    }
     public static void main(String[] a) throws Exception {
+        models();
         for (String h : new String[]{"localhost", "127.0.0.1", "192.168.1.20", "10.0.0.2", "172.16.0.1", "100.64.0.1", "100.127.1.1", "pc.local",
                 "my-pc.tail1a2b.ts.net", "MY-PC.cat-dog.TS.NET"}) check("the user's own: " + h, localHost(h));
         for (String h : new String[]{null, "", "example.com", "172.32.0.1", "100.128.0.1", "100.63.0.1", "ts.net", ".ts.net", "cat-dog.ts.net",

@@ -92,6 +92,8 @@ public class OtherDevicesActivity extends Screen {
                         WebDevices.changed();
                     }), full());
         }
+        if (on && Edition.full() != null) sw.addView(switchRow(this, getString(R.string.stay_up), getString(R.string.stay_up_info), Prefs.staysUp(this),
+                now -> BuddyCore.get().stayUp(now)), full());
         if (on) sw.addView(address(url), full());
         body.addView(sw, side(16));
         body.addView(sectionLabel(this, getString(R.string.web_devices_title)));

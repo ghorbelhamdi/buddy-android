@@ -21,7 +21,6 @@ public final class BuddyEngineTest {
             check(!BuddyEngine.available("qwen3.5-2b", dir));
             check(Arrays.equals(BuddyEngine.targets("auto", false), new String[]{"gpu", "cpu"}));
             check(BuddyEngine.targets("npu", false).length == 0);
-            check(BuddyEngine.hasRoom(0) && BuddyEngine.hasRoom(8L << 30) && !BuddyEngine.hasRoom(4L << 30));
             for (String target : BuddyEngine.targets("auto", false)) {
                 boolean gpu = "gpu".equals(target);
                 File first = new File(dir, "first.gguf"), second = new File(dir, "second.gguf");
@@ -35,6 +34,28 @@ public final class BuddyEngineTest {
                 String line = String.join(" ", cmd) + " ";
                 check(BuddyEngine.orphan(line, 8772) && !BuddyEngine.orphan(line, 8773));
                 check(!BuddyEngine.orphan("other serve 8772 " + BuddyEngine.ID + " ", 8772));
+            }
+            {
+                File one = new File(new File(dir, "models"), "mini.gguf");
+                check(BuddyEngine.available(BuddyEngine.MINICPM, dir) && BuddyEngine.runs(BuddyEngine.ID) && !BuddyEngine.runs("qwen3.5-2b"));
+                ProcessBuilder pb = BuddyEngine.launchMiniCpm(dir, one, 8772, true, "private-key");
+                List<String> cmd = pb.command();
+                check(!cmd.contains("private-key") && "private-key".equals(pb.environment().get("BUDDY_ENGINE_KEY")));
+                check("1".equals(pb.environment().get("BUDDY_THINK")) && cmd.contains("--gpu-layers") && cmd.contains("--thermal"));
+                // the memory for the experts: by what is free, or what the user picked if that fits
+                check(cmd.get(cmd.indexOf("--cache-mib") + 1).equals("1800") && cmd.get(cmd.indexOf("--cache-max-mib") + 1).equals("5568"));
+                List<String> four = BuddyEngine.launchMiniCpm(dir, one, 8772, true, "private-key", 4096).command();
+                check(four.get(four.indexOf("--cache-mib") + 1).equals("4096") && four.get(four.indexOf("--cache-max-mib") + 1).equals("4096"));
+                check(BuddyEngine.experts(BuddyEngine.MINICPM, 0, 9000) == 0 && BuddyEngine.experts(BuddyEngine.MINICPM, 5568, 9000) == 5568);
+                check(BuddyEngine.experts(BuddyEngine.MINICPM, 5568, 6000) == 4100 && BuddyEngine.experts(BuddyEngine.MINICPM, 4096, 0) == 4096);
+                check(BuddyEngine.experts(BuddyEngine.MINICPM, 4096, 1000) == 1800 && BuddyEngine.experts(BuddyEngine.ID, 4096, 8000) == 2800);
+                check(BuddyEngine.experts(BuddyEngine.ID, 5568, 14000) == 5120 && BuddyEngine.experts(BuddyEngine.ID, 3072, 5000) == 2048);
+                check(cmd.subList(cmd.size() - 6, cmd.size()).equals(Arrays.asList("--shards", "1", one.getAbsolutePath(), "serve", "8772", BuddyEngine.MINICPM)));
+                check(new File(dir, BuddyEngine.MINICPM_CACHE).getAbsolutePath().equals(pb.environment().get("BUDDY_SYSTEM_CACHE_DIR")));
+                check(pb.environment().get("BUDDY_PROMPT_LOG").endsWith("/" + BuddyEngine.prompts(BuddyEngine.MINICPM))
+                        && !BuddyEngine.prompts(BuddyEngine.ID).equals(BuddyEngine.prompts(BuddyEngine.MINICPM)));
+                String line = String.join(" ", cmd) + " ";
+                check(BuddyEngine.orphan(line, 8772) && !BuddyEngine.orphan(line, 8773));
             }
             // GPU decode path: tried first for Auto and GPU when the overlay sits next to the model files
             check(Arrays.equals(BuddyEngine.targets("auto", false, false), new String[]{"gpu", "cpu"}));
@@ -52,6 +73,8 @@ public final class BuddyEngineTest {
                 check(cmd.subList(cmd.size() - 5, cmd.size()).equals(Arrays.asList(
                     first.getAbsolutePath(), second.getAbsolutePath(), "serve", "8772", BuddyEngine.ID)));
                 check(BuddyEngine.orphan(String.join(" ", cmd) + " ", 8772));
+                check("1".equals(pb.environment().get("BUDDY_LOOKUP")) && "5".equals(pb.environment().get("BUDDY_DRAFTS")));
+                check("2048".equals(pb.environment().get("BUDDY_PROMPT_CHUNK")) && "8".equals(pb.environment().get("BUDDY_DRAFT_GROUP")));
                 check(pb.environment().get("BUDDY_SYSTEM_CACHE_CUT").endsWith("\n" + BuddyEngine.CHAT_FOLDERS));
             }
             Files.delete(overlay.toPath());

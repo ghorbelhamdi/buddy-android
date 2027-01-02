@@ -207,6 +207,28 @@ public final class RunControlTest {
         check("refused calls get the Stop text", held != null && held.startsWith("The user tapped Stop"));
         RunControl.allow();
 
+        fresh("a call whose app leaves the phone's screen");
+        RunControl.pausePhone(1, 2);
+        java.util.concurrent.atomic.AtomicBoolean gone = new java.util.concurrent.atomic.AtomicBoolean();
+        String[] answer = {"still waiting"};
+        Thread waits = new Thread(() -> {
+            try {
+                answer[0] = RunControl.awaitResume("tap", true, gone::get);
+            } catch (InterruptedException ignored) {
+            }
+        });
+        waits.start();
+        waits.join(300);
+        check("it waits in the pause", waits.isAlive());
+        gone.set(true);
+        RunControl.lookAgain();
+        waits.join(5000);
+        check("and no longer once its app goes", !waits.isAlive() && answer[0] == null);
+        check("the pause stays for the others", RunControl.paused());
+        RunControl.stop();
+        check("after Stop it is refused all the same", RunControl.awaitResume("tap", true, gone::get) != null);
+        RunControl.allow();
+
         fresh("the browser's pause");
         RunControl.pauseForBrowser("chat-1");
         check("pauseForBrowser pauses", RunControl.paused() && RunControl.pausedForBrowser());

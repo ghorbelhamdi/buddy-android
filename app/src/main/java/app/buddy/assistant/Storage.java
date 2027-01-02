@@ -181,7 +181,8 @@ final class Storage {
         m.put("steps", new File[]{new File(files, "steps")});
         if (!Linux.installed(c)) return m;
         File r = Linux.root(c);
-        m.put("models", new File[]{new File(r, "root/.buddy/onphone"), OnPhone.engineDir(c), new File(c.getNoBackupFilesDir(), "parakeet")});
+        m.put("models", new File[]{new File(r, "root/.buddy/onphone"), new File(c.getNoBackupFilesDir(), "onphone"),
+                new File(c.getNoBackupFilesDir(), "parakeet")});
         m.put("browser", new File[]{new File(r, "root/.buddy/browser")});
         File[] caches = new File[CACHES.length];
         for (int i = 0; i < CACHES.length; i++) caches[i] = new File(r, CACHES[i]);

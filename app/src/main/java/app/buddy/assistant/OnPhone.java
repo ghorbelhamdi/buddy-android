@@ -38,15 +38,67 @@ final class OnPhone {
     /** The context the engine gives a chat (most models): OpenCode keeps 16k of it free for the answer. */
     static final int CONTEXT = 49152;
 
-    /** llama.cpp's release: the Snapdragon build (CPU, Adreno GPU, Hexagon NPU), or the plain one for other phones. */
-    static final String ENGINE = "b12800"; // (another one: its log must still say what EngineTurn.listens looks for)
-    private static final String ENGINE_URL = Edition.DOWNLOADED_NATIVE ? "https://github.com/ggml-org/llama.cpp/releases/download/"
-            + ENGINE + "/llama-" + ENGINE + "-bin-android-arm64" : "";
-    private static final String SNAPDRAGON_SHA = "e836a0eca9116079a9293b222bcbc668bc8f5f8806bb878fcde5508d0da78fb8",
-            PLAIN_SHA = "62ca4badf855f7ce0645f14afb4dd0902844ef40517bdef906b1d2ca96b6d138";
-    private static final long SNAPDRAGON_SIZE = 71048727L, PLAIN_SIZE = 82955117L;
+    /** The llama.cpp this Buddy was tested with (another one: its log must still say what EngineTurn.listens looks for). */
+    static final EngineVersion TESTED = new EngineVersion("b12800", "", "e836a0eca9116079a9293b222bcbc668bc8f5f8806bb878fcde5508d0da78fb8", 71048727L,
+            "62ca4badf855f7ce0645f14afb4dd0902844ef40517bdef906b1d2ca96b6d138", 82955117L);
 
-    /** A model Buddy offers: tested with the engine and Buddy's tools. */
+    /** The one in use: that, or another the user picked (not one that is the tested one by now, or was the newest once and is older). */
+    static EngineVersion engine(Context c) {
+        EngineVersion v = Edition.DOWNLOADED_NATIVE ? EngineVersion.kept(sp(c).getString("llama", "")) : null;
+        return v == null || tested(v) || sp(c).getBoolean("llama_newest", false) && TESTED.newer(v) ? TESTED : v;
+    }
+
+    static boolean tested(EngineVersion v) {
+        return v.tag.equals(TESTED.tag);
+    }
+
+    /** The user's pick, or TESTED; newest: picked as that. A chat's next request starts it (an answer under way finishes first). */
+    static void setEngine(Context c, EngineVersion v, boolean newest) {
+        boolean other = !engine(c).tag.equals(v.tag);
+        keepEngine(c, v, newest, null);
+        if (other && !ownEngine) stopWhenIdle(); // (the one already in use: a chat's model keeps running)
+    }
+
+    /** back: why it is the tested one again, or null. */
+    private static void keepEngine(Context c, EngineVersion v, boolean newest, String back) {
+        SharedPreferences.Editor e = sp(c).edit().putBoolean("llama_newest", newest && !tested(v)).putString("llama", tested(v) ? "" : v.keep());
+        if (back == null) e.remove("llama_back");
+        else e.putString("llama_back", back);
+        e.apply();
+    }
+
+    /** Fetches this version if it isn't here, and only then takes it: until then, and when it fails, the one before runs. */
+    static String takeVersion(Context c, EngineVersion v, boolean newest) {
+        ENGINE_GET.lock(); // (held till it is taken: ensure0 clears away the versions nobody uses)
+        try {
+            String err;
+            fetchingVersion = true;
+            try {
+                err = getEngine(c, v, true, null);
+            } finally {
+                fetchingVersion = false;
+            }
+            if (err == null) setEngine(c, v, newest);
+            return err;
+        } finally {
+            ENGINE_GET.unlock();
+        }
+    }
+
+    /** A version the user picked is being fetched: cancel means that. */
+    private static volatile boolean fetchingVersion;
+
+    /** The picked one was the newest when it was picked (Buddy doesn't look for newer ones by itself). */
+    static boolean newestPicked(Context c) {
+        return !tested(engine(c)) && sp(c).getBoolean("llama_newest", false);
+    }
+
+    /** Why Buddy went back to the tested one by itself ("" when it didn't), until another is picked. */
+    static String wentBack(Context c) {
+        return sp(c).getString("llama_back", "");
+    }
+
+    /** A model Buddy offers, tested with the engine and Buddy's tools; or one of the user's own (own). */
     static final class Model {
         final String id, name, file, url, sha256, license; // (license: its maker and its licence)
         final long size;
@@ -61,6 +113,10 @@ final class OnPhone {
         String[] parts = {};
         /** Run by Buddy's own engine only (Qwen4), never by llama.cpp's: offered only where the APK has that engine. */
         boolean forBuddyEngine;
+        /** Added by the user (OwnModels): from a file (url is "": it can't be downloaded, and its licence isn't known) or by a link. */
+        final boolean own;
+        /** False for one added by a link until its files are here and their headers were read: nothing runs it before. */
+        volatile boolean ready = true;
 
         /** A model for Buddy's own engine, with its further files ("file sha256 [address]" each, as parts). */
         Model forBuddyEngine(String... parts) {
@@ -77,6 +133,14 @@ final class OnPhone {
             return url.substring(0, url.length() - this.file.length()) + file;
         }
 
+        /** The names of all its files, the first one first. */
+        List<String> files() {
+            List<String> l = new ArrayList<>();
+            l.add(file);
+            for (String p : parts) l.add(p.split(" ")[0]);
+            return l;
+        }
+
         Model(String id, String name, String repo, String rev, String file, long size, String sha256, String license, int note,
               int context) {
             this.id = id;
@@ -90,6 +154,27 @@ final class OnPhone {
             this.sha256 = sha256;
             this.license = license;
             this.note = note;
+            this.own = false;
+        }
+
+        /** One of the user's own, from a file. */
+        Model(String id, String name, long size, String sha256, int context) {
+            this(id, name, id + ".gguf", "", size, sha256, "", context);
+        }
+
+        /** One of the user's own; parts: its further files, as above, each with its address. */
+        Model(String id, String name, String file, String url, long size, String sha256, String license, int context, String... parts) {
+            this.id = id;
+            this.name = name;
+            this.file = file;
+            this.url = url;
+            this.size = size;
+            this.sha256 = sha256;
+            this.license = license;
+            this.context = context;
+            this.parts = parts;
+            this.note = url.isEmpty() ? R.string.onphone_own_note : R.string.onphone_link_note;
+            this.own = true;
         }
     }
 
@@ -99,7 +184,9 @@ final class OnPhone {
      * In Buddy Code only Qwen4.
      */
     static boolean offered(android.content.Context c, Model m) {
-        if (!Edition.DOWNLOADED_NATIVE && !m.forBuddyEngine) return false;
+        if (!Edition.DOWNLOADED_NATIVE && !BuddyEngine.ID.equals(m.id)) return false;
+        // (on its way, or here; one with a link stays in the list until the user removes it)
+        if (m.own) return !m.url.isEmpty() || downloaded(c, m) || m.id.equals(OnPhonePanel.busy);
         // (without Buddy's engine Qwen4 isn't offered, unless its files are here: listed, they can be removed)
         if (m.forBuddyEngine && !buddyEngine(c, m)) return downloaded(c, m) || progress(c, m) > 0;
         return !local(m) || downloaded(c, m); // (on phones it wasn't tried on, Qwen4 says so: see untested)
@@ -152,6 +239,11 @@ final class OnPhone {
                             BuddyEngine.OVERLAY + " 90806094f7050db6c351288ac29b1a9f30496e02c2668cdfdf073bc90d61950c"
                                     + " https://huggingface.co/ghorbelhamdi/Qwen4-35B-A3B-buddy-experts/resolve/85aaa8eb3a969bfbfec25b9149bee3a9aaa0ca5a/"
                                     + BuddyEngine.OVERLAY),
+            // MiniCPM5-15B-A2.5B, the 3-bit file its makers publish for phones, by Buddy's own engine too
+            new Model(BuddyEngine.MINICPM, "MiniCPM5 15B", "openbmb/MiniCPM5-15B-A2.5B-Q3_gud-LCO-GGUF",
+                    "14ca103cf45a13b7d4bc0be0bf1958e907a40821", "MiniCPM5-15B-A2_5B-Q3_gud-LCO.gguf", 6819610624L,
+                    "eaf2ebe86871055a18785b2dc2ab57879db6da36bf6d01bf0a5742aef5870e17", "OpenBMB · Apache-2.0",
+                    R.string.onphone_note_minicpm5, 32768).forBuddyEngine(),
             new Model("qwen3.5-4b", "Qwen3.5 4B", "unsloth/Qwen3.5-4B-GGUF",
                     "e87f176479d0855a907a41277aca2f8ee7a09523", "Qwen3.5-4B-Q4_0.gguf", 2583221408L,
                     "298fcb5fe7a77ccc79745ae24751560c5ac56874caff4bb39b1f2055bd72b8bb", "Alibaba · Apache-2.0",
@@ -164,13 +256,41 @@ final class OnPhone {
     private OnPhone() {
     }
 
-    private static SharedPreferences sp(Context c) {
+    static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("onphone", Context.MODE_PRIVATE);
     }
 
+    /** Buddy's list, then the user's own ones, with the one being copied last. */
+    static List<Model> all() {
+        List<Model> l = new ArrayList<>(java.util.Arrays.asList(MODELS));
+        Model coming = OwnModels.coming;
+        for (Model m : OwnModels.list()) if (coming == null || !coming.id.equals(m.id)) l.add(m);
+        if (coming != null) l.add(coming);
+        return l;
+    }
+
     static Model model(String id) {
-        for (Model m : MODELS) if (m.id.equals(id)) return m;
+        for (Model m : all()) if (m.id.equals(id)) return m;
         return null;
+    }
+
+    /**
+     * What a chat is told whose model (ref) was one of the user's own and is gone; null for any other. byDefault: the agent
+     * that uses it for its chats on Default (null: the chat's own pick), as another pick in this chat helps only this one.
+     */
+    static String gone(Context c, String ref, String byDefault) {
+        if (!ID.equals(Providers.idOf(ref)) || !Providers.model(ref).startsWith(Gguf.OWN)) return null;
+        String id = Providers.model(ref), name = id.substring(Gguf.OWN.length());
+        Model m = model(id);
+        // (without Buddy's Linux nothing is known of it: see OwnModels.there)
+        if (m != null && downloaded(c, m) || !Linux.installed(c)) return null;
+        return byDefault == null ? c.getString(R.string.onphone_own_gone, name)
+                : c.getString(R.string.onphone_own_gone_default, name, Account.nameOf(byDefault));
+    }
+
+    /** What its card says under its name: what it is good for, or where the user has it from. */
+    static String note(Context c, Model m) {
+        return m.own && !m.url.isEmpty() ? c.getString(m.note, HfLink.repo(m.url)) : c.getString(m.note);
     }
 
     /** The models' folder in Buddy's Linux. */
@@ -193,13 +313,9 @@ final class OnPhone {
         return mi.totalMem;
     }
 
-    /**
-     * The model's file is more than half the phone's memory: its weights have to sit there next to Android and the
-     * apps that are open, so it may not start. A rule of thumb for the lists, not a measurement: nothing is refused.
-     */
-    static boolean tight(Context c, Model m) {
-        long ram = ram(c);
-        return ram > 0 && m.size > ram / 2;
+    /** The context this model gets here, in tokens: what its engine is started with, so its card and the pickers agree. */
+    static int window(Context c, Model m) {
+        return buddyEngine(c, m) ? BuddyEngine.CONTEXT : m.context;
     }
 
     /**
@@ -208,6 +324,10 @@ final class OnPhone {
      */
     static boolean snapdragon() {
         return snapdragonChip() && !plainOnly();
+    }
+
+    private static boolean snapdragon(Context c, EngineVersion v) {
+        return snapdragonChip() && !plainOnly(c, v);
     }
 
     /**
@@ -244,7 +364,7 @@ final class OnPhone {
     }
 
     /** The OpenCL stand-in's version (native/clshim.c): raise it with every change there. */
-    private static final int SHIM = 1;
+    private static final int SHIM = 2;
 
     /**
      * The Snapdragon build couldn't even load here: the plain one is used, for as long as nothing changed that could
@@ -252,11 +372,20 @@ final class OnPhone {
      */
     static boolean plainOnly() {
         Context c = BuddyApp.context();
-        return c != null && plainMark().equals(sp(c).getString("engine_plain_only_for", ""));
+        return c != null && plainOnly(c, engine(c));
     }
 
-    private static String plainMark() {
-        return ENGINE + "/" + SHIM + "/" + android.os.Build.VERSION.INCREMENTAL;
+    private static boolean plainOnly(Context c, EngineVersion v) {
+        return plainMark(v).equals(sp(c).getString(plainKey(v), ""));
+    }
+
+    private static String plainMark(EngineVersion v) {
+        // (the tested one doesn't need what version 2 added: a phone that runs its plain build needn't fetch both again)
+        return v.tag + "/" + (tested(v) ? 1 : SHIM) + "/" + android.os.Build.VERSION.INCREMENTAL;
+    }
+
+    private static String plainKey(EngineVersion v) {
+        return tested(v) ? "engine_plain_only_for" : "engine_other_plain_only_for";
     }
 
     /**
@@ -269,17 +398,43 @@ final class OnPhone {
     }
 
     static long engineSize() {
-        return snapdragon() ? SNAPDRAGON_SIZE : PLAIN_SIZE;
+        return engine(BuddyApp.context()).size(snapdragon());
+    }
+
+    static long engineSize(Context c, EngineVersion v) {
+        return v.size(snapdragon(c, v));
     }
 
     static boolean engineReady(Context c) {
         if (!Edition.DOWNLOADED_NATIVE) return false;
-        return new File(engineDir(c), "bin/llama-server").isFile()
-                && ENGINE.equals(sp(c).getString("engine", "")) && snapdragon() == sp(c).getBoolean("engine_snapdragon", false);
+        return engineReady(c, engine(c));
+    }
+
+    private static boolean engineReady(Context c, EngineVersion v) {
+        File dir = engineDir(c, v);
+        if (!new File(dir, "bin/llama-server").isFile()) return false;
+        if (!tested(v)) return kind(c, v).equals(note(dir));
+        return v.tag.equals(sp(c).getString("engine", "")) && snapdragon(c, v) == sp(c).getBoolean("engine_snapdragon", false);
+    }
+
+    /** In the folder of a version the user picked: which it is, and of which of its two builds. (The tested one's is noted in sp.) */
+    private static final String KIND = "kind";
+
+    private static String note(File dir) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(new File(dir, KIND).toPath()), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
+    private static String kind(Context c, EngineVersion v) {
+        return v.tag + (snapdragon(c, v) ? " snapdragon" : " plain");
     }
 
     static boolean downloaded(Context c, Model m) {
         if (!Edition.DOWNLOADED_NATIVE && !m.forBuddyEngine) return false; // (its files may be here, but nothing runs it)
+        if (!m.ready) return false;
         if (!new File(dir(c), "models/" + m.file).isFile()) return false;
         for (String p : m.parts) if (!new File(dir(c), "models/" + p.split(" ")[0]).isFile()) return false;
         return true;
@@ -287,17 +442,15 @@ final class OnPhone {
 
     static List<Model> downloaded(Context c) {
         List<Model> out = new ArrayList<>();
-        for (Model m : MODELS) if (downloaded(c, m)) out.add(m);
+        for (Model m : all()) if (downloaded(c, m)) out.add(m);
         return out;
     }
 
     /** Bytes of it on the phone so far (a download in progress: its .part file). */
     static long progress(Context c, Model m) {
+        if (m == OwnModels.coming) return OwnModels.copied;
         long n = 0;
-        List<String> files = new ArrayList<>();
-        files.add(m.file);
-        for (String p : m.parts) files.add(p.split(" ")[0]);
-        for (String f : files) {
+        for (String f : m.files()) {
             File part = new File(dir(c), "models/" + f + ".part"), done = new File(dir(c), "models/" + f);
             n += part.isFile() ? part.length() : done.isFile() ? done.length() : 0;
         }
@@ -339,6 +492,19 @@ final class OnPhone {
         stopWhenIdle(); // the next request starts it that way
     }
 
+    /** The memory for the experts of the models on Buddy's engine, in MiB, as the user picked it; 0: Auto. */
+    static int expertMemory(Context c) {
+        int mib = sp(c).getInt("expert_memory", 0);
+        for (int e : BuddyEngine.EXPERTS) if (e == mib) return mib;
+        return 0;
+    }
+
+    static void setExpertMemory(Context c, int mib) {
+        if (mib == expertMemory(c)) return;
+        sp(c).edit().putInt("expert_memory", mib).apply();
+        if (BuddyEngine.runs(running)) stopWhenIdle(); // the next request starts it that way
+    }
+
     /** Device or combination selected at the last successful start, or "" before its first start. */
     static String ranOn(Context c) {
         return sp(c).getString("ran_on", "");
@@ -349,6 +515,26 @@ final class OnPhone {
     /** Runs onphone-get in Buddy's Linux; null when it went through, else what went wrong. (Parakeet's too.) */
     static String get(Context c, String... args) {
         return get(c, null, args);
+    }
+
+    /**
+     * As get, for a file of a model Buddy offers, which is on Hugging Face: with a download server in mainland China
+     * from ModelScope first, when that has the same file; asked again as long as it gets further (a connection that
+     * dropped), since the other can't be reached there. What one of them left half done, the other goes on with.
+     */
+    static String getModel(Context c, java.util.function.BooleanSupplier stopped, String kind, String url, String sha, String file) {
+        String there = Mirrors.modelScope(c) ? ModelScope.address(sha) : null;
+        if (there == null) return get(c, kind, url, sha, file);
+        File part = new File(dir(c), ("model".equals(kind) ? "models/" : "stt/model/") + file + ".part");
+        String err;
+        long had;
+        do {
+            had = part.length();
+            err = get(c, kind, there, sha, file);
+            if (err == null || stopped.getAsBoolean()) return err;
+        } while (part.length() > had);
+        String other = get(c, kind, url, sha, file);
+        return other == null ? null : "ModelScope: " + err + "\nHugging Face: " + other;
     }
 
     /** started: told of the download's process, or null. */
@@ -378,7 +564,8 @@ final class OnPhone {
 
     /**
      * Downloads and the engine each have a lock of their own: the screen never waits behind either. DOWNLOADS: one
-     * download from a screen at a time, Parakeet's included (its screen and this one each wait for the other's to end).
+     * download from a screen at a time, Parakeet's included (its screen and this one each wait for the other's to end),
+     * or the copy of a file the user adds (OwnModels).
      * ENGINE_GET: one fetch of the engine at a time, taken only while it's fetched, so a chat that needs the engine
      * (ensure) waits for that and nothing else, not for a model's or Parakeet's download. Order: DOWNLOADS or
      * ENGINE_LOCK, then ENGINE_GET; nothing else is taken while ENGINE_GET is held.
@@ -396,17 +583,30 @@ final class OnPhone {
         return getEngine(c, false, null);
     }
 
+    static String getEngine(Context c, boolean screen, java.util.function.Consumer<Process> started) {
+        return getEngine(c, engine(c), screen, started);
+    }
+
     /** screen: for a download from a screen, which the user may have cancelled while it waited here. */
-    private static String getEngine(Context c, boolean screen, java.util.function.Consumer<Process> started) {
+    private static String getEngine(Context c, EngineVersion v, boolean screen, java.util.function.Consumer<Process> started) {
         ENGINE_GET.lock();
         try {
-            if (engineReady(c)) return null;
             if (screen && cancelled) return CANCELLED;
-            boolean sd = snapdragon();
-            String err = get(c, started, "engine", ENGINE_URL + (sd ? "-snapdragon" : "") + ".tar.gz", sd ? SNAPDRAGON_SHA : PLAIN_SHA);
-            if (err == null) err = takeEngine(c, sd ? SNAPDRAGON_SHA : PLAIN_SHA);
-            if (err == null) sp(c).edit().putString("engine", ENGINE).putBoolean("engine_snapdragon", sd).apply();
-            return err;
+            if (engineReady(c, v)) return null;
+            boolean sd = snapdragon(c, v);
+            // (the version the user had picked is the tested one of a Buddy that was updated since: no need to fetch it again)
+            File picked = new File(engineDir(c).getParentFile(), "engine-" + v.tag);
+            if (tested(v) && kind(c, v).equals(note(picked))) {
+                Linux.deleteTree(engineDir(c, v));
+                if (picked.renameTo(engineDir(c, v))) {
+                    sp(c).edit().putString("engine", v.tag).putBoolean("engine_snapdragon", sd).apply();
+                    return null;
+                }
+            }
+            String err = get(c, started, "engine", v.url(sd), v.sha(sd));
+            if (err == null) err = takeEngine(c, engineDir(c, v), v.sha(sd), tested(v) ? null : kind(c, v));
+            if (err == null && tested(v)) sp(c).edit().putString("engine", v.tag).putBoolean("engine_snapdragon", sd).apply();
+            return screen && cancelled && err != null ? CANCELLED : err;
         } finally {
             ENGINE_GET.unlock();
         }
@@ -456,12 +656,33 @@ final class OnPhone {
 
     /** Where llama.cpp's engine is and runs from: outside Buddy's Linux, whose files every agent with Linux tools can change. */
     static File engineDir(Context c) {
-        return new File(c.getNoBackupFilesDir(), "onphone/engine");
+        return engineDir(c, engine(c));
+    }
+
+    /** One the user picked has a folder of its own beside the tested one's, so going back needs no download. */
+    private static File engineDir(Context c, EngineVersion v) {
+        return new File(c.getNoBackupFilesDir(), "onphone/engine" + (tested(v) ? "" : "-" + v.tag));
+    }
+
+    /** All that is there of llama.cpp. */
+    static File[] engineDirs(Context c) {
+        File[] all = new File(c.getNoBackupFilesDir(), "onphone").listFiles(f -> f.getName().equals("engine") || f.getName().startsWith("engine-"));
+        return all == null ? new File[0] : all;
+    }
+
+    /** Versions nobody uses any more go (nothing runs from them: called when no engine does). */
+    private static void clearEngines(Context c, EngineVersion v) {
+        if (!ENGINE_GET.tryLock()) return; // (one is being fetched, or about to be taken)
+        try {
+            for (File f : engineDirs(c)) if (f.getName().startsWith("engine-") && !f.equals(engineDir(c, v)) && !f.getName().equals("engine-" + TESTED.tag)) Linux.deleteTree(f);
+        } finally {
+            ENGINE_GET.unlock();
+        }
     }
 
     /** Takes the downloaded archive out of Linux, checked as it is copied, and unpacks the engine from that copy. */
-    private static String takeEngine(Context c, String sha) {
-        File to = engineDir(c), from = new File(dir(c), "tmp/engine.tgz");
+    private static String takeEngine(Context c, File to, String sha, String kind) {
+        File from = new File(dir(c), "tmp/engine.tgz");
         File tmp = new File(to.getParentFile(), "engine.tmp"), tgz = new File(tmp, "tgz"), x = new File(tmp, "x"), fresh = new File(tmp, "new");
         Linux.deleteTree(tmp);
         x.mkdirs();
@@ -474,6 +695,7 @@ final class OnPhone {
                 Linux.untar(in, x);
             }
             EngineFiles.pick(x, fresh);
+            if (kind != null) java.nio.file.Files.write(new File(fresh, KIND).toPath(), kind.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             Linux.deleteTree(to);
             if (!fresh.renameTo(to)) return "Couldn't put the engine in place.";
             Linux.deleteTree(new File(dir(c), "engine")); // (until 3.0 it was there)
@@ -485,7 +707,7 @@ final class OnPhone {
         }
     }
 
-    /** This model runs on Buddy's own engine here: it's Qwen4, and the APK has the engine. */
+    /** This model runs on Buddy's own engine here: it's one of its own, and the APK has the engine. */
     static boolean buddyEngine(Context c, Model m) {
         return BuddyEngine.available(m.id, new File(c.getApplicationInfo().nativeLibraryDir));
     }
@@ -537,7 +759,7 @@ final class OnPhone {
         return new long[]{before, freeMemory(c)};
     }
 
-    private static final String NO_BUDDY_ENGINE = "Qwen4 runs only on Buddy's own engine, which this build of Buddy doesn't have.";
+    private static final String NO_BUDDY_ENGINE = "This model runs only on Buddy's own engine, which this build of Buddy doesn't have.";
 
     /**
      * Fetches the engine (if needed) and the model, then lists it as one of the service's; null when done,
@@ -548,16 +770,29 @@ final class OnPhone {
         String err;
         synchronized (DOWNLOADS) {
             err = cancelled ? CANCELLED : backendReady(c, m) ? null : m.forBuddyEngine ? NO_BUDDY_ENGINE : getEngine(c, true, null);
-            if (err == null && !cancelled && !new File(dir(c), "models/" + m.file).isFile()) err = get(c, "model", m.url, m.sha256, m.file);
+            List<String[]> files = new ArrayList<>(); // {address, SHA-256, name}
+            files.add(new String[]{m.url, m.sha256, m.file});
             for (String p : m.parts) {
                 String[] fs = p.split(" ");
-                if (err == null && !cancelled && !new File(dir(c), "models/" + fs[0]).isFile())
-                    err = get(c, "model", m.partUrl(fs[0]), fs[1], fs[0]);
+                files.add(new String[]{m.partUrl(fs[0]), fs[1], fs[0]});
             }
+            // (one that only Hugging Face has comes first: where that can't be reached, it fails before the GBs, not after)
+            if (Mirrors.modelScope(c)) files.sort(java.util.Comparator.comparing(f -> ModelScope.address(f[1]) != null));
+            for (String[] f : files)
+                if (err == null && !cancelled && !new File(dir(c), "models/" + f[2]).isFile()) err = getFile(c, m, f[0], f[1], f[2]);
+            if (m.own && !cancelled) err = OwnModels.look(c, m, err);
             if (err == null && cancelled && !downloaded(c, m)) err = CANCELLED;
         }
         if (err == null) sync(c);
         return err;
+    }
+
+    private static String getFile(Context c, Model m, String url, String sha, String file) {
+        if (!m.own) return getModel(c, () -> cancelled, "model", url, sha, file);
+        // (someone else's file: over https alone, and no more bytes than the model is said to have, its other files counted)
+        long left = m.size;
+        for (String f : m.files()) if (!f.equals(file)) left -= new File(dir(c), "models/" + f).length();
+        return get(c, p -> OwnModels.watch(c, m, p), "model", url, sha, file, String.valueOf(Math.max(0, left)));
     }
 
     /** Set when the user cancels a download: its end isn't shown as a failure. */
@@ -570,8 +805,12 @@ final class OnPhone {
      */
     static void cancel(Context c) {
         cancelled = true;
+        if (OwnModels.coming != null) { // (a copy: nothing is fetched for it yet)
+            OwnModels.cancel();
+            return;
+        }
         final Context app = c.getApplicationContext();
-        final boolean engine = !engineReady(c);
+        final boolean engine = fetchingVersion || !engineReady(c);
         new Thread(() -> {
             try { // curl first, then the script; the [x] keeps each pattern from matching this command's own shell
                 Linux.exec(app, (engine ? "pkill -f '[c]url -sSfL --retry 3 .*/onphone/tmp/engine[.]tgz' ;"
@@ -583,7 +822,7 @@ final class OnPhone {
     }
 
     static void delete(Context c, Model m) {
-        if (m.id.equals(running)) stopWhenIdle();
+        if (m.id.equals(running) || m.name.equals(loading)) stopWhenIdle(); // (it would keep the file's room until then)
         //noinspection ResultOfMethodCallIgnored
         new File(dir(c), "models/" + m.file).delete();
         //noinspection ResultOfMethodCallIgnored
@@ -593,6 +832,19 @@ final class OnPhone {
             new File(dir(c), "models/" + p.split(" ")[0]).delete();
             //noinspection ResultOfMethodCallIgnored
             new File(dir(c), "models/" + p.split(" ")[0] + ".part").delete();
+        }
+        if (m.own) {
+            for (String f : m.files()) for (String end : new String[]{".part.sha", ".part.err"})
+                //noinspection ResultOfMethodCallIgnored
+                new File(dir(c), "models/" + f + end).delete(); // (onphone-get's: nothing of it stays)
+            OwnModels.remove(c, m.id);
+            sp(c).edit().remove(startedOn(m)).apply();
+        }
+        sp(c).edit().remove(speedKey(m.id)).apply();
+        if (m.forBuddyEngine) { // (the chats' starts it kept: hundreds of MB, and of no use without it)
+            Linux.deleteTree(new File(dir(c), BuddyEngine.cache(m.id)));
+            //noinspection ResultOfMethodCallIgnored
+            new File(dir(c), BuddyEngine.prompts(m.id)).delete();
         }
         sync(c);
     }
@@ -612,7 +864,7 @@ final class OnPhone {
             }
             JSONArray models = new JSONArray();
             for (Model m : have) {
-                models.put(new JSONObject().put("id", m.id).put("name", m.name).put("window", buddyEngine(c, m) ? BuddyEngine.CONTEXT : m.context)
+                models.put(new JSONObject().put("id", m.id).put("name", m.name).put("window", window(c, m))
                         .put("efforts", new JSONArray()));
             }
             synchronized (Providers.class) { // (as Providers itself changes them: the relay reads them meanwhile)
@@ -687,10 +939,12 @@ final class OnPhone {
     private static final java.util.Map<HttpURLConnection, String> OPEN = new java.util.concurrent.ConcurrentHashMap<>();
     private static final ThreadLocal<HttpURLConnection> MY_OPEN = new ThreadLocal<>();
 
-    /** This thread's request goes to the engine over this connection. */
+    /** This thread's request goes to the engine over this connection (in place of an earlier one, when it is sent again). */
     static void connection(HttpURLConnection con) {
         String run = McpServer.CALLER_RUN.get();
         if (run == null) return;
+        HttpURLConnection was = MY_OPEN.get();
+        if (was != null) OPEN.remove(was);
         MY_OPEN.set(con);
         OPEN.put(con, run);
     }
@@ -822,12 +1076,14 @@ final class OnPhone {
             SERVING.add(chat);
         }
         touch();
+        if (!preload) Voice.screenHold();
     }
 
     static void endIfBegun() {
         Boolean answer = BEGUN.get();
         if (answer == null) return;
         BEGUN.remove();
+        keepSpeed();
         String chat = MINE.get();
         MINE.remove();
         ANSWERS.remove();
@@ -840,6 +1096,42 @@ final class OnPhone {
         if (answer) answers.decrementAndGet();
         inFlight.decrementAndGet();
         touch();
+    }
+
+    private static String speedKey(String model) {
+        return "speed." + model;
+    }
+
+    /** This model's speeds in its last request that was long enough to tell (0: not known). */
+    static LastSpeed lastSpeed(Context c, String model) {
+        return LastSpeed.kept(sp(c).getString(speedKey(model), ""));
+    }
+
+    /** A request is through: how fast it was, from the log of the engine that answered it. */
+    private static void keepSpeed() {
+        Context c = BuddyApp.context();
+        File log = engineLog;
+        String model = running;
+        if (c == null || log == null || model.isEmpty() || ANSWERS.get() != proc) return; // (another one runs by now)
+        String before = sp(c).getString(speedKey(model), ""), now = LastSpeed.kept(before).after(tailText(log, 65536)).keep();
+        if (!now.equals(before)) sp(c).edit().putString(speedKey(model), now).apply();
+    }
+
+    /** The model that loads or works on a request now, or "". */
+    static String atWork() {
+        String name = loading;
+        if (name != null) {
+            for (Model m : all()) if (m.name.equals(name)) return m.id;
+            return "";
+        }
+        return inFlight.get() > 0 && alive() ? running : "";
+    }
+
+    /** The chat whose request the engine has now, as far as it is one of Buddy's; else null. */
+    static String servedChat() {
+        synchronized (SERVING) {
+            return SERVING.isEmpty() || Lite.WARM_ID.equals(SERVING.get(0)) ? null : SERVING.get(0);
+        }
     }
 
     /** The chats whose requests are with the engine, the one it answers first (it takes one at a time; the others wait). */
@@ -910,6 +1202,73 @@ final class OnPhone {
         }
     }
 
+    // ---- the screen stays on while Qwen4 works on an answer (EngineScreen); main thread
+
+    private static final EngineScreen SCREEN = new EngineScreen();
+
+    /** The user's switch beside the temperature's slider. */
+    static boolean keepsScreen(Context c) {
+        return sp(c).getBoolean("keep_screen", true);
+    }
+
+    static void setKeepsScreen(Context c, boolean on) {
+        sp(c).edit().putBoolean("keep_screen", on).apply();
+        Voice.screenHold();
+    }
+
+    /**
+     * Is the screen to stay on for a chat Qwen4 or MiniCPM5 works for? Not for a preload, which is no chat's run, nor for the small
+     * models: they answer in seconds, and the switch and what it says are Qwen4's. free: see EngineScreen.hold.
+     */
+    static boolean holdsScreen(Context c, boolean free) {
+        boolean runs = false, works = false;
+        for (Sessions.Session s : ChatHub.get(c).sessions.all) {
+            if (!s.running || !chat(s) || !BuddyEngine.runs(Providers.model(Models.effective(s)))) continue;
+            runs = true;
+            works |= worksFor(s.id);
+        }
+        return SCREEN.hold(free && keepsScreen(c), runs, works, works ? step(c) : "", android.os.SystemClock.elapsedRealtime());
+    }
+
+    /** This chat's request is with the engine, waits for it to be ready, or is tried again on a phone too hot for it. */
+    private static boolean worksFor(String chat) {
+        if (HOT.contains(chat)) return true;
+        synchronized (WAITING) {
+            for (Wait w : WAITING) if (chat.equals(w.chat)) return true;
+        }
+        synchronized (SERVING) {
+            return SERVING.contains(chat);
+        }
+    }
+
+    /** Where the engine is, as a text that changes when it moves (the temperature beside it isn't a move). */
+    private static String step(Context c) {
+        if (loading != null) return "loading " + loadingSince;
+        String[] w = alive() ? status(c) : null;
+        return w == null ? "" : w.length < 4 || "idle".equals(w[0]) ? w[0] : w[0] + " " + w[1];
+    }
+
+    /** Not held, but to be looked at again (EngineScreen.waits). Asked right after holdsScreen. */
+    static boolean screenWaits() {
+        return SCREEN.waits();
+    }
+
+    /**
+     * The brightness for the screen held for it (EngineScreen.brightness): the user's setting is only read. An app that
+     * sets its own is dimmed too: Android tells nobody. used: the user talks to Buddy, or a chat asked for the screen.
+     */
+    static float screenBrightness(Context c, boolean used) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        android.media.AudioManager am = c.getSystemService(android.media.AudioManager.class);
+        used |= am.isMusicActive() || am.getMode() != android.media.AudioManager.MODE_NORMAL; // (a video, a call)
+        return SCREEN.brightness(used, android.provider.Settings.System.getInt(c.getContentResolver(),
+                android.provider.Settings.System.SCREEN_BRIGHTNESS, 255), now);
+    }
+
+    static void screenTouched() {
+        SCREEN.touched(android.os.SystemClock.elapsedRealtime());
+    }
+
     // ---- chats that wait for their model, and a preload that makes room for it (EngineTurn)
 
     /** A chat that waits for its model: its run has begun (run), or its request is here and the engine isn't ready for it. */
@@ -946,6 +1305,7 @@ final class OnPhone {
         }
         HOT.remove(chat); // (its run before this one)
         makeRoom(model);
+        Voice.screenHold();
         return w;
     }
 
@@ -980,10 +1340,16 @@ final class OnPhone {
     private static boolean preload;
 
     private static boolean givesUp(String model) {
-        return EngineTurn.givesUpLoading(model, preload, WarmUp.dropped(), waitingModels());
+        return EngineTurn.givesUpLoading(model, preload, WarmUp.stopped(), waitingModels());
     }
 
     static final String PRELOAD_STOPPED = "The preload was stopped.";
+    private static final String NO_ENGINE_YET = "The engine couldn't be downloaded: ";
+
+    /** May the same request work in a moment? What ensure() said: the phone is hot, the engine's download failed. */
+    static boolean passes(Context c, String err) {
+        return err.equals(c.getString(R.string.onphone_too_hot)) || err.equals(PRELOAD_STOPPED) || err.startsWith(NO_ENGINE_YET);
+    }
 
     static void stop() {
         synchronized (ENGINE_LOCK) {
@@ -1112,7 +1478,7 @@ final class OnPhone {
                 WAITING.add(mine);
             }
             // (its run ends too, or its agent would ask again and take the engine back)
-            if (!BuddyEngine.ID.equals(modelId) && WarmUp.running() && !WarmUp.givingWay()) WarmUp.giveWay(c);
+            if (!WarmUp.model().equals(modelId) && WarmUp.running() && !WarmUp.givingWay()) WarmUp.giveWay(c);
         }
         try {
             synchronized (ENGINE_LOCK) {
@@ -1139,6 +1505,8 @@ final class OnPhone {
             return hot;
         }
         Model m = model(modelId);
+        String gone = gone(c, "@" + ID + "/" + modelId, null);
+        if (gone != null) return gone;
         if (m == null) return "No model \"" + modelId + "\" on this phone.";
         if (!Edition.DOWNLOADED_NATIVE && !m.forBuddyEngine) return getEngine(c); // (why not)
         if (!downloaded(c, m)) return m.name + " isn't downloaded. Download it again in Buddy's Settings → Models on this phone.";
@@ -1155,27 +1523,53 @@ final class OnPhone {
         stop();
         killOrphans();
         if (m.forBuddyEngine) return buddyEngine(c, m) ? startBuddy(c, m) : NO_BUDDY_ENGINE; // (never llama.cpp's)
-        if (!engineReady(c)) { // missing, or another version than this Buddy's: fetched now
-            String err = getEngine(c);
-            if (err != null) return "The engine couldn't be downloaded: " + err;
+        EngineVersion v = engine(c); // (one pick for the whole of it: the user may pick another meanwhile)
+        clearEngines(c, v);
+        String err = startOn(c, m, v, hot);
+        if (err == null || hot.equals(err) || tested(v) || !EngineVersion.unusable(err)) return err;
+        // it doesn't run here with Buddy, whatever the model: the tested one again, unless the user picked another by now
+        String back = c.getString(R.string.onphone_llama_back, v.tag, TESTED.tag) + "\n" + err;
+        android.util.Log.w("BuddyOnPhone", back);
+        if (engine(c).tag.equals(v.tag)) keepEngine(c, TESTED, false, back);
+        err = startOn(c, m, TESTED, hot);
+        // (without the advice to pick the newest: that may be the one that just failed)
+        return err == null || hot.equals(err) ? err : back + "\n" + err.replace("\n" + needsNewer(c, TESTED), "");
+    }
+
+    private static String needsNewer(Context c, EngineVersion v) {
+        return c.getString(R.string.onphone_llama_needed, v.tag, c.getString(R.string.onphone_llama_newest), c.getString(R.string.onphone_llama));
+    }
+
+    /** Starts the model on this llama.cpp, fetched if it's missing: null once it runs, else why not (hot: too warm a phone). */
+    private static String startOn(Context c, Model m, EngineVersion v, String hot) {
+        if (!engineReady(c, v)) { // missing, or another version than this Buddy's: fetched now
+            String err = getEngine(c, v, false, null);
+            if (err != null) return NO_ENGINE_YET + err;
         }
-        if (snapdragon()) shim(c);
-        String pick = snapdragon() ? device(c) : "cpu"; // the plain build has the CPU only
+        boolean sd = snapdragon(c, v);
+        if (sd) shim(c, v);
+        String pick = sd ? device(c) : "cpu"; // the plain build has the CPU only
         List<String> order = new ArrayList<>();
         if (!"auto".equals(pick)) order.add(pick);
         else {
             // where it worked last time first (its own note: Buddy's engine says "gpu" or "cpu" for Qwen4 in ran_on,
             // which sent every other model to the CPU after one Qwen4 chat)
-            String last = sp(c).getString("ran_on_auto", "");
+            String last = sp(c).getString(startedOn(m), "");
             if ("cpu".equals(last) || "gpu".equals(last) || "npu".equals(last)) order.add(last);
             for (String d : new String[]{"npu", "gpu", "cpu"}) if (!order.contains(d)) order.add(d);
         }
         StringBuilder why = new StringBuilder();
-        for (String d : order) {
-            if (!snapdragon() && !"cpu".equals(d)) continue; // the plain build has the CPU only
-            String err = start(c, m, d);
+        for (int i = 0; i < order.size(); i++) {
+            String d = order.get(i);
+            if (!sd && !"cpu".equals(d)) continue; // the plain build has the CPU only
+            String err = start(c, m, d, v);
+            // a newer version may want more of OpenCL than Buddy's stand-in has: then with the phone's own
+            if (oldDriver(err) && !tested(v) && new File(engineDir(c, v), "lib/libOpenCL.so").delete()) {
+                sp(c).edit().putString("engine_other_own_opencl", plainMark(v)).apply();
+                err = start(c, m, d, v);
+            }
             if (err == null) {
-                sp(c).edit().putString("ran_on", d).putString("ran_on_auto", d).apply();
+                sp(c).edit().putString("ran_on", d).putString(startedOn(m), d).apply();
                 return null;
             }
             if (hot.equals(err)) return err;
@@ -1186,20 +1580,36 @@ final class OnPhone {
                 why.append("\n").append(c.getString(R.string.onphone_npu_too_big, c.getString(R.string.onphone_title),
                         c.getString(R.string.onphone_runs_on), c.getString(R.string.onphone_dev_auto)));
             }
+            if (EngineVersion.tooOld(err)) { // (on the other chips too)
+                why.append("\n").append(needsNewer(c, v));
+                break;
+            }
+            if (err.contains(EngineVersion.UNKNOWN_LOG)) break;
         }
         // the Snapdragon build couldn't load at all on this phone (an old graphics driver): the plain build, on the CPU
-        if (snapdragon() && oldDriver(why.toString())) {
-            sp(c).edit().putString("engine_plain_only_for", plainMark()).apply();
-            String err = getEngine(c); // (engineReady is false now: the plain build is fetched)
-            if (err == null) err = start(c, m, "cpu");
+        if (sd && oldDriver(why.toString())) {
+            sp(c).edit().putString(plainKey(v), plainMark(v)).apply();
+            String err = getEngine(c, v, false, null); // (engineReady is false now: the plain build is fetched)
+            if (err != null) return "The model didn't start on this phone.\n" + NO_ENGINE_YET + err;
+            err = start(c, m, "cpu", v);
             if (err == null) {
                 sp(c).edit().putString("ran_on", "cpu").apply();
                 return null;
             }
             if (hot.equals(err)) return err;
-            why.append("\nCPU: ").append(err);
+            why = tested(v) ? why.append("\nCPU: ").append(err) : new StringBuilder("CPU: ").append(err); // (its own reason decides)
         }
+        // (a version the user picked may be why, also where it ended without a word)
+        if (!tested(v)) why.append("\n").append(c.getString(R.string.onphone_llama)).append(": ").append(v.tag);
         return "The model didn't start on this phone.\n" + why;
+    }
+
+    /**
+     * Where the chip a model started on is noted. The models of Buddy's list share a note, as each of them starts wherever
+     * another does; one of the user's own has its own, or one that starts only on the CPU would send all the others there.
+     */
+    private static String startedOn(Model m) {
+        return m.own ? "ran_on_auto." + m.id : "ran_on_auto";
     }
 
     /**
@@ -1207,9 +1617,10 @@ final class OnPhone {
      * own: it hands every call to the phone's driver, and one the driver is too old for gives an error instead of
      * stopping the engine from loading (issue #108: an OpenCL 2.0 driver). Kept up to date with Buddy's.
      */
-    private static void shim(Context c) {
+    private static void shim(Context c, EngineVersion v) {
+        if (!tested(v) && plainMark(v).equals(sp(c).getString("engine_other_own_opencl", ""))) return; // (see startOn)
         File from = new File(c.getApplicationInfo().nativeLibraryDir, "libbuddyopencl.so");
-        File to = new File(engineDir(c), "lib/libOpenCL.so");
+        File to = new File(engineDir(c, v), "lib/libOpenCL.so");
         if (!from.isFile() || same(from, to)) return;
         File tmp = new File(to.getPath() + ".new");
         try (java.io.InputStream in = new java.io.FileInputStream(from); java.io.OutputStream out = new java.io.FileOutputStream(tmp)) {
@@ -1242,13 +1653,15 @@ final class OnPhone {
         String[] targets = BuddyEngine.targets(device(c), buddyDsp(lib), BuddyEngine.hasOverlay(models));
         // (the NPU picked, for the other models, on a phone whose NPU Buddy's engine can't use: it runs as on Auto)
         if (targets.length == 0) targets = BuddyEngine.targets("auto", buddyDsp(lib), BuddyEngine.hasOverlay(models));
-        if (m.parts.length < 1) return "Buddy Engine needs both Qwen4 model files.";
-        File first = new File(models, m.file), second = new File(models, m.parts[0].split(" ")[0]);
+        final boolean mini = BuddyEngine.MINICPM.equals(m.id);
+        if (mini) targets = new String[]{"layers"}; // (it runs on the GPU only)
+        else if (m.parts.length < 1) return "Buddy Engine needs both Qwen4 model files.";
+        File first = new File(models, m.file), second = mini ? null : new File(models, m.parts[0].split(" ")[0]);
         File log = new File(c.getCacheDir(), "onphone.log");
         String key = Secrets.get(c, Providers.secretName(ID));
         if (key == null || key.isEmpty()) return "Missing Buddy Engine API key.";
         // (the engine writes these itself: into files of its own, not through a link)
-        for (String n : new String[]{BuddyEngine.STATUS, "engine-prompts.log", "engine-errors.log", "engine-cache"}) {
+        for (String n : new String[]{BuddyEngine.STATUS, "engine-prompts.log", "engine-errors.log", "engine-cache", BuddyEngine.MINICPM_CACHE, BuddyEngine.prompts(BuddyEngine.MINICPM)}) {
             File f = new File(dir(c), n);
             if (Linux.isLink(f)) f.delete();
         }
@@ -1260,7 +1673,9 @@ final class OnPhone {
         try {
             for (String target : targets) {
                 loadingOn = "layers".equals(target) ? "gpu" : "gpu".equals(target) ? "hybrid" : "npu".equals(target) ? "cpu_npu" : target;
-                ProcessBuilder pb = BuddyEngine.launch(lib, first, second, PORT, target, think(c), key);
+                int experts = BuddyEngine.experts(m.id, expertMemory(c), freeMemory(c) >> 20);
+                ProcessBuilder pb = mini ? BuddyEngine.launchMiniCpm(lib, first, PORT, think(c), key, experts)
+                        : BuddyEngine.launch(lib, first, second, PORT, target, think(c), key, experts);
                 String err = startAndWait(c, m, pb.redirectOutput(log), log);
                 if (err == null) {
                     ownEngine = true;
@@ -1276,8 +1691,8 @@ final class OnPhone {
         }
     }
 
-    private static String start(Context c, Model m, String device) {
-        File engine = engineDir(c);
+    private static String start(Context c, Model m, String device, EngineVersion v) {
+        File engine = engineDir(c, v);
         String dev = "none";
         for (int i = 0; i < DEV.length; i += 2) if (DEV[i].equals(device)) dev = DEV[i + 1];
         List<String> cmd = new ArrayList<>();
@@ -1293,7 +1708,9 @@ final class OnPhone {
                 // lines more a request, none of them the request's text
                 "-lv", "4",
                 // small models can think in circles (Qwen3.5 2B spent 7 minutes on a chat's title): capped, and since
-                // the engine answers one request at a time, the chat's own request no longer waits behind it
+                // the engine answers one request at a time, the chat's own request no longer waits behind it. (One that
+                // can't think takes these too: on or off only goes to its chat template, which doesn't look at it, and the
+                // cap holds between the marks for thinking a template has. Read in b12800's source.)
                 "--reasoning", think(c) ? "on" : "off",
                 "--reasoning-budget", "512", "--reasoning-budget-message", " Enough thinking: answer now."};
         for (String a : args) cmd.add(a);
@@ -1340,7 +1757,7 @@ final class OnPhone {
             return String.valueOf(e.getMessage());
         }
         boolean listens = false; // (another app may have the port: nothing goes there before the engine says it's its own)
-        long by = android.os.SystemClock.elapsedRealtime() + 180_000;
+        long by = android.os.SystemClock.elapsedRealtime() + 180_000, unsure = 0; // (unsure: since when something answers there)
         while (android.os.SystemClock.elapsedRealtime() < by) {
             if (!proc.isAlive()) {
                 boolean heat = proc == heatStopped;
@@ -1352,6 +1769,10 @@ final class OnPhone {
                 running = m.id;
                 return null;
             }
+            if (!listens && healthy()) {
+                if (unsure == 0) unsure = android.os.SystemClock.elapsedRealtime();
+                else if (android.os.SystemClock.elapsedRealtime() - unsure > 20_000) break;
+            } else unsure = 0;
             try {
                 for (int i = 0; i < 5; i++) {
                     if (givesUp(m.id)) { // (it only read its files so far: ended at once)
@@ -1366,7 +1787,7 @@ final class OnPhone {
             }
         }
         stop();
-        return "It didn't get ready in 3 minutes.";
+        return unsure > 0 ? EngineVersion.UNKNOWN_LOG : "It didn't get ready in 3 minutes.";
     }
 
     private static boolean healthy() {
@@ -1683,10 +2104,26 @@ final class OnPhone {
         }
     }
 
-    /** Qwen4 runs on the Buddy Engine's GPU path here (what the warm-up and its card are for). */
-    static boolean warmable(Context c) {
+    /** Qwen4 is on this phone, with the engine that runs it. */
+    static boolean hasQwen4(Context c) {
         Model m = model(BuddyEngine.ID);
-        if (m == null || !downloaded(c, m) || !buddyEngine(c, m)) return false;
+        return m != null && downloaded(c, m) && buddyEngine(c, m);
+    }
+
+    /** The models here that Buddy's own engine runs, by short names ("" when there is none; in Buddy Code always Qwen4). */
+    static String ownModels(Context c) {
+        StringBuilder s = new StringBuilder();
+        for (Model m : MODELS) if (m.forBuddyEngine && downloaded(c, m) && buddyEngine(c, m)) s.append(s.length() > 0 ? " / " : "").append(m.name.split(" ")[0]);
+        return s.toString();
+    }
+
+    /** This model runs on the Buddy Engine's GPU path here (what the warm-up and its card are for). */
+    static boolean warmable(Context c, String id) {
+        if (BuddyEngine.MINICPM.equals(id)) {
+            Model m = model(id);
+            return m != null && downloaded(c, m) && buddyEngine(c, m);
+        }
+        if (!BuddyEngine.ID.equals(id) || !hasQwen4(c)) return false;
         // (the path that keeps saved states: with the expert file, and Auto or GPU picked)
         String[] targets = BuddyEngine.targets(device(c), buddyDsp(new File(c.getApplicationInfo().nativeLibraryDir)),
                 BuddyEngine.hasOverlay(new File(dir(c), "models")));
@@ -1719,35 +2156,55 @@ final class OnPhone {
         return sp < 0 ? t : t.substring(0, sp);
     }
 
-    /** The warm-up was done for this Buddy (not again until the next update), for this kind of chat. */
-    static void warmed(Context c, boolean dev) {
-        sp(c).edit().putLong(dev ? "warmed_for_linux" : "warmed_for_phone", startsSince(c)).apply();
+    /**
+     * What a new chat of this kind is told before its own words: Buddy's instructions and the tools, as a checksum. A saved
+     * start is of use as long as this stays: across an update of Buddy that changes nothing in them, and not once a tool
+     * was switched off. ("" while it can't be told.)
+     */
+    static String told(Context c, boolean dev) {
+        BuddyCore core = BuddyCore.get();
+        if (core == null) return "";
+        try {
+            Sessions.Session s = new Sessions.Session(Lite.WARM_ID, "opencode");
+            s.model = "@" + ID + "/" + BuddyEngine.ID; // (the same for each of the engine's models)
+            s.dev = dev;
+            s.lite = true;
+            java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+            for (String part : new String[]{Lite.filter(ToolSwitch.filter(core, core.tools.list()), s).toString(),
+                    Helper.prompt(c, "lite-prompt.md"), String.valueOf(dev)})
+                crc.update(part.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return Long.toHexString(crc.getValue());
+        } catch (Exception e) {
+            return "";
+        }
     }
 
-    /** A saved start older than this is another engine's, or has another Buddy's instructions: no chat starts from it. */
-    private static long startsSince(Context c) {
-        return Math.max(installedAt(c), updatedAt(c));
+    private static final java.util.Map<Boolean, String> TOLD = new java.util.HashMap<>();
+    private static long toldAt;
+
+    /** As told, asked every second by a page: worked out again after ten. */
+    private static String toldNow(Context c, boolean dev) {
+        synchronized (TOLD) { // (not the class's lock: sync holds that while it writes)
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - toldAt > 10_000) {
+                TOLD.clear();
+                toldAt = now;
+            }
+            String t = TOLD.get(dev);
+            if (t == null) TOLD.put(dev, t = told(c, dev));
+            return t;
+        }
     }
 
-    // An agent's saved system prompt needs reading again when the engine keeps its tokens (engine-cache/
-    // buddy-system.tokens) but the state was saved by an older Buddy (its engine can't use it) or is gone.
-
-    /** Why no warm-up is needed now (null: it is). dev: for chats with Linux tools, the kind that would be read. */
-    static String warmUpWhyNot(Context c, boolean dev) {
-        Model m = model(BuddyEngine.ID);
-        if (m == null || !downloaded(c, m)) return "Qwen4 isn't downloaded";
-        if (!warmable(c)) return "Qwen4 doesn't run on the GPU path here";
-        if (sp(c).getLong(dev ? "warmed_for_linux" : "warmed_for_phone", 0) == startsSince(c)) return "already done for this Buddy";
-        // (by the same rule as the Preload card: it said "Not preloaded" while this found nothing to do)
-        return preloaded(c)[dev ? 1 : 0] ? "a chat already saved one with this Buddy" : null;
+    private static String toldKey(String id, boolean dev) {
+        return "told." + id + (dev ? ".linux" : ".phone");
     }
 
-    /** Saved prompts' tokens to read again (the replay warm-up, when no on-phone OpenCode chat is there to copy). */
-    static boolean savedTokens(Context c) {
-        File cache = new File(dir(c), "engine-cache");
-        for (int i = 0; i < 3; i++)
-            if (new File(cache, (i == 0 ? "buddy-system" : "buddy-system-" + i) + ".tokens").isFile()) return true;
-        return false;
+    /** A chat (or a preload) on this model sends its instructions to the engine, which keeps them: these are the ones. */
+    static void tells(Context c, String id, Sessions.Session s) {
+        if (!BuddyEngine.runs(id) || s == null || !Lite.on(s) || s.team != null) return;
+        String now = told(c, s.dev);
+        if (!now.equals(sp(c).getString(toldKey(id, s.dev), ""))) sp(c).edit().putString(toldKey(id, s.dev), now).apply();
     }
 
     /** One line in engine-warmup.log (the onphone folder): what the warm-up decided, for checking from Linux. */
@@ -1757,11 +2214,6 @@ final class OnPhone {
                     + " " + line + "\n");
         } catch (java.io.IOException ignored) {
         }
-    }
-
-    /** Qwen4 can start without other apps being closed for it, or is loaded already. */
-    static boolean roomToWarm(Context c) {
-        return alive() && BuddyEngine.ID.equals(running) || BuddyEngine.hasRoom(freeMemory(c));
     }
 
     /** The engine is loading a model now. */
@@ -1774,7 +2226,7 @@ final class OnPhone {
      * which this one can't use. By the engine's file, not Buddy's install time: an update of Buddy that brings the
      * same engine keeps every saved start (and its card said "not ready" after each one).
      */
-    private static long installedAt(Context c) {
+    static long installedAt(Context c) {
         File bin = new File(c.getApplicationInfo().nativeLibraryDir, BuddyEngine.BINARY);
         android.content.SharedPreferences sp = sp(c);
         // (its size and a checksum of its bytes: a few ms once per install, kept with the file's own stamp)
@@ -1799,19 +2251,17 @@ final class OnPhone {
     }
 
     /**
-     * Which kinds of Qwen4 chat have a saved start this engine can use: [0] with the phone tools only, [1] with Linux
+     * Which kinds of this model's chats have a saved start this engine can use: [0] with the phone tools only, [1] with Linux
      * tools as well. From the engine's own records: a saved state (engine-cache, its token count in the .tokens file
      * beside it) belongs to the prompt the log (engine-prompts.log) shows cut at that many tokens, and that line names
-     * the prompt's tools. Only the latest request of each kind counts, and only one this Buddy sent, with a state
-     * this Buddy's chats saved or started from: an update that changed the instructions changes where the prompt is
-     * cut, and the line of a chat before it vouched for a state the next chat can't use.
+     * the prompt's tools. Only the latest request of each kind counts, and only while a new chat would be told
+     * the same as that one (see told): with other instructions or tools it can't use the state.
      */
-    static boolean[] preloaded(Context c) {
+    static boolean[] preloaded(Context c, String id) {
         boolean[] has = new boolean[2];
-        File cache = new File(dir(c), "engine-cache");
-        long updated = updatedAt(c);
-        // (the engine sets a state's time when it saves it and when a request starts from it)
-        long since = startsSince(c);
+        File cache = new File(dir(c), BuddyEngine.cache(id));
+        // (the engine sets a state's time when it saves it and when a request starts from it; another engine can't use it)
+        long since = installedAt(c);
         java.util.HashSet<Long> saved = new java.util.HashSet<>();
         for (int i = 0; i < 3; i++) {
             String name = i == 0 ? "buddy-system" : "buddy-system-" + i;
@@ -1819,9 +2269,9 @@ final class OnPhone {
             if (state.isFile() && state.lastModified() >= since && tokens.length() > 16) saved.add((tokens.length() - 16) / 4);
         }
         if (saved.isEmpty()) return has;
-        // the cut of each kind's latest request (lines come oldest first; -1: none since this Buddy was installed)
+        // the cut of each kind's latest request (lines come oldest first; -1: none)
         long[] cut = {-1, -1};
-        String prompts = LinuxPath.tail(Linux.root(c), DIR + "/engine-prompts.log", 131072);
+        String prompts = LinuxPath.tail(Linux.root(c), DIR + "/" + BuddyEngine.prompts(id), 131072);
         for (String line : (prompts == null ? "" : prompts).split("\n")) {
             int at = line.indexOf(" cut="), tools = line.indexOf(" tools="), first = line.indexOf(' ');
             if (at < 0 || tools < 0 || first < 0) continue;
@@ -1829,85 +2279,17 @@ final class OnPhone {
             String list = line.substring(tools);
             int kind = list.contains(":shell(") || list.contains(",shell(") ? 1 : 0;
             try {
-                // (the line's time is in seconds: one written before this Buddy came is another Buddy's prompt)
-                boolean mine = Long.parseLong(line.substring(0, first)) >= updated / 1000;
-                cut[kind] = mine ? Long.parseLong(line.substring(at + 5, end < 0 ? line.length() : end)) : -1;
+                cut[kind] = Long.parseLong(line.substring(at + 5, end < 0 ? line.length() : end));
             } catch (NumberFormatException e) {
                 cut[kind] = -1;
             }
         }
-        for (int k = 0; k < 2; k++) has[k] = cut[k] > 0 && saved.contains(cut[k]);
+        for (int k = 0; k < 2; k++) {
+            if (cut[k] <= 0 || !saved.contains(cut[k])) continue;
+            String then = sp(c).getString(toldKey(id, k == 1), "");
+            has[k] = !then.isEmpty() && then.equals(toldNow(c, k == 1));
+        }
         return has;
-    }
-
-    private static long updateTime;
-
-    /** When this Buddy was installed or updated (it can't change while it runs: an update ends the process). */
-    private static long updatedAt(Context c) {
-        if (updateTime == 0) {
-            try {
-                updateTime = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
-            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-                return 0;
-            }
-        }
-        return updateTime;
-    }
-
-    /**
-     * Reads the saved system prompt again with this Buddy's engine (starting it with Qwen4 if needed), so the next
-     * chat starts from it. Blocks until done; a chat that comes in meanwhile takes over (the engine gives way and this
-     * returns false, to be tried again later). Null when done, else why not.
-     */
-    static String warmUp(Context c, boolean dev) {
-        if (busy()) return "busy";
-        if (alive() && !BuddyEngine.ID.equals(running)) return "another model is loaded"; // left alone
-        String err = ensure(c, BuddyEngine.ID, true);
-        if (err != null) return err;
-        HttpURLConnection con = null;
-        try {
-            if (WarmUp.givingWay()) return "stopped while the model was loading"; // (nothing was there to stop yet)
-            con = (HttpURLConnection) new URL("http://127.0.0.1:" + PORT + "/buddy/warm").openConnection();
-            con.setRequestMethod("POST");
-            con.setRequestProperty("Authorization", "Bearer " + Secrets.get(c, Providers.secretName(ID)));
-            con.setConnectTimeout(5000);
-            con.setReadTimeout(30 * 60_000);
-            con.setDoOutput(true);
-            connect(con);
-            con.getOutputStream().close();
-            int code = con.getResponseCode();
-            String body = new String(readAll(code < 400 ? con.getInputStream() : con.getErrorStream()), java.nio.charset.StandardCharsets.UTF_8);
-            if (code != 200) return "HTTP " + code + ": " + body;
-            if (body.contains("\"interrupted\":true")) return "gave way to a chat";
-            warmed(c, dev);
-            return null;
-        } catch (java.io.IOException e) {
-            return String.valueOf(e.getMessage());
-        } finally {
-            if (con != null) con.disconnect();
-            endIfBegun();
-        }
-    }
-
-    /** Ends a warm-up the engine runs by itself (warmUp): it stops within a step. */
-    static void warmStop(Context c) {
-        Process p = proc;
-        if (!ownEngine || !alive()) return; // (not up yet: whoever has the port isn't told the key)
-        HttpURLConnection con = null;
-        try {
-            con = (HttpURLConnection) new URL("http://127.0.0.1:" + PORT + "/buddy/warm/stop").openConnection();
-            con.setRequestMethod("POST");
-            con.setRequestProperty("Authorization", "Bearer " + Secrets.get(c, Providers.secretName(ID)));
-            con.setConnectTimeout(3000);
-            con.setReadTimeout(5000);
-            con.setDoOutput(true);
-            connect(con, p);
-            con.getOutputStream().close();
-            con.getResponseCode();
-        } catch (java.io.IOException ignored) {
-        } finally {
-            if (con != null) con.disconnect();
-        }
     }
 
     private static byte[] readAll(java.io.InputStream in) throws java.io.IOException {
@@ -1992,17 +2374,11 @@ final class OnPhone {
         }
     }
 
-    /** The end of the engine's log: why it stopped. (Parakeet's helper's too.) */
+    /**
+     * The end of the engine's log: why it stopped. (Parakeet's helper's too.) Only the end is read: how long a log gets
+     * is up to the model's file as well.
+     */
     static String tail(File log) {
-        try {
-            byte[] b = java.nio.file.Files.readAllBytes(log.toPath());
-            String s = new String(b, java.nio.charset.StandardCharsets.UTF_8).trim();
-            String[] lines = s.split("\n");
-            StringBuilder out = new StringBuilder();
-            for (int i = Math.max(0, lines.length - 3); i < lines.length; i++) out.append(lines[i].trim()).append(' ');
-            return out.toString().trim();
-        } catch (Exception e) {
-            return "it stopped";
-        }
+        return log.canRead() ? EngineTurn.why(tailText(log, 1 << 16)) : "it stopped";
     }
 }

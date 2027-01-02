@@ -166,4 +166,21 @@ final class BackupPlan {
         if (left) return b.toString();
         return entry.contains("\n#forget") ? null : b + "\n#folders";
     }
+
+    /**
+     * Shell for a restore, before the backup unpacked in <from> goes into place at <to>. What this phone has under the
+     * names of the memory skill and isn't in the backup isn't written over: a skill of the user's own called memory stays
+     * (Buddy's from the backup is dropped), and notes that differ from the backup's are copied to a folder beside them
+     * first. Fails when they couldn't be copied.
+     */
+    static String keepMemory(String from, String to) {
+        String skill = "/root/.agents/skills/memory", notes = "/root/.buddy/work/buddy-memory", mark = " '^# buddy:memory' ";
+        return "{ k=" + to + skill + "; l=" + from + skill + "; m=" + to + notes + "; n=" + from + notes + "; "
+                + "if [ -n \"$(grep -L" + mark + "$k/SKILL.md $k/SKILL.md.off 2>/dev/null)\" ] "
+                + "&& grep -q" + mark + "$l/SKILL.md $l/SKILL.md.off 2>/dev/null; then rm -rf $l; fi; "
+                // (an empty main note, which each phone has before the first one is saved, is none)
+                + "for q in $m $n; do [ -s $q/main.md ] || rm -f $q/main.md; rmdir $q 2>/dev/null; done; "
+                + "[ ! -d $m ] || [ -L $m ] || [ ! -d $n ] || diff -rq $m $n >/dev/null 2>&1 "
+                + "|| cp -a $m $m-before-restore-$(date +%Y%m%d-%H%M%S); }";
+    }
 }

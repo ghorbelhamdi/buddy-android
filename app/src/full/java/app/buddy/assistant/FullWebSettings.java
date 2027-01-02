@@ -91,7 +91,8 @@ final class FullWebSettings {
                 updates(p);
                 break;
             case "check phone control":
-                if (Prefs.accessWanted(p.c)) p.result(R.string.check_a11y, BuddyCore.get().screen() != null, p.t(R.string.check_a11y_bad));
+                if (Prefs.accessWanted(p.c)) p.result(R.string.check_a11y, BuddyCore.get().screen() != null || Aside.away(), p.t(R.string.check_a11y_bad));
+                else if (Prefs.offOutside(p.c)) p.result(R.string.check_a11y, false, p.t(R.string.phone_control_off_outside));
                 break;
             case "check background":
                 if (Hidden.setUp(p.c)) p.row(p.t(R.string.background_title), p.t(Hidden.alive(p.c) ? R.string.background_ready
@@ -159,8 +160,8 @@ final class FullWebSettings {
         boolean paired = Hidden.setUp(c);
         if (paired) p.row(p.t(R.string.background_title), p.state(Hidden.alive(c)));
         if (!paired && Linux.installed(c)) {
-            p.action("setup", p.t(R.string.background_title), p.t(R.string.background_how) + "\n" + p.t(R.string.web_on_phone),
-                    R.string.background_setup, v -> {
+            p.action("setup", p.t(R.string.background_title), p.t(R.string.background_how) + "\n" + p.t(R.string.background_first) + "\n"
+                    + p.t(R.string.web_on_phone), R.string.background_setup, v -> {
                         if (!Hidden.beginSetup()) throw new IllegalStateException();
                     }, true);
         } else if (paired) {

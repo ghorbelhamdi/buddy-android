@@ -453,7 +453,7 @@ final class WatchDesk {
     /** A model of that agent's list, or "" for its own choice. */
     private static boolean offers(String agent, String model) {
         if (model.isEmpty()) return true;
-        for (String[] m : Models.options(agent, true)) if (model.equals(m[0])) return true;
+        for (String[] m : Models.options(agent, true, model)) if (model.equals(m[0])) return true;
         return false;
     }
 
@@ -611,7 +611,7 @@ final class WatchDesk {
                 agents.put(new JSONObject().put("id", a.agent).put("name", a.name()).put("about", left(c, a.agent)));
                 if (s == null && (a.agent.equals(picked) || agent == null || !agent.equals(picked) && a.agent.equals(Prefs.backend(c)))) agent = a.agent;
             }
-            if (agent != null) for (String[] m : Models.options(agent, true))
+            if (agent != null) for (String[] m : Models.options(agent, true, s == null ? model : next.model))
                 models.put(m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0]).put("name", m[1]));
             // (each model has levels of its own, or none)
             String[][] levels = s != null ? Models.efforts(next) : agent != null ? Models.efforts(agent, offers(agent, model) ? model : "") : null;

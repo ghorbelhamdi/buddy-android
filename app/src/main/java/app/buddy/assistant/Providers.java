@@ -59,20 +59,29 @@ final class Providers {
             return ("opencode".equals(agent) || "pi".equals(agent) || "hermes".equals(agent)) && (!anthropic.isEmpty() || !openai.isEmpty());
         }
 
-        /** The models the pickers offer: the ones picked to show, or all. */
-        JSONArray offered() {
-            if (shown.isEmpty()) return models;
+        /** The models the pickers offer: the ones picked to show, or the ones that can chat. chosen: as in choosable. */
+        JSONArray offered(String... chosen) {
+            if (shown.isEmpty()) return choosable(chosen);
             JSONArray out = new JSONArray();
             for (int i = 0; i < models.length(); i++) {
                 JSONObject m = models.optJSONObject(i);
                 if (m != null && shown.contains(m.optString("id"))) out.put(m);
             }
-            return out.length() == 0 ? models : out;
+            return out.length() == 0 ? choosable(chosen) : out;
+        }
+
+        /** The models worth picking from: those that can chat, and any chosen already (here, or by the caller: chosen). */
+        JSONArray choosable(String... chosen) {
+            if (OnPhone.ID.equals(id)) return models; // (the ones on this phone all can: a file's name says nothing, see Gguf)
+            java.util.Set<String> keep = new java.util.HashSet<>(shown);
+            keep.add(model);
+            for (String m : chosen) keep.add(m);
+            return pickable(models, keep);
         }
 
         String defaultModel() {
             if (!model.isEmpty() || models.length() == 0) return model;
-            List<String> chat = chatModels(offered());
+            List<String> chat = OnPhone.ID.equals(id) ? new ArrayList<>() : chatModels(offered()); // (as in choosable)
             return chat.isEmpty() ? offered().optJSONObject(0).optString("id") : chat.get(0);
         }
 
@@ -368,12 +377,29 @@ final class Providers {
         return p;
     }
 
-    /** The listed models that can chat: services list embedding, speech and image models too. */
+    /** Can a model of this id chat? Services list embedding, speech, picture and live voice models too. */
+    static boolean chats(String id) {
+        return !id.toLowerCase(java.util.Locale.ROOT).matches(".*(embed|whisper|tts|image|dall-e|moderation|audio|realtime|transcribe|sora|babbage|davinci"
+                + "|turbo-instruct|rerank|guard|ocr|(?<![a-z])live(?![a-z])).*");
+    }
+
+    /** The listed models that can chat. */
     static List<String> chatModels(JSONArray models) {
         List<String> out = new ArrayList<>();
         for (int i = 0; i < models.length(); i++) {
-            String id = models.optJSONObject(i).optString("id");
-            if (!id.toLowerCase(java.util.Locale.ROOT).matches(".*(embed|whisper|tts|image|dall-e|moderation|audio|realtime|transcribe|sora|babbage|davinci|rerank|guard|ocr).*")) out.add(id);
+            JSONObject m = models.optJSONObject(i);
+            if (m != null && chats(m.optString("id"))) out.add(m.optString("id"));
+        }
+        return out;
+    }
+
+    /** The list without the models that can't chat, except the ones in keep; all of it when none can. */
+    static JSONArray pickable(JSONArray models, java.util.Set<String> keep) {
+        if (chatModels(models).isEmpty()) return models;
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < models.length(); i++) {
+            JSONObject m = models.optJSONObject(i);
+            if (m != null && (chats(m.optString("id")) || keep.contains(m.optString("id")))) out.put(m);
         }
         return out;
     }

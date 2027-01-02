@@ -146,7 +146,9 @@ public class BackgroundActivity extends Screen {
         body.addView(text(this, getString(R.string.background_intro), 14, TEXT), gap(0));
         body.addView(text(this, getString(R.string.background_how), 13, MUTED), gap(8));
         LinearLayout steps = group(this);
-        for (int id : new int[]{R.string.background_step1, R.string.background_step2, R.string.background_step3}) {
+        // (Developer options are said first and always: some phones tell an app they're off when they're on)
+        for (int id : new int[]{R.string.background_first, R.string.background_step1, R.string.background_step2,
+                R.string.background_step3}) {
             TextView st = text(this, getString(id), 14, TEXT);
             st.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
             steps.addView(st, full());
@@ -342,6 +344,8 @@ public class BackgroundActivity extends Screen {
                 }));
 
         LinearLayout keep = section(R.string.background_keep);
+        keep.addView(switchRow(this, getString(R.string.stay_up), getString(R.string.stay_up_info), Prefs.staysUp(this),
+                on -> BuddyCore.get().stayUp(on)));
         // after a restart of the phone Buddy starts the helper again itself, where the phone lets it switch Wireless
         // debugging on (it says so where it doesn't: the switch can't do anything there)
         Toggle restart = on -> Background.setRestart(this, on);
@@ -350,16 +354,19 @@ public class BackgroundActivity extends Screen {
                 getString(R.string.background_restart_info), Prefs.backgroundRestart(this), restart)
                 : switchRow(this, after, getString(R.string.background_restart_cant), Prefs.backgroundRestart(this), restart));
         // the phone switches Wireless debugging off now and then; without it the helper can't be started again
-        keep.addView(infoSwitchRow(this, getString(R.string.debug_lock), getString(R.string.debug_lock_short),
+        final SwitchRow lock = infoSwitchRow(this, getString(R.string.debug_lock), getString(R.string.debug_lock_short),
                 getString(R.string.debug_lock_info), Prefs.debugLock(this), on -> {
                     Prefs.setDebugLock(this, on);
                     DebugLock.changed();
-                }));
+                });
+        keep.addView(lock);
         // Wireless debugging needs Wi-Fi: with this, the helper can start again without it (see FixedPort)
         final TextView fixed = text(this, "", 13, MUTED);
         final Runnable fixedState = () -> new Thread(() -> {
             boolean on = Prefs.backgroundFixed(this), open = on && Background.fixedOpen();
+            boolean free = open && DebugLock.notNeeded(this); // (Buddy then leaves Wireless debugging off)
             runOnUiThread(() -> {
+                lock.line(free ? R.string.debug_lock_not_needed : R.string.debug_lock_short);
                 fixed.setText(open ? R.string.background_fixed_on : R.string.background_fixed_later);
                 fixed.setVisibility(on ? View.VISIBLE : View.GONE);
             });

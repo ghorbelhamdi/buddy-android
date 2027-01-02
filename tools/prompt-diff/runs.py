@@ -74,6 +74,10 @@ def main():
     (b / "browser-on").touch()
     (b / "permissions.md").write_text("Apps the user set to Trust:\n- Notes (com.example.notes)\n")
     (b / "work/AGENTS.md").write_text("The user's own lines.\n")
+    # Buddy's memory skill as it comes, switched off: nothing may be said of it
+    memory = h / ".agents/skills/memory"
+    memory.mkdir(parents=True)
+    shutil.copy(pathlib.Path(__file__).resolve().parents[2] / "linux/memory/SKILL.md", memory / "SKILL.md.off")
     (b / "muse-models").write_text("muse-spark-1.3\n")
     (b / "mcp-servers.json").write_text('[{"name":"notes","tools":["find"],"sigs":"find(text)"}]')
     (b / "providers/onphone.json").write_text(json.dumps({"name": "This phone", "anthropic": "", "openai": "x", "local": True,

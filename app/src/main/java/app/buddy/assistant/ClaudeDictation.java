@@ -66,7 +66,7 @@ final class ClaudeDictation {
     }
 
     static boolean supports(String bcp47) {
-        return SUPPORTED.contains(bcp47.split("-")[0].toLowerCase(java.util.Locale.ROOT));
+        return SUPPORTED.contains(SpokenLanguages.claudeCode(bcp47));
     }
 
     /** A recording is going on or being written (cancelled ones only being cleared don't count). */
@@ -106,7 +106,7 @@ final class ClaudeDictation {
     static String listen(Context c, String lang, final Voice.Listener l, Object owner, MicServer.Capture audio) {
         if (!SetupState.planSignedIn(c, "claude")) return c.getString(R.string.dictation_claude_sign_in);
         final Context app = c.getApplicationContext();
-        final String code = code(lang);
+        final String code = SpokenLanguages.claudeCode(lang);
         final Job j = new Job(l, owner, app, code, new EndOfSpeech(Voice.pauseMs())); // the pause chosen in Settings (issue #118)
         jobs.add(j);
         l.onPartial("");
@@ -155,12 +155,12 @@ final class ClaudeDictation {
 
     /** Start the hidden session ahead of time (a chat opened), so the first tap on the mic is quick. */
     static void prepare(Context c, String lang) {
-        if (!SetupState.planSignedIn(c, "claude") || ready(code(lang))) return;
+        if (!SetupState.planSignedIn(c, "claude") || ready(SpokenLanguages.claudeCode(lang))) return;
         final Context app = c.getApplicationContext();
         new Thread(() -> {
             try {
                 MicServer.start(app, null);
-                ensureSession(app, code(lang));
+                ensureSession(app, SpokenLanguages.claudeCode(lang));
             } catch (Exception ignored) {
             } finally {
                 main.post(() -> {
@@ -168,10 +168,6 @@ final class ClaudeDictation {
                 });
             }
         }, "claude-dictation-prep").start();
-    }
-
-    private static String code(String lang) {
-        return lang.split("-")[0].toLowerCase(java.util.Locale.ROOT);
     }
 
     private static boolean ready(String code) {

@@ -11,6 +11,9 @@ import static app.buddy.assistant.Ui.*;
 /**
  * A chat's turns as they are drawn: the agent's steps and words since the user's message (Stream). The screen that
  * draws the chat gives it its list of messages and its own ways (Host).
+ *
+ * A turn that searched the web has no card in the chat screen: a line under its answer says what was searched and read
+ * and opens all of its steps (WebPanel).
  */
 final class Turns {
     /** What the turns ask of the screen they are drawn in. */
@@ -40,6 +43,18 @@ final class Turns {
         default java.util.Map<Sessions.Msg, Integer> rowState() {
             return null;
         }
+
+        /**
+         * A search of the web has no rows here: the running card has it, then a line under the answer (see WebUi). Else
+         * (the bubble) its steps are rows and in the card, as all others.
+         */
+        default boolean web() {
+            return false;
+        }
+
+        /** A tap on that line: all of the search of the turn that begins with this message. */
+        default void openWeb(Sessions.Msg first) {
+        }
     }
 
     static boolean folds(Sessions.Msg m) {
@@ -54,6 +69,8 @@ final class Turns {
     private final java.util.List<Stream> streams = new java.util.ArrayList<>();
     /** Turns that have folded, for the mark on the step the window shows. */
     private final java.util.List<Stream> folded = new java.util.ArrayList<>();
+    /** Turns with a line for what they searched on the web, by their first message. */
+    private final java.util.Map<Sessions.Msg, Stream> lines = new java.util.IdentityHashMap<>();
 
     Turns(Context c, Host host) {
         this.c = c;
@@ -65,6 +82,7 @@ final class Turns {
         stream = null;
         streams.clear();
         folded.clear();
+        lines.clear();
     }
 
     /** What comes next isn't one of the turn's steps in a row. */
@@ -145,6 +163,19 @@ final class Turns {
         private Part steps;
         private boolean over, open, placed;
         private String drawn = "";
+        /** The line that says what was searched and read, once the run is over (WebUi.line), and its place without an answer. */
+        private View webLine;
+        private LinearLayout webFoot;
+        private final WebUi.Kept kept = new WebUi.Kept();
+        /** Where the turn really begins: its first messages may not be drawn (see WebUi.begin). */
+        private Sessions.Msg begins;
+
+        /** Its first step or words. */
+        private Sessions.Msg first() {
+            if (parts.isEmpty()) return null;
+            Part p = parts.get(0);
+            return p.said != null ? p.said : p.steps.get(0);
+        }
 
         /** The run of its last step is over. */
         boolean ended() {
@@ -171,7 +202,7 @@ final class Turns {
         }
 
         boolean has(View v) {
-            if (v == top) return true;
+            if (v == top || v == webFoot) return true;
             for (Part p : parts) if (p.box == v || p.view == v) return true;
             return false;
         }
@@ -203,12 +234,21 @@ final class Turns {
             }
             steps.steps.add(m);
             boolean show = streams.contains(this) || open;
-            steps.box.setVisibility(show ? View.VISIBLE : View.GONE);
             if (show) rows(steps);
+            steps.box.setVisibility(show && shows(steps) ? View.VISIBLE : View.GONE);
             if (over) fold();
         }
 
-        /** The rows of steps that have none yet (a folded turn's are made when it is opened). */
+        /** Something of it has a row. */
+        private boolean shows(Part p) {
+            for (Object o : p.rows) if (!(o instanceof View)) return true;
+            return false;
+        }
+
+        /**
+         * The rows of steps that have none yet (a folded turn's are made when it is opened). A step of a search of the web
+         * has an empty view in its place where it isn't a row (Host.web), so each step's row keeps the step's number.
+         */
         private void rows(Part p) {
             for (int i = p.rows.size(); i < p.steps.size(); i++) {
                 final Sessions.Msg m = p.steps.get(i);
@@ -216,6 +256,11 @@ final class Turns {
                     WorkUi.Thought t = new WorkUi.Thought(c, m, host::copied);
                     p.rows.add(t);
                     p.box.addView(t.view, full());
+                } else if (host.web() && m.work != null && m.work.isWeb()) {
+                    View none = new View(c);
+                    none.setVisibility(View.GONE);
+                    p.rows.add(none);
+                    p.box.addView(none, full());
                 } else {
                     WorkUi.Row r = new WorkUi.Row(c, m, host.rows(), host.rowState());
                     host.longPress(r.line, () -> m.text); // (one still being written changes)
@@ -235,6 +280,7 @@ final class Turns {
                         ((WorkUi.Thought) o).sync();
                         continue;
                     }
+                    if (!(o instanceof WorkUi.Row)) continue;
                     WorkUi.Row r = (WorkUi.Row) o;
                     if (over && !open) {
                         r.release();
@@ -277,6 +323,35 @@ final class Turns {
             return false;
         }
 
+        /** What was searched and read, in a line: under the answer and over its buttons, else under the turn's last part. */
+        private void webLine(WebRun web, java.util.List<Sessions.Msg> turn, Part answer) {
+            final Sessions.Msg first = begins;
+            String took = WebUi.took(c, turn), state = System.identityHashCode(web) + "|" + took + "|" + (answer == null ? -1 : parts.indexOf(answer)) + "|" + parts.size();
+            if (state.equals(drawn)) return;
+            drawn = state;
+            lines.put(first, this);
+            if (webLine != null) ((LinearLayout) webLine.getParent()).removeView(webLine);
+            webLine = WebUi.line(c, web, took, () -> host.openWeb(first));
+            LinearLayout.LayoutParams p = full();
+            View acts = answer == null ? null : answer.view.findViewWithTag("acts");
+            if (acts != null && acts.getParent() instanceof LinearLayout) {
+                p.topMargin = dp(c, 14);
+                ((LinearLayout.LayoutParams) acts.getLayoutParams()).topMargin = 0; // (its icons reach up under a text, not under the line)
+                LinearLayout whole = (LinearLayout) acts.getParent();
+                whole.addView(webLine, whole.indexOfChild(acts), p);
+                return;
+            }
+            LinearLayout in = host.messages();
+            if (webFoot == null) webFoot = column(c);
+            if (webFoot.getParent() != null) ((LinearLayout) webFoot.getParent()).removeView(webFoot);
+            Part end = parts.get(parts.size() - 1);
+            LinearLayout.LayoutParams fp = full();
+            fp.topMargin = dp(c, 14);
+            int at = in.indexOfChild(end.said != null ? end.view : end.box);
+            in.addView(webFoot, at < 0 ? -1 : at + 1, fp);
+            webFoot.addView(webLine, p);
+        }
+
         /** The run is over: the card, and under it what stays. */
         void fold() {
             over = true;
@@ -302,6 +377,18 @@ final class Turns {
             }
             if (last != null) stay.add(last);
             for (Part p : parts) if (p.said != null) acts(p, stay.contains(p));
+            if (host.web() && begins == null) begins = WebUi.begin(host.ses(), first());
+            if (all.isEmpty() && begins == first()) return;
+            java.util.List<Sessions.Msg> turn = !host.web() ? java.util.Collections.emptyList() : WebUi.turn(host.ses(), begins, false);
+            WebRun web = kept.of(host.ses(), turn);
+            if (web != null) {
+                open = false;
+                for (Part p : parts) (p.said != null ? p.view : p.box).setVisibility(stay.contains(p) ? View.VISIBLE : View.GONE);
+                top.setVisibility(View.GONE);
+                sync();
+                webLine(web, turn, last != null && parts.indexOf(last) > acted ? last : null);
+                return;
+            }
             if (all.isEmpty()) return;
             if (!folded.contains(this)) folded.add(this);
             for (Part p : parts) {
@@ -344,6 +431,12 @@ final class Turns {
                 top.addView(v, full());
             }
         }
+    }
+
+    /** The line under the turn that begins with this message, or null. */
+    View webLine(Sessions.Msg first) {
+        Stream x = first == null ? null : lines.get(first);
+        return x == null ? null : x.webLine;
     }
 
     /** The row of a step in the run's turns, or null. */

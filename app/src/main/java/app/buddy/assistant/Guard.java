@@ -454,11 +454,11 @@ final class Guard {
         return !takeApproval(send, content, otherRisk, says, floor, pkg, money) ? null : approvedItself ? Risk.BY_COUNTDOWN : Risk.BY_CONFIRM;
     }
 
-    /** A payment, banking or crypto app by its name (or one Buddy can't tell). */
+    /** A payment, banking or crypto app by its name (or one Buddy can't tell), or one the user wants Buddy off for. */
     static boolean moneyApp(android.content.Context c, CharSequence pkg) {
         if (pkg == null) return true;
         String p = pkg.toString();
-        if (HARD_NAME.matcher(p).find()) return true;
+        if (HARD_NAME.matcher(p).find() || Prefs.asideApps(c).contains(p)) return true;
         try {
             android.content.pm.PackageManager pm = c.getPackageManager();
             CharSequence label = pm.getApplicationLabel(pm.getApplicationInfo(p, 0));

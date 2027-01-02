@@ -3,6 +3,12 @@
 #   aapt2/zipalign: Alpine's android-build-tools (edge/testing, built for ARM)
 #   javac: OpenJDK 17;  d8 + apksigner: Google's build-tools jars;  android.jar: the Android 36 platform
 set -euo pipefail
+# An agent may have a home of its own (Antigravity has one for each chat): the tools, the list of apps and the key that
+# signs them are in Buddy's, where this file is.
+D=$(cd -P "$(dirname "$0")" && pwd)
+# (only one that is Buddy's: ~/.agents may be the user's link to a folder elsewhere)
+case "$D" in */.agents/skills/android-app) [ ! -d "${D%/.agents/skills/android-app}/.buddy/work" ] || HOME=${D%/.agents/skills/android-app} ;; esac
+case "$HOME" in */.buddy/sessions/*/agy-home) HOME=${HOME%%/.buddy/sessions/*} ;; esac
 # (a download that is cut off or fails leaves nothing in /tmp: each try would leave up to 66 MB there)
 tmp=
 trap '[ -z "$tmp" ] || rm -rf "$tmp"' EXIT

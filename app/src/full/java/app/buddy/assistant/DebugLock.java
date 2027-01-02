@@ -23,7 +23,7 @@ import android.provider.Settings;
  * that still runs (as the shell user, it may). It needs Wi-Fi, so with none Buddy waits for Wi-Fi to come back. When
  * neither can (the helper ended with it), a notification says so once, with the way to start it again.
  * While the helper can be started again over the fixed port (FixedPort), Wireless debugging isn't needed: it is then
- * left as it is, on or off.
+ * left as it is, on or off, or switched off again where Buddy had switched it on (see release).
  */
 final class DebugLock {
     private static final String CHANNEL = "debug_lock";
@@ -150,11 +150,19 @@ final class DebugLock {
     /**
      * The helper runs and could be started again over the fixed port, so nothing needs Wireless debugging until the
      * phone restarts. Only with USB debugging on: without either, the phone ends its debugging, the port and the helper
-     * with it. (Where Android hides that setting from apps, it counts as off.) Blocks: not for the main thread.
+     * with it. Android 17 hides that setting from apps on some phones: the helper, which runs then, is asked too. (Taken
+     * as off there, Buddy would switch Wireless debugging on although nothing needs it.)
+     * Blocks: not for the main thread.
      */
     static boolean notNeeded(Context c) {
-        return Prefs.backgroundFixed(c) && Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1
-                && Background.fixedOpen() && Background.alive(c);
+        return Prefs.backgroundFixed(c) && Background.fixedOpen() && Background.alive(c) && usbDebugging(c);
+    }
+
+    /** USB debugging, as this app reads it, else as the helper does. */
+    private static boolean usbDebugging(Context c) {
+        if (Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1) return true;
+        String[] r = Background.execIfRunning(c, "settings get global adb_enabled", 5);
+        return r != null && "1".equals(r[1].trim());
     }
 
     private static boolean wifi(Context c) {
@@ -185,6 +193,7 @@ final class DebugLock {
     }
 
     private static synchronized void check(BuddyService svc) {
+        if (Aside.active()) return; // (what is switched off for that app stays off; looked at again when Buddy is back)
         final String ap = accessPoint(svc);
         if (!ap.equals(lastAp)) { // another access point: what failed on the last one may work here
             lastAp = ap;
@@ -194,10 +203,21 @@ final class DebugLock {
         if (Prefs.backgroundFixed(svc) && Background.setUp(svc) && Background.fixedOpen() && startDue() && !Background.alive(svc)) {
             startAgain(svc);
         }
-        if (notNeeded(svc)) {
+        boolean free = notNeeded(svc);
+        if (!free && Prefs.backgroundFixed(svc) && Background.setUp(svc) && Background.fixedOpen()) {
+            // (the port is there, so the phone's debugging or the helper may only be starting anew: one more look before
+            // Wireless debugging is switched on, which makes Android ask on a Wi-Fi it doesn't know)
+            try {
+                Thread.sleep(5000);
+            } catch (InterruptedException ignored) {
+            }
+            free = notNeeded(svc);
+        }
+        if (free) {
             told = false;
             waitingOn = null;
             clearNote(svc);
+            release(svc);
             return;
         }
         if (reallyOn(svc)) {
@@ -212,11 +232,14 @@ final class DebugLock {
             if (Prefs.debugLock(svc) && Background.setUp(svc) && startDue() && !Background.alive(svc)) startAgain(svc);
             return;
         }
+        // off, and the helper says so too: whoever switches it on next, it isn't the one Buddy had switched on
+        if (Prefs.wirelessOurs(svc) && !Background.usesWireless() && Background.alive(svc)) Prefs.setWirelessOurs(svc, false);
         if (!Prefs.debugLock(svc) || !Background.setUp(svc) || !wifi(svc)) return;
         if (!RETRY.may(ap, ap.contains(":"), android.os.SystemClock.elapsedRealtime())) {
             waitingOn = ap; // (on one that refused: the next access point is waited for)
             return;
         }
+        if (Aside.active()) return; // (since the look above, which can take a while)
         boolean done = false;
         String why; // what happened, in the phone's own words where it said any (shown on the notification)
         if (Background.canSwitchWireless(svc)) {
@@ -233,6 +256,8 @@ final class DebugLock {
         } else why = "set by Buddy";
         boolean asks = false;
         if (done) {
+            // (as the app reads it, or the helper, which was asked above and said off)
+            if (on(svc) || Background.alive(svc)) Prefs.setWirelessOurs(svc, true);
             try {
                 Thread.sleep(2000);
             } catch (InterruptedException ignored) {
@@ -249,6 +274,28 @@ final class DebugLock {
             told = true;
             note(svc, why, asks);
         }
+    }
+
+    /**
+     * Wireless debugging off again once nothing needs it (see notNeeded), where Buddy switched it on: since Android 17
+     * (and late versions of 16) it stays on from one Wi-Fi to the next, also after the user's Cancel, and Android asks
+     * "Allow wireless debugging on this network?" on every Wi-Fi that isn't always allowed. One the user switched on
+     * stays on.
+     */
+    private static void release(BuddyService svc) {
+        if (android.os.Build.VERSION.SDK_INT < 36 || !Prefs.wirelessOurs(svc) || Background.usesWireless() || Aside.active()) return;
+        if (reallyOn(svc)) {
+            if (!Prefs.backgroundFixed(svc)) return; // ("Without Wi-Fi" switched off just now: it is needed again)
+            String[] r = Background.execIfRunning(svc, "settings put global adb_wifi_enabled 0 2>&1; echo \"exit $?\"", 10);
+            if (r == null || !(r[0] + " " + r[1]).contains("exit 0")) return; // (still marked: tried again at the next look)
+        }
+        Prefs.setWirelessOurs(svc, false);
+    }
+
+    /** The helper has just started: is Wireless debugging still needed? */
+    static void look() {
+        BuddyService svc = BuddyService.get();
+        if (svc != null && started && main != null) later(svc);
     }
 
     /** Not right after a start that failed. */

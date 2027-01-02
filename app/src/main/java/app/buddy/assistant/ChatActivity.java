@@ -121,6 +121,9 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /** What stands in place of the strip's line while a model on this phone loads, reads or writes. */
     private EngineUi.ChatCard engineCard;
     private ScrollView scroll;
+    /** The messages' place, and what opens over them: all a turn searched and read on the web, or null (see openWeb). */
+    private FrameLayout chatArea;
+    private WebPanel webPanel;
     /** The line over the message box while the agent works (WorkLine). */
     private WorkLine window;
     /**
@@ -329,6 +332,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             public void picture(Sessions.Msg m) {
                 rowHost.livePicture(m);
             }
+
+            @Override
+            public void web() {
+                if (webPanel != null && webPanel.run) closeWeb(true);
+                else openWeb(WebUi.first(ses), true);
+            }
         });
         livePane = new WorkPane(hub, ses.id, new WorkView(this, false), null);
         strip = window.view;
@@ -399,7 +408,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         messages.setPaddingRelative(dp(this, 16), dp(this, 8), dp(this, 16), dp(this, 12));
         scroll.addView(messages);
         watchEnd();
-        root.addView(withJumpToEnd(this, scroll, this::scrollToEnd), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        chatArea = withJumpToEnd(this, scroll, this::scrollToEnd);
+        root.addView(chatArea, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
         // a notification rule's chat: "Check again" has the agent look at the conversation now (see Triggers.recheck)
         recheck = ChatCards.recheck(this, ses);
@@ -564,7 +574,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         live = iconButton(this, R.drawable.ms_graphic_eq, getString(R.string.live_option), MUTED);
         live.setLayoutParams(new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
         live.setOnClickListener(v -> startLive());
-        live.setVisibility(roomy() && CodexLive.available(this, ses) ? View.VISIBLE : View.GONE);
+        live.setVisibility(liveShows() ? View.VISIBLE : View.GONE);
         bar.addView(live);
         // The language the mic listens for, beside it (a tap: the language sheet), with two or more;
         // holding the mic records now (ManualMic)
@@ -704,6 +714,11 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             shownBack = Math.max(shownBack, ses.messages.size() - find + 3);
         }
         showAll();
+        int web = state == null ? -1 : state.getInt("web", -1); // (made again: what was open over the messages, too)
+        if (web >= 0 && web < ses.messages.size()) {
+            openWeb(ses.messages.get(web), state.getBoolean("web_run"));
+            if (webPanel != null) webPanel.restore(state.getStringArrayList("web_open"), state.getInt("web_at"));
+        }
         String draft = getIntent().getStringExtra("draft");
         if (draft == null && state == null) { // The box as it was when this chat was left (back)
             String kept = KEPT.get(ses.id);
@@ -808,6 +823,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         removalsShown = ses.removals;
         thinkingShown = Prefs.thinkingOpen(this);
         messages.removeAllViews();
+        waitRows.clear();
         turns.clear();
         round = null;
         hint = null;
@@ -835,9 +851,14 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         foundView = null;
         for (Sessions.Msg m : new java.util.ArrayList<>(ses.messages.subList(from, ses.messages.size()))) {
             show(m);
-            if (m == found && messages.getChildCount() > 0) foundView = messages.getChildAt(messages.getChildCount() - 1);
+            if (m == found) { // (what stands last and shows: a row under it may be hidden)
+                int at = messages.getChildCount() - 1;
+                while (at > 0 && messages.getChildAt(at).getVisibility() == View.GONE) at--;
+                foundView = messages.getChildAt(at);
+            }
         }
         if (!ses.running) turns.endStreams();
+        waitRows.sync();
         lastShown = lastMsg();
     }
 
@@ -958,8 +979,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         Voice.prepare(this); // so the mic is quick
         Account.HERMES.warm(this, ses.backend); // (it takes a while to start)
         CodexLive.addUi(liveUi);
-        boolean canLive = CodexLive.available(this, ses);
-        if (canLive && roomy() && !Prefs.liveHintShown(this)) { // once: the first chat opened with live voice
+        if (liveShows() && !Prefs.liveHintShown(this)) { // once: the first chat opened with its button there
             Prefs.setLiveHintShown(this);
             liveHint.setVisibility(View.VISIBLE);
             liveHint.postDelayed(() -> liveHint.setVisibility(View.GONE), 10_000);
@@ -984,6 +1004,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     protected void onDestroy() {
         if (stepFull != null) stepFull.close();
         if (livePane != null) livePane.detach();
+        closeWeb(false);
         if (window != null) window.close();
         // This screen's mic: with its bar up (paused, its words maybe still coming) it waits for this chat's next
         // screen without this one's views; otherwise it goes. (Not if a newer screen of the chat has it already.)
@@ -1073,6 +1094,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
+        if (webPanel != null) {
+            out.putInt("web", ses.messages.indexOf(webPanel.first));
+            out.putBoolean("web_run", webPanel.run);
+            out.putStringArrayList("web_open", webPanel.open());
+            out.putInt("web_at", webPanel.at());
+        }
         out.putStringArrayList("attached", new java.util.ArrayList<>(pending));
         if (input == null) return;
         out.putString("typed", input.getText().toString());
@@ -1149,8 +1176,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private Boolean sendHas;
 
     private void paintSend() {
-        boolean has = (input.getText().toString().trim().length() > 0 || !pending.isEmpty() || !pendingLinux.isEmpty())
-                && !manualMic.active(); // Recording, no Send by the mic (it would move under the thumb)
+        boolean has = hasDraft() && !manualMic.active(); // Recording, no Send by the mic (it would move under the thumb)
         if (sendHas == null || sendHas != has) {
             sendHas = has;
             send.setBackground(oval(has ? ACCENT : CARD2));
@@ -1162,6 +1188,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (!manualMic.active()) {
             mic.setVisibility(View.VISIBLE);
             langChip.setVisibility(roomy() && Prefs.voiceLangs(this).split(",").length > 1 ? View.VISIBLE : View.GONE);
+            live.setVisibility(liveShows() ? View.VISIBLE : View.GONE);
         }
         paintMic();
     }
@@ -1177,9 +1204,19 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
     private Boolean micQuiet;
 
+    /** Something typed or attached: what Send beside the mic is there for. */
+    private boolean hasDraft() {
+        return input.getText().toString().trim().length() > 0 || !pending.isEmpty() || !pendingLinux.isEmpty();
+    }
+
+    /** The live button, where live voice works; in a chat with a team it gives its place to Send while there is a draft. */
+    private boolean liveShows() {
+        return CodexLive.available(this, ses) && (roomy() || !hasDraft());
+    }
+
     /**
-     * Live voice and the mic's language have room beside the mic. Not in a chat with a team, where who the message goes
-     * to stands first in the row: there they are in the attach sheet.
+     * The mic's language has room beside the mic. Not in a chat with a team, where who the message goes to stands first
+     * in the row: there it is in the attach sheet, and so is live voice (its button makes way for Send, see liveShows).
      */
     private boolean roomy() {
         return ses.team == null || !ses.parent.isEmpty();
@@ -1234,6 +1271,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             return;
         }
         input.setText("");
+        closeWeb(false); // (what was sent, and its answer, are behind it)
         quoting.set(null);
         pending.clear();
         pendingLinux.clear();
@@ -1626,7 +1664,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             c.addView(es);
         }
         boolean known = false;
-        java.util.List<String[]> options = Models.options(next.agent, true);
+        java.util.List<String[]> options = Models.options(next.agent, true, next.model);
         c.addView(groupHead(getString(R.string.chat_model)), full());
         java.util.Set<String> names = new java.util.HashSet<>(), twice = new java.util.HashSet<>();
         for (String[] o : options) if (o[0] != null && !names.add(o[1])) twice.add(o[1]);
@@ -2252,7 +2290,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (helpersCards == null || helpersChevron == null) return;
         boolean folded = helpersFolded || keyboardUp;
         helpersCards.setVisibility(folded ? View.GONE : View.VISIBLE);
-        helpersChevron.setImageResource(folded ? R.drawable.ms_expand_more : R.drawable.ms_expand_less);
+        helpersChevron.setImageResource(folded ? R.drawable.ms_expand_less : R.drawable.ms_expand_more);
     }
 
     private void renderHelpers() {
@@ -2281,7 +2319,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             LinearLayout head = row(this);
             head.setGravity(Gravity.CENTER_VERTICAL);
             head.addView(sectionLabel(this, getString(R.string.helpers_title)), weight1());
-            helpersChevron = icon(this, R.drawable.ms_expand_less, MUTED, 18);
+            helpersChevron = icon(this, R.drawable.ms_expand_more, MUTED, 18); // (the box is at the bottom: it opens upwards)
             head.addView(helpersChevron);
             head.setOnClickListener(v -> {
                 helpersFolded = !helpersFolded;
@@ -3665,7 +3703,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /** The model chip's box: while the mic is held, the red mic, the time and the slide hint show in it. */
     private FrameLayout heldBox;
     /** The composer's row of buttons, under its text. */
-    private View composerRow;
+    private LinearLayout composerRow;
     private View attachButton, modelChipView;
 
     private ManualMic manualMic = new ManualMic(new ManualMic.Host() {
@@ -3702,9 +3740,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
                         .hideSoftInputFromWindow(input.getWindowToken(), 0);
             }
+            if (!on) ManualMic.settleRow(composerRow);
             ManualMic.composerHeld(on && held, modelChipView, toChip, attachButton, langChip);
             // Codex's live button: gone at once while the mic records (no fading, no row moving), back once sent or deleted
-            if (live != null) ManualMic.hideAtOnce(live, on, roomy() && CodexLive.available(ChatActivity.this, ses));
+            if (live != null) ManualMic.hideAtOnce(live, on, liveShows());
             ManualMic.squash(input, on && held);
             voiceBar.hold(on && held);
             ManualMic.place(voiceBar, pill, composerRow, on, held);
@@ -3841,23 +3880,31 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private void talkDone() {
         if (talkingIn == ses) talkingIn = null;
         voiceBar.removeCallbacks(talkWatch);
+        ManualMic.settleRow(composerRow);
         micIdle();
     }
 
     /**
      * Without phone control nothing keeps the phone's screen on over other apps (KeepAwake), so the chat's own window
-     * does while it is open: while Buddy listens, during this chat's live call, and while the chat works if it is to
-     * keep the screen on. Main thread.
+     * does while it is open: while Buddy listens, during this chat's live call, while the chat works if it is to keep the
+     * screen on, and while Qwen4 works for any chat (not dimmed: the window can't hear every touch). Main thread.
      */
     private void holdScreen() {
-        boolean on = BuddyCore.get().localScreen() == null && (Voice.listening() || CodexLive.on(ses)
-                || ses.running && ses.awake && !RunControl.paused() && RunControl.revoked() == null);
+        boolean alone = BuddyCore.get().localScreen() == null, atWork = !RunControl.paused() && RunControl.revoked() == null;
+        boolean engine = alone && OnPhone.holdsScreen(this, atWork);
+        getWindow().getDecorView().removeCallbacks(holdAgain);
+        if ((engine || alone && OnPhone.screenWaits()) && !isDestroyed()) {
+            getWindow().getDecorView().postDelayed(holdAgain, EngineScreen.LOOK_MS);
+        }
+        boolean on = alone && (Voice.listening() || CodexLive.on(ses) || ses.running && ses.awake && atWork || engine);
         final int keep = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
         if (on == ((getWindow().getAttributes().flags & keep) != 0)) return; // (each set lays the window out again)
         getWindow().setFlags(on ? keep : 0, keep);
     }
 
-    /** Listening began or ended (Voice; main thread): the chats that are open look again. */
+    private final Runnable holdAgain = this::holdScreen;
+
+    /** Listening began or ended, or the model on this phone got a request (Voice; main thread): the open chats look again. */
     static void holdScreens() {
         for (ChatActivity a : SCREENS.values()) a.holdScreen();
     }
@@ -4042,6 +4089,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         paintSkip(null);
         paintEngineCard(null);
         paintWindow();
+        waitRows.sync(); // (one on its way to the agent that came back, say)
         // a model on this phone at work: its live progress and speed, a few times a second
         strip.postDelayed(stripTick, WorkLine.tickMs(ses));
     }
@@ -4154,16 +4202,15 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         // (a team's members can work while the chat's own agent doesn't: the line and its Stop are theirs then)
         Sessions.Session busy = WorkLine.busyMember(hub, ses);
         input.setHint(hint());
-        if (!manualMic.active()) { // (not while the mic records; and turning a team on or off takes or gives them room)
-            live.setVisibility(roomy() && CodexLive.available(this, ses) ? View.VISIBLE : View.GONE);
-            paintSend();
-        }
+        // (not while the mic records; and turning a team on or off takes or gives live voice and the language room)
+        if (!manualMic.active()) paintSend();
         paintSkip(busy);
         paintEngineCard(busy);
         strip.removeCallbacks(stripTick);
         if (resumed && ses.running && busy == null) strip.postDelayed(stripTick, WorkLine.tickMs(ses));
         if (ses.running) turns.syncLive();
         else turns.endStreams();
+        if (webPanel != null && !webPanel.refresh()) closeWeb(false); // (its messages left the chat)
         liveTick(); // (the running card's picture, and the running step's text under it, or away once the run is over)
         if (stepFull != null) stepFull.check();
         turns.syncOpen();
@@ -4176,6 +4223,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         paintLive();
         holdScreen();
         if (resumed) restoreUnsent(ses);
+        waitRows.sync();
     }
 
     /**
@@ -4211,9 +4259,40 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (browser == null) return;
         boolean on = Browser.available(this) && Browser.running() && Browser.hasTab(ses.id);
         if (ses.running && !RunControl.pausedForBrowser()) on = false; // (the window has its page then)
+        // (nor over the answer of a turn that searched: its line has the pages, and this one full screen if it is still there)
+        if (on && !ses.running && WebUi.last(ses) && pageListed() && !browserNeedsUser()) on = false;
         browser.setVisibility(on ? View.VISIBLE : View.GONE);
         browser.setShown(on && resumed);
         if (on) browser.refresh();
+        if (webPanel != null) webPanel.refresh(); // (a page that is still in it can be seen there)
+    }
+
+    /** The user has something to do on the page (a sign-in, a captcha, a message of the page), or was asked about it. */
+    private boolean browserNeedsUser() {
+        String key = Browser.key(ses.id);
+        org.json.JSONArray marks = Browser.marks(key);
+        if (RunControl.pausedForBrowser() || Browser.dialog(key) != null || marks != null && marks.length() > 0 || BuddyCore.cardWaiting(ses.id)) return true;
+        for (int i = ses.messages.size() - 1, from = WebUi.lastRun(ses); i >= from; i--) {
+            Sessions.Msg m = ses.messages.get(i);
+            if (m.work == null || !m.work.tool.startsWith("browser_")) continue;
+            if (!m.work.isWeb()) return true; // (it tapped or typed there last: a form filled in, a cart to look at)
+            // (back to the last one that says how the page is: a picture of it says nothing)
+            Boolean waits = WebFound.waitsOnPage(m.work.detail("out"));
+            if (waits != null) return waits;
+        }
+        return false;
+    }
+
+    /** The last run's line has the page this chat's tab is on. One the agent came to by a tap isn't there: only the card shows it. */
+    private boolean pageListed() {
+        String[] page = Browser.page(Browser.key(ses.id));
+        if (page == null) return true;
+        String key = WebFound.key(page[0]);
+        for (int i = ses.messages.size() - 1, from = WebUi.lastRun(ses); i >= from; i--) {
+            Sessions.Msg m = ses.messages.get(i);
+            if (m.work != null && m.work.isWeb() && !m.work.isSearch() && key.equals(WebFound.key(m.work.pageUrl()))) return true;
+        }
+        return false;
     }
 
     private final Runnable waitingChanged = this::renderApproval;
@@ -4478,6 +4557,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         if (m.kind == Kind.USER && !m.to.isEmpty()) messages.addView(TeamUi.toLine(this, m.to), overMessage(this));
         int before = messages.getChildCount();
         showPlain(m);
+        waitRows.under(messages, ses, m);
         if (!framed || messages.getChildCount() <= before) return;
         java.util.List<View> made = new java.util.ArrayList<>();
         for (int i = before; i < messages.getChildCount(); i++) made.add(messages.getChildAt(i));
@@ -5006,7 +5086,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
      * What a long press on the user's message offers, {icon, label, action}: this screen shows them in a sheet, the
      * bubble in a row under the message. Copy and Quote when it has words, Edit and Fork on the chat's own message
      * (left out when null), and first Take back while the agent hasn't had it yet: its words go back into the
-     * message box, box; and Send now, which stops the agent's run for it (ChatHub.sendNow). copied: after the copy, to say so.
+     * message box, box (null: it is another chat's now, so no Take back); and Send now, which stops the agent's run for it (ChatHub.sendNow). copied: after the copy, to say so.
      */
     static java.util.List<Object[]> messageItems(android.content.Context c, ChatHub hub, Sessions.Session ses,
             Sessions.Msg m, EditText box, Runnable copied, Runnable quote, Runnable edit, Runnable fork) {
@@ -5021,22 +5101,30 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         boolean own = ses.parent.isEmpty() && ses.messages.contains(m);
         if (own && edit != null && !Team.working(hub, ses) && m.editable()) items.add(new Object[]{R.drawable.ms_edit, R.string.chat_edit, edit});
         if (own && fork != null) items.add(new Object[]{R.drawable.ms_call_split, R.string.chat_fork, fork});
-        // a message added while the agent works, not yet passed on: back into the message box
-        if (own && hub.notePending(ses, m)) items.add(0, new Object[]{R.drawable.ms_undo, R.string.chat_take_back, (Runnable) () -> {
-            if (!hub.takeBack(ses, m)) {
-                Toast.makeText(c, c.getString(R.string.chat_take_back_late, ses.brainName()), Toast.LENGTH_SHORT).show();
-                return;
-            }
-            // (the chat draws itself again on the removal: see onChatsChanged)
-            String typed = box.getText().toString();
-            box.setText(typed.trim().isEmpty() ? m.text : typed + "\n" + m.text);
-            box.setSelection(box.getText().length());
-        }});
-        // or at once, for an agent that would get it late: its run is stopped for it
-        if (own && hub.canSendNow(ses, m)) items.add(1, new Object[]{R.drawable.ms_arrow_upward, R.string.chat_send_now, (Runnable) () -> {
-            if (!hub.sendNow(ses, m)) Toast.makeText(c, c.getString(R.string.chat_take_back_late, ses.brainName()), Toast.LENGTH_SHORT).show();
-        }});
+        // a message added while the agent works, not yet passed on: back into the message box; or at once, for an agent
+        // that would get it late (both also stand under the message: WaitRows)
+        if (own && box != null && hub.notePending(ses, m)) items.add(0, new Object[]{R.drawable.ms_undo, R.string.chat_take_back,
+                (Runnable) () -> takeBack(c, hub, ses, m, box)});
+        if (own && hub.canSendNow(ses, m)) items.add(1, new Object[]{R.drawable.ms_arrow_upward, R.string.chat_send_now,
+                (Runnable) () -> sendNow(c, hub, ses, m)});
         return items;
+    }
+
+    /** Take back: the waiting message goes back into the message box, after what's typed there. */
+    static void takeBack(android.content.Context c, ChatHub hub, Sessions.Session ses, Sessions.Msg m, EditText box) {
+        if (!hub.takeBack(ses, m)) {
+            Toast.makeText(c, c.getString(R.string.chat_take_back_late, ses.brainName()), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // (the chat draws itself again on the removal: see onChatsChanged)
+        String typed = box.getText().toString();
+        box.setText(typed.trim().isEmpty() ? m.text : typed + "\n" + m.text);
+        box.setSelection(box.getText().length());
+    }
+
+    /** Send now: the agent's run is stopped for the message, which it gets at once. */
+    static void sendNow(android.content.Context c, ChatHub hub, Sessions.Session ses, Sessions.Msg m) {
+        if (!hub.sendNow(ses, m)) Toast.makeText(c, c.getString(R.string.chat_take_back_late, ses.brainName()), Toast.LENGTH_SHORT).show();
     }
 
     /** Quote: the text goes into the message box as a Markdown quote, before what's typed there. */
@@ -5206,6 +5294,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     // ------------------------------------------------------------------ a turn: the agent's steps and words
 
     /** The agent's steps and words since each of the user's messages, as they come and once folded (see Turns). */
+    private final WaitRows waitRows = new WaitRows(this, () -> input);
     private final Turns turns = new Turns(this, new Turns.Host() {
         @Override
         public LinearLayout messages() {
@@ -5242,7 +5331,92 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             FullFeatures full = Edition.full();
             if (full != null) full.openSteps(ChatActivity.this, ses.id);
         }
+
+        @Override
+        public boolean web() {
+            return true;
+        }
+
+        @Override
+        public void openWeb(Sessions.Msg first) {
+            ChatActivity.this.openWeb(first, false);
+        }
     });
+
+    // ------------------------------------------------------------------ what a turn searched and read on the web
+
+    /** All of it, over the messages: of the turn that begins at first, or (run) of the whole run. */
+    private void openWeb(Sessions.Msg first, boolean run) {
+        closeWeb(false);
+        if (first == null) return;
+        getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(), 0);
+        webPanel = new WebPanel(this, ses, first, run, new WebPanel.Host() {
+            @Override
+            public WorkUi.Host rows() {
+                return rowHost;
+            }
+
+            @Override
+            public void close() {
+                closeWeb(true);
+            }
+
+            @Override
+            public void copied() {
+                Toast.makeText(ChatActivity.this, R.string.chat_copied, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void command() {
+                commandSheet();
+            }
+        });
+        if (!webPanel.refresh()) {
+            webPanel = null;
+            return;
+        }
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        p.setMargins(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 4));
+        chatArea.addView(webPanel.view, p);
+        behindWeb(true);
+        window.webOpen(run);
+        webPanel.focus();
+    }
+
+    /** back: the user closed it, so a screen reader goes on at what opened it. */
+    private void closeWeb(boolean back) {
+        WebPanel p = webPanel;
+        if (p == null) return;
+        webPanel = null;
+        chatArea.removeView(p.view);
+        p.clear();
+        behindWeb(false);
+        window.webOpen(false);
+        if (back && !(p.run && window.focusWeb())) WebUi.focus(turns.webLine(p.first));
+    }
+
+    /** The messages behind it aren't read out, and Back closes it rather than the chat. */
+    private void behindWeb(boolean on) {
+        for (int i = 0; i < chatArea.getChildCount(); i++) {
+            View v = chatArea.getChildAt(i);
+            if (webPanel == null || v != webPanel.view) v.setImportantForAccessibility(on ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        }
+        if (android.os.Build.VERSION.SDK_INT < 33) return;
+        if (webBack == null) webBack = (android.window.OnBackInvokedCallback) () -> closeWeb(true);
+        android.window.OnBackInvokedCallback cb = (android.window.OnBackInvokedCallback) webBack;
+        if (on) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+        else getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(cb);
+    }
+
+    /** On Android 13+, where onBackPressed isn't called (an OnBackInvokedCallback: the class doesn't exist before). */
+    private Object webBack;
+
+    @Override
+    public void onBackPressed() { // Android 11 and 12
+        if (webPanel != null) closeWeb(true);
+        else super.onBackPressed();
+    }
 
     // ------------------------------------------------------------------ steps opened under themselves
 
@@ -5338,11 +5512,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
      * A finished step opens its own saved details.
      */
     private void liveTick() {
+        if (webPanel != null) webPanel.tick();
         if (stepFull != null) return; // (the step on the whole screen has it)
         WorkUi.Live l = live();
         Sessions.Msg m = liveMsg();
         window.look(resumed, screenMsg());
-        WorkUi.Row r = m == null || WorkUi.Row.livePicture(m.work) ? null : turns.rowOf(m);
+        WorkUi.Row r = m == null || WorkUi.Row.livePicture(m.work) ? null : turns.rowOf(m); // (null too for a search of the web)
         if (r == null) {
             if (l.view.getParent() != null) {
                 livePane.detach();

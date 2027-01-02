@@ -16,8 +16,8 @@ final class OutsideSessions {
      * The hidden screen of sessions outside Buddy (an agent in Termux, or on a PC over Tailscale): they have no chat,
      * so they share this one (a paired computer's have one of their own, or one each by name: OutsideSlot), when the
      * user switched it on (Prefs.outsideBackground). It closes after OUTSIDE_IDLE_MS without a call. A step for the
-     * user's own eyes brings its app to the real screen, and the session then works there until it has been idle that
-     * long.
+     * user's own eyes brings its app to the real screen, and the session then works there until it calls
+     * return_to_background or has been idle that long.
      */
     static final String OUTSIDE = "outside";
     /** The hidden screen of routines started from Settings → Routines (an outside screen: no chat of their own). */
@@ -61,6 +61,24 @@ final class OutsideSessions {
     /** An outside session made a call: its hidden screen (or its turn on the real one) lasts a while longer. */
     static void outsideUsed(String key) {
         outsideUsed.put(key, System.currentTimeMillis());
+    }
+
+    /** What came of return_to_background: done, nothing to do, or not now (another call of the session is going). */
+    enum Return { DONE, ALREADY, BUSY }
+
+    /**
+     * Hands the real screen back to background immediately. Not while another call of the session is going: that one
+     * keeps the screen it began on, and its approvals go by the app in front there.
+     */
+    static Return returnToBackground(String key) {
+        if (!outsideOnScreen.contains(key)) return Return.ALREADY;
+        java.util.concurrent.atomic.AtomicInteger busy = outsideBusy.get(key);
+        if (busy != null && busy.get() > 1) return Return.BUSY; // (this call is one)
+        boolean expired = idle(key, 1);
+        if (!outsideOnScreen.remove(key) || expired) return Return.ALREADY;
+        outsideUsed.remove(key);
+        ScreenTurn.forget(key);
+        return Return.DONE;
     }
 
     /** An outside session counts as working (the Sessions tab, the "working" notification) this long after its last call. */

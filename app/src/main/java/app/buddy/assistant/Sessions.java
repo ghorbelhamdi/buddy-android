@@ -103,6 +103,8 @@ final class Sessions {
          * block coming now, which its whole block replaces once it comes (see ChatHub.think).
          */
         long thoughtFrom;
+        /** How long it took, where that is known otherwise (see ChatHub.think); -1: from thoughtFrom on. */
+        long thoughtTook = -1;
         String thoughtWhole = "", thoughtLive = "";
 
         Msg(Kind kind, String text) {
@@ -141,6 +143,25 @@ final class Sessions {
             this.text = text;
             this.files = files == null ? new ArrayList<>() : new ArrayList<>(files);
             this.msg = msg;
+        }
+    }
+
+    /** An answer of a model as Buddy sees it pass (LiveCalls), before its agent tells of it. Main thread only. */
+    static final class Answer {
+        /** Its first row in the chat, a thought or a step, and its thought's; null: none yet. */
+        Msg first, mind;
+        /** The one after it in this run, once it has begun. */
+        Answer next;
+        /** The ids of its calls. */
+        final java.util.Set<String> calls = new java.util.HashSet<>();
+        /** It is over; one of its calls came without an id. */
+        boolean over, unknown;
+        /** It has its place after the one before it: only once, so that the way from one to the next always ends. */
+        boolean placed;
+
+        /** A step with this id came before this answer began. */
+        boolean after(String id) {
+            return !id.isEmpty() && !calls.contains(id) && (!over || !unknown);
         }
     }
 
@@ -306,6 +327,8 @@ final class Sessions {
          */
         volatile long streamAt;
         volatile boolean phoneStep;
+        /** Claude Code's latest wait before it tries a failed request again, in this run, or null. Not saved. */
+        volatile ApiRetry retry;
         /** The service whose server its agent's latest request couldn't connect to (ChatHub.unreachable), or null. Not saved. */
         volatile String unreachable;
         /** The user skipped its agent in this run (Auto: the message goes on to the next route). Not saved. */
@@ -316,6 +339,16 @@ final class Sessions {
         final List<ChatHub.Seen> seenSoon = new ArrayList<>();
         /** What the model writes now for a step, by the step's id (see ChatHub.typing). */
         final java.util.Map<String, StringBuilder> typing = new java.util.HashMap<>();
+        /**
+         * The answer whose steps show while it is written (see ChatHub.writes): when it began and when its first step did
+         * (elapsedRealtime). What the model thought before that is told of only later, and took from the one to the other.
+         */
+        long liveFrom, liveAt;
+        /** The latest answer Buddy followed itself, or null; and what was thought in those its agent hasn't told of yet. */
+        Answer answer;
+        final List<Msg> thoughts = new ArrayList<>();
+        /** The answer each call of the run is of, by the call's id. */
+        final java.util.Map<String, Answer> answers = new java.util.HashMap<>();
         /** When the run began (elapsedRealtime). */
         long runFrom;
         /** Phone actions that failed before the agent reported them: step text, elapsedRealtime and reason. */
@@ -753,9 +786,57 @@ final class Sessions {
         }
     }
 
+    /** The web search of a turn (its messages in order, answer: the text that ends it, or ""); null when there is none. */
+    static WebRun webRun(List<Msg> turn, String answer) {
+        List<WebRun.Item> items = new ArrayList<>();
+        for (Msg m : turn) if (m.kind == Kind.STEP || m.kind == Kind.BUDDY && m.fromName.isEmpty()) items.add(webItem(m));
+        return WebRun.of(items, answer);
+    }
+
+    private static WebRun.Item webItem(Msg m) {
+        WebRun.Item i = new WebRun.Item();
+        i.message = m;
+        i.ran = m.ranMs;
+        i.said = m.kind == Kind.BUDDY;
+        i.thought = m.thought != null;
+        i.text = i.thought ? m.thought : m.text;
+        Work w = m.work;
+        if (i.said || i.thought || w == null || !w.isWeb()) return i;
+        i.web = true;
+        i.search = w.isSearch();
+        i.running = w.running;
+        i.failed = w.failed || m.notDone;
+        i.unfinished = w.unfinished() && !m.notDone;
+        i.error = i.failed ? w.sub : "";
+        i.ms = w.running ? -1 : w.ms;
+        i.shot = w.shot;
+        i.found = w.web;
+        if (i.search) {
+            i.words = w.words();
+            if (w.web != null) return i;
+            // (a chat from before 622: what its details still say, if they are there, else the step's own line)
+            if (i.words.isEmpty()) i.words = WebRun.between(m.text, BuddyApp.str(R.string.hub_tool_web_search, "\n"));
+            i.found = i.running ? null : WebFound.claude(w.detail("out"));
+        } else {
+            i.url = w.pageUrl();
+            // (the browser says which page it is on once it is there)
+            i.opened = !w.tool.startsWith("browser_") ? w.web == null || !w.web.unread : w.web != null || w.has("at") || !i.shot.isEmpty();
+            if (w.web == null && w.tool.startsWith("browser_")) i.found = WebFound.browser(w.detail("out"));
+        }
+        return i;
+    }
+
     private static JSONObject toJson(Session s) throws Exception {
         JSONArray msgs = new JSONArray();
+        int[] pages = new int[s.messages.size()];
+        for (int i = 0; i < pages.length; i++) {
+            Work w = s.messages.get(i).work;
+            pages[i] = w == null || w.web == null || w.web.pages == null ? 0 : w.web.pages.size();
+        }
+        pages = WebFound.budget(pages);
+        int at = -1;
         for (Msg m : s.messages) {
+            at++;
             JSONObject mo = new JSONObject().put("k", m.kind.name()).put("t", m.text);
             if (!m.files.isEmpty()) mo.put("f", new JSONArray(m.files));
             if (!m.linux.isEmpty()) mo.put("lx", new JSONArray(m.linux));
@@ -767,7 +848,7 @@ final class Sessions {
             if (m.notDone) mo.put("nd", true);
             if (m.turn) mo.put("tn", true);
             // (an incognito chat's steps are their line alone: what they read and changed stays in memory)
-            if (m.work != null && !s.incognito) mo.put("w", m.work.toJson());
+            if (m.work != null && !s.incognito) mo.put("w", m.work.toJson(pages[at]));
             if (m.ranMs > 0) mo.put("rm", m.ranMs).put("ro", m.ranEnd);
             if (!m.to.isEmpty()) mo.put("to", m.to).put("tl", m.toLeader);
             if (!m.fromName.isEmpty()) mo.put("from", m.from).put("fn", m.fromName).put("fo", m.fromOn).put("col", m.color).put("dir", m.direct);

@@ -16,8 +16,8 @@ final class SpokenLanguages {
             {"ar-SA", "العربية"}, {"es-ES", "Español"}, {"it-IT", "Italiano"}, {"pt-PT", "Português"},
             {"pt-BR", "Português · Brasil"}, {"nl-NL", "Nederlands"}, {"tr-TR", "Türkçe"}, {"pl-PL", "Polski"},
             {"cs-CZ", "Čeština"}, {"uk-UA", "Українська"}, {"ru-RU", "Русский"}, {"hi-IN", "हिन्दी"},
-            {"ne-NP", "नेपाली"}, {"id-ID", "Bahasa Indonesia"}, {"vi-VN", "Tiếng Việt"}, {"fil-PH", "Filipino"},
-            {"zh-CN", "中文"}, {"ja-JP", "日本語"}, {"ko-KR", "한국어"},
+            {"ne-NP", "नेपाली"}, {"si-LK", "සිංහල"}, {"id-ID", "Bahasa Indonesia"}, {"vi-VN", "Tiếng Việt"},
+            {"fil-PH", "Filipino"}, {"zh-CN", "中文"}, {"ja-JP", "日本語"}, {"ko-KR", "한국어"},
     };
 
     /** A language in its own words; one that isn't in the list (the phone's own) as Android names it. */
@@ -45,6 +45,12 @@ final class SpokenLanguages {
         for (String tag : more) all.add(new String[]{tag, name(tag)});
         all.addAll(Arrays.asList(ALL));
         return all.toArray(new String[0][]);
+    }
+
+    /** The code Claude Code's dictation has for a language: a Norwegian phone says nb-NO (or nn-NO), Claude knows "no". */
+    static String claudeCode(String tag) {
+        String l = tag.split("-")[0].toLowerCase(Locale.ROOT);
+        return l.equals("nb") || l.equals("nn") ? "no" : l;
     }
 
     private static boolean listed(String tag) {

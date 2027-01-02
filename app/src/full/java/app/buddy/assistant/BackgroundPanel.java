@@ -76,6 +76,14 @@ final class BackgroundPanel extends LinearLayout {
         show.setMaxLines(2);
         show.setPaddingRelative(dp(a, 14), 0, dp(a, 14), 0);
         show.setOnClickListener(v -> {
+            if (away) { // the app is on the user's screen: back to the hidden one
+                show.setEnabled(false);
+                ScreenReturn.start(a, ses.id, went -> {
+                    show.setEnabled(true);
+                    refresh();
+                });
+                return;
+            }
             BuddyService svc = BuddyService.get();
             if (svc == null) return;
             show.setEnabled(false);
@@ -144,10 +152,58 @@ final class BackgroundPanel extends LinearLayout {
         main.removeCallbacks(tick);
         main.removeCallbacks(again);
         if (on) refresh();
+        else away();
+    }
+
+    /** The chat's run has the picture (its card), so this goes; not while its app is on the user's screen: the way back. */
+    void hide() {
+        if (!away()) setVisibility(GONE);
+    }
+
+    /** The chat's app is on the user's own screen: this is a row that says so then, with the button to send it back. */
+    private boolean away;
+
+    private boolean away() {
+        boolean on = ScreenReturn.out(a, ses.id);
+        if (on != away) {
+            away = on;
+            picture.setVisibility(on ? GONE : VISIBLE);
+            if (!always) close.setVisibility(on ? GONE : VISIBLE);
+            side.setPaddingRelative(always || on ? 0 : dp(a, 12), always ? dp(a, 10) : 0, 0, 0);
+            label.setText(on ? R.string.background_on_yours : R.string.chat_background);
+            if (always) label.setVisibility(on ? VISIBLE : GONE);
+            show.setText(on ? R.string.background_back : R.string.background_show);
+            if (!on) setVisibility(GONE); // (refresh says whether the picture is there)
+        }
+        if (on) {
+            app.setText(name(ScreenReturn.appOf(ses.id)));
+            setVisibility(VISIBLE);
+            main.removeCallbacks(again); // (looked at again: that ends by itself, too)
+            if (!a.isDestroyed()) main.postDelayed(again, 5000);
+        }
+        return on;
+    }
+
+    private String name(String pkg) {
+        try {
+            if (pkg != null) return String.valueOf(a.getPackageManager().getApplicationLabel(
+                    a.getPackageManager().getApplicationInfo(pkg, 0)));
+        } catch (Exception ignored) {
+        }
+        return pkg == null ? "" : pkg;
     }
 
     /** Is there a background screen to show for this chat right now? Then the panel shows and keeps its picture fresh. */
     void refresh() {
+        if (away()) {
+            wanted = false;
+            main.removeCallbacks(tick);
+            return;
+        }
+        if (!shown && !always) { // (the chat's run has the picture, or it isn't in front)
+            wanted = false;
+            return;
+        }
         boolean on = ses.background && Background.displayOf(ses.id) != android.view.Display.DEFAULT_DISPLAY;
         // only while it's in use: a step on that screen in the last minute (a leader waiting for its team, or an agent
         // that only runs commands, kept it up for long), and not closed since its last step there
@@ -178,13 +234,7 @@ final class BackgroundPanel extends LinearLayout {
             byte[] jpg = Background.frame(a.getApplicationContext(), ses.id, width, 70);
             final Bitmap b = jpg == null ? null : BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
             final String pkg = svc == null ? null : Background.appOn(svc, ses.id);
-            String name = pkg;
-            try {
-                if (pkg != null) name = String.valueOf(a.getPackageManager().getApplicationLabel(
-                        a.getPackageManager().getApplicationInfo(pkg, 0)));
-            } catch (Exception ignored) {
-            }
-            final String label = name == null ? "" : name;
+            final String label = name(pkg);
             main.post(() -> {
                 loading = false;
                 hasApp = pkg != null;

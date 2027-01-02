@@ -111,6 +111,8 @@ final class Linux {
         // without a big font download (Alpine's Chromium only brings a Latin one)
         if (new File("/system/fonts").isDirectory()) a.addAll(Arrays.asList("-b", "/system/fonts:/usr/share/fonts/android"));
         a.addAll(Arrays.asList("/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8", "TERM=xterm-256color", "COLORTERM=truecolor",
+                // (no keyring here: without this Antigravity looks for one, and doesn't find its newer sign-in file: #254)
+                "AGY_CLI_FORCE_FILE_TOKEN_STORAGE=true",
                 "PATH=/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
                 // this app's own port, for buddy-run and codex-remote: every Buddy app on the phone listens on its own
                 // (Edition), and the scripts are the same in each

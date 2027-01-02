@@ -24,7 +24,7 @@ final class ToolSwitch {
     // replies go through Android's notification API without touching the screen. The tools that open another
     // app's screen (the camera, the clock, the share sheet) work without it too: the user's tap opens it (Foreground).
     private static final Set<String> NEEDS_SCREEN = new HashSet<>(Arrays.asList(
-            "phone_shell", "install_apk", "update_buddy", "wait_for_install"));
+            "phone_shell", "install_apk", "update_buddy", "wait_for_install", "return_to_background"));
 
     static boolean needsScreen(String tool) {
         return Tools.SCREEN.contains(tool) || NEEDS_SCREEN.contains(tool);
@@ -45,9 +45,10 @@ final class ToolSwitch {
     }
 
     /**
-     * {group, its tools}, as the screen shows them; every tool the app has is in one. Outside the full Buddy the tools
-     * that use the phone's screen, its installer or the background helper don't exist, so its lists leave them out, and
-     * wait, which needs no screen, is with the quick actions.
+     * {group, its tools}, as the screen shows them; every tool the app has is in one, but return_to_background: only
+     * sessions outside Buddy get it, while they work in the background, so it has no switch. Outside the full Buddy the
+     * tools that use the phone's screen, its installer or the background helper don't exist, so its lists leave them
+     * out, and wait, which needs no screen, is with the quick actions.
      */
     static final String[][] GROUPS = Edition.FULL ? new String[][]{
             {"screen", "read_screen", "screenshot", "tap", "long_press", "type_text", "scroll", "swipe", "press",

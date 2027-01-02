@@ -85,6 +85,10 @@ final class Voice {
     private static int ttsGen;
     /** What waits for the phone's voice to start, read in order (a reply can come while another still waits). */
     private static final java.util.Queue<String> pending = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** What was given to the started voice and whose language is still being found (say), in order. */
+    private static final java.util.Deque<String> finding = new java.util.concurrent.ConcurrentLinkedDeque<>();
+    /** The voice was started again because it took no text, and has taken none since. Main thread. */
+    private static boolean restarted;
     /**
      * The voice the engine started with (the one chosen in the phone's settings: a Marmalade alias, say). A reply in
      * another language switches the language; the next one back in this language gets this voice again, not the
@@ -600,8 +604,9 @@ final class Voice {
      * the screen timeout, and the screen going off ended the listening (the panel closes, the chat pauses) with the
      * words lost. KeepAwake holds it while listening() (unlocked only); this asks it to look again, after the engine
      * has taken or dropped the listening (posted). Without phone control there is no KeepAwake: the open chat holds it.
+     * OnPhone asks the same when a request for the model on this phone begins (any thread).
      */
-    private static void screenHold() {
+    static void screenHold() {
         ends.post(() -> {
             ScreenLayer s = BuddyCore.get().localScreen();
             if (s != null) s.holdScreenChanged();
@@ -920,27 +925,59 @@ final class Voice {
         String wanted = wantedEngine(app);
         if (tts != null && !java.util.Objects.equals(boundEngine, wanted)) {
             // the phone's default engine changed (Marmalade picked after Buddy started, say): follow it now
-            ttsGen++; // (its start callback, if still on its way, is about the engine we're dropping)
-            try {
-                tts.shutdown();
-            } catch (Exception ignored) {
-            }
-            tts = null;
-            ttsReady = false;
+            dropPhoneTts();
         }
         if (tts == null) {
-            boundEngine = wanted;
             pending.add(clean); // (first: an engine that can't start may say so before the next line is done)
-            final boolean pinned = !Prefs.ttsEngine(app).isEmpty();
-            final int gen = ++ttsGen;
-            tts = wanted == null
-                    ? new TextToSpeech(app, status -> initPhoneTts(app, status, pinned, gen))
-                    : new TextToSpeech(app, status -> initPhoneTts(app, status, pinned, gen), wanted);
+            startPhoneTts(app, wanted);
         } else if (ttsReady) {
             say(clean);
         } else {
             pending.add(clean);
         }
+    }
+
+    private static void startPhoneTts(Context app, String wanted) {
+        boundEngine = wanted;
+        final boolean pinned = !Prefs.ttsEngine(app).isEmpty();
+        final int gen = ++ttsGen;
+        tts = wanted == null
+                ? new TextToSpeech(app, status -> initPhoneTts(app, status, pinned, gen))
+                : new TextToSpeech(app, status -> initPhoneTts(app, status, pinned, gen), wanted);
+    }
+
+    /** Lets go of the phone's voice; what it hasn't been given yet waits for the next one. */
+    private static void dropPhoneTts() {
+        waitAgain();
+        try {
+            tts.shutdown();
+        } catch (Exception ignored) {
+        }
+        tts = null;
+        ttsReady = false;
+    }
+
+    private static void waitAgain() {
+        ttsGen++; // (a start callback or a language still on its way is about the engine we're dropping)
+        pending.addAll(finding);
+        finding.clear();
+    }
+
+    /**
+     * The phone's voice didn't take this text: its app was updated while Buddy runs, say, which ends the connection for
+     * good (issue #223). Connects again and reads it then, before what came after it. When the new connection doesn't
+     * take it either, the voice counts as one that can't start.
+     */
+    private static void notTaken(Context app, String text) {
+        finding.addFirst(text);
+        if (!restarted) {
+            restarted = true;
+            dropPhoneTts();
+            startPhoneTts(app, wantedEngine(app));
+            return;
+        }
+        waitAgain();
+        initPhoneTts(app, TextToSpeech.ERROR, boundEngine != null && boundEngine.equals(Prefs.ttsEngine(app)), ttsGen);
     }
 
     private static void initPhoneTts(Context app, int status, boolean pinned, int gen) {
@@ -977,6 +1014,7 @@ final class Voice {
             java.util.List<String> left = new ArrayList<>(pending); // (empty if it was stopped meanwhile)
             pending.clear();
             if (pinned) for (String text : left) phoneSpeak(app, text);
+            else restarted = false;
         });
     }
 
@@ -1067,14 +1105,15 @@ final class Voice {
      */
     private static void say(String text) {
         final Context c = appCtx;
-        final int gen = sayGen;
-        sayPending++;
+        final int gen = sayGen, bound = ttsGen;
+        finding.add(text);
         SAYING.execute(() -> {
             java.util.Locale loc = c == null ? null : detectLanguage(c, text);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 // (stopped while its language was being found: it doesn't come after all, and Stop counted it out)
-                if (gen != sayGen) return;
-                sayPending--;
+                // (or the engine was dropped meanwhile: it waits for the next one)
+                if (gen != sayGen || bound != ttsGen) return;
+                finding.poll();
                 // (listening began while the language was being found, or the engine started: not over the user)
                 if (tts == null || !ttsReady || listening()) return;
                 android.speech.tts.Voice mine = userVoice;
@@ -1106,7 +1145,10 @@ final class Voice {
                         tts.setLanguage(region.isEmpty() ? loc : new java.util.Locale(loc.getLanguage(), region));
                     }
                 }
-                tts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(), "buddy-" + System.nanoTime());
+                if (tts.speak(text, TextToSpeech.QUEUE_ADD, new Bundle(), "buddy-" + System.nanoTime())
+                        == TextToSpeech.SUCCESS) restarted = false;
+                // (a text too long for any engine isn't taken either: the connection is fine, and may be reading)
+                else if (text.length() < TextToSpeech.getMaxSpeechInputLength()) notTaken(c, text);
             });
         });
     }
@@ -1141,7 +1183,7 @@ final class Voice {
 
     private static Context appCtx;
     /** Goes up at each stop: a reply whose language was still being found then isn't read (say). Main thread. */
-    private static int sayGen, sayPending;
+    private static int sayGen;
     /** The text last given to speak, as given. */
     private static volatile String lastSaid;
 
@@ -1165,14 +1207,15 @@ final class Voice {
 
     /** Buddy is reading something aloud (the phone's voice, ChatGPT's, ElevenLabs' or a speech server's). */
     static boolean isSpeaking() {
-        return CodexSpeech.active() || CloudSpeech.active() || !pending.isEmpty() || sayPending > 0
+        return CodexSpeech.active() || CloudSpeech.active() || !pending.isEmpty() || !finding.isEmpty()
                 || (tts != null && ttsReady && tts.isSpeaking());
     }
 
     static void stopSpeaking() {
         sayGen++;
-        sayPending = 0; // (the ones still finding their language belong to the stopped reading)
+        finding.clear(); // (the ones still finding their language belong to the stopped reading)
         pending.clear();
+        restarted = false;
         CodexSpeech.stop();
         CloudSpeech.stop();
         if (tts != null && ttsReady) tts.stop();

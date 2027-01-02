@@ -9,6 +9,7 @@ import android.os.Handler;
 import org.json.JSONObject;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The full Buddy around its screen layer: the chats, the cards, the teams and background mode are in the same app. Who
@@ -129,6 +130,24 @@ final class CoreScreenHost implements ScreenHost {
         return hub.allMovedOn(since) && !OutsideSessions.outsideWorkingOnRealScreen(); // (a terminal's still may be at it)
     }
 
+    /** The screen is also held for a chat that asked for it, or for listening: not dimmed then, nor right after. */
+    private boolean used;
+
+    @Override
+    public float heldBrightness() {
+        return OnPhone.screenBrightness(core, used);
+    }
+
+    @Override
+    public boolean holdsLater() {
+        return OnPhone.screenWaits();
+    }
+
+    @Override
+    public void heldTouched() {
+        OnPhone.screenTouched();
+    }
+
     @Override
     public boolean holdScreen(boolean locked, boolean atWork) {
         boolean any = false, hidden = false;
@@ -140,7 +159,9 @@ final class CoreScreenHost implements ScreenHost {
                 hidden |= s.background;
             }
         }
-        if (!locked) return any || Voice.listening(); // And while Buddy listens (see Voice.screenHold)
+        boolean engine = OnPhone.holdsScreen(core, atWork && !locked);
+        used = any || Voice.listening();
+        if (!locked) return used || engine; // And while Buddy listens (see Voice.screenHold)
         // a hidden screen that sleeps with this one (issue #91), and this one is on
         return hidden && Prefs.backgroundSharedPower(core) && Hidden.setUp(core) && BuddyCore.screenOn(core);
     }
@@ -170,6 +191,11 @@ final class CoreScreenHost implements ScreenHost {
     public void finishInChat(Activity a, String draft) {
         Sessions.Session s = ChatHub.get(a).create(Prefs.backend(a));
         a.startActivity(new Intent(a, ChatActivity.class).putExtra("id", s.id).putExtra("draft", draft));
+    }
+
+    @Override
+    public Set<String> keptOut() {
+        return Prefs.asideApps(core);
     }
 
     @Override

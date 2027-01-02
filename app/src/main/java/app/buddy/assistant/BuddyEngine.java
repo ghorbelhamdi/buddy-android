@@ -6,18 +6,22 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Buddy's own engine, the only one that runs Qwen4: a program packaged in the APK. A build without it doesn't offer
- * Qwen4 (see OnPhone.offered).
+ * Buddy's own engine, the only one that runs Qwen4 and MiniCPM5: a program packaged in the APK. A build without it
+ * doesn't offer them (see OnPhone.offered).
  */
 final class BuddyEngine {
     /** Qwen4's model id: in the model list, the engine's command line and the chats that use it. */
     static final String ID = "qwen4-35b-a3b";
+    /** MiniCPM5's: one file, everything on the GPU, nothing beside it to download. */
+    static final String MINICPM = "minicpm5-15b";
     /** The window the engine gives a chat (its own limit: Reference::context in forward.hpp). */
     static final int CONTEXT = 32768;
     static final String BINARY = "libbuddyengine.so";
     static final String DSP = "libbuddy_q8_skel.so";
     /** 2-bit expert overlay next to the model files: enables the GPU decode path ("layers"). */
     static final String OVERLAY = "experts-q8-2bit.bme";
+    /** TEST ONLY: smaller experts, put there by hand; used instead of OVERLAY when the file is in the folder. */
+    static final String SMALLER = "experts-m.bme";
     /** The file holding how warm the phone may get (see OnPhone.setSkinLimit): the engine reads it every second. */
     static final String LIMIT = "engine-limit";
     /** How agents see the chats' own folders (Buddy's Linux path of the workspace's chats folder). */
@@ -25,20 +29,24 @@ final class BuddyEngine {
 
     /** Live progress the engine rewrites after every step (see OnPhone.workLine), in the on-phone folder. */
     static final String STATUS = "engine-status";
+    static final String MINICPM_CACHE = "engine-cache-minicpm5";
 
-    /**
-     * The free memory a start nobody asked for needs (WarmUp), in bytes: the expert cache of 3 GiB, about 2.4 GiB beside
-     * it, and 1 GiB that stays for the other apps, which Android would close otherwise.
-     */
-    static final long ROOM = (3072L + 2458 + 1024) << 20;
+    /** The folder of this model's saved starts, and the log of its requests' shapes (in the on-phone folder). */
+    static String cache(String model) {
+        return MINICPM.equals(model) ? MINICPM_CACHE : "engine-cache";
+    }
 
-    /** free: as Android reports it (0: it doesn't say). */
-    static boolean hasRoom(long free) {
-        return free <= 0 || free >= ROOM;
+    static String prompts(String model) {
+        return MINICPM.equals(model) ? "engine-prompts-minicpm5.log" : "engine-prompts.log";
     }
 
     static boolean hasOverlay(File models) {
-        return new File(models, OVERLAY).isFile();
+        return overlay(models).isFile();
+    }
+
+    static File overlay(File models) {
+        File small = new File(models, SMALLER);
+        return small.isFile() ? small : new File(models, OVERLAY);
     }
 
     /** As targets(pick, dsp), with the GPU decode path tried first for Auto and GPU when the overlay is present. */
@@ -52,7 +60,45 @@ final class BuddyEngine {
     }
 
     static boolean available(String model, File nativeDir) {
-        return ID.equals(model) && new File(nativeDir, BINARY).isFile();
+        return runs(model) && new File(nativeDir, BINARY).isFile();
+    }
+
+    /** It is one of the models this engine runs. */
+    static boolean runs(String model) {
+        return ID.equals(model) || MINICPM.equals(model);
+    }
+
+    /**
+     * MiniCPM5: its file as the makers publish it. As many of its experts in memory as fit beside 1.6 GB for the other
+     * apps (all of them take 5.5 GB), the others read from storage when a token needs them.
+     */
+    static ProcessBuilder launchMiniCpm(File nativeDir, File model, int port, boolean think, String key) {
+        return launchMiniCpm(nativeDir, model, port, think, key, 0);
+    }
+
+    /** experts: the memory for them in MiB (see experts()), or 0: as much as is free, within limits. */
+    static ProcessBuilder launchMiniCpm(File nativeDir, File model, int port, boolean think, String key, int experts) {
+        if (key == null || key.isEmpty()) throw new IllegalArgumentException("Missing local model key.");
+        File dir = model.getParentFile().getParentFile();
+        List<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/linker64",
+                new File(nativeDir, BINARY).getAbsolutePath(), "--thermal", "--gpu-layers",
+                "--cache-mib", experts > 0 ? "" + experts : "1800", "--cache-max-mib", experts > 0 ? "" + experts : "5568", "--readers", "8", "--shards", "1",
+                model.getAbsolutePath(), "serve", Integer.toString(port), MINICPM));
+        ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(nativeDir);
+        java.util.Map<String, String> env = pb.environment();
+        env.put("LD_LIBRARY_PATH", nativeDir.getAbsolutePath() + ":/system/lib64:/vendor/lib64");
+        env.put("BUDDY_ENGINE_KEY", key);
+        env.put("BUDDY_THINK", think ? "1" : "0");
+        env.put("BUDDY_KEEP_TOOLS", "1");
+        env.put("BUDDY_LOOKUP", "1");
+        // (a folder of its own: the saved states in the other one are Qwen4's, and its card counts them)
+        env.put("BUDDY_SYSTEM_CACHE_DIR", new File(dir, MINICPM_CACHE).getAbsolutePath());
+        env.put("BUDDY_SYSTEM_CACHE_CUT", "\nToday's date: \n" + CHAT_FOLDERS);
+        env.put("BUDDY_STATUS_FILE", new File(dir, STATUS).getAbsolutePath());
+        env.put("BUDDY_SKIN_LIMIT_FILE", new File(dir, LIMIT).getAbsolutePath());
+        env.put("BUDDY_ERROR_LOG", new File(dir, "engine-errors.log").getAbsolutePath());
+        env.put("BUDDY_PROMPT_LOG", new File(dir, prompts(MINICPM)).getAbsolutePath());
+        return pb;
     }
 
     static boolean hasDsp(File nativeDir, String soc) {
@@ -69,16 +115,36 @@ final class BuddyEngine {
 
     static ProcessBuilder launch(File nativeDir, File first, File second, int port, String target,
                                  boolean think, String key) {
+        return launch(nativeDir, first, second, port, target, think, key, 0);
+    }
+
+    /** What the user may pick for the experts, in MiB. The last one holds all of MiniCPM5's. */
+    static final int[] EXPERTS = {2048, 3072, 4096, 5120, 5568};
+
+    /**
+     * The memory for the experts when the user picked an amount: that, or what is free (MiB; 0: unknown) beside the rest of
+     * the engine and a little for the phone, and never less than the model's least. 0: nothing was picked.
+     */
+    static int experts(String model, int picked, long free) {
+        if (picked <= 0) return 0;
+        boolean mini = MINICPM.equals(model);
+        int least = mini ? 1800 : 2048, most = mini ? 5568 : 5120;
+        long fits = free <= 0 ? most : free - (mini ? 1300 : 4600) - 600;
+        return (int) Math.max(least, Math.min(Math.min(picked, most), fits));
+    }
+
+    static ProcessBuilder launch(File nativeDir, File first, File second, int port, String target,
+                                 boolean think, String key, int experts) {
         if (key == null || key.isEmpty()) throw new IllegalArgumentException("Missing local model key.");
         boolean adaptive = "adaptive".equals(target);
         boolean npu = adaptive || "npu".equals(target);
         if ("layers".equals(target)) {
-            // every layer on the GPU (Vulkan), routed experts from the 2-bit overlay through a cache of 3 GiB, up to 4 when the memory is free (5 left too little for other apps, such as a screen recorder), MTP drafts
-            File overlay = new File(first.getParentFile(), OVERLAY);
+            // every layer on the GPU (Vulkan), routed experts from the 2-bit overlay through a cache of 2 to 4 GiB, by the memory that is free (5 left too little for other apps, such as a screen recorder), MTP drafts
+            File overlay = overlay(first.getParentFile());
             if (!overlay.isFile()) throw new IllegalArgumentException("Missing expert overlay.");
             List<String> cmd = new ArrayList<>(Arrays.asList("/system/bin/linker64",
                     new File(nativeDir, BINARY).getAbsolutePath(), "--gguf-dot", "--mtp", "--thermal",
-                    "--cache-mib", "3072", "--cache-max-mib", "4096", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
+                    "--cache-mib", experts > 0 ? "" + experts : "2048", "--cache-max-mib", experts > 0 ? "" + experts : "4096", "--readers", "8", "--gpu-layers", "--overlay", overlay.getAbsolutePath(),
                     first.getAbsolutePath(), second.getAbsolutePath(), "serve", Integer.toString(port), ID));
             ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(nativeDir);
             pb.environment().put("LD_LIBRARY_PATH", nativeDir.getAbsolutePath() + ":/system/lib64:/vendor/lib64");
@@ -105,6 +171,15 @@ final class BuddyEngine {
             pb.environment().put("BUDDY_PROMPT_CPU", "1");
             pb.environment().put("BUDDY_WRITE_WINDOW", "8");
             pb.environment().put("BUDDY_KEEP_TOOLS", "1");
+            // text that repeats something earlier in the chat (edited code, tool calls) is drafted from there
+            pb.environment().put("BUDDY_LOOKUP", "1");
+            // up to five drafted tokens a step instead of three: faster, most of all on text that repeats. (A saved
+            // system cache fits either way: it holds only the state of tokens already read.)
+            pb.environment().put("BUDDY_DRAFTS", "5");
+            // a long prompt in steps of 2,048 tokens instead of 1,024 (each expert is then read from storage half as
+            // often), its tokens given to the draft block eight at a time
+            pb.environment().put("BUDDY_PROMPT_CHUNK", "2048");
+            pb.environment().put("BUDDY_DRAFT_GROUP", "8");
             return pb;
         }
         if (!npu && !"gpu".equals(target) && !"cpu".equals(target)) throw new IllegalArgumentException("Unsupported device.");
@@ -127,7 +202,7 @@ final class BuddyEngine {
     }
 
     static boolean orphan(String cmd, int port) {
-        return cmd.contains("/" + BINARY + " ") && cmd.endsWith(" serve " + port + " " + ID + " ");
+        return cmd.contains("/" + BINARY + " ") && (cmd.endsWith(" serve " + port + " " + ID + " ") || cmd.endsWith(" serve " + port + " " + MINICPM + " "));
     }
 
     private BuddyEngine() {}

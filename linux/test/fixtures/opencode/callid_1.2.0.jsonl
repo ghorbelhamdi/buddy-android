@@ -1,0 +1,1 @@
+{"type":"tool_use","timestamp":1798500000000,"sessionID":"ses_1","part":{"id":"prt_1","sessionID":"ses_1","messageID":"msg_1","type":"tool","callID":"call_abc","tool":"write","state":{"status":"completed","input":{"filePath":"/root/a.txt","content":"one\ntwo\n"},"output":"","title":"a.txt","metadata":{},"time":{"start":1798500000000,"end":1798500000100}}}}

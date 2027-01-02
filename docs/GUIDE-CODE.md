@@ -48,9 +48,10 @@ The app has three tabs: **Chats**, **Sessions** and **Settings**.
 - **New chat** starts one. Long-press a chat to rename, pin, archive or delete it. Several chats can work at the same time.
 - Under a chat's title are its agent (when you have more than one) and **Linux** (its Linux tools); the message box has the model and its effort. Tap one to change it. Another agent takes over with your next message and is given the chat so far as text.
 - **Chat options** has the chat's schedule, the tools its agent may use, **Files**, a **Team**, and **Incognito**: such a chat is deleted when Buddy restarts, with what its agent kept of it.
-- You can write while an agent works: it gets your message with its next step. Until it has it, a long press on your message has **Take back**, and **Send now**: that stops what the agent is doing, and it gets your message at once and goes on with the task (not in a chat with a team). **Stop** ends the work.
+- You can write while an agent works: it gets your message with its next step. Until it has it, **Take back** and **Send now** stand under your message. Send now stops what the agent is doing, and the agent gets your message at once and goes on with the task (not in a chat with a team). **Stop** ends the work.
 - On a real keyboard (built in, Bluetooth or USB), **Enter** sends and **Shift+Enter** makes a new line. The on-screen keyboard's Enter always makes a new line.
 - **Thinking:** what an agent thinks shows in grey among its steps, the first three lines of each thought; tap one for all of it. With **Settings → Appearance → Show thinking in full** on, all of it shows without the tap.
+- **Files as they are written:** with Claude Code, Copilot, Pi and OpenCode, a file grows in the chat while the model writes it, with **Follow it full screen**. OpenCode also shows the thinking live. Both work with models on this phone and with services you added to Buddy; OpenCode's own free models tell of them only once they are done.
 - An agent can put a question or an approval on a card. It shows in the chat, and as a notification while the chat isn't open. **Approve** there, or **Open** on a question, shows the whole card, where you answer.
 - **Reply from notifications** (Settings → Safety and approvals, off at first): the notification of a finished answer or a question gets **Reply**. Write there, or pick a ready answer (a question's own options), and it goes to that chat as if you had typed it in Buddy. It works on a locked phone, as far as Android allows, and from a paired watch, which shows the same notifications: Buddy needs no app on the watch. The answer comes as a new notification that vibrates. A reply never approves anything: approvals, questions about money, pairing and incognito chats have no Reply. If it can't be sent, a notification says why, and your words wait in the chat's message box. While this is on, any app with notification access can write to Buddy too, so leave it off if you don't use it.
 - The paperclip attaches photos and files up to 25 MB. In a chat with Linux tools, a larger file goes to the chat's folder in Buddy's Linux instead.
@@ -69,7 +70,7 @@ The model sheet (tap the model's name in the message box) lists what each agent 
 - When an agent hits its limit in the middle of a task, the next one carries on from there. When all are at their limits, Buddy waits for the first one that is back.
 - Tick the agents Auto may use, and drag a row to change the order.
 
-**A model on this phone:** Buddy can run Qwen4 35B-A3B on the phone itself, with no internet and no account, in an OpenCode chat. It is a 31 GB download, uses about 6 to 7 GB of memory while it runs, and was tried on a Snapdragon 8 Gen 3 with 16 GB only: on another phone it may be slow or not start. It is under **Add a connection → This phone**.
+**A model on this phone:** Buddy can run Qwen4 35B-A3B on the phone itself, with no internet and no account, in an OpenCode chat. It is a 31 GB download, uses about 6 to 7 GB of memory while it runs, and was tried on a Snapdragon 8 Gen 3 with 16 GB only: on another phone it may be slow or not start. It is under **Add a connection → This phone**. A locked phone slows itself down, and Qwen4 with it, so while Qwen4 works and a chat is open, the screen stays on and the phone unlocked; a switch on the model's page turns that off.
 
 **Plan usage:** the ring in a chat's header shows what is left of the agent's plan, where the agent tells. Tap it for the numbers.
 
@@ -119,6 +120,7 @@ Both work better without Android's battery optimization for Buddy. Buddy asks ab
 ## Skills and MCP servers
 
 - **Skills** (Settings → Tools and connections) are instructions for a kind of task, in the SKILL.md format. Import one or write one; Claude Code, Codex and OpenCode use it when a task fits, or when you type **/** in the message box and pick it. Tap a skill to read it, delete it, or switch it off with **Use this skill**: it stays saved, but no agent gets it. **Claude Code's own skills** are the ones Claude Code keeps there itself; **Give it to every agent** moves one to the shared ones.
+- **Memory** is a skill that comes with Buddy Code, off until you turn on **Use this skill**. Say "remember this" in a chat and later chats know it; "forget this" removes it. The notes are plain text files in the workspace's folder `buddy-memory`, which you can read, change and delete in Files: a short main note, which each new chat gets (so it goes to that agent's provider), and one note per topic. The agents are told to save only what you say, and no passwords, keys, codes, bank or card data. Saving needs Linux tools on in the chat, except with Claude Code, which can also read and change this one folder without them. It doesn't work in incognito chats, in notification rules' runs, or with a model on this phone. Turning it off keeps the notes. Restoring a backup puts its notes in place of this phone's; when they differ, this phone's are kept beside them, in a folder `buddy-memory-before-restore-` with the date.
 - **MCP servers** (same page) gives every agent the tools of servers you add, by their address or as a command that Buddy runs in its Linux (`npx -y …`, `uvx …`). **Check and save** starts a command once and lists its tools; then it runs when an agent needs it and ends after 10 minutes without a request. Put its keys in the `KEY=value` lines, not in the command. A command has the same access as the agents in Buddy's Linux, and an agent with Linux tools could read its values while it runs. In a pasted list, commands arrive switched off, and none runs before you have checked it. Buddy's approval cards don't cover the tools of any MCP server, so add only servers you trust.
 
 ## Your computers and other devices
@@ -170,7 +172,7 @@ Buddy Code updates where you installed it from. The agents update on their own p
 
 ## Backup
 
-**Settings → Backup and about → Backup and move** writes one file to Downloads/Buddy with your chats, settings, rules, skills and the agents' projects. Sign-ins and API keys aren't in it: sign in again after a restore. Incognito chats aren't in it either: a backup stops when a chat goes incognito while it is made, or an incognito one begins something new. A restore needs them deleted first, and one that is cut off halfway leaves the chats you had. Restore only a backup you made yourself.
+**Settings → Backup and about → Backup and move** writes one file to Downloads/Buddy with your chats, settings, rules, skills and the agents' projects. Sign-ins and API keys aren't in it: sign in again after a restore. Nor are the memory, skills and chat records Hermes keeps itself: after a restore, Buddy gives Hermes what was said in a chat with your next message there. Passwords and keys saved in your projects' files are: share it only with people you trust. Incognito chats aren't in it: a backup stops when a chat goes incognito while it is made, or an incognito one begins something new. A restore needs them deleted first, and one that is cut off halfway leaves the chats you had. Restore only a backup you made yourself.
 
 ## When something doesn't work
 
@@ -178,8 +180,8 @@ Buddy Code updates where you installed it from. The agents update on their own p
 - **An agent's error** shows in the chat in its own words. A plan's limit is the most common one: pick another agent, or wait until it resets.
 - **No answer:** if an agent says nothing for 3 minutes after you send a message (15 minutes with a model on this phone or your own server), the run ends with an error. When the server of a service or model you added can't be reached (its computer sleeps, the VPN dropped), the chat says so instead of waiting quietly. If the VPN you reach that server through is off (Tailscale's, say), it says that too.
 - **Cut off?** When Android closes Buddy while an agent works, the chat offers **Continue**.
-- **"exit 137" or "signal 9":** Android ended the agents' processes, which some phones do when there are many. Android's Settings → System → Developer options → **Disable child process restrictions** lets them run.
-- **Installs fail or crawl where you live:** Settings → Agents and models → **Download server** has servers in other countries.
+- **"exit 137" or "signal 9":** Android ended the agents' processes, which some phones do when there are many. Android's Developer options → **Disable child process restrictions** lets them run.
+- **Installs fail or crawl where you live:** Settings → Agents and models → **Download server** has servers in other countries. With USTC, TUNA or Aliyun (mainland China), Qwen4's files come from ModelScope.
 
 ## What Buddy can't do
 

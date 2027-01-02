@@ -1,6 +1,6 @@
 # Buddy privacy policy
 
-*Last updated: 24 December 2026*
+*Last updated: 29 December 2026*
 
 Buddy is an open-source Android app (Apache 2.0) by Hamdi Ghorbel. It lets an AI agent of your choice (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code or Hermes) use your phone's apps for you. This policy is for the Buddy app from GitHub and F-Droid (`app.buddy.assistant`). It explains what data Buddy handles. The source code is public at https://github.com/ghorbelhamdi/buddy-android, so every statement here can be checked.
 
@@ -47,6 +47,8 @@ The agent runs inside the app and talks directly to its own provider. What you t
 - **Muse Code:** Meta, under your Meta account or key. See https://www.facebook.com/privacy/policy
 - **Hermes:** the provider you connect to it (ChatGPT, Claude or a service you added), under that account or key. See that provider's policy.
 
+With the **memory** skill on (off until you turn it on), the main note of what you asked to remember goes with your messages to the service of the chat's agent, and a topic note when the agent opens it. Not in incognito chats. The notes are files in Buddy's workspace; you can delete them there.
+
 You sign in with these services yourself; Buddy never sees your passwords. Their own privacy policies apply to what they receive. A service or model server you add yourself gets the same data in place of the agent's own.
 
 ## Other phone tools
@@ -71,7 +73,7 @@ Your chats, settings, sign-ins and the agent's files are stored only in Buddy's 
 
 ## Downloads
 
-To set up an agent, Buddy downloads a small Linux system from Alpine Linux (dl-cdn.alpinelinux.org) and the agent from its official source (Anthropic, OpenAI, Google, xAI, Meta, GitHub, PyPI or npm); for Antigravity also a system library from Debian (deb.debian.org or snapshot.debian.org). When you download a model on this phone or Parakeet for voice input, Buddy fetches it from Hugging Face (huggingface.co) and the program that runs it from GitHub (llama.cpp's or sherpa-onnx's release). These downloads don't include any of your personal data. The version of Buddy from GitHub also asks GitHub (api.github.com) about once a day whether a newer version is out; F-Droid updates its version itself. About once a day, on a network that isn't metered, Buddy also asks npm (registry.npmjs.org) and GitHub (github.com) for the newest version of some of the agents you installed, to tell you about updates. They see your IP address and which agent is asked about.
+To set up an agent, Buddy downloads a small Linux system from Alpine Linux (dl-cdn.alpinelinux.org) and the agent from its official source (Anthropic, OpenAI, Google, xAI, Meta, GitHub, PyPI or npm); for Antigravity also a system library from Debian (deb.debian.org or snapshot.debian.org). When you download a model on this phone (one of Buddy's list, or your own with its link) or Parakeet for voice input, Buddy fetches it from Hugging Face (huggingface.co; if you chose a download server in mainland China, one of Buddy's list and Parakeet from ModelScope, modelscope.cn and modelscope.ai, where it has the same files) and the program that runs it from GitHub (llama.cpp's or sherpa-onnx's release). These downloads don't include any of your personal data. The version of Buddy from GitHub also asks GitHub (api.github.com) about once a day whether a newer version is out; F-Droid updates its version itself. About once a day, on a network that isn't metered, Buddy also asks npm (registry.npmjs.org) and GitHub (github.com) for the newest version of some of the agents you installed, to tell you about updates. They see your IP address and which agent is asked about.
 
 ## Permissions
 

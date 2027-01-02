@@ -157,7 +157,8 @@ final class McpScreenHost implements ScreenHost, McpSession.Around {
     @Override
     public String approve(Risk r, ScreenCall c) throws InterruptedException {
         McpSession.Call call = McpHandler.CALL.get();
-        if (c.tryIt || call == null) return r.review && r.kind == Risk.Kind.TAP ? null : cards.approve(r, c);
+        final boolean own = c.tryIt || call == null; // (asked here, on a card of this app's own: a routine started on its page)
+        if (own && r.review && r.kind == Risk.Kind.TAP) return null;
         ScreenService s = ScreenService.get();
         if (s == null) throw new Tools.Disconnected();
         boolean link = r.kind == Risk.Kind.OPEN_URL; // (which has no window that could go)
@@ -165,6 +166,11 @@ final class McpScreenHost implements ScreenHost, McpSession.Around {
         String was = r.seen.get();
         if (!link && !(RiskHold.shows(was, r.label, r.draft) && onScreen(s, was))) return NOT_ASKED;
         boolean justASend = r.send && !r.money && !r.otherRisk;
+        if (own) {
+            String no = cards.approve(r, c);
+            if (no != null) return no;
+            return goes(r, c, s, was, justASend, link, Risk.BY_USER);
+        }
         r.id = Long.toHexString(RANDOM.nextLong());
         r.searched = searched();
         byte[] risk;
@@ -189,14 +195,19 @@ final class McpScreenHost implements ScreenHost, McpSession.Around {
             });
         }
         if (!a.go) return a.said;
-        if (!link && !(Risk.BY_USER.equals(a.said) ? back(s, was, c) : onScreen(s, was)) || !asItWas(s, r, was, justASend, link)) {
+        return goes(r, c, s, was, justASend, link, a.said);
+    }
+
+    /** After a yes: the step goes ahead (null) if what it is about still says what it said as the question went out. by: Risk.by. */
+    private String goes(Risk r, ScreenCall c, ScreenService s, String was, boolean justASend, boolean link, String by) throws InterruptedException {
+        if (!link && !(Risk.BY_USER.equals(by) ? back(s, was, c) : onScreen(s, was)) || !asItWas(s, r, was, justASend, link)) {
             String stopped = stopped(c);
             if (stopped != null) return stopped;
             note(c, app.getString(R.string.mcp_note_changed)); // (they said yes, and it wasn't done)
             return NOT_AS_ASKED;
         }
         Tools.CARD_SHOWN.set(true); // whoever touches the screen after it looks again where the target is
-        ScreenGuard.go(() -> log.add(System.currentTimeMillis(), c.incognito, r.kind.name(), r.app, r.label, r.draft, a.said));
+        ScreenGuard.go(() -> log.add(System.currentTimeMillis(), c.incognito, r.kind.name(), r.app, r.label, r.draft, by));
         return null;
     }
 

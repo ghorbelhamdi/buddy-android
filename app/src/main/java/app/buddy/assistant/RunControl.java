@@ -323,6 +323,28 @@ final class RunControl {
      * own check for a page the user changed (see Browser.takeTouched).
      */
     static String awaitResume(String tool, boolean phone) throws InterruptedException {
+        return awaitResume(tool, phone, () -> false);
+    }
+
+    /** Does a tool call wait in a pause right now? */
+    static boolean waiting() {
+        synchronized (LOCK) {
+            return waiters > 0;
+        }
+    }
+
+    /** Calls waiting in a pause ask their "over" again (see awaitResume). */
+    static void lookAgain() {
+        synchronized (LOCK) {
+            LOCK.notifyAll();
+        }
+    }
+
+    /**
+     * over: the pause is no longer this call's concern (its app left the phone's screen, see ScreenTurn.moving), and the
+     * caller then says what became of it. Null for that too, but not after Stop.
+     */
+    static String awaitResume(String tool, boolean phone, java.util.function.BooleanSupplier over) throws InterruptedException {
         Clock c = clock;
         long until = c.now() + WAIT_MS;
         if (paused && (phone || pausedForBrowser)) heldInPause = true;
@@ -331,13 +353,14 @@ final class RunControl {
             waiters++;
             try {
                 // the background browser doesn't use the screen: a pause for the phone doesn't hold it up
-                while (paused && (phone || pausedForBrowser) && (left = until - c.now()) > 0) {
+                while (paused && (phone || pausedForBrowser) && !over.getAsBoolean() && (left = until - c.now()) > 0) {
                     c.await(LOCK, left);
                 }
             } finally {
                 waiters--;
             }
         }
+        if (over.getAsBoolean()) return revoked();
         if (paused && pausedForBrowser) {
             return "PAUSED: the user is using the background browser in the live view. Nothing was done. Don't use other "
                     + "tools; call " + tool + " again to keep waiting until they tap Continue.";

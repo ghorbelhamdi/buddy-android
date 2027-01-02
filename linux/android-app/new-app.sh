@@ -4,6 +4,12 @@
 # Makes <project-dir> with AndroidManifest.xml, app.properties and java/com/buddyapps/<name>/MainActivity.java
 # (<name>: the folder's name in lower-case letters and digits, with a number when another app has it). Refuses a folder that already has an app.
 set -euo pipefail
+# An agent may have a home of its own (Antigravity has one for each chat): the tools, the list of apps and the key that
+# signs them are in Buddy's, where this file is.
+D=$(cd -P "$(dirname "$0")" && pwd)
+# (only one that is Buddy's: ~/.agents may be the user's link to a folder elsewhere)
+case "$D" in */.agents/skills/android-app) [ ! -d "${D%/.agents/skills/android-app}/.buddy/work" ] || HOME=${D%/.agents/skills/android-app} ;; esac
+case "$HOME" in */.buddy/sessions/*/agy-home) HOME=${HOME%%/.buddy/sessions/*} ;; esac
 [ $# -ge 1 ] || { echo 'usage: new-app.sh <project-dir> "<App name>"' >&2; exit 1; }
 P=$1
 LABEL=${2:-$(basename "$P")}

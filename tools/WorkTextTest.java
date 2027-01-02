@@ -48,6 +48,27 @@ public class WorkTextTest {
         cmd("", "run ");
         cmd("echo 'unclosed", "run ");
         cmd("cat a.txt; make", "run make");
+        cmd("cd m && printf -- '- Likes blue.\\n' > likes.md && printf '## Always\\n' > main.md && cat main.md && ls -la", "write likes.md, main.md");
+        cmd("cd m && ls -A && set -C && echo '- x' > likes.md && printf '## Always\\n' > main.md; tail -n +1 *.md", "write likes.md, main.md");
+        cmd("echo hi >> a/b.txt && cat a/b.txt", "write b.txt");
+        cmd("echo hi | tee -a b.md; cat b.md", "write b.md");
+        cmd("echo x > a.txt; ./build.sh", "run build.sh");
+        cmd("echo hi; ls", "list .");
+        cmd("echo hi > /dev/null; ls", "list .");
+        cmd("echo no >&2; cat a.txt", "read a.txt");
+        cmd("cat a.txt >&2", "read a.txt");
+        cmd("echo x > \"$f\"; ls", "list .");
+        cmd("echo \">>> Building\"; ./gradlew assembleDebug", "run gradlew assembleDebug");
+        cmd("echo '>>> tests' && ls", "list .");
+        cmd("echo '> done'", "run ");
+        cmd("echo \"1> first\"; make", "run make");
+        cmd("echo \\>\\>\\> Building; make", "run make");
+        cmd("cat a.log > /dev/stderr", "read a.log");
+        cmd("cat a.log > /dev/null", "read a.log");
+        cmd("sort a > b.txt", "run sort");
+        cmd("echo a >/dev/stderr; ls", "list .");
+        cmd("echo a | tee /dev/tty; ls", "list .");
+        cmd("cat > \"b c.txt\" <<'E'\nx\nE", "write b c.txt");
         cmd("tail -n 20", "run tail");
 
         is("unified", show(WorkText.diff("--- a\n+++ b\n@@ -4,2 +4,3 @@ x\n one\n-two\n+2\n+3\n@@ -20 +21 @@\n-z\n")),
