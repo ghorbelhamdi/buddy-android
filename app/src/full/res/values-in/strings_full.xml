@@ -430,6 +430,12 @@
     <string name="setup_face_anim_loop">Selalu</string>
     <string name="setup_face_anim_off">Nonaktif</string>
     <string name="setup_face_anim_note">Diputar sekali setiap kali Anda membuka kunci ponsel, terus-menerus, atau tidak sama sekali. Terus-menerus memakai lebih banyak baterai.</string>
+    <string name="setup_face_style">Gaya</string>
+    <string name="setup_face_style_plain">Sederhana</string>
+    <string name="setup_face_style_holo">Hologram</string>
+    <string name="setup_face_style_note">Sebagai hologram, Buddy melayang di atas cahaya biru, dengan garis pindai dan percikan saat agen bekerja.</string>
+    <string name="setup_bubble_ring">Lingkaran saat bekerja</string>
+    <string name="setup_bubble_ring_info">Berputar mengelilingi Buddy di balon saat agen bekerja.</string>
     <string name="tool_call_log">Baca log panggilan</string>
     <string name="tool_call_log_info">Panggilan terbaru: siapa, kapan, berapa lama; perlu Mode latar belakang</string>
     <string name="tool_sms_list">Baca SMS</string>

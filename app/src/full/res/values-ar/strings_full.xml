@@ -354,6 +354,12 @@
     <string name="setup_face_anim_loop">دائمًا</string>
     <string name="setup_face_anim_off">إيقاف</string>
     <string name="setup_face_anim_note">تُشغَّل مرة واحدة في كل مرة تفتح فيها قفل الهاتف، أو طوال الوقت، أو لا تُشغَّل أبدًا. التشغيل طوال الوقت يستهلك بطارية أكثر.</string>
+    <string name="setup_face_style">النمط</string>
+    <string name="setup_face_style_plain">بسيط</string>
+    <string name="setup_face_style_holo">هولوغرام</string>
+    <string name="setup_face_style_note">كهولوغرام، يطفو Buddy فوق ضوء أزرق، مع خط مسح وشرارات أثناء عمل الوكيل.</string>
+    <string name="setup_bubble_ring">دوائر أثناء العمل</string>
+    <string name="setup_bubble_ring_info">تدور حول Buddy على الفقاعة أثناء عمل الوكيل.</string>
     <string name="tool_call_log">قراءة سجل المكالمات</string>
     <string name="tool_call_log_info">المكالمات الأخيرة: مَن ومتى وكم استغرقت؛ يتطلب وضع الخلفية</string>
     <string name="tool_sms_list">قراءة الرسائل النصية</string>

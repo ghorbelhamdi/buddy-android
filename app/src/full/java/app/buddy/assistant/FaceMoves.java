@@ -19,17 +19,21 @@ final class FaceMoves {
         final float[] dots = new float[3];
         /** A picture of the user's: how far it leans, in degrees, and its height (1: as it is). */
         float tilt, tall;
+        /** As a hologram: its light (0 none, HOLO_REST at rest, 1 at work), how high it floats, where the scan line is (0 top to 1, or -1). */
+        float glow, rise, scan;
 
         void rest(Mood mood) {
             eyes[0] = eyes[1] = mood == Mood.PAUSED ? 1 : 0;
             lookX = lookY = shake = 0;
             tilt = 0;
             mouth = tall = 1;
+            glow = rise = 0;
+            scan = -1;
             dots[0] = dots[1] = dots[2] = 0;
         }
     }
 
-    static final float EYE_LINE = 0.3f;
+    static final float EYE_LINE = 0.3f, HOLO_REST = 0.5f;
     static final long FRAME_MS = 33, CALM_MS = 66;
     /** No more frames until something changes. */
     static final long NONE = -1;
@@ -49,25 +53,43 @@ final class FaceMoves {
     private Mood mood = Mood.IDLE;
     /** Moves by itself; else only when greeted (once each time the phone is unlocked). */
     private boolean loop;
+    private boolean holo;
     private boolean calm;
     private Act act;
     private long since, actAt, nextAt = NEVER;
     private int turn;
-    /** How far it leaned last, and then when its mood changed: it straightens up over EASE_MS. */
-    private float leaned, left;
-    private static final long EASE_MS = 250;
+    /** Its lean, light and height last, and when its mood changed: from those it goes over to the new ones in EASE_MS. */
+    private final float[] last = new float[3], from = new float[3];
+    private boolean easing;
+    private static final long EASE_MS = 300;
 
     Mood mood() {
         return mood;
     }
 
+    boolean holo() {
+        return holo;
+    }
+
+    boolean loops() {
+        return loop;
+    }
+
+    /** As it stands still. */
+    void rest(Pose p) {
+        p.rest(mood);
+        if (holo) p.glow = HOLO_REST;
+    }
+
     /** True when something changed, so the face needs drawing. */
-    boolean set(Mood m, boolean loops, long now) {
-        if (m == mood && loops == loop) return false;
+    boolean set(Mood m, boolean loops, boolean hologram, long now) {
+        if (m == mood && loops == loop && hologram == holo) return false;
+        holo = hologram;
         mood = m;
         loop = loops;
         act = null;
-        left = loop ? leaned : 0;
+        easing = loop;
+        System.arraycopy(last, 0, from, 0, last.length);
         since = now;
         nextAt = loop ? now + gap(now) : NEVER;
         return true;
@@ -81,7 +103,7 @@ final class FaceMoves {
     /** The phone was unlocked, or the face came on: a look around now. */
     void greet(long now) {
         since = now;
-        left = 0;
+        easing = false;
         act = null;
         nextAt = now;
     }
@@ -96,19 +118,22 @@ final class FaceMoves {
     /** Fills in how the face is now; returns when it has to be drawn again, in ms, or NONE. */
     long frame(long now, Pose p) {
         long next = pose(now, p);
-        if (left != 0) {
-            float still = 1 - (now - since) / (float) EASE_MS;
-            if (still > 0) {
-                p.tilt += left * still;
-                if (next == NONE || next > FRAME_MS) next = FRAME_MS;
-            } else left = 0;
+        if (easing && now - since >= EASE_MS) easing = false;
+        if (easing) {
+            float k = (now - since) / (float) EASE_MS, l = p.tilt, g = p.glow, r = p.rise;
+            p.tilt = from[0] + (l - from[0]) * k;
+            p.glow = from[1] + (g - from[1]) * k;
+            p.rise = from[2] + (r - from[2]) * k;
+            if (p.tilt != l || p.glow != g || p.rise != r) next = next == NONE ? FRAME_MS : Math.min(next, FRAME_MS);
         }
-        leaned = p.tilt;
+        last[0] = p.tilt;
+        last[1] = p.glow;
+        last[2] = p.rise;
         return next;
     }
 
     private long pose(long now, Pose p) {
-        p.rest(mood);
+        rest(p);
         if (act != null && now - actAt >= act.ms) {
             act = null;
             nextAt = loop ? now + gap(now) : NEVER;
@@ -120,8 +145,18 @@ final class FaceMoves {
         }
         boolean moving = act != null;
         if (moving) play(act, now - actAt, p);
+        if (holo && moving && act != Act.LIDS) { // it lights up, and the line goes over it once
+            p.glow = HOLO_REST + (1 - HOLO_REST) * swell(now - actAt, act.ms, 300);
+            p.scan = (now - actAt) / (float) act.ms;
+            p.rise = 2.5f * swell(now - actAt, act.ms, 400);
+        }
         if (loop) {
             float t = (now - since) / 1000f;
+            if (holo && (mood == Mood.WORKING || mood == Mood.DRAGGED)) { // it floats
+                p.glow = 1;
+                p.rise = 3 + 1.8f * (float) Math.sin(2 * Math.PI * t / 2.6f);
+                p.scan = t % 2.8f < 1.5f ? t % 2.8f / 1.5f : -1;
+            }
             switch (mood) {
                 case WORKING: // one after the other, as in a chat where someone types
                     for (int i = 0; i < 3; i++) p.dots[i] = 2.4f * Math.max(0, (float) Math.sin(2 * Math.PI * (t / 1.2f - i * 0.15f)));

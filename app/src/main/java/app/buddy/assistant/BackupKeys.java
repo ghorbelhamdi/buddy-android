@@ -75,7 +75,7 @@ final class BackupKeys {
 
     static {
         taken(Boolean.class, "accent_wallpaper", "assist_unlocked_only", "bg_default", "bg_mute", "browser", "bubble",
-                "bubble_hide_in_app", "debug_lock", "files_hidden", "had_reply", "listen_pause_media", "live_continue",
+                "bubble_hide_in_app", "bubble_ring", "debug_lock", "files_hidden", "had_reply", "listen_pause_media", "live_continue",
                 "live_hint_shown", "local_setup", "menu_hinted", "new_chat_default_agent", "onboarded",
                 "phone_control_off_listed", "routines_hidden", "rules_on", "speak", "speak_pause_media",
                 "tap_to_talk", // (from before tap_action)
@@ -86,7 +86,7 @@ final class BackupKeys {
         taken(Float.class, "term_font", "thumb_scale", "thumb_x", "thumb_y");
         taken(Set.class, "aside_apps", "busy_chats");
         taken(String.class, "agents", "agy_models", "assist_mode", "backend", "claude_default", "claude_models",
-                "codex_models", "connection_tab", "copilot_models", "eleven_voice", "eleven_voice_name", "face", "face_anim",
+                "codex_models", "connection_tab", "copilot_models", "eleven_voice", "eleven_voice_name", "face", "face_anim", "face_style",
                 "grok_models", "guard_ask", "guard_seen", "helper", "hermes_models", "left_chat", "live_agent",
                 "muse_models", "panel_size", "pi_models", "recent_allowed", "remote_name", "rule_chats", "rule_known", "rules",
                 "rules_log", "signed", "speech_engine", "speech_voice", "surface", "tap_action", "theme_mode", "tts_engine",

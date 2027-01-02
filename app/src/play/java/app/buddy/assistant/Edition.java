@@ -137,7 +137,7 @@ final class Edition {
             "bubble", "bubble_hide_in_app", "tap_action", "tap_to_talk", "panel_size", "bx", "by",
             "menu_hinted", "menu_peeks", "menu_tips", "thumb_mini", "thumb_scale", "thumb_x", "thumb_y",
             "bg_default", "bg_mute", "debug_lock", "assist_mode", "assist_unlocked_only", "live_agent", "live_continue",
-            "voice_cards", "face_anim", "web_screens", "routines_hidden", "update_notices", "update_checked_at", "update_notified",
+            "voice_cards", "face_anim", "face_style", "bubble_ring", "web_screens", "routines_hidden", "update_notices", "update_checked_at", "update_notified",
             "phone_control_off_listed", "guard_seen"));
 
     /**

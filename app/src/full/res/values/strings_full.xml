@@ -496,6 +496,12 @@
     <string name="setup_face_anim_loop">Always</string>
     <string name="setup_face_anim_off">Off</string>
     <string name="setup_face_anim_note">Plays once each time you unlock the phone, all the time, or not at all. All the time uses more battery.</string>
+    <string name="setup_face_style">Style</string>
+    <string name="setup_face_style_plain">Simple</string>
+    <string name="setup_face_style_holo">Hologram</string>
+    <string name="setup_face_style_note">As a hologram, Buddy floats over a blue light, with a scan line and sparks while an agent works.</string>
+    <string name="setup_bubble_ring">Circles while working</string>
+    <string name="setup_bubble_ring_info">They turn around Buddy on the bubble while an agent works.</string>
     <string name="tool_call_log">Read the call log</string>
     <string name="tool_call_log_info">Recent calls: who, when, how long; needs background mode</string>
     <string name="tool_sms_list">Read SMS</string>

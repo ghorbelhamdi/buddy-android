@@ -420,6 +420,12 @@
     <string name="setup_face_anim_loop">Sempre</string>
     <string name="setup_face_anim_off">Disattivata</string>
     <string name="setup_face_anim_note">Si riproduce una volta a ogni sblocco del telefono, sempre o mai. Sempre consuma più batteria.</string>
+    <string name="setup_face_style">Stile</string>
+    <string name="setup_face_style_plain">Semplice</string>
+    <string name="setup_face_style_holo">Ologramma</string>
+    <string name="setup_face_style_note">Come ologramma, Buddy fluttua sopra una luce blu, con una linea di scansione e scintille mentre un agente lavora.</string>
+    <string name="setup_bubble_ring">Cerchi durante il lavoro</string>
+    <string name="setup_bubble_ring_info">Girano intorno a Buddy sulla bolla mentre un agente lavora.</string>
     <string name="tool_call_log">Leggere il registro chiamate</string>
     <string name="tool_call_log_info">Chiamate recenti: chi, quando, quanto; serve la modalità in background</string>
     <string name="tool_sms_list">Leggere gli SMS</string>

@@ -430,6 +430,12 @@
     <string name="setup_face_anim_loop">始终</string>
     <string name="setup_face_anim_off">关闭</string>
     <string name="setup_face_anim_note">每次解锁手机时播放一次、一直播放或不播放。一直播放更耗电。</string>
+    <string name="setup_face_style">风格</string>
+    <string name="setup_face_style_plain">简洁</string>
+    <string name="setup_face_style_holo">全息</string>
+    <string name="setup_face_style_note">全息风格下，Buddy 悬浮在蓝光之上，智能体工作时会有扫描线和火花。</string>
+    <string name="setup_bubble_ring">工作时的圆环</string>
+    <string name="setup_bubble_ring_info">智能体工作时，圆环在气泡上绕着 Buddy 转动。</string>
     <string name="tool_call_log">读取通话记录</string>
     <string name="tool_call_log_info">最近的通话：对方、时间、时长；需要后台模式</string>
     <string name="tool_sms_list">读取短信</string>

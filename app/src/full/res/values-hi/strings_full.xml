@@ -354,6 +354,12 @@
     <string name="setup_face_anim_loop">हमेशा</string>
     <string name="setup_face_anim_off">बंद</string>
     <string name="setup_face_anim_note">फ़ोन अनलॉक करने पर हर बार एक बार, हर समय, या बिल्कुल नहीं चलता है। हर समय चलाने से बैटरी ज़्यादा खर्च होती है।</string>
+    <string name="setup_face_style">शैली</string>
+    <string name="setup_face_style_plain">सादा</string>
+    <string name="setup_face_style_holo">होलोग्राम</string>
+    <string name="setup_face_style_note">होलोग्राम में Buddy नीली रोशनी के ऊपर तैरता है, और एजेंट के काम करते समय स्कैन लाइन और चिंगारियाँ दिखती हैं।</string>
+    <string name="setup_bubble_ring">काम के दौरान गोले</string>
+    <string name="setup_bubble_ring_info">एजेंट के काम करते समय ये बबल पर Buddy के चारों ओर घूमते हैं।</string>
     <string name="tool_call_log">कॉल लॉग पढ़ें</string>
     <string name="tool_call_log_info">हाल की कॉल: किसकी, कब, कितनी देर; बैकग्राउंड मोड चाहिए</string>
     <string name="tool_sms_list">SMS पढ़ें</string>

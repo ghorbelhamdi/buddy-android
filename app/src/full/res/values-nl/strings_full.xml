@@ -355,6 +355,12 @@
     <string name="setup_face_anim_loop">Altijd</string>
     <string name="setup_face_anim_off">Uit</string>
     <string name="setup_face_anim_note">Speelt één keer bij elke ontgrendeling, de hele tijd of helemaal niet. De hele tijd kost meer batterij.</string>
+    <string name="setup_face_style">Stijl</string>
+    <string name="setup_face_style_plain">Eenvoudig</string>
+    <string name="setup_face_style_holo">Hologram</string>
+    <string name="setup_face_style_note">Als hologram zweeft Buddy boven een blauw licht, met een scanlijn en vonken terwijl een agent werkt.</string>
+    <string name="setup_bubble_ring">Cirkels tijdens het werk</string>
+    <string name="setup_bubble_ring_info">Ze draaien om Buddy op de bubbel terwijl een agent werkt.</string>
     <string name="tool_call_log">Belgeschiedenis lezen</string>
     <string name="tool_call_log_info">Recente oproepen: wie, wanneer, hoe lang; heeft de achtergrondmodus nodig</string>
     <string name="tool_sms_list">Sms\'jes lezen</string>

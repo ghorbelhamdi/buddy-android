@@ -212,6 +212,19 @@ final class FullSettings {
                     a.faceChanged();
                 }), a.topGap(8));
         ap.addView(text(a, a.getString(R.string.setup_face_anim_note), 13, MUTED), a.topGap(8));
+        if (!"off".equals(Prefs.faceAnim(a)) && !(Face.picture(a) != null && Face.animated(a))) { // (an animated picture plays as it is)
+            ap.addView(a.fieldLabel(a.getString(R.string.setup_face_style), null), a.topGap(14));
+            ap.addView(segmented(a, new String[][]{{"plain", a.getString(R.string.setup_face_style_plain)},
+                    {"holo", a.getString(R.string.setup_face_style_holo)}}, Prefs.faceStyle(a), false, v -> {
+                        Prefs.setFaceStyle(a, v);
+                        a.faceChanged();
+                    }), a.topGap(8));
+            ap.addView(text(a, a.getString(R.string.setup_face_style_note), 13, MUTED), a.topGap(8));
+        }
+        ap.addView(switchRow(a, a.getString(R.string.setup_bubble_ring), a.getString(R.string.setup_bubble_ring_info), Prefs.bubbleRing(a), on -> {
+            Prefs.setBubbleRing(a, on);
+            a.faceChanged();
+        }), a.topGap(8));
     }
 
     private static void updates(SetupActivity a, LinearLayout ex) {

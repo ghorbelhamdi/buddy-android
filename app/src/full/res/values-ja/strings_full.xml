@@ -355,6 +355,12 @@
     <string name="setup_face_anim_loop">常に</string>
     <string name="setup_face_anim_off">オフ</string>
     <string name="setup_face_anim_note">スマートフォンのロックを解除するたびに 1 回再生、常に再生、または再生しません。常に再生するとバッテリーを多く使います。</string>
+    <string name="setup_face_style">スタイル</string>
+    <string name="setup_face_style_plain">シンプル</string>
+    <string name="setup_face_style_holo">ホログラム</string>
+    <string name="setup_face_style_note">ホログラムでは、Buddy が青い光の上に浮かび、エージェントの作業中はスキャンラインと火花が出ます。</string>
+    <string name="setup_bubble_ring">作業中の円</string>
+    <string name="setup_bubble_ring_info">エージェントの作業中、バブルの Buddy のまわりを回ります。</string>
     <string name="tool_call_log">通話履歴を読む</string>
     <string name="tool_call_log_info">最近の通話: 相手、日時、通話時間。バックグラウンド モードが必要です</string>
     <string name="tool_sms_list">SMS を読む</string>

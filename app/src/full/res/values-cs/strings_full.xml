@@ -324,6 +324,12 @@
     <string name="setup_face_anim_loop">Vždy</string>
     <string name="setup_face_anim_off">Vypnuto</string>
     <string name="setup_face_anim_note">Přehraje se jednou při každém odemknutí telefonu, pořád, nebo vůbec. Když běží pořád, spotřebuje víc baterie.</string>
+    <string name="setup_face_style">Styl</string>
+    <string name="setup_face_style_plain">Jednoduchý</string>
+    <string name="setup_face_style_holo">Hologram</string>
+    <string name="setup_face_style_note">Jako hologram se Buddy vznáší nad modrým světlem a při práci agenta má skenovací čáru a jiskry.</string>
+    <string name="setup_bubble_ring">Kruhy při práci</string>
+    <string name="setup_bubble_ring_info">Otáčejí se kolem Buddyho na bublině, když agent pracuje.</string>
     <string name="tool_call_log">Čtení protokolu hovorů</string>
     <string name="tool_call_log_info">Nedávné hovory: kdo, kdy, jak dlouho; vyžaduje režim na pozadí</string>
     <string name="tool_sms_list">Čtení SMS</string>

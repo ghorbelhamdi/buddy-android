@@ -435,6 +435,12 @@
     <string name="setup_face_anim_loop">Luôn luôn</string>
     <string name="setup_face_anim_off">Tắt</string>
     <string name="setup_face_anim_note">Phát một lần mỗi khi bạn mở khóa điện thoại, liên tục hoặc không phát. Phát liên tục tốn pin hơn.</string>
+    <string name="setup_face_style">Kiểu</string>
+    <string name="setup_face_style_plain">Đơn giản</string>
+    <string name="setup_face_style_holo">Ảnh ba chiều</string>
+    <string name="setup_face_style_note">Ở kiểu ảnh ba chiều, Buddy lơ lửng trên ánh sáng xanh, có vạch quét và tia sáng khi tác nhân làm việc.</string>
+    <string name="setup_bubble_ring">Vòng tròn khi làm việc</string>
+    <string name="setup_bubble_ring_info">Xoay quanh Buddy trên bong bóng khi tác nhân làm việc.</string>
     <string name="tool_call_log">Đọc nhật ký cuộc gọi</string>
     <string name="tool_call_log_info">Cuộc gọi gần đây: ai, khi nào, bao lâu; cần Chế độ nền</string>
     <string name="tool_sms_list">Đọc SMS</string>

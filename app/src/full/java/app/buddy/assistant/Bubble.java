@@ -4531,7 +4531,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
         String play = Prefs.faceAnim(svc);
         if (!"off".equals(play) && !(own instanceof android.graphics.drawable.Animatable)) {
             if (liveFace == null || liveFace.picture != own) liveFace = new LiveFace(svc, own);
-            liveFace.show(res, "loop".equals(play));
+            liveFace.show(res, "loop".equals(play), "holo".equals(Prefs.faceStyle(svc)), Prefs.bubbleRing(svc));
             if (face.getDrawable() != liveFace) {
                 face.setImageDrawable(liveFace);
                 liveFace.start();
@@ -4591,11 +4591,13 @@ final class Bubble extends Cards implements ChatHub.Listener {
     }
 
     private void setWorking(boolean on, boolean force) {
-        ring.setSpinning(on);
         // keep the fired-up / bracing face while the bubble is being dragged
         if (force || !faceDragging()) showFace(on ? R.drawable.bubble_face_thinking
                 : svc.paused() ? R.drawable.bubble_face_paused : R.drawable.bubble_face);
-        if (on && breathing == null) {
+        boolean holo = liveFace != null && face.getDrawable() == liveFace && liveFace.hologram(); // (floats, with rings of its own)
+        ring.setSpinning(on && !holo && Prefs.bubbleRing(svc));
+        boolean breathe = on && !holo;
+        if (breathe && breathing == null) {
             breathing = ValueAnimator.ofFloat(1f, 0.9f);
             breathing.setDuration(750);
             breathing.setRepeatMode(ValueAnimator.REVERSE);
@@ -4606,7 +4608,7 @@ final class Bubble extends Cards implements ChatHub.Listener {
                 face.setScaleY(s);
             });
             breathing.start();
-        } else if (!on && breathing != null) {
+        } else if (!breathe && breathing != null) {
             breathing.cancel();
             breathing = null;
             face.setScaleX(1f);

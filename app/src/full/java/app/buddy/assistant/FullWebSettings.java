@@ -213,9 +213,23 @@ final class FullWebSettings {
                 p.t(R.string.setup_face_anim_note), Prefs.faceAnim(c), new String[][]{{"loop", p.t(R.string.setup_face_anim_loop)},
                         {"once", p.t(R.string.setup_face_anim_once)}, {"off", p.t(R.string.setup_face_anim_off)}}, v -> {
                     Prefs.setFaceAnim(c, v);
-                    ScreenLayer screen = BuddyCore.get().screen();
-                    if (screen != null) screen.faceChanged();
+                    faceChanged();
                 });
+        if (!"off".equals(Prefs.faceAnim(c)) && !(Face.picture(c) != null && Face.animated(c))) p.choice("style", p.t(R.string.setup_face_style),
+                p.t(R.string.setup_face_style_note), Prefs.faceStyle(c), new String[][]{{"plain", p.t(R.string.setup_face_style_plain)},
+                        {"holo", p.t(R.string.setup_face_style_holo)}}, v -> {
+                    Prefs.setFaceStyle(c, v);
+                    faceChanged();
+                });
+        p.toggle("ring", R.string.setup_bubble_ring, R.string.setup_bubble_ring_info, Prefs.bubbleRing(c), on -> {
+            Prefs.setBubbleRing(c, on);
+            faceChanged();
+        });
+    }
+
+    private static void faceChanged() {
+        ScreenLayer screen = BuddyCore.get().screen();
+        if (screen != null) screen.faceChanged();
     }
 
     /** About's rows: update notices, and the way to the page that looks for an update. */
