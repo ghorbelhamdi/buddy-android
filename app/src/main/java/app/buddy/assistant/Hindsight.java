@@ -66,10 +66,8 @@ final class Hindsight {
     }
 
     static synchronized void setLive(Context c, boolean on) {
-        sp(c).edit().putBoolean("live", on).apply();
-        if (on) return;
-        epoch++;
-        SENDER.execute(() -> clear(c)); // (what waited to be saved isn't, as in setOn)
+        if (on) sp(c).edit().putBoolean("live", true).apply();
+        else next(c, sp(c).edit().putBoolean("live", false)); // (what waited to be saved isn't, as in setOn)
     }
 
     static boolean hasKey(Context c) {
@@ -80,8 +78,19 @@ final class Hindsight {
         return SpeechRequest.server(url).equals(SpeechRequest.server(url(c)));
     }
 
-    /** Counts up with each change of the server or the switch: what was on its way for the one before isn't sent. */
-    private static volatile int epoch;
+    /**
+     * Counts up with each change of the server or the switch: what was on its way or waited for the one before isn't sent.
+     * Kept on the phone together with that change, and each turn that waits has the count of its time in its name: Android may
+     * end Buddy before those turns are deleted.
+     */
+    private static int epoch(Context c) {
+        return sp(c).getInt("epoch", 0);
+    }
+
+    private static void next(Context c, SharedPreferences.Editor change) {
+        change.putInt("epoch", epoch(c) + 1).apply();
+        SENDER.execute(() -> tidy(c));
+    }
 
     /** {where the memories are, the key}: together, so a key never goes to a server it isn't for. */
     private static synchronized String[] at(Context c) {
@@ -89,31 +98,28 @@ final class Hindsight {
     }
 
     static synchronized void setOn(Context c, boolean on) {
-        epoch++;
-        sp(c).edit().putBoolean("on", on).apply();
         downUntil = 0;
-        if (!on) SENDER.execute(() -> clear(c)); // (what waited to be saved isn't, once the user says no)
+        next(c, sp(c).edit().putBoolean("on", on)); // (what waited to be saved isn't, once the user says no)
     }
 
     /** key "": the saved one stays, unless the address is another server now: a key never goes to one it isn't for. */
     static synchronized void save(Context c, String url, String bank, String key) throws Exception {
-        boolean other = !sameServer(c, url) || !bank.equals(bank(c));
-        if (other) epoch++;
+        // (another path on the same computer can be another server's memories; for the key the computer counts)
+        boolean other = !HindsightWire.memories(url, bank).equals(HindsightWire.memories(url(c), bank(c)));
         if (!key.isEmpty()) Secrets.put(c, KEY, key);
         else if (!sameServer(c, url)) Secrets.remove(c, KEY);
-        sp(c).edit().putString("url", url).putString("bank", bank).putBoolean("on", true).apply();
+        SharedPreferences.Editor e = sp(c).edit().putString("url", url).putString("bank", bank).putBoolean("on", true);
+        if (other) next(c, e); // (what waited was for the server before)
+        else e.apply();
         downUntil = 0;
         synchronized (GIVEN) {
             GIVEN.clear();
         }
-        if (other) SENDER.execute(() -> clear(c)); // (they were for the server before)
     }
 
     static synchronized void remove(Context c) {
-        epoch++;
-        sp(c).edit().clear().apply();
+        next(c, sp(c).edit().clear());
         Secrets.remove(c, KEY);
-        SENDER.execute(() -> clear(c));
     }
 
     // ------------------------------------------------------------------ requests
@@ -260,13 +266,13 @@ final class Hindsight {
         if (!on(c) || !live(c)) return;
         final Context app = c.getApplicationContext();
         final String when = now();
-        final int mine = epoch;
+        final int mine = epoch(app);
         SENDER.execute(() -> {
             String text = HindsightWire.turn(user, answer);
-            if (text.isEmpty() || !on(app) || mine != epoch || GONE.contains(safe(chat))) return;
+            if (text.isEmpty() || !on(app) || mine != epoch(app) || GONE.contains(safe(chat))) return;
             try {
                 String id = UUID.randomUUID().toString();
-                keep(app, chat, HindsightWire.retain(id, text, when, "A chat of the user's with Buddy, their phone's assistant"));
+                keep(app, chat, mine, HindsightWire.retain(id, text, when, "A chat of the user's with Buddy, their phone's assistant"));
             } catch (Exception e) {
                 android.util.Log.w("BuddyHindsight", "keep: " + e.getClass().getSimpleName());
             }
@@ -274,13 +280,13 @@ final class Hindsight {
         });
     }
 
-    private static void keep(Context c, String chat, String body) throws IOException {
+    private static void keep(Context c, String chat, int mine, String body) throws IOException {
         File d = queue(c);
         if (!d.isDirectory() && !d.mkdirs()) throw new IOException("no folder");
         File[] l = waiting(c);
         for (int i = 0; i <= l.length - QUEUE; i++) //noinspection ResultOfMethodCallIgnored
             l[i].delete(); // (a server away for weeks: the oldest go)
-        File tmp = new File(d, "new.tmp"), to = new File(d, System.currentTimeMillis() + "-" + System.nanoTime() % 1_000_000 + "." + safe(chat) + ".json");
+        File tmp = new File(d, "new.tmp"), to = new File(d, System.currentTimeMillis() + "-" + System.nanoTime() % 1_000_000 + "." + mine + "." + safe(chat) + ".json");
         java.nio.file.Files.write(tmp.toPath(), body.getBytes(StandardCharsets.UTF_8));
         if (!tmp.renameTo(to)) throw new IOException("not written");
     }
@@ -291,12 +297,13 @@ final class Hindsight {
 
     /** What waits goes to the server, oldest first, until one doesn't get through. (SENDER's thread.) */
     private static void send(Context c) {
-        final int mine = epoch;
+        tidy(c);
+        final int mine = epoch(c);
         for (File f : waiting(c)) {
             String[] at = at(c);
-            if (!on(c) || mine != epoch) return;
+            if (!on(c) || mine != epoch(c)) return;
             String[] name = f.getName().split("\\.");
-            if (name.length > 1 && GONE.contains(name[1])) continue; // (deleted below)
+            if (name.length > 2 && GONE.contains(name[2])) continue; // (deleted below)
             try {
                 request(at[0], at[1], new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8), SEND_MS);
             } catch (Said e) {
@@ -312,9 +319,8 @@ final class Hindsight {
 
     /** Buddy starts: what waits is tried. (Each answered turn tries it too.) */
     static void flush(Context c) {
-        if (!sp(c).getBoolean("on", false)) return;
         final Context app = c.getApplicationContext();
-        SENDER.execute(() -> send(app));
+        SENDER.execute(() -> send(app)); // (off: what a switch turned off left is deleted)
     }
 
     /** Chats deleted or made incognito while the sender works: it leaves theirs out from that moment on. */
@@ -331,9 +337,14 @@ final class Hindsight {
         });
     }
 
-    private static void clear(Context c) {
-        for (File f : waiting(c)) //noinspection ResultOfMethodCallIgnored
-            f.delete();
+    /** What waited for a server or a switch before the ones now is deleted. (SENDER's thread.) */
+    private static void tidy(Context c) {
+        String now = String.valueOf(epoch(c));
+        for (File f : waiting(c)) {
+            String[] name = f.getName().split("\\.");
+            if (name.length < 2 || !now.equals(name[1])) //noinspection ResultOfMethodCallIgnored
+                f.delete();
+        }
     }
 
     /**
