@@ -206,10 +206,10 @@ final class FullWebSettings {
         }
     }
 
-    /** How an animated picture plays on the bubble (issue #68). */
+    /** How Buddy's own face, or an animated picture (issue #68), moves on the bubble. */
     private static void faceAnimation(WebSettings p) throws Exception {
         final Context c = p.c;
-        if (Face.picture(c) != null && Face.animated(c)) p.choice("animation", p.t(R.string.setup_face_anim),
+        if (Face.picture(c) == null || Face.animated(c)) p.choice("animation", p.t(R.string.setup_face_anim),
                 p.t(R.string.setup_face_anim_note), Prefs.faceAnim(c), new String[][]{{"loop", p.t(R.string.setup_face_anim_loop)},
                         {"once", p.t(R.string.setup_face_anim_once)}, {"off", p.t(R.string.setup_face_anim_off)}}, v -> {
                     Prefs.setFaceAnim(c, v);
